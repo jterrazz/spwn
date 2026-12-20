@@ -36,3 +36,36 @@ again after a change.
 
 Compare the [report](specs/permissions/tell/), [list](specs/permissions/list/)
 and [request](specs/permissions/ask/) specs.
+
+## Who can grant access?
+
+These permissions apply to the app on This Mac. Neither a machine name
+nor a plugin permission belongs here. The [manifest](../../plugin/manifest.ts)
+has separate names (`accessibility`, `screen-recording` and
+`full-disk-access`). Installation alone gives no evidence that macOS
+granted them.
+
+[Listing](internal/application/permissions.ts) runs no system program,
+sends no probe and opens no prompt. `permissions.tell` is an internal
+local action outside the extension API. It replaces the engine's in-process
+report without confirmation. Before a report, after an engine restart
+and when the report cannot be read, expect `not-read` and a reason.
+An old report can remain until a new one arrives. No reading here verifies
+that an app currently has access. The engine names `permissions` as a
+[guard](../engine/internal/application/channels.ts) but has no remote
+permission calls to advertise.
+
+Use the exact name from the list. A granted row offers no action. A
+`not-asked` row offers **Ask**. Other states offer **Open System Settings**.
+`permissions ask` tries [the same system opener](internal/infrastructure/macos/settings.ts)
+even for a permission never requested. Unknown names, an existing grant
+or failure to open the pane can stop the call. The app may appear in a
+pane only after it asks.
+
+The [desktop](../../../app/desktop/native/README.md#when-does-macos-ask-for-access)
+has its own controls. A Local Network probe can trigger a system prompt.
+An unread result alone raises no individual need. Notification delivery
+requires authorization or provisional access. The owner's **Allow**
+action can request authorization. Use the [Mac acceptance case](../../../specs/acceptance/README.md#which-app-owns-the-permissions)
+to check which app receives a grant and whether the next report reflects
+it. A test double cannot establish either.

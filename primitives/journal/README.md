@@ -12,7 +12,9 @@ In this build, the journal can miss acts when recording fails. Pruning aims to k
 
 ## Never
 
-- Uses arbitrary command arguments as metadata.
+- Chooses which calls count as acts. The engine supplies them.
+  The CLI does not append to a separate journal.
+- Uses the request, its arguments or a failure message as metadata.
 - Records a target machine id in the current line format.
 - Treats external manager output as safe to display without screening it.
 
@@ -25,15 +27,36 @@ In this build, the journal can miss acts when recording fails. Pruning aims to k
 | `actor`, `rule`, `took` | Additional context when recorded                       |
 | `output`                | Optional screened and bounded manager output           |
 
+Time is the end of the act in UTC. The journal stores the declared call
+name, outcome and any failure code. It refuses metadata that matches a
+secret pattern. A request still awaiting confirmation gets no row.
+
+New engine lines can name `you`, `upkeep` or `need-fix`. Elapsed
+milliseconds are decimal text in storage and an integer on the wire.
+Rule entries use a closed list of IDs and omit manager output. Older
+lines can lack these fields. No line in this format identifies a target
+machine by ID.
+
 A missing line does not prove that nothing ran. The
 [engine can return an answer even if recording fails](../../app/engine/README.md#which-actions-reach-the-journal).
 
 ## How long does it stay?
 
 A [normal reset](../../core/engine/memory/README.md#what-does-reset-erase) keeps the journal.
-A fresh start clears previous entries. **10,000 acts and 30 days are pruning targets.** A journal instance tries to prune on its first append and every
-256 appends thereafter. Older or additional lines can remain between passes.
-Reads never prune. `spwn journal show --since 2h` filters the reply only.
+A fresh reset clears previous entries. There is no import from another
+channel. The engine writes to `journal.lines`. Entries at the same
+instant get distinct six-digit ranks. If all ranks are taken, recording
+fails. Output stays with its act until that row is removed.
+
+**10,000 acts and 30 days are pruning targets.** The journal tries
+to prune after its first insertion and at intervals of 256 append
+attempts. An insertion can fail before the pass, and pruning can fail
+after writing the line. Older or additional entries can remain.
+`journal.kept` reports the targets.
+
+Reads never prune. `spwn journal show --since 2h` filters the reply
+only. Use 1 to 999999 without a leading zero and append `m`, `h` or
+`d`. Matching rows come back oldest first.
 
 ## Who can read the output?
 
@@ -43,10 +66,40 @@ The local account can read it. The [protocol](contract/journal.ts) also
 allows an authorized peer to read `journal.show`, including that output.
 The [shipped app](../../core/engine/link/README.md) does not open that transport.
 
-[Capture](../../core/kernel/confirmation/context.ts) limits manager text to
-16,384 UTF-16 code units per act. An unsafe or unreadable transcript can be
-withheld at write time. The [6 MiB reply budget](specs/journal/bounded/)
+### What gets screened?
+
+[Package-manager steps](../../core/machine/plugin/internal/application/running.ts)
+can contribute text even on failure. Before truncation the
+[screen](../../core/kernel/secret/screen.ts) checks each stream. It also
+makes a copy without terminal sequences, normalizes line breaks,
+applies Unicode NFKC, turns tabs and space separators into ordinary
+spaces and removes format characters.
+
+If the copy differs, a hit in either view or a credential pattern
+split by spaces withholds that stream. If the copy is identical,
+ordinary pattern replacement applies. Clean text keeps its original
+characters. [Capture](../../core/kernel/confirmation/context.ts)
+joins stdout then stderr, skipping empty streams. The limit per act
+is 16,384 UTF-16 code units including the ellipsis on truncation.
+Once full, capture ignores later output.
+
+[Storage](internal/application/journal.ts) screens the combined
+transcript again and escapes controls and selected Unicode characters.
+If the serialized row still looks sensitive or the reader cannot
+recover the fields exactly, even for a lone surrogate, the writer
+substitutes a withholding notice for the output.
+
+### What gets displayed?
+
+The [CLI](../../app/cli/presentation/presenter/journal.ts) escapes controls
+and marks output lines with `|`. JSON carries the screened text as data.
+Treat either form as untrusted.
+
+The [6 MiB reply budget](specs/journal/bounded/) sits below the
+engine socket's 8 MiB limit. It
 reserves space for matching acts and damaged keys, then includes whole outputs
-starting with the newest. An omission notice for older output does **not**
-delete it from storage. If even the metadata will not fit, narrow `--since`.
+starting with the newest. At the first one that will not fit, the
+reader stops adding output. An omission notice in the reply does
+**not** delete text from storage. If even the summaries and damaged
+keys will not fit, the read fails. Narrow `--since`.
 See [outcome cases](specs/journal/outcomes/) for how failures appear.

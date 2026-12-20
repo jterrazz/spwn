@@ -20,3 +20,20 @@ The engine: what runs under the three spaces, holds the parts of the program, an
 
 - Chooses the extensions that ship or imports a machine brick. See [the zone](zone.yaml).
 - Assumes a declaration gives access to every service. The engine supplies a scoped handle.
+- Delegates durable credentials, pairing records or database migration to an
+  extension. Its histories can be erased on a normal reset.
+
+## Where is the boundary enforced?
+
+- A call is local unless marked otherwise. [Link checks](link/README.md)
+  can refuse even a marked call before its handler runs.
+- [Clearing a finding](findings/README.md) is local. A reporting device
+  cannot dismiss it from afar. Clearing is separate from repair.
+- A [vault grant](vault/README.md) names an entry and a machine. It contains
+  no value.
+- A bridged start needs [lockdown evidence](../machine/hypervisor/README.md)
+  for that guest. An image description cannot supply it.
+- Pass file and process requests through the system adapter, link traffic
+  through the link adapter and database writes through memory. Check the
+  [boundary rule](../../specs/architecture/__setup__/rules/doors.ts)
+  for exceptions allowed to specific adapters.

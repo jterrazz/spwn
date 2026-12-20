@@ -23,22 +23,65 @@ The one desktop app of the program: its window, the Guide of its first launch an
 
 ## Which data does the window draw?
 
-A release uses the engine. A development entry can supply a fixture to exercise a
-particular state. A launch that names a page goes straight there. Otherwise the
-window opens on the saved route or, if none was saved, the Command post. The Guide
-returns on these launches until you finish it. Closing it midway leaves it unfinished.
+A release reads the engine. It ignores the development options and takes
+command names from the [build channel](../../core/kernel/configuration/channels.ts).
+Use the display API for each command in a chain. [Vite](vite.config.ts) defaults
+to Next for source builds and uses release names for the browser proof.
+Only demo mode swaps in the development entry for the app.
 
-A missing engine reading stays unmeasured. An action the window cannot send
-stays disabled. Check the [launch rules](src/composition/launch.ts) before adding
-a development shortcut to the window.
-The [Linux entry](src/linux.ts) is an outline.
+[Spwn Next Dev](specs/bench/build-dev.sh) uses the Next channel and a separate
+bundle id. The [build](native/build.rs) rejects the release channel with `dev`.
+The development entry uses the fixture unless asked for `--source engine`.
+Use `--variant calm`, `--variant unserved` or the default `drawn` for fixtures.
+`--page <route>` goes straight to that route and skips the Guide for this launch.
+
+Otherwise the window opens on the saved route or, if none was saved, the
+Command post. The [Guide](src/infrastructure/outbound/around/guide.ts) returns
+until you finish it. The app keeps the route and completion mark separately.
+Walking away midway leaves the Guide unfinished. The shell reports this Mac
+and its permissions. Setup that asks for approval needs your answer.
+Permission reads run on launch and focus. The window
+[reports the results](src/infrastructure/outbound/engine/told.ts) to the engine
+even outside the Guide. An unread permission tells you nothing about access.
+
+A missing engine reading stays unmeasured. Do not fill it from a fixture.
+If the engine cannot start, the [window](src/composition/refused.ts) checks
+the shell's reason every two seconds while waiting. Only certain refusals
+offer [memory recovery](native/README.md#when-can-i-set-the-memory-aside).
+The startup and quit questions need their own tests beyond the demo.
+The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
 
 ## How do I check an action?
 
 Read the [fleet commands](src/application/fleet/commands.ts), the form the adapter
-can send and the native check together. Keep is available for a known local guest.
+can send and the native check together. The native host accepts only listed
+calls and input forms. A generated action alone grants no permission.
+Keep is available for a known local guest.
 Rebuild stays disabled. [ADR-042](../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 explains the required guarantees.
 
+The [application](src/application/) owns the fleet interface and routes.
+Keep rendering in inbound adapters and engine and shell access in outbound
+adapters. Neither the application nor the outbound adapters import the views.
+[Composition](src/composition/compose.ts) joins them. Keep machine rules in
+the core and runtime environment reads in its process adapter.
+
 Use [window stories](specs/website/window/) for presentation and
 [the VM checks](../../docs/guides/test.md#what-needs-a-macos-vm) for the native host.
+
+## Which limits should I expect in the window?
+
+| Control       | Limit on the engine source                                                                                                                                                                                                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health        | Reads `checks.list`. **Check now** and a device's **Try now** send no approval. [Linking](../../core/engine/device/README.md) records an outbound SSH route. Pairing concerns admission.                                                                                                                                     |
+| Rules         | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears beside the switch and again at confirmation. Cancel has focus. Only **Turn on** sends consent.                                                           |
+| Journal       | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
+| Extensions    | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
+| Machinefile   | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips reviews the whole file, and removal needs one local target and its typed name. |
+| Settings      | **Open at login** waits for a successful read. **Show in the menu bar** and both notification switches have no backing store here and remain unmeasured.                                                                                                                                                                     |
+| Open terminal | The [window](src/infrastructure/inbound/window/overlays/overlaid.tsx) announces that it is unavailable even though the native host has an adapter.                                                                                                                                                                           |
+
+The window cannot measure historical disk usage, extension policies, Library
+sectors and tags, leftover disks or detailed start and stop steps from these
+reads. A device's space savings remain unavailable. Missing measurements
+do not establish that the amounts are zero.

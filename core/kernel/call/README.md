@@ -16,8 +16,11 @@ A call declared once, with its name, its summary, its example, its inputs and th
 ## Where does confirmation happen?
 
 A confirming call may restrict a plain yes to selected values of one required argument
-with `yesFor`. The handler checks the decoded input. A name or an erasing switch needs
-its own form of confirmation. A plan can be read before consent.
+with `yesFor`. [Help](../command/usage.ts) and the [generated skill](../generator/skill.ts)
+list the choices. Give at least one nonblank choice. The [declaration](meta.ts)
+cannot combine this condition with a name, typed word, conditional flag or
+erasing switch. The [binding](call.ts) checks the decoded value before running
+the handler. A nonstring still triggers the question. A preview needs no consent.
 
 The [binding tests](__tests__/call.test.ts) exercise those choices.
 
@@ -25,6 +28,14 @@ The [binding tests](__tests__/call.test.ts) exercise those choices.
 
 Declare the failures the handler can report, including I/O errors, and wrap the
 original error as the cause. An undeclared failure becomes `call.undeclared-failure`.
-[A panic](panic.ts) such as an unwrapped programming error or a thrown string
-passes to the [command boundary](../command/modes.ts) as `command.call-broke`.
-A system error such as `ENOENT` still needs a declared failure.
+The [command boundary](../command/wire.ts) reports a [panic](panic.ts) as
+`command.call-broke` with only the call name. The thrown text can echo
+private input. Never pass it through.
+
+A thrown value outside `Error` counts as a panic. So do assertion failures,
+Node errors with `ERR_` codes and JavaScript errors such as `TypeError`,
+`RangeError`, `ReferenceError`, `SyntaxError`, `EvalError` and `URIError`.
+For errors, check for a failure in the cause chain or a platform error
+first. Either takes precedence. A `DOMException` or a nonempty string
+code outside `ERR_`, such as `ENOENT` or `ConnectionRefused`, still needs
+a declared failure.

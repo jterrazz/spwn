@@ -27,7 +27,9 @@ See [the installer](scripts/install/README.md) if either path is occupied.
 
 ## See what would change
 
-With `~/.local/bin` on your path, open the app and wait for it to start.
+Start in a directory you trust. Its [configuration](docs/reference/configuration.md)
+can choose which program `spwn open` runs. With `~/.local/bin` on your path,
+open the app and wait for it to start.
 For Spwn Next use `spwn-next` throughout.
 
 ```sh
@@ -50,4 +52,8 @@ too. A scheduled run can apply the current file without asking again.
 **Leave automatic deletion off** if anything else creates machines on this Mac.
 A reused disk identity can put a replacement disk at risk.
 [Check the two switches](docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)
-and read [what Spwn trusts](docs/concepts/trust.md).
+before turning either on.
+
+**Trust the whole Mac account.** Another program running as you can change local
+grants, replace saved values or disrupt pairings. Read [what Spwn trusts](docs/concepts/trust.md)
+before saving a value, pairing a device or changing builds.

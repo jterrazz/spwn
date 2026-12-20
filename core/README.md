@@ -16,6 +16,11 @@ The core describes machines and runs their operations independently of the exten
 The engine accepts contributions through their contracts. The
 [program](../app/engine/README.md) chooses the extensions to supply.
 
-The zone declarations list permitted imports. Both APIs depend on the kernel.
-The engine can use both APIs. The machine zone can also use the engine.
+The kernel imports no product zone. Each API can import the kernel and
+neither can import the other. The engine can use both APIs but cannot
+import machine bricks. The [machine zone](machine/zone.yaml) can use all
+four. It is the only running space. [Agent and OS](../product.yaml)
+remain drafts. Keep the kernel and APIs free of space dependencies.
+Core bricks can give pages, calls and settings through the extension
+contract. An extension gets only the capabilities it has been granted.
 [Architecture](../docs/concepts/architecture.md) follows one request through these boundaries.

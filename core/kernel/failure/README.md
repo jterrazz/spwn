@@ -18,6 +18,8 @@ A failure screens its subject and echoes up to 4,096 characters followed by
 an ellipsis if truncated. `said()` screens the cause's message. `unwrap()`
 exposes the original cause for inspection. Keep it out of logs. Even
 [screened text](../secret/README.md) can contain private information.
+The [command tests](../command/__tests__/carried.test.ts) exercise the
+recognized shapes across the boundary between the engine and a face.
 
 ## Which exit status comes from the failure type?
 

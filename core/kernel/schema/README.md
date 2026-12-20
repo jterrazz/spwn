@@ -19,7 +19,27 @@ A document described once: its strict reading, every refusal with its place, and
 Give [`tree`](tree.ts) one nonempty document of at most 4 MiB. Write values
 where they are used. Anchors, aliases, merge keys and duplicate keys are
 refused. The separate `treeKept` reader keeps repeated keys for callers that
-need both occurrences. See the [reader cases](__tests__/tree.test.ts).
+need both occurrences. Keys must be scalars. See the
+[reader cases](__tests__/tree.test.ts).
+
+A [document](document.ts) has a `kind` and one shape for that kind.
+There is no format number or automatic upgrade. The reader checks the
+kind first. It returns no value if it finds any refusals. Each
+[refusal](refusal.ts) has a file, line, column, path, rule and explanation,
+with room for a suggestion and reference page. The document can supply
+its own wording. Report the collected refusals in file order. A syntax
+error can stop parsing before field checks.
+
+Use each field's declared key. An old name gets the same refusal as any
+other unknown key. A [close spelling](wording.ts) can earn a suggestion.
+Correct the file by hand. A declaration with an all-digit object key
+throws. A field takes text, a boolean, a listed word, a list, a map or a
+nested object. Mark presence, defaults and groups that require exactly
+one member. Cross-field rules run only after the object reads successfully.
+
+For a [wire description](described.ts), distinguish unrestricted text
+from a [closed list](closed.ts). `variantsOf` reads each tag from the
+value's JSON and rejects a missing, empty or repeated tag.
 
 ## What changes with a field?
 
@@ -30,3 +50,24 @@ need both occurrences. See the [reader cases](__tests__/tree.test.ts).
    claim against the description.
 3. Regenerate [schema coverage](../../../docs/reference/schema-coverage.md).
    Inspect both pending checks and the [generated forms](../generator/README.md).
+
+The [change report](diff.ts) checks both directions. Can the new reader
+read old documents, and the old reader new ones? Check added and removed
+variants too. Wording, a noun, key order and role alone do not count as a
+shape change.
+
+## What does a proof have to catch?
+
+A case must exercise the property it claims. A positive case must read
+whole with the required presence or absence. A negative case must reach
+the named rule at that property. The [seeded generator](generate.ts)
+does not solve cross-field rules. [Generated checks](mutations.ts) allow
+those rules to refuse a sample, require at least one accepted sample,
+check its printed form on rereading and test that each mutation fails
+under the intended rule at the intended property.
+
+Write cross-field and system cases by hand. A [system case](proof.ts)
+must write the property and pass on its own document. It must fail when
+all occurrences are removed. For booleans and lists of choices with
+another word, it must also fail when the values are swapped. A case
+that still passes has not proved the effect.

@@ -3,7 +3,8 @@
 **Status:** Proposed
 **Date:** YYYY-MM-DD
 
-Only the owner can accept a proposal. If reconstructing an earlier decision,
+An agent must leave the status Proposed. Only the owner can accept a proposal.
+If reconstructing an earlier decision,
 give the date of writing and the evidence used here. Otherwise omit this paragraph.
 
 ## Context

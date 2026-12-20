@@ -22,7 +22,7 @@ Start with the task you want to finish or the part of Spwn you want to understan
 | Rehearse a build, sign it and check the download          | [Release](guides/release.md)                   |
 
 The [SSH probe](concepts/architecture.md#how-does-a-call-reach-a-machine) checks
-build compatibility. It cannot run commands on the other Mac.
+build compatibility. It does not forward Spwn requests to manage the other Mac.
 
 ## Concepts
 

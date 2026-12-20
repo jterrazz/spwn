@@ -14,7 +14,8 @@ What holds the parts of the program: the refusals at composition, the handle sco
 
 - Picks the set of extensions. The [program](../../../app/engine/README.md) supplies it.
 - Reaches into a machine brick to obtain the fleet. Its [space](internal/application/spaces.ts)
-  supplies those operations.
+  supplies those operations. Machine, file and setting policy stays with
+  the parts that own those concepts.
 
 ## Where should I look first?
 
@@ -37,3 +38,105 @@ from the time allowed to run. A reading gets at most 30 seconds or its shorter
 interval. A job that acts supplies its own bound. A tick at or past the deadline
 signals cancellation and the engine stops waiting. A handler that ignores
 its signal can still be running.
+
+## Which parts can answer?
+
+The engine accepts a build with no spaces. It [validates](internal/application/parts.ts)
+space contributions first in the list, then extensions. Both have the same
+declaration and grant checks. [Engine calls](internal/application/listed.ts)
+have their own order. Extension names are strings, with no built-in name list
+here. `extensions list` and `extensions show` can describe an outline without
+a working implementation. Only parts supplied at composition can answer.
+This restriction does not prevent a plugin from running a script.
+
+[Judge](internal/application/judge.ts) requires an exact, nonempty match
+with the generated SHA-256 of `core/extension/api.txt`. Show the engine's
+verdict. The mark gives no version order or guarantee that the rest of the
+build matches. [Channel checks](../../../docs/reference/channels.md) are
+separate. Duplicate wire documents and undeclared wire types can prevent
+composition. A mismatch in an advertised guard (`device`, `grants`,
+`permissions` or `vault`) can refuse the entire link. Vault calls are
+local. Neither peer normally announces a vault channel. A local grant alone
+does not arrange [delivery](../vault/README.md) at machine start.
+
+## Where do values come from?
+
+- [Configuration](internal/application/configuration.ts) uses defaults and
+  at most one file. Each part sees only its section. `configuration.show` requires a
+  space. The socket is `engine.sock` under the channel's state directory.
+- [Project files](../../../app/engine/shipped.ts) use a directory opened
+  at composition. Replacing the path does not redirect that handle. If the
+  directory cannot be opened, the program can fall back to the engine alone.
+- [Preferences](internal/infrastructure/process/preferences.ts) are read
+  afresh under the owner's home, up to 1 MiB. The engine never writes them
+  or saves them in memory. `preferences show` gives the path, presence and
+  unrecognised names. An invalid mapping can fail the read. The separate
+  [device target](../device/README.md) read treats errors as no target.
+- Each [history](internal/infrastructure/books/histories.ts) uses a unique
+  `<part>.<history>` store. A collision blocks composition. It keeps only the
+  declared number of recent documents per machine creation. The outer record
+  checks a list of JSON texts. The part must interpret each text. A normal
+  reset clears these refillable records.
+
+## Why did a part disappear?
+
+[Facts](internal/application/facts.ts) describe role, system, distribution,
+related distributions, version and architecture. The first request probes
+a guest once or runs three commands on This Mac. A successful answer can
+be reused until the engine sees a stop. A failed probe can leave old
+`engine.facts` in use, even for a stopped machine. With no saved answer,
+only the role and recorded system may be available. A mismatch can hide
+both page and switch. A direct [page or call](internal/application/here.ts)
+can fail with `engine.not-here`.
+
+The followed Machinefile wins over `extensions.switches`, then the default
+is on unless the extension opts in to starting off. Both the owner's command
+and a part's `turn` leave the switch alone if the file names it. Edit that
+file. A saved switch survives normal reset and follows the creation through a
+rename. Without a creation the name is the key. Switching changes no grant.
+
+An off switch normally hides pages, skips jobs and checks, and blocks direct
+calls. An opt-in part can still answer while off. If the switch cannot be
+read, the engine can let work proceed. After a successful off write,
+[a cleanup hook](internal/application/active.ts) can fail silently. The
+switch stays off. Verify what is still running.
+
+## When does the process stop?
+
+A [plain quit](internal/application/life.ts) asks for no machine list.
+`--stop-machines` lists machines first and asks them to stop in name order.
+A refusal (`engine.machine-kept`) can leave Spwn open with some machines
+already stopped. There is no rollback. A competing end request can get
+`engine.busy`. Use `restart --plan` to inspect a restart. The
+[process](../../../app/engine/README.md) limits how long it drains work.
+
+[The CLI](../../../app/cli/README.md) handles open, use, completion and
+preference editing locally. It also has [offline handlers](../../../app/engine/alone.ts)
+for status, doctor, logs and uninstall. Doctor uses the caller's search path
+only if supplied. Doctor and log reads (including `logs --follow`) need no
+running engine or exclusive startup lock. Uninstall refuses a live engine.
+Read the plan and inspect leftovers. Only a link to the recognised app
+and that app itself qualify for removal alongside state, caches, the
+program's SSH block and its own keychain items. Each can have a different
+outcome. Uninstall leaves machine disks and preferences alone. This build
+has no `engine.upgrade`.
+
+## Which events reach the desktop?
+
+The [process timer](../../../app/engine/beating.ts) supplies ticks.
+Busy machines can miss a beat. The explicit `engine.beat` call gives
+active jobs the same time and can run them before they are due. It can
+report the first job failure after other jobs have run.
+
+The [timer for an act](../../../app/engine/ended.ts)
+excludes time in the queue. Only inputs covered by confirmation trigger
+these end notices. At 30 seconds or longer the notice can name the call,
+duration, outcome and failure code. It omits input, answer and error text.
+
+[Notices](internal/application/notices.ts) check needs when watched,
+after such acts and on a 30-second timer. The first successful read per
+watch sets a silent baseline. Later reads report newly present IDs. A read
+failure keeps the previous set. The machine and need text can appear in
+macOS notifications. Screening and a 240-byte cut plus an ellipsis can
+still leave private text visible. A watch with 16 unread notices drops
+the next one.

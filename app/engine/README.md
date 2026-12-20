@@ -23,34 +23,140 @@ The process of the program: it holds the composed core while the program is open
 
 ## What happens at startup?
 
-The service holds the lock for its place while managing the socket.
-It opens the log before memory and records the process id once the socket is bound.
-The desktop keeps the child's input open. Closing it ends the service.
+The desktop starts the [bundled engine](../desktop/native/README.md#what-keeps-the-engine-running)
+as a child. Ordinary CLI calls never launch it. The [channel](../../core/kernel/configuration/place.ts)
+sets the leaf, `spwn` or `spwn-next`. Source runs use Next. The two builds
+can coexist under one account. Both depend on `HOME`, which must be absolute
+with no empty, `.` or `..` components or trailing slash except for `/`.
+The full socket path must be **under 104 bytes**.
+
+1. The [system](../../core/engine/system/internal/infrastructure/local/held.ts)
+   checks the path from the home down for links, foreign owners and group
+   or other write access. Parent directories may belong to root. The user's
+   state directory `~/.local/state/<leaf>` must be private (`0700`).
+   Existing [data and machine folders](../../core/engine/system/internal/infrastructure/local/housed.ts)
+   under `~/.local/share/<leaf>`, including `vms`, also have ownership and mode
+   checks. An unsafe folder can refuse startup. Missing folders can be created.
+2. [Startup](engine.ts) takes `engine.lock` through the directory descriptor.
+   The lock must be a regular file owned by the user with one name, opened
+   without following a link. A second engine is refused. It may have no live
+   pid to report. After taking the lock the engine clears the old mark.
+3. At `engine.sock`, a [socket](unbound.ts) that answers or times out blocks
+   startup. A non-socket is left in place. A failed connection can lead to
+   removal of a stale socket. The engine opens the log and then
+   [memory](../../core/engine/memory/README.md). A refusal can stop startup
+   after files have been created.
+4. The engine binds by name in the held directory with mode `0600` and
+   checks the file reached by the path. A mismatch or failure to record
+   the pid after binding aborts startup. The lock protects this sequence
+   until the engine gives up the socket. Memory closes on shutdown.
+
+The engine reads `~/.config/<leaf>/preferences.yaml` through the home
+adapter. Reading never edits it. Without a project, [settings](composing.ts)
+use the app's data folder. An unreadable existing folder can stop composition.
+The [Library](shipped.ts) and store effects supply plugin settings. A stored
+value belongs to a machine creation. Verify cleanup after deletion.
+[Guest programs](guests.ts) come from the build. A source run supplies none.
+Each loan unpacks one at a time and checks its recorded digest before use.
+A failed unpack or mismatch blocks use of that program.
 
 See [the core engine](../../core/engine/engine/README.md) for dispatch and scheduled
 work, and [trust boundaries](../../docs/concepts/trust.md) for what the build and
 local state can establish.
 
+## What needs an installed Mac build?
+
+- [Admin work on This Mac](asking.ts) requires the program resolved inside
+  the app bundle on macOS. A source run cannot authorize it. The helper
+  answers only the expected question, sends the answer only to `sudo` and
+  opens no engine. Cancellation leaves it unanswered. Where configured,
+  [startup cleanup](forgetting.ts) tries once to release rights a previous
+  plan may have left behind. A failure can stop startup.
+- [Device keys](keyed.ts) need a Mac with a login keychain path. A Mac can
+  supply a separate owner-presence prompt. Other systems get neither the
+  enclave adapter nor this keychain anchor. The engine binary's `devices key`
+  mode asks a trusted local socket for the public line and fingerprint.
+  It cannot supply them if the engine is closed. Protect the
+  [wrapped key and pairing records](../../docs/concepts/trust.md#what-does-a-pairing-establish).
+- Read the [uninstall plan](../../core/engine/engine/internal/application/uninstall.ts)
+  before confirming. The real run requires the engine to be closed. An
+  unclean home or a symlink at the home or known apps directory can stop it.
+  [Bundle detection](shipped.ts) looks for `Contents/Resources/bin/spwn-engine`.
+  The [closed CLI](../cli/spwn.bin.ts) supplies its own executable instead,
+  so it can leave both the app and command link behind **while removing state
+  and caches**. Machine disks and preferences are kept. Inspect both
+  `removed` and `left` and check the paths themselves. Keychain items and
+  SSH configuration can remain. Cleanup can fail partway.
+
 ## What can run at the same time?
 
 The [socket](serve.ts) admits a local peer only when its user matches the
-engine's. That includes other programs running as this user.
+engine's. That includes other programs running as this user. One connection
+serves one call. An unknown or mismatched peer gets no answer and can leave
+a log entry. The [SSH agent](agent.ts), when present, checks peers too.
 [Buffered writes](../../core/engine/system/internal/infrastructure/local/listened.ts)
 are limited to 8 MiB **per connection**. A slow reader can lose its connection.
+A closing connection with pending bytes can be cut after five seconds.
 This limit does not bound the combined memory of every reader.
 
 Reads and watches can run beside changes. Changes can wait for shared or
 exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for
 a turn can end in `engine.busy`. It is not a deadline for the work itself.
+An earlier conflicting request has priority. A timed-out or cancelled waiter
+leaves the queue. Actions on independent resources may overlap. Once quit
+or restart closes the turn, even an ordinary read can get `engine.busy`.
+
+## What ends a run?
+
+Closing the child's stdin, `SIGTERM` or `SIGINT` starts shutdown. Watches
+end. The [service](serve.ts) allows five seconds by default for outstanding
+calls and logs a count if they overrun. Agent connections have a similar
+grace. Other shutdown steps have their own waits. A second [signal](signalled.ts)
+or four grace periods after the first can force immediate exit.
+Do not assume every caller received a final answer.
+
+[Quit and restart](../../core/engine/engine/internal/application/ending.ts)
+can require confirmation to interrupt running operations. Restart builds
+a new run in the same process. Running machines normally stay up. An
+explicit `quit --stop-machines` asks to stop them first.
+
+## What can end up in the log?
+
+Treat `logs/engine.log` and `logs/engine.1.log` as private. They can record
+lifecycle events and [call results](answering.ts), including reads, refusal
+codes and durations. The machine or first argument can appear, screened and
+shortened. So can the [slowest child](spent.ts), including the program name,
+its first argument after screening and elapsed time. Screening cannot
+guarantee that all private text disappears.
+
+The [log](log.ts) uses a `0700` folder and creates files at `0600`. It
+rejects links, files with multiple names and files accessible to others.
+Opening a file over 1 MiB rotates it. Writing more than 1 MiB in a run
+also triggers a reopen and size check. This is no hard size cap. Failed
+writes can lose lines. A failed reopen can stop further logging.
+Reads start with the older file. Following polls every 200 ms by default,
+continues from the last whole line and starts over on replacement or truncation.
+
+[Closed commands](../cli/README.md#what-works-with-the-app-closed) can read
+the log and run doctor. The [offline memory reader](recall.ts) is separate.
+It takes a shared lock, refuses a held exclusive lock and creates no missing
+state directory or lock. Without either there is nothing to read. It uses
+a temporary native addon outside the home and releases the lock and directory
+when done. The shipped CLI does not use this reader for `memory dump`.
 
 ## Which actions reach the journal?
 
 With a journal attached, [dispatch](guarded.ts) records calls that ask for
 confirmation, plus `images.build`, `images.update`, `machines.create`,
 `needs.fix` and `upkeep.set`. Planning bypasses this recording. Ordinary
-reads are outside it. Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
+reads, panics and the beat itself have no journal entry here. Dispatch
+records `rules.enable` even when that rule needs no confirmation. Only an
+input covered by the call's confirmation can trigger a long-action notice.
+`needs.fix` uses actor `need-fix` and other dispatch entries use `you`.
+Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
 
-The measured duration excludes time waiting for the turn. [Recording](ended.ts)
+Those entries name `upkeep`, the rule and its duration. Older rows can
+lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
 runs after the turn is released. The engine normally waits up to five seconds
 for it. A failure or timeout leaves the action's result unchanged. Check the
 machine before repeating work missing from the [journal](../../primitives/journal/README.md).

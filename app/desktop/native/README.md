@@ -14,42 +14,165 @@ The native process hosts the Mac window and menu bar and manages the engine that
 
 ## What keeps the engine running?
 
-Closing the Mac window hides it. The menu bar and engine can keep running.
+Closing the Mac window hides it and removes the app from the Dock until shown
+again. The menu bar and engine can keep running. A normal launch shows the
+window when ready or after a 1.5 second fallback. A launch at login stays
+in the menu bar until you open the window.
+
 On Quit, the app [checks for active operations](src/next.rs). If it names work,
 **Wait** defers quitting until the work ends. **Cancel and quit** asks the engine
 to interrupt it. If both attempts to learn what is running time out, the app asks
-before quitting.
+before quitting. Dismiss the question to leave the app running.
+The normal quit request does not ask to stop machines. Check them separately.
+An interruption request does not undo work already performed.
 
-[The native entry](src/main.rs) starts the bundled engine. After unexpected exits
+[The native entry](src/main.rs) starts `Contents/Resources/bin/spwn-engine`
+with `internal engine`. It never searches `PATH` for a missing program.
+The child starts at `/` with only `HOME` and `LANG` when present and a fixed
+`PATH` of `/usr/bin:/bin:/usr/sbin:/sbin`. The folder where you opened the
+app does not supply the engine's project configuration.
+
+The app holds the write end of the engine's stdin pipe. Losing it signals
+shutdown. On exit the app tries `SIGTERM`, then a kill after five seconds
+if the child is still running. After unexpected exits
 the [watcher](src/engine_child.rs) retries after 1, 2, 4, 8 and 16 seconds. A run
 of at least a minute resets that sequence. A changed or missing program, a failed
 start or a requested quit stops the watcher.
 
 ## When can I set the memory aside?
 
+After a failed start the app retains the child pid and up to four lines of
+stderr, each limited to 512 bytes. A refusal in `engine.lock` normally has to
+match that pid. An unlocked record matching the same refusal text can also
+qualify. The decision uses the code. The window receives the words and
+whether recovery is available.
+
 Only `memory.other-shape` and `memory.unmigrated` offer this recovery. On
 confirmation the app tries to take the lock and [set aside](src/refusal.rs)
 `memory.db` and any SQLite log and shared memory files in the same folder.
-It refuses a held lock, a symlink or an existing backup name. A successful move
-does not guarantee a restart. Keep the backup path if the next start fails.
+It refuses a held lock, a symlink, another user's file or an existing backup
+name. It creates hard links under `memory.db.<shape>.<UTC time>.bak` and
+matching names for the other files before unlinking the originals. Cleanup
+can fail partway. Check both sets of names on error and protect the backups
+as you would the original data. A successful move does not guarantee a restart. A new empty database does not restore any previous settings or history.
 
 ## What can a window send?
 
 The native check uses the [generated actions](src/acts.generated.rs) and the
 allowed input forms. Read it with the [desktop adapter](../src/infrastructure/outbound/engine/fleet/exposed.ts).
-A form accepted here still needs to pass the engine's checks.
+The [window bridge](src/next.rs) requires an object for input. Its lists cover
+reads, machine controls, setup, image updates, operations, permission reports
+and selected fleet changes. Of the generated page actions only `accounts.sign-in`,
+`machinefile.apply`, `machines.create` and `needs.fix` can pass through that
+list. It also checks approval forms. Reads and permission reports take none.
+Enabling either automatic deletion rule requires a local yes with no target
+or typed word. Deletion of a machine and forgetting a device require a
+matching name. A removal preview may omit consent. Executing the removal
+requires a digest and the machine name.
 
-[Run a command](src/machines.rs) passes up to 256 words to the bundled CLI
-without a local shell. It allows two minutes and keeps up to 1 MiB each of standard
-output and error. **Open terminal** starts an interactive session instead.
+A form accepted here still needs to pass the engine's checks. Each window
+request uses its own connection. A line over 4 MiB can lose the answer.
+A lost reply does not mean that an action had no effect.
 
-The [Local Network probe](src/reach.rs) sends a datagram and can trigger a system
-prompt. A first `not-yet` can mean the prompt is pending. A later
+## Can I reach a terminal from the window?
+
+The [window button](../src/infrastructure/inbound/window/overlays/overlaid.tsx)
+still reports **Open terminal** as unavailable. The [native adapter](src/machines.rs)
+has its own commands outside the window's engine socket. For a guest it uses
+the bundled CLI, `Contents/Resources/bin/spwn`. A guest name must have 1–63 lowercase ASCII
+letters, digits or dashes and cannot begin with a dash.
+
+- The terminal adapter asks `/usr/bin/open` for Terminal. For This Mac it opens
+  the app's home. For a guest it writes a `<machine>.command` opener for
+  `machines ssh` and a file with the program path and home in the app's
+  `spwn-terminal` or `spwn-next-terminal` temporary folder. It creates that directory with mode
+  `0700` and refuses a symlink, another user's directory
+  or a directory with any group or other permissions. These files
+  can outlive the session.
+- The command adapter passes up to 256 words after `machines exec <machine> --`,
+  with the engine's environment, no local shell and no stdin. An empty command
+  or a word containing NUL is refused. It tries to end the local process
+  group after two minutes. It keeps at most 1 MiB **per stream**. Output can
+  be truncated, and a local timeout does not establish that remote work stopped.
+
+## When does macOS ask for access?
+
+Only an explicit **Open at login** change asks to register or unregister the
+[app's login item](macos/menubar/sources/panel/Login.swift). Registration may
+need approval in System Settings. Check the returned state. In debug builds
+and off macOS the [switch](src/login.rs) is unavailable. The Guide can
+offer it again if you leave it off.
+
+The [Local Network probe](src/reach.rs) waits for the first press before
+sending anything. It sends a one-byte UDP datagram to `224.0.0.251:9`
+with one hop. It can try up to 20 times, one second apart. A send can
+trigger a system prompt. Later permission reads can repeat the probe. A first `not-yet` can mean the prompt is pending. A later
 `refused-or-unreachable` does not distinguish a denial from a network failure.
+After denial, change the setting in System Settings. An allowed send
+does not prove a specific machine is reachable.
+
+[Notifications](macos/menubar/sources/panel/Notices.swift) require authorization
+or provisional delivery. The permission prompt comes from the owner's
+**Allow** action. While the app runs, [the watch](src/notices.rs) forwards
+recognized notices about a long action ending or a new need. It needs a
+nonempty title. It reconnects five seconds after the watch ends, including
+after an overlong line (64 KiB limit). Expect no delivery from this watch
+while the app is closed.
+
+## What does the menu bar know?
+
+The macOS [panel](macos/menubar/sources/panel/Host.swift) runs in the app.
+Its [bridge](src/menubar.rs) allows `engine.status`, `needs.list`, `overview.read`,
+`needs.fix` and `needs.clear` only. The last two identify a need by id.
+The panel keeps the engine's ordering and tones and offers a fix only for
+a need read on this Mac that carries one. It never displays the underlying call.
+An unreadable reply is foreign and cannot establish that the engine stopped.
+
+The panel refreshes on launch, on opening, after actions and every 30 seconds.
+[Overlapping reads](macos/menubar/sources/panel/Flights.swift) of one kind
+share the outstanding request. The last answer can remain visible with its
+age. An action during a read schedules another read when that one ends.
+The bridge gives connection three seconds and sets a two-minute read
+timeout. A cut or overlong line (4 MiB limit) can lose the answer.
+
+## What can remain after a run?
+
+**Changing `HOME` alone does not isolate a Mac test.** The
+[window's storage key](../src/infrastructure/outbound/shell/macos.ts) uses
+the reported absolute home when available and a shared fallback otherwise.
+WebKit and macOS can still write under the signed-in user's
+`~/Library/WebKit/<id>`, `~/Library/Caches/<id>` and
+`~/Library/Preferences/<id>.plist` and in the user's temporary folder.
+Separate bundle identifiers separate names. They do not isolate accounts.
+Use a disposable macOS VM. The [footprint tests](src/footprint_test.rs)
+inspect the named sources. They cannot account for everything a dependency,
+the webview or an installed app writes.
 
 ## Where does the bundle come from?
 
 [The build script](../specs/bench/build-app.sh) takes the channel and prepares the
-programs and frontend for the app. [The test guide](../../../docs/guides/test.md)
-separates the native VM tests from the browser stories.
+programs and frontend for the app. [The native build](build.rs) requires a
+channel and refuses `dev` on the release channel. Only development launches
+read `--menubar <story>`, `--menubar-open` and `--notice <words>`.
+The latter uses the normal posting path. Keep story data out of a release.
+The native entry does not install updates.
+
+Use `make mac-menubar` for the Swift stories and placement checks on a
+disposable macOS VM. The story runner's `--write` option overwrites the expected
+drawings. The [test guide](../../../docs/guides/test.md) separates the native VM tests from the browser stories.
 [Release](../../../docs/guides/release.md) owns the signing and archive steps.
+
+### Which icon files travel together?
+
+[The app bundle](tauri.conf.json) includes `icons/Assets.car`.
+[Info.plist](Info.plist) names `AppIcon`. Changing the [layered source](icons/source/AppIcon.icon/)
+requires a Mac development environment with Xcode's `actool`.
+A build VM without Xcode needs the compiled catalogue. Keep it with
+the recorded source sum. The [icon check](../../../specs/shipped/plist/icon.test.ts)
+compares the source with that sum. It cannot establish which bytes
+the compiler wrote.
+
+The [asset script](../specs/bench/build-icons.sh) has separate `dock`
+and `glyph` paths. They produce the PNGs and `icon.icns` from the
+rendered Dock image and the menu bar marks from SVGs. Neither path
+rebuilds the catalogue.

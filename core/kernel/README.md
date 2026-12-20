@@ -23,3 +23,19 @@ The vocabulary every contract speaks and the machinery that derives a program fr
 
 - Imports another product zone. See [the zone declaration](zone.yaml).
 - Puts a particular machine, extension or store entry in a shared contract.
+- Chooses which units ship. The [program](../../app/README.md) composes them.
+
+## Which parts can a contract import?
+
+Contracts, domains and applications can import the vocabulary. Reserve
+[commands](command/README.md) and [generators](generator/README.md) for
+adapters, programs and tests. The [import rules](../../specs/architecture/__setup__/rules/layers.ts)
+check this boundary. Keep document rules with the unit that owns the
+document and file, process, socket and environment access in adapters.
+
+Describe confirmation, repeated answers and possible failures on the call.
+Declare writes on each step or explain why they cannot be listed. Keep
+privacy flags with the configuration defaults. Resolution can use a file
+and then supplied environment values. The engine supplies no environment
+overrides. Keep raw values out of output. [Screening](secret/README.md)
+can miss private text.

@@ -32,3 +32,54 @@ a finding of its own. Other checks can still report their results.
 [Permission findings](internal/application/permitted.ts) distinguish a required
 permission refused from one never requested. A permission marked `not-read`
 does not raise a need. Failure to read the whole list does.
+
+## What does a dismissal hide?
+
+`findings.cleared` keeps one row per ID through a restart and normal reset.
+The eight-character ID can collide. Even a remote report can share an ID
+with a local need. A [clear](internal/application/cleared.ts) must record
+the reporter, machine, check and message. A damaged or incomplete record
+cannot hide a need. `show`, `fix` and `clear` refuse a shared ID with
+`findings.ambiguous`, including when a match has been dismissed. Check
+the full list. A dismissal here changes nothing on a peer.
+
+[Listing](internal/application/findings.ts) reads the checks again. A
+failure to list machines can fail the request. `bad` ranks ahead of `warn`,
+then readable findings ahead of unread ones and local ahead of remote for
+ties. Counts are per local machine and exclude dismissed needs even with
+`--all`. The [tree](../engine/internal/application/counted.ts) can reuse
+a successful count for a minute.
+
+## Which repairs can run?
+
+- A check reports a warning and repair instructions. Carry out that repair
+  by hand. Checks run as readings and a silent guest agent can refuse them.
+- A required permission refused ranks `bad` and one never requested ranks
+  `warn`. Optional, granted and unread permissions raise no individual need.
+  The desktop reports [Local Network](../permissions/README.md) as granted
+  or unread, so a failed probe alone raises none.
+- Only a local need carrying `permissions.ask` qualifies for `needs fix`.
+  Asking can open settings without granting anything. A remote report has
+  no executable fix. Both the plan and the action refuse it with `findings.far`.
+  Only `needs list` and `needs show` are eligible over a link.
+
+## What can a peer report?
+
+The app does not open or dial the [device transport](../link/README.md).
+When a link does supply reports, each belongs to the reporting Mac, even
+if it says This Mac or names a guest also known here. Text loses controls
+and line breaks. Invalid machine names and names of other known Macs,
+including paired Macs never dialed, are dropped and counted in one warning
+per reporter. An unreadable book raises a local need and can leave paired
+names unknown. A failed remote read raises a need for that Mac. A peer
+asking us gets no third-party reports or device attempt records.
+
+A valid frame naming a known local-only call can raise one `bad` need per
+paired device on This Mac. It shows the current name and count without the
+sent command, path or a runnable fix. An unknown call or malformed frame
+does not count. [Attempts](internal/application/tried.ts) persist under
+the fingerprint in `findings.tried` through restart and normal reset.
+Forgetting hides the count. Pairing the same key again can reveal it.
+A different key using that name inherits nothing. An increased count
+can bring back a dismissed warning. The count stops at 18 nines.
+A failed write loses the increment. The call stays refused.

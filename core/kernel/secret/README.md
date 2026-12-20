@@ -18,5 +18,22 @@ need separate protection. Screening cannot recognize all private text.
   [vault](../../engine/vault/README.md).
 - Treats an incoming placeholder as the original secret.
 
+## What can still be visible?
+
+Keep held values out of logs, errors and formatted text. A value's
+display and JSON forms expose its name or `withheld`. Treat the name
+as visible. `reveal()` returns a copy of the bytes if present. Protect
+that copy. Reading JSON or text through the value's unmarshal methods
+clears both the name and the bytes. Supply a value locally through a
+[vault adapter](../../engine/vault/README.md#where-can-a-value-go).
+Never send it in a document. The extension API's `secret` input kind
+does not give a handler custody of a vault value.
+
+The screen replaces recognized private keys, authorization headers,
+URL credentials, selected query values, issuer-specific tokens and
+some long mixed strings. It deliberately leaves many paths, identifiers,
+digest strings and public key bodies visible. Short or unfamiliar secrets
+can pass through. Do not rely on screening to make private text safe.
+
 Use synthetic values in the [value](__tests__/value.test.ts) and
 [screening](__tests__/screen.test.ts) tests. Check the displayed and serialized forms.

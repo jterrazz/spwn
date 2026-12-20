@@ -16,4 +16,11 @@ Bricks that stand alone, each needing the kernel and no other brick.
 ## Never
 
 - Chooses which pieces the program needs. See [the assembly](../app/engine/program.ts).
-- Imports another primitive to acquire its state.
+- Imports another primitive. Join primitives at the caller.
+- Depends on the [extension API](../core/extension/README.md) or
+  defines a [core concept](../core/README.md) such as a machine.
+- Owns a shared [visual component or color](../ui/README.md) or
+  a named item from the [store](../store/README.md).
+
+The board, flow, specification and design system in
+[the product declaration](../product.yaml) remain drafts.
