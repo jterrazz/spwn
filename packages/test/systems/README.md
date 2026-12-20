@@ -1,79 +1,208 @@
-# systems
+# Test systems
 
-The systems a machine runs, as doubles that answer for their programs in proofs, each answer attested by a run on the real system.
+These cases describe how the emulator should answer and record which answers a real system has confirmed.
+
+| Question | Read |
+| --- | --- |
+| Which programs and states are modeled? | [Generated reference](../docs/reference/README.md) |
+| Where does a case live? | [Program cases](programs/) and [kernel cases](kernel/) |
+| What ran on a real system? | [Attested rows](attested/) |
+| What still needs evidence? | [Pending cases](pending.txt) and [unattested scenarios](unattested.txt) |
 
 ## Owns
 
-- The doubles of the programs spwn runs on a machine, their cases, the emulated systems made of them, and what a real run attested.
-- Imports nothing of the product: the standard library, and the YAML reader of a case.
-- Read by proofs alone, through the emulator; never by product code.
+- Inputs and expected answers for the [emulator](../double/README.md).
+- Evidence for the exact cases run on each system and the lists of remaining gaps.
 
 ## Never
 
-- Answers a run no scenario covers: that is an error naming the run, never a silent exit status.
-- Names a system where a capability belongs: a case needs the program its folder names, a system has that program or not, and a double is never told which system it runs on.
-- Lets a double import another: two programs meet in the state.
+- Supplies product code. Tests load the data through
+  [packageData](../case/own.ts) and the [kernel loader](../case/kernel.ts).
+- Treats a result on one system as an attestation on another.
+- Carries an attestation forward after the case bytes change.
 
-## What is here
+## How do I write a case?
 
-```text
-packages/test/systems/
-  programs/<program>/cases/*.spec.yaml   one behaviour each, a spec document of the shared test framework:
-                                         its fixture laid as the home, runs with their exit and exact streams
-  kernel/cases/                          the cases of the emulated kernel, one folder per verb
-  attested/<system>.yaml                 the rows a real run wrote, one per case it ran on that system
-  pending.txt                            the cases no real run attested yet on each system that has their program
-  typed.txt                              the proofs that still type what a program answers, each with the lot
-                                         that owes the doubles it waits for (rule F-08); it only shrinks
-  unattested.txt                         the answers an emulated system gives that no real run attested: one line a scenario shape
-                                         per system, `<system>: <scenario>`, for a scenario some case runs there that is
-                                         not attested; it only shrinks once T0-RATCHET caps it
-  declared.txt                           the stand-ins a proof may declare, one program a line, none a host keeps
+The [model checks](../specs/emulator/system/cases.test.ts) exercise
+33 program models. The systems have different capabilities. Each case
+runs on every modeled system with the required program and kernel.
+Each scenario needs a case. Keep models independent and share their
+state. An uncovered command can cause a refusal even if its caller
+would accept a nonzero exit.
 
-packages/test/docs/reference/            the reference of the emulator, generated from the cases and these rows by
-                                         `make generate`: a page for each program and state, never edited
+- Write one behavior in `programs/<program>/cases/*.spec.yaml`. The
+  [reader](../double/src/case.ts) also includes `emulated/` cases and
+  excludes matching entries in [dropped.txt](dropped.txt). Use
+  `-on-linux` or `-on-darwin` before `.spec.yaml` for a kernel restriction.
+- Start with a fixture beside the case. Each case gets fresh state.
+  List the arguments after the program in each run, separated by
+  whitespace. There is no shell quoting. Quote YAML text that would
+  read as a number, boolean or null. Include at least one run. Use
+  whole numbers for exit codes.
+- Supply `HOME=$WORKDIR` followed by exactly the variables the program
+  declares. Tart uses `TART_HOME=$WORKDIR/.tart`. In `serve`, start a
+  named model before the runs or use `given` with JSON for a known
+  state. The emulator checks that write.
+- For a root command, put the case under `sudo` and start its command
+  with `-n`. Only a modeled root scenario can answer.
+  A password prompt is never part of a case. Use disposable guests
+  for real checks. Do not send privileged commands to the Mac attestation test.
 
-```
+The [comparison](../double/src/verify.ts) checks exit status and both
+streams. Use `$WORKDIR` for the home. Text must match except for
+recognized placeholders such as `{{iso8601}}` for UTC to the second,
+or numeric and device fields with optional width and padding.
+For a `keyed` scenario the emulator orders JSON members. The real
+[attestation comparison](../double/src/attest.ts) does not apply
+that ordering. A real Tart listing can differ.
 
-The Go oracle's side, `__legacy__/go/specs/systems/` (its doubles, its reader of a case, the real run `make systems-real` and the old program's tree), was deleted with the oracle and is read at the tag `legacy-go`.
+## How does a case become evidence?
 
-Thirty-three programs are doubled. Three answer whether a server is up and healthy: `true`, on both systems, a machine that answers; `curl -fsS -o /dev/null --max-time 5 -- <url>`, on both systems, a URL of the machine's own loopback asked over HTTP, silent for a status of 2xx and the failure of `-f` from 400, and a host of the reserved `.invalid` domain unresolved; and on Ubuntu, OpenBSD's `nc -z -w 5 <host> <port>`, a port that loopback reaches said reached, and a host of `.invalid` unresolved. Four keep a Mac awake and read what runs on it with no window: `pmset -g batt`, on the Mac alone, where its power comes from and its battery's charge, none on a Mac with no battery; `caffeinate -i -t`, on the Mac alone, the Mac kept from sleeping when idle while it runs, printing nothing, and with `-w` until the process it watches ends, however it ends; `launchctl list`, on the Mac alone, the jobs its job manager holds for the machine's user, each with its process and the status its last run exited with, and `launchctl bootout gui/<number>/<label>`, a job of that user's own domain taken out, or the failure it says of a job it does not hold; and `id -u`, on the Mac alone, the number of that user. `date -u +%Y-%m-%dT%H:%M:%SZ`, on both systems, is the moment the machine's clock says, and `date +%z` the offset of its time zone from UTC, which every ground holds at UTC. Nine read a machine at work, from the hardware and the folders the state reports: `uname -s`, on both systems, the name of its kernel; `df -Pk /`, on both systems, the disk the root is on, one disk for every ground so that its case reads one line, and on a Mac `df -Pk /System/Volumes/Data`, the volume its data is on; `du -skPx`, on both systems, the kibibytes a file or a folder takes, from the folder a run starts in, which the state holds and every ground sets to the home; `printenv HOME`, on both systems, the home a command run on the machine is handed; on Ubuntu, `nproc`, the count of its processors, and `cat` of `/proc/loadavg`, `/proc/meminfo`, `/proc/diskstats` and `/proc/net/dev`, the load, the head of the memory, what its disks wrote and what its network received; on the Mac alone, `sysctl -n` of `hw.ncpu`, of `vm.loadavg`, and of `hw.memsize`, `hw.pagesize` and the counts of pages free, speculative, backed by a file and purgeable, its memory in one run, `ioreg -r -c IOBlockStorageDriver -k Statistics`, what its disks wrote, and `netstat -ib`, what its interfaces received. `vm_stat` is no double: a folder is named for its program, and the tree's names are kebab-case. The others are `gh api user --jq .login` and `npm whoami --logs-max=0`, on both systems, the account the service takes the token of the home's file as (`.config/gh/hosts.yml`, `.npmrc`), a refused token's 401, or the ask to sign in when no token is kept; `git config`, a key of the global file, of a section or a subsection, set, added, read back, listed with or without what it includes and unset, and a key set in a file of its own, refused when its folder is not there; and the copies of a shared source as the engine's git runs them, hooks off and https and ssh alone: a clone or a fetch over `ext::` or of `file://` refused, a clone into a folder that is not empty and a fetch into a copy that is not there refused, and `init --quiet`, the repository a fetch runs in; `mkdir -p`, a folder made with its parents; `rm -f`, a file removed; `tart`, on the Mac alone: its machines listed, in names or in JSON, cloned, renamed, deleted and stopped, and what it says to a machine that is stopped, running or not there, a run behind the Mac or bridged onto an interface included; `defaults read` of the login window, on the Mac alone: the account it logs in at its start, held in the state; `brew list --cask`, the read of the store's `cask` methods, on the Mac alone; `tailscale status`, `serve status` and `funnel status`, on both systems, a node signed in to no tailnet that is served nothing, and, on a node a case signs in with `serve: [- signed-in: { NAME: <name> }]`, a port of its loopback served to the tailnet (`serve --bg --https <port> <target>`, or `--http` for plain http) or funneled to the internet on 443, 8443 or 10000 (`funnel --bg --https ...`), and taken back by the verb and the scheme it was served by (`... --https <port> off`); the TCP ports that listen, each at its address, which a case starts with `serve: [- listening: { ADDRESS: <address>, PORT: "<port>" }]`, `STATUS: "<status>"` beside them for one that answers HTTP, as a case of `curl` needs: on Ubuntu `ss -Hltn`, and on the Mac `lsof -nP -iTCP -sTCP:LISTEN -Fn` or `-Fnc` for command names; and on Ubuntu, `getent passwd`, an account the state knows, GNU `stat -c`, the mode of a path and the owner of one the state names, `dpkg-query --show`, the version of a package the state holds, and `apt-get install`, the way of the store's `apt` methods, as far as a case runs it: as the machine's user, refused on the lock of dpkg, and as root, silent for a package the system holds at its archive's newest; and `systemctl is-active` and `is-enabled`, a service the state knows or a unit the system does not. Ubuntu is its image with Tailscale installed from Tailscale's own archive, as a guest of a real run is prepared before its cases.
+1. Exercise the case on the model. Check the expected result and the state it leaves.
+2. Run the corresponding real proof in the intended environment.
+   `make systems-real` exercises one Git identity case in an Ubuntu container
+   on a marked Linux bench. It does not attest the other programs.
+   `make kernel-cases` has its own guest restrictions. See [the targets](../../../Makefile).
+3. Check [the attestation reader](../double/src/attested.ts). A row identifies the
+   path and content of a case for that system. A scenario needs every case that
+   exercises it there to be attested.
+4. Reconcile the pending and unattested lists with those results. Regenerate the
+   [reference](../docs/reference/README.md) and check [the documentation spec](../specs/emulator/docs/).
 
-The state holds, besides files, folders and locks, the accounts a system knows (name, number, shell, home) and the owner and mode of each path that is not laid as the machine's user lays it: a path no owner is named for is that user's, whose name no case says, since a guest names its user after the account that made it; and a path no mode is named for has the mode that user's umask 0002 leaves, 0664 for a file and 0775 for a folder. It holds the packages of the system's package manager too, by name and version: the ground of a system names those the store installs, so a package it does not name is one the system does not hold; and the services of its service manager, each by its unit, with whether it runs and whether it starts with the system, each a word of a closed set; and the ports its tailnet is served on, each with the loopback port it reaches. A path's owner is an `Owner`, `MachineUser` or an account by name, never an empty name. A plugin's effect is proved on these systems by `core/plugin/specs/effecttest`, handed each case of a manifest that scenarios an effect; a machine of an extension's proof is put on one by `core/engine/specs/extensiontest`, and each command it runs is answered by these doubles, from the state the runs before it left. The Go oracle did the same by `effecttest.Run` and `extensiontest.NewMachine`, deleted with it and read at the tag `legacy-go`. A program a proof makes up is a double the proof declares in its own folder; it never stands for a program doubled here, a run of which is then an error.
+A model can cover more than a real run has exercised. For example, the
+[pending cases](pending.txt) include an HTTP health check and signed-in port
+sharing. A passing model test alone cannot establish that a real listener
+answered or that an account could publish the port.
 
-## The emulator
+### What counts as a real run?
 
-The TypeScript system is the emulator, [`packages/test/double/`](../double/README.md), imported as `@spwn/test/double`. This folder is its data, beside its code, and holds no code: [`packages/test/case/own.ts`](../case/own.ts) is the one file that reads it, and [`packages/test/case/kernel.ts`](../case/kernel.ts) reads its kernel cases. It holds the cases of its 33 programs, their attested rows, and its ledgers, `pending.txt`, `unattested.txt`, `declared.txt` and `typed.txt`.
+Use the result of the designated guest. If a double disagrees,
+investigate the mismatch. Never copy a model's own answer into evidence.
+The [attestation test](../specs/emulator/system/home.test.ts)
+checks the hash of the case file. It does not cover every fixture or
+independently authenticate the runner. A case stays pending until every
+applicable system has a matching row. If any case for a scenario on a
+system lacks a matching row, that scenario remains unattested there.
 
-## What holds in it
+The following runs cover `programs/git/cases/replace-all.spec.yaml`.
 
-- A case is one program and one behaviour, in the grammar the shared test framework owns, so the same document runs on the double and, behind a wrapper, on a real system. A run is the words after the program; `env: [HOME=$WORKDIR]` makes the working directory the home, followed by the variables its double sets for a program that finds its files by one of its own (`tart` reads `TART_HOME`, never the home), and the ground is a `fixture:` folder beside the case, never laid by running another program first. In the emulator, a case of an extension starts from a state in the framework's own `serve:`, `- given: { <state>: '<JSON>' }`, laid on the fresh machine and checked as a write of that state is; the Go kit served no `given`, and no case of this folder says it (`specs/port/divergences.md`). A behaviour only one kernel has, as the data volume of a Mac or the name `uname` says, is a case whose name ends with that kernel, `data-on-darwin.spec.yaml` or `name-on-linux.spec.yaml`, and runs on the systems of that kernel alone.
-- A run as root is a case of `sudo`, in `programs/sudo/cases/`, whose command is `-n` and the run it stands for: the emulated system answers it by the scenario of that program's double marked `As: program.AsRoot`, named behind `sudo -n`, and a `sudo` that may ask for a password is refused. A real run reaches root by `sudo -n` alone, and only inside a guest the runner marked.
-- A case may start a process its double names before its first run, in the framework's mapping form of `serve:`: `- held: { MACHINE: zeta }` holds the lock of that `tart` machine's configuration, as `tart run` does, so the machine is running, and no machine boots.
-- A stream that says the home says it as `$WORKDIR`, the word of its environment: the guest writes the folder it ran from back as that word, and an emulated system reads it as its user's home.
-- A stream is byte for byte, but where a case says `{{iso8601}}`, a moment to the second; and the output of a scenario marked `Keyed`, JSON whose members the real program writes in an order it draws each run, is read with each object's members in order (`program.Keyed`), from the double and from the real program alike.
-- An expected result is written by the real run alone: a double that disagrees with it is wrong, and a case no real run attested is a line of `pending.txt`. A rule of the tree holds that list, and a line a real run attested leaves it.
-- `make systems-real` on tmp-bench4 attests the Git identity case. The TypeScript test uses the real sshd harness of `make port-ssh` and runs Git in a fresh home inside a disposable Ubuntu 24.04 container. A mismatch fails the run. On success copy the row from `.artifacts/attest/ubuntu-24.04.yaml` into `attested/ubuntu-24.04.yaml`, replacing any previous row for this case.
-- On the marked macOS build VM, write `programs/git/cases/replace-all.spec.yaml` as the only line of `.artifacts/attest/ask.txt` in a clean checkout. Run `bun test packages/test/specs/oracle/attest/guest.test.ts` and take the matching row from `.artifacts/attest/rows.yaml` for `attested/macos.yaml`. Both runners compare exit status and both streams. The old general runner remains at the tag `legacy-go`.
-- The fast checks, none of which needs a guest or reads a clock: each double answers each of its cases on every system that has what the case needs; every scenario is run by a case; a run no scenario covers is an error; a double imports no other double.
+- [Linux](../specs/oracle/attest/git.guest.test.ts) uses `make systems-real`
+  with a fresh home and a real SSH server in a disposable Ubuntu 24.04
+  container. Read `.artifacts/attest/ubuntu-24.04.yaml` after a successful
+  run. See the [guest restrictions](../../../docs/guides/test.md#what-can-reach-a-real-system).
+- In a clean checkout on the designated marked macOS VM, put that case
+  path alone in `.artifacts/attest/ask.txt` and run
+  `bun test packages/test/specs/oracle/attest/guest.test.ts`.
+  Inspect `.artifacts/attest/rows.yaml` and `transcript.txt` there.
+  Without both marker and request the [test](../specs/oracle/attest/guest.test.ts)
+  can pass without running a case. Keep the request file out of other
+  runs. The test can execute real commands whenever it finds a request.
 
-## Not here yet
+Use only fresh output for the requested case and system. A mismatch fails
+the check and produces no matching row for that case. Replace any previous
+row for the case in `attested/<system>.yaml`. The Mac runner uses one
+temporary home across the request and a limited PATH. It does not set
+up general fixtures, special program environments or `serve` processes
+for the guest. The runner does not create the Mac VM.
 
-- A real run on macOS: made on 2026-12-02 in the throwaway guest `tmp-desktop1-build` (macOS 26.6.2), which has no `tart`, `brew`, `gh`, `npm` or `tailscale`, so 27 cases are attested in `attested/macos.yaml` and the cases of those five programs wait in `pending.txt`. Nine cases disagreed with the real Mac, their bytes untouched since the Go kit read them then. Five are held by cases of the emulator's own, in `programs/<program>/emulated/`, that the Go glob never read and that carry the guest's state (`serve: - given`) and its counters by shape, attested by `packages/test/specs/oracle/attest` on 2026-12-02: `id`, both `df`, `launchctl bootout` (1 for another user's domain, 125 for the user's own `gui` domain over ssh, 3 for its `user` domain) and `sysctl`; the cases they replace are lines of `dropped.txt`. `defaults` of the login window (a guest has no auto-login account, the real run exits 1), `ioreg`, `netstat` and `launchctl list` stay unattested: their answers are the guest's own registry, interfaces and jobs, in an order and an irregular form the doubles do not hold.
-- What a real Mac's job manager holds and how it is powered are its own: `launchctl list` of a real user lists Apple's jobs, which no ground lays, and `pmset -g batt` of a Mac with a battery prints the battery's identifier, which no case can say. The run of 2026-12-02 settled the `pmset` case of a Mac with no battery and both `caffeinate` cases, which agreed with the real Mac; `launchctl list` and the case of a Mac with a battery stay open, and that a Mac with a battery is the one with a lid is a HYPOTHESIS of 2026-11-30, settled by a run on a laptop guest, which no host of today makes.
-- The Mac's own cases of `defaults` and `brew`, and `tailscale`'s on the Mac, wait in `pending.txt` for the same macOS run, and `tailscale`'s need a guest that has it on its `PATH`, which no macOS image of today holds.
-- An install as root of a package the system does not hold, or holds an older version of than its archive (git, once the guest's preparation read the archive again): its streams carry dpkg's progress, which no case can say byte for byte, and a name its archive lacks needs the archive in the state, so the emulated system answers it as refused; `brew` as the administrator is refused too.
-- A token `gh` or `npm` is taken with: no case lays the service's side of the state, `Signed`, since a real run would need a token of his, which no proof is handed; the proofs of `extensions/accounts` lay it, and only the refused token and the ask to sign in are cases. Neither program is on the `PATH` of today's Ubuntu image, so the real run's preparation owes their install before their cases leave `pending.txt`.
-- A share of a port set or taken back by `tailscale`, and a node signed in: each needs a node signed in to a tailnet, which no proof does, since no proof is handed a tailnet's key. Their three cases, `signed-in-serve`, `signed-in-serve-http` and `signed-in-funnel`, hold the double to Tailscale's own words, a HYPOTHESIS of 2026-11-30 settled by one real run on a node signed in to a tailnet of his; until then they stay in `pending.txt`, and the real runner refuses their `signed-in`, which it cannot start. A port served twice, a funnel off a funnel port, and a share taken back by the other verb are refused. On Linux the machine's user changes what is served only as Tailscale's operator: the double does not hold who the operator is, so a node it signs in lets that user serve.
-- A port that listens, read by `ss` and `lsof`: the real runner starts no listener, and a real guest listens on its own ports (ssh, the resolver of Ubuntu) that no ground lays, so their two cases wait in `pending.txt`. The columns `ss` pads, the fields `lsof` prints, that `lsof` exits 1 and prints nothing when nothing listens (no case says it: a case says the words of every refusal), and that `lsof` lists the sockets of the machine's user alone are a HYPOTHESIS of 2026-11-30, settled by the first real run whose runner starts the case's `listening` and whose ground lays the guest's own.
-- A listener that answers HTTP, and the checks of a server: the runner starts no listener either, so the cases of `curl` and `nc` that start one (`healthy`, `failing-status`, `listened`) were run by hand against curl 8.5.0 and netcat-openbsd 1.226 on Ubuntu 24.04 (bench 1, 2026-11-30, a Python listener on the port), printed those bytes, and wait in `pending.txt`. The unresolved host of `curl` and of `nc`, and `true`, were attested on Ubuntu by the real run of 2026-12-01; `curl` and `true` on a Mac wait for the run with `SYSTEM=macos`. A port nobody listens on is refused for both: `curl` says the milliseconds its refusal took, and `nc -z` prints nothing. `nc` is Ubuntu's alone, since a Mac's is another `nc`, whose words no run has read.
-- The ways of the store with no program of their own: `bun`, the name asked of Bun, needs a guest that has Bun; `script` runs a line of the store's own, which is no program a double can answer for; and `path` reads folders the state already holds.
-- A real run that makes its own guests: today's engine makes them, so `MACHINES=` names its command, until the new engine's own guests run in an account of their own (the REAL lot).
-- The silent refusals of git (a key read or unset that the file does not hold exits 1 or 5 and prints nothing): the case grammar refuses a non-zero exit with no stream, so until a `system` kind of the framework takes them, the double answers those runs as refused.
-- The real side of `Keyed`: the emulated system reads a keyed scenario's output in order, as the Go oracle's `Machine.Run` did, so the real adapter that reads `tart list --format json`, written in S4-02 and S4-03, owes the same `program.Keyed` on what the real `tart` printed before it is held to a case.
-- A booted `tart` machine: a case reaches a running one by `held`, a lock with no guest behind it, so booting a machine that is there, a command run inside one and an address one leased are refused until a case boots a guest.
-- `tart ip` of a bridged guest (S4-01's attack, the HYPOTHESIS of 2026-11-29 that only `--resolver arp` reads its address): a case cannot yet hold a guest's address, which no ground or `held` reaches and no token of the framework stands for, so the case is owed by S4-02 or S4-04.
-- A real run of the seven programs that read the hardware of a machine at work: what a real machine prints of its load, its memory, its disk and what it moved is its own, so each of their cases waits in `pending.txt` for a ground fact a real run can lay, or a token of the framework; the double of `cat /proc/meminfo` prints the first three lines where the kernel prints some fifty, and that of `sysctl` the Mac's available memory as free pages, every other count zero; those of `/proc/diskstats`, `/proc/net/dev`, `ioreg` and `netstat` one device or interface of each kind. That a Mac answers those names of `sysctl`, and prints `ioreg` and `netstat` in those columns, is a HYPOTHESIS of 2026-11-30, settled by the first real run with `SYSTEM=macos`. A load average changes from one read to the next, so its case needs a token of the framework or a ground fact the state names before it can be attested exactly. The real run of 2026-12-01 on Ubuntu 24.04 ran `cat`, `df -Pk /` and `nproc` and each disagreed: a guest's `/proc/loadavg` and `/proc/diskstats` carry its own counts, loop devices and `vda` partitions, its `/proc/meminfo` some sixty lines, its `/proc/net/dev` `lo`, `enp0s1`, `docker0` and `tailscale0`, its root is `/dev/vda1` and not `/dev/root`, and its `nproc` is the count of the guest's processors; no case can say them byte for byte, so those six stay in `pending.txt` with the cases as they were.
-- What `du` says of a folder: its one case sizes a file, the same block on both systems, since a folder takes a block of its own on Linux and none on a Mac, and a path that is not there or a folder it cannot read is said in each system's own words. The double answers each as the system's du does, and no case holds them yet: each would be a case of one kernel, its name ending with that kernel.
-- The doubles of the real programs the three proofs of `typed.txt` still answer by `Answer`, each line naming the lot that owes them: `uname`, `osascript`, `sh` and `open` (S3-05), and `sh` of a cache freed with the `df` read after it, the sign-ins and sign-outs of `gh` and `npm` (S4-17). Until the last line leaves, `Answer` stays in the system as that debt.
-- `journeys/<system>/`, where programs meet. The Go proofs that ran the built binary, and the `tart` that witnessed a quit in `__legacy__/go/app/specs/life_test.go`, were deleted with the oracle and are read at the tag `legacy-go`; the port's bin is `__setup__/bin.ts`. The old program's two stand-ins of the oracle are not moved: nothing of the program reads the old one (plan amendment 71).
+### Which lists constrain a change?
+
+Keep [pending cases](pending.txt) and [unattested answers](unattested.txt)
+in sync with the evidence. Both have [ceilings](../../../specs/architecture/ceilings.txt),
+as do [declared programs](declared.txt) and [typed replies](typed.txt).
+Only listed stand-ins are allowed. A stand-in cannot replace a reserved
+host program or another model. The typed list records past gaps in
+account, storage and install tests. It cannot prove a command works today.
+
+## What can a model leave out?
+
+### Files, users and packages
+
+A [modeled command](../double/src/condition.ts) sees the state left by
+previous runs. An unnamed owner defaults to the machine user. Use a
+named account for any other owner. File and directory defaults are
+`0664` and `0775`. The state also holds accounts, locks, named packages
+and versions, service activity and startup, and port mappings. Check
+[effect tests](../../../docs/guides/test.md#what-does-an-effect-case-prove)
+and [extension tests](../../../core/engine/specs/extensiontest/) for their
+use of these values.
+
+| Model | Limit |
+| --- | --- |
+| [APT](../double/src/programs/apt-get/program.ts) | An ordinary user receives a lock error. Root can install a held package with no pending upgrade. A missing or older package is refused. No archive lookup or installation progress is simulated. |
+| [Homebrew](../double/src/programs/brew/program.ts) | The Mac lists casks. Installation and root use are outside the model. The list case is pending. |
+| [Store methods](../../../core/machine/plugin/README.md) | No Bun installer or general script runs here. Reading a path can use modeled files. |
+| [Git configuration](../double/src/programs/git/file.ts) | A missing key on read or unset can refuse the run. Do not expect the real program's silent exit status. |
+| [Git copies](../double/src/programs/git/program.ts) | With hooks disabled and only HTTPS and SSH allowed, cases cover refused `ext::` and `file://` transports, a nonempty destination and a missing copy. An attempted file fetch can leave an empty `FETCH_HEAD`. These cases prove no successful network clone. |
+| [Accounts](programs/gh/) | The GitHub and [npm](programs/npm/) account cases cover refused credentials and signed-out users. They remain pending. A successful answer can come from test state. Never supply real sign-in data. |
+
+### Listeners and sharing
+
+- [Tailscale](../double/src/programs/tailscale/program.ts) starts
+  signed out. A `signed-in` process sets a modeled node name. It
+  does not check the Linux operator or join a tailnet. The signed-in
+  cases are pending. Logged-out and empty-share checks on Linux do
+  not establish the corresponding behavior on a Mac.
+- Shares need a signed-in node and loopback target. A second share
+  on the same port is refused. Funnel accepts HTTPS on 443, 8443
+  and 10000. Serve also supports HTTP. Removal must match both
+  verb and scheme. This is no proof that an external share was
+  published or withdrawn.
+- A `listening` process specifies `ADDRESS` and `PORT`. Add `STATUS`
+  for HTTP. The guest runner does not start these listeners or
+  reproduce its own services in the model. The [Linux listing](programs/ss/)
+  and [Mac listing](programs/lsof/) remain pending. Check actual padding,
+  fields and user visibility separately. Without listeners `lsof`
+  models exit 1 with empty output. A case has yet to confirm it.
+- [HTTP](../double/src/programs/curl/program.ts) uses `127.0.0.1`
+  with an explicit parsed port. A 2xx response succeeds, 4xx or 5xx
+  gives exit 22 and other statuses can be refused. The Ubuntu
+  [TCP probe](../double/src/programs/nc/program.ts) needs a modeled
+  loopback listener on a canonical decimal port from 49152 to 65535
+  except 57000, 60177 and 60179. An absent listener is outside both
+  models. The `.invalid` failures and `true` have separate evidence.
+  Listener cases are pending. The Mac's `nc` is outside this model.
+
+### Mac jobs, power and guests
+
+- [The power model](../double/src/programs/pmset/program.ts) has
+  evidence for a Mac without a battery. It cannot establish the
+  battery identifier, charge display or presence of a lid on a laptop.
+  The two [caffeinate cases](programs/caffeinate/) have Mac rows.
+  The model checks positive whole seconds and a positive process ID
+  for `-w`. It returns silently without simulating the actual wait for
+  timeout or process exit.
+- The [job list](programs/launchctl/) cannot represent the system's
+  own jobs. Its case is pending. Seeded `bootout` cases cover
+  another user's domain (1), a GUI domain unavailable over SSH
+  (125) and a missing user-domain job (3). Only a matching GUI
+  job can be removed in the model. The login-window
+  [defaults case](programs/defaults/) assumes an account and remains
+  pending. A guest without automatic login can disagree.
+- [Tart](../double/src/programs/tart/program.ts) has pending cases.
+  A `held` process locks an existing machine by `MACHINE`. It cannot
+  boot a guest. Normal or bridged starts, a successful command inside
+  the guest and a leased address are outside this model. An IP query
+  can report no address even with `--resolver arp`. No test here
+  establishes which resolver finds a bridged guest.
+
+### Hardware and disk readings
+
+- [Seeded cases](programs/sysctl/emulated/) can check formatting
+  without predicting real counters. The Mac models available memory
+  as free pages and zeroes the other three counts. It has no `vm_stat`
+  model. Registry and network output represent selected devices and
+  interfaces. The `ioreg` and `netstat` cases are pending.
+- Linux [processor](programs/nproc/) and [kernel readings](programs/cat/)
+  remain pending. Load changes, memory output covers just three
+  lines, and the disk and network records are examples. A guest
+  can have different processors, partitions and interfaces. The
+  [clock](programs/date/) uses UTC and a missing moment is refused.
+- [Filesystem reports](programs/df/) give one volume per request.
+  The Mac data and root cases use seeded values. The Linux root case
+  is pending. Device names and space counters depend on the guest.
+- [Disk usage](../double/src/programs/du/program.ts) measures paths
+  from the modeled working directory in 4 KiB blocks. The only case
+  covers one file. The model also counts a block per folder on Linux,
+  none on macOS, and handles missing and unreadable paths differently
+  by system. No case yet verifies those answers.

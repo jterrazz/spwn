@@ -2,13 +2,16 @@
 
 The smallest extension that gives one of everything.
 
-It is the specimen: the proofs of the core and of the hosts are run on it, so none of them names an extension a program ships. It is one file on purpose, with no layer: to read how an extension is written, open `__legacy__/go/extensions/accounts/extension.go` instead.
-
 ## Owns
 
-- One contribution to each concept of the API: a kind and the entry it ships, a call, a key, a page, a check, a job, a history, a section of the configuration.
+- A [small extension value](extension.ts) for proof, including a read, a job
+  and a Machinefile key.
+- A common example the core can use without depending on an installed feature.
 
 ## Never
 
-- A place in a program: `__legacy__/go/app/extensions.go` does not list it.
-- A behaviour worth keeping: what a product needs is an extension of its own.
+- Appears in the [shipped list](../../app/engine/extensions.ts).
+- Acts as the implementation of a production capability.
+
+Read it alongside [the extension contract](../../core/extension/extension.ts)
+and the [contract specs](../../core/engine/specs/extensiontest/).

@@ -1,59 +1,178 @@
-# native
+# Native desktop
 
-The process the system runs for the desktop app: it holds the window, the menu bar and their links to the engine, and starts its own engine; beside it, only what the owner asks of a machine from the window.
+The native process hosts the Mac window and menu bar and manages the engine that belongs to the app.
 
-It is built as one channel, Spwn (`sh.spwn.app`) or Spwn Next (`sh.spwn.next`), whose words the build hands the Rust by `env!` and Tauri's configuration by `TAURI_CONFIG` (`specs/shipped/__setup__/words.ts`), so `tauri.conf.json` names neither, and a build handed none fails; below, `<id>` and `<leaf>` are the channel's: a window, the menu bar of macOS, and the engine of this tree, started as its child. It installs and updates nothing, and its own code writes one file and what it reads, the opener of a terminal (below), and moves one aside, the engine's memory, on the owner's yes when the engine refused its shape (below). The webview macOS lends it writes for it all the same, under the real user's Library whatever `HOME` the app is handed: what the window keeps between launches in `~/Library/WebKit/<id>`, its caches in `~/Library/Caches/<id>`, `~/Library/Preferences/<id>.plist`, and entries named after the app under the user's temporary folder (`/private/var/folders/…`). No option of macOS's webview points those under another `HOME` (WebKit's own processes write them, which the app does not start), so they are accepted as they are (plan amendment 134); what the window keeps is kept apart under the `HOME` the app is handed (`window_asked` says it, `shell/macos.ts` keys by it), so a run in a throwaway `HOME` opens as at first and restores no page another run kept. Remove those folders to leave nothing of the app behind. Closing the window hides it: the process, its menu bar item, its links and its engine live until Quit, and the app leaves the Dock (`Accessory`) until the window shows again (`Regular`).
+| Task                            | Implementation                   | Proof                                   |
+| ------------------------------- | -------------------------------- | --------------------------------------- |
+| Start, watch or stop the engine | [Child](src/engine_child.rs)     | [Child tests](src/engine_child_test.rs) |
+| Talk to the engine              | [Engine connection](src/link.rs) | [Link tests](src/link_test.rs)          |
+| Check a request from the page   | [Native commands](src/next.rs)   | [Command tests](src/next_test.rs)       |
+| Show the window                 | [Window](src/window.rs)          | [Window tests](src/window_test.rs)      |
+| Open at login                   | [Login](src/login.rs)            | [Login tests](src/login_test.rs)        |
+| Update the menu bar             | [Bridge](src/menubar.rs)         | [Swift stories](macos/menubar/stories/) |
+| Deliver a notice                | [Notices](src/notices.rs)        | [Notice tests](src/notices_test.rs)     |
 
-## Open at login
+## What keeps the engine running?
 
-The app registers itself as its own login item, `SMAppService.mainApp`, only when the owner presses the switch Open at login, in Settings under Permissions or in the Guide, whose step proposes it first and whose end proposes it again while it is off (`src/login.rs`, the legacy `LoginItem` trait on the app itself; `macos/menubar/sources/panel/Login.swift`, the one place that registers or unregisters). A launch macOS makes at login, told by the event that opened the app (`keyAELaunchedAsLogInItem`), shows no window and stands out of the Dock: the menu bar alone, until Open Spwn. A build of development or one off macOS switches nothing, and says the item unavailable, so no page offers its switch.
+Closing the Mac window hides it and removes the app from the Dock until shown
+again. The menu bar and engine can keep running. A normal launch shows the
+window when ready or after a 1.5 second fallback. A launch at login stays
+in the menu bar until you open the window.
 
-## The engine, a child of the app
+On Quit, the app [checks for active operations](src/next.rs). If it names work,
+**Wait** defers quitting until the work ends. **Cancel and quit** asks the engine
+to interrupt it. If both attempts to learn what is running time out, the app asks
+before quitting. Dismiss the question to leave the app running.
+The normal quit request does not ask to stop machines. Check them separately.
+An interruption request does not undo work already performed.
 
-At setup the app starts `Contents/Resources/bin/spwn-engine internal engine`, the program its bundle carries as a resource under a name of no channel, by that absolute path and never one found on the PATH (`src/engine_child.rs`). `../specs/bench/build-release.sh` (Spwn), `build-next.sh` (Spwn Next) and `build-dev.sh` (Spwn Next Dev, a build of development) build the program from `app/cli` and lay it there, with the command line, `app/cli/spwn.bin.ts` built and signed by the engine's identity, beside it as Contents/Resources/bin/spwn: the program a terminal and a command on a machine run, since the engine runs as nothing but the app's engine (QA-FINAL's N1). It starts in the system's root, `/`, with an environment of three names: the app's HOME and LANG, and the PATH `/usr/bin:/bin:/usr/sbin:/sbin`; nothing else of the app's environment reaches it, so a `SPWN_` variable exported in the shell that opened the app chooses nothing for the engine, and no `configuration.yaml` of a folder the app was opened from is read. The engine runs on a pipe for its stdin, whose write end the app alone holds, so it ends whatever way the app ends: a `kill -9` of the app closes the pipe, and the engine is gone within 2 s. At the exit of the app it is sent SIGTERM, and killed if it still runs 5 s later. Quit Spwn, in the menu bar, and every quit macOS asks of the app, Cmd-Q and the Dock's Quit, which `Quitting.swift` hands to the same path, first asks the engine what runs (a window question while something does), then `engine.quit`, confirmed and with no `--stop-machines`, so every machine keeps running, then exits. A build run outside its bundle, as `cargo run` runs it, finds no program and starts none.
+[The native entry](src/main.rs) starts `Contents/Resources/bin/spwn-engine`
+with `internal engine`. It never searches `PATH` for a missing program.
+The child starts at `/` with only `HOME` and `LANG` when present and a fixed
+`PATH` of `/usr/bin:/bin:/usr/sbin:/sbin`. The folder where you opened the
+app does not supply the engine's project configuration.
 
-An engine that ends on its own is started again after 1, 2, 4, 8 and 16 s, then no more. The app keeps the last lines it wrote on its stream of errors and its pid; an engine whose memory refused its start, once it held its lock, also leaves that refusal there, one line of JSON in `~/.local/state/<leaf>/engine.lock` with its pid and its code (`app/engine/marked.ts`). `window_refused` hands the window the words, or the refusal of the lock when no words came, and `fresh` when the code, read only from a lock whose pid is the engine's, is `memory.other-shape`; the window is never handed the code (`src/refusal.rs`). For that refusal alone the window offers Start with a fresh memory; on the owner's yes `window_fresh_memory` takes the engine's lock, gives `memory.db` and the two files SQLite keeps beside it a second name, `memory.db.shape-<its stamp>.<UTC time>.bak` and that name with their ending, by a link made where nothing stands, then takes the first name away, and starts the engine again, which makes an empty memory (plan amendment 178). Nothing is deleted or written over; a lock another holds, a link, or a name taken moves nothing.
+The app holds the write end of the engine's stdin pipe. Losing it signals
+shutdown. On exit the app tries `SIGTERM`, then a kill after five seconds
+if the child is still running. After unexpected exits
+the [watcher](src/engine_child.rs) retries after 1, 2, 4, 8 and 16 seconds. A run
+of at least a minute resets that sequence. A changed or missing program, a failed
+start or a requested quit stops the watcher.
 
-WebKit, which draws the page, writes too, under the same identifier: `~/Library/WebKit/<id>/` and `~/Library/Caches/<id>/`, so two channels' apps keep two stores.
+## When can I set the memory aside?
 
-A machine is reached from the window by two calls, `machines.ssh` and `machines.exec` (`REACHED`, `src/next.rs`; plan amendment 140 (c)), which never go through the engine's socket: `src/machines.rs` makes each through the bundle's own command line, which the engine judges as it judges the terminal's. Open terminal writes, in a folder of the app's own at 0700 under its temporary folder (`<leaf>-terminal`), the opener `<machine>.command`, a text the same for every machine, and beside it the bundle's command line, Contents/Resources/bin/spwn (`COMMAND_LINE`, never the engine beside it, which refuses these words), and the app's HOME, then has macOS's `/usr/bin/open` open it in Terminal (`-b com.apple.Terminal`), which runs `machines ssh <machine>`: no value the window gave is read by a shell, and the machine is a name of the machines' grammar or nothing is written. Run a command runs the bundle's command line as `machines exec <machine> -- <words>`, with no shell and the engine's environment, its output kept to a mebibyte and the whole run ended after 2 minutes.
+After a failed start the app retains the child pid and up to four lines of
+stderr, each limited to 512 bytes. A refusal in `engine.lock` normally has to
+match that pid. An unlocked record matching the same refusal text can also
+qualify. The decision uses the code. The window receives the words and
+whether recovery is available.
 
-`src/footprint_test.rs` reads the sources of the process, the panel's Swift among them, for the words that start a program or write, move or remove a file: `src/engine_child.rs` starts one program, once, `src/machines.rs` the two the owner asks of a machine and writes the opener, and `src/refusal.rs` moves the memory aside in one function, which only `window_fresh_memory` reaches, alone. It proves no more: not what a dependency or a plugin of Tauri does, not what the built application leaves on a Mac.
+Only `memory.other-shape` and `memory.unmigrated` offer this recovery. On
+confirmation the app tries to take the lock and [set aside](src/refusal.rs)
+`memory.db` and any SQLite log and shared memory files in the same folder.
+It refuses a held lock, a symlink, another user's file or an existing backup
+name. It creates hard links under `memory.db.<shape>.<UTC time>.bak` and
+matching names for the other files before unlinking the originals. Cleanup
+can fail partway. Check both sets of names on error and protect the backups
+as you would the original data. A successful move does not guarantee a restart. A new empty database does not restore any previous settings or history.
 
-Local Network is asked by `src/reach.rs`, from this process, which macOS holds the grant of: one UDP datagram of one zero byte to the group of mDNS at the discard port, `224.0.0.251:9`, one hop away, which no service reads. The first one an app sends has macOS show its prompt, and its answer is the read: it leaves once the app is allowed, and macOS answers "no route to host" while it is not. The command `window_local_network_ask` takes no argument, sends at most 20 times a second apart, and answers `allowed`, `not-yet` (the first ask of the process, held to its end: the prompt may still be up) or `refused-or-unreachable`; macOS asks once per app, so after a refusal only System Settings changes it, which `window_local_network_open` opens on its pane. The footprint test holds the process to that one socket of the network, and the entry to the fifteen commands it names.
+## What can a window send?
 
-| File                         | Is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.rs`                | the entry: the window, the commands to the engine, the engine and the menu bar started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `src/engine_child.rs`        | the engine of the bundle, started as a child on a stdin pipe, ended by SIGTERM then a kill, and asked to quit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `src/next.rs`                | the commands of the window to the engine: one connection per call to the engine's socket, and the calls it lets through, exactly those some code of the window asks: the fleet reads (machines, needs, devices, library, machinefile, extensions, permissions) and the reads of what an extension exposes (accounts, activity, awake, ports, servers, storage, and the vault's list of names), never with a word, the plan of a Machinefile with them; the gestures of a machine, the desktop's own acts, the operations', the five acts of the window (`FLEET_ACTS`), never without the owner's word, and of the acts the program's pages declare only the three the window forms (`WINDOW_ACTS`) |
-| `src/link.rs`                | a connection to the engine's socket, given up after a limit when the engine accepts nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `src/refusal.rs`             | why the engine refused to start, its words and the code it left in its lock, and the memory set aside on the owner's yes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `src/machines.rs`            | a machine reached from the window: Terminal opened on it, and one command run there, by the bundle's command line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `src/reach.rs`               | the ask of Local Network: one datagram to the group of mDNS, whose answer is the read, and the pane of System Settings opened                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `src/window.rs`              | the window shown once its page has drawn, or after a cap, and hidden when it is closed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `src/login.rs`               | the app's login item, switched at the owner's press, and a launch at login told from one by hand                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `src/menubar.rs`             | the menu bar's door to the engine: its five calls, each one line to the engine's socket, or a story of its suite                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `src/notices.rs`             | the watch `engine.notices`, asked of the engine's socket while the app runs, each notice handed to the Mac to post                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `macos/menubar/`             | the menu bar of macOS in Swift, linked into the process: the status item and its glass panel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `macos/menubar/stories/`     | the panel's suite: each story what the engine answered, and beside it every word the panel draws of it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `build.rs`                   | the channel the build names, a release refused with `dev`; the panel built, and the table of its stories                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `tauri.conf.json`            | the window and the icons of the application; its name, program and identifier are the channel's, handed by the build                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `icons/source/`              | the Dock icon, S3b rendered in 3D by Blender, orange, filling 83 % of its tile, under a near-flat light, on a black tile in every appearance like Apple's own dark icons (round 17, `spwn-icon.png`, its Default as ictool renders it on Apple's 824 px tile), and the menu bar's marks, S3b's silhouette (amendments 161, 171; the owner, 2026-12-07)                                                                                                                                                                                                                                                                                                                                             |
-| `icons/source/AppIcon.icon/` | the Dock icon's layers and its `icon.json`: the rendered ghost, its luminance for Clear and Tinted, its drop shadow, over the tile's fill (a dark gradient in Default; the system's own dark tile in Dark); the source of `icons/Assets.car`, its sum recorded in `AppIcon.icon.sha256`                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `icons/Assets.car`           | the Dock icon in every appearance, compiled by `actool` on `development-macos` (the build VM has no Xcode) and copied into the bundle, which `Info.plist` names by `CFBundleIconName`; `icon.icns` stays for `CFBundleIconFile`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `icons/`                     | what `../specs/bench/build-icons.sh` makes of them: the iconset, `icon.icns`, the PNGs Tauri reads (`dock`, on macOS), the mark at 1x and 2x (`glyph`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+The native check uses the [generated actions](src/acts.generated.rs) and the
+allowed input forms. Read it with the [desktop adapter](../src/infrastructure/outbound/engine/fleet/exposed.ts).
+The [window bridge](src/next.rs) requires an object for input. Its lists cover
+reads, machine controls, setup, image updates, operations, permission reports
+and selected fleet changes. Of the generated page actions only `accounts.sign-in`,
+`machinefile.apply`, `machines.create` and `needs.fix` can pass through that
+list. It also checks approval forms. Reads and permission reports take none.
+Enabling either automatic deletion rule requires a local yes with no target
+or typed word. Deletion of a machine and forgetting a device require a
+matching name. A removal preview may omit consent. Executing the removal
+requires a digest and the machine name.
 
-## The menu bar
+A form accepted here still needs to pass the engine's checks. Each window
+request uses its own connection. A line over 4 MiB can lose the answer.
+A lost reply does not mean that an action had no effect.
 
-The menu bar is a part of the one app, in its process: the Swift library is built by `build.rs` on macOS and started from the setup of the app, on its main thread, in the same application as the window. It shows one item, whose words a reader of the screen hears name the app, and a panel of untinted glass under it. The item's mark is GLYPH-R4's G2, the Dock ghost upright and symmetric with a soft cloth hem, filled with its eye knocked out on its axis, 16 pt tall like the bar's system items, `Glyph.swift`, a template macOS tints for its bar, held by the stories to the renders of `icons/source/spwn-glyph.svg`; an engine absent or in trouble keeps its system symbol.
+## Can I reach a terminal from the window?
 
-The panel draws what the engine answers to `engine.status`, `needs.list` and `overview.read`, and asks `needs.fix` and `needs.clear` by a need's id; `src/menubar.rs` refuses any other call. It ranks, colours and judges nothing: the engine's order and tone are kept, an answer with a word the panel does not read is said foreign and never drawn as stopped, and a fix is offered only for a need this Mac read that carries one. No need's call is ever drawn. It reads the engine when the app starts, at each opening, after each act, and every 30 seconds, never asking a read while the same one is in flight (`Flights.swift`): the answer before it stays drawn, and the panel says it reads, with that answer's age, rather than that the engine stopped answering. A read in flight during an act is asked once more the moment it ends.
+The [window button](../src/infrastructure/inbound/window/overlays/overlaid.tsx)
+still reports **Open terminal** as unavailable. The [native adapter](src/machines.rs)
+has its own commands outside the window's engine socket. For a guest it uses
+the bundled CLI, `Contents/Resources/bin/spwn`. A guest name must have 1–63 lowercase ASCII
+letters, digits or dashes and cannot begin with a dash.
 
-Its suite is its stories, the panel's placements under its item and the read of a launch at login from the event that opened the app, run on a Mac by `swift run -c release menubar-stories` in `macos/menubar/` (`--write` rewrites the drawings). A build of development draws one with `--menubar <story>`, and opens the panel at once with `--menubar-open`; a release reads no word, holds no story, and draws the engine alone.
+- The terminal adapter asks `/usr/bin/open` for Terminal. For This Mac it opens
+  the app's home. For a guest it writes a `<machine>.command` opener for
+  `machines ssh` and a file with the program path and home in the app's
+  `spwn-terminal` or `spwn-next-terminal` temporary folder. It creates that directory with mode
+  `0700` and refuses a symlink, another user's directory
+  or a directory with any group or other permissions. These files
+  can outlive the session.
+- The command adapter passes up to 256 words after `machines exec <machine> --`,
+  with the engine's environment, no local shell and no stdin. An empty command
+  or a word containing NUL is refused. It tries to end the local process
+  group after two minutes. It keeps at most 1 MiB **per stream**. Output can
+  be truncated, and a local timeout does not establish that remote work stopped.
 
-## The notifications
+## When does macOS ask for access?
 
-The app posts what the engine tells the owner of, and judges none of it: `src/notices.rs` asks the watch `engine.notices` of the engine's socket, and hands each notice of a known kind, a long act that ended or a new need, to `Notices.swift`, which posts it through `UNUserNotificationCenter` in the engine's words. It posts only while macOS says the app may (allowed, or delivered quietly). The app asks that permission in one place, `Notices.ask`, so macOS shows its prompt and lists the app under Notifications: the command `notices_allow`, which the window invokes through its shell when the owner presses Allow for Notifications, reaches it, and nothing else does, at launch or on its own (`src/footprint_test.rs`). The answer is the owner's. The watch lives while the app runs and is asked again 5 seconds after it ends; once the app quits, nothing is told, since no part of Spwn runs in the background. A build of development posts one notice of its own with `--notice <words>`, through the same path.
+Only an explicit **Open at login** change asks to register or unregister the
+[app's login item](macos/menubar/sources/panel/Login.swift). Registration may
+need approval in System Settings. Check the returned state. In debug builds
+and off macOS the [switch](src/login.rs) is unavailable. The Guide can
+offer it again if you leave it off.
 
-Since the app starts its engine, the notices come from that engine. Still false: only the demo's window reaches the ask: the engine declares no Permissions page, its process refuses `permissions.ask` (PAGES-DECLARE), and the window over it draws its Guide and its Settings itself, every permission there "Not read" and every Ask drawn closed, saying what it waits for; no page it draws offers a press its process refuses (`app/desktop/src/infrastructure/outbound/around/__tests__/framed.test.ts`). Still an outline, this page alone: the update, and what signs the application. The Linux side is an outline of an outline: nothing ships a Linux desktop, and the menu bar is of macOS alone.
+The [Local Network probe](src/reach.rs) waits for the first press before
+sending anything. It sends a one-byte UDP datagram to `224.0.0.251:9`
+with one hop. It can try up to 20 times, one second apart. A send can
+trigger a system prompt. Later permission reads can repeat the probe. A first `not-yet` can mean the prompt is pending. A later
+`refused-or-unreachable` does not distinguish a denial from a network failure.
+After denial, change the setting in System Settings. An allowed send
+does not prove a specific machine is reachable.
+
+[Notifications](macos/menubar/sources/panel/Notices.swift) require authorization
+or provisional delivery. The permission prompt comes from the owner's
+**Allow** action. While the app runs, [the watch](src/notices.rs) forwards
+recognized notices about a long action ending or a new need. It needs a
+nonempty title. It reconnects five seconds after the watch ends, including
+after an overlong line (64 KiB limit). Expect no delivery from this watch
+while the app is closed.
+
+## What does the menu bar know?
+
+The macOS [panel](macos/menubar/sources/panel/Host.swift) runs in the app.
+Its [bridge](src/menubar.rs) allows `engine.status`, `needs.list`, `overview.read`,
+`needs.fix` and `needs.clear` only. The last two identify a need by id.
+The panel keeps the engine's ordering and tones and offers a fix only for
+a need read on this Mac that carries one. It never displays the underlying call.
+An unreadable reply is foreign and cannot establish that the engine stopped.
+
+The panel refreshes on launch, on opening, after actions and every 30 seconds.
+[Overlapping reads](macos/menubar/sources/panel/Flights.swift) of one kind
+share the outstanding request. The last answer can remain visible with its
+age. An action during a read schedules another read when that one ends.
+The bridge gives connection three seconds and sets a two-minute read
+timeout. A cut or overlong line (4 MiB limit) can lose the answer.
+
+## What can remain after a run?
+
+**Changing `HOME` alone does not isolate a Mac test.** The
+[window's storage key](../src/infrastructure/outbound/shell/macos.ts) uses
+the reported absolute home when available and a shared fallback otherwise.
+WebKit and macOS can still write under the signed-in user's
+`~/Library/WebKit/<id>`, `~/Library/Caches/<id>` and
+`~/Library/Preferences/<id>.plist` and in the user's temporary folder.
+Separate bundle identifiers separate names. They do not isolate accounts.
+Use a disposable macOS VM. The [footprint tests](src/footprint_test.rs)
+inspect the named sources. They cannot account for everything a dependency,
+the webview or an installed app writes.
+
+## Where does the bundle come from?
+
+[The build script](../specs/bench/build-app.sh) takes the channel and prepares the
+programs and frontend for the app. [The native build](build.rs) requires a
+channel and refuses `dev` on the release channel. Only development launches
+read `--menubar <story>`, `--menubar-open` and `--notice <words>`.
+The latter uses the normal posting path. Keep story data out of a release.
+The native entry does not install updates.
+
+Use `make mac-menubar` for the Swift stories and placement checks on a
+disposable macOS VM. The story runner's `--write` option overwrites the expected
+drawings. The [test guide](../../../docs/guides/test.md) separates the native VM tests from the browser stories.
+[Release](../../../docs/guides/release.md) owns the signing and archive steps.
+
+### Which icon files travel together?
+
+[The app bundle](tauri.conf.json) includes `icons/Assets.car`.
+[Info.plist](Info.plist) names `AppIcon`. Changing the [layered source](icons/source/AppIcon.icon/)
+requires a Mac development environment with Xcode's `actool`.
+A build VM without Xcode needs the compiled catalogue. Keep it with
+the recorded source sum. The [icon check](../../../specs/shipped/plist/icon.test.ts)
+compares the source with that sum. It cannot establish which bytes
+the compiler wrote.
+
+The [asset script](../specs/bench/build-icons.sh) has separate `dock`
+and `glyph` paths. They produce the PNGs and `icon.icns` from the
+rendered Dock image and the menu bar marks from SVGs. Neither path
+rebuilds the catalogue.

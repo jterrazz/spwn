@@ -2,13 +2,20 @@
 
 What every surface is drawn with, which knows no space.
 
+| To change                             | Start with                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| A reusable visual element             | [Components](components/README.md)                                           |
+| The proposed source of design values  | [Theme](theme/README.md)                                                     |
+| How a particular machine page behaves | [Desktop window](../app/desktop/src/infrastructure/inbound/window/README.md) |
+
 ## Owns
 
-- The theme: colours, type, spacing.
-- The generic components: what a display is assembled from, with no product noun in their names.
+- Components, shared styles and the states they can display. The proposed
+  [theme](theme/README.md) supplies no generated styles yet.
 
 ## Never
 
-- A component that names a product noun (a thread of the board, a row of machines): it is a `display/`, in the brick that owns the noun.
-- A request for data: a display is given its document, and a host does the asking.
-- A rule: it goes to the `internal/domain` of the brick that owns it.
+- Queries an engine or decides which operation a user may run.
+- Takes ownership of a feature's data to draw it. The host requests
+  the document. Put a machine row or other product-specific component
+  in its owner's display. Put business rules in that unit's domain.

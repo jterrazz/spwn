@@ -2,35 +2,161 @@
 
 The process of the program: it holds the composed core while the program is open, and answers its other faces.
 
+| To trace                                 | Start with                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| Which calls this build declares          | [Declarations](declared.ts) and [extensions](extensions.ts)                            |
+| What a running engine receives           | [Shipped inputs](shipped.ts), [configuration](composing.ts) and [assembly](program.ts) |
+| What it can read from the built-in store | [Stored files](stored.ts) and [the store](../../store/README.md)                       |
+| What keeps the process alive             | [Entry](engine.bin.ts), [lifetime](life.ts) and [service](serve.ts)                    |
+| What the app can do as a whole           | [Assembly specs](specs/whole/)                                                         |
+
 ## Owns
 
-- The one running copy of the composed program, started by the desktop app as its child with `spwn-next internal engine`, the hidden entry of the command line.
-- Its life: it lives while the stdin its parent holds stays open, and ends at the end of that stream or on SIGTERM, so it dies with Spwn Next whatever way Spwn Next ends. Once it ends, it waits for the calls it took and the agent's connections no longer than its grace, 5 s, says in one line of its log how many had not ended, waits for every answer it closed to be handed whole to the system, or cut once it lingered 5 s for a reader that does not read, and ends its process through the kernel, so a call that never ends holds nothing open. Before anything, it gives back once the rights a killed child of a plan may have left, and one it cannot give back refuses it. A quit asked by a call ends it too, and a restart starts it again in the same process, by its own program: each takes no new call, waits for every call it took to answer, a watch ended, and leaves every machine as it is. No upgrade and no trial of a new build exist before V1 (plan amendment 72).
-- `spwn-next devices key`, the one command the program inside Spwn Next answers for a person (`keyed.ts`): it asks the engine of this user `devices.key` through its socket, trusted as `internal pipe` trusts it, and prints this Mac's public key line, then its fingerprint, so the line another Mac's Add a Mac asks is there before any command line is installed. It composes no engine; with none answering it says Spwn is not open.
-- The program that asks the owner the rights of an administrator on This Mac (`asking.ts`, [ADR-035](../../docs/decisions/035-on-this-mac-the-apps-own-engine-asks-the-owner-for-root-by-a-dialog-of-macos.md)): this very program, named only when the file it runs is the engine inside an app's bundle on a Mac, so only the engine the desktop app started names one; run from a terminal, over ssh or from the sources it names none, and every plan with an admin step is refused there. Started by sudo with the question of a plan as its one word, it asks that question by a dialog of macOS, writes what the owner typed for sudo alone, and ends; it composes no engine and opens nothing of the home.
-- Its log, `logs/engine.log` in its own folder, opened through the descriptor with no link followed, a folder at 0700 and a file at 0600 of one name, moved aside to `engine.1.log` past a mebibyte, as it opens and again whenever one life wrote more than that to it: one line per opening, quit, restart and close, and one per call it answered, a read or an act, written once it ended: its name, `answered` or `refused:` with its code alone, the machine or first argument it is about, its milliseconds, and the slowest program it ran, by its first two words and its milliseconds (`logging`, `timing`). `Log` reads it with the same checks, and while it follows reads the file again every 200 ms from the last whole line it read, from its start once the file was moved aside. `Life` reads the folder of its state, a socket left there, whether an engine answers on it, and the first program named like Spwn on a PATH it is handed, with whether it is this program's own file, and writes nothing, so the command line answers `logs` and `doctor` in its own process while Spwn is closed.
-- Its place: the socket `engine.sock` in the folder of the program's state, `~/.local/state/spwn-next`, placed by `HOME` alone, absolute, written clean, and short enough that the socket's path holds under 104 bytes, macOS's limit, or refused: no variable moves it, bound 0600, a connection answered only when the kernel says its peer runs as the engine's own user (`Peer`, the agent's reader too) and otherwise closed unanswered with one line of the log, and the lock `engine.lock` beside it, taken before the bind, blanked once taken, and holding its pid once the socket is bound and nothing refused the engine. A second engine is refused that lock, says the pid that holds the socket while a process of that number lives, or no pid while the first has not bound yet, and removes nothing. A socket that still answers at its place is another's, and anything there that is no socket is left too: the engine is refused and leaves it as it is; it removes only a socket that answers nobody.
-- Its own folder by what it is, never by its name: made with `Mkdir`, then held by a descriptor opened with no link followed. The descriptor must say a folder, its owner's alone at 0700, whose parents, walked up by `..`, are the home's `.local/state` and `.local` themselves and then the home, none of them a folder of another program's state, each known by its device and number. The lock is opened through that descriptor with no link followed, and must be a regular file of its owner with one name. The engine moves its process into that folder by the descriptor before anything else runs, and stays there. The socket is read and removed through the descriptor, and bound on its bare name, so no path is resolved at the bind. Its path is then checked to lead to the same file; a socket whose path does not is removed through the descriptor alone, never through the path. Anything else refuses the engine before any effect.
-- The folder of its machines, `vms` in the folder of the program's data, `~/.local/share/spwn-next`, placed by `HOME` alone as the state is: the folder the engine's own machines live in, where its `tart` keeps its guests. Before anything is written, the folder of the data is held with the checks of the folder of the state, `.local/share` in place of `.local/state`, and the folder of the machines in it, opened through its descriptor with no link followed, must be its owner's alone at 0700; a link placed there, or a folder open to others, refuses the engine before any effect. Once its own folder is held and its log open, it makes both the same way, the folder of the machines by `Mkdirat` at 0700.
-- Its memory, opened once it holds the lock and finds its place free, before it binds, through the descriptor of its folder and in that folder, as `core/engine/memory` says; a memory that refuses refuses the engine, and it closes the memory when it ends.
-- `recall` (`recall.ts`), the read of the memory with no engine, for the command line: the system opened by `standing`, which judges the folders from the home down as the start does and makes none, then the same folder held by a descriptor with the same checks; the lock taken shared through that descriptor, opened read-only with no link followed and made never; then the folder and the user handed to the memory's read. The process is never moved and its mask never changed (`specs/port/divergences.md`, "The kernel's port"). Once done it lets go of the lock and closes the folder. A folder or a lock not there hands the reader none, and a lock an engine holds is refused as a second engine is, before anything is read. Where the folder stands, opening the system writes its door in `door/` beside the lock, as the start does.
-- Its channel, baked in by its build (`release` or `next`, `core/kernel/configuration/channels.ts`; a run of the sources is `next`): every folder, socket, lock and name above is drawn from it, so the release's engine and next's live in one home at once and never touch each other's, and an engine opens beside whatever another program keeps in the home, and leaves it as it was.
-- `Placed`, the making of its own folder with no engine, for the command line that keeps the machine of each terminal in `use` there: it makes and holds the folder as the engine does, with the same checks, takes no lock and writes nothing in it, so the engine that opens after finds its own folder.
-- The guest's own programs this build ships, which `make guest-programs` packs into `.artifacts/guest-programs` and `make darwin` embeds; `shipped` (`guests.ts`) unpacks each once a process and hands the core each one held to the sum recorded beside it, and none for a build of the sources, so the composed program keeps them in its machines.
-- What the core's bricks are handed beside it (`shipped.ts`): the effects of the store's plugins, as the oracle hands them (`program.go:142`), without which a setting that is an effect, as `git-identity`, is unknown to the composed engine (the cause of MF day M1's refusal, WHOLE-FLEET); the Library, which the setting brick finds a setting in as the plugin brick finds a plugin; and, for an engine with no project, its data folder, where the values of the settings are kept by each machine's creation, forgotten once it is deleted, a data folder not made yet made at need, closed to others, and one that stands and its door cannot open refusing the start with its path (`composing.ts`, plan amendment 202).
-- The home that places it, handed to the core with the files below it reached through the door the system opens beside the folder of its state, when they are first asked and once (`homing.ts`): the owner's preferences file, `~/.config/spwn-next/preferences.yaml`, is read there, and never written.
-- Where it is installed, handed to the uninstall (`shipped.ts`, the composition one run makes): the app whose `Contents/Resources/bin/spwn-next` is the file this process runs, every link followed, by the folder that holds it, opened through the door the system opens, and the folder above that one, so an uninstall refuses a folder of the apps swapped for a link, as it refuses a home that is one. A program run from no app hands none.
-- On a Mac whose login keychain is named, the three doors of the core's devices (`engine.bin.ts`): this Mac's device key, a P-256 key of its Secure Enclave made once, whose wrapping is kept in `device.key` of the folder of its state at 0600 and read with no link followed (`enclaving.ts`, the enclave and the file through the door the system opens); the owner's presence, a sheet of the system at each pairing; and the head of the book, an item of the login keychain. Any other system is handed none of the three, so it holds no device key and pairs nothing. The file is one of the program's known security limits, [Known security limits](../../README.md#known-security-limits).
-- The calls it answers through that socket, one connection per call, one call that is no read at a time, a read and a watch beside the others, the watch ending with the engine; the wire is `core/kernel/command`'s. The engine times confirmed calls and hands their duration and outcome to `ended` for long-call notices. In `guarded.ts`, the journal also times and records five calls without confirmation (`images.build`, `images.update`, `machines.create`, `needs.fix` and `upkeep.set`). It records `rules.enable` for every rule. Only enables whose argument requires consent wake the notices watcher. The elapsed milliseconds in `took` exclude waiting for the turn. The actor is `need-fix` for `needs.fix` and `you` for other calls. Rule evaluations record `upkeep`, the rule id and their own elapsed time. Older lines can lack these fields. A beat has no line of its own. Planning and panics produce no journal entry. The engine waits only for the journal grace period after releasing the turn. The answer stays the same if recording fails. A call marked `reads` takes no turn: it answers while an act runs, and is refused `engine.busy` only once a quit or a restart closed the turn. A call that waited 60 s for its turn is refused `engine.busy`, by the name of the call that holds the engine and the moment it took it, and keeps its place, so no call passes the one before it.
-
-## Known security limits
-
-- The bytes kept for a reader that does not read are bounded per connection, 8 MiB, never in all: a process of the owner's own user that opens many connections and reads none can hold about that much memory each until each is cut (some 970 MB under 60 paused readers, the read of part 1 measured). Only the engine's own user may connect, so it is a limit against a program of the owner's, never another user's.
+- The choice of real services, program parts and [face declarations](faces.ts).
+- The running process, its local connection and the connection to the desktop that starts it.
+- The declarations tools can inspect without running a machine.
 
 ## Never
 
-- A launch item, a listening port, or a file outside its own folders: the folder of its state, and the folder of its machines in the folder of its data.
-- A program started by itself: what it runs goes through the core.
-- A start from the terminal: the command line asks it, and says that Spwn is not open when no engine answers; only the calls that read, `logs` and `doctor`, are answered then, in the command line's own process.
+- Implements a machine operation inside the process entry.
+- Lets the declaration path silently open a service. Its default door refuses access.
 
-It is no brick: what holds the parts of the program is the zone `core/engine`, which this face runs with the spaces `__legacy__/go/core/core.go` hands it. Its folder and its lock are still written here, until `core/engine/system` is the door they go through.
+## What happens at startup?
+
+The desktop starts the [bundled engine](../desktop/native/README.md#what-keeps-the-engine-running)
+as a child. Ordinary CLI calls never launch it. The [channel](../../core/kernel/configuration/place.ts)
+sets the leaf, `spwn` or `spwn-next`. Source runs use Next. The two builds
+can coexist under one account. Both depend on `HOME`, which must be absolute
+with no empty, `.` or `..` components or trailing slash except for `/`.
+The full socket path must be **under 104 bytes**.
+
+1. The [system](../../core/engine/system/internal/infrastructure/local/held.ts)
+   checks the path from the home down for links, foreign owners and group
+   or other write access. Parent directories may belong to root. The user's
+   state directory `~/.local/state/<leaf>` must be private (`0700`).
+   Existing [data and machine folders](../../core/engine/system/internal/infrastructure/local/housed.ts)
+   under `~/.local/share/<leaf>`, including `vms`, also have ownership and mode
+   checks. An unsafe folder can refuse startup. Missing folders can be created.
+2. [Startup](engine.ts) takes `engine.lock` through the directory descriptor.
+   The lock must be a regular file owned by the user with one name, opened
+   without following a link. A second engine is refused. It may have no live
+   pid to report. After taking the lock the engine clears the old mark.
+3. At `engine.sock`, a [socket](unbound.ts) that answers or times out blocks
+   startup. A non-socket is left in place. A failed connection can lead to
+   removal of a stale socket. The engine opens the log and then
+   [memory](../../core/engine/memory/README.md). A refusal can stop startup
+   after files have been created.
+4. The engine binds by name in the held directory with mode `0600` and
+   checks the file reached by the path. A mismatch or failure to record
+   the pid after binding aborts startup. The lock protects this sequence
+   until the engine gives up the socket. Memory closes on shutdown.
+
+The engine reads `~/.config/<leaf>/preferences.yaml` through the home
+adapter. Reading never edits it. Without a project, [settings](composing.ts)
+use the app's data folder. An unreadable existing folder can stop composition.
+The [Library](shipped.ts) and store effects supply plugin settings. A stored
+value belongs to a machine creation. Verify cleanup after deletion.
+[Guest programs](guests.ts) come from the build. A source run supplies none.
+Each loan unpacks one at a time and checks its recorded digest before use.
+A failed unpack or mismatch blocks use of that program.
+
+See [the core engine](../../core/engine/engine/README.md) for dispatch and scheduled
+work, and [trust boundaries](../../docs/concepts/trust.md) for what the build and
+local state can establish.
+
+## What needs an installed Mac build?
+
+- [Admin work on This Mac](asking.ts) requires the program resolved inside
+  the app bundle on macOS. A source run cannot authorize it. The helper
+  answers only the expected question, sends the answer only to `sudo` and
+  opens no engine. Cancellation leaves it unanswered. Where configured,
+  [startup cleanup](forgetting.ts) tries once to release rights a previous
+  plan may have left behind. A failure can stop startup.
+- [Device keys](keyed.ts) need a Mac with a login keychain path. A Mac can
+  supply a separate owner-presence prompt. Other systems get neither the
+  enclave adapter nor this keychain anchor. The engine binary's `devices key`
+  mode asks a trusted local socket for the public line and fingerprint.
+  It cannot supply them if the engine is closed. Protect the
+  [wrapped key and pairing records](../../docs/concepts/trust.md#what-does-a-pairing-establish).
+- Read the [uninstall plan](../../core/engine/engine/internal/application/uninstall.ts)
+  before confirming. The real run requires the engine to be closed. An
+  unclean home or a symlink at the home or known apps directory can stop it.
+  [Bundle detection](shipped.ts) looks for `Contents/Resources/bin/spwn-engine`.
+  The [closed CLI](../cli/spwn.bin.ts) supplies its own executable instead,
+  so it can leave both the app and command link behind **while removing state
+  and caches**. Machine disks and preferences are kept. Inspect both
+  `removed` and `left` and check the paths themselves. Keychain items and
+  SSH configuration can remain. Cleanup can fail partway.
+
+## What can run at the same time?
+
+The [socket](serve.ts) admits a local peer only when its user matches the
+engine's. That includes other programs running as this user. One connection
+serves one call. An unknown or mismatched peer gets no answer and can leave
+a log entry. The [SSH agent](agent.ts), when present, checks peers too.
+[Buffered writes](../../core/engine/system/internal/infrastructure/local/listened.ts)
+are limited to 8 MiB **per connection**. A slow reader can lose its connection.
+A closing connection with pending bytes can be cut after five seconds.
+This limit does not bound the combined memory of every reader.
+
+Reads and watches can run beside changes. Changes can wait for shared or
+exclusive [locks](locks.ts). The default [60-second wait](bounded.ts) for
+a turn can end in `engine.busy`. It is not a deadline for the work itself.
+An earlier conflicting request has priority. A timed-out or cancelled waiter
+leaves the queue. Actions on independent resources may overlap. Once quit
+or restart closes the turn, even an ordinary read can get `engine.busy`.
+
+## What ends a run?
+
+Closing the child's stdin, `SIGTERM` or `SIGINT` starts shutdown. Watches
+end. The [service](serve.ts) allows five seconds by default for outstanding
+calls and logs a count if they overrun. Agent connections have a similar
+grace. Other shutdown steps have their own waits. A second [signal](signalled.ts)
+or four grace periods after the first can force immediate exit.
+Do not assume every caller received a final answer.
+
+[Quit and restart](../../core/engine/engine/internal/application/ending.ts)
+can require confirmation to interrupt running operations. Restart builds
+a new run in the same process. Running machines normally stay up. An
+explicit `quit --stop-machines` asks to stop them first.
+
+## What can end up in the log?
+
+Treat `logs/engine.log` and `logs/engine.1.log` as private. They can record
+lifecycle events and [call results](answering.ts), including reads, refusal
+codes and durations. The machine or first argument can appear, screened and
+shortened. So can the [slowest child](spent.ts), including the program name,
+its first argument after screening and elapsed time. Screening cannot
+guarantee that all private text disappears.
+
+The [log](log.ts) uses a `0700` folder and creates files at `0600`. It
+rejects links, files with multiple names and files accessible to others.
+Opening a file over 1 MiB rotates it. Writing more than 1 MiB in a run
+also triggers a reopen and size check. This is no hard size cap. Failed
+writes can lose lines. A failed reopen can stop further logging.
+Reads start with the older file. Following polls every 200 ms by default,
+continues from the last whole line and starts over on replacement or truncation.
+
+[Closed commands](../cli/README.md#what-works-with-the-app-closed) can read
+the log and run doctor. The [offline memory reader](recall.ts) is separate.
+It takes a shared lock, refuses a held exclusive lock and creates no missing
+state directory or lock. Without either there is nothing to read. It uses
+a temporary native addon outside the home and releases the lock and directory
+when done. The shipped CLI does not use this reader for `memory dump`.
+
+## Which actions reach the journal?
+
+With a journal attached, [dispatch](guarded.ts) records calls that ask for
+confirmation, plus `images.build`, `images.update`, `machines.create`,
+`needs.fix` and `upkeep.set`. Planning bypasses this recording. Ordinary
+reads, panics and the beat itself have no journal entry here. Dispatch
+records `rules.enable` even when that rule needs no confirmation. Only an
+input covered by the call's confirmation can trigger a long-action notice.
+`needs.fix` uses actor `need-fix` and other dispatch entries use `you`.
+Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
+
+Those entries name `upkeep`, the rule and its duration. Older rows can
+lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
+runs after the turn is released. The engine normally waits up to five seconds
+for it. A failure or timeout leaves the action's result unchanged. Check the
+machine before repeating work missing from the [journal](../../primitives/journal/README.md).

@@ -2,47 +2,43 @@
 
 See how hard a machine works, now and over the last hours.
 
-It is the third extension, and the one that asks the most of the API: it does its work on the clock of the core, has the core keep what it measured, and says a line in the menu bar. The first two are concepts it forced into `core/extension`, `Job` and `History`; the line is the `brief` of its page.
-
-```sh
-spwn engine beat dev               # the core tells every job the time; this one reads the machine when a sample is due
-spwn activity show dev --span 1h   # how busy it is, its memory and its disk over the span, with the samples
-spwn overview brief dev            # its line of the menu bar, among the others
-```
-
-## Read it in five minutes
-
-1. `extension.ts`: the declaration: a grant, a call, a page of blocks that says a line, a check, a job, a history, a section of the configuration; no kind and no key.
-2. `contract/activity.ts`: the call and its documents, the spans, the history and how many samples it keeps, the configuration.
-3. `internal/domain/`: the rules, pure: what a kernel prints of its load, its processors, its memory and its disk, read or refused (`reading.ts`); what its disks wrote and its network received (`counts.ts`); when a sample is due, what a span holds, the summary, three samples read in a row over the limit (`history.ts`).
-4. `internal/application/`: the job, the reading, the check, the line of the page. The time is the one the job is told, the history is the one the handle keeps, and a reading reads the history alone, so a page never waits on a far machine.
-5. `internal/application/gateway/meter.ts`: what reads a machine, whatever its system; `specs/activity/__setup__/meter.ts` holds the readings every adapter passes.
-6. `internal/infrastructure/kernel/`: the programs of each system asked through the handle, the system told by `uname -s` (`nproc`, `cat` of `/proc`, `df -Pk /` on Linux; `sysctl -n`, `ioreg`, `netstat -ib`, `df -Pk /System/Volumes/Data` on a Mac); `specs/activity/__setup__/fake.adapter.ts` is the adapter of proofs.
-7. `page/`: the presenters of the page, in the shape the desktop's Activity page draws; `specs/activity/`: every declared outcome, on a clock held in memory and machines on the fake systems of `@spwn/test/double`.
-
-`extension.yaml` is written from the value by the core's manifest and held equal to it by `specs/activity/conformance/`; `skill/SKILL.md` is generated from it.
-
 ## Owns
 
-- The reading of a machine at work (how busy, its memory, its disk), the rule of when a sample is due, and the judgement of a machine that is overloaded.
-- The call `activity.show`, and every error code that starts with `activity.`.
-- The page `activity` and the line it says, the check `overloaded`, the job `sample`, the history `samples`.
-- The contract `Meter` and its adapters: how a system says what it does.
+- The [sampling job and history](extension.ts) for each machine.
+- The [meter](internal/application/gateway/meter.ts) and the
+  [samples](internal/application/samples.ts) used to show load, memory, disk and rates.
+- The [page](internal/infrastructure/page/activity.ts) drawn from those readings.
 
 ## Never
 
-- Reading the time: the core tells the job when it runs, so the same job is proved on a clock held in memory; a span counts back from the newest sample.
-- A zero for what was not read: a machine that does not answer leaves a gap that says why, the page reads it as words, and a gap breaks a streak of the check.
-- A file of its own for what it measured: the core keeps the history and bounds it.
-- A timer of its own: the core beats, and the configuration says how far apart two samples are.
-- A command run by itself: the meter asks the machine through the handle.
-- The log of what happened in the product: `journal`, a primitive.
+- Treats a missing counter as a measurement of zero.
+- Subtracts two readings without checking that the pair can yield a rate.
 
-## What is a seed here
+## Which interval does the page show?
 
-- One machine a page: the page of every machine at once, with the scope the desktop picks, waits for the fan-out of a call over the fleet in the core.
-- What the disk wrote and the network received each second is the move between two samples, so the first sample of a span has none.
-- The busiest processes are not read: their table holds no row.
-- The span is the call's to answer; the page over every machine is handed the span picked beside the scope, so a scope that lists no machine still says it.
-- The history of a machine that is deleted stays in the project; the core will forget it with the machine.
-- The line of the page is words alone; a drawing in the menu bar waits for that face to be written.
+The [call](contract/activity.ts) accepts `6m`, `1h` and `24h`.
+The [job](internal/application/work.ts) receives its time from the engine and
+samples through the machine handle. The page reads that bounded history alone.
+It measures back from the newest sample. Check its time before treating it as
+current. The [history](contract/activity.ts) holds 1,440 samples. The default
+interval is 60 seconds. A slower or missed sample changes the time covered.
+The [scheduled job](extension.ts) declares a 20-second limit. A later
+[tick](../../core/engine/engine/internal/application/beats.ts) can cancel
+the request. A failed meter read can leave a gap with a reason if saving
+that sample succeeds.
+
+An [unreadable history](internal/application/work.ts) can itself raise a finding.
+It is different from an overload. [Busy](internal/domain/reading.ts) is load divided by processor count, expressed
+as a percentage. It can exceed 100%. The [overload check](internal/domain/history.ts)
+requires three consecutive samples strictly above the configured threshold
+(90% by default). A gap breaks that run. Read
+[history specs](specs/activity/history/) for retention and
+[count specs](specs/activity/counts/) for gaps in the series.
+
+The first sample of a span has no rate. [Disk writes and network receipts](internal/application/samples.ts)
+need consecutive readings with both counters. A missing or decreasing counter
+can leave a rate blank. The [fleet page](internal/infrastructure/page/activity.ts)
+keeps the selected span even with no machines. Its headline can show the first
+machine's figures. The busiest processes are not measured. The menu summary
+is a line of text. A normal reset clears samples. Deletion cleanup can fail,
+leaving history for the old machine creation.

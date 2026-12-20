@@ -2,26 +2,81 @@
 
 The document of a page: fifteen blocks of a closed list, written once for every face that draws one.
 
-## Contract
+## Owns
 
-- Owns: the shape of a page's document (its sentence, the actions of its head, which are its next steps, two at most, what is picked, its blocks); the fifteen blocks, `notice`, `tiles`, `briefs` and `table` in `page.go`, and `cards`, `code`, `holds`, `words`, `browser`, `facts`, `split`, `steps`, `form`, `shares` and `list` in `blocks.go`; the two controls a setting of a form is changed with, a `choice` whose every option is a button and a `switch` with the button its press makes; the switch at the end of a card, whose press is a call; what a card shows, its thing at rest, its screen, its series, or a glimpse of the page it opens; the nine cells of a table; a quantity, a series, a tone, a unit; an action, which names a call as the command line names it or opens a page, and says what the call asks of the owner first (`none`, `yes`, or a `name` typed and which input is typed); and `Sound`, which refuses a document before it is sent.
-- Owns: the six patterns of a page (`dashboard`, `table`, `object`, `gallery`, `document`, `settings`), what each holds, and `Fits`, which refuses a block its pattern does not hold, in `pattern.go`.
-- Owns: the icons a face draws beside a page in its tree, one closed list of generic shapes (`arrows`, `checklist`, `database`, `grid`, `key`, `layers`, `link`, `plug`, `pulse`, `server`, `shapes`, `sun`), in `icon.go`.
-- Owns: the navigation of the window (three spaces, their groups, the places that have a tree of their own, the inbox, what waits) and a page as `pages.list` lists it, with the line it reads where it is not open, in `navigation.go`; and what a read of a page and an act answer, each by one word of state, in `read.go`.
-- Owns: `Closed`, in `closed.go`, every closed list a page puts on the wire, declared whole: the words of each named text and the variants of each interface, so that a word or a variant added moves the mark of every channel that carries a page.
-- Imports: `core/kernel/schema`, for the closed lists.
-- Imported by: the API of extensions, `core/extension`, which gives every name of it to a presenter; the engine, which hands the document to a face.
-- For an extension: the vocabulary of a page of blocks. A presenter under `page/` folds what a call answered into a document, and the conformance suite holds it to `Sound` and to `Fits`.
+- [Block kinds](block.ts), [buttons](button.ts) and the [page](page.ts) they form.
+- [Navigation](navigation.ts) and the [wire representation](wire.ts) a reader checks.
 
-A document holds no route, no markup and no colour of its own: its types have no place for one, and the colours a glimpse of a palette shows are named by their token, as a mark names its icon. A value of a closed list is written with its `kind` first, and the desktop app tells one from another by that word. A list that holds nothing is written `[]`, never `null`.
+## Never
 
-A document says that a button asks, and never the question: its title, what the call does and what is lost are the declaration of the call, which every face reads.
+- Imports a component or chooses its visual treatment.
+- Runs the action named by a button.
 
-## What it does not hold yet
+A [document](document.ts) can offer at most two next steps in its heading.
+The [host](../../engine/host/pages.ts) checks `sound` and `fits` before
+returning a presented document. The [pattern check](pattern.ts) applies to
+top-level blocks only. The contents of a split and the panel beside a
+browser still pass through [block validation](block.ts). No pattern
+admits `steps` at the top level. The [desktop Guide](../../../app/desktop/src/infrastructure/outbound/around/guide.ts)
+builds its own steps.
 
-- **What a pattern holds is judged at the top of a page alone**: the blocks inside a `split` or beside a `browser` are held to `Sound`, not to `Fits`.
-- **How many cards stand on a line** is not said: a document holds no layout, so the desktop app picks it.
-- **No pattern holds `steps`**: the walk of the Guide is drawn over the window, and no presenter writes one yet.
-- **No presenter writes a `form` or `shares` yet**: the demo of the desktop app draws the first of each.
-- **The arguments of an action** are text by name. They become the inputs their call declares when the types of a call are generated for TypeScript.
-- **A page is read once**: `pages.read` and `navigation.read`, which answer a read and the navigation, are the engine's (`core/engine/navigation`), and neither answers again when what it holds changes.
+Keep routing, markup and styling in the face. Use [page names](navigation.ts)
+and `machinePlace` for destinations, tones for emphasis and named tokens
+for [swatches](cards.ts). Treat text as data. A shape check does not
+sanitize arbitrary strings. The face chooses how many cards fit in a row.
+
+## What goes on the wire?
+
+Use the [makers](fields.ts) to keep `kind` first and `state` last when
+present. Give required empty lists as `[]`, never `null`. A change to a
+[variant or word](closed.ts) in the wire shape can move every channel
+mark that includes it. Check the [icon list](icon.ts), the nine
+[cell kinds](cells.ts) and the [navigation shape](navigation-wire.ts).
+The presence of three spaces in the shape does not enable every space.
+
+A button opens a page or requests a call. Pass [arguments](button.ts)
+as text keyed by input name. Use `none`, `yes` or `name` for confirmation.
+Only `name` requires the input to type. The call declaration supplies the
+question, consequence and possible loss. Disable a button that `waits`
+for unavailable work. A button cannot authorize a call.
+
+On a [form](form.ts), a choice needs at least two buttons and exactly
+one selection. A switch on a form or card must supply a button for a press. See the
+[Awake form](../../../extensions/awake/internal/application/page.ts)
+and the [Storage shares](../../../extensions/storage/internal/application/page.ts)
+for examples.
+
+## How does a page reach a face?
+
+An extension [page](../../extension/page.ts) needs a unique lowercase id,
+a title, a recognized icon, an order from 1 without ties in its space,
+one of six [patterns](pattern.ts) and its own read call in `answers`.
+Keep the read free of changes. An optional `brief` supplies a summary
+for views such as the overview.
+
+Choose one body. A `blocks` presenter uses the answer alone. It should
+perform no I/O and read no clock. A [coded body](../../../specs/architecture/__setup__/rules/paged.ts)
+names `display/<code>.ts`. The app supplies the frame and confirmation
+sheets. A declaration passing a file check does not prove a face renders it.
+
+Declare every call a button can ask in `acts`. An extension uses only its
+own calls. Core pages may refer to other core calls. The [host](../../engine/host/pages.ts)
+checks presented documents for undeclared calls and invalid page names.
+On a single-machine read, `emptyWhen` can turn a named, declared refusal
+into an empty state. Other failures can still reach the caller.
+
+Only a blocks page can supply `every`. For a [scope](../../extension/scoped.ts)
+of `all` or a machine name, preserve the supplied machine order. Each row
+holds either an answer or `missed` with a reason and possibly a refusal
+code. One failed machine can leave the other rows readable. A fleet lookup
+or presentation failure can still fail the page.
+
+[Page and navigation reads](../../engine/navigation/contract/navigation.ts)
+return once. Call `pages.read` or `navigation.read` again to refresh.
+A successful answer provides no subscription.
+
+## Where does a new block need to work?
+
+Start with the closed list in [block.ts](block.ts) and its [tests](__tests__/blocks.test.ts).
+Check the [reader](read.ts) and each place that draws the document.
+The [shared components](../../../ui/components/README.md) own the presentation.

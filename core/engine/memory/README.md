@@ -4,25 +4,126 @@ What the engine remembers, in one embedded database file: each row a document re
 
 ## Owns
 
-- The one database file of the engine, `memory.db`, and its one table, `(store, key, document)`. The file lies in the folder the engine holds by a descriptor, `~/.local/state/spwn-next`, beside its socket.
-- The shelf of `core/kernel/record` the books of the bricks are opened on. It passes the contract every shelf passes, `core/kernel/record/__tests__/__setup__/gatewaytest.ts`, as the shelf held in the process for the proofs of a brick that keeps a store does, `inProcess`. Each write lands whole or not at all, an amend is one step, and a reader beside a writer sees the memory as it was before the write. A writer killed with no warning leaves every write it finished and none of the step it was inside.
-- Its opening, by the engine alone, once it holds its folder and its lock, so one process writes it. The engine's composition hands it the place of the folder: what stands at a bare name, read through the descriptor with no link followed, the file made there at 0600, a file moved or removed, the folder's names written to the disk, the path the folder is held at, and whether that path still leads to it. The database opens the file by that path. Every connection that writes flushes each commit to the disk, with the full flush on macOS. Before the open, the file and the names the database keeps beside it (`-wal`, `-shm`, `-journal`) must each be a regular file of its owner alone with one name. Its one connection is opened before the file is read again through the descriptor, so the file the database opened is the one checked.
-- The shape of the memory: a table of every kept store with the print of its description (`internal/domain/shape.ts`), and its stamp, a hash of that table, which the file carries in its `user_version` and one golden test pins (`__tests__/composition.test.ts`). A kept store whose description is not the one the table names refuses the program when it is composed, `memory.unshaped`.
-- The ledger of releases (`internal/domain/releases.ts`): every release given to the owner, in order, with the stamp of its memory and, after the first, the step that brings the memory of the release before it to its own shape. The ledger preserves 0.1 and 0.2. Release 0.3 adds setting levels. Release 0.4 adds device addresses. The rules branch stamps follow in the ledger. Release 0.5 adds the rules stores and optional journal metadata. Release 0.6 adds an optional UTC completion instant to a throwaway record. Release 0.7 adds an optional guest identity to throwaways and fetched images. Release 0.8 combines setting levels and the rules stores. Release 0.9 includes device addresses alongside both. Earlier rows are valid unchanged. Guests without identity require manual removal. No migration invents a completion instant. A build is a release when its stamp is the ledger's head, so no build carries a flag. The release opens a memory of an earlier release by keeping a copy of it first, `memory.db.shape-<stamp>.<UTC>.bak`, filled in one step on the memory's own connection under `memory.db.shape-<stamp>.<UTC>.filling`, made at 0600 where nothing stood, then renamed to its name, never over anything; then running every owed step and its own stamp in one step; a step that throws, or returns anything, leaves the memory at its release, the copy beside it, as `memory.unmigrated`. A file already at the name of the copy keeps the memory unopened (`memory.unopened`). A copy cut short (a kill, a full disk) leaves a `.filling` file, never a `.bak`. A memory of any other stamp, a later release, a build of development or another program, is refused as `memory.other-shape` before anything is written to it, judged on a connection that writes nothing and folds nothing in, and its repair says to start fresh. A build of development whose memory moved migrates nothing: its memory is set aside by hand. Copies, and `.filling` files, are never removed by the program.
-- A release is built only with its memory at the ledger's head: `make memory-released`, which `app/desktop/specs/bench/build-next.sh` runs first (`specs/architecture/memory`). A moved shape is a new release with its step, never a restamp.
-- A row whose store or key is no UTF-8, which no build of this program writes, refuses the act that reaches it, naming both in hexadecimal; every other act goes on.
-- `memory.dump`: every row, sorted by store then key, each document as it was judged when it was written, and nothing else of the program. With no engine it still answers, `closed: true` in `app/cli/commands.yaml`: the command line holds the engine's folder by a descriptor as the engine does, takes the engine's lock shared, and opens the file read-only after the same checks, so no engine opens it meanwhile. It opens it `immutable` too: read-only alone, the database makes its `-shm` and `-wal` beside the file and leaves them, and immutable it takes no lock of its own and makes nothing, which is safe because the shared lock keeps every writer out. A memory of an earlier release is refused there as `memory.behind`, since only the engine brings it forward. A `-wal` or `-journal` that holds writes, left by an engine ended before folding them in, refuses the read as `memory.closed`, since immutable would miss them and only the engine folds them in. A folder or a file not there reads as an empty memory, and nothing is made; a lock an engine holds, one still starting, refuses the read. The read leaves the folder holding exactly the paths it held.
-- `memory.reset`, the command `reset`: it empties every store declared as filled again by the program, in one step, and reaches no kept store and no row of a store the program does not declare.
+- [Composition](composition.ts) supplies the shelf the program's stores share.
+- The [SQLite adapter](internal/infrastructure/sqlite/) opens the database and
+  checks rows, structure and the recorded version.
+- [Release steps](internal/domain/releases.ts) describe the path between versions.
 
 ## Never
 
-- A file outside the engine's folder, or a memory of a shape no step of the ledger brings forward to this build.
-- A write by the command line: every call but the dump asks the engine, and says that Spwn is not open when no engine answers.
-- A column written by hand: a store is declared once with its description, and its documents are judged by it.
-- A secret's value, or anything only the keychain holds.
+- Invents a document's meaning. The owner declares a [store](../../kernel/record/README.md)
+  and what may be refilled.
+- Advances an older database without first making a copy.
 
-## The driver
+## What survives a crash?
 
-`bun:sqlite`, part of Bun's stable surface, reached through the brick's one driver, `disk`, which a shipped program names at its composition. The brick's own kill, `sqlite.test.ts`, starts a writer of its own (`__tests__/__fixtures__/writer.ts`) and kills it with SIGKILL between two writes and inside a step, then finds every finished write kept and none of the step.
+The engine holds the channel's state folder and exclusive lock before it
+opens `memory.db` beside the socket. The file and any `-wal`, `-shm` or
+`-journal` companions must be regular files owned by this user with one
+name and no group or other access. New databases use `0600`.
+[Checks](internal/infrastructure/sqlite/checks.ts) use the directory
+descriptor without following links. SQLite opens by path. The path must
+still name the held directory and the file identity is checked again
+after opening.
 
-The first store is the journal's, `journal.lines`, kept, which a program lists with the primitive and hands to the engine; it is a line of the shape of the memory.
+The [driver](internal/infrastructure/sqlite/driver.ts) uses `bun:sqlite`,
+full synchronous writes and requests full flushes on macOS. One table holds
+store, key and document. A read and write through `amend` are atomic together. A concurrent reader sees
+the prior committed state. [Interruption tests](internal/infrastructure/sqlite/__tests__/sqlite.test.ts)
+kill a writer between and during writes. On reopening, completed writes
+survive and the interrupted transaction leaves no partial change.
+
+## What must a change to stored data prove?
+
+[Kept stores](internal/domain/shape.ts), including `journal.lines`,
+must match their declared descriptions or composition can fail with
+`memory.unshaped`. Their sorted names and fingerprints determine the
+`user_version` stamp. The [composition test](__tests__/composition.test.ts)
+pins it. Refillable stores are outside that table.
+
+Only a build matching the last stamp in the release ledger migrates earlier
+listed versions. An empty unstamped file can be initialised. A development
+build with a different stamp cannot migrate an old database. The steps
+through ledger entry 0.9 leave earlier rows unchanged. They invent neither
+a guest identity nor a completion time. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
+without that evidence manually.
+
+### What happens if migration stops?
+
+Inspect the [forward path](internal/infrastructure/sqlite/forward.ts).
+It takes a copy beside the database before applying release steps.
+A completed copy is `memory.db.shape-<stamp>.<UTC>.bak`. An interruption
+can leave a `.filling` file instead. Do not rely on that file for recovery.
+A new copy starts at `0600`. An existing backup at the target name or
+a nonempty staging file can block opening with `memory.unopened`. A
+completed copy is renamed without replacing a backup. Migration and
+reset do not purge old copies or interrupted files. Protect them as you
+would the database. Removing the state folder can remove all of them.
+
+The steps and new stamp share one transaction. Each step must finish
+synchronously and return `undefined`. A throw or other return causes
+`memory.unmigrated` and leaves the prior version and its completed copy.
+
+[Opening](internal/infrastructure/sqlite/stamp.ts) refuses an unfamiliar
+shape with `memory.other-shape` before opening it for writing. Keep the database and any copies intact
+until you establish which release can read them. Changing the stamp alone
+does not migrate the rows.
+
+Use [fresh databases](specs/memory/fresh/), [books](specs/memory/books/) and
+[stamps](specs/memory/stamps/) to exercise the change.
+The [app build](../../../app/desktop/specs/bench/build-app.sh) runs
+`make memory-released` to compare the stamp with the head of the ledger.
+Append a release and step for a changed kept shape.
+
+## Can I inspect rows with the engine closed?
+
+The [CLI](../../../app/cli/README.md#what-works-with-the-app-closed)
+can refuse the hidden `memory dump` command with exit 3 when closed.
+The [offline reader](../../../app/engine/recall.ts) is separate. It
+requires a shared engine lock. A busy exclusive lock blocks it. Missing
+state, lock or database can read as empty. It creates none of them.
+
+[SQLite reads](internal/infrastructure/sqlite/read.ts) use the same file
+checks, read-only and immutable under that lock. No companion files are
+created. A database awaiting migration can return `memory.behind`.
+A nonempty write-ahead log or rollback journal can return `memory.closed`.
+Only the engine can recover those writes or migrate the file.
+
+With the engine open, the dump gives documents in store and key order.
+An unknown store filter fails. An invalid UTF-8 store or key can fail
+the operation that reaches it and expose both names in hexadecimal.
+Other operations can continue. Vault secret values belong only in the
+keychain. Keep them out of records. A dump can still expose private
+documents and is unsuitable for sharing unreviewed.
+
+## What does reset erase?
+
+- A [dump](contract/memory.ts) reads rows for inspection. It can contain private
+  records. It leaves them in place.
+- A normal `spwn reset` asks for `--confirm reset` and empties refillable
+  stores in one transaction. Undeclared stores and kept records such as
+  the journal and rule switches remain.
+- **`--fresh` also clears kept and unrecognized stores**, including machine
+  records, grants and pairings. [Fresh reset](internal/application/memory.ts)
+  asks the configured vault to forget the channel's keychain items first.
+  A refusal there stops the database reset. An interruption between the two
+  can leave records for values already removed. Preferences and machine
+  disks stay in place.
+
+## Before either reset
+
+[Extension histories](../engine/internal/infrastructure/books/histories.ts)
+are refillable. An ordinary reset can remove the records needed to undo work.
+
+- Resolve [network shares](../../../extensions/ports/README.md#what-if-a-change-fails)
+  first. Clearing `ports.ports` loses pending withdrawals and leaves the
+  network configuration in place.
+- Verify that the [lid can sleep](../../../extensions/awake/README.md#what-happens-to-the-lid).
+  Startup recovery depends on `awake.lid`.
+- Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed)
+  and check them again afterward. The followed path, applied records and
+  last night in `machinefile.follows`, `machinefile.applied` and
+  `machinefile.nights` are cleared.
+- A normal reset removes `servers.check` but keeps the saved switch.
+  [Server health](../../../extensions/servers/README.md#what-does-a-check-tell-me)
+  can return to `unset`. Check the probe again.

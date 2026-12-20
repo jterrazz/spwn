@@ -2,44 +2,133 @@
 
 Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows.
 
-## Contract
-
-- Owns: how a file of the Library is found by its name and its kind, in the one source its name says, read strictly; never what a file means, which is its kind's owner's, nor the files that ship, which are data of the zone `store/`.
-- Imports: `core/kernel`.
-- Imported by: a program, which hands it what ships, the project folder, the shelf of the memory and the folder of its state; no brick.
-
-The Library is everything that sets the program up, as files; `store/` is the source that ships with it, `@spwn`.
-
-## Read it in five minutes
-
-1. `contract/library.ts`, `sources.ts`, `modes.ts`, with their documents in `documents.ts` and their inputs in `inputs.ts`: the ten calls, each way they fail and its repair; beside them, `ports.ts`, what a program hands it, a tree of files (`Filesystem`) among them.
-2. `internal/domain/`: the rules, with nothing running: a name and its source (`name.ts`), the closed list of kinds, the Machine's five (`kind.ts`), the one layout of a source (`layout.ts`), the address of a shared one (`address.ts`), and the paths of a tree, none of which climbs out of it (`filesystem.ts`).
-3. `internal/application/`: the use cases, the read of the sources (`reading.ts`), the lists and the read of an entry whole (`listing.ts`), the files of yours written (`writing.ts`), the check (`validate.ts`), the shared sources (`sources.ts`) and the layout (`layout.ts`), gathered by `library.ts`; and the things it needs from outside, `gateway/gateways.ts`.
-4. `internal/infrastructure/`: the owner's files read through the door (`files/`), the copies of the shared sources fetched by git (`git/copies.ts`), each read only while it stands at the commit its record holds and holds that commit's files alone, the clones the owner keeps read through git's objects alone at that commit while their HEAD is it (`git/clones.ts`), and their record, kept by the program (`memory/`).
-5. `composition.ts`: where the adapters meet the contract, and all a program knows of the brick.
-6. `specs/library/`: `outcomes/`, every declared outcome, once, through the derived command, over the doubles of `__setup__/`; `rules/` holds the rules; `record/`, a record no `sources add` wrote, refused before git runs; `entry/`, an entry read whole as bytes that never run, a link failing the whole read. The adapters hold their own rules beside them: a copy never leaves its folder nor is read at another commit or holding another file (`git/__tests__/`), and no path leaves the folder the door holds (`files/__tests__/`).
-
 ## Owns
 
-- The name of a file of the Library: bare is the owner's, `@spwn/<name>` ships, `@<source>/<name>` is a shared source's; nothing picks a source a name does not say, so nothing shadows another.
-- The layout of every source: one folder per kind, one file per thing, `<kind>/<name>.yaml`, which says its kind and no name; a plugin may instead be its own folder, `plugins/<name>/plugin.yaml`, holding beside its manifest only `files/`, `scripts/` and `bin/` (ADR-028), read so from a source of the owner, a shared one and the store alike; one plugin written both ways is refused.
-- The calls `library.*` and `sources.*`, and every error code that starts with `library.`.
-- The one read of an entry as a folder, `files` in `composition.ts`, which the program answers beside the calls: the entry's file and every file of the folder beside it, by their paths in the source, each read through the door as its bytes, so a link fails the whole read. `library show` gives one file.
+- Reading and listing the owner's files, the built-in store and shared sources.
+- [Creating and copying](internal/application/writing.ts) files into the owner's source.
+- [Adding, updating and removing](internal/application/sources.ts) shared sources.
 
 ## Never
 
-- A file of the owner written over, rewritten or deleted: `library new` and `library copy` create where nothing stands, and `library validate` says what to change.
-- A shared source followed but two ways. A repository reached over https or ssh and nothing else, copied into the program's own folder. Or a clone the owner keeps: a git work tree named by an absolute path of this Mac, owned by him, whose origin is such an address; never `file://`, never a folder that is no repository. Either is read only at the commit its record holds, by its whole hash. In a clone the program reads git's objects alone, its own store's and never one it borrows, the commit's own and never a replacement `git replace` keeps, each checked against its name down from the commit's to the source's folder and below it alone, never the files laid in the folder, and never fetches, checks out, writes or runs a filter of the clone; no clone lies under the data of any channel of the program, by its path or its real path; a clone whose HEAD is another commit is refused until `sources update` (`library.clone-moved`).
-- An address that carries a sign-in kept, a query, a fragment or an ssh user other than `git` among them, or git asking at a terminal.
-- A machine touched: `sources update` changes the files, and a machine takes them when it is applied.
-- What a kind means: a plugin is `core/plugin`'s, an image the machine's; the Library reads every kind as a file.
-- A file of a source run: whatever an entry carries, a program or a script, is read as its bytes and nothing else.
-- A copy of a shared source read at any commit but the one its record holds, by its whole hash, or while it holds a file that commit does not, changed, added or ignored.
+- Tries another source when the name specifies one.
+- Overwrites an existing entry to create a new one.
+- Defines what a kind means. Its owner does that. The built-in files
+  come from the [store](../../store/README.md).
+- Installs a plugin, runs a Machinefile or executes a script from an entry.
 
-## What is a seed here
+## Where did an entry come from?
 
-- The owner's files are the folder of the project, the current one; a folder of his own for the Library comes with the setting that names it.
-- A shared source will be followed at the tip of its default branch; a version or a branch named is owed. A clone is followed at its HEAD, taken by `sources add --clone` and `sources update`, and nothing is fetched into it.
-- The files of a clone's work tree that differ from its HEAD are never counted: `sources list`, `add` and `update` say "not counted", since `git status` would run the filters the clone's own configuration names. A clone that cannot be read is said in `sources list` by the code of its failure, beside the others.
-- Still false: a paired Mac's commit of the same source is compared by eye in `sources list`, never by the window.
-- `library show --text` is owed: the answer always carries the text.
+Use `spwn library show @spwn/agent-ready` to inspect a built-in pack.
+A bare name selects the owner's source. `@spwn/<name>` selects a built-in
+entry and `@<source>/<name>` a shared one. No source shadows another.
+When checking references inside a source, an unqualified reference
+resolves within that source. An engine started in a project uses it
+as the owner's source. When launched at `/` with a suitable
+[data folder](../../app/engine/shipped.ts), it uses `library/` under
+that folder instead.
+
+Use [names](internal/domain/name.ts) up to 63 characters long. Begin
+with a lowercase letter or digit and use lowercase letters, digits,
+dots and dashes. Never include `..`. Source names start with a
+lowercase letter and cannot contain dots. The names `spwn` and
+`yours` are reserved. Keep `--folder` relative to the repository
+and free of `..`.
+
+### Which files go together?
+
+The [kinds](internal/domain/kind.ts) are images, plugins, packs,
+templates and Machinefiles. [Layout](internal/domain/layout.ts)
+uses `<kind-folder>/<name>.yaml`. A plugin can instead have
+`plugins/<name>/plugin.yaml` with `files/`, `scripts/` and `bin/` beside it.
+Use one manifest form per plugin. A folder with an internal manifest
+allows only those three companion folders. That check skips dot names.
+The file declares its `kind`. Leave out `name` and `format`.
+
+`library show` returns text for one file without a `--text` switch.
+[Reading the whole entry](internal/application/listing.ts) also walks
+the same-named folder, including extra files, as bytes. A link can
+fail the whole read. The [local reader](internal/infrastructure/files/doored.ts)
+and [clone reader](internal/infrastructure/git/clones.ts) limit each
+file to 1 MiB. The clone reader rejects links and submodules in the
+selected tree.
+
+`library new` and `library copy` create an owner's file only where
+nothing stands. A listed name already used in any kind blocks creation.
+Copying takes the one file, without companion files. `library edit`
+returns a path for an owner's entry. `library validate` reports
+[layout and reference faults](internal/application/validate.ts).
+It neither repairs the files nor proves every kind-specific rule.
+
+| Change                        | Read                                       | Proof                                   |
+| ----------------------------- | ------------------------------------------ | --------------------------------------- |
+| A source layout or name       | [Layout](internal/application/layout.ts)   | [Rules](specs/library/rules/)           |
+| A copied entry and its files  | [Reading](internal/application/reading.ts) | [Entries](specs/library/entry/)         |
+| The revision a source follows | [Clones](internal/application/clones.ts)   | [Source records](specs/library/record/) |
+
+## What may a shared source contain?
+
+The [address check](internal/domain/address.ts) accepts lowercase
+`https://`, `ssh://` or the short SSH form with user `git`.
+Keep credentials out of the entire address. HTTPS user information,
+an SSH password or user other than `git`, a query, a fragment,
+`file://` and local paths are refused. The
+[Git adapter](../../core/engine/system/internal/application/git.ts)
+disables hooks and Git prompts and asks SSH to run in batch mode.
+Adding a source checks its layout. A malformed record can block a
+later read or update before Git runs.
+
+### What changes in a managed copy?
+
+The program stores its own [copy](internal/infrastructure/git/copies.ts)
+under `sources/` in its data directory. It fetches the remote HEAD.
+There is no branch or version selector. It can force checkout, reset
+and clean the copy, including untracked and ignored files.
+**Keep personal work out of that directory.**
+
+Before handing over a tree, it checks HEAD against the full recorded
+commit and refuses changes reported by Git status, including new
+and ignored files. This is a point-in-time check. An interrupted or
+failed update can leave the copy and record out of sync.
+
+### How is an owner's clone different?
+
+`sources add --clone` needs a clean absolute path to a work tree you own,
+outside the data directories of both app channels. The
+[clone adapter](../../core/engine/system/internal/application/clone.ts)
+checks both written and resolved paths against those directories.
+It rejects links, other owners or group or world write access on the
+clone and the Git paths it checks. It requires a `.git` directory.
+An alternate object store, a `commondir` file or enabled worktree
+configuration can block admission.
+
+The origin must pass the same address rules at registration. A URL
+also supplied then must match. The adapter reads the selected commit,
+trees and blobs through Git and checks object names, ignoring replacement
+objects. It does not read working files for content or run their filters.
+It avoids `git status` in that clone. A report of `not counted` for
+uncommitted changes says nothing about whether the work tree is clean.
+
+## When do changes reach a machine?
+
+A shared source uses HTTPS or SSH. A [local clone](internal/application/clones.ts)
+needs an absolute path and a suitable origin. The Library reads committed
+objects. It ignores uncommitted changes. If HEAD moves away from the recorded
+commit, review the revision and use `spwn sources update <name>` to accept it.
+For a clone the update reads HEAD without fetching or checking out files.
+
+`spwn sources list` shows the recorded revisions. A clone can report
+a moved HEAD or a failure code. Compare revisions on different Macs
+yourself. An update of a clone takes its current HEAD. Check the
+origin again yourself if it might have changed. The update reads HEAD
+without repeating the origin check.
+
+`sources update` without a name visits all followed sources. If one
+fails, earlier updates can stand. `sources remove <name> --yes`
+forgets the source and reports references it found in the owner's
+entries. It does not delete the checkout or repair those references.
+
+Advancing a source does
+not apply a machine's file. It can invalidate an earlier manual plan and
+change what the [next scheduled run](../../core/machine/machinefile/README.md#when-is-a-file-followed)
+applies. Review any [downloaded scripts](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
+before trusting the new revision.

@@ -4,66 +4,128 @@ The built program on a real machine, story by story, before a release.
 
 ## Owns
 
-- The stories that cross the whole program as a person meets it, on a real machine, and the gates that run them.
-- `pending.txt`: every story written whose real run has not passed yet; a line leaves it when one does.
+- Scenarios that require the built programs and an isolated test account.
+- [The pending list](pending.txt) of stories awaiting evidence from a real run.
 
 ## Never
 
-- Imports the code of the program: it runs the built binary and the application.
-- Runs on a Mac or an account of the owner: the new engine's own guests live in its test account.
-- Is run by the gate: a release waits for it.
+- Imports product code to stand in for the built app or CLI.
+- Uses a person's Mac, account, devices or credentials as a fixture.
+- Treats a successful build or an in-memory test as a completed acceptance run.
 
-## What is here
+## Which scenario should I read?
 
-```text
-specs/acceptance/
-  <brick>/<story>.md     one story: where it runs, what is given, what is done, what is expected
-  beside-today/          the engine's footprint beside the program it replaces, dropped by plan amendment 71:
-                         measure.sh measures the port's footprint over 30 minutes in a macOS VM; the port's
-                         size, start and memory are `make weight`'s
-  pending.txt            the stories no real run has passed yet
-```
+| Boundary                          | Scenarios                               |
+| --------------------------------- | --------------------------------------- |
+| A Mac staying awake               | [Awake](awake/)                         |
+| Two installations sharing a Mac   | [Installation isolation](beside-today/) |
+| Pairing and local grants          | [Device](device/) and [vault](vault/)   |
+| A signed upgrade                  | [Engine](engine/)                       |
+| Boot, network and guest placement | [Hypervisor](hypervisor/)               |
 
-## Pending
+Read the specific scenario before choosing an environment. If the required system
+or permission is unavailable, keep the case pending. Record what was actually observed
+and which build ran before treating a scenario as proved.
+Run these stories by hand before release. The [normal checks](../../docs/guides/test.md)
+do not run them. The [ceiling](../architecture/ceilings.txt) counts pending
+entries. It checks neither the evidence nor whether every story has an
+entry. The inline cases below are separate. Remove a listed story from
+`pending.txt` only after it passes on its named system.
 
-Each case is owed on a real machine of the system it names, says exactly what that run attests, and stays here until its attestation has run there and passed.
+[Measuring the footprint](beside-today/measure.sh) also needs a disposable
+macOS VM. It requires noninteractive admin access for tracing and uses
+stand-ins for account tools. Keep real credentials out of the guest.
+Its default phases last 30 minutes idle and five minutes each for the
+two active phases. Use [the weight checks](../../docs/guides/test.md#which-measurements-count)
+for the separate size, startup and memory budgets.
 
-### A link out named by a case variant of its name is never reached through
+## Which app owns the permissions?
 
-On macOS. A project holds `Out`, a link to a folder outside; `machinefile plan dev --file out/Machinefile`, and the door's `Read` and `Write` of `out/…`, `OUT/…` and `oUt/…`, are each refused as `system.link` or `system.no-folder`, and nothing outside is read or changed. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
+This case still needs a logged-in session in a disposable macOS VM.
+The [Next channel](../../core/kernel/configuration/channels.ts) gives Spwn Next
+the bundle identifier `sh.spwn.next`. The [acceptance spec](../../app/engine/specs/whole/acceptance/acceptance.test.ts)
+checks that name. It cannot establish which process macOS attributes a request to.
 
-### One plan with two admin steps asks the owner once, and gives the rights back at its end
+A narrower test on 2026-11-30 used a disposable macOS 26.6.2 guest
+(25G83). An app launched over SSH started a child. For that chain,
+`tccd` attributed the child's Accessibility and Screen Recording preflight
+reads to `com.apple.sshd-keygen-wrapper` and returned its grants. Neither
+Spwn's grants nor a child disclaiming its parent were tested. Those two
+reads over SSH cannot establish the app's consent.
 
-On macOS, by hand, in a throwaway macOS guest with a logged-in session, never on the owner's Mac. The host's port of root, `RootPort` of `core/engine/system`, starts one child per plan, `internal root-plan`, which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each step behind `sudo -n --`, and ends with `sudo -k` (ADR-011). The stories on fakes prove that order; only a real sudo proves what it holds. Given the guest's user an administrator whose sudo asks a password, and a Machinefile whose two steps are admin steps:
+1. Launch Spwn Next from Finder or with `open -a` in the logged-in
+   session. Run `spwn-next permissions list`. Save each state and reason.
+2. Run `spwn-next permissions ask` with each exact name below, quoted.
+   Check the pane that opens. A row already reported as granted can
+   refuse the request. Opening a pane gives no permission.
+3. Exercise each choice by hand in the guest. Record whether Spwn Next
+   appears in that pane and compare the list before and after the
+   [desktop report](../../core/engine/permissions/README.md).
+4. Inspect `log show --predicate 'process == "tccd"' --info` for the
+   test interval. For each observable read record whether `sh.spwn.next`,
+   the engine or a launcher is responsible. Correct any app attribution
+   contradicted by that evidence. Leave unobserved cases pending.
 
-1. `machinefile apply`, asked of the engine the app started, asks exactly once, through the dialog the app's engine draws (ADR-035), and the question names both steps and their commands before either runs.
-2. Both steps run as root, in the plan's order, and the second asks nothing.
-3. Right after the plan, `sudo -n true` from the same session fails: the ticket was given back. The same holds after a plan whose second step fails, after one interrupted by Ctrl-C, and after the child is killed with `kill -9` and the engine started again.
-4. A refused question runs no step, and nothing is left: `sudo -n true` fails.
-5. That the ticket is keyed to the child, not the engine: a `sudo -n true` run by the engine and one from another terminal during the plan both fail.
-6. Whether Touch ID answers the question on a Mac whose owner enabled `pam_tid` for sudo, and that it does not elsewhere.
+### What should the report say?
 
-Attestation: each step's command, its exit status and the lines sudo wrote, written beside this case.
+Without a report, expect `not-read`. Match each row to the
+[desktop control](../../app/desktop/native/README.md#when-does-macos-ask-for-access).
 
-### An agent is reached only by the name its folder has
+| Name          | Pane and observation                                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local Network | In Privacy & Security, Local Network, check the switch after asking. An allowed probe can report `granted`. A blocked or unreachable probe can still read `not-read`. |
+| Open at login | In General, Login Items, check registration and approval. Compare with the refreshed report from a release build.                                                     |
+| Notifications | Compare the Notifications list before and after **Allow**. The app can be absent until it asks. Record authorization or refusal.                                      |
+| Touch ID      | On capable hardware with an enrolled finger in Touch ID & Password, compare the reported state. An unavailable reader cannot prove a grant.                           |
 
-On macOS. A project holds `agents/Neo/agent.yaml`; `agents show neo` and `agents delete neo --yes` answer `agent.not-found`, the door's `List` and `Discard` of `agents/neo` answer `system.no-folder`, and `agents/Neo/agent.yaml` keeps its bytes. A case-sensitive folder cannot fail it, so Linux proves nothing. Attestation: the case told by the built program in a project on the case-insensitive APFS volume of a throwaway macOS guest, its exit status and its output written beside this case.
+## What else needs a real Mac guest?
 
-### The permissions of this Mac are Spwn Next's
+### Can a change of case cross a link?
 
-What was tested is two reads and one chain. On 2026-11-30, in a throwaway macOS 26.6.2 guest (25G83), an app bundle whose main program starts a child, as Spwn Next starts its engine, was run from an ssh session. The child's two preflight reads, Accessibility and Screen Recording, were attributed by `tccd` to `com.apple.sshd-keygen-wrapper`, the top of that chain, and answered with that process's grants. So a read of those two run in a guest over `ssh` says the ssh session's consent, never an app's. Neither the program's own permissions nor a child that disclaims its parent was tested.
+Use a disposable project on **case-insensitive APFS**. Put a link named
+`Out` there to a separate test folder with a sample Machinefile. Record
+the built program's output and status for `spwn machinefile plan --on dev out/Machinefile`
+with a test machine named `dev`. Also check the file adapter's reads and
+writes through `out/`, `OUT/` and `oUt/`. Require a [file refusal](../../core/engine/system/contract/errors.ts)
+(`system.link` or `system.no-folder`) for each and evidence of **no read
+or change** outside the project. A different failure proves nothing.
+Check the [CLI path resolution](../../core/machine/machinefile/README.md#which-file-will-spwn-read)
+as well as the adapter. A case-sensitive Linux run cannot settle this.
 
-Owed, by hand, in a throwaway macOS guest with a logged-in session. Spwn Next is named there by the identifier its channel's build hands its bundle from `core/kernel/configuration/channels.ts`, `sh.spwn.next`, which `app/engine/specs/whole/acceptance` holds to that table.
+The analogous agent case is deferred with the [agent draft](../../product.yaml).
+On the same volume, `agents/Neo/agent.yaml` must keep its bytes when
+addressed as `neo`. The proposed show and confirmed delete operations
+should report `agent.not-found`, and list and discard through `agents/neo`
+should report `system.no-folder`. Save each status and output when
+those commands exist.
 
-1. Spwn Next opened from the Finder or `open -a`, so that launchd starts it; `spwn-next permissions list`, then one `permissions ask` of each of its four rows.
-2. `log show --predicate 'process == "tccd"' --info` over that minute names `sh.spwn.next` as `responsible` for every read its engine makes. If it names the engine instead, the Permissions page says the engine's grants, and its sentence changes.
-3. Each `permissions ask` opens System Settings on the pane its row names: `Privacy & Security, Local Network`, `General, Login Items`, `Notifications`, `Touch ID & Password`.
-4. Each permission is given there by hand, and the run writes what it sees:
-    - Local Network: Spwn Next is listed and switched on in `Privacy & Security, Local Network`, and its row of `permissions list` still reads `not-read`, with the reason that macOS says it to no app before it asks.
-    - Open at login: Spwn Next is listed under `Open at Login` in `General, Login Items`, and its row reads `not-read`, with the reason that the window has told the engine nothing, while no window tells it; `granted` once one does.
-    - Notifications: whether Spwn Next is listed in `Notifications`, which macOS does only once an app has asked and nothing of Spwn Next asks yet, and its row reads as Open at login's does.
-    - Touch ID: a finger is enrolled in `Touch ID & Password`, and its row reads as Open at login's does.
+### Does authorization stay with one plan?
 
-## Not here yet
+This manual case is pending. Use an isolated test account in a disposable
+macOS VM, logged in as an administrator whose `sudo` normally requires
+a password. Start with no valid ticket. Start the engine from the app. Use a [plan with two admin steps](../../core/machine/machinefile/specs/machinefile/root/)
+whose results are distinguishable. Record each result separately.
 
-- The runner: each story is run by hand in the new engine's test account (the REAL lot), and no rule yet holds `pending.txt` to the stories.
+For a host `machinefile apply`, the [plan child](../../core/engine/system/README.md#who-can-run-an-administrator-step)
+asks once with `sudo -A -v` and uses `sudo -n --` for each supervised step.
+It tries `sudo -k` on exit. A crash or failed cleanup can leave a ticket.
+
+1. Before either step runs, expect one app dialog naming both steps and their
+   commands. On approval, both run as root in order with no second prompt.
+2. While the plan is active, check that `sudo -n true` fails **from the engine**
+   and independently **from another terminal**. Neither may use the child's rights.
+3. After normal completion, `sudo -n true` must fail in the original session.
+   Repeat after a failure in the second step and after interruption with Ctrl-C.
+4. Refuse the request. Check that neither step ran and the same session has no rights.
+5. In a separate run, forcibly terminate only the disposable plan's child.
+   Restart the engine. Check that `sudo -n true` fails again in the original
+   session. Record this separately from an orderly interruption.
+6. Where the test guest supports it, record whether Touch ID can answer
+   with `pam_tid` enabled for `sudo` and what happens without it.
+
+Keep each command, exit status and relevant `sudo` output with the case.
+Exclude passwords and private data from the record.
+
+Compare the observations with the [root cases](../../core/engine/system/specs/root/)
+and the [startup cleanup](../../core/engine/system/composition.ts). Passing
+tests on doubles cannot attest to the lifetime of a real authorization.

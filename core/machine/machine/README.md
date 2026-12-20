@@ -2,72 +2,287 @@
 
 A computer Spwn knows, a Mac or one of its virtual machines: its name, its state, its life.
 
-It is the example of a core brick with everything: a rule of its own, a gateway of its application with three adapters, a call that destroys and a call that keeps answering. It is also where a host learns what to draw: `machines.show` answers the pages of a machine as open strings.
-
-```sh
-.artifacts/go/spwn machines list
-.artifacts/go/spwn machines show dev --json    # its state, and pages: [{id, title, display, call}]
-.artifacts/go/spwn machines start dev          # started, its guest's own program brought to this build's
-.artifacts/go/spwn machines delete dev               # lists what is lost, and stops
-.artifacts/go/spwn machines delete dev --confirm dev # deleted, Spwn's own ssh files written again without it
-.artifacts/go/spwn machines watch --json       # the fleet, then again at each change
-.artifacts/go/spwn machines logs dev --lines 50  # the console's last 50 lines, each screened
-.artifacts/go/spwn machines cp report.pdf dev:~/ # copied, nothing there overwritten unless --overwrite
-```
-
-## Read it in five minutes
-
-1. `contract/machines.ts`, `macs.ts`, `modes.ts` (the oracle's `machines.go`, `macs.go`, `errors.go`), with the documents in `documents.ts` and the inputs in `inputs.ts`: the calls. An end of a copy is a machine's when it holds a colon with no slash before it, as the oracle's `copy.go:97` reads it (`ended`, `internal/domain/copy.ts`): its machine is named by the machines' grammar, so `Dev:.` is `machine.bad-name`, and its path is a bad path when it is empty, holds a NUL, climbs by `..` or reads as a URL (`//`), so `build:../x` is `machine.bad-path`. `ofThisMac` is the far refusal alone, never the parser: a far copy that spells this Mac's path any other way than `<machine>:<path>` (`file://`, a leading `:`, `..`, a NUL) is refused before it runs. No call refuses a machine as another program's: nothing of the program coexists with the old one (plan amendment 71). `Logs` reads a machine's console and changes nothing, each line screened so a secret of a shape the program knows reads as its marker. `Delete`, `Stop`, `Restart` and `Cleanup` state what they lose under `Confirm`, and `Delete` is confirmed by the machine's name alone (`--confirm <name>`), never by `--yes`; `Tab` is four strings.
-2. `internal/domain/machine.ts` and `mac.ts`: the rules, each in one function: a running machine cannot be started, nor deleted, nor resized; only a running machine runs a command; a third macOS machine is not started while two run; a disk only grows, and a macOS machine's is 256G at least; a cleanup touches throwaways alone; a folder shared is one of the home by its path from it, never the home whole, a path that climbs, a folder of keys, of the Mac's own data, or of `.config` and `.local`, which hold the tree of each Spwn (`Unshared`), nor one above them; and a stop is the guest's own shutdown, its poweroff line sent through its dial, the hard stop coming only when it never answered, refused while not going down, or outlived its grace. An image of the engine's own is named by the grammar of an image's name, the hypervisor's (`anImage`, its dot kept, as `ubuntu-24.04` holds one), so any other name is `machine.no-image` before the hypervisor is asked anything (`imageNamed`); `login.ts` gives the words a login runs, the system's own `/usr/bin/ssh` alone on Spwn's own configuration with `--` before the machine, a command crossing as one line of words each quoted whole, held to the real `ssh` by the suites of a cell (`specs/cell/`) and of a contract (`specs/contract/`).
-3. `internal/application/machines.ts` and `macs.ts`: one use case per call. `read` answers the pages it was handed, as they came. The TypeScript holds the calls of the fleet and of a paired Mac, the start's keep of the guest's own program (`program.ts`), `machines ssh` and `machines exec` (`reach.ts`), `machines cp` (`copy.ts`, `packed.ts`), the writer of Spwn's own ssh files (`ssh.ts`: the folder `ssh` of the program's state, 0700, each file 0600, written only when its bytes change, and the folder and each file tightened by the door at every spell, so one left loose is closed again and one that is a link refused) and the page of a machine's place (`place.ts`, the oracle's `page/place.go`); the own host, item 6, composes them with the records.
-4. `internal/application/gateway/host.ts`: the one thing the brick needs from outside. `composition.ts` composes the calls over any host (`over`) and the calls of a paired Mac (`macCalls`); the engine composes the brick at T2-CORE.
-5. The oracle's `internal/infrastructure/replaced/` has no port: the fleet is the engine's own, with no compatibility before V1 (plan amendment 71), so no adapter reads another program's machines and no call refuses one.
-6. `internal/infrastructure/own/`: the machines the engine made, run by `core/machine/hypervisor`, the only brick that runs `tart`. Each is known by its record in the kept store `machine.machines`, written before its guest is made and never on its disk: a guest with no record was made by hand and is never listed, started or deleted. The record names the folders of the home it shares (`--mount`); each is reached by the door of the owner's home, `Home`, with no link followed, at the create and again at every start, then told from what no machine shares by the device and number of each folder, never its name: no folder of `Unshared` nor above one, in the home or in the account's own home the system's list of users names when HOME lies above it, and neither home nor a folder above it. It is then handed to the hypervisor by its absolute path under its last name, so a folder swapped for a link since is refused and nothing boots. A machine whose image declares a lockdown (`Locks`, which `core/machine/image` answers, for an image built here too, and whose refusal refuses the start) is started onto the network with `lockdown.ts`: behind the Mac first, its steps run as root through the port of root in a guest, handed the record that Spwn made it; the host key its first lockdown prints is pinned in its record, and one that prints another, drops before its marker, or leaves none is stopped and never put on the network (`machine.unlocked`). A machine is known by its id, the slug derived once from the name it was made under and never changed: the guest, the record's key, the ssh `Host`, the pin and every row the memory keeps of it are under the id, so a rename, running or stopped, writes the new name in its record alone and asks the hypervisor nothing. A create judges the image's name before the hypervisor is opened (`imageNamed`). What the own host hands the real programs is held to them by the suites of a cell and of a contract (`specs/__setup__/pinned.ts`): Spwn's own configuration read by `ssh -G`, a login let in by a real `sshd` only under the host key pinned, the pin's print as `ssh-keygen` writes it, and the device key's step written by `sh` as one word.
-7. `composition.ts`: `over` takes any host; `Fleet` is the calls, and what the engine alone asks: find a machine, the names of the machines there, run a command on one, stop one; `macCalls` the calls of a paired Mac, over `pairedMacs`, the paired Macs as the engine's book knows them, with no address yet. The engine's own machines are composed in every account, with nothing to make first (DECISIONS 2026-12-15, "no marker"), and a fleet handed the guest's programs keeps them at each start (`Keeper`), the programs `shipped` picks for a guest's system and architecture; `own` composes the own host, and `made` reads the records.
-8. `internal/domain/program.ts`, `internal/application/program.ts`, `internal/application/gateway/guest.ts`: the guest's own program, as [ADR-017](../../../docs/decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md) decides. It is written only into a running machine Spwn made, by its record, through a dial under the host key pinned for it (`machine.not-made`, `machine.unpinned`, `machine.unreached`). It is written beside its place as `spwn-next.new`, summed in the guest and held to this build's sum (`machine.unverified`), put in place in one rename with the program before kept as `spwn-next.prev` when it answered a version, and must answer this build's version there, or the one before is put back (`machine.rolled-back`, `machine.rollback-failed`).
-9. `__legacy__/go/core/machine/machine/specs/machines_test.go`: every declared outcome, the refusals without the word and the watch included, as text and as a document; `__legacy__/go/core/machine/machine/specs/own_test.go` and `__legacy__/go/core/machine/machine/specs/ending_test.go`, the engine's own machines over a fake hypervisor: made by Spwn or by hand, their disk, and how a stop ends; `__legacy__/go/core/machine/machine/specs/program_test.go`, the program kept over a model of a guest, `__legacy__/go/core/machine/machine/specs/fake/guest.go`. The same story against a real sshd was `make sshd-story`, a Go program deleted with the oracle; the link's guest dial and agent against a real sshd are `make port-ssh` (`specs/port/ssh-settle/story.guest.test.ts`). Their TypeScript twins are under `specs/machine/`, by the Go names, beside the proofs of this port's own: the copy's scripts run by the system's own `sh` (`copy/`), the ssh files written over a real door (`ssh/`), the start's keep and delete's spell (`reach/`). `__legacy__/go/core/machine/machine/specs/console_test.go`, a console read through the hypervisor, and S4-13's property of the boundary held by it: no secret of a shape the screen knows crosses `machines.logs`.
-10. `__legacy__/go/core/machine/machine/specs/gatewaytest/` and `__legacy__/go/core/machine/machine/specs/fake/`: the suite every adapter passes, and the adapter of proofs. The oracle's proofs of the old program's Mac beside it are not ported: nothing of the program reads the old one (plan amendment 71).
-
-## Keeping and rebuilding
-
-`machines keep dev` removes the throwaway mark. Repeating it leaves the machine unchanged.
-
-Rebuild is not available yet. It needs identity-bound hypervisor ports. The engine refuses `machines rebuild dev` and the former typed command before it opens a guest or reads a Machinefile. The window shows the reason and leaves Rebuild disabled. A pending replacement from a previous build stays unverified. Inspect it before making any changes. [ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md) records the cases that must pass before reopening.
-
 ## Owns
 
-- The machine and its state, and the rule of what may be done in which state.
-- The calls `machines.list`, `machines.show`, `machines.create`, `machines.start`, `machines.stop`, `machines.restart`, `machines.edit`, `machines.cleanup`, `machines.keep`, `machines.rebuild`, `machines.delete`, `machines.watch`, `machines.logs`, `machines.ssh`, `machines.exec`, `machines.unlock`, `machines.wake`, and every error code that starts with `machine.`.
-- The record that says Spwn made a machine, the store `machine.machines`, read by `Fleet.Made` and before any write of `Fleet.Keep`. Another brick that makes a guest, `core/machine/image` for its build guest, writes it through `Fleet.Mark`, before its guest is made and under a name no guest and no record holds, and takes it back through `Fleet.Unmark` once its guest is gone: such a guest is a machine Spwn made while it lives, its admin steps reaching root as any guest's do. Before an image is made from it, `Fleet.Seal` locks the login its base gave its user `admin`: on Linux its password, as root through that port, so a guest with no record runs nothing; on macOS nothing, since the lockdown of each machine made from the image takes the password before the network.
-- The guest's own program in each machine Spwn made: its place, its staged copy, its copy before, and the steps that replace it.
-- The contract `Host` and its adapters: nothing else speaks to what runs the machines.
-- The shape of a page on the wire: four open strings.
-- The page of a machine's place, `internal/application/place.ts` (the oracle's `page/place.go`), folded from `machines.show`: its name and its state, and in its head the gestures of its life the command line has, each made on that machine and asking what its declaration asks: Start on a machine stopped, Stop on one that runs, asking a yes, Delete on any, asking its name typed again. The engine judges each when it is made.
-
-- The keys `image:` and `size:` of a Machinefile (ADR-029, K7): each plans nothing on a machine that exists; they are read once, as the defaults of `machines create --from` the file, a flag typed winning over each, and a document that is no image's Library name or no size of `cpus`, `memory` and `disk` is refused by `machine.no-image` or `machine.bad-size`.
+- The [fleet](internal/application/fleet.ts), its local Mac, guests and the
+  machine reports the [link protocol](../../engine/link/README.md) can carry.
+- [Life cycle operations](contract/machines.ts), names and the records needed
+  to identify each creation.
+- [Keep and the closed Rebuild call](contract/rebuild.ts).
 
 ## Never
 
-- Which pages exist: every part of the program gives its own through `core/extension`, and the engine hands the list in.
-- A value of a machine (a setting, what it keeps): the core brick or the extension that owns the noun.
-- Asking for the confirmation, or reading `--yes` or `--confirm`: `core/kernel/command` does, from the `Confirm` and `Names` of the declaration.
-- An agent placed on a machine: `core/agent/agent`, a draft (`__drafts__/outline/core/agent/agent`), which needs this brick and is never needed by it.
+- Lists an arbitrary Tart guest as a machine without a record.
+- Sends a rebuild to another Mac or starts a replacement guest.
 
-## What is a seed here
+## What changes at creation?
 
-- Two states. A machine is made from a guest the hypervisor holds, named by `--image`; a create takes its sizes, `--ephemeral` and `--network`, and `--from` a Machinefile it is an instance of, whose `image:` and `size:` are its defaults and which it follows once made (ADR-029); but not yet its purpose or `--no-start` (each is `owed`).
-- A machine whose image is locked down runs where its record says (`--network`, kept as `network`): `nat`, the default, locked down behind the Mac at every start and kept there (booted there again when it shares folders), its host key read again over the hypervisor's channel, its first dial waiting within the same 90 s window as a boot onto the network, located again at each dial; `bridged`, locked down behind the Mac then booted onto the network. A record that says none is bridged, as every machine made before the network was asked was. `bridged` from an image not locked down is `machine.bad-network`: such a machine only ever runs behind the Mac.
-- A machine has a name, the owner's words (NFC, its spaces tidied, 1 to 64 code points, no control or format character), and an id (`internal/domain/name.ts`). Uniqueness and lookup judge the fold of a name, lowercased with no locale: a name whose fold is another machine's id or folded name is `machine.taken`, a derived id skips every held id, every guest of the hypervisor and every folded name, and a name whose slug is This Mac's is `machine.this-mac`. A word on the command line finds a guest by its current name, then by id, in any case. On a Mac, `machines show` and `machines logs` accept the saved title of This Mac only when no guest matches. The literal `This Mac` always names the host. A compound word (`<machine>:<path>`) and the ssh files take the id alone. A rename (`machines edit --name`) writes the name in the record and moves nothing.
-- A machine is addressed by its name on this Mac alone: the address `<mac>/<name>` waits for the link.
-- The lockdown is run through `tart exec`. It takes the password of `admin` away only after this Mac's key is put in for `admin` (`Keys`) and a login by it, at the guest's address over the channel pinned to the host key, answered. That key is this Mac's device key, the one key that identifies this Mac, read through the port of `core/engine/device` and never a second key of the machine brick's own ([ADR-025](../../../docs/decisions/025-a-machine-is-reached-by-this-macs-device-key-under-the-host-key-its-record-pins.md)). A Mac whose build reaches no Secure Enclave holds no device key: its lockdown pins the host key, then refuses as `machine.unlocked`, saying the password is kept, and the machine stays off the network.
-- The way back into a locked guest is a password set again: from its console, or as root through the port of root in the guest (`RootPort`), by `dscl . -passwd /Users/admin`.
-- A folder shared is read by the door of the home, then handed to `tart` by its path, which `tart` opens itself; once the run started, each folder is read again, and one that is no longer the folder read, by its device and its number, stops the machine hard (`machine.bad-mount`). A folder swapped for a link and swapped back between those two reads is the window left, open to a process that can write the shared folder's parent, a guest that shares that parent among them: `tart` takes a path, never a descriptor, so no read closes it.
-- `machines.logs` reads the console as it is: `--follow` is owed.
-- A machine is reached through `Fleet.Guests`: the print of the host key its record pins, and a dial at the address its hypervisor says it runs at, as `admin`, by this Mac's device key, through the link's `ReachGuest`. A lockdown pins the host key the guest prints at its first lockdown; a machine never locked down is pinned at its first boot behind the Mac, by the key it prints over the hypervisor's channel and never over the network, so no key is taken on its first use. The key is read once the guest's agent answers and its sshd made the key, asked again with a wait that doubles up to five seconds, within two minutes. Every later boot must print the key pinned, or the machine is stopped (`machine.unpinned`). Once pinned, a machine never locked down, Linux and macOS alike, has this Mac's device key put in for `admin` at each start, as root over the same channel, before anything dials it; a step that fails stops it (`machine.unreached`), and a Mac with no device key puts nothing in. The guest's own program is kept at every start of a machine the engine made: the start answers once `Keep` brought it to the program the build ships for its system on arm64, and a start whose `Keep` failed stops the machine, never leaving it running half kept. `make build` embeds those programs, each held to the sum `make guest-programs` packed beside it; a build of the sources ships none, so its machines keep whatever program they hold. Each part still false names the lot that owns it:
-    - `machines ssh`, `machines exec`, `internal guest`, `internal pipe` and the block Spwn keeps in the owner's ssh configuration for it: S4-04c, since each dials a guest under its pin.
-    - `machines unlock` and `machines wake` reach a paired Mac, not a guest, through the port `Macs` (`internal/application/macs.go`), proved on its fake. The link names no paired Mac's address on the local network, nor its hardware address, nor whether its engine answers, so every unlock and wake of a paired Mac is refused as `machine.unaddressed`, and a `wake --tell --no-packet` tells nothing: the real door opens at REAL, which composes the link's knowledge of a paired Mac and the sending of the packet behind that port. The notice `wake --tell` posts is the engine's `mac-answers`, which the app posts as NOTIFY lands. An unlock keeps the pre-boot host key at its first use, in `ssh/<mac>.preboot` of the state folder, since that key is not known before.
-- `machines cp` (`internal/application/copy.go`) copies a file or a folder between this Mac and a machine, or between two machines, through the same dial under the pin, as `admin`. This Mac is reached by the door of the home alone, below it, never its hidden folders nor Library at its top, and never for a paired Mac: a copy asked over the link with an end on this Mac is refused before it runs (`link.local`), so a far device copies between this Mac's machines alone; a folder travels as an archive of folders and files alone, and one that holds a link or a device refuses the whole copy. Nothing at the destination is touched unless `--overwrite` asks it; then what is there, a file or a folder, is replaced whole, never merged: what came lands whole beside it first, and only then takes its place, on this Mac by the door's one-step exchange, in a machine by renames, so a copy cut short leaves the old one whole. A guest of Linux is proved by the sshd story; the scripts themselves, a file and a folder kept and replaced, each read and written under a dash-led name, run through the system's own `sh` (`specs/machine/scripts/`), on Linux and in a macOS VM, whose `tar`, `mktemp`, `mv`, `dirname` and `dd` are a macOS guest's.
-- The adapters are proved against stand-ins for their programs, never against a real machine; the guest's program, the owner's ssh and `machines cp` are also proved against a real sshd in a throwaway container, by hand on a bench.
-- A watch looks at the fleet every second, every thirty on `replaced`; nothing is pushed by the host.
-- The fleet is the engine's own, composed in every account; with no old program to stand beside (plan amendment 71), no adapter reads another program's machines and no call refuses one as another program's.
-- Still false: a guest fetched before BESIDE-NAMES keeps the network address of its registry image; only a clone made since is given one of its own.
+`machines create` makes a stopped machine, kept unless `--ephemeral`
+is set. It has no purpose or `--no-start` option. Use `--image` or
+`--from`. An [image name](../hypervisor/contract/hypervisor.ts)
+can include a dot. An invalid name gives `machine.no-image` before
+the host asks Tart to clone.
+
+[Creation from a file](internal/application/instance.ts) reads `image`
+and `size` once as [defaults](internal/domain/defaults.ts). Applying a
+file to an existing machine does not resize it or switch its image.
+Use a Library image name. Only the last component names the image.
+`size` accepts integer `cpus` and text `memory` and `disk` only. Invalid
+defaults can give `machine.no-image` or `machine.bad-size`. Nonempty
+flags override the parsed defaults.
+
+A failed file read can stop creation. After creation Spwn asks the new
+machine to follow the file. If that last step fails, the machine can already exist.
+Check `spwn machines list` before retrying. Following can enable
+[scheduled work](../machinefile/README.md#when-is-a-file-followed).
+
+## Which machine does a name select?
+
+On macOS the [fleet](internal/infrastructure/here/listed.ts) lists This Mac first.
+The [name check](internal/domain/name.ts) reserves its name. It normalizes
+spaces and Unicode and allows 1 to 64 code points. It rejects control and
+format characters and line or paragraph separators. Names can include
+capitals and spaces, but a name cannot match another name or id after
+case folding. A rename keeps the id. Use that id for `<machine>:<path>`
+and SSH files. An id is 1 to 63 lowercase letters, digits or dashes and
+cannot start with a dash.
+
+Names use NFC with surrounding spaces removed and runs of spaces
+collapsed. Lookup compares lowercase names first, then ids. A new id
+avoids existing ids, guest names and folded names. Names that would
+produce `this-mac` or `thismac` are reserved. On a Mac, `machines show`
+and `machines logs` recognize the literal `This Mac`. The exact saved
+title works only if no guest matches. The host has no guest console.
+
+A rename with `machines edit --name` changes only the display name.
+The guest, record, SSH entry, pin and [vault grants](../../engine/vault/README.md)
+keep the same id. A name-only edit can work while running. Addresses
+of the form `<mac>/<machine>` do not work for a local login.
+
+## What state does the fleet report?
+
+The engine keeps `machine.machines` in [local memory](internal/infrastructure/own/record.ts)
+outside guest disks. A normal reset preserves it. A [create](internal/infrastructure/own/create.ts)
+records its claim before cloning. A failed operation can leave a claim
+with no guest, shown as `not-made`. Ordinary commands exclude build
+guests. A guest with no matching record stays outside this fleet. A
+record under a reused id alone cannot establish disk identity.
+
+- `spwn machines watch --json` returns the fleet, then polls with a one-second
+  wait and emits changes. It can miss intermediate states.
+- `machines show dev --json` can omit CPU and memory if sizing fails.
+  Its [pages](contract/documents.ts) carry id, title, icon, order,
+  pattern, call and optional code. The engine supplies the list.
+- The [machine page](internal/application/place.ts) can offer Start
+  when stopped, terminal and Stop when running, and Delete even when
+  running. The engine still checks each request. A visible terminal
+  action needs support in the face.
+- `machines logs dev --lines 50` reads once. There is no `--follow`.
+  The default is 200 lines from **each** of the serial console and
+  Tart's ending output. Use 0 for all available lines, up to 10,000
+  for a positive limit. [Screening](../../kernel/secret/README.md)
+  replaces recognized patterns. Other private text can remain.
+
+## When can a guest start or stop?
+
+[State rules](internal/domain/machine.ts) refuse to start a running guest
+or start a third macOS guest while two are running. Commands need a
+running guest. Stop before resizing or deleting. Give a positive CPU
+count and write sizes with one to six digits starting above zero and
+`M`, `G` or `T`. Disk sizes must resolve to whole GiB. A disk can only
+grow. A macOS guest needs at least `256G`. A low-space check can block
+creation. Resizing can succeed before a rename fails.
+
+**Save your work.** `machines stop` and `machines restart` ask for
+bare `--yes`. [Shutdown](internal/infrastructure/own/ending.ts) first
+tries the guest's own poweroff as root. If accepted, or if a Linux
+check suggests shutdown is underway, the engine waits up to about
+two minutes by default. A dropped or refused request, a failed state
+read or an expired wait can lead to a hard stop. A restart can leave
+the guest stopped if the next start fails.
+
+### What changes with the network?
+
+New machines default to `nat`. Only images requiring lockdown can
+request `bridged`. A locked guest whose old record omits the network
+uses **bridged**. Check before starting it. See [the two boots](../hypervisor/README.md#what-does-a-bridged-boot-require)
+for shares, Wi-Fi limits and interrupted starts.
+
+[Lockdown](internal/infrastructure/own/lockdown.ts) runs through Tart
+as root in a recorded guest. The first run pins the guest's host key
+from that channel. The login uses [this Mac's device key](../../engine/device/README.md).
+The machine code has no separate login key. A Mac without Secure Enclave
+support cannot create the device key. Lockdown installs it for `admin`
+and proves a login under the pin **before** disabling the base password.
+If no device key is available it can pin the host key but fails before
+disabling the password. A changed pin, failed login or missing marker
+blocks bridging. A later failure can occur after the password changed.
+For recovery, set a password again from the guest console or through
+authorized root access inside the guest.
+
+A locked guest staying behind the Mac has its key checked again after
+boot. On both networks the [initial connection](internal/infrastructure/own/window.ts)
+can retry selected address or SSH failures within a 90-second window,
+looking up the address again on each attempt.
+
+Other guests [start behind the Mac](internal/infrastructure/own/boot.ts).
+The host reads the key through Tart, retrying an unavailable print
+for up to two minutes by default. The wait doubles from 250 milliseconds
+to five seconds. Later boots must match the pin. The host tries to
+install this Mac's device key for `admin` on each start. Without a key
+it can skip installation. Pin or installation errors can trigger a stop.
+
+**Installing the key replaces `admin`'s `.ssh/authorized_keys`** with this
+Mac's key alone. This applies to both kinds of startup.
+**Check whether the guest is running after any failed start.** Even a
+stop requested during recovery can fail.
+
+## When is the guest program replaced?
+
+When a matching [arm64 program](internal/application/shipped.ts) ships
+for Linux or macOS, startup tries to [keep it current](internal/application/program.ts).
+That requires a running machine with a record, a pinned host key and
+a working connection. A source build with no [embedded programs](../../../app/engine/guests.ts)
+skips the update. `make guest-programs` prepares the programs and sums
+for embedding. This update is separate from `machines keep`.
+
+1. Ask the channel's program under `~/.local/bin` for its version.
+   A matching first word, ignoring a leading `v`, skips the write.
+   This does not verify the installed bytes.
+2. Check the packed program's bytes against the build sum. Write a
+   `.new` sibling and check its SHA-256 in the guest before renaming.
+   A failure can leave staging data.
+3. If the previous program answered successfully, keep a `.prev` link
+   before replacement. Check the new version. A failed check attempts
+   to restore `.prev` if present or remove the replacement. Recovery
+   itself can fail. The version check gets 20 seconds by default and
+   other steps get 60 seconds each.
+
+See [ADR-017](../../../docs/decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md).
+A failed update triggers a stop attempt.
+
+## What does SSH trust?
+
+`machines ssh` and `machines exec` take a local id. Use a running
+machine with a pinned host key. [Login](internal/domain/login.ts)
+uses `/usr/bin/ssh` with Spwn's configuration and `--` before the id.
+Exec needs a command. It rejects NUL and quotes each word separately
+in one shell line. The engine's [internal pipe](../../../app/engine/piped.ts)
+carries traffic to port 22. SSH verifies the host. See the [device
+key and agent](../../engine/link/README.md#how-does-a-guest-login-differ).
+
+On the first pin, Spwn tries to put a channel-specific Include block
+in `~/.ssh/config`. The [writer](internal/application/ssh.ts) uses
+`ssh` in the state directory, mode `0700`, with files at `0600`.
+It rejects links, tightens permissions on refresh and rewrites only
+changed bytes. The included file skips names covered by the owner's
+configuration. Spwn's own file still lists pinned guests. First-pin
+edits and the SSH refresh after `machines delete` can fail silently.
+Check the files if an entry is missing or stale.
+
+## Which files can the guest change?
+
+`--mount code/app,notes` names **writable** folders relative to your
+home. Use clean segments of ASCII letters, digits, dots, underscores or
+dashes. No `.` or `..` segments. Final names must be distinct ignoring
+case and also serve as [share tags](../hypervisor/README.md#where-does-tart-keep-guest-data).
+A name accepted at creation can fail the stricter tag check at boot.
+
+[Mount checks](internal/infrastructure/own/shares.ts) run at creation
+and again at start. The whole home, links, `.ssh`, `.gnupg`, `Library`,
+`.config` and `.local` are off limits, including protected subtrees and
+ancestors. If the account home lies below the configured home, Spwn
+also checks it and its protected folders.
+
+Tart opens folders by path. Spwn compares device and inode before and
+after starting. A change or failed recheck causes `machine.bad-mount`
+and a hard stop attempt, which can fail. A swap and reversal between
+reads may escape detection. Trust anyone able to write the parent,
+including a guest sharing it. See [mount cases](specs/machine/mount/).
+
+### What can a copy replace?
+
+`spwn machines cp report.pdf dev:~/` copies to a running guest. At
+least one end must be a guest. [Parsing](internal/domain/copy.ts)
+treats a colon before any slash as `<id>:<path>`. An invalid id such
+as `Dev` gives `machine.bad-name`. Empty guest paths, NUL, `..` segments
+and a leading `//` give `machine.bad-path`. Guest paths are absolute
+or relative to the `admin` home. Give the source a name. A final `.`,
+`~` or `/` alone cannot name the item to copy. The guest scripts can
+follow links at the path itself. Use trusted paths.
+
+- [On this Mac](internal/application/copy.ts), stay below the home
+  and outside top-level hidden entries and `Library`. The local file
+  adapter rejects links.
+- A [linked request](contract/machines.ts) must spell both ends as guest
+  paths on the receiving Mac. Even a malformed guest end can make the
+  request local-only (`link.local`). The shipped device transport is unavailable.
+- The copy uses the pinned guest connection. Allow at most 256 MiB of
+  file data and 10,000 entries per folder tree. Guest reads use 512 KiB
+  chunks. The guest archive itself also has to fit. [Archive entries](internal/domain/archive.ts)
+  must be files or folders. Links, devices and paths escaping the root
+  are refused.
+
+An existing directory takes the source under its own name. An occupied
+target requires `--overwrite`. **Overwrite replaces the destination
+whole.** Folders are never merged. [Local replacement](internal/application/packed.ts)
+uses a checked file write or a staged exchange. Guest replacement stages
+beside the destination and can need several renames. A failed restore,
+interruption or cleanup error can leave missing, partial or temporary
+data. Check both ends. See [copy cases](specs/machine/copy/).
+
+## What does keeping a machine change?
+
+Keep clears the throwaway mark on the existing record. It can be repeated.
+It leaves the guest and its disk in place.
+A `not-made` claim cannot be kept. [Keep specs](specs/machine/keep/)
+exercise the record change.
+
+Rebuild remains recognizable so a saved command can explain why it cannot run.
+The [refusal](internal/application/rebuild.ts) has no machine, store or hypervisor.
+[The refusal spec](specs/machine/rebuild/unavailable.test.ts) checks that even
+typed confirmation grants nothing. The [window](../../../app/desktop/src/infrastructure/inbound/window/overlays/items.ts)
+leaves Rebuild unavailable. A pending replacement from a previous build
+remains unverified. Inspect it before changing anything. See [ADR-042](../../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md).
+
+## Can I wake or unlock a paired Mac?
+
+Do not rely on these commands for remote recovery. Even for a recognized
+pairing, [the shipped adapter](internal/application/paired.ts) supplies no
+network or hardware address, no packet sender and no indication that the
+Mac has returned. Ordinary [`machines unlock` and `machines wake`](internal/application/macs.ts)
+requests fail with `machine.unaddressed`. A notification-only request such
+as `spwn machines wake mini --tell --no-packet` can be accepted but cannot
+notify you when the Mac answers. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
+supplies none of these capabilities. `--no-packet` requires `--tell`.
+
+If a provider supplied an address, the [preboot login](../../../app/cli/application/command/reach.ts)
+would use a separate `ssh/<mac>.preboot` file under state and accept a
+new host key on first use. That first connection would have no earlier
+pin. This path is separate from the pinned guest login.
+
+## Where does cleanup decide?
+
+`spwn machines delete dev` asks for the target again with `--confirm dev`.
+Bare `--yes` is insufficient. Deletion loses the guest and its disk. A manual `machines cleanup`
+asks for bare `--yes` and can delete **every stopped throwaway** and its disk
+when no machine is named. The automatic rule's one-day wait does not apply.
+A running throwaway is left alone. A `not-made` throwaway claim can be
+removed too. Naming a kept machine is refused. Deletions run in sequence
+and a later error need not undo earlier removals. Check [the selection](internal/domain/machine.ts)
+before consenting.
+
+If deletion reports “some of its records kept”, the guest may be gone while
+grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).
+Read [bench specs](specs/machine/benches/) and [the rules](../../engine/rules/README.md)
+before changing the record of a creation or the checks around removal.
+
+## What do the tests establish?
+
+[Machine specs](specs/machine/) use doubles for guest behavior.
+The [OpenSSH story](../../../specs/port/ssh-settle/story.guest.test.ts)
+in `make port-ssh` checks the guest dial and agent against a real SSH
+server. It cannot establish how Tart or a particular guest runs the
+[copy scripts](specs/machine/scripts/). Older disks may still share
+their source's hardware address. The [clone step](../hypervisor/README.md#what-protects-a-clone-during-cleanup)
+requests a new address for new clones only.

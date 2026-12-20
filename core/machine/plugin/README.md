@@ -2,71 +2,412 @@
 
 What a plugin brings to a machine: the order plugins are installed in, the method each app is installed by, and the record of what an install added.
 
-A plugin is a file of the Library, read as `core/plugin` describes it. This brick decides, for one machine, in what order the plugins asked and those they require go on it, by which method each app is installed on its system, which plugin a method needs when the machine lacks its way, and what an install may take back: the record of the names it asked its manager for that the machine did not hold, begun from what the machine held before its manager runs.
-
-## Read it in five minutes
-
-1. `contract/modes.ts`: every way an install or a removal is refused, each with its code.
-2. `internal/domain/order.ts`: the order of an install: each plugin after what it requires, each once; a plugin no source holds and a ring of `requires` refuse the whole order before anything is installed. `internal/application/reading.ts` reads the Library for it one plugin at a time, only when the order reaches it.
-3. `internal/domain/method.ts`: the method chosen for the system of the machine, its way, and the plugin that gives that way when the machine lacks it; `internal/domain/resolution.ts`, the one pure resolution of the manager of an item by the policy, the managers present and the record. A word of the policy, under `managers: { prefer, deny }` or `via:`, names a manager and covers every key of `install:` it answers to (`covers`, by the provider's `answers`), as `--manager` and `--to` do: `brew` is Homebrew's formulae and casks, so `managers: { deny: [brew] }` leaves Homebrew no cask either, and `cask` is the casks alone. The manager an item is held by, its record (settled or still begun) or a manager's globals, stays its manager whatever the policy now picks, so an install cut short is finished by the manager that began it and no second copy is ever installed; where the policy forbids that manager, a `deny` of it or a `via` to another, a plan that would run a step of it is refused as `plugins.held-forbidden`, and the item moves only once the owner removes it and applies. An app that says how it is seen (`installed-if:`) and that nothing holds plans no step where it is seen, whatever its `install:` names. A script no record holds whose `installed-if` sees it on the machine (`test -e` of its path, as the user) plans no step and begins no record.
-4. `internal/domain/record.ts`: the install record: every name the method asks of its manager and those the machine did not hold, kept unless the run failed whole uninterrupted; a removal takes only what was added and no other record holds.
-5. `internal/domain/steps.ts`: the steps of an install, an update and a removal, each saying what it may change; a script says it cannot, and the plan that holds it asks the owner. A script fetched from its address runs the very bytes it fetched, never piped.
-6. `internal/domain/places.ts`, and `landed.ts` for a plugin's files: the places a manifest may name. A file (`files:`) is taken from a path relative to the plugin's folder that climbs nowhere. One loaded by a managed block (`include-in`) names `~/.zshrc`, `~/.zprofile`, `~/.gitconfig` or `~/.ssh/config`, written exactly so, and no other path at all (ADR-024: a fifth is a new record), and is itself named by letters, digits and `._-` alone. One that lands whole (`to`), or is merged (`merge-into`, a path that ends with `.json`), never lands in a folder Spwn keeps its own files in (`~/.spwn`, Spwn's folder of `~/.config`, `~/.local/state` or `~/.local/share`), and no two files of a plugin land at one place. A whole file lands at a path from `~/` that climbs nowhere and holds no control letter (C0, DEL, C1, U+2028, U+2029), never in `~/.ssh/`, a file a shell reads at its start, its login or its logout (`~/.zshrc`, `~/.zlogin`, `~/.bash_logout` and their like), `~/.inputrc`, `~/Library/LaunchAgents/`, `~/Library/LaunchDaemons/` or a folder named `bin`; a skill's repository is `owner/name` with neither side `.` or `..`; a script is fetched over https alone, with no user or password before its host, and curl reads its address with `--globoff`; and a method asks a manager for the name of one package and nothing a manager reads as more: apt for lower-case letters, digits and `+.-` from a letter or a digit to a letter, a digit or `+` (never an option, a path, a `.deb`, `name=version`, `name/release`, `name:arch`, a trailing `-`, which removes, a task or a pattern), Homebrew for the token of a cask with at most one `@version` (never a tap) or the name of a formula of its core, lower-case letters, digits, `-` and `+` with at most one `@version` (never a tap, the core's own written whole, an option, a path, a file of Ruby or an address), and Bun for `name` or `@scope/name` (never a version, a tag, a repository, an address or an archive). A manifest that names any other place is refused whole as `plugins.unfit` by the Library's reader, before anything is recorded, fetched or run.
-7. `internal/application/exact.ts`: what no grammar can say. A name that fits may still be none the manager holds (`a.b` is a pattern to apt where no package is named so, and `tool+` installs `tool`), so before any step, an install's, an update's or a move's, the manager is asked as the user whether it holds exactly one package of that very name (`apt-cache show --no-all-versions`, `brew info --cask --json=v2`, `brew info --formula --json=v2`, `bun pm view --json`; a formula is held when Homebrew answers exactly one formula whose full name is that name, at its stable version, so an alias, an old name or another tap's formula is refused), and each step of the plan names the package at the version it answered. A name it holds otherwise, or not at all, refuses the whole plan as `plugins.no-such-package` before a record is written. A manager other than apt that an earlier plugin of the same plan installs (Bun after `@spwn/bun` on a fresh guest) may not be on the machine yet, so it is not asked then (`internal/application/later.ts`, plan amendment 199): the plan names that step `checked once Bun is installed`, and the carry asks the manager just before the step, after its install, by the same question; the step then runs at the version it answered, and a name it does not hold exactly stops the carry there, in the same words and as the same `plugins.no-such-package`, nothing of that step run and the steps before kept. A record that holds a name its manager would read as more than a name is unreadable. A step asks apt and Bun for that very version (`tool=1.0`, `tool@1.0`), an update's too; and every act, an install's, an update's, a move's (once its old copy is removed) and the key's, asks each manager again before its first record is written or its first step runs, still at the version shown, or is refused. Homebrew installs no cask nor formula at a version, so it is asked again just before each of its steps. A formula's record lists the formula asked alone, never the dependencies Homebrew pours with it. Every step of Homebrew, a cask's or a formula's, an install, an upgrade or an uninstall, runs with Homebrew's own removal of unneeded dependencies off (`HOMEBREW_NO_AUTOREMOVE=1`), which both the uninstall and the periodic `brew cleanup` an install or an upgrade runs once it is due read: a removal takes the name recorded alone, what it pulled in stays, as apt's does, and no step takes a keg the owner keeps that no formula needs any more (plan amendment 187). A formula's removal asks Homebrew first which formulae and casks the machine holds need it (`brew uses --installed`); one that another needs is refused before any step as `plugins.still-required`, by their names, and its record is kept. A plan (an install's, an update's, a move's, a Machinefile's) asks apt from its archive as it stands now, never from the machine's lists as the image left them, without root and without touching those lists (`internal/application/archive.ts`): apt runs as the user with its lists and its cache in a folder `mktemp -d` makes, `apt-get update` into it, then `apt-cache show` of each name there, and the folder is removed once the plan is read; the carry refreshes the machine's lists as root, then asks them again, so a fresh machine installs the version its plan showed, and one that moved between the two is refused (QA-FINAL's N2, plan amendment 156). A plugin by Bun keeps no record, so a plan reads what Bun holds from Bun itself: once its global packages (`bun pm ls -g`, asked as the user) name each package the plugin asks, as that very name, the plugin plans nothing, and a machine that installed it matches what wants it (plan amendment 204 (c)); a list Bun cannot read holds nothing.
-8. `internal/application/plugins.ts`: the calls `plugins.*`. `plugins list` marks a record still begun. An install runs only once the owner types the plugins it names again after `--confirm`, never on `--yes` alone, since a script among them runs what it alone says; a removal too, since it takes from the machine (plan amendments 143 (b), 146); an update runs on the plugins it names typed again, or, none named, on the machine's name, since it then updates all of them (amendment 150 (b)). `plugins plan` answers the steps an install would carry, the refresh of apt's lists first, a fetched script by its address and the plugin's sum, and the digest that names them, and runs none, the fetch included; an install handed that digest back (`--seen`) runs that plan or nothing, refused as `plugins.plan-changed` before root is asked when it moved (amendment 150 (a)). Every record of the machine is read first, and one empty or cut short refuses the act before anything runs as root; the record is written before the manager runs and the machine is read again after it ran; a removal reads its simulation first and takes only what was recorded. A record's `versions` are read after the step ran, never from the plan: the settle writes, for each name the machine then holds, the version the step that last ran to its end asked for (an install's, a step whose manager the same plan installed, at the version that manager answered at the carry), and an update rewrites them once its manager ran. On a machine that follows a Machinefile, `plugins plan`, `install`, `move` and `update` typed by hand read that file's `managers:` and pins (`internal/application/followed.ts`): `move --to` a manager the file forbids for the plugin is refused as `plugins.manager-forbidden`, and an update of a record whose manager the file forbids as `plugins.held-forbidden`; a machine that follows no file is unruled. `--manager` and `--to` name a manager and cover every key of `install:` the plugin that brings it answers to (`manager: { keys }`): `brew` is Homebrew's formulae and casks, `cask` the casks alone.
-9. `internal/application/key.ts`, and `packs.ts` for what is the packs' own: the keys `plugins` and `packs` of a Machinefile, each a list of Library names, of plugins and of packs. A pack (`internal/domain/pack.ts`) is a flat list of plugins and nothing else: one that names a setting or a pack is refused whole (`plugins.unfit`), one no source holds is `plugins.no-pack` ([ADR-031](../../../docs/decisions/031-packs-compose-a-machinefile-extends-carries-values-a-pack-carries-no-setting.md)). The two keys are one union in order: `packs` waits on `plugins` and plans the plugins of its packs after the ones `plugins` lists, leaving those to it. Each prepares the very acts `plugins install` plans, with `--confirm` naming nothing. A recorded plugin whose file, or a file it takes from the store, changed since its install is planned again: each of its steps says "changed since its install" and its sum now, so the digest names those bytes, and its carry runs only on the word given to the day's apply of that plan, `machinefile apply --seen <digest> --yes`, by whoever drives it: a person or an agent, which nothing tells apart (that an agent never gives it is a rule of work, plan amendment 213, not of the code). The night never gives it: it withholds the word before it plans, whatever the beat that runs it was given, `engine beat --yes` included, so there the plugin is `plugins.source-changed` and nothing of the key runs (DECISIONS of 2026-12-10, FLEET-CONSENT, [ADR-032](../../../docs/decisions/032-a-changed-plugin-is-consented-to-by-the-days-apply-of-the-plan-that-shows-it.md)). A changed way refuses the whole plan, and the refusal names the command that confirms the plugin again, `spwn plugins install <plugin> --on <machine> --confirm <plugin>`; what the address of a script serves refuses nothing, since no body is recorded or compared. Its admin steps run through the one authorization the Machinefile holds for the plan. The record of the file keeps, for `packs`, every plugin its packs hold and every one it kept before and has not dropped (`core/extension/filed.ts`, off the API), written at every apply that was not stopped, so a plugin a pack drops stays in that record, through a nightly run that takes nothing back, until an apply asked to take back takes it. Asked to take back, a key takes back a plugin only where a record of the machine holds it, only what that record says its install added, and never one the file still wants under either key, or one a plugin it still wants requires; a plugin the records of both keys list is taken back once, by `plugins`.
-10. `internal/domain/filed.ts`, `placed.ts` and `internal/application/filing.ts`: the files of a plugin, placed in the home of the machine's user by the plan that installs it, after its apps, from one read of the home. What Spwn placed is said by marks it keeps in its own folder of the home's `~/.config`, `placed/`, one small file each, named by the sha256 of what it marks, holding the plugin, the sum of that plugin's file, the sha256 of what was written and the path: no record of the engine. **A whole file** (`to`, with its `mode`, `0644` when it says none) lands where nothing is, or over the file a mark says Spwn placed while its bytes are still those; a file with no mark, or edited since, is the owner's, left, and the plan says so. **An included file** (`include-in`) is placed whole in Spwn's own folder, `included/<plugin>/<from>`, then one block is kept in the owner's file between two markers in the form the setting brick writes, `# >>> spwn files <plugin> >>>` and `# <<< spwn files <plugin> <<<`, holding the one thing that loads it: a guarded `.` for a shell, `[include]` and its `path` for git, `Include` for ssh, whose block opens the file since ssh reads an `Include` under a `Host` as that host's alone; every other block closes its file. The step's words show the markers and the very lines, so the plan shows the block. A block he took out is never written back, one he edited or one with no mark is his and left, markers that do not pair leave the file as it is: each is said by the plan, none is a step. The step checks again on the machine, when it runs, what the plan saw (the sha256 of the file or of the block's lines), refuses a link at the file or at any folder on the way, builds the new text beside the file from his bytes cut by whole lines with `head` and `tail`, then cuts the block out of it again and compares what is left, byte for byte, with what he had before it renames it over his file: one byte of his changed and nothing is written. A file of his with no line end at its end gets one before the block; the mark remembers it with, on a second line, the sha256 of every byte then before the block, and the taking back removes that line end only while those bytes still sum to it and nothing follows the block: a byte of his written since on either side, and the block alone is cut. A plugin of files alone keeps no install record, so its marks are its record: once one of them names another sum than its file has now, every step of its plan is a change, a file or a block it adds as much as one it writes again or takes back, and runs only on the word given to the day's apply; the night answers `plugins.source-changed` and writes nothing. What the plugin's file no longer gives, and everything of a plugin taken back, is taken back by its marks, each step checking the mark and the bytes again; what he edited stays. A file is text: UTF-8, no NUL, at most 64 KiB, since it rides as a word of its step.
-11. `specs/plugin/`: the order, the method and the record, the record read on the doubled Ubuntu of `@spwn/test/double` through `dpkg-query`, and every act through its command, over a shelf and a port of root held in memory.
-
-The records are a store of the engine's memory, `plugins.installs`, declared here and kept by the engine: a record is written whole in one step over the one it replaces, which is what [ADR-005](../../../docs/decisions/005-a-removal-by-a-system-manager-takes-back-only-what-it-recorded-adding.md)'s file renamed over the old one gives. Extending ADR-005, by the orchestrator's ruling of 2026-11-30, a record also keeps the sha256 digest of what the owner consented to: every byte of the plugin's file as the Library holds it, and every byte of each file its settings take from the store, read through the reader the brick is handed (`internal/application/source.ts`). No list of fields is kept, so none can be left out: a permission, a `requires`, a service or a byte no reading keeps changes it, and a plugin of which a byte changed since is refused by a later install or update until the owner names it again with `--confirm`, or planned again by a Machinefile's key, marked, for the day's apply of its plan to carry (item 9). A plugin that takes a file the store does not give, or any file when no reader is handed, is refused as `plugins.unfit`. A script install keeps a record too, of the way `script`: its one name is the address it fetched, or the words it ran, it added nothing a removal may take, and it is settled only once the script ran to its end: a script that failed leaves its record begun, so the next plan runs it again and never takes a path its `installed-if: { path }` names, which a script that failed midway may have left, for the script having run. A script fetched from its address is fetched once per act, as the user, into the engine, which hands the same bytes whole to `-c` of the shell the script names, `sh` when it names none or `bash` (plan amendment 203 (a); the shell is a byte of the plugin's file and a word of the step, so the owner consents to it and the plan's digest names it): nothing is piped, no file is written, so nothing between the fetch and the run can be swapped. A machine's run takes words and no input, so the body is a word, bounded by the machine's limit on one (128 KiB on Linux), and the guard reads it as data, not as the step's words. What the address serves is held to nothing: no digest of a body is recorded or compared, the body served the day an install plans the script is the one that runs, and `plugins update` of the plugin fetches the script again and runs what its address serves then, as a maker's installer updates what it installed when run again; a script written in its plugin is asked nothing by an update.
-
-Every admin step runs through the one port of root of `core/engine/system`, and every other step is judged by the guard that judges the engine's own: one whose words call a program that reaches root by itself refuses its whole plan before anything runs. On this Mac that port asks the owner once per plan, through the program the desktop app names, its own engine, and refuses every plan with one where no app runs the engine, and in a run nobody watches, as the night's ([ADR-035](../../../docs/decisions/035-on-this-mac-the-apps-own-engine-asks-the-owner-for-root-by-a-dialog-of-macos.md)). An admin step runs under the guard of the root seam, `spwn-supervise`; one whose guard was killed (`system.root-unsupervised`) is `plugins.root-unsupervised`: nothing of the plan runs after it, the rights are given back, and the machine is not read again. An install's record is written `begun` before its first step, once the rights the plan asks were given, so a plan refused them leaves none, and only a settle, the machine read again after the last, clears it: a record whose guard was killed stays begun, holding what the steps that began may have added and none of the names no step began, `plugins show` never calls it installed, and the next install runs every step again, the key's included, without the plugin named again. A removal's record is left as it was, so the removal can be taken again. Either way, what the killed step left on the machine is unknown until that next run: the record says where to look, not that the machine is sound. A removal takes only the names the manager confirms the machine holds now, apt's `dpkg-query` answering each with a version, and never one the owner held before the install began. Every step runs in a session of its own with no controlling terminal, so none can ask a password through the engine's. On a Mac, every script that is no admin step, free shell from a manifest or a fetched body, also runs confined by macOS's own sandbox, `/usr/bin/sandbox-exec` with the profile `core/engine/system` gives (`Confined`): a program it starts by itself, at any depth, that reaches root (`osascript`, `sudo`, `su`, by any path) or hands work to a program started outside the sandbox (`launchctl`, `open`), a request for a right to the authorization daemon of macOS, which is what draws its password dialog, and an Apple event or a Launch Services open are all refused by the kernel. On macOS 27.2.1 (2026-11-30) a script confined that called `osascript` or `/usr/bin/sudo` exited 126, "Operation not permitted", and a copy of `osascript` elsewhere was killed. With no confinement handed, a plan with a script is refused on a Mac before anything runs. A step of a manager, `brew` (a cask's and a formula's alike) or `apt`, runs the program its words name and is not confined: Homebrew starts a sandbox of its own to unpack what it downloads, and macOS refuses a sandbox inside another (`sandbox_apply: Operation not permitted`, exit 71, measured on macOS 27.2.1, 2026-11-30). The confinement holds on a Mac alone: a Linux machine is a guest, which is its own wall.
-
-Two managers came with the setup's lot L2 (ADR-027, RECONCILED part 3). **mise** (`internal/domain/providers/mise.ts`) installs a language or a tool of its registry at the exact version a file pins (`via: mise`, `version:`), resolved by `mise latest` before the plan is shown; a pin to it starts with a digit, and `lts`, `latest` or any other alias is `plugins.version-alias`. It writes only Spwn's own file, `conf.d/spwn.toml` in the folder `mise doctor` names, by `mise use --path`, never the owner's `config.toml`. It keeps no record: what Spwn installed is what that file pins and mise holds installed (one read: the file, then `mise ls --json`), so a second plan is empty; where the owner's own file of mise pins the same tool, his wins, the plan installs nothing and says so as a notice (`notices`, beside the steps of `plugins plan` and of a Machinefile's plan, never digested). Asked for no version and named by no `managers.prefer`, it ranks after every other way an item names. The store's Bun names no way of mise: a tool mise installs sits in mise's own folders, which no command of a machine finds (its fixed folders hold neither mise's installs nor its shims), so an `install.bun` item after it could never run, and a pin of Bun to mise is refused, by its name. **pkg** (`internal/domain/providers/pkg.ts`) installs an installer package of macOS, named by its address, as one admin step: fetched over https alone (`--proto =https --proto-redir =https`) into `mktemp -d /private/tmp/spwn-pkg.XXXXXX`, a folder of root's own, then handed to `installer`; Homebrew's package (`pkg.homebrew: true`) is told the account the plan runs as through `/var/tmp/.homebrew_pkg_user.plist`, written as a file of root and removed after. Homebrew is bootstrapped that way on a Mac without it, and the formulae of the same plan are checked once it is installed. A cask shipped as an installer package has Homebrew run `sudo` itself, so on This Mac it is refused as `plugins.climbs-on-host` (U13), and installs in a machine of the fleet. A plugin's settings may take a file from the folder beside its own file in its source (`internal/infrastructure/library/library.ts`), which the consented sum covers as it covers the store's files.
-
-The setup's lot L6 brought three things. **mas** (`internal/domain/providers/mas.ts`, the store's `@spwn/mas` by Homebrew) installs an app of the App Store by its id alone (`install.mas: '424389933'`), at the version `mas info` answers, on macOS alone, as an admin step run as root through the plan's one authorization (mas 7 installs as root alone; asked as the user it starts its own `sudo`), so the night leaves it, needing a person. It signs into nothing and buys nothing: before any step it asks `mas account`, and an App Store that answers no account is signed in refuses the plan, `plugins.signed-out`, with the words that sign in by hand. It keeps no record, as Bun, uv and mise keep none (a record of mas would move the shape of the memory, a release of its own), so an app it installed is seen by `mas list`, and it takes nothing back. An app of the App Store follows the App Store's own updates: mas says none behind (`can.behind` false) and has no update step, so neither `machinefile update` nor the night moves one. **Behind**: the standing of a recorded app whose manager can say (`can.behind`) carries `latest`, the version that manager names now, read from the lists the machine already holds and never refreshed, when it is not the version recorded; the overview says that app outdated. **The update the key `plugins` carries out itself** (`internal/application/moving.ts`, handed through the seam `moving` of `core/extension/filed.ts`, so the extension API does not move): `machinefile update` asks the key for each recorded plugin of the file at a version other than its record's, by `plugins update`'s own steps, and the records then keep the new versions. A plugin changed since its install, or kept by a manager the file forbids, is left with a notice. At night (the word withheld) a script fetched from its address is never fetched (`plugins update` fetches it again only on a person's word), and a plugin with an admin step among its update's is left whole; each is said behind, needing a person by day.
-
-A guest Spwn made is the plugin's own wall (A-022, now `core/agent/agent`, a draft ([its outline](../../../__drafts__/outline/core/agent/agent/README.md)): an agent's machine is its wall): its user holds sudo with no password, so a step that is no admin step may still reach root there, and that is accepted. The host stays guarded.
-
-## Still false
-
-- A plugin with no app keeps no record, so nothing remembers what the owner consented to of it: a plugin of settings or skills alone that another requires is read again at each install, as it is then.
-- A cask or a formula cannot be pinned: Homebrew is asked again just before its step, and a tap whose cask or formula changes between that answer and the install is not seen.
-- A formula another one needs is asked of `brew uses --installed`, which lists what declares it as a dependency; a formula that needs it only to build is not named there, and Homebrew may still refuse its uninstall as a failed step. A version is what the manager names it: an archive or a registry that serves other bytes under the same version is trusted as the manager trusts it.
-- A step whose manager the same plan installs is shown without the version it will run at, which the manager answers only at the carry; one that also needs root (`sudo: true` on a method by Bun) is refused at its carry by the plan's one authorization, which named its words without that version.
-- Bun, uv and mise keep no record, so the update and `behind`, which start from the records alone, never reach what they installed: a global of Bun or of uv, or a tool mise pins, is never moved by `machinefile update` nor said outdated.
-- A name is confirmed against the taps and the registry the machine is set to: a cask token is one of `homebrew/cask` or of a tap the owner added that holds it under no owner's name, a formula one of `homebrew/core` or of such a tap, and a Bun name one of the registry Bun is configured for.
-
-- A file is merged (`merge-into`) into `~/.claude/settings.json` alone, by entries, his first, through `jq`, which re-encodes his file (ADR-037, `internal/application/joining.ts`); every other path is refused as unfit.
-- A default (`defaults:`) is written in the user's own domains on a Mac alone and given back what it held (ADR-037, `internal/application/defaulting.ts`); a taking back restarts nothing, and the night's refusal of a restart answers `plugins.source-changed`.
-- A plan shows a file a plugin places by its path, its lines counted, its mode, its whole sha256 and every line that comes or goes (`internal/domain/lined.ts`), in the words of its step, which the digest reads; a line both texts hold is not drawn, and a failure names the step by its first line. A block shows the lines between its markers. A text past four million pairs of changed lines is drawn all gone, then all come.
-- The text of a file rides as the last word of its step and is data: the guard of a user step reads the step's script and every other word, never that text (`data`, as the body of a script fetched).
-- A whole file lands at no path one part of which starts or ends with a space; a space inside a part is read back whole.
-- A file or a block is read as present through a link when the plan is made, and only the step refuses the link, when it runs.
-- A file a plugin dropped is taken back by a plan only while a plugin of that plan still gives a file, or when its plugin is taken back: a plan of plugins with no file does not read the marks.
-- A whole file never lands in a folder named `bin` nor anywhere the machine runs what it finds, whatever its `mode`: a program a plugin's folder holds is placed by no `files:` line yet.
-- A plugin the key `plugins` installed is taken back alone when the file no longer lists it: what it required stays, even when nothing else requires it.
-- An image build bakes the key `plugins` alone: the plugins of a file's packs are installed by an apply, not baked.
-- A plugin the key `plugins` lists that a pack had already installed is not in the record of `plugins`, which is written only when its key ran a step: dropped from `plugins:` once no pack names it, it is taken back only while the record of `packs` still keeps it.
-- A script's `installed-if: { script }` is read by nothing yet: it is a command of the plugin's source, and running one before the owner's consent waits on the security read of L5, so a script that says only `installed-if: { script }` is run again wherever no record holds it.
-- A script install's record says that it ran and what it ran, never what it wrote: a removal forgets the record and takes nothing back, since a script's writes are not declared.
-- A confined script may still leave a file that launchd reads at the next login, a property list under `~/Library/LaunchAgents`, whose job then runs outside the sandbox: the profile refuses starting `launchctl` and `open`, not that write.
-- A script that starts a sandbox of its own, as a Homebrew build from source does, fails confined. `sandbox-exec` is marked deprecated by Apple, and is still what macOS 27.2.1 ships.
+| To trace                           | Start with                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A plugin's declaration             | [Manifest](../../plugin/README.md) and [Library](../../../primitives/library/README.md)                                      |
+| Dependencies and package managers  | [Order](internal/domain/order.ts), [methods](internal/domain/method.ts) and [providers](internal/domain/providers/)          |
+| A plan and the digest the user saw | [Planning](internal/application/planning.ts) and [approval](internal/application/seen.ts)                                    |
+| Files, blocks and records          | [Placement](internal/domain/placed.ts), [ownership](internal/application/owning.ts) and [records](internal/domain/record.ts) |
+| An import draft                    | [Import](internal/application/importing.ts)                                                                                  |
 
 ## Owns
 
-- The order plugins are installed in, and the refusals of a plugin no source holds and of a ring of `requires`.
-- The method an app is installed by on a system, and what that method requires.
-- The install record, and what a removal may take.
-- The calls `plugins.*`, the keys `plugins` and `packs` of a Machinefile, the reading of a pack, and the store `plugins.installs`, keyed `<plugin> on <machine>`, whose records a machine renamed takes to its new name by `carried`, in the step that renames it.
-- Every error code that starts with `plugins.`.
-
-- An item of a Machinefile's `plugins:` named by its manager, `{ cask: tailscale-app }` (N1): one package of `apt`, `brew`, `bun`, `cask`, `mise` or `uv`, read as the plugin of that one app under the name `cask:tailscale-app`, pinned to that manager, with no file in any source. A name of that form is read as its item wherever a plugin is named, a pack's list included: nothing holds a pack to Library names alone.
-- The import, `plugins.import`: what a machine holds read as a draft. Each manager this build compiles that says what it holds (`dump` of `contract/provider.ts`: Homebrew's formulae and casks by `brew bundle dump --file=-`, apt by `apt-mark showmanual`, Bun, uv and mise by their own lists) is asked as the user, by reading words alone, once the machine is seen to hold it; one it holds that does not answer refuses the import, `plugins.dump-unread`. What they hold is sorted against the Library (`internal/domain/drafted.ts`): a plugin is known when a way its app names for the system asks a manager for names it holds every one of, the first by name of several that ask the very same names. Two files are written in a folder the owner names below the home of the account the engine runs in, through the one door, and nothing anywhere else: `machinefile.yaml`, a Machinefile of the owner's folder that `machinefile plan` reads as it is written, whose one key `plugins` lists each plugin known that a plan does not bring by itself, under one comment that says what it is, and `to-sort.yaml`, each package the Library lacks as an item named by its manager. A folder that is no clean path below the home refuses before the machine is asked anything, `plugins.draft-outside`; one that already holds a draft keeps it, `plugins.draft-there`.
+- The [calls](contract/plugins.ts) that list, show, plan, install, update, move,
+  remove and import plugins on a machine.
+- Combining packs and individual plugins, resolving their install methods and
+  reporting what was already present.
+- The parts of an install Spwn can identify and take back.
 
 ## Never
 
-- A name the machine held before the install, the owner's or another app's: a removal never takes it.
-- A file of the Library rewritten: it reads plugins and names them, and writes none.
-- A machine changed by an import: it runs no step, asks no root, and neither reads nor writes an install record; the proof is `specs/plugin/imported/imported.test.ts`, which holds every command run and every file of the home.
-- A setting's value or its effect: `core/machine/setting` owns them.
+- Assumes that seeing an app on a machine proves Spwn put it there.
+- Runs an install step after a supplied `--seen` digest fails the [plan check](internal/application/seen.ts).
+- Treats an install record alone as permission to replace a file.
+- Rewrites a plugin's Library declaration.
+
+## How does an install become a plan?
+
+1. Resolve the requested names and [packs](internal/application/packs.ts).
+   Place a dependency before the plugins that require it, once even if several require it.
+2. Choose a method for each item using the target and the file's policy.
+   Read what the [manager already holds](internal/application/held.ts).
+3. Collect the steps and pins. For APT, [the archive reader](internal/application/archive.ts)
+   can refresh metadata in a temporary directory while planning. A plan can need a network.
+4. Show the plan. [Install specs](specs/plugin/install/) and
+   [consent specs](specs/plugin/consent/) cover the check before execution.
+
+The [test setup](specs/plugin/__setup__/store.ts) can use in-memory
+records and [model systems](specs/plugin/__setup__/world.adapter.ts).
+Those cases cannot prove that a live package manager or administrator
+prompt will give the same answer.
+
+A missing dependency or cycle in `requires` blocks the order before
+installation. A [pack](internal/domain/pack.ts) is a flat list of
+plugins with a summary. Settings or nested pack fields make it unfit.
+An absent pack gives `plugins.no-pack`. A name in a pack can also
+be a [manager item](internal/domain/item.ts), such as `cask:tailscale-app`.
+In `plugins` you can write `{ cask: tailscale-app }`. This names one
+package without a Library file. Supported item keys are `apt`, `brew`,
+`bun`, `cask`, `mise` and `uv`.
+
+### Which manager wins?
+
+[Resolution](internal/domain/resolution.ts) uses the system and available
+methods. An installed manager can beat an absent preferred one. A plan
+may have to install a missing manager first. `via` allows no fallback.
+`managers.prefer` and `managers.deny` apply to all the install keys the
+manager covers, as do `--manager` and `--to`. For Homebrew, `brew` includes
+formulae and casks. `cask` covers only casks.
+
+Direct plan, install, move and update read the [followed policy](internal/application/followed.ts)
+and pins if available. A record, even an unfinished one, or a detected
+installation can keep an item with its existing manager. A deny or a
+different `via` can block work there with `plugins.held-forbidden`.
+A forbidden move gives `plugins.manager-forbidden`. Changing a preference
+does not move the item. Switching may require removal and a new apply.
+
+**`plugins move` can remove the old copy before installation fails.**
+Despite the help text, the [operation](internal/application/plugins.ts)
+calls remove first. It needs a record and a compatible target method
+that records package names. It has no typed confirmation or automatic
+rollback. Check both managers after a failure.
+
+## What does a direct plugin plan cover?
+
+`spwn plugins plan @spwn/git --on dev --json` returns a digest of the machine
+name and the ordered steps as displayed. On `plugins install`, `--confirm @spwn/git`
+gives consent by name. Add `--seen` with the digest to compare the new plan
+before any install step runs. Without it, a confirmed install can run the
+plan it computes now. The comparison covers neither the notices nor everything
+a step will read. For example, the description of an inline script
+can name the plugin without showing the shell text.
+
+Direct install and removal take the requested plugin name or names
+again with `--confirm`. Bare `--yes` is insufficient. A direct update
+asks for the plugin names, or the machine name if none are supplied.
+An unnamed update can reach all eligible records. Check any manager
+filter before approving.
+
+**Trust the publisher of a script URL before confirming.** [Planning](internal/application/plugins.ts)
+shows the URL and the plugin sum without fetching the script. The source check
+covers the plugin file and files it references in the store. It does not cover
+the response from the URL. An install can run different bytes at the same
+address under the same digest. A [direct update](internal/application/updating.ts)
+fetches and trusts the script again. An inline script has no such update step.
+
+A confirmed install can [download](internal/application/fetching.ts) the
+body while recomputing the plan, before checking `--seen` or asking for
+admin rights. Only HTTPS addresses without credentials, whitespace or
+control characters are accepted. Curl disables URL globbing and restricts
+redirects to HTTPS. The target runs curl as the user. The returned text
+travels as one `-c` argument to `/bin/sh`, or `/bin/bash` if specified for
+a download. There is no intervening script file or pipe. The reader
+rejects more than 128 KiB. System argument limits can be smaller.
+
+A [Machinefile plan](internal/application/key.ts) can download a script
+even during inspection. Its [digest](../machinefile/internal/application/planning.ts)
+includes the argument list, including any body present. The schedule can
+approve a fresh plan itself. Keep secrets out of URLs and scripts. They
+can appear in plans, process arguments and records.
+
+### What does the guard cover?
+
+The [user-step check](internal/application/guarding.ts) in direct runs
+looks for known privilege tools in the command words. It skips a final
+data argument such as a file's text or a downloaded script body. It
+can refuse a known tool such as `sudo`, `su` or `osascript` before
+execution. It cannot determine what arbitrary code will do.
+
+On macOS a [non-admin script with unknown writes](internal/application/running.ts)
+needs a [sandbox profile](../../engine/system/internal/application/root/steps.ts).
+The profile restricts descendants too, including authorization requests,
+Apple events and Launch Services, but still allows writes as the user. A file a script leaves behind can take effect at a later login. This
+profile does not cover ordinary package manager steps or Linux guests.
+For example, `launchctl` and `open` are restricted but a file under
+`~/Library/LaunchAgents` can launch outside the sandbox on a later
+login. A nested sandbox can fail. The profile uses the deprecated
+`sandbox-exec` interface. Missing confinement blocks the guarded
+macOS script. Treat a guest as the boundary. Its user may have
+passwordless sudo even when a step carries no admin mark.
+
+[Admin work](../../engine/system/README.md) asks for one authorization
+per plan for the exact commands. A host needs a prompt program and
+refuses unattended requests with consent withheld. Do not expect a
+controlling terminal for an interactive password prompt.
+
+### Can a probe skip an install?
+
+An [`installed-if` check](internal/application/held.ts) can look for a command
+or path. [Validation](internal/domain/probes.ts) refuses `app.installed-if.script`.
+A script installer nested under `app.install.script` can declare its own
+`installed-if.script`. The reader ignores that check. With only that check and
+no record the installer may run again.
+
+A successful command lookup or `test -e` as the user can skip an
+unrecorded install without starting a record. If the check fails and
+there is no method for this system, planning can fail. A `begun`
+script record can trigger a retry even if the script already left the
+file the probe looks for.
+
+## Which package can a step request?
+
+[Validation](internal/domain/places.ts) can refuse the manifest as
+`plugins.unfit` before running it. A package name must identify one item.
+
+- APT accepts lowercase letters, digits and `+.-`. Start with a letter
+  or digit and end with one of those or `+`. No `.deb`, option, path,
+  version, release, architecture suffix, task or trailing `-`.
+- Homebrew accepts a cask token or short formula name with at most
+  one `@version` suffix. No tap prefix, option, path, Ruby file or URL.
+  Formula names use lowercase letters, digits, hyphens and plus signs.
+- Bun accepts lowercase names or `@scope/name` without versions, tags,
+  repository references or archive paths. uv takes one project name.
+- A skill repository uses `owner/name`. Neither component can be `.`
+  or `..`. Give the skill path from its repository without traversal.
+
+Names alone cannot rule out manager syntax such as APT patterns.
+[Exact checks](internal/application/exact.ts) ask the configured manager
+as the user for the name and version. A missing or mismatched answer
+can give `plugins.no-such-package`. A manager can change its answer
+between checks. Trust the configured taps, registries and archives.
+Another download at the same version can contain different bytes.
+
+### When is a version checked?
+
+A direct install or update normally rechecks exact answers before
+starting its records or running package steps. APT can refresh lists
+first as root. The Machinefile update runner can check the version
+before refreshing. A move can fail its recheck after removal.
+
+If the same plan installs a non-APT manager, a [deferred step](internal/application/later.ts)
+can show no version. The engine asks after the manager is installed.
+A missing name stops execution there and earlier changes remain.
+A deferred admin command whose arguments now include a version can
+fail authorization because its approved words lacked that version.
+
+- [APT](internal/domain/providers/apt.ts) uses `apt-cache show --no-all-versions`.
+  Planning can run `apt-get update` as the user with temporary lists
+  and cache. Cleanup can fail. Installation asks for `name=version`.
+- [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.
+  A formula must match the full name and report a stable version.
+  An alias, old name or different full name can fail. Installation
+  and upgrade recheck just before the step but do not pin the version
+  passed to brew. A change after that check can go undetected.
+  A cask recognized as a package installer is refused on This Mac
+  with `plugins.climbs-on-host`. The guest path permits it.
+- [Bun](internal/domain/providers/bun.ts) asks `bun pm view` and installs
+  `name@version`. [uv](internal/domain/providers/uv.ts) looks up a
+  normalized project name at PyPI and requests `name==version`.
+  Existing globals from `bun pm ls -g` or `uv tool list` can skip the
+  install. A failed list can count as empty.
+
+### Which other installers need attention?
+
+- [mise](internal/domain/providers/mise.ts) resolves a pin with `mise latest`.
+  A version must start with a digit. Aliases like `lts` and `latest` can
+  give `plugins.version-alias`. Without a pin or preference mise ranks
+  last. It uses `mise use --path` with `conf.d/spwn.toml` in the folder
+  named by `mise doctor`. A missing folder answer can block installation.
+  A detected owner pin takes precedence and can leave only a notice.
+  The check compares Spwn's pins with `mise ls --json` and can accept
+  a longer version matching a prefix. The bundled Bun plugin has no
+  mise method. Spwn's search path does not include mise shims.
+- [pkg](internal/domain/providers/pkg.ts) downloads a macOS installer
+  over HTTPS into a temporary directory under `/private/tmp` and runs
+  it as root. Review the URL and trust its publisher. The step does
+  not pin the package bytes. The Homebrew bootstrap can write a root-owned
+  `/var/tmp/.homebrew_pkg_user.plist` naming the target account. A file
+  already there blocks it. Interrupted or failed cleanup can leave files.
+- [mas](internal/domain/providers/mas.ts) takes a numeric App Store id
+  on macOS, looks up the version with `mas info` and installs by id as
+  root. It does not sign in or buy apps. An explicit signed-out answer
+  from `mas account` stops the plan. No answer can defer failure to
+  installation. `mas list` can detect the app. Updates belong to the
+  App Store. Neither the plugin updater nor a scheduled update moves it.
+
+## What does a record prove?
+
+[Install records](internal/infrastructure/memory/installs.ts) in
+`plugins.installs` survive normal reset. The engine looks up a plugin
+by the machine's creation, so a display name change leaves its records
+with that machine. A damaged record or an invalid package name in a
+record can block work for the whole machine before authorization.
+
+The [source sum](internal/application/source.ts) includes the raw plugin
+file and the contents the Library reader loads for its files and MCP
+servers. Even a change to an unused part of the file can matter.
+An unavailable required file can make the plugin unfit.
+A dependency that installs no app may have no install record to compare.
+A later install reads its current declaration. Check separate file marks.
+
+### What can survive a failed install?
+
+After authorization and any initial list refresh, the engine can write
+several `begun` records before the package steps. A failed write can
+leave some in place. At [settlement](internal/application/settling.ts)
+it asks what remains. It can forget a package record if none of its
+names appear present. For names still present it can save the last
+version requested by a completed step, or keep the previous version.
+That is no independent check of the installed bytes.
+
+An install retried with a record can retain earlier package claims.
+A script record names the URL or command and has no added packages.
+It can stay begun on failure. A successful removal can forget it
+without reversing the script's writes.
+
+`spwn plugins list --on dev` shows install records. `plugins show` does
+not count a begun record as installed. If the [admin guard dies](specs/plugin/guards/)
+or guest admin work times out, later steps can stop while earlier work
+keeps running. Ordinary settlement is skipped. A removal record can
+remain unchanged. Narrowing a begun record to the names reached can
+itself fail. Returning rights can fail too, sometimes behind an earlier
+error. Inspect the machine before retrying. An install can repeat steps.
+
+### What will removal leave?
+
+- [Removal](specs/plugin/install/) considers names marked as added, still
+  detected and unclaimed by another remaining record. The [initial check](internal/application/held.ts)
+  excludes names it sees before installation. It can miss an existing item.
+  For example, a failed `dpkg-query` can count as absence.
+- [Simulation](internal/application/simulated.ts) can refuse an APT removal
+  that names extra packages. Removing one formula asks `brew uses --installed`
+  first. A listed dependent blocks it. A build-only dependency can escape
+  this check and the uninstall can still fail.
+- Homebrew install, upgrade and removal steps set `HOMEBREW_NO_AUTO_UPDATE=1`
+  and `HOMEBREW_NO_AUTOREMOVE=1`. The record names requested items.
+  Dependencies installed by Homebrew or APT can remain.
+- Bun, uv, mise, pkg and mas [keep no package install record](internal/domain/steps.ts).
+  A record-based removal, update or check for outdated software can miss
+  those installs. Review [file marks](specs/plugin/files/) separately.
+
+## What changes with a Machinefile?
+
+The `packs` key waits for `plugins`. Together they plan a union.
+A [build](../image/composition.ts) uses `vm.image.bake` through the plugins
+key. Merely listing a pack for apply does not bake its plugins.
+
+- A changed source can block a direct update or an install that didn't
+  explicitly name the plugin. Review it and name it again for a direct
+  install. A changed method can require resolving the old installation
+  first. A [prepared key](internal/application/key.ts) can mark changed
+  steps with the new sum. Approving the current plan with `--seen` and
+  `--yes` can authorize them. Consent from an agent counts the same.
+- The [scheduled run](../machinefile/README.md#what-can-run-without-you)
+  withholds consent. A changed plugin can block its key with
+  `plugins.source-changed` while independent keys run.
+  [Plugin updates](internal/application/moving.ts) depend on the followed
+  file, completed records and a declared `plugins` key. For exact steps
+  they compare available and recorded versions for inequality.
+  Changed or forbidden installs can be skipped with notices. At night
+  a script update and a plugin update with any admin step are left out.
+- The [pack record](internal/application/packs.ts) can retain dropped
+  plugin names across ordinary applies until removal is requested.
+  A plugin already installed by a pack may leave no `plugins` record
+  if that key had no steps. Removal can then depend on the pack record.
+  Check both records before editing the file.
+- With `--remove` the keys try to preserve plugins still wanted under
+  either key or required by them. A shared record can leave removal to
+  `plugins`. Dropping a plugin does not automatically remove everything
+  it required. The package rules above still apply.
+
+## Where can plugin files land?
+
+[Placement rules](internal/domain/landed.ts) require relative sources
+inside the plugin's folder. No empty, `.` or `..` segment. A plugin
+cannot repeat a destination even with different case. File contents
+must be UTF-8 without NUL and at most 64 KiB.
+
+- A whole file uses `to` under `~/`. Avoid control characters including
+  DEL, C1 and Unicode line and paragraph separators, glob characters
+  and leading or trailing whitespace in any segment. Internal spaces
+  are allowed. The default mode is `0644`. Other accounts with directory
+  access may be able to read it.
+- Reserved targets include `~/.spwn` and Spwn's own directories under
+  `~/.config`, `~/.local/state` and `~/.local/share`. Whole files cannot
+  target `~/.ssh`, the listed shell startup and logout files, `~/.inputrc`,
+  `~/Library/LaunchAgents`, `~/Library/LaunchDaemons` or a directory
+  called `bin`. Other applications can still load placed files as code.
+- `include-in` accepts only `~/.zshrc`, `~/.zprofile`, `~/.gitconfig`
+  or `~/.ssh/config`. Source segments use ASCII letters, digits, dot,
+  underscore and dash. The included file uses `0600` and lives under
+  the channel's `included/<plugin>/<from>` in its configuration folder.
+- `merge-into` accepts only `~/.claude/settings.json`. The
+  [merge](internal/application/joining.ts) gives existing entries priority.
+  It can skip work without a usable JSON object or jq. Writing with jq
+  can change the formatting of the whole file.
+
+### Can a preview expose file contents?
+
+Yes. Planning can read the home and follow a link at this stage.
+A whole-file preview can show the path, line count, mode, SHA-256 and
+[changed lines](internal/domain/lined.ts). It omits matching lines.
+After removing a common prefix and suffix, over four million line pairs
+makes it show the rest as all deletions then additions. The step carries
+the new text as data. A failure may show only the first line of the step.
+Keep private contents out of shared transcripts.
+
+The [writer](internal/domain/placed.ts) checks for links in the destination
+and parents, checks the expected absence or digest, then stages beside
+the file and renames. A concurrent change can occur between checks and
+use. It writes the mark afterward, so interruption can leave an unmarked
+file. A missing file can be recreated. A directory, an unmarked file or
+one edited since placement can be left alone with a notice.
+
+### How does Spwn recognize its changes?
+
+[Marks](internal/domain/filed.ts) live under `placed` in the channel's
+configuration directory. A hashed name identifies the target. Marks
+can hold the plugin, its source sum, a digest of what was written and
+the path. They live on the machine, separate from the engine's install
+records. A changed source can require manual consent for all planned
+file changes, including new files.
+
+An include uses a marked block with a guarded shell load, a Git include
+or an SSH Include. SSH puts it first to keep it outside any Host section.
+Other new blocks go last. The preview shows the block. The writer checks
+the existing block and compares surrounding bytes before replacement.
+An edited or unmarked block, unmatched markers, or a block removed while
+its mark remains can prevent a rewrite. Removal checks the saved lines.
+It removes an added newline only at the end with the preceding bytes
+still matching the saved sum.
+
+An [install plan](internal/application/giving.ts) reads placement marks
+when at least one requested or required manifest has files or defaults.
+Otherwise a dropped file can stay behind. Taking a plugin back also
+checks marks. Missing marks, edits or a failed cleanup can leave data.
+Removing a changed file's mark can leave the file under your control.
+
+### Can a default restart an app?
+
+Yes. A [macOS default](internal/application/defaulting.ts) is a user
+preference. Unsupported types, another plugin's claim or an edit after
+Spwn wrote it can leave it untouched. A mark can hold the earlier value.
+Taking it back can restore that value or delete the key if absent before,
+provided the current value still matches. Both writing and taking back
+can request a restart of Control Center, Dock, Finder or SystemUIServer.
+A restart that needs daytime consent can give `plugins.source-changed`
+at night.
+
+## What does import write?
+
+`spwn plugins import ~/spwn-import --on dev` asks the available managers with
+a supported listing and compares their answers to the Library. It runs no
+install steps and changes no install records. The engine writes `machinefile.yaml`
+and `to-sort.yaml` for review **under its own account's home**, even when reading
+a guest. Use a clean path below that home. The adapter checks the
+location before querying the machine. An existing draft blocks the
+write. Files are created in sequence at `0600`. If the second fails,
+the first can remain and block a retry.
+
+The [importer](internal/application/importing.ts) asks as the user.
+It skips managers it cannot detect. A failed listing after detection
+can give `plugins.dump-unread`. It uses Homebrew bundle output, manual
+APT packages and available Bun, uv, mise and mas listings. It reads
+neither install records nor the history of why a package was installed.
+
+[Matching](internal/domain/drafted.ts) needs all the names for one method
+on this system. For identical claims under the same manager, the first
+plugin by name wins. Internal and manager plugins are omitted from the
+main draft. Check unmatched items in `to-sort.yaml`. Some managers,
+including mas, have no manager-item syntax for a Machinefile.
+See [import cases](specs/plugin/imported/) and [consent cases](specs/plugin/consent/).

@@ -1,13 +1,30 @@
-# Spwn: agent brief
+# Working on Spwn
 
-Spwn is a strong core extended through one API. This file is a map, and the manual starts at [`docs/README.md`](docs/README.md): [`README.md`](README.md) says what each folder is, and [the architecture](docs/concepts/architecture.md) says why.
+Start at [the manual](docs/README.md) and read the README of the unit you will change.
 
-- **The entry point is the `Makefile`**: `make` lists every target; `make skeleton` is the proof of a change in TypeScript. The Go oracle is deleted, kept by the tag `legacy-go`; what it generated stays as it was last written until the TypeScript generates it.
-- **A feature is an extension**, in `extensions/<name>/`, written against `core/extension` and nothing else, and listed in the program's one list of extensions. Copy `extensions/accounts/`.
-- **A thing a machine can have is a plugin**, in `store/plugins/<name>.yaml`: a manifest of the plugin API, `core/plugin`, that may mix an app, settings and skills, never an extension. The store nests four sizes: image, plugin, plugin pack, template, each one file named by its own name. A setting that needs a procedure holds its effect in the folder beside it, `store/plugins/<name>/`, which imports `core/plugin` alone.
-- **Each of the two has one API, read as a page**: [`docs/reference/extension-api.md`](docs/reference/extension-api.md) and [`docs/reference/plugin-manifest.md`](docs/reference/plugin-manifest.md), generated from the code.
-- **Every unit is on the map**: [`docs/reference/map.md`](docs/reference/map.md), generated, living and outline alike.
-- **The core never names an extension**, in code, in a test or in a sentence: its proofs use `extensions/example`.
-- **Every unit says what it is** in a one-sentence README, with what it owns and what it never does; the rules of `specs/architecture/` hold the borders, each with a fixture that proves it bites.
-- **How the program runs is its configuration**: a unit declares its section and is handed it; nothing reads the environment but the engine's one adapter. Reference: [`docs/reference/configuration.md`](docs/reference/configuration.md), generated.
-- **Comments**: none, except a detached `// value:` or `// invariant:` block.
+| Question                                           | Open                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Which unit owns this?                              | [Map](docs/reference/map.md) and [architecture](docs/concepts/architecture.md)                            |
+| Is this a feature or something a machine can have? | [Extension API](docs/reference/extension-api.md) and [plugin manifest](docs/reference/plugin-manifest.md) |
+| How do I change it?                                | [Develop](docs/guides/develop.md) and the [Makefile](Makefile)                                            |
+| What proves the change?                            | [Test](docs/guides/test.md) and [the repository rules](specs/architecture/README.md)                      |
+| What did the owner decide?                         | [Decision index](docs/reference/decisions.md)                                                             |
+
+## Before editing
+
+- Keep ownership in one place. Read the unit's declaration, public contract and nearest spec.
+- Begin each unit README with its declared purpose. Name what a living brick owns and what it never does.
+- Keep the core independent of particular extensions, including in its tests. Use the example extension for proof.
+- Use only `core/extension` for a feature and only `core/plugin` for a store effect. Register each with its owner.
+- Declare [configuration](docs/reference/configuration.md) in a section. In product TypeScript, only the engine's
+  [process adapter](core/engine/engine/internal/infrastructure/process/environment.ts) reads the environment.
+  The CLI resolves its own launcher from the project file.
+- Start a behavior change with a failing spec. Keep fakes in test code and real machines out of the default run.
+- Use only detached `// invariant:` or `// value:` blocks for product comments.
+  Keep `// Given -` and `// Then -` markers in tests.
+
+## Before handing back
+
+- Regenerate the reference from its owners with `make generate`. Review the diff, including the examples.
+- Run the relevant proofs and `make lint`. Say which environments you exercised and what remains unproved.
+- Route the reader to the page that owns the fact. Keep decision records intact.

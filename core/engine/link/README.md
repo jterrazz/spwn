@@ -2,54 +2,124 @@
 
 Two engines talking: the door, the hello, the verdict per channel, and the far Macs this Mac dialed.
 
-Two Macs on different builds keep talking where they still agree: each says hello with the mark of each of its channels, both reach the same verdict, and a call passes only on a channel that is on, never translated. A guard that differs refuses the whole link.
-
-## Read it in five minutes
-
-1. `contract/link.ts`: how a link refuses: `link.refused`, `link.unopened`, `link.unproved`, `link.replayed`, `link.local`, `link.off`, `link.bad-frame`, `link.undescribed`, and `link.answered` for a refusal the far Mac said.
-2. `internal/application/answering.ts`: `challenge`, `greet` and `serve`, the door a far Mac knocks at; `internal/application/link.ts`: `dial` and `ask`, the way to one, with `peers.ts` the Macs dialed and `proof.ts` the proof of a hello.
-3. `internal/application/gateway/transport.ts`: the transport, which proves the key that answers and says nothing else.
-4. `internal/infrastructure/door/`: that transport, ssh with each Mac's device key on both ends: `door.ts`, which lets in a key its book trusts and nothing else, and `dial.ts`, which accepts only the key paired under the name it dials. `guest.ts` is the one other dial: a guest's own sshd, under the print of the host key pinned for it. `agent.ts` is the ssh agent the owner's own ssh signs a login to a guest through.
-5. `composition.ts`: what the engine hands it, its build, its channels, its calls behind the book, the book's answer to a key, and who is told a device tried a call answered here alone; the door and the dial over one connection or over the network.
-6. `specs/link/__setup__/`: two fake builds in one process, joined by an in-memory wire (`transport.adapter.ts`) or by ssh over an in-process pipe; `specs/link/channels/`, `specs/link/frames/` and `specs/link/hello/` hold the matrix on them, `specs/link/door/` the transport, `specs/link/guest/` the dial of a guest refused before anything is signed, `specs/link/agent/` every login the agent refuses. That dial, and the owner's OpenSSH through the agent, against a real OpenSSH is `make port-ssh` (`specs/port/ssh-settle/story.guest.test.ts`).
-
-## Contract
-
-- Owns: the door another engine knocks at; the hello, where each side says the mark of each of its channels; the verdict per channel, on or off, and its trip when a mark lied; the Macs this Mac dialed; the dial of a guest's own sshd.
-- Imports: `core/kernel`, for `call` and `channel`, and `device` through its contract.
-- Imported by: `engine`, which composes it on the program's channels and hands what a far Mac reports to `findings`.
-- For an extension: nothing; its calls are a family like any other, and a far Mac reaches only the ones its commands mark far.
+In this build, the app neither opens nor dials the device-key transport.
+The separate SSH route probes build compatibility only.
 
 ## Owns
 
-- The transport: ssh on ssh2, one key exchange (Curve25519, and the strict mode of it asked of the peer), AES-GCM, the SHA-2 MACs, and no library default, each Mac's device key on both ends (the Go link's ML-KEM exchange and ChaCha20 are not spoken, `specs/port/divergences.md`, "The link's transport"). The door lets in, within ten seconds, a P-256 key its book trusts at that moment; the dial is answered only by the key whose fingerprint the book holds under the name dialed, or nothing of this Mac is signed. The door listens on one address it is given, never on every address of the Mac. A panic while the door answers a connection, the device key's while it signs the key exchange included, ends that connection alone and is told to the engine; the door answers the next.
-- A guest's sshd, as [ADR-017](../../../docs/decisions/017-a-guests-own-program-is-written-beside-its-place-held-to-its-sum-there-and-kept-with-one-copy-before.md) decides: `Guest` over one connection and `ReachGuest` at an address; `guestDial` is the same dial at port 22 of an address with this Mac's device key alone and no book of devices, as the Machine composition hands it to the machines, a command's output in bytes. The dial is answered only by an ed25519 host key whose SHA-256 print is the one pinned for that guest, or nothing of this Mac is signed. With no print pinned, nothing connects. The login is the device key alone, as the user named. A command is sent as its words, each quoted whole for the shell sshd hands it to; a word that holds a NUL, or no word at all, is refused before anything is sent. What it prints is kept up to the bound it is given.
-- The agent of the owner's own ssh, as [ADR-026](../../../docs/decisions/026-the-owners-ssh-reaches-a-machine-through-an-agent-that-signs-logins-to-pinned-guests-alone.md) decides: `Agent` serves one connection with this Mac's device key alone and relays nothing, so no other key is listed, added, removed or locked, and the owner's own agent is never dialed. It signs only the RFC 4252 publickey login of that key, and the login OpenSSH binds to the host, which must name the host key the session was bound by, for a session the connection was bound to by `session-bind@openssh.com`, whose host key signed the binding, is an ed25519 key pinned for a machine of this Mac and is not forwarded. A binding refused leaves the connection signing nothing more.
-- Who asks: the key the transport proved, recognized by the book at every hello and every frame, and known by the name this Mac's book gave it. No word of a frame names a device, an owner or a place: a frame that says one is refused whole.
-- The proof of a hello: the door draws a challenge for a key its book trusts, and the dialer's device key signs it with the hello, the format, its own key and the door's. A hello with no challenge, one answering a challenge already answered, one naming another key than the one the transport proved, one signed by any other key, or one signed for another door or another format is `link.unproved`, read no further, and drops what that key held. A Mac with no device key dials none.
-- Replay: each frame carries the challenge of the hello it follows and a count one above the last; the door answers a frame once, so one received before, or one of an earlier hello, is `link.replayed`. A frame of the format before, uncounted, is `link.bad-frame`, and a hello of the format before is refused by its format.
-- What a far Mac reaches: a call marked far, on a channel that is on, of a family the device was paired for; every other is refused before its handler runs, a local call as `link.local` and one on a channel off as `link.off`, with the sentence that says what differs. A far call whose declaration says its input names a path of the Mac that answers (`Here`) is refused as `link.local` too when it does, whatever channels the device was paired for and whatever word it gives: a path of a Mac is reached from that Mac alone, and the far call is served only with inputs that name none. The book's door refuses it again behind the link, as `device.here-only`. Rule L-19 holds every far call whose input is a path, a folder, a project, a file, a workspace or a URL to declare `Here`, or to be exempted in the rule with its reason.
-- `link.describe`, the one call of the link itself: where a mark differs, the dialer asks the other build's description of that channel at the hello, and the sentence names the first place the two part; the door answers it on a link a guard refused too, and refuses a channel its build does not describe as `link.undescribed`.
-- What comes back: read strictly as the document the channel's mark promised; one that does not read so trips that channel off, with every channel that needs it, until the next hello.
-- Who tried what is not its own: a frame read whole that names a call this Mac answers to itself alone is refused and told to the engine, as the device the proved key is; the engine hands it to `findings`. No build asks such a call through the link, so no honest Mac is told; a frame that reaches nothing this Mac holds (a call it does not have, a far call on a channel off or not paired for, a frame refused whole) accuses nobody.
-- Forgetting: a device the book no longer recognizes keeps nothing here, its hello and its peer dropped at its first frame; a device paired again says hello again before any call passes.
+- The [exchange between engines](internal/application/link.ts), from the initial
+  challenge through the comparison of the two hellos.
+- [Incoming calls](internal/application/answering.ts), [active peers](internal/application/peers.ts)
+  and the [transport](internal/infrastructure/door/).
 
 ## Never
 
-- A call translated for an older build: a channel off refuses it, both ways.
-- A branch on a build: the build names which Mac to update in the sentence, and nothing reads it.
-- A relay: a far Mac reaches this Mac's calls alone, never a third Mac through it.
-- The address of a machine from a frame: what a far Mac reports is that Mac's, by the book's name of it.
+- Pairs a device just because the transport reached it.
+- Runs a local-only handler or forwards a call on an unavailable channel.
 
-## What is a seed here
+## What can a link do today?
 
-- Nothing opens the door yet: `Open` and `Reach` listen and dial on the network, proved between two throwaway guests, but no configuration names the address this Mac listens on or the one each paired Mac is reached at, and nothing of the engine calls either, so the device-key transport stays closed.
-- What a far Mac reports is read again at each listing, never kept: a mirror kept between readings comes with the window's need of it.
-- The lock's revision does not cross the wire: a reference crosses as the name the owner wrote, and the Mac that holds the machine resolves it with its own sources and its own lock. The Library channel's mark does not differ for it, since a mark is derived from descriptions and two Macs on one build at two commits of a source have the same mark; a line computed from the two Macs' source rows says where one name stands at two commits.
-- The bound on a far Mac's answer in a fan-out is unknown until it is measured on two real Macs.
+The [owner's SSH client](internal/infrastructure/door/owner.ts) starts
+`spwn-engine connect` from the matching app on the destination. It looks in
+`~/Applications` first, then `/Applications`. The [helper](../../../app/engine/connected.ts)
+accepts just a `build` request and asks the running engine to check compatibility.
+A successful probe returns a build mark. No general request or device key
+admission goes through this route. See [setting up the probe](../device/README.md#how-do-i-check-an-ssh-route).
 
-## The owner’s SSH connection
+The account's SSH configuration must work without prompts or an inherited
+agent environment. The system client runs in batch mode, insists on an
+existing trusted host key, disables agent forwarding and clears forwards.
+It sets a five-second connection timeout. The caller signals cancellation
+after ten seconds. These limits do not establish an end-to-end response
+time across Macs.
 
-A local link or Try now uses the system SSH client in batch mode, with strict host checking and forwarding disabled. The user’s SSH configuration must work without interactive prompts or an inherited agent environment. The command runs the matching app’s bundled engine with `connect` in the other account. It accepts one build request on stdin and checks the existing engine socket’s owner and folder. Only a successful local `engine.judge` for that helper’s surface mark returns the mark on stdout. A failed exit or extra output fails the probe. No general engine request crosses this bridge.
+The helper [checks the socket and its directory](../../../app/engine/dialled.ts)
+for the destination user. It asks `engine.judge` about its **own** extension
+mark and closes the socket. The caller expects a successful exit and one
+mark line on stdout. Extra output can fail the probe. A reply is no proof
+that the calling Mac runs the same build. [Device answers](../device/internal/application/addresses.ts)
+omit SSH diagnostics. The probe installs no listener and edits neither SSH
+nor Tailscale settings.
 
-This route never calls the network door, adds a daemon or changes SSH or Tailscale. Each attempt is bounded and closes its socket. Remote diagnostics stay out of device answers.
+## What do the protocol tests establish?
+
+1. A peer proves its key in the hello. [Device trust](../device/README.md)
+   is checked again for each frame. A stale challenge or repeated count
+   can cause `link.replayed`.
+2. [Channel comparison](../../kernel/channel/README.md) can refuse the link
+   or leave some channels off. The protocol can still answer `link.describe`
+   after a guard refusal to explain the difference.
+3. [Eligible calls](../../../docs/reference/commands.md) also need a channel
+   the device was granted. An input naming a path local to the receiving Mac
+   can still make the call local-only.
+
+The [channel](specs/link/channels/), [hello](specs/link/hello/) and
+[frame](specs/link/frames/) cases run on doubles. A guest's own SSH
+[connection](specs/link/guest/) uses a pinned host key and is separate from
+both the owner’s compatibility probe and the protocol between devices.
+
+### Which key made the request?
+
+The [device transport](internal/infrastructure/door/key.ts) uses ssh2 with
+an explicit list (Curve25519, AES-GCM, SHA-2 MACs, no compression).
+It offers neither ML-KEM nor ChaCha20. The door requires strict key exchange.
+It listens on a supplied address and rejects an empty host and explicit
+wildcards such as `0.0.0.0`. The handshake has ten seconds. The door must
+recognise a trusted P-256 key. The dialer must see the paired fingerprint
+for the named Mac before signing in with its device key. A failed
+connection, including a signing error, can end without closing the listener.
+
+The [proof](internal/application/proof.ts) binds the hello to the format,
+both keys and a fresh challenge. No device key means no dial. A missing,
+replaced or spent challenge or mismatched proof can cause `link.unproved`
+and discard the inbound session. Without a hello, expect `link.unopened`.
+The book supplies the caller's name. A [frame](../../kernel/channel/frame.ts)
+with an extra identity field or missing count fails with `link.bad-frame`.
+The sender increments by one. The receiver requires the same challenge and
+a strictly increasing count. Loss of trust drops the session and associated
+peers when detected. Pairing again after that requires another hello.
+
+### When does an answer stop working?
+
+[Comparison](../../kernel/channel/compare.ts) uses marks and dependencies,
+with no translation by build version. A different format or link mark
+blocks even `link.describe`. A readable guard mismatch can still allow a
+description. An unknown channel yields `link.undescribed`. If a description
+cannot be read, the first difference can be missing from the explanation.
+
+- Only calls marked `far` can run. A local call (`link.local`) or disabled
+  channel (`link.off`) fails before dispatch. The [path rule](../../../specs/architecture/__setup__/declared/pathed.ts)
+  requires `here` checks or a documented exception for remote inputs naming
+  a place. A matching input stays local. The [device check](../device/internal/application/door.ts)
+  enforces the channel grant and can also refuse with `device.here-only`.
+  Only a valid frame naming a known local-only call counts as an
+  [attempt](../findings/README.md).
+- A remote refusal can return its words as `link.answered`. An answer that
+  [fails decoding](internal/application/peer.ts) disables its channel and
+  dependants until the next hello. A guard can close the link. Extra fields
+  or wrong types can fail the read. Missing or null fields can take empty
+  values.
+- No third Mac is reached through the link. Reports are read again when
+  listing. A matching mark says nothing about a [Library](../../../primitives/library/README.md)
+  revision. A name resolves against the receiving Mac's sources. Check
+  `sources list` on each Mac before assuming they share the same commit.
+
+## How does a guest login differ?
+
+The [guest dial](internal/infrastructure/door/guest.ts) uses port 22 for
+an address. Without a pinned SHA-256 fingerprint it does not connect.
+Only the matching Ed25519 host key permits login as the named user with
+this Mac's device key. No pairing book, password or user agent is consulted.
+Each command word is quoted for the shell. An empty command or a word with
+a NUL is refused. Output beyond the supplied byte limit on each stream is
+discarded. Cancellation can return partial output without proving the
+remote process stopped.
+
+The [agent](internal/infrastructure/door/agent.ts) for the owner's SSH
+client exposes only that device key. It neither contacts another agent nor
+adds, removes or locks keys. It accepts RFC 4252 public-key login and the
+host-bound variant only for a session bound by `session-bind@openssh.com`.
+The binding needs a pinned guest's Ed25519 signature and must not be
+forwarded. A host-bound request must match that host. A refused binding
+disables further signing on the connection. The [agent cases](specs/link/agent/)
+use doubles. `make port-ssh` also checks guest login against OpenSSH.
