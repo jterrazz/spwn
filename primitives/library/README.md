@@ -17,8 +17,12 @@ Reads the three sources of the Library as one tree: the owner's files, what ship
 ## Where did an entry come from?
 
 Use `spwn library show @spwn/agent-ready` to inspect a built-in pack.
-A qualified name identifies the source. [Reading](internal/application/reading.ts)
-includes the file and any files beside it in its own folder.
+A bare name selects the owner's source. `@spwn/<name>` selects a built-in
+entry and `@<source>/<name>` a shared one. [Layout](internal/domain/layout.ts)
+uses `<kind-folder>/<name>.yaml`. A plugin can instead have
+`plugins/<name>/plugin.yaml` with `files/`, `scripts/` and `bin/` beside it.
+`library show` gives one file. [Reading the whole entry](internal/application/reading.ts)
+can include those additional files.
 
 | Change                        | Read                                       | Proof                                   |
 | ----------------------------- | ------------------------------------------ | --------------------------------------- |
@@ -26,5 +30,16 @@ includes the file and any files beside it in its own folder.
 | A copied entry and its files  | [Reading](internal/application/reading.ts) | [Entries](specs/library/entry/)         |
 | The revision a source follows | [Clones](internal/application/clones.ts)   | [Source records](specs/library/record/) |
 
-The shared-source record advances only after the new copy is ready.
-Changing that record is separate from applying a machine's file.
+## When do changes reach a machine?
+
+A shared source uses HTTPS or SSH. A [local clone](internal/application/clones.ts)
+needs an absolute path and a suitable origin. The Library reads committed
+objects. It ignores uncommitted changes. If HEAD moves away from the recorded
+commit, review the revision and use `spwn sources update <name>` to accept it.
+For a clone the update reads HEAD without fetching or checking out files.
+
+`spwn sources list` shows the recorded revisions. Advancing a source does
+not apply a machine's file. It can invalidate an earlier manual plan and
+change what the [next scheduled run](../../core/machine/machinefile/README.md#when-is-a-file-followed)
+applies. Review any [downloaded scripts](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
+before trusting the new revision.

@@ -19,14 +19,18 @@ and the machine needs to know how to plan. They share the description of the cal
    [declared calls](../../app/engine/declared.ts) and its [command names](../../app/cli/commands.yaml).
    Reading help requires no running engine.
 2. The [desktop](../../app/desktop/README.md) starts the engine. A local request reaches it
-   through the engine socket. A [link between engines](../../core/engine/link/README.md) can carry eligible
-   calls to a paired Mac.
+   through the engine socket. The shipped app does not open or dial the
+   [device-key transport](../../core/engine/link/README.md). Its separate
+   [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route)
+   checks build compatibility without admitting a key or forwarding calls.
 3. The [program](../../app/engine/program.ts) supplies the Library and journal.
    The [composition of the core](../../core/core.ts) joins the engine to the machine bricks.
 4. [Machinefile](../../core/machine/machinefile/README.md) asks each key's owner for its
-   steps. It returns a plan. Running those steps takes a separate, reviewed call.
+   steps. For a manual apply, review the plan and supply its digest in a separate call.
+   A [scheduled run](../guides/approve-a-change.md#check-the-schedule) computes its own
+   digest for the current file, including work omitted from a manual selection.
 
-The [command reference](../reference/commands.md) shows which calls can travel.
+The [command reference](../reference/commands.md) shows eligibility under the link protocol.
 Some commands end in the terminal itself. For instance, `spwn open` launches the app.
 
 ## What belongs in the core?
@@ -34,12 +38,12 @@ Some commands end in the terminal itself. For instance, `spwn open` launches the
 A brick is a unit with a declaration, a README and a public boundary.
 Its zone groups it with units that follow the same dependency rules.
 
-| Part                                                                                       | Responsibility                                                                            |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| [Kernel](../../core/kernel/README.md)                                                      | Describe a call, read its inputs, represent its result and report a failure.              |
-| [Engine](../../core/engine/README.md)                                                      | Run calls, hold state, serve links and give the rest of the program access to the system. |
-| [Machines](../../core/machine/README.md)                                                   | Know what a machine is, how to reach it, what its file means and how to change it.        |
-| [Extension](../../core/extension/README.md) and [plugin](../../core/plugin/README.md) APIs | Define what others can add.                                                               |
+| Part                                                                                       | Responsibility                                                                                 |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| [Kernel](../../core/kernel/README.md)                                                      | Describe a call, read its inputs, represent its result and report a failure.                   |
+| [Engine](../../core/engine/README.md)                                                      | Run calls, hold state, compare channels and give the rest of the program access to the system. |
+| [Machines](../../core/machine/README.md)                                                   | Know what a machine is, how to reach it, what its file means and how to change it.             |
+| [Extension](../../core/extension/README.md) and [plugin](../../core/plugin/README.md) APIs | Define what others can add.                                                                    |
 
 [Primitives](../../primitives/README.md) such as the journal stand on their own.
 The program supplies them at composition. [Product declarations](../../product.yaml)

@@ -22,6 +22,14 @@ The one API a plugin of the store is: the manifest its document is read as, and 
 - Accepts a command effect whose writes are unknown. An admin effect also needs
   admin steps with absolute program paths.
 
+## Does the effect need admin rights?
+
+Pair `sudo: true` on the setting in the [manifest](../../store/plugins/firewall.yaml)
+with `admin: true` on its [effect](../../store/plugins/firewall/effect.ts). Both set
+and undo must declare their writes and run as admin steps by absolute program path.
+An admin effect cannot manage blocks. These declarations describe the request.
+The machine still needs authorization to carry it out.
+
 ## What travels with an API change?
 
 Inspect the [API declaration](api.txt) and regenerate it after a change.

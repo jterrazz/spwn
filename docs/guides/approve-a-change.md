@@ -2,25 +2,36 @@
 
 Use the command line to decide which work Spwn may do on a machine.
 
-| Decision                 | Check                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------- |
-| Give consent             | [What does the command ask for?](#what-does-the-command-ask-for)                   |
-| Run a Machinefile        | [Which steps have I read?](#which-steps-have-i-read)                               |
-| Keep a throwaway machine | [Can I keep or rebuild it?](#can-i-keep-or-rebuild-it)                             |
-| Allow unattended work    | [When can Spwn delete a disk on its own?](#when-can-spwn-delete-a-disk-on-its-own) |
+| Decision                  | Check                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| Give consent              | [What does the command ask for?](#what-does-the-command-ask-for)                   |
+| Run a Machinefile         | [Which steps have I read?](#which-steps-have-i-read)                               |
+| Keep a throwaway machine  | [Can I keep or rebuild it?](#can-i-keep-or-rebuild-it)                             |
+| Check scheduled work      | [What can run later?](#check-the-schedule)                                         |
+| Allow unattended deletion | [When can Spwn delete a disk on its own?](#when-can-spwn-delete-a-disk-on-its-own) |
 
 ## What does the command ask for?
 
-Read the command's `--help` and check the target. A command may need more than one answer.
+Read `--help` on the full command name and check the target. A command may need more than one answer.
 
 | Input                         | Meaning                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------- |
 | `--yes`                       | I accept the stated consequence. Pass the flag by itself.                       |
 | `--confirm dev`               | I typed the exact name or word the command asks for. Here the machine is `dev`. |
-| `--seen` followed by a digest | I read this particular plan. A changed plan requires another review.            |
+| `--seen` followed by a digest | Compare the plan with this digest. A mismatch stops the steps.                  |
 
-**Only a bare `--yes` gives consent.** `--yes=true`, `--yes=false` and `--yes=` all cause a
+**When asked for `--yes`, only a bare flag counts.** `--yes=true`, `--yes=false` and `--yes=` all cause a
 refusal, even alongside a bare `--yes`. Put options before `--`. Words after it are arguments.
+
+### Install a plugin
+
+For a direct `plugins install`, type the plugin name again with `--confirm`.
+The optional `--seen` checks the machine name and ordered steps shown by
+`plugins plan`. Omitting it allows the current plan to run after confirmation.
+
+**A script URL can serve different bytes under the same digest.** Planning
+checks no downloaded body. Read [what you trust on install and update](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
+before approving a plugin that downloads a script.
 
 ## Which steps have I read?
 
@@ -45,16 +56,30 @@ If it follows none, name the same file on both commands.
 3. Read the result and plan again. A failed step can leave other keys applied.
    A key that depends on a failed key waits. Review what remains before retrying.
 
-If the digest is missing, Spwn shows the plan and refuses to apply it.
+For a manual apply with consent but no digest, Spwn shows the plan and refuses to apply it.
 If it changed, `machinefile.plan-changed` stops the apply before any step runs.
 A plan with admin steps also needs authorization before the first step.
 
 ### Apply part of the plan
 
-Use `--only` with a comma-separated list of distinct keys that have work.
+**Omitting `--only` selects all work in the phase.** If you want no keys, skip
+apply. To choose some, pass `--only` a comma-separated list of distinct keys
+that have work.
 A choice includes all the work of a key. Resolve any missing dependencies the plan reports.
 Review the selected plan and keep the same list in the same order on apply.
-The digest covers this selection for one apply. Following the file still covers the whole file.
+The selection affects this manual apply only. Edit the file for a lasting exclusion.
+
+### Check the schedule
+
+A [scheduled run](../../core/machine/machinefile/README.md#when-is-a-file-followed)
+reads the **whole current followed file** and supplies its own digest.
+It can apply keys you skipped and new values from a shared source after a
+source update, without another manual review. It does not update the source
+itself, request admin rights or opt into `--remove`.
+
+Set `update-at: never` in the file to stop scheduled work. If the file and
+its parents have no schedule, use `--no-nightly` on `spwn machinefile follow`.
+Leaving off the schedule flags can retain an earlier hour.
 
 ### Include removals
 
@@ -69,10 +94,24 @@ Expect a refusal with the plan and its digest. Read the removals as well as the 
 Only if you want both, repeat the same command with `--seen` and that digest.
 `--yes` cannot replace the machine's name here.
 
+### Remove an inherited setting
+
+Read [setting levels](../../core/machine/setting/README.md#which-choice-wins)
+first. Removing a shared choice or returning to inheritance can require
+both `--seen` and bare `--yes`. Check the affected machines and the fallback
+before repeating the command with its digest.
+
 ## Can I keep or rebuild it?
 
 `spwn machines keep dev` clears the throwaway mark on the existing machine.
 Repeating it leaves the machine as it is. The window asks before keeping a local guest.
+
+**Manual cleanup has no one-day wait.** Without a machine name,
+`spwn machines cleanup` can target every stopped throwaway. Check the list
+before giving `--yes`. [Server mode](../../extensions/servers/README.md)
+does not keep a machine. After deletion,
+[check for remaining grants](../../core/engine/vault/README.md#before-reusing-a-machine-id)
+before reusing its id.
 
 **Rebuild is closed.** `spwn machines rebuild dev` returns `machine.rebuild-unavailable`
 with exit 2, even with `--confirm dev`. A paired Mac cannot run it.
@@ -91,7 +130,7 @@ Automatic deletion could erase a replacement disk.
 | `old-benches` | Stopped throwaway benches older than a day | Off            |
 | `images`      | Unused fetched system images on Sunday     | Off            |
 
-Run `spwn rules list` on this Mac. A saved choice survives a reset.
+Run `spwn rules list` on this Mac. A saved choice survives a [normal reset](../../core/engine/memory/README.md#what-does-reset-erase).
 To turn the rules off and check the result, run the following locally.
 
 ```sh

@@ -30,7 +30,9 @@ and the [agent-ready pack](packs/agent-ready.yaml). It illustrates the format.
 The [agents](agents/README.md) and [teams](teams/README.md) folders reserve space for drafts.
 
 For a plugin start with the [manifest](../docs/reference/plugin-manifest.md).
-Only a setting that needs a procedure needs code beside the manifest.
+For a script, [check what the plan covers](../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
+The publisher can change a download at the same URL after review.
+A setting that needs a procedure also needs code beside the manifest.
 Use [the plugin API](../core/plugin/README.md) and register the effect in [store.ts](store.ts).
 
 ## Which effect should I read?
@@ -45,7 +47,8 @@ Use [the plugin API](../core/plugin/README.md) and register the effect in [store
 
 Exercise the procedure in [a manifest case](../core/plugin/specs/schema/manifest.cases.yaml)
 and the [store specs](specs/). The [admin proofs](specs/admin/rooted/) check which
-steps need authorization.
+steps need authorization. Keep the [two admin declarations](../core/plugin/README.md#does-the-effect-need-admin-rights)
+together when you change a setting.
 
 ## What goes into a build?
 

@@ -48,6 +48,8 @@ Machinefile you trust as the final argument.
 spwn machinefile plan --on dev --json
 ```
 
-Read `data.steps` and the `data.digest` that identifies this plan. No step has run.
-If the file or machine changes, ask for the plan again.
+Read `data.steps` and the `data.digest` that identifies this plan. Planning can
+contact the network to [check packages](../../core/machine/plugin/README.md#how-does-an-install-become-a-plan).
+It runs no install step and leaves any [scheduled run](../guides/approve-a-change.md#check-the-schedule)
+in place. If the file or machine changes, ask for the plan again.
 Continue with [Approve a change](../guides/approve-a-change.md) when you are ready.

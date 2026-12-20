@@ -41,8 +41,9 @@ If a machine named `dev` follows a Machinefile, read its plan.
 spwn machinefile plan --on dev
 ```
 
-The plan leaves the steps for you to approve.
-[Review the plan](docs/guides/approve-a-change.md) before applying it.
+This command does not apply the steps. [Review the plan](docs/guides/approve-a-change.md)
+before a manual apply. [Check the schedule](docs/guides/approve-a-change.md#check-the-schedule)
+too. A scheduled run can apply the current file without asking again.
 
 ## Known security limits
 

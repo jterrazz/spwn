@@ -35,15 +35,27 @@ before enabling either rule.
   the run before a claim.
 - The window lasts five minutes. A window crossing midnight belongs to the scheduled date.
   The latest claimed date for the creation and rule prevents replay after a clock correction.
-- A reset keeps the choices and hour but clears the schedule claims.
+- A [normal reset](../memory/README.md#what-does-reset-erase) keeps the choices and hour but clears the schedule claims.
   [Claim specs](specs/rules/run/claims.test.ts) exercise repeat visits.
+
+A [Machinefile night](../../machine/machinefile/README.md#when-is-a-file-followed)
+updates and applies a followed file for one machine. Upkeep evaluates the enabled
+rules. It can run at the fallback hour even without a Machinefile schedule.
+
+[Run counts](internal/domain/policy.ts) use the latest UTC date recorded
+for each rule. Repeated evaluations of one machine count separately.
+A failed run can consume its claim. A failed journal write reports an error
+without undoing the work or scheduling an automatic retry.
 
 ## Why was a guest left alone?
 
 A bench needs a completed throwaway record, a unique stopped guest and matching identity.
 Both elapsed time since completion and time observed must exceed a day.
 A restart loses the observation. An image claim can protect a name even before the
-image is ready. Missing evidence calls for manual inspection.
+image is ready. A missing, ambiguous or mismatched guest can
+[retire the completion evidence](../../machine/machine/internal/infrastructure/own/benches.ts).
+Removal retires it before asking the hypervisor to delete. After an interruption,
+inspect any remaining guest manually.
 
 Read [the cleanup decision](../../../docs/decisions/044-upkeep-rules.md) and
 [run specs](specs/rules/run/) before changing these checks.
