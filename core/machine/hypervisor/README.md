@@ -30,22 +30,167 @@ keeps that operation closed.
 
 ## What does a bridged boot require?
 
-The default network is `nat`, behind the Mac. A bridged start needs a
-[default interface](internal/application/opened.ts). On a recognized Wi-Fi
-interface, [boot tracking](internal/application/booted.ts) can refuse a second
-bridged guest. Lockdown runs behind the Mac first, without shared folders.
-The guest must stop before booting onto the network. The proof belongs
-to that start. Check the guest after an interruption between boots.
+The default network is `nat`, behind the Mac. The [machine owner](../machine/internal/infrastructure/own/host.ts)
+supplies [lockdown and its keys](../machine/internal/infrastructure/own/lockdown.ts)
+when the image requires it. This requires local root authorization.
+Other images start behind the Mac only. A bridged guest can be reached
+from the local network.
 
-## What can change between checks?
+1. Find the [default interface](internal/application/opened.ts). A missing
+   interface blocks the start. On recognized Wi-Fi, [boot tracking](internal/application/booted.ts)
+   can refuse a second bridged guest with `hypervisor.crowded`. It counts
+   running guests known in memory or by a saved boot. An unrecognized
+   interface or a lost record can defeat that check.
+2. Start behind the Mac with no shared folders. Allow 120 seconds for
+   the address. Run lockdown and read its marker on this run. A missing
+   address, failed lockdown or missing marker triggers a stop attempt
+   independent of cancellation. That attempt can fail.
+3. Stop the guest and check its state. Read the neighbor table before
+   bridging. Consume the [proof](internal/domain/proof.ts) for this guest
+   and run. It lives only in engine memory. No record, message or earlier
+   boot substitutes for it.
+4. Boot bridged with the requested shares. Without the matching proof,
+   the hypervisor refuses this boot.
 
-The engine [places Tart](internal/infrastructure/tart/place.ts) under its
-data directory. [Before running that copy](internal/infrastructure/tart/run.ts)
-it checks the executable and its recorded sum. The runner still uses a path.
-Keep the directory private. A replacement after the check can escape detection.
+Lockdown on `nat` uses the same first boot. Only a request with shares
+needs a second boot there. A normal `nat` start with no lockdown can
+use the shares immediately.
 
-During image operations a [receipt](contract/hypervisor.ts) lets the adapter
-recheck the guest and its disk. Only an inconclusive observation gets one
-retry. A mismatch or exhausted retry can block cleanup. The check and Tart's
-own name lookup are separate. See [image recovery](../image/README.md#what-can-a-failed-build-leave)
-and the [pending Mac scenarios](../../../specs/acceptance/hypervisor/).
+**Check the guest after an interruption.** A crash between boots can
+leave it running behind the Mac. Engine shutdown does not guarantee
+a stop. The hypervisor's `opened` operation can check named running
+guests and attempt to stop those it cannot verify. It never bridges
+them. [Fleet composition](../../core.ts) opens Tart on demand and does
+not call that recovery operation at startup.
+
+## Which address can I trust?
+
+For a tracked bridged boot, [Tart's adapter](internal/infrastructure/tart/neighbours.ts)
+matches the guest's configured `macAddress` against `/usr/sbin/arp -anl -i`
+on the selected interface. An unreadable table before boot blocks bridging.
+After boot, [freshness](internal/domain/fresh.ts) requires a live entry
+that was missing, expired or refreshed beyond its expected remaining life
+with a second of tolerance. The entry with the most time left wins.
+A new `169.254` address alone raises `hypervisor.self-assigned`.
+
+The first usable address stays with the boot. If the table cannot be read
+or no longer shows it alive, the adapter tries one `/sbin/ping` with a
+two-second limit. Even an unanswered probe with exit 2 can return the
+cached address. It does not prove that the guest still answers there.
+
+The [boot file](internal/infrastructure/tart/boots.ts) at `boots/<guest>`
+under the data directory records the interface, time, initial entries
+and selected address with mode `0600`. Reads are limited to 64 KiB and
+256 entries. A valid file can restore tracking after engine restart.
+A stop, deletion, new start or observation of a stopped guest can clear
+tracking. Saving or clearing can fail silently. Stale files may survive.
+Without a usable record, `located` can fall back to Tart's ARP resolver
+and then the lease behind the Mac. That path lacks the boot comparison.
+
+## Which copy of Tart runs?
+
+`spwn hypervisor show` [reads this Mac](internal/infrastructure/tart/shown.ts)
+without inputs. It returns Tart's name and `trusted`, `untrusted`,
+`not-placed` or `not-read`. A trusted copy can include a version from
+`Info.plist`. There is no path in the answer. This call does not place,
+sweep or execute Tart.
+
+The [opener](composition.ts) caches success and retries a failed open
+on the next request. On macOS, if Tart is missing, the engine tries to
+[place it](internal/infrastructure/tart/place.ts) under its data directory.
+It does not replace an occupied destination or upgrade a trusted copy
+when a later build changes the release URL.
+
+- This build selects the Tart 2.42.0 URL. It supplies **no expected
+  archive digest**. Trust the source before fetching. System `curl`
+  starts with `--disable` to skip local configuration, permits only HTTPS
+  including redirects and limits the download to 32 MiB.
+- System `tar` lists the archive with numeric owners before extraction.
+  The listing limit is 4 MiB. An unreadable entry size, over 512 entries,
+  over 128 MiB for one entry or over 256 MiB in total prevents unpacking.
+- The engine unpacks privately under `tart.placing-<id>`, records the
+  program's SHA-256 in `tart.sum` and moves the directory into place last.
+  A failure can leave staging data. The next open tries to discard names
+  starting with `tart.placing-` or `.tart.spwn-`. A failed sweep can
+  prevent opening with `hypervisor.tart-unplaced`.
+
+The [runner](internal/infrastructure/tart/run.ts) uses the absolute path
+to `tart/tart.app/Contents/MacOS/tart` under the data directory. It does
+not search Homebrew or `PATH`. The [installation check](internal/infrastructure/tart/installed.ts)
+rejects a resolved path that differs, a script, an unrecognized program
+header or a file with no execute bit. It checks for Mach-O on macOS and
+ELF on Linux. Both the file and its immediate folder must belong to the
+engine account and disallow writes by group and others.
+
+Each run rechecks the device and inode of both objects and compares
+the program with `tart/tart.sum`. A missing sum or mismatch is
+`hypervisor.tart-untrusted`. The recorded sum checks for later changes.
+It cannot authenticate the original download. Keep the directory private.
+The runner uses a path. A replacement by the same account after the check
+can escape detection. See [ADR-012](../../../docs/decisions/012-the-engines-own-tart-is-run-by-its-path-held-to-the-file-it-read.md).
+
+## Where does Tart keep guest data?
+
+The adapter supplies [two environment variables](internal/infrastructure/tart/home.ts).
+`PATH` contains the system directories. `TART_HOME` points to `vms` under
+the engine's clean, absolute data path, independent of the calling shell.
+A [configuration read](internal/infrastructure/tart/system.ts) uses
+`vms/vms/<guest>/config.json` with a 64 KiB limit. Size reads use
+`cpuCount` and `memorySize` directly without running Tart. Missing or
+invalid counts can be omitted. Memory is rounded down to whole MiB.
+An unreadable file can fail the request.
+
+A [share](internal/domain/source.ts) needs a clean absolute folder other
+than `/`. No empty, dot or parent segments, trailing slash, colon, comma
+or newline. Use 1–63 lowercase letters, digits or dashes for the tag,
+starting with a letter or digit. Each folder gets a `--dir` argument
+with its tag and, for read-only access, `ro`.
+
+A run clears `consoles/<guest>` with mode `0600` and passes it as
+`--serial-path`. Treat the [console](internal/infrastructure/tart/consoles.ts)
+as private. File reads are limited to 64 MiB. The engine keeps Tart's
+own ending output in memory. Rename a stopped guest to a free name.
+Tart renames first, then the adapter carries the console. After deletion
+the adapter tries to remove the console and saved boot. These are separate
+operations. A failure can leave either file behind.
+
+## What protects a clone during cleanup?
+
+[Clones](internal/infrastructure/tart/tart.ts) of the same name wait for
+one another within this adapter. Before cloning it checks for a taken
+name. Registry sources require `<repository>@sha256:<digest>` with 64
+lowercase hex digits. After cloning from either source, the adapter asks
+`tart set <guest> --random-mac`. Failure to set a new hardware address
+or read the guest system fails the operation. Do not boot a leftover
+clone on the assumption that its address is unique.
+
+For image fetches and builds, a failed clone grants **no permission to
+delete**. A new guest at that name needs manual review. An ordinary
+machine clone has a [different cleanup path](internal/infrastructure/tart/cloning.ts)
+that can try to delete a leftover by name.
+
+### When does an image receipt permit cleanup?
+
+After a successful image clone, the adapter obtains a [receipt](internal/infrastructure/tart/identity.ts)
+under the name lock before setting the address. It holds the disk and
+guest directory open through possible rollback to prevent reuse of
+their inode numbers. A [receipt check](contract/hypervisor.ts) rereads
+inventory, expected running state, marker and identity. The
+[held objects](../../engine/system/internal/application/identity.ts)
+and the absolute data root used for `TART_HOME` must still match.
+
+A failed observation gets one retry independent of cancellation. A
+mismatch or exhausted retry prevents further cleanup with that receipt.
+The observation retry never reissues a stop or delete. For a receipt,
+stop checks the running state before and after the request. The ordinary
+[stop path](internal/application/operations.ts) can try up to three
+times. Receipt-based operations clear saved boot tracking after the
+checked operation succeeds. The final check and Tart's own name lookup
+remain separate. A concurrent change can still win that race.
+
+See [image recovery](../image/README.md#what-can-a-failed-build-leave).
+The [pending Mac scenarios](../../../specs/acceptance/hypervisor/) cover
+placement, boot, bridging, address lookup and interruption. Doubles
+cannot establish that a real Mac downloads, unpacks or runs this release,
+assigns a new address, clones a registry image or honors the console
+and share arguments.

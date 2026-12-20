@@ -17,18 +17,59 @@ One read of everything a machine needs from its owner.
 
 [The overview](internal/application/overview.ts) combines needs with the lines pages
 supply in declaration order. The brief read serves the lines on their own.
-A stopped machine has a state of its own. Check [overview specs](specs/overview/overview/)
-when changing how it is shown.
+Pages without a brief add no line. A failed brief leaves a
+[screened error](internal/domain/line.ts). Unrecognized private text can
+remain. A failed size or title lookup can leave those fields out.
+
+The [page](internal/infrastructure/page/overview.ts) can combine reads
+from several machines. A stopped machine with no needs says it was
+not read while stopped. An unread row cannot establish that the
+machine is fine. Check the [overview specs](specs/overview/overview/).
+
+A need carries a flag indicating whether a fix is available. The Fix
+button calls `needs fix` by id. It cannot run an arbitrary command from
+a report. Remote findings have no executable fix. A local permission
+request may only open settings.
 
 ## What does an unknown check mean?
 
 A Machinefile expectation compares values. It cannot change a setting. With
 the Library available, [validation](internal/application/check.ts) rejects a
-missing or ambiguous check and a value the check cannot report. Only this
-build or a bundled plugin can supply a command to read it.
+missing or ambiguous check, a check with no reader and a value the
+check cannot report. Without the Library this validation can be skipped.
+The nearest `checks` entry for each name wins across a chain. The key
+plans no steps. A read can run a program as the user without a separate
+plan or prompt. It does not request root.
 
-A refusal can leave the result unknown. For example, the
-[firewall reader](internal/application/reads/access.ts) does not ask for admin
-rights to try again. [Checks](../checks/README.md) keeps the last observations.
+A plugin can name its own command only under `@spwn/<name>`. It cannot
+replace a [built-in reader](internal/application/reads/registry.ts).
+For a plugin-defined command, the first declared text found in the
+output can decide the value even on a nonzero exit.
+
+Only `settings.firewall` supplies the firewall expectation. The
+[firewall reader](internal/application/reads/access.ts) asks
+`socketfilterfw --getglobalstate`. A refusal or unrecognized answer
+leaves it unknown without an admin retry. [Checks](../checks/README.md)
+can keep the last observations.
 [Expectation specs](specs/overview/expected/) and [firewall specs](specs/overview/firewall/)
 exercise how an inherited file affects what the reader expects.
+
+## What counts as a difference?
+
+[Rows](contract/rows.ts) cover apps named by the file or recorded by
+Spwn, then the expected checks. A failed app read can produce one
+unknown `plugins` row instead. A request for one check omits app rows.
+
+- App states are `present`, `absent`, `changed`, `extra`, `outdated`
+  and `unknown`. A prior installation can count as present. [Version
+  checks](../plugin/internal/application/standing.ts) use existing
+  manager lists for eligible completed records with a version.
+  Missing or stale data can hide an update. A reported version that
+  differs from the saved one can count as outdated even without a
+  comparison of version order.
+- Checks can be `as expected`, `needs a look` or `unknown`. Only a
+  mismatch produces an `expected` finding with repair advice.
+- The verdict counts differences and unread rows separately. Differences
+  take precedence in the summary, then unread rows. `In order` requires
+  both counts to be zero. [Machinefile list](../machinefile/README.md)
+  can add rows for other keys with work to do.

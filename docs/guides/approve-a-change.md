@@ -29,9 +29,16 @@ For a direct `plugins install`, type the plugin name again with `--confirm`.
 The optional `--seen` checks the machine name and ordered steps shown by
 `plugins plan`. Omitting it allows the current plan to run after confirmation.
 
-**A script URL can serve different bytes under the same digest.** Planning
-checks no downloaded body. Read [what you trust on install and update](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
+**A script URL can serve different bytes under the same direct plugin digest.**
+`plugins plan` checks no downloaded body. Machinefile planning can fetch
+the script and include it in the command arguments. Keep plans private.
+Read [what you trust on install and update](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
 before approving a plugin that downloads a script.
+
+**`plugins move` can remove the old copy before installing the new one.**
+It needs no typed confirmation. A failed install can leave you without
+either copy. Check [the manager policy](../../core/machine/plugin/README.md#which-manager-wins)
+before switching.
 
 ## Which steps have I read?
 
@@ -76,6 +83,16 @@ reads the **whole current followed file** and supplies its own digest.
 It can apply keys you skipped and new values from a shared source after a
 source update, without another manual review. It does not update the source
 itself, request admin rights or opt into `--remove`.
+
+**Reopening during the day can run missed work.** The first observation
+records the hour without running. After that, one or more missed nights
+run once on the next eligible beat. An interrupted night can retry once
+before the next occurrence. A completed refusal or failure ends that night.
+
+Check the [storage key](../../extensions/storage/README.md#what-will-a-cleanup-remove)
+before applying or following a file. Below the free-space threshold it can
+clear the same caches as `storage free`, including the whole `.cache` on
+This Mac, without the folder and consent flags of that command.
 
 Set `update-at: never` in the file to stop scheduled work. If the file and
 its parents have no schedule, use `--no-nightly` on `spwn machinefile follow`.

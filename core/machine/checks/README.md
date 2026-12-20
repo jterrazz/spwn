@@ -27,3 +27,19 @@ A full run drops retired checks. A partial run replaces the requested row and
 retains still-valid dates. A normal reset empties the observations.
 Compare [run specs](specs/checks/run/) and [stored results](specs/checks/kept/)
 with [ADR-040](../../../docs/decisions/040-last-checks-are-refilled.md).
+
+## Which time should I read?
+
+`spwn checks list` reports saved results on this device. The top-level
+`at` dates the listing. Each machine's `at` dates its saved run.
+Look up `observed` by item name for the UTC time of that row. No
+machine time and no rows means no observation to show.
+
+[Overview](../overview/internal/application/checks.ts) reads the checks
+as the user and supplies the rows and verdict. A check should make no
+change or ask for admin access. A listing resolves inherited checks
+and uses the effective `settings.firewall` for the firewall. It runs
+no check. A different followed file hides the old results, even if it
+expects the same values. Only rows with matching expected values count.
+A full run replaces the saved set. A partial run discards mismatches
+before adding its result.

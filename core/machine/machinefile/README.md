@@ -19,46 +19,226 @@ The file that declares a machine, read key by key, planned, compared, followed a
 
 ## Never
 
+- Rewrites or copies the owner's Machinefile. Edit it yourself.
 - Installs something just because the machine starts following a file.
 - Takes an item back merely because the machine stops following a file.
 - Starts apply steps after a mismatch in the [plan digest](internal/application/shown.ts).
+
+## Which file will Spwn read?
+
+A [Library name](contract/machinefile.ts) starts with `@`, as in
+`@fleet/dev`, or is a bare name of 1 to 63 lowercase letters, digits
+and dashes, starting with a letter or digit. It has no fallback to a
+local path. Use `./dev` for a local file named `dev`. The [reader](internal/infrastructure/files/files.ts)
+drops `kind` and `summary` from a Library `kind: machinefile` entry.
+It also converts a Library `kind: image` into `vm.image`. Other Library
+kinds are refused.
+
+**A local file can read outside the project.** The [CLI](../../../app/cli/application/command/placed.ts)
+normally resolves paths against your current directory before sending
+them. The engine opens an absolute path from its containing directory.
+Relative parent paths in `extends` then resolve [beside that file](internal/domain/beside.ts),
+including `..`. Check the entire chain before following a file.
+Relative paths received as such use the project file adapter, which
+rejects traversal. NUL, links and oversize reads can give
+`machinefile.unreadable`. Naming a file, even a Library name, makes
+a plan request local to the answering Mac. Follow and validate are
+always local in the [call declarations](contract/machinefile.ts).
+
+For [image resolution and baking](composition.ts), the file adapter
+accepts Library names or clean project paths under `machines/` only.
+Baking plans the image phase and applies it to the build guest
+immediately. A separate manual `--phase image` does not use this
+restricted reader.
+
+### What can a file inherit?
+
+- Limit each file to 1 MiB and one YAML mapping. The [plain reader](../../kernel/schema/values.ts)
+  treats empty or null input as no keys. Duplicate or null top-level
+  keys, anchors on values, aliases, merge keys, explicit scalar tags,
+  a second document or nesting over 256 levels can give `machinefile.bad-file`.
+- `extends` takes one name or a list of names. Null means no parents.
+  It is consumed before planning. The [resolver](internal/domain/machinefile.ts)
+  reads each name once, rejects loops and allows at most 32 distinct
+  names. It checks a depth of eight files when visiting a new name.
+- A shared file can extend only Library names. From `@fleet/dev`,
+  `base` means `@fleet/base`. It cannot name a local project path.
+- A nearer definition overrides a base. Independent parents must
+  agree on a key, or on each shared leaf for `managers`. For example,
+  one can set `prefer` and another `deny`. Conflicting parents can
+  fail with `machinefile.bad-extends` before a child override is read.
 
 ## How does inspection differ from execution?
 
 | Question                       | Call                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------- |
 | Which file supplies a value?   | `machinefile.explain` reads the chain.                                          |
-| Can the file be planned?       | `machinefile.validate` checks the file and plan.                                |
+| Can the file be planned?       | `machinefile.validate` checks the file and reports key refusals.                |
 | Where does the machine differ? | `machinefile.diff` gives rows by key. `--files` describes writes at file level. |
 | What work would run?           | `machinefile.plan` shows the steps and digest for an ordinary apply.            |
 | What may run now?              | `machinefile.apply` checks the target, selection, digest and consent.           |
 
-A machine following a file can apply only that file. A removal includes additional
-work and has its own preview. [Approve a change](../../../docs/guides/approve-a-change.md)
-walks through the command line.
+`machinefile explain` reads file values and their origins without
+calling the owners. It adds no machine values or defaults. A free-text
+path such as `plugins.git` follows mapping keys or a list entry named
+`git`, including a one-key mapping. `managers.prefer` can name the base
+that supplied that leaf. Missing paths give `machinefile.no-key`.
+The output can include private file contents. `diff --files` lists
+declared paths or unknown writes, without line changes.
+
+Pass each file to `machinefile validate` in a separate argument.
+A legacy string of paths splits at whitespace. [Validation](internal/application/validating.ts)
+reports read errors, unknown keys, rejected values and
+`machinefile.key-refused` from planning. Reported failures give a
+nonzero exit. Other planning failures can pass validation. Read the
+actual plan before applying.
+
+[Listing](internal/application/rowed.ts) shows the followed path, source
+label, schedule and matching status. A bare Library name can have the
+project label. No steps are run. A refused plan can appear in the row,
+and available [overview rows](../overview/README.md) can report differences
+even with no steps. A missing overview can leave only the plan verdict.
 
 ### Which keys run?
 
-Use `spwn machinefile explain --on dev` to trace `extends`. A nearer file wins
-for a whole key, or for each leaf of a key that merges by leaf. Conflicting
-values from unrelated parents can make the chain unreadable. Resolve the conflict
-before applying.
-Check the [resolution rules](internal/domain/leaves.ts) when adding a key.
+An unknown key blocks the whole plan and prevents following.
+`extensions list` omits core keys such as `plugins` and `settings`.
+[Planning](internal/application/planning.ts) checks declared values before
+filtering by phase or picking rows. Dependencies among the keys present
+run first. Cycles give `machinefile.waits-on-itself`.
 
 Keep `--phase` the same on plan and apply. The phases are `image`, `boot` and
 `apply`, which is the default. Omitting `--only` takes all work in that phase.
 Select whole keys with work in the same comma-separated order on both commands.
-The digest includes the selection, the total number of rows with work and
-the shared source pins. Dependencies still determine execution order.
+Use each exact name once, without spaces. A row can include several
+programs and admin steps. A key with no work cannot be picked.
+Include any missing row named in the notices and plan again. Changing
+the list, its order or the total number of rows with work changes the
+selection input to the digest. Execution keeps the plan order.
 
-If you want none of the keys, skip apply. A manual selection leaves the
-followed file intact. Edit that file for a lasting exclusion.
+If you want none of the keys, skip apply. A manual selection leaves
+omitted rows out of this record update and leaves the file intact.
+Edit that file for a lasting exclusion. Unknown phases give
+`machinefile.bad-phase`.
+
+### What did I approve?
+
+[Approve a change](../../../docs/guides/approve-a-change.md) walks through
+`--seen` and bare `--yes`. Without a digest, apply and any update with
+steps refuse with `machinefile.unseen` and show the steps. A mismatched
+digest gives `machinefile.plan-changed` before execution. The [machine
+page](internal/infrastructure/page/plan.ts) offers Apply only for a plan
+with steps. It passes the displayed digest for that machine and asks
+for a yes. A machine following no file can show an empty page.
+Other refusals can leave the plan unreadable.
+
+The [digest](internal/application/shown.ts) uses the machine, file name,
+operation, ordered step descriptions and argument lists, admin and removal
+marks, selection if present and [source pins](internal/application/chain.ts)
+from the file chain. It does not separately cover the phase, notices,
+raw file contents or a plugin's own source outside that chain. A step
+can reflect those inputs. [Plugin planning](../plugin/README.md#what-does-a-direct-plugin-plan-cover)
+can download a script before approval. Its text can appear in the step
+arguments and affect this digest. A direct `plugins plan` reads no body.
+
+`sources update` can change a followed file's pin and invalidate a
+preview even when the steps look identical. A [clone](../../../primitives/library/README.md)
+whose HEAD has moved can block planning, applying and nightly work
+until you reconcile the source.
+
+### What can a key contribute?
+
+A [key](../../extension/key.ts) describes work. Validate the wanted value
+before asking for steps. With no `accepts` check a key adds no such
+validation. Planning can inspect the machine. Leave changes for execution.
+The image phase describes what to bake, boot describes first-start work
+and apply describes changes on a running machine. The phase name alone
+does not schedule a run.
+
+The [planner](internal/application/planning.ts) orders present dependencies
+before the keys that need them. A missing dependency key contributes no
+work. Pair `items` with `remove` or omit both. A removal preview compares
+the last applied record with the wanted items. The planner limits removals
+to names recorded for that key and now missing. This does not establish
+who owns every file an external tool could affect. An update operation
+must respect the declared range and leave the file alone.
+
+[Extension keys](../../engine/engine/internal/application/planned.ts) need
+`run-on-machine` and return user steps. The engine rejects their own
+`prepare` operations and admin steps in plans, updates or removals.
+
+A core key can instead `prepare` work for the wanted document, absent if
+the key was removed, plus any recorded items to take back. Preview and
+authorize those steps, including removals. A [custom runner](internal/application/carry.ts)
+must do only the shown work, in order, with removals last. Use the plan's
+authorization for its named admin steps. Stop on failure and report the
+steps already run, with their output and the error.
+
+The core can pass all file documents and saved records to a prepared
+key, so two keys can plan a union. It filters ordinary removals to
+eligible names and rejects an entire prepared plan for an ineligible
+removal. A [runner's admin allowance](internal/application/rights.ts)
+matches each argument list for that key only as often as planned.
+Its other work depends on the runner honoring the preview. The engine
+does not enforce that correspondence for non-admin steps.
+
+### What can removal take back?
+
+**An applied record can include things you installed yourself.**
+An ordinary key that ran successfully can record its entire wanted
+document, including existing items. A prepared key can supply its own
+record even with no steps. For example, `packs` can keep the plugin
+names contributed by packs. The [history](internal/application/history.ts)
+uses only the machine's latest applied entry if the file name matches.
+Applying another file can displace it. Normal [reset](../../engine/memory/README.md)
+can erase the records without undoing any work.
+
+To preview removals for one key, run the following command.
+
+```sh
+spwn machinefile apply --on dev --remove --only plugins --confirm dev
+```
+
+Read additions and removals, then repeat
+the same options with `--seen` and the removal digest to approve both.
+Use the exact target with `--confirm`. For an implicit local target use
+the saved name of This Mac or the literal `This Mac`. Bare `--yes`
+cannot authorize removals.
+
+### Which plugin updates run?
+
+A file with only `packs:` can install its packs on apply. For `machinefile update`,
+the [update planner](internal/application/moving.ts) visits declared keys.
+Only [`plugins`](../plugin/composition.ts) supplies the plugin update operation.
+Without that key, pack membership alone does not trigger those upgrades.
+Even `plugins: []` can bring the operation into the plan. Review the steps.
+
+`machinefile update` uses its own preview and digest. It does not update
+shared sources, edit the file or write the applied record. A plugin
+can still change its own records. An update with no steps can return
+without a digest from you. Do not rely on the unseen refusal or the
+[execution result](contract/documents.ts) to list skipped updates.
+Neither includes the update notices.
 
 ## What survives a failed step?
 
-The failure stops the rest of that key and blocks work that depends on it.
-Independent keys can finish. A lost admin guard stops the whole plan.
-The applied record is kept for completed keys. Read the next plan before trying again.
+When admin steps are present, [execution](internal/application/carry.ts)
+requests the planned commands together before the first step. Refusal
+can give `machinefile.root-refused` without starting the plan. Ordinary
+steps use the machine handle. The root provider depends on the target.
+
+A reported step failure stops that key and blocks dependent work.
+Independent keys can finish. `machinefile.step-failed` can report how
+many steps ran and which waited. The engine tries to record completed
+keys on apply. The record write itself can fail after changes have
+landed. Read the new plan before retrying. It can repeat work.
+
+**A lost admin guard or guest admin timeout can leave work running as
+root.** A reported `system.root-unsupervised` or `system.too-long`
+halts the plan with `machinefile.root-unsupervised`. All keys count
+as stopped for recording, even ones that already ran. Returning rights
+can also fail. After a successful run this gives `machinefile.root-kept`.
+After a failure the original error can hide a release failure.
 
 | Boundary                                                              | Proof                                         |
 | --------------------------------------------------------------------- | --------------------------------------------- |
@@ -70,11 +250,23 @@ The applied record is kept for completed keys. Read the next plan before trying 
 
 ## When is a file followed?
 
-Following remembers a path. A chain's `update-at` sets a local hour or `never`
+`spwn machinefile follow --on dev machines/dev.yaml` remembers a name
+or path without applying the plan. Omitting the file on later requests
+uses that path. Without one you can get `machinefile.follows-none`.
+Apply and update refuse a different path with `machinefile.follows-another`.
+Follow the new file first. `spwn machinefile unfollow --on dev --yes`
+clears the association without uninstalling anything.
+
+A chain's `update-at` sets a local hour or `never`
 and conflicts with either explicit schedule flag. Without a declaration,
 `--nightly 03:00` sets an hour and `--no-nightly` clears it on follow.
 Passing neither keeps the saved hour. An hour in the file takes precedence
 over that saved hour. Removing the declaration can reveal the old hour.
+Use `HH:MM`. An invalid hour or both flags can give `machinefile.bad-nightly`.
+The scheduled hour lookup falls back to the saved hour if reading the
+chain or its declaration fails. A later plan can still fail.
+
+### What can run without you?
 
 **A scheduled run requires no new human review.** While the engine is
 running, the [nightly job](internal/application/machinefile.ts) can update
@@ -83,6 +275,31 @@ It supplies its own digest, with no `--only` and no `--remove`. Work can
 include keys skipped by hand and values changed by [a source update](../../../primitives/library/README.md).
 The job does not run `sources update`. It cannot authorize admin steps.
 If any remain in the apply plan, it refuses that apply as a whole.
+
+The job has a three-hour budget and needs an engine beat. It withholds
+the caller's consent even on `engine beat --yes`. An update can leave
+admin work, changed plugins and script upgrades for daytime review.
+An admin step still in that update refuses the night. A failure to
+prepare the update can leave a notice and allow the apply plan to
+proceed. A failed update execution can stop the run before apply.
+
+An apply can refuse a changed plugin with `plugins.source-changed`
+while other keys, including settings, still act on a newly followed
+revision. The [plugin checks](../plugin/internal/application/judged.ts)
+do not require you to approve the entire file again. `machinefile list`
+can show what the last night left for you, including update notices
+and admin steps from a refused apply. A later night can replace them.
+
+Check the [storage key](../../../extensions/storage/README.md#what-will-a-cleanup-remove).
+An apply can clear the target's caches without the two `storage free` flags.
+On This Mac that includes the whole `.cache`.
+
+The [first observation](internal/application/night.ts) of a new hour records
+the latest occurrence as passed. It runs nothing. Subsequent missed nights
+count as one run at the next eligible beat, even if you reopen the app during
+the day. An [interrupted run](internal/application/nightly.ts) can retry once
+before the next scheduled occurrence. A completed failure or refusal ends
+that night.
 
 Set `update-at: never` to turn the schedule off in the file. The
 [nightly cases](specs/machinefile/nightly/) cover timing and refusals.

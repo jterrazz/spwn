@@ -17,13 +17,28 @@ See how hard a machine works, now and over the last hours.
 ## Which interval does the page show?
 
 The [call](contract/activity.ts) accepts `6m`, `1h` and `24h`.
+The [job](internal/application/work.ts) receives its time from the engine and
+samples through the machine handle. The page reads that bounded history alone.
 It measures back from the newest sample. Check its time before treating it as
 current. The [history](contract/activity.ts) holds 1,440 samples. The default
 interval is 60 seconds. A slower or missed sample changes the time covered.
+The [scheduled job](extension.ts) declares a 20-second limit. A later
+[tick](../../core/engine/engine/internal/application/beats.ts) can cancel
+the request. A failed meter read can leave a gap with a reason if saving
+that sample succeeds.
 
-[Busy](internal/domain/reading.ts) is load divided by processor count, expressed
+An [unreadable history](internal/application/work.ts) can itself raise a finding.
+It is different from an overload. [Busy](internal/domain/reading.ts) is load divided by processor count, expressed
 as a percentage. It can exceed 100%. The [overload check](internal/domain/history.ts)
 requires three consecutive samples strictly above the configured threshold
 (90% by default). A gap breaks that run. Read
 [history specs](specs/activity/history/) for retention and
 [count specs](specs/activity/counts/) for gaps in the series.
+
+The first sample of a span has no rate. [Disk writes and network receipts](internal/application/samples.ts)
+need consecutive readings with both counters. A missing or decreasing counter
+can leave a rate blank. The [fleet page](internal/infrastructure/page/activity.ts)
+keeps the selected span even with no machines. Its headline can show the first
+machine's figures. The busiest processes are not measured. The menu summary
+is a line of text. A normal reset clears samples. Deletion cleanup can fail,
+leaving history for the old machine creation.

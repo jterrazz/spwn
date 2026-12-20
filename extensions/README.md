@@ -24,9 +24,28 @@ Every feature of the program that is not the core, each one a folder that gives 
 - Imports an engine implementation to reach a machine.
 - Decides which capabilities ship. The [program's list](../app/engine/extensions.ts) does.
 
+## Which boundary applies?
+
+An extension adds a capability to the program. An app, setting or skill a
+machine can have belongs to a [plugin](../core/plugin/README.md). Keep
+extensions independent. Share an API concept through the core when two
+extensions need it. An extension cannot use the name of a built-in plugin
+or of a command it provides. The [store rules](../specs/architecture/__setup__/rules/store.ts)
+check these names. An extension may ship entries of kinds it declares.
+It cannot import another extension to read that extension's private data.
+
+Use the machine handle and the declared configuration for operations. The
+engine supplies job times and keeps histories. Host files and clocks needed
+by adapters belong behind their declared boundaries. Declare a command
+beside its call. A name in help does not ensure the target can run it.
+[The example](example/README.md) is for tests alone.
+
 ## How do I add a contribution?
 
 Read [the example](example/extension.ts) and find an existing use in
 [API coverage](../docs/reference/api-coverage.md). Declare what the part needs,
 supply a focused spec and check [the shared contract](../core/engine/specs/extensiontest/).
-Regenerate the surface as described in [Develop](../docs/guides/develop.md).
+Keep `extension.yaml` byte for byte equal to the [manifest](../specs/extensions/manifest/manifest.test.ts)
+derived from the value. The check includes the example. `make generate`
+refreshes the [reference](../docs/guides/develop.md) and other generated
+files. It does not rewrite these manifests.

@@ -30,13 +30,28 @@ explains the split between reading and acting. The saved choices and last inheri
 value per creation survive a [normal reset](../../engine/memory/README.md#what-does-reset-erase). A stopped machine may still be behind.
 Check [level specs](specs/setting/levels/) for that transition.
 
+Use `spwn settings set timezone utc --on dev` and
+`spwn settings show timezone --on dev --json` for a local guest.
+A direct removal such as `spwn settings unset timezone --on dev --yes`
+requires bare `--yes`. Releasing an override or
+shared choice can also require the digest below.
+
 ## Which choice wins?
 
 A setting in the followed Machinefile takes precedence. Otherwise
 [resolution](internal/domain/level.ts) checks the machine's own choice,
 the device and its machines (`--with-machines`), then all machines of this
 engine (`--all`). A choice on the device alone stays there. Use one scope
-at a time. `--all` cannot take an explicit machine.
+at a time. `--all` cannot take an explicit machine. `--with-machines`
+requires the device as target. Hidden settings cannot be shared this way.
+
+The choices in `setting.levels` belong to the answering engine.
+Read each engine separately. The [link protocol](../../engine/link/README.md)
+cannot pass a caller's yes to authorize `settings unset`. It requires a
+watched run for every paired `settings set`, even to the same value.
+That can replace an inherited choice. The app does not ship a working
+paired transport. A run with consent withheld cannot change shared
+levels or refresh them.
 
 Run `spwn settings levels timezone` to inspect the choices. Changing a
 shared level saves the choice before attempting individual machines.
@@ -48,13 +63,91 @@ For a shared removal or a return to inheritance, read the
 [question](internal/application/review.ts) shown with `--yes`. Check both
 the known and possibly affected machines. Repeat only with the same scope,
 `--seen <digest>` and bare `--yes`. A changed snapshot requires a new review.
-Check the per-machine results for any machine still unreachable.
+A confirmed removal can skip machines that remain unreadable.
+Check the per-machine results for `not reached`. Each affected machine
+can fall back to the nearest remaining choice or lose the setting.
+Review the result of a watched refresh separately.
 A fallback to the same value can change ownership without rerunning the
 effect. Admin steps require an authorized Machinefile plan.
 
 ## Where does the procedure live?
 
-A plugin can supply an [effect](../../plugin/plugin.ts). The setting brick resolves it,
-checks where it may run and applies its steps or blocks.
-Use [block specs](specs/setting/blocks/) for changes to existing files and
-[admin specs](specs/setting/admin/) for actions needing authorization.
+A [Library declaration](internal/infrastructure/library/library.ts)
+supplies data. If several plugins declare a setting, the first declaring
+name in [sorted order](../../plugin/held.ts) wins. With no Library,
+the [project adapter](internal/infrastructure/files/store.ts) can read
+`store/plugins` instead. A declared list of values excludes others.
+
+Only an [effect](../../plugin/plugin.ts) supplied by the program can run
+steps or supply blocks. It takes precedence over a plain declaration.
+For example, the [Dock effect](../../../store/plugins/dock/effect.ts)
+can read structured values. A Machinefile list or map requires code
+and arrives as JSON with sorted object keys. A store edit cannot add
+an executable effect to an installed build.
+
+This Mac requires an effect that opts in with `thisMac`. Dock and the
+admin effects opt in. The shipped Git and authorized-key effects do
+not. They can give `settings.not-here-yet` on This Mac. There is no
+option here to manage another user's sign-in access.
+
+### What can a failed change leave?
+
+[Execution](internal/application/settings.ts) runs ordinary steps in
+order through the machine handle. The shell first enters the user's
+home. Exit 70 can mean it could not enter that directory.
+Setting stores the value after applying the effect. Unsetting tries
+to undo the effect before forgetting the value. A later step or store
+write can fail after earlier changes. Check the actual state as well
+as the stored value.
+
+The file adapter requests mode `0644` for the JSON values, with a
+1 MiB limit per file. Keep secrets out of settings. A project can use
+`.spwn/settings/<machine>.json`. With an engine data folder and
+[creation lookup](internal/infrastructure/files/kept.ts), the file
+is `settings/<creation>.json` there. A rename keeps that identity.
+Deletion tries to forget those values. Cleanup can fail.
+
+### Which changes need admin rights?
+
+Use a [Machinefile](../machinefile/README.md) for the firewall,
+never-sleep and restart-after-power-cut effects. Direct set or unset
+without plan rights can give `settings.admin-step`. The plan shows
+the admin commands and requests authorization together. A scheduled
+apply refuses admin work. A [settings plan](internal/application/key.ts)
+can also show a restart. A required restart without daytime consent
+can stop the key with `settings.not-applied`.
+
+Root keeps the original values under `/var/db/spwn/settings/`.
+Undo checks the state before restoring it, and can fail. For example,
+the [firewall undo](../../../store/plugins/firewall/effect.ts) only
+turns the firewall off when it was previously off and now reports
+state 1. A later change to block all stays in place. Setting the same
+value again by hand can be indistinguishable from Spwn's change.
+See [admin specs](specs/setting/admin/).
+
+### Can a plan detect a hand edit?
+
+The settings key compares the saved value. A match can leave even a
+deleted or edited block out of the plan. A different value can reach
+a block refusal only at apply time. Removal needs a saved value.
+There is no `settings diff` command. Plugin JSON merges belong to the
+[plugin installer](../plugin/README.md#where-can-plugin-files-land).
+
+**The shipped [composition](composition.ts) gives this brick no home
+file adapter.** An effect that needs one, such as `authorized-key`
+in a guest, can fail with `settings.no-home`. A guest login alone
+does not enable these writes.
+
+The [block specs](specs/setting/blocks/) exercise a supplied adapter.
+It reads up to 1 MiB per file and checks all blocks before placement.
+Unpaired or repeated markers can give `settings.damaged-block` with
+line numbers. A conflicting block without matching ownership, or a
+hand edit, can prevent placement. A block removed while still recorded
+can give `settings.deleted-block` until restored or the setting taken
+back.
+
+The writer preserves surrounding text but can add a final newline
+before appending a block. It uses the block's requested mode. Files
+are written one at a time. [Rollback](internal/application/blocks.ts)
+can fail silently. Taking back leaves edited blocks alone and can
+leave the file, even empty, and its directory behind.

@@ -21,3 +21,13 @@ The Machine core: a machine and what it is made of, standing on the engine.
 - Chooses which extensions ship. See [core composition](../core.ts).
 - Treats a guest name alone as proof that an unattended deletion is safe.
   Read [the upkeep rules](../engine/rules/README.md) before changing cleanup.
+
+## Where does a new feature go?
+
+Keep optional features in [extensions](../../extensions/README.md).
+Use the extension API and leave the program's list to the app. In a
+core proof use the specimen. Avoid naming a shipped extension here.
+Agent behavior is outside the [Machine space](zone.yaml). The
+[engine](../engine/README.md) holds the parts, configuration,
+permissions and memory. [Core composition](../core.ts) connects
+this space to it.

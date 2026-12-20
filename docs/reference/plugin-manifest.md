@@ -6,7 +6,13 @@ Start with [a built-in plugin](../../store/plugins/git.yaml). Use the [JSON Sche
 
 An unknown field is refused. Look at its line and column. The reader [suggests a name](../../core/kernel/schema/wording.ts) only when it finds a close match.
 
-For a procedure, see [the effect API](../../core/plugin/README.md) and its [public declarations](../../core/plugin/api.txt). For proof of a field, see [schema coverage](schema-coverage.md#plugin).
+A built-in procedure lives in an `effect.ts` file. The [store](../../store/zone.yaml) allows only [the plugin API](../../core/plugin/README.md) from other zones. Regenerate the [public declarations](../../core/plugin/api.txt) with `make generate` when the API changes. The surface check rejects a stale copy. For proof of a field, see [schema coverage](schema-coverage.md#plugin).
+
+## Which fields have runtime limits?
+
+- The tables quote the schema descriptions. The [installer](../../core/plugin/README.md#which-declarations-lead-to-work) does not request manifest permissions or relay host services. Cookie declarations name domains and optionally cookie names. Keep values and secrets out of the manifest.
+- [Script probes](../../core/machine/plugin/README.md#can-a-probe-skip-an-install) are refused at app level and ignored on a script installer. A [direct plugin plan](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin the bytes served by a script URL.
+- [File placement](../../core/machine/plugin/README.md#where-can-plugin-files-land) and [settings](../../core/machine/setting/README.md#can-a-plan-detect-a-hand-edit) have additional checks. A valid declaration can still fail at execution.
 
 ## The manifest
 

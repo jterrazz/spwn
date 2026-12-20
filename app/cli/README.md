@@ -15,7 +15,7 @@ The command line of the program: one binary, every command derived from a call.
 - [The executable](spwn.bin.ts), its terminal bindings and how it presents the
   program's declared calls.
 - Local work such as [launching the desktop](infrastructure/outbound/desktop/desktop.ts),
-  shell completions and the [terminal's choice of machine](application/command/use.ts).
+  shell completions and the [use command](application/command/use.ts).
 
 ## Never
 
@@ -25,7 +25,9 @@ The command line of the program: one binary, every command derived from a call.
 ## How does a command get its name?
 
 The [program's declarations](../engine/declared.ts) supply the available calls.
-The name table groups commands, gives exceptions and identifies calls hidden from help.
+The name table groups commands, gives exceptions such as `reset` for `memory.reset`
+and identifies calls hidden from help. An extension supplies its own calls.
+Hiding a name from help does not restrict access to the call.
 A group can give a short form. For instance, `spwn machines` and `spwn machines list`
 name the same read. A name in the table alone does not install a handler.
 
@@ -33,42 +35,99 @@ Use `spwn machines list --help` for details. `spwn machines --help` describes
 the group. [Detailed help](../../core/kernel/command/usage.ts) lists the
 command's own errors when declared. It leaves out shared `--on` errors.
 
+Read flags from the [bound call](../../core/kernel/call/README.md).
+`--on` requires a target input and `--plan` a plan. Check each command for
+`--yes` or `--confirm`. There is no general `--all-machines`, `--quiet` or
+`--watch` flag. Use `--version` alone or with `--json`. The
+[parser](../../core/kernel/command/words.ts) rejects missing required arguments,
+extra words and unknown flags. A final `words` input takes the remaining
+arguments. Repeated list flags keep their order. A scalar flag keeps the last
+value. Mixing its long and short forms fails. A lone `--` ends option parsing.
+
+Keep [extension input descriptions](../../core/extension/README.md) with the
+owner. A mark, a question or a suggested value alone cannot enforce a check.
+Never display a secret. The [desktop questions](../desktop/src/composition/questions.generated.ts)
+are generated separately.
+
 ## Which machine will change?
 
-Run `spwn use` to see this terminal's choice. `spwn use dev` remembers a name.
-It is checked when used. `spwn use -` returns to the previous choice and
-`spwn use "This Mac"` selects the local machine.
+On a command that offers `--on`, name the target explicitly. **The shipped
+[executable](spwn.bin.ts) supplies no terminal name or choice store.**
+Bare `spwn use` reports This Mac. Both `spwn use dev` and `spwn use -`
+can fail with `engine.no-terminal` even when you are typing at a terminal.
 
-For a command that accepts `--on`, an explicit target wins. A saved choice
-can supply it otherwise. A missing chosen machine or unreadable choice can
-stop the call. A stale selection does not redirect work to This Mac.
-`--all-machines` and `settings set` or `settings unset` with `--all` bypass
-the saved choice. Outside a recognized terminal, `use` reports This Mac and
-refuses to set a choice. Name the target explicitly in scripts.
+The [choice specs](specs/command/) supply the optional adapters. With those,
+`use` saves a name without checking it and `-` returns to the previous
+choice when there is one. An explicit target wins. So does `--all` for
+`settings set` and `settings unset`. An unreadable choice or a missing
+machine can stop the call. A stale selection does not redirect work to
+This Mac. A recorded rename can update the choice. If saving the new name
+fails, the rename notice can repeat.
 
 ## What works with the app closed?
 
-- Help, `--version` and [completion](application/command/local.ts) need no running
-  app. So do `use` and `preferences edit`, subject to their terminal requirements.
-  [Opening](specs/command/open/) asks the desktop to start. Check `spwn status`
-  for readiness.
+- Help, `--version`, `use` and [completion](application/command/local.ts) need no
+  running app. Completion prints a script for `bash`, `fish` or `zsh`. It refuses
+  unsupported shells and edits no files. The [offers](infrastructure/outbound/terminal/commands.ts)
+  can include calls hidden from help and omit extension commands.
+- [Open](infrastructure/outbound/desktop/desktop.ts) asks macOS to launch the
+  channel's bundle. `--background` asks to keep it hidden. Use a trusted directory.
+  The project can replace `/usr/bin/open` via `cli.desktop`. A relative program
+  path or a failed launch can stop the command. Check `spwn status` for readiness.
+- `preferences edit` requires all three streams to be terminals. Even with a
+  terminal, the executable supplies no preferences path or editor. It returns
+  `engine.no-home` before opening a file. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
+  used in tests requires an absolute program path and plain arguments.
+  It uses no shell and receives at most `HOME`, `TERM` and `LANG`.
+- For `init` supply `--name` when needed. The executable has no retry question
+  configured for a missing name.
 - [Status, doctor, logs and uninstall](../engine/alone.ts) have handlers that can
   answer without the engine. A status read can report `open: false` successfully.
   Uninstall requires the engine to be closed and still checks confirmation.
 - When no engine is listening, ordinary calls such as `spwn machines list`
-  report the closed app and exit 3. A name in [commands.yaml](commands.yaml) alone is insufficient.
+  report the closed app and exit 3. This includes `memory dump` despite its
+  `closed` mark. The [socket adapter](infrastructure/outbound/engine/engine.ts)
+  can reject an unknown command from the declarations alone with exit 2.
   See [closed command cases](specs/command/closed/).
 
+## What does doctor check?
+
+[Doctor](../../core/engine/engine/internal/application/doctor.ts) can report
+a state folder it does not own. With a search path it can also flag a missing
+command or another program found first. The CLI sends its own `PATH` unless
+you supply `--path`. An empty path skips that check.
+
+With the engine open, a failure to list machines can flag the hypervisor.
+With it closed, doctor can report a stale socket and the closed app. It
+skips the hypervisor check. A successful exit can still carry findings.
+Doctor does not verify permissions, outstanding needs or paired links.
+Check them separately.
+
 ## How do I read the answer?
+
+The [runner](application/command/run.ts) chooses the output and asks through
+a [gateway](application/gateway/). Keep I/O out of the [presenters](presentation/presenter/presenters.ts).
+They return a view for pages of blocks, a named document or a generic document
+drawn by key. The [messages](messages.yaml) supply common refusals and repairs.
+Each call owns its failures. Keep terminal escapes in the terminal adapter.
 
 [Text](infrastructure/outbound/terminal/terminal.ts) sends results to stdout
 and refusals to stderr. A watch can print several results. Without a presenter,
 the terminal can fall back to [JSON](infrastructure/outbound/data/json.ts).
-With `--json`, read the answer or `error` from stdout and check the
+Text can shorten step output or round sizes. `--json` writes the document
+directly under `data`, with `citation` currently null and `machine` null when
+unnamed. Read the answer or `error` from stdout and check the
 [exit status](../../docs/reference/commands.md#what-can-a-script-rely-on).
-A working-machine notice can still appear on stderr. Help, opening notices
+A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
+the chosen machine on stderr. The executable supplies none. Help, opening notices
 and completion scripts are plain text. [Guest sessions](application/command/reach.ts)
 can return SSH's own exit status.
+
+Text refusals normally show a sentence, a subject and a repair when available.
+Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.
+[Presenters](presentation/ui/view.ts) select tones. The [terminal adapter](infrastructure/outbound/terminal/forms.ts)
+chooses the escapes. The executable uses plain output even when it detects a seat.
+Interactive operations can still require all three streams to be terminals.
 
 ## What should an example test?
 
@@ -76,3 +135,18 @@ Exercise help, the ordinary answer and refusal. Keep stdout, stderr and the exit
 status distinct. [Consent](../../docs/guides/approve-a-change.md) can require a
 bare flag, an exact name or a plan digest. Check a refusal leaves the target alone.
 A plan flag belongs only to a call with a plan, as the [reference test](specs/command/reference/) checks.
+
+Keep a story in a `*.spec.yaml` file under [stories](specs/stories/) or
+the extension's own `specs/stories/`. Use the [one runner](specs/runner/stories/stories.test.ts)
+and its disposable home. Add no code, `env` or `serve` override in a story.
+[Global setup](specs/__setup__/stories.global-setup.ts) builds the programs
+once per run. With `spwn-next-open` the [stand-in](specs/__setup__/stand-in.ts)
+starts an engine for each command and waits for it to stop. Without that
+marker it normally runs closed.
+
+Cover commands, options, refusals, messages, exits and findings. Keep the
+[pending list](specs/stories/pending.txt) shrinking. Assert the actual answer.
+A status alone, or only a closed-app refusal, leaves a gap in
+[command coverage](../../specs/__setup__/told.ts). Check the
+[forms](specs/command/forms/forms.test.ts) against the document, including
+the fields the text deliberately shortens. Keep business decisions out of the view.

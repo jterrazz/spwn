@@ -30,12 +30,53 @@ On Linux the user may need operator access. A guest can use its own connection
 or [its Mac's](internal/application/networks.ts) when the guest is reachable
 behind that Mac. A listener address alone does not establish who can reach it.
 
-**A failed withdrawal can leave the port live.** If the network does not take
-the entry back, Spwn keeps track of the [pending removal](specs/ports/drop/)
-and tries again on later beats. Check the serving network before assuming
-access ended. Removing an external declaration does not withdraw the external
-service. A declared URL is shown without its query and fragment, but its path
-is visible.
+## Which ports can I share?
+
+`local` reaches the machine alone. Private sharing needs no typed confirmation.
+[Shareable ports](internal/domain/ports.ts) start at 1024, which excludes SSH
+on 22. A direct private share needs its own free serving port. A public share
+takes the first free Funnel port among 443, 8443 and 10000. A private share
+carried by a Mac for a guest uses a free port in 40000–40999 and can be refused
+once the guest has 20 entries through the Mac. Even a stale entry can occupy
+a port. Spwn [matches](internal/domain/tailnet.ts) the serving port, audience,
+scheme and target before withdrawing its entry.
+
+## What can a list miss?
+
+The [listener scan](internal/domain/listeners.ts) runs as the machine's user.
+On macOS, `lsof` can miss other accounts' sockets. `--all` includes loopback
+listeners. The list treats recorded shares and declarations separately and
+does not verify that a declared service works. Reach is inferred from addresses,
+with a separate limit for a guest behind its Mac.
+
+The extension runs commands through the machine with a [30-second bound](internal/infrastructure/clock/clock.ts).
+It cannot grant itself admin rights or read home files. Real listener output
+and signed-in Serve and Funnel cases, including HTTP, remain
+[pending](../../packages/test/systems/pending.txt).
+
+## What if a change fails?
+
+**The port may still be live.** If `ports unshare` saves a
+[pending removal](specs/ports/drop/), later beats retry it while the job runs
+and that record remains. A failed audience change, even to `local`, or a
+failed HTTPS change can leave the old entry in place without saving a retry.
+Check the serving network and retry the requested change explicitly.
+
+Resolve outstanding shares **before** disabling this extension or resetting
+Spwn. A [normal reset](../../core/engine/memory/README.md#what-does-reset-erase)
+clears `ports.ports`, including pending withdrawals, without taking down the
+network configuration. Spwn keeps only the last table for each machine.
+When a beat can verify an entry has gone, it forgets the share without
+automatically serving it again. Removing a declaration never withdraws the
+external service. Declarations live in the table alone, outside the Machinefile.
+
+## Which part of a URL is private?
+
+Keep secrets out of declared URLs. Use HTTP or HTTPS with a host and no user.
+An invalid URL is [refused](internal/domain/url.ts) and an old invalid value is
+omitted from the ordinary answer. The [reply](internal/application/table.ts)
+shows the path and omits the query and fragment. The [history](internal/application/ports.ts)
+keeps the complete URL in `ports.ports`. A memory dump can contain it.
 
 Compare the [sharing](specs/ports/share/) and
 [listing](specs/ports/list/) specs before changing how an audience is shown.

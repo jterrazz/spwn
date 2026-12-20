@@ -15,32 +15,115 @@ What the engine remembers, in one embedded database file: each row a document re
   and what may be refilled.
 - Advances an older database without first making a copy.
 
+## What survives a crash?
+
+The engine holds the channel's state folder and exclusive lock before it
+opens `memory.db` beside the socket. The file and any `-wal`, `-shm` or
+`-journal` companions must be regular files owned by this user with one
+name and no group or other access. New databases use `0600`.
+[Checks](internal/infrastructure/sqlite/checks.ts) use the directory
+descriptor without following links. SQLite opens by path. The path must
+still name the held directory and the file identity is checked again
+after opening.
+
+The [driver](internal/infrastructure/sqlite/driver.ts) uses `bun:sqlite`,
+full synchronous writes and requests full flushes on macOS. One table holds
+store, key and document. A read and write through `amend` are atomic together. A concurrent reader sees
+the prior committed state. [Interruption tests](internal/infrastructure/sqlite/__tests__/sqlite.test.ts)
+kill a writer between and during writes. On reopening, completed writes
+survive and the interrupted transaction leaves no partial change.
+
 ## What must a change to stored data prove?
+
+[Kept stores](internal/domain/shape.ts), including `journal.lines`,
+must match their declared descriptions or composition can fail with
+`memory.unshaped`. Their sorted names and fingerprints determine the
+`user_version` stamp. The [composition test](__tests__/composition.test.ts)
+pins it. Refillable stores are outside that table.
+
+Only a build matching the last stamp in the release ledger migrates earlier
+listed versions. An empty unstamped file can be initialised. A development
+build with a different stamp cannot migrate an old database. The steps
+through ledger entry 0.9 leave earlier rows unchanged. They invent neither
+a guest identity nor a completion time. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
+without that evidence manually.
+
+### What happens if migration stops?
 
 Inspect the [forward path](internal/infrastructure/sqlite/forward.ts).
 It takes a copy beside the database before applying release steps.
 A completed copy is `memory.db.shape-<stamp>.<UTC>.bak`. An interruption
 can leave a `.filling` file instead. Do not rely on that file for recovery.
-The steps run synchronously in a transaction and the shape is checked again.
+A new copy starts at `0600`. An existing backup at the target name or
+a nonempty staging file can block opening with `memory.unopened`. A
+completed copy is renamed without replacing a backup. Migration and
+reset do not purge old copies or interrupted files. Protect them as you
+would the database. Removing the state folder can remove all of them.
+
+The steps and new stamp share one transaction. Each step must finish
+synchronously and return `undefined`. A throw or other return causes
+`memory.unmigrated` and leaves the prior version and its completed copy.
 
 [Opening](internal/infrastructure/sqlite/stamp.ts) refuses an unfamiliar
-shape with `memory.other-shape`. Keep the database and any copies intact
+shape with `memory.other-shape` before opening it for writing. Keep the database and any copies intact
 until you establish which release can read them. Changing the stamp alone
 does not migrate the rows.
 
 Use [fresh databases](specs/memory/fresh/), [books](specs/memory/books/) and
 [stamps](specs/memory/stamps/) to exercise the change.
-Run `make memory-released` to compare the current stamp with the release ledger.
+The [app build](../../../app/desktop/specs/bench/build-app.sh) runs
+`make memory-released` to compare the stamp with the head of the ledger.
+Append a release and step for a changed kept shape.
+
+## Can I inspect rows with the engine closed?
+
+The [CLI](../../../app/cli/README.md#what-works-with-the-app-closed)
+can refuse the hidden `memory dump` command with exit 3 when closed.
+The [offline reader](../../../app/engine/recall.ts) is separate. It
+requires a shared engine lock. A busy exclusive lock blocks it. Missing
+state, lock or database can read as empty. It creates none of them.
+
+[SQLite reads](internal/infrastructure/sqlite/read.ts) use the same file
+checks, read-only and immutable under that lock. No companion files are
+created. A database awaiting migration can return `memory.behind`.
+A nonempty write-ahead log or rollback journal can return `memory.closed`.
+Only the engine can recover those writes or migrate the file.
+
+With the engine open, the dump gives documents in store and key order.
+An unknown store filter fails. An invalid UTF-8 store or key can fail
+the operation that reaches it and expose both names in hexadecimal.
+Other operations can continue. Vault secret values belong only in the
+keychain. Keep them out of records. A dump can still expose private
+documents and is unsuitable for sharing unreviewed.
 
 ## What does reset erase?
 
 - A [dump](contract/memory.ts) reads rows for inspection. It can contain private
   records. It leaves them in place.
 - A normal `spwn reset` asks for `--confirm reset` and empties refillable
-  stores. Kept records such as the journal and rule switches remain.
+  stores in one transaction. Undeclared stores and kept records such as
+  the journal and rule switches remain.
 - **`--fresh` also clears kept and unrecognized stores**, including machine
   records, grants and pairings. [Fresh reset](internal/application/memory.ts)
   asks the configured vault to forget the channel's keychain items first.
   A refusal there stops the database reset. An interruption between the two
   can leave records for values already removed. Preferences and machine
   disks stay in place.
+
+## Before either reset
+
+[Extension histories](../engine/internal/infrastructure/books/histories.ts)
+are refillable. An ordinary reset can remove the records needed to undo work.
+
+- Resolve [network shares](../../../extensions/ports/README.md#what-if-a-change-fails)
+  first. Clearing `ports.ports` loses pending withdrawals and leaves the
+  network configuration in place.
+- Verify that the [lid can sleep](../../../extensions/awake/README.md#what-happens-to-the-lid).
+  Startup recovery depends on `awake.lid`.
+- Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed)
+  and check them again afterward. The followed path, applied records and
+  last night in `machinefile.follows`, `machinefile.applied` and
+  `machinefile.nights` are cleared.
+- A normal reset removes `servers.check` but keeps the saved switch.
+  [Server health](../../../extensions/servers/README.md#what-does-a-check-tell-me)
+  can return to `unset`. Check the probe again.

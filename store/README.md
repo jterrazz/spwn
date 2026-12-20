@@ -20,22 +20,70 @@ The built-in source of what a machine or an agent can have, in four sizes that n
 
 - Runs the install on a machine. The [plugin brick](../core/machine/plugin/README.md)
   selects the method and plans the work.
-- Imports an engine or extension to implement an effect.
+- Implements a feature such as a page, call or Machinefile key. Those
+  belong to the core or an extension. Each kind's owner resolves, checks
+  and applies its entries.
+- Stores one person's settings, project data or credentials. Keep a
+  project's Machinefile with the project. Neither a Machinefile nor an
+  extension is a store entry.
 
 ## How do I add an item?
 
-Read a file of the same kind and its owner's contract. Keep references by name.
+Read a file of the same kind and its owner's contract. Each entry is
+`<kind>/<name>.yaml`. Declare `kind` and omit `name`. The filename
+supplies the name. A folder beside it with that name holds extra files.
+
+A template can name an image and packs. A pack names plugins. A plugin
+can name only the plugins it requires. Images name no other entries.
+Do not reference a pack from a plugin or a template from a pack.
+[Built-in references](../specs/architecture/__setup__/rules/store.ts) must
+use `'@spwn/<name>'`. A bare name selects the owner's Library.
 For example, the workspace template names an [Ubuntu image](images/ubuntu-24.04.yaml)
 and the [agent-ready pack](packs/agent-ready.yaml). It illustrates the format.
 The [agents](agents/README.md) and [teams](teams/README.md) folders reserve space for drafts.
 
-For a plugin start with the [manifest](../docs/reference/plugin-manifest.md).
+### What can a plugin include?
+
+Use one [manifest](../docs/reference/plugin-manifest.md) without a
+version field. The reader rejects unknown keys. Add new contributions
+to the [API](../core/plugin/README.md) first. Check [actual use](../docs/reference/api-coverage.md#plugins)
+separately from schema support.
+
+A plugin can provide one app, multiple settings and skills, and one
+service among other contributions. [Agent Browser](plugins/agent-browser.yaml)
+requires [Bun](plugins/bun.yaml), an internal dependency like [Homebrew](plugins/homebrew.yaml).
+The [service example](plugins/x.yaml) declares a host command and cookie
+selectors. **Never store cookie values.** This build provides no relay
+or browser session for it. Omitted cookie names describe all cookies
+on the selected domains. A declaration gives no privacy guarantee.
+
+### How will the machine install it?
+
+Check each target. On Debian the [generic tool cases](specs/plugins/generic/generic.test.ts)
+expect `bat`, `build-essential`, `docker`, `eza`, `fd`, `gh`, `hyperfine`,
+`jq`, `ripgrep`, `rustup`, `tmux` and `zstd` to install through APT as
+root. Some tools, including [ripgrep](plugins/ripgrep.yaml), also have
+Homebrew methods. [Docker](plugins/docker.yaml) lists only APT.
+
+The publisher's script installs [mise](plugins/mise.yaml) in the home on Linux and Mac,
+[uv](plugins/uv.yaml) on Linux and [rustup](plugins/rustup.yaml) on Mac.
+The [fleet check](../app/engine/specs/whole/fleet/held.test.ts) allows
+named gaps. It cannot establish that an entry works on a given system.
+
 For a script, [check what the plan covers](../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
 The publisher can change a download at the same URL after review.
-A setting that needs a procedure also needs code beside the manifest.
-Use [the plugin API](../core/plugin/README.md) and register the effect in [store.ts](store.ts).
+[Download checks](specs/plugins/official/official.test.ts) cover HTTPS and
+failure handling. An HTTPS address or a version pin alone cannot prove
+which bytes the publisher will serve.
 
 ## Which effect should I read?
+
+For a procedure, mark the setting `effect: true` and register the
+adjacent `effect.ts` in [store.ts](store.ts). Import only the plugin API
+and standard library. The effect returns steps and their undo, or
+managed blocks. The core performs the changes. When removing a procedure,
+update the registration and manifest together. Remove dependent references
+including pack entries before deleting a plugin.
 
 | Procedure                                  | Example                                                                                                          | What to check on undo                                                             |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -45,14 +93,31 @@ Use [the plugin API](../core/plugin/README.md) and register the effect in [store
 | Change a system setting                    | [Firewall](plugins/firewall/effect.ts) and [restart after power loss](plugins/restart-after-power-cut/effect.ts) | [Keep the original choice across repeated applications.](specs/admin/given-back/) |
 | Change a value per power source            | [System sleep](plugins/never-sleeps/effect.ts)                                                                   | Restore only waits that still have the value Spwn left.                           |
 
+[Git signing](specs/git-signing/after/) writes a separate file and adds
+a conditional include after existing settings. Undo targets that include
+and the entire managed file, leaving the folder. Keep personal edits out
+of that file. A failed undo can leave changes behind.
+
 Exercise the procedure in [a manifest case](../core/plugin/specs/schema/manifest.cases.yaml)
 and the [store specs](specs/). The [admin proofs](specs/admin/rooted/) check which
 steps need authorization. Keep the [two admin declarations](../core/plugin/README.md#does-the-effect-need-admin-rights)
-together when you change a setting.
+together when you change a setting. Pair `sudo: true` with `admin: true`.
+[S-08](../specs/architecture/__setup__/rules/manifests.ts) checks for the
+two declarations at plugin level. Inspect each step yourself. Host admin
+steps require an attended [plan authorization](../core/engine/system/README.md#who-can-run-an-administrator-step).
+Test set and undo on fresh and populated systems. Model tests cover the
+values and starting states they exercise.
 
 ## What goes into a build?
 
 The [store generator](../app/engine/__tests__/__setup__/stored.ts) embeds files below the
 carried folders, including their READMEs. This top-level page stays outside that payload.
+[Carried paths](store.ts) must start with a recognized folder and name a
+file below it. The check rejects absolute paths, empty components, `.`,
+`..`, backslashes, NUL and names beginning with a dot or underscore.
+The generator skips excluded names and refuses links and other nonregular
+files it encounters among the included paths. It can also reject quotes
+and control characters in a path.
+
 After a data change run `make generate` and check the [embedded store](../app/engine/__tests__/stored.test.ts)
 against the source bytes.
