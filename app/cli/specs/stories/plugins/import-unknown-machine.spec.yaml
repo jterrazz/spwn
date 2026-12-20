@@ -1,4 +1,4 @@
-description: an import from an unknown machine stops before writing a draft
+description: an import from an unknown machine reports the refusal and exits with status 2
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 

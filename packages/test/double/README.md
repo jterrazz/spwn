@@ -21,6 +21,17 @@ Tests import `@spwn/test/double` to give a machine a system, files, programs and
 - Supplies a runtime dependency to product code.
 - Counts a passing emulated run as an observation of the real system.
 
+## What can a passing test miss?
+
+Use [`settled`](src/settle.ts) after each test. An unhandled request can be
+refused even if the caller ignores the result. Unread refusals and unclosed
+bins fail this check.
+
+The [virtual clock](src/processes/clock.ts) advances when the test waits on
+the machine and no emulated process can run. Its check for concurrent host I/O
+is opt-in. Only work passed to `machine.hosted(work)` is counted. A jump with
+that work in flight is refused.
+
 ## Where should a new answer be proved?
 
 Add a case alongside [the program](../systems/programs/) and exercise it in

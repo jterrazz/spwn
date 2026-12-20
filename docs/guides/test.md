@@ -38,9 +38,18 @@ The [coverage checks](../../specs/architecture/ceilings/) keep gaps from growing
 
 A [schema case](../../core/plugin/specs/schema/manifest.cases.yaml) gives the reader a
 small document, expected refusals and the claims the example exercises.
-An `effect` claim also runs the setting on [fake systems](../../packages/test/systems/README.md).
-The [effect proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts) checks
-what setting and taking back the value leave behind.
+For a manifest, an `effect` claim also needs the [document rule](../../specs/architecture/__setup__/rules/documents.ts)
+to find the expected behavior on [fake systems](../../packages/test/systems/README.md).
+The first applicable case handles the document.
+
+| Case                                                                        | What the proof checks                                                                                                                                                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Checks](../../core/machine/overview/specs/overview/__setup__/checked.ts)   | A known command and its possible outputs map to the declared values.                                                                                                                                          |
+| [Defaults](../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts)   | The plan writes the right keys, types and values and restarts the known readers.                                                                                                                              |
+| [Other plugins](../../core/machine/plugin/specs/plugin/__setup__/pinned.ts) | A setting with an effect goes to the [set and undo proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts). Otherwise an install step must ask for the pinned version on a supported system. |
+
+For a setting that accepts arbitrary text, `proves` exercises values supplied
+by its own case. A pack has no effect runner.
 [Schema coverage](../reference/schema-coverage.md) separates proved claims from pending ones.
 
 A passing fake establishes behavior against that model. Use the [system cases](../../packages/test/systems/README.md)
@@ -91,11 +100,16 @@ on pushes and pull requests to `main`. Run desktop stories separately for a wind
 - `make fleet-target` and `make library-target` report refusals on the fake systems.
   Compare the refusal lists and counts with the same targets on the base commit.
 - Use `make weight` on a marked Linux guest and `make mac-weight` in a macOS VM
-  to check the budgets of the shipped programs.
+  to check the [budgets](../../specs/shipped/weight/budgets.txt) of the shipped
+  programs. Inspect `.artifacts/weight/`. A missing measurement or an exceeded
+  budget fails the check. Compare measurements on the same kind of guest.
 
 ## What needs a macOS VM?
 
 Use a disposable build VM with the same revision and dependencies as the Linux checkout.
+Changing `HOME` alone cannot isolate the desktop. WebKit can still write in the
+signed-in user's Library. The [footprint tests](../../app/desktop/native/src/footprint_test.rs)
+inspect the host's own source and cannot account for everything its dependencies write.
 Supply the Linux build's `.artifacts/door/shipped/` at the same path.
 Run `make -k mac` in the VM. The target checks that it is running in a virtual machine.
 

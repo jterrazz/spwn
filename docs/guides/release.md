@@ -20,6 +20,10 @@ Use the [Publish workflow](../../.github/workflows/publish.yaml) to rehearse a b
 4. Download the `release` artifact. In its extracted directory, check the list with
    `sha256sum -c checksums.txt` on Linux or `shasum -a 256 -c checksums.txt` on macOS.
 
+The checksum list covers the downloads, including the Linux binary. It has
+no signature of its own. Obtain it from the trusted release. Verify the macOS
+code signatures and the updater signature separately on a signed run.
+
 A dry run never publishes. A failed signing check on a protected ref stops the run.
 Resolve it before trying to publish.
 
@@ -83,7 +87,10 @@ of the signed archive. These are release artifacts. The window has no update act
 
 When rotating the pair, coordinate the verifier change with the private values in
 Infisical. Run a signed rehearsal and verify the archive with the new public half.
-A mismatch stops the workflow.
+A mismatch stops the workflow. When replacing the key, notify users and
+publish the new public key through a channel where they can verify it
+independently. If the previous key was compromised, tell them which key
+to stop trusting.
 
 ## How do I publish the approved commit?
 
@@ -95,6 +102,12 @@ The final job checks the sums again and creates the release against the existing
 Inspect the published assets with `gh release view v1.2.3 --json assets`, substituting
 your version. For a stable release, check both channels from
 [the latest release](https://github.com/jterrazz/spwn/releases/latest) in clean macOS VMs.
-Follow [Install](../../README.md#install) and verify each command's `--version`.
+Follow [Install](../../README.md#install). Check each command's
+[`--version --json`](../../app/cli/infrastructure/outbound/terminal/version.ts)
+for the expected version, abbreviated commit and commit date. The date comes
+from [the commit](../../Makefile), so a later rebuild can show the same day.
+
+If a published release is faulty, publish the correction under a fresh version
+tag. Keep the original tag attached to the commit it identified.
 
 For an interrupted local install, follow [the installer's recovery steps](../../scripts/install/README.md#how-do-i-recover-an-interrupted-install).

@@ -49,7 +49,25 @@ or the process that launched it.
 - On a case-insensitive volume, put a link named `Out` in a disposable project.
   A read or write through a different capitalization of that name must leave the
   outside folder untouched. Check the [file refusals](../../core/engine/system/contract/errors.ts).
-- With an isolated test account, check a [plan with two admin steps](../../core/machine/machinefile/specs/machinefile/root/).
-  Record whether one request covers both steps, refusal runs neither and the rights
-  end after completion, failure or interruption. Check the [root operations](../../core/engine/system/specs/root/)
-  before interpreting the result.
+
+### Does authorization stay with one plan?
+
+This manual case is pending. Use an isolated test account in a disposable
+macOS VM, with no existing administrator authorization. Start the engine
+from the app. Use a [plan with two admin steps](../../core/machine/machinefile/specs/machinefile/root/)
+whose results are distinguishable. Record each result separately.
+
+1. Before either step runs, expect one request naming both steps and their
+   commands. On approval, both run as root in order with no second prompt.
+2. While the plan is active, check that `sudo -n true` fails **from the engine**
+   and independently **from another terminal**. Neither may use the child's rights.
+3. After normal completion, `sudo -n true` must fail in the original session.
+   Repeat after a failure in the second step and after interruption with Ctrl-C.
+4. Refuse the request. Check that neither step ran and the same session has no rights.
+5. In a separate run, forcibly terminate only the disposable plan's child.
+   Restart the engine. Check that `sudo -n true` fails again in the original
+   session. Record this separately from an orderly interruption.
+
+Compare the observations with the [root cases](../../core/engine/system/specs/root/)
+and the [startup cleanup](../../core/engine/system/composition.ts). Passing
+tests on doubles cannot attest to the lifetime of a real authorization.
