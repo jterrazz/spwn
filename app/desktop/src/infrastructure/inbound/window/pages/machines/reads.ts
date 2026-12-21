@@ -14,7 +14,7 @@ import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { useRetry } from '../../parts/wait.tsx';
-import { usePage, useRead } from '../../shell/context.tsx';
+import { listening, usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
 
 const METRICS: readonly Metric[] = ['cpu', 'memory'];
@@ -26,7 +26,7 @@ function valueOf<T>(read: Read<T>): T | undefined {
 // value: the usage series of every machine shown, followed while the page shows, by `id:metric`; a series the source
 // value: does not serve is left out, and its meter draws unmeasured.
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
-    const { fleet } = usePage();
+    const { delayed, fleet } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
     const key = ids.map((id) => encodeURIComponent(id)).join('/');
     useEffect(() => {
@@ -35,25 +35,25 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
             .filter((id) => id !== '')
             .flatMap((id) =>
                 METRICS.map((metric) =>
-                    fleet.usage(
-                        id,
-                        metric,
-                        '1h',
-                    )((read) => {
-                        if (read.kind !== 'read') {
-                            return;
-                        }
-                        const value = servedOf(read.value);
-                        setSeries((before) => {
-                            const next = new Map(before);
-                            if (value === undefined) {
-                                next.delete(`${id}:${metric}`);
-                            } else {
-                                next.set(`${id}:${metric}`, value);
-                            }
-                            return next;
-                        });
-                    }),
+                    listening(
+                        fleet.usage(id, metric, '1h'),
+                        (read) => {
+                            const value =
+                                read.kind === 'read' && !read.kept
+                                    ? servedOf(read.value)
+                                    : undefined;
+                            setSeries((before) => {
+                                const next = new Map(before);
+                                if (value === undefined) {
+                                    next.delete(`${id}:${metric}`);
+                                } else {
+                                    next.set(`${id}:${metric}`, value);
+                                }
+                                return next;
+                            });
+                        },
+                        delayed,
+                    ),
                 ),
             );
         return () => {
@@ -61,7 +61,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
                 stop();
             }
         };
-    }, [fleet, key]);
+    }, [delayed, fleet, key]);
     return series;
 }
 

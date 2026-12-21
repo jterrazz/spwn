@@ -2,7 +2,7 @@ import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
-import { latest, threshold } from '../../parts/activity.ts';
+import { latest, sparkOf, threshold } from '../../parts/activity.ts';
 
 // value: a meter of the Load column: the share it fills, whether it is past its threshold, and the value its tooltip
 // value: says; none when the value is unmeasured, drawn as an empty track.
@@ -50,13 +50,7 @@ export function cpuOf(series: Series | undefined): Cpu | undefined {
     if (series === undefined || value === undefined) {
         return undefined;
     }
-    const bars = series.bars
-        .filter((_, at) => at % 2 === 0)
-        .slice(-SPARK_BARS)
-        .map((bar) => ({
-            height: Math.max(6, (bar / series.max) * 100),
-            high: bar > threshold(series),
-        }));
+    const bars = sparkOf(series, true).slice(-SPARK_BARS);
     return { bars, value, high: value > threshold(series) };
 }
 

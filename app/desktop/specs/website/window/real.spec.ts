@@ -87,19 +87,47 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     test('card descriptions stay readable against Graphite', async () => {
         // Given - a secondary description on the card surface
         const page = await preview(website, engine, `library/gallery`);
-        const result = await page
+        const { size, ratio } = await page
             .locator('.pcard .pd')
             .first()
             .evaluate((el) => {
                 const style = getComputedStyle(el);
-                return [
-                    Number.parseFloat(style.fontSize),
-                    Number.parseInt(style.getPropertyValue('--t4').trim().slice(1, 3), 16),
-                ];
+                const pixel = document.createElement('canvas').getContext('2d');
+                if (!pixel) {
+                    throw new Error('Cannot measure card colours');
+                }
+                const layers = [];
+                for (let node: Element | null = el; node; node = node.parentElement) {
+                    layers.unshift(getComputedStyle(node).backgroundColor);
+                }
+                const paint = (color: string) => {
+                    pixel.fillStyle = color;
+                    pixel.fillRect(0, 0, 1, 1);
+                };
+                const light = () => {
+                    const channels = pixel.getImageData(0, 0, 1, 1).data;
+                    const linear = (i: number) => {
+                        const c = Number(channels[i]) / 255;
+                        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+                    };
+                    return 0.05 + 0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2);
+                };
+                paint('white');
+                for (const layer of layers) {
+                    paint(layer);
+                }
+                const background = light();
+                pixel.globalAlpha = Number(style.opacity);
+                paint(style.color);
+                const text = light();
+                return {
+                    size: Number.parseFloat(style.fontSize),
+                    ratio: Math.max(text, background) / Math.min(text, background),
+                };
             });
-        // Then - at least body size and readable even in the quietest shade
-        expect(result[0]).toBeGreaterThanOrEqual(13);
-        expect(result[1]).toBeGreaterThanOrEqual(150);
+        // Then - the rendered body text meets AA on its card
+        expect(size).toBeGreaterThanOrEqual(13);
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
         await page.context().close();
     });
 
@@ -120,25 +148,69 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     });
 
     test.each([
-        ['devices', `${MAC}overview`, 'Mac Mini'],
-        ['choices', 'extensions', 'Extensions'],
-        ['library', 'library/gallery', 'webdev'],
-        ['images', 'library/images', 'ubuntu-24.04'],
+        ['machines.watch', `${MAC}overview`, 'Mac Mini'],
+        ['activity.show', `${MAC}usage`, 'more work than'],
+        ['accounts.list', `${MAC}overview`, 'GitHub'],
+        ['settings.levels', 'extensions', 'Extensions'],
+        ['library.list', 'library/gallery', 'webdev'],
+        ['images.list', 'library/images', 'ubuntu-24.04'],
     ])('a stalled %s read can be retried', async (name, route, ready) => {
         // Given - the first answer never arrives
         const page = await preview(website, engine, route, name);
 
+        if (name === 'activity.show') {
+            await page.getByRole('button', { name: '6 min' }).click();
+        }
         const bones = await page.locator('main .bones').count();
         await page.waitForLoadState('load');
         await page.clock.fastForward(6000);
         await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers
-        expect(name !== 'devices' || bones > 0).toBe(true);
+        expect(name !== 'machines.watch' || bones > 0).toBe(true);
         await expect(visible(page.locator('main'))).resolves.toContain('taking longer');
         await page.locator('main').getByRole('button', { name: 'Try again' }).click();
         await waitingFor(page, 'hidden');
         await textOn(page, ready ?? '');
         await expect(visible(page.locator('main'))).resolves.not.toContain('taking longer');
+        await page.context().close();
+    });
+
+    test('a silent refresh dates the last answer and retires both charts', async () => {
+        // Given - the first activity request answers and the next never does
+        const page = await preview(website, engine, `${MAC}usage`, 'activity.refresh');
+        const main = page.locator('main');
+        await main.getByRole('button', { name: '6 min' }).click();
+        await shown(page, 'main .chart', 1);
+        await page.clock.fastForward(60_000);
+        await page.clock.fastForward(4000);
+        await waitingFor(page, 'visible');
+
+        // Then - one dated wait, a hard stop, and fresh readings after one retry
+        await expect(main.locator('.chart').count()).resolves.toBe(0);
+        await expect(visible(main)).resolves.toContain('Last read at');
+        await page.clock.fastForward(26_000);
+        await textOn(page, 'No response.');
+        await expect(main.locator('[aria-busy=true]').count()).resolves.toBe(0);
+        await main.getByRole('button', { name: 'Try again' }).click();
+        await shown(page, 'main .chart', 1);
+        await waitingFor(page, 'hidden');
+        await page.context().close();
+    });
+
+    test('a silent refresh clears the Machines load and both meters', async () => {
+        // Given - Load, Memory and Disk were all read
+        const page = await preview(website, engine, 'machines', 'activity.refresh');
+        await textOn(page, /113\s*%/u);
+        await page.clock.fastForward(60_000);
+        await page.clock.fastForward(30_000);
+
+        // Then - no stale values remain, and polling resumes
+        await shown(page, 'main .bm.off', 1);
+        await expect(page.getByRole('button', { name: 'Try again' }).count()).resolves.toBe(1);
+        await expect(visible(page.locator('main'))).resolves.toContain('Last read at');
+        await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/113\s*%/u);
+        await page.clock.fastForward(60_000);
+        await textOn(page, /113\s*%/u);
         await page.context().close();
     });
 

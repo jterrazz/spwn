@@ -8,6 +8,7 @@ import { working } from '../../../../application/gateway/work.ts';
 import type { Work } from '../../../../application/gateway/work.ts';
 import { HOME, path, tabOf } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
+import { PageReads } from '../parts/wait.tsx';
 import { useAddress, useToldAt } from './address.ts';
 import type { Addressed } from './address.ts';
 import { announcing } from './ask.tsx';
@@ -149,17 +150,15 @@ function Column({
                 open={open}
                 view={shown.view}
             />
-            <div className="pg" ref={page}>
-                <div className="in">
-                    {drawn === undefined ? (
-                        <p className="nowhere">
-                            No such place. <a href={COMMAND_POST}>Go to the Command post</a>
-                        </p>
-                    ) : (
-                        <drawn.Page route={address.route} />
-                    )}
-                </div>
-            </div>
+            <PageReads page={page} refreshing={shown.view.refreshing}>
+                {drawn === undefined ? (
+                    <p className="nowhere">
+                        No such place. <a href={COMMAND_POST}>Go to the Command post</a>
+                    </p>
+                ) : (
+                    <drawn.Page route={address.route} />
+                )}
+            </PageReads>
         </main>
     );
 }

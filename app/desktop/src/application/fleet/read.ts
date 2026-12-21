@@ -22,13 +22,21 @@ export function servedOf<T>(value: Served<T>): T | undefined {
     return isUnserved(value) ? undefined : value;
 }
 
-// value: what one subscription answers: `waiting` before its first answer (the bones of a first launch); `read`, the
-// value: value with the instant the engine read it and whether it is `kept`, the last value held while the source
-// value: cannot be read; or `unread`, never read, with the engine's sentence.
+// value: a first read or refresh in progress, or why it failed. A slow read offers its own retry.
+export type Pending =
+    | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
+    | { readonly kind: 'waiting'; readonly retry?: () => void };
+
+// value: a kept value is the last answer the source could give, dated at that answer.
 export type Read<T> =
-    | { readonly at: number; readonly kept: boolean; readonly kind: 'read'; readonly value: T }
-    | { readonly kind: 'unread'; readonly said: string }
-    | { readonly kind: 'waiting' };
+    | Pending
+    | {
+          readonly at: number;
+          readonly kept: boolean;
+          readonly kind: 'read';
+          readonly value: T;
+          readonly refresh?: Pending;
+      };
 
 // value: one read followed: `heard` is told each answer; what it returns stops it.
 export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;

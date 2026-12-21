@@ -3,7 +3,7 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
-import { loadState } from '../../parts/activity.ts';
+import { barStyle, loadState } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Body, Widget } from './widgets.ts';
@@ -26,7 +26,7 @@ function Spark({
                 <i
                     className={bar.height === 0 ? 'gap' : bar.high ? 'hi' : undefined}
                     key={at}
-                    style={{ height: `${String(bar.height)}%` }}
+                    style={barStyle(bar.height)}
                 />
             ))}
         </div>

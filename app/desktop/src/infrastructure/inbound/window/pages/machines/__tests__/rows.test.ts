@@ -55,6 +55,18 @@ const shown = (query: Readonly<Record<string, string>>): readonly (readonly stri
     cardsOf(DRAWN, query).map((card) => card.rows.map((row) => row.id));
 
 describe('rows', () => {
+    test('a missing sample keeps its space without repeating an amber bar', () => {
+        // Given - the reader carries the last number through separate unread minutes
+        const series = { bars: [180, 180, 180, 60, 60, 60, 90], cores: 4, gaps: [2, 5], max: 300 };
+        // Then - a gap is never drawn as a measurement
+        expect(cpuOf(series)?.bars).toStrictEqual([
+            { height: 60, high: true },
+            { height: 0, high: false },
+            { height: 0, high: false },
+            { height: 30, high: false },
+        ]);
+    });
+
     test('every device heads its machines, each with its kind, its state and the verb that state allows', () => {
         // Given - the demo's fleet
         const rows = DRAWN.map((row) => [

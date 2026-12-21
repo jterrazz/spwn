@@ -1,7 +1,7 @@
 import type { Fleet } from '../../../application/fleet/gateway.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
 import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
-import type { Timer } from '../engine/watched.ts';
+import type { Timer, Transport } from '../engine/watched.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
 import { FIXED_NOW } from './state.ts';
@@ -233,21 +233,19 @@ function answers(at: number): Readonly<Record<string, unknown>> {
 }
 
 // invariant: the installed window's readers see only synthetic documents. No transport reaches a process.
-export function realFleet(timer: Timer): Fleet {
+export function realFleet(timer: Timer, wrap?: (transport: Transport) => Transport): Fleet {
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
     const docs = answers(now());
-    const fleet = engineFleet({
-        timer,
-        transport: (call, input, heard) => {
-            const answer = call === 'activity.show' ? activity(now(), input.span) : docs[call];
-            if (answer !== undefined) {
-                heard({ kind: 'line', line: JSON.stringify({ answer }) });
-            } else if (!call.endsWith('.watch')) {
-                heard({ kind: 'lost', said: 'Unavailable in this preview.' });
-            }
-            return () => undefined;
-        },
-    });
+    const transport: Transport = (call, input, heard) => {
+        const answer = call === 'activity.show' ? activity(now(), input.span) : docs[call];
+        if (answer !== undefined) {
+            heard({ kind: 'line', line: JSON.stringify({ answer }) });
+        } else if (!call.endsWith('.watch')) {
+            heard({ kind: 'lost', said: 'Unavailable in this preview.' });
+        }
+        return () => undefined;
+    };
+    const fleet = engineFleet({ timer, transport: wrap?.(transport) ?? transport });
     return {
         ...fleet,
         engine: (heard) => {

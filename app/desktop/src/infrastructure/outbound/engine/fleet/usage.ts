@@ -1,6 +1,7 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
+import { bounded } from '../deadline.ts';
 import { shared } from '../visible.ts';
 import { heardOnce, NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
@@ -17,7 +18,13 @@ function samples(link: Link, input: Readonly<Record<string, string>>): Follow<un
         let wait: (() => void) | undefined;
         let retry = NEXT_BREAK;
         const read = (): void => {
-            cancel = heardOnce(link.transport, { call: 'activity.show', input, word: {} }, tell);
+            cancel = bounded<Told>(
+                link.timer,
+                (answer) =>
+                    heardOnce(link.transport, { call: 'activity.show', input, word: {} }, answer),
+                tell,
+                { report: heard, resumeAfter: minute },
+            );
         };
         function tell(told: Told): void {
             const absent = told.kind === 'absent';
@@ -29,7 +36,6 @@ function samples(link: Link, input: Readonly<Record<string, string>>): Follow<un
                     : { kind: 'unread', said: unreadOf(told, 'an activity') },
             );
         }
-        heard({ kind: 'waiting' });
         read();
         return () => {
             wait?.();

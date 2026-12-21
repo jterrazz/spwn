@@ -11,7 +11,6 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import type { Follow } from '../../../src/application/fleet/read.ts';
 import { working } from '../../../src/application/gateway/work.ts';
 import { Overlaid } from '../../../src/infrastructure/inbound/window/overlays/overlaid.tsx';
 import { Guide } from '../../../src/infrastructure/inbound/window/pages/guide/guide.tsx';
@@ -20,7 +19,9 @@ import type {
     PageModule,
     TabModule,
 } from '../../../src/infrastructure/inbound/window/shell/modules.ts';
+import type { Timer, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
+import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 
@@ -186,17 +187,28 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
-const held =
-    <T>(name: string, follow: Follow<T>): Follow<T> =>
-    (heard) => {
-        if (ASKED.get('stall') !== name || sessionStorage.getItem('again') === 'yes') {
-            return follow(heard);
+// invariant: stall at the transport, below the shell and page's shared subscription.
+// invariant: recovery requires the reader to hang up the silent call.
+function held(transport: Transport): Transport {
+    const stall = ASKED.get('stall');
+    let ready = false;
+    const activity = stall === 'activity.refresh' || stall === 'activity.show';
+    const target = activity ? 'activity.show' : stall;
+    let skip = stall === 'activity.refresh';
+    return (call, input, tell, word) => {
+        const span = location.hash === '#/machines' ? '1h' : '6m';
+        if (ready || call !== target || (activity && input.span !== span)) {
+            return transport(call, input, tell, word);
         }
-        heard({ kind: 'waiting' });
+        if (skip) {
+            skip = false;
+            return transport(call, input, tell, word);
+        }
         return () => {
-            sessionStorage.setItem('again', 'yes');
+            ready = true;
         };
     };
+}
 
 async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
@@ -207,31 +219,21 @@ async function shell(page: Document): Promise<void> {
     // value: the demo's calm preview (`#/overview?calm=1`, F11 A) is the fleet when nothing is wrong: its fixture.
     const calm =
         new URLSearchParams(globalThis.location.hash.split('?')[1] ?? '').get('calm') === '1';
-    const fleet = fixtureFleet({
-        timer: {
-            after: (ms, then) => {
-                const waiting = globalThis.setTimeout(then, ms);
-                return () => {
-                    globalThis.clearTimeout(waiting);
-                };
-            },
-            now: () => new Date(),
+    const timer: Timer = {
+        after: (ms, then) => {
+            const waiting = globalThis.setTimeout(then, ms);
+            return () => {
+                globalThis.clearTimeout(waiting);
+            };
         },
-        variant: ASKED.has('real')
-            ? 'real'
-            : ASKED.has('unserved')
-              ? 'unserved'
-              : calm
-                ? 'calm'
-                : 'drawn',
-    });
-    const delayed = {
-        ...fleet,
-        devices: held('devices', fleet.devices),
-        library: held('library', fleet.library),
-        images: held('images', fleet.images),
-        ...(fleet.choices === undefined ? {} : { choices: held('choices', fleet.choices) }),
+        now: () => new Date(),
     };
+    const fleet = ASKED.has('real')
+        ? realFleet(timer, held)
+        : fixtureFleet({
+              timer,
+              variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
+          });
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
@@ -240,7 +242,7 @@ async function shell(page: Document): Promise<void> {
             Overlaid,
             {
                 clock: () => Date.now(),
-                fleet: delayed,
+                fleet,
                 pages: registered(PAGES),
                 tabs: registered(TABS),
             },
