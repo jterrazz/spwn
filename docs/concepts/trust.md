@@ -47,7 +47,9 @@ check from signing. The engine checks presence during pairing. The Secure Enclav
 does not require that approval for each signature. Protect the file and the pairing records together.
 
 A [pairing](../../core/engine/device/README.md#when-is-a-device-trusted) records
-the approved key and channels. The book and its keychain record can be restored
+the peer's public-key fingerprint and approved channels. To get the
+public key again, ask the peer for the public line. Restoring the book
+cannot recover it. The book and its keychain record can be restored
 together while the engine is stopped. Treat both as sensitive. Compatible
 [channels](../reference/channels.md) alone grant no access.
 

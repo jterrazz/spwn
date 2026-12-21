@@ -22,7 +22,14 @@ cannot combine this condition with a name, typed word, conditional flag or
 erasing switch. The [binding](call.ts) checks the decoded value before running
 the handler. A nonstring still triggers the question. A preview needs no consent.
 
-The [binding tests](__tests__/call.test.ts) exercise those choices.
+For an extension, the positional argument determines consent even if
+the target machine has the same name as a choice. Only a choice covered
+by `yesFor` can trigger a completion notice. With `lasts: 'operation'`,
+ordinary choices register immediately and covered choices register
+once the caller gives consent.
+
+See the [binding tests](__tests__/meta.test.ts) and the
+[hosted extension tests](../../../app/engine/__tests__/guarded.test.ts).
 
 ## What if a handler throws?
 

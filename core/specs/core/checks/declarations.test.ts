@@ -41,6 +41,31 @@ async function read(on: Fleet, ...only: string[]) {
     return strict(raw, run.answers);
 }
 
+async function reachable(clock: () => Date, duringSip?: () => void) {
+    const journal: string[] = [];
+    const on = await fleet([{ name: 'dev', running: true }], {
+        besides: () => library(),
+        world: { clock: { now: clock } },
+        guests: {
+            answers: (_name, words) => {
+                const line = words.join(' ');
+                journal.push(line);
+                if (line === sip) {
+                    duringSip?.();
+                }
+                return { exit: 0, errors: '', output: reads.get(line) ?? '' };
+            },
+        },
+    });
+    const listed = async () => {
+        const before = [...journal];
+        const answer = await current(on);
+        expect(journal).toStrictEqual(before);
+        return answer;
+    };
+    return { on, journal, listed };
+}
+
 afterEach(settled);
 describe('declarations', () => {
     afterEach(released);
@@ -50,18 +75,7 @@ describe('declarations', () => {
         // Given - a reachable guest with inherited checks and an expected firewall state
 
         let at = first;
-        const journal: string[] = [];
-        const on = await fleet([{ name: 'dev', running: true }], {
-            besides: () => library(),
-            world: { clock: { now: () => new Date(at) } },
-            guests: {
-                answers: (_name, words) => {
-                    const line = words.join(' ');
-                    journal.push(line);
-                    return { exit: 0, errors: '', output: reads.get(line) ?? '' };
-                },
-            },
-        });
+        const { on, journal, listed } = await reachable(() => new Date(at));
         const parent = join(on.project, 'base.yaml');
         const file = join(on.project, 'dev.yaml');
         lay(parent, base + setting);
@@ -69,14 +83,14 @@ describe('declarations', () => {
         await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');
         journal.length = 0;
         const full = await read(on);
-        const initial = await current(on);
+        const initial = await listed();
         at = later;
         lay(parent, "checks:\n    filevault: 'off'\n    gatekeeper: 'on'\n");
-        const before = await current(on);
+        const before = await listed();
         await read(on, '--only', 'sip');
-        const after = await current(on);
+        const after = await listed();
         lay(parent, base + setting);
-        const restored = await current(on);
+        const restored = await listed();
 
         // invariant: listing never executes a check and a partial run forgets obsolete rows.
         // Then - only the matching expectations retain observations and only SIP runs again
@@ -97,6 +111,44 @@ describe('declarations', () => {
             ['gatekeeper', 'sip'],
             ['gatekeeper', 'sip'],
         ]);
+    });
+
+    test.each([
+        { keep: base, next: "checks:\n    gatekeeper: 'on'\n", items: ['gatekeeper'] },
+        { keep: 'checks:\n', next: 'checks:\n', items: [] },
+    ])('a mid-read edit keeps only $items', async ({ keep, next, items }) => {
+        // Given - SIP changes its expected value while the guest answers
+        let editing = false;
+        const { on, journal, listed } = await reachable(
+            () => new Date(editing ? later : first),
+            () => {
+                if (editing) {
+                    lay(file, `${next}    sip: 'off'\n`);
+                }
+            },
+        );
+        const file = join(on.project, 'dev.yaml');
+        const original = `${keep}    sip: 'on'\n`;
+        lay(file, original);
+        await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');
+        await read(on);
+        journal.length = 0;
+        editing = true;
+        await read(on, '--only', 'sip');
+
+        // Then - restoring the file cannot bring stale rows or their dates back
+        const changed = await listed();
+        lay(file, original);
+        const restored = await listed();
+        expect(journal).toStrictEqual([sip]);
+        const dates = Object.fromEntries(items.map((item) => [item, first]));
+        const expected = [[...items], dates, items.length === 0 ? undefined : later];
+        const results = [changed, restored].map((result) => [
+            result?.rows.map((row) => row.item),
+            result?.observed,
+            result?.at,
+        ]);
+        expect(results).toStrictEqual([expected, expected]);
     });
 
     test('removing a local check drops its unread count while retaining an inherited row', async () => {

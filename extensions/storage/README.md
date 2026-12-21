@@ -29,7 +29,13 @@ own file system, without following links. An absent folder can have no row.
 An unreadable or slow folder has a reason instead of a size. For host images
 the [local reader](internal/infrastructure/local/folder.ts) counts a link
 itself and checks for cancellation between entries. A missing path can
-give a total of zero. This reader sizes images. It does not manage them.
+give a total of zero.
+
+`storage.images` selects the folder to count. The default `.spwn/images`
+is relative to the engine's working directory. The reader counts unrelated
+files there too. Tart keeps its disks under the channel's data directory.
+Changing this setting never moves them. A zero reading can miss every
+managed image.
 
 The [extension](extension.yaml) declares `host-files`. [I-09](../../specs/architecture/__setup__/rules/extensions.ts)
 restricts imports such as `node:fs/promises` to adapters with that grant.

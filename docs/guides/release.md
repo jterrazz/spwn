@@ -152,9 +152,14 @@ The final job checks the sums again and creates the release against the existing
 Inspect the published assets with `gh release view v1.2.3 --json assets`, substituting
 your version. For a stable release, check both channels from
 [the latest release](https://github.com/jterrazz/spwn/releases/latest) in clean macOS VMs.
-Follow [Install](../../README.md#install). Check each command's
-[`--version --json`](../../app/cli/infrastructure/outbound/terminal/version.ts)
-for the expected version, abbreviated commit and commit date. The date comes
+Follow [Install](../../README.md#install). In each app's `Contents/Info.plist`,
+compare [`CFBundleShortVersionString`](../../.github/release/window-update.sh)
+with the tag without its leading `v`.
+
+Both `spwn --version --json` and `spwn-next --version --json` report
+[`dev`](../../core/kernel/configuration/place.ts) in `data.version` even on
+release builds. Check [`data.commit` and `data.day`](../../app/cli/infrastructure/outbound/terminal/version.ts)
+against the tagged commit's abbreviated ID and date. The date comes
 from [the commit](../../Makefile), so a later rebuild can show the same day.
 
 If a published release is faulty, publish the correction under a fresh version
