@@ -48,3 +48,13 @@
 .device-space .share {
     height: 6px;
 }
+
+@container pg (min-width:400px) and (max-width:760px) {
+    .tbl.dev :is(td, th) {
+        padding-inline: var(--sp2);
+    }
+    .tbl.dev td:nth-child(3) {
+        white-space: normal;
+        text-wrap: balance;
+    }
+}

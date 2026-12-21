@@ -146,7 +146,7 @@ describe('page', () => {
         const seen: string[] = [];
         await component.render(library(asked, 'drawn', seen), async (visitor) => {
             await visitor.see(content('Jobs · 12'));
-            await visitor.click(button('Spawn'));
+            await visitor.click(button("Spawn Software developer's computer"));
         });
 
         // Then - the spawn sheet is opened on that Machinefile, no act was asked, and the page stayed the Library

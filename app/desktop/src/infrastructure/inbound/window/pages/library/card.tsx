@@ -75,13 +75,14 @@ function Marks({
     );
 }
 
-function Foot({ fit, spawn }: { readonly fit: Fit; readonly spawn: () => void }): ReactElement {
+function Foot({ entry, fit, spawn }: Pick<Carded, 'entry' | 'fit' | 'spawn'>): ReactElement {
     return (
         <div className="pf">
             {fit.kind === 'needs' ? <span className="no">{fit.said}</span> : null}
             <span className="sp" />
             {fit.kind === 'device' ? null : (
                 <button
+                    aria-label={`Spawn ${identity(entry).title}`}
                     className="btn sm"
                     onClick={(event) => {
                         event.stopPropagation();
@@ -149,7 +150,7 @@ export function Card({
                     ))}
                 </span>
             ) : null}
-            {creationSource(entry) ? <Foot fit={fit} spawn={spawn} /> : null}
+            {creationSource(entry) ? <Foot entry={entry} fit={fit} spawn={spawn} /> : null}
         </div>
     );
 }
