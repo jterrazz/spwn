@@ -17,13 +17,7 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import {
-    compose as checks,
-    evidence,
-    listing,
-    sources,
-    store,
-} from './machine/checks/composition.ts';
+import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
@@ -208,11 +202,8 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
-            const reads = {
-                ...given.reads,
-                checked: { ...besides(given), declared, items },
-                evidence: evidence(observing(given)),
-            };
+            const checked = { ...besides(given), declared, items };
+            const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
                 ...given.keys,
@@ -220,13 +211,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const judges = judging(reads.checked);
-            const files = machinefile({ judges, keys, library, project, root });
+            const files = machinefile({ judges: judging(checked), keys, library, project, root });
             const { folder } = grounds;
             builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
-            const checked = checks({ ...observing(given), judges: inspect });
-            return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
+            const checks = run({ ...observing(given), judges: inspect });
+            return [read, prefs, upkeep.maintain(files, declared), plugins, checks];
         },
         root: port,
         stores: [...stores, ...(grounds.stores ?? [])],
