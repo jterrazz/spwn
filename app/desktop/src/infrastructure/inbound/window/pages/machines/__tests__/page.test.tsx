@@ -72,6 +72,7 @@ describe('page', () => {
             result.html.text.match(/<th><span class="vh-only">Machine<\/span><\/th>/gu),
         ).toHaveLength(2);
         expect(result.html.text).toContain('<th>Machine</th>');
+        expect(result.html.text).toContain('<span class="l">Load</span>');
         expect(result.errors.text).toBe('');
     });
 

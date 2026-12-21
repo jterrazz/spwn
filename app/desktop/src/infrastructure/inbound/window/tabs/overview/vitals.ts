@@ -1,9 +1,8 @@
-import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
-import { latest, threshold } from '../../parts/activity.ts';
+import { latest, sparkOf } from '../../parts/activity.ts';
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
@@ -14,19 +13,6 @@ export function lastSeen(around: Around): string | undefined {
     return around.seat.device.reach === 'away' && seen !== undefined
         ? `Last checked ${stamp(seen, around.now)}`
         : undefined;
-}
-
-// value: a spark keeps every other bar of its series, each at least 6 % high, neutral without a core count.
-function sparkOf(
-    series: Series,
-    high: boolean,
-): readonly { readonly height: number; readonly high: boolean }[] {
-    return series.bars
-        .filter((_, at) => at % 2 === 0)
-        .map((value) => ({
-            height: Math.max(6, (value / series.max) * 100),
-            high: high && value > threshold(series),
-        }));
 }
 
 export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);

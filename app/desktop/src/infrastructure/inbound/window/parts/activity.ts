@@ -8,3 +8,22 @@ export function latest(series: Series | undefined): number | undefined {
 }
 
 export const threshold = (series: Series): number => (series.cores === undefined ? Infinity : 100);
+
+// invariant: each compact bar covers two samples. Leave a space if either sample was missing.
+export function sparkOf(series: Series, load: boolean) {
+    const gaps = new Set(series.gaps);
+    return series.bars.flatMap((value, at) => {
+        if (at % 2 !== 0) {
+            return [];
+        }
+        if (gaps.has(at) || gaps.has(at + 1)) {
+            return [{ height: 0, high: false }];
+        }
+        return [
+            {
+                height: Math.max(6, (value / series.max) * 100),
+                high: load && value > threshold(series),
+            },
+        ];
+    });
+}

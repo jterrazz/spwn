@@ -93,7 +93,11 @@ function CpuPart({ cpu }: { readonly cpu: Cpu | undefined }): ReactElement {
                     <i
                         className={bar.high ? 'hi' : undefined}
                         key={at}
-                        style={{ height: `${String(bar.height)}%` }}
+                        style={
+                            bar.height === 0
+                                ? { visibility: 'hidden' }
+                                : { height: `${String(bar.height)}%` }
+                        }
                     />
                 ))}
             </div>
@@ -160,7 +164,7 @@ export function PhoneCell({
 }): ReactElement {
     return (
         <td className="pm">
-            <Phone gauge={cpuGauge(load.cpu)} label="CPU" shown={shown} />
+            <Phone gauge={cpuGauge(load.cpu)} label="Load" shown={shown} />
             <Phone gauge={load.memory} label="Mem" shown={shown} />
             <Phone gauge={load.disk} label="Disk" shown={shown} />
         </td>

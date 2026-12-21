@@ -32,7 +32,11 @@ function Figure({
                         <i
                             className={bar.high ? 'hi' : undefined}
                             key={at}
-                            style={{ height: `${String(bar.height)}%` }}
+                            style={
+                                bar.height === 0
+                                    ? { visibility: 'hidden' }
+                                    : { height: `${String(bar.height)}%` }
+                            }
                         />
                     ))}
                 </div>
