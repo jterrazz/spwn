@@ -4,7 +4,7 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { link, reach } from './contract/address.ts';
 import { forget, key, list, pair, show } from './contract/device.ts';
-import type { Row } from './contract/device.ts';
+import type { Hardware, Row } from './contract/device.ts';
 import { addresses, routes } from './internal/application/addresses.ts';
 import type { Route } from './internal/application/addresses.ts';
 import { Devices } from './internal/application/device.ts';
@@ -39,6 +39,7 @@ export const stores = [store, addresses];
 // answers, the name this Mac's first run kept, and the doors to this Mac; a door left out is the one of a Mac that
 // reaches none, and a Mac handed no name shows itself by none.
 export type Given = Route & {
+    readonly hardware?: (context: Context) => Promise<Hardware>;
     readonly anchor?: Anchor;
     readonly clock: Clock;
     readonly families?: () => readonly string[];
@@ -84,6 +85,7 @@ async function unanswered(): Promise<never> {
 // and pairs no device. It reaches no key but the one it is handed, and never the owner's own keys or his agent.
 export function compose(given: Given): Device {
     const devices = new Devices({
+        hardware: given.hardware,
         routes: routes(given.shelf, given.clock, given),
         anchor: given.anchor ?? noAnchor,
         book: openBook(given.shelf),

@@ -73,10 +73,11 @@ export function written(at: Date): string {
 // invariant: a sample is written as its contract says it, its fields in the order the contract holds them, and what
 // was not read left out.
 export function kept(held: Sample): Sample {
-    const { at, busy, disk, memory, received, system, unread, written: wrote } = held;
+    const { at, busy, cores, disk, memory, received, system, unread, written: wrote } = held;
     return {
         at,
         ...(system === undefined ? {} : { system }),
+        ...(cores === undefined ? {} : { cores }),
         ...(busy === undefined ? {} : { busy }),
         ...(memory === undefined ? {} : { memory: { used: memory.used, total: memory.total } }),
         ...(disk === undefined ? {} : { disk: { used: disk.used, total: disk.total } }),
@@ -104,11 +105,15 @@ function rated(before: Sample | undefined, after: Sample, between: number): Rate
         : { at: after.at, written: wrote, received: came };
 }
 
-type Figures = Pick<Activity, 'disk' | 'memory' | 'now' | 'received' | 'system' | 'written'>;
+type Figures = Pick<
+    Activity,
+    'cores' | 'disk' | 'memory' | 'now' | 'received' | 'system' | 'written'
+>;
 
 function figuresOf(held: Sample): Figures {
     return {
         ...(held.system === undefined ? {} : { system: held.system }),
+        ...(held.cores === undefined ? {} : { cores: held.cores }),
         ...(held.busy === undefined ? {} : { now: held.busy }),
         ...(held.memory === undefined ? {} : { memory: held.memory }),
         ...(held.disk === undefined ? {} : { disk: held.disk }),
@@ -159,11 +164,12 @@ export function inside(history: readonly Sample[], span: number): Inside {
 // invariant: a reading is its figures, its peak and mean when a sample was read, then its samples and its rates.
 export function activityOf(machine: string, span: string, taken: Inside): Activity {
     const summed = summary(taken.busy);
-    const { disk, memory, now, received, system, written: wrote } = taken.figures;
+    const { cores, disk, memory, now, received, system, written: wrote } = taken.figures;
     return {
         machine,
         span,
         ...(system === undefined ? {} : { system }),
+        ...(cores === undefined ? {} : { cores }),
         ...(now === undefined ? {} : { now }),
         ...(summed === undefined ? {} : { peak: summed.peak, mean: summed.mean }),
         ...(memory === undefined ? {} : { memory }),

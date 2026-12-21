@@ -14,8 +14,8 @@ import {
     waitsAct,
 } from '../__setup__/acts.ts';
 
-const shown = String.raw`{"lines":[{"at":"2026-11-30T09:00:00Z","call":"machine.start","outcome":"done"},{"at":"2026-11-30T11:00:00Z","call":"machine.delete","outcome":"refused","failure":"machine.no-machine"},{"at":"2026-11-30T11:59:00Z","call":"machine.start","outcome":"failed","failure":"machine.start-failed"}],"damaged":[]}`;
-const sinceAnHour = String.raw`{"lines":[{"at":"2026-11-30T11:00:00Z","call":"machine.delete","outcome":"refused","failure":"machine.no-machine"},{"at":"2026-11-30T11:59:00Z","call":"machine.start","outcome":"failed","failure":"machine.start-failed"}],"damaged":[]}`;
+const shown = String.raw`{"lines":[{"at":"2026-11-30T09:00:00Z","call":"machine.start","outcome":"done"},{"at":"2026-11-30T11:00:00Z","call":"machine.delete","outcome":"refused","sentence":"no machine of that name","failure":"machine.no-machine"},{"at":"2026-11-30T11:59:00Z","call":"machine.start","outcome":"failed","sentence":"it did not start","failure":"machine.start-failed"}],"damaged":[]}`;
+const sinceAnHour = String.raw`{"lines":[{"at":"2026-11-30T11:00:00Z","call":"machine.delete","outcome":"refused","sentence":"no machine of that name","failure":"machine.no-machine"},{"at":"2026-11-30T11:59:00Z","call":"machine.start","outcome":"failed","sentence":"it did not start","failure":"machine.start-failed"}],"damaged":[]}`;
 
 // value: one declared outcome of a call: the call, how it ends, the journal it is asked of, the words of its command,
 // and the status, the answer and the refusal the command tells.

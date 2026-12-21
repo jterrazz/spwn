@@ -19,6 +19,7 @@ needs:
     - core/kernel/schema
     - core/kernel/secret
     - core/engine/engine
+    - core/engine/findings
     - core/engine/system
     - core/engine/link
     - core/machine/machine

@@ -12,7 +12,7 @@ import { fileOf, references, summary } from '../domain/layout.ts';
 import { Name, named, resolved, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
-import { all, found, pinnedOf, sourced, textOf } from './reading.ts';
+import { all, entriesOf, found, pinnedOf, sourced, textOf } from './reading.ts';
 import type { Read } from './reading.ts';
 
 const decoder = new TextDecoder();
@@ -33,16 +33,20 @@ async function job(context: Context, one: Read, kind: Of, base: string) {
     }
 }
 
-async function kindsOf(context: Context, one: Read, only: Of | undefined): Promise<Kind[]> {
-    const [entries] = await read(context, one.tree);
+async function kindsOf(
+    sources: Sources,
+    context: Context,
+    one: Read,
+    only: Of | undefined,
+): Promise<Kind[]> {
+    const [entries] = await entriesOf(context, one.tree, sources);
     const said: Kind[] = [];
     for (const each of kinds.filter((kind) => only === undefined || kind === only)) {
         const files: File[] = [];
         for (const entry of entries.filter((held) => held.kind === each)) {
-            const raw = await textOf(context, one.tree, entry, one.name);
             files.push({
                 name: new Name(sourced(one.name), entry.base).toString(),
-                summary: summary(raw),
+                summary: entry.summary,
                 ...(await job(context, one, each, entry.base)),
             });
         }
@@ -61,7 +65,7 @@ export async function listed(sources: Sources, context: Context, input: ListInpu
     }
     const told: Source[] = [];
     for (const one of every.filter((each) => input.source === '' || each.name === input.source)) {
-        told.push({ source: one.name, kinds: await kindsOf(context, one, only) });
+        told.push({ source: one.name, kinds: await kindsOf(sources, context, one, only) });
     }
     return { sources: told };
 }
