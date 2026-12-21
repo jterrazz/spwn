@@ -190,6 +190,15 @@ export function weighed(view: View, entry: LibraryEntry, spawn: Spawn): Weighed 
     };
 }
 
+export function sourceOf(entry: LibraryEntry, spawn: Spawn, source: 'engine' | 'fixture'): string {
+    if (source === 'fixture') {
+        return slugOf(entry);
+    }
+    return entry.kind === 'image'
+        ? (spawn.options?.image ?? entry.id.split('/').at(-1) ?? entry.id)
+        : entry.id;
+}
+
 // value: the call a spawn is, its command line formed from it by commandOf.
 export function spawnCall(
     view: View,
@@ -198,14 +207,12 @@ export function spawnCall(
     source: 'engine' | 'fixture',
 ): Call {
     const names = namesOf(view, entry, spawn);
-    const origin =
-        entry.kind === 'image' ? { image: entry.id.split('/').at(-1) ?? '' } : { from: entry.id };
+    const selected = sourceOf(entry, spawn, source);
+    const origin = entry.kind === 'image' ? { image: selected } : { from: selected };
     return {
         inputs: {
             count: String(spawn.count),
-            ...(source === 'engine'
-                ? { ...origin, ...spawn.options }
-                : { machinefile: slugOf(entry) }),
+            ...(source === 'engine' ? { ...origin, ...spawn.options } : { machinefile: selected }),
             name: names[0] ?? '',
             names,
             on: spawn.device,

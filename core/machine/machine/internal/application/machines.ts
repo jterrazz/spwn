@@ -62,21 +62,18 @@ export class Machines {
         this.unshared = given.unshared;
     }
 
-    // invariant: a machine shown says the size what runs it holds now, read at this showing and kept nowhere (plan
-    // amendment 151); a size that cannot be read leaves the show whole, saying none.
+    // invariant: missing measurements leave a machine visible. Only a verified stopped disk earns a review.
     async read(context: Context, input: NameInput): Promise<Detail> {
-        const machine = await this.machine(context, input.name);
+        const { id, name, state, ephemeral } = await this.machine(context, input.name);
         const leftover =
-            machine.ephemeral === true && machine.state === 'stopped'
-                ? await this.host.leftover?.(context, machine.id).catch(() => undefined)
+            ephemeral === true && state === 'stopped'
+                ? await this.host.leftover?.(context, id).catch(() => undefined)
                 : undefined;
-        const { cpus, memory } = await this.host
-            .sized(context, machine.id)
-            .catch((): Sized => ({}));
+        const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
-            id: machine.id,
-            name: machine.name,
-            state: machine.state,
+            id,
+            name,
+            state,
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
             ...(leftover === undefined ? {} : { leftover }),

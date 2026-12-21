@@ -23,7 +23,7 @@ describe('journey', () => {
     test('the engine sheet explains a blocked name and omits the unsent owner', async () => {
         // Given - a sheet on this device
         let described: null | string | undefined;
-        const { fleet } = libraryEngine('web');
+        const { engine, fleet } = libraryEngine('web');
         globalThis.history.replaceState(null, '', '#/library/gallery');
         await component.render(
             <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage]} tabs={[]} />,
@@ -38,6 +38,22 @@ describe('journey', () => {
                     ?.getAttribute('aria-describedby');
                 await visitor.see(content('Remove the dash at the end of the name.'));
                 await visitor.gone(field('For whom'));
+                await visitor.see(field('Source'));
+                engine
+                    .of('devices.show')
+                    .at(-1)
+                    ?.tell(
+                        line({
+                            answer: {
+                                this: true,
+                                fingerprint: 'local',
+                                channels: [],
+                                cores: 8,
+                                memoryBytes: 16 * 1024 ** 3,
+                            },
+                        }),
+                    );
+                await visitor.see(content('8 cores · 16 GiB total memory'));
                 await visitor.fill(field('Name', { exact: false }), 'Étude');
                 await visitor.press('Enter');
                 await visitor.see(content('Waiting for the engine to accept this request.'));

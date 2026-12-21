@@ -94,7 +94,8 @@ export function OnField({
                             }}
                             type="button"
                         >
-                            {one.name} · {free === undefined ? '—' : gb(free)} free
+                            {one.name} ·{' '}
+                            {free === undefined ? 'Free memory unknown' : `${gb(free)} free`}
                         </button>
                     );
                 })}
@@ -138,17 +139,19 @@ function Hint({
 export function NameFields({
     change,
     entered,
+    origin,
     entry,
     spawn,
     view,
     weighs,
 }: Fill & {
     readonly entered: (event: Pressed) => void;
+    readonly origin: string;
     readonly entry: LibraryEntry;
     readonly weighs: Weighed;
 }): ReactElement {
     return (
-        <div>
+        <div className="frow">
             <label className="fld">
                 <span>Name</span>
                 <input
@@ -166,6 +169,10 @@ export function NameFields({
                 <span id="sp-hint">
                     <Hint change={change} spawn={spawn} weighs={weighs} />
                 </span>
+            </label>
+            <label className="fld">
+                <span>Source</span>
+                <input readOnly value={origin} />
             </label>
         </div>
     );

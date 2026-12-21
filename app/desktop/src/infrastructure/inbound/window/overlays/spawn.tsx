@@ -10,15 +10,16 @@ import type { View } from '../../../../application/fleet/viewed.ts';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { spawnOf } from './held.ts';
-import { Listed, Plan } from './listing.tsx';
+import { Listed } from './listing.tsx';
 import { Foot, Head, Notice } from './notice.tsx';
 import { Over } from './over.tsx';
-import { Resources } from './resources.tsx';
+import { Hardware, Resources } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
-import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
+import { fitOf, freeOn, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
 
 export type Spawning = {
     readonly defaults?: Fleet['defaults'];
+    readonly hardware?: Fleet['device'];
     readonly built: (name: string) => boolean;
     readonly change: (spawn: Spawn) => void;
     readonly close: () => void;
@@ -77,20 +78,23 @@ function Detail({
                 view={view}
                 weighs={weighs}
             />
+            {device.local && sheet.hardware ? <Hardware follow={sheet.hardware} /> : null}
             <NameFields
                 change={change}
                 entered={entered}
                 entry={entry}
+                origin={sourceOf(entry, spawn, sheet.source)}
                 spawn={spawn}
                 view={view}
                 weighs={weighs}
             />
             <CountField change={change} spawn={spawn} />
-            <Resources entry={entry} key={entry.id} sheet={sheet} />
-            <div className="fld">
-                <span>The plan</span>
-                <Plan lines={planOf(entry, device.name, spawn.count)} />
-            </div>
+            <Resources
+                entry={entry}
+                key={entry.id}
+                lines={planOf(entry, device.name, spawn.count)}
+                sheet={sheet}
+            />
             <div id="sp-cli">
                 <CommandLine command={command} copy={copy} />
             </div>

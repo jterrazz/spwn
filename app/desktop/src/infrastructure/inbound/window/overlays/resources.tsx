@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
-import type { CreationDefaults } from '../../../../application/fleet/gateway.ts';
-import type { LibraryEntry } from '../../../../application/fleet/model.ts';
+import type { CreationDefaults, Fleet } from '../../../../application/fleet/gateway.ts';
+import type { LibraryEntry, ThisDevice } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import { Plan } from './listing.tsx';
 import type { Spawning } from './spawn.tsx';
+import type { PlanLine } from './spawning.ts';
 
 const fields = [
     ['image', 'Image'],
@@ -12,6 +14,29 @@ const fields = [
     ['memory', 'Memory'],
     ['disk', 'Disk'],
 ] as const;
+
+// invariant: the computer's installed memory is not a measurement of free memory.
+export function Hardware({ follow }: { readonly follow: Fleet['device'] }): ReactNode {
+    const [device, setDevice] = useState<ThisDevice>();
+    useEffect(
+        () =>
+            follow((read) => {
+                setDevice(read.kind === 'read' && !read.kept ? read.value : undefined);
+            }),
+        [follow],
+    );
+    if (device === undefined) {
+        return null;
+    }
+    const { chip, cores, memoryBytes } = device;
+    const memory =
+        memoryBytes === undefined
+            ? undefined
+            : `${String(memoryBytes / 1024 ** 3)} GiB total memory`;
+    const cpu = cores === undefined ? undefined : `${String(cores)} cores`;
+    const label = [chip, cpu, memory].filter(Boolean).join(' · ');
+    return label ? <span className="hint">{label}</span> : null;
+}
 
 function useDefaults(sheet: Spawning, entry: LibraryEntry) {
     const [read, setRead] = useState<CreationDefaults>({});
@@ -53,17 +78,8 @@ function edited(sheet: Spawning, key: keyof CreationDefaults, typed: string): vo
     change({ ...spawn, options });
 }
 
-export function Resources({
-    entry,
-    sheet,
-}: {
-    readonly entry: LibraryEntry;
-    readonly sheet: Spawning;
-}): ReactElement {
-    const known = useDefaults(sheet, entry);
-    const { spawn, view } = sheet;
-    const values = { ...known, ...spawn.options };
-    const image = view.images?.find((one) => one.name === values.image);
+function preview(sheet: Spawning, values: CreationDefaults): PlanLine {
+    const image = sheet.view.images?.find((one) => one.name === values.image);
     const download =
         image === undefined
             ? 'Download unknown'
@@ -72,15 +88,37 @@ export function Resources({
               : image.state === 'fetching'
                 ? 'Downloading'
                 : 'On this Mac';
+    const details = [
+        [values.cpus, 'CPU'],
+        [values.memory, 'RAM'],
+        [values.disk, 'disk'],
+    ] as const;
+    const size = details
+        .flatMap(([value, unit]) => (value === undefined ? [] : [`${value} ${unit}`]))
+        .join(', ');
+    const origin =
+        values.image === undefined ? 'Image & download unknown' : `${values.image} · ${download}`;
+    return {
+        title: `${origin} · ${size || 'Default size'}`,
+        items: details.map(([value, unit]) => `${unit} · ${value ?? 'Default'}`),
+    };
+}
+
+export function Resources({
+    entry,
+    lines,
+    sheet,
+}: {
+    readonly entry: LibraryEntry;
+    readonly lines: readonly PlanLine[];
+    readonly sheet: Spawning;
+}): ReactElement {
+    const known = useDefaults(sheet, entry);
+    const summary = preview(sheet, { ...known, ...sheet.spawn.options });
     return (
         <div className="fld">
-            <b>
-                {values.image ?? 'Image unknown'} · {download}
-            </b>
-            <span>
-                {values.cpus ?? 'Default'} CPU · {values.memory ?? 'Default'} memory ·{' '}
-                {values.disk ?? 'Default'} disk
-            </span>
+            <span>The plan</span>
+            <Plan lines={[summary, ...lines]} />
             {sheet.source === 'engine' ? (
                 <details>
                     <summary className="lnk">Edit image and size</summary>
@@ -93,7 +131,7 @@ export function Resources({
                                         edited(sheet, key, event.target.value);
                                     }}
                                     placeholder={known[key] ?? 'Default'}
-                                    value={spawn.options?.[key] ?? ''}
+                                    value={sheet.spawn.options?.[key] ?? ''}
                                 />
                             </label>
                         ))}

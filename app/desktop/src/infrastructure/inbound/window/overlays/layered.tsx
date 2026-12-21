@@ -109,6 +109,7 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
             close={close}
             copy={copy}
             defaults={fleet.defaults}
+            {...(fleet.source === 'engine' ? { hardware: fleet.device } : {})}
             go={go}
             source={fleet.source}
             spawn={spawn}
