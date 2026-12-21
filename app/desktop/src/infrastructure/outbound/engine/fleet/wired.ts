@@ -221,6 +221,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
               : undefined,
     'devices.link': (call) => direct(call, ['name'], 'yes'),
     'devices.reach': (call) => direct(call, ['device']),
+    'rules.choose': (call, mine) =>
+        mine(text(call,'machine')) && ['difference','security','accounts'].includes(text(call,'rule')) && ['on','off','inherit'].includes(text(call,'choice'))
+            ? direct(call,['rule','machine','choice'],'yes') : undefined,
     'rules.enable': (call) =>
         /^[a-z][a-z-]*$/u.test(text(call, 'rule'))
             ? direct(call, ['rule'], call.ruleNeedsYes ? 'yes' : 'none')
@@ -239,13 +242,15 @@ function counted(call: Call, names: readonly string[]): boolean {
     );
 }
 
-// invariant: machines.create takes a new name and one origin, on the local engine with no target.
+// invariant: machines.create takes a new name, its source and explicit overrides, on the local engine with no target.
 function creating(call: Call, known: Known): readonly Asking[] | undefined {
     const here = known.devices?.find((one) => one.local);
     const names = list(call, 'names');
-    const key = call.inputs.image === undefined ? 'from' : 'image';
+    const key = call.inputs.from === undefined ? 'image' : 'from';
+    const options = ['image','cpus','memory','disk'].filter(one=>one!==key && call.inputs[one]!==undefined);
     if (
-        !given(call, ['count', key, 'name', 'names', 'on']) ||
+        !given(call, ['count', key, 'name', 'names', 'on', ...options]) ||
+        options.some(one=>typeof call.inputs[one]!=='string') ||
         here === undefined ||
         here.id !== call.inputs.on ||
         here.reach !== 'ok' ||
@@ -256,7 +261,7 @@ function creating(call: Call, known: Known): readonly Asking[] | undefined {
     }
     return names.map((name) => ({
         call: call.name,
-        input: { [key]: text(call, key), name },
+        input: { [key]: text(call, key), name,...Object.fromEntries(options.map(one=>[one,text(call,one)])) },
         said: name,
         target: '',
         word: 'yes',

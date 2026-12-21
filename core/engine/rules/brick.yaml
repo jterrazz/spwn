@@ -16,6 +16,7 @@ publishes:
         - rules.list
         - rules.enable
         - rules.disable
+        - rules.choose
         - upkeep.show
         - upkeep.set
     far:
@@ -24,12 +25,18 @@ publishes:
     plans:
         - rules.enable
         - rules.disable
+        - rules.choose
     inputs:
-        rules.list: []
+        rules.list:
+            - { name: machine, as: option, of: machines }
         rules.enable:
             - { name: rule, as: argument, of: rules, required: true, subject: true }
         rules.disable:
             - { name: rule, as: argument, of: rules, required: true, subject: true }
+        rules.choose:
+            - { name: rule, as: argument, of: rules, required: true, subject: true }
+            - { name: machine, as: option, of: machines, required: true }
+            - { name: choice, as: option, takes: text, grammar: free, required: true }
         upkeep.show: []
         upkeep.set:
             - { name: at, as: option, takes: time, required: true }
@@ -38,12 +45,17 @@ publishes:
         - rules.switches
         - rules.upkeep
     refuses:
-        rules.list: []
+        rules.list: [rules.unknown]
         rules.enable: [rules.unknown]
         rules.disable: [rules.unknown]
+        rules.choose: [rules.unknown]
         upkeep.show: []
         upkeep.set: [upkeep.bad-hour]
     questions:
+        rules.choose:
+            title: 'Change the rule for this machine?'
+            detail: 'The choice applies only to this guest.'
+            loses: 'Its earlier choice for this rule.'
         rules.disable:
             title: 'Turn off this rule?'
             detail: 'The rule stops running.'

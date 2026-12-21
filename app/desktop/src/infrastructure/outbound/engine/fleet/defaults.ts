@@ -1,0 +1,33 @@
+import type { CreationDefaults } from '../../../../application/fleet/gateway.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
+import type { Link } from '../watched.ts';
+import { heardAt, isObject, textOf, whenAvailable } from './asked.ts';
+
+function defaults(key:string,answer:unknown):CreationDefaults {
+    if(!isObject(answer)||!Array.isArray(answer.values)) return {};
+    const row:unknown=answer.values[0];
+    if(!isObject(row)||row.key!==key) return {};
+    const value=row.value;
+    if(key==='image'){
+        const image=typeof value==='string'?value.split('/').at(-1):undefined;
+        return image?{image}:{};
+    }
+    const cpus=isObject(value)?value.cpus:undefined;
+    const memory=textOf(value,'memory');
+    const disk=textOf(value,'disk');
+    return {...(typeof cpus==='number'?{cpus:String(cpus)}:{}),...(memory?{memory}:{}),...(disk?{disk}:{})};
+}
+
+// invariant: the sheet needs only the two creation keys, never the whole file.
+export function defaultsOf(link:Link,file:string):Follow<CreationDefaults>{
+    return heard=>{
+        let value:CreationDefaults={};
+        const stops=['image','size'].map(key=>whenAvailable(link,{call:'machinefile.explain',input:{file,key,machine:'This Mac'},word:{}},told=>{
+            if(told.kind==='answer'){
+                value={...value,...defaults(key,told.answer)};
+                heard({kind:'read',at:heardAt(link),kept:false,value});
+            }
+        }));
+        return ()=>{for(const stop of stops)stop();};
+    };
+}

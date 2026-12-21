@@ -10,8 +10,8 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
     const fleet = useMemo<Fleet>(
         () => ({
             ...source,
-            run: async (call, answer) => {
-                const ran = await source.run(call, answer);
+            run: async (call, answer,progress) => {
+                const ran = await source.run(call, answer,progress);
                 if (
                     ran.kind === 'done' ||
                     (ran.seen === undefined && call.name !== 'machines.create')

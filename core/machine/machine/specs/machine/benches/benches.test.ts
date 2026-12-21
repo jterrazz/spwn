@@ -299,3 +299,21 @@ describe('benches', () => {
 
     test('the age starts after a slow creation with its claim identity intact', delayed);
 });
+
+describe('leftover disks', () => {
+    test('only a stopped throwaway with its original identity can offer its disk for review', async () => {
+        // Given - a local guest with a matching Spwn record
+        const {host, plant, state, removed} = proof();
+        plant(old);
+
+        // Then - running, unmanaged and replacement disks cannot be offered
+        expect(await host.leftover(context,'dev')).toStrictEqual({origin:'base',disk:40,creation:'dev@20261201T040000Z'});
+        expect(await host.leftover(context,'other')).toBeUndefined();
+        state.guests = [running];
+        expect(await host.leftover(context,'dev')).toBeUndefined();
+        state.guests = [stopped];
+        plant({...old,guest:'replacement'});
+        expect(await host.leftover(context,'dev')).toBeUndefined();
+        expect(removed()).toStrictEqual([false,[]]);
+    });
+});

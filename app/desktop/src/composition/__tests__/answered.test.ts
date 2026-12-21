@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { ANSWERED_TRIES } from '../answered.ts';
+import { answering,ANSWERED_TRIES } from '../answered.ts';
 import { stepsOn } from '../launch.ts';
 
 // value: a shell whose read says the notifications not asked until its read `answeredAt`, granted from then on, and
@@ -249,5 +249,21 @@ describe('answered', () => {
             ['permissions.tell'],
             ['permissions.tell', 'permissions.tell', 'permissions.tell'],
         ]);
+    });
+});
+
+describe('permission recovery', () => {
+    test('an unread notification sample does not settle the prompt', async () => {
+        // Given - the system times out once before answering the banner
+        const work = working(() => undefined);
+        const samples = ['not-asked','unread','granted'] as const;
+        let reads = 0;
+        const ask = answering(async () => ({login:'granted', 'touch-id':'granted', notifications:samples[reads++] ?? 'granted'}),work,(_ms,then) => { then(); return () => undefined; });
+        let result = 0;
+        ask(() => { result = reads; });
+        for(let turn=0;turn<5;turn+=1) await work.settled();
+
+        // Then - only the third sample is an answer
+        expect(result).toBe(3);
     });
 });

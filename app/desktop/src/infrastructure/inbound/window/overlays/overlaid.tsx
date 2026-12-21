@@ -26,6 +26,7 @@ import type { Layering, MenuAt, Overlays } from './held.ts';
 import { useActing, useLayering, useOpener } from './held.ts';
 import type { Doing } from './items.ts';
 import { menuOf } from './items.ts';
+import {JourneyGiven,useJourneys} from './journey.tsx';
 import { Layered } from './layered.tsx';
 import { Menu } from './menu.tsx';
 import { Palette } from './palette.tsx';
@@ -69,20 +70,33 @@ function useHere(): string | undefined {
     return open;
 }
 
-// value: the openers a machine's header takes: its ⋯ menu and Spawn here through the overlays; a terminal is not
-// value: built yet and says so.
-function useOpeners(overlays: Overlays, announce: (said: string) => void): Openers {
+// value: the openers a machine's header takes: its ⋯ menu and Spawn here through the overlays; only a local place may reach the shell.
+function useOpeners(overlays: Overlays, latest:RefObject<Around>, shell:Shell|undefined,begin:Begin,announce:(said:string)=>void):Openers {
+    const say=(said:string):void=>{overlays.toast(said);announce(said);};
     return useMemo(
         () => ({
             menu: overlays.menu,
             spawn: (device) => {
                 overlays.spawn({ on: device });
             },
-            terminal: () => {
-                announce('Open terminal is unavailable.');
+            terminal: (id) => {
+                const {device,machine}=placed(latest.current.view,id);
+                const open=shell?.terminal;
+                if(!device?.local || latest.current.source!=='engine' || shell?.system!=='macos' || open===undefined){
+                    say('Open terminal requires this Mac or a running guest on this Mac.');
+                    return;
+                }
+                if(machine && (machine.power!=='running'||!(/^[a-z0-9][a-z0-9-]{0,62}$/u.test(machine.id)))){
+                    say('Start a local guest with a valid machine ID first.');
+                    return;
+                }
+                begin(async()=>{
+                    const result=await open(machine?.id ?? 'This Mac');
+                    if(result.state==='refused') say(result.why);
+                });
             },
         }),
-        [overlays, announce],
+        [overlays, announce, latest, shell, begin],
     );
 }
 
@@ -226,10 +240,12 @@ export function Overlaid(props: Drawn): ReactElement {
     const [paletted, palette, shut] = usePaletted(layering);
     const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
-    const openers = useOpeners(overlays, voice.announce);
+    const openers = useOpeners(overlays,latest,app.shell,acting.begin, voice.announce);
     const ovl = useGrown(layering);
     const { close, layer, menued, opener, shown } = layering;
+    const [pages,journey]=useJourneys(app.pages,around.view,layering.shown);
     const layered = {
+        record:journey.record,
         announce: voice.announce,
         begin: acting.begin,
         close,
@@ -244,14 +260,15 @@ export function Overlaid(props: Drawn): ReactElement {
     return (
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
-                <Composed
+                <JourneyGiven.Provider value={journey}><Composed
                     {...app}
+                    pages={pages}
                     ask={acting.ask}
                     clock={clock}
                     find={palette}
                     fleet={fleet}
                     voice={voice}
-                />
+                /></JourneyGiven.Provider>
             </Opening.Provider>
             {children}
             <style href="window-overlays" precedence="overlays">

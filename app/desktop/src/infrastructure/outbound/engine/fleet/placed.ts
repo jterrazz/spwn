@@ -53,7 +53,7 @@ export function targetsOf(known: Known) {
         if (call.name === 'machinefile.apply') {
             return local;
         }
-        return ['machinefile.follow', 'machines.keep'].includes(call.name) ? follower : guest;
+        return ['machinefile.follow', 'machines.keep','rules.choose'].includes(call.name) ? follower : guest;
     };
     return { local, forCall };
 }

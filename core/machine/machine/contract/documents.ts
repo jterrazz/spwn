@@ -66,7 +66,10 @@ const page = wire.document('Page', {
 
 // value: a machine shown: its id, its name and state, the processors and the memory in megabytes what runs it holds
 // now, each left out when it says none or could not be read (plan amendment 151), and its pages.
+export type Leftover = {readonly origin:string;readonly disk:number; readonly creation:string};
+const leftover = wire.document('LeftoverDisk',{origin:wire.text(),disk:wire.integer(),creation:wire.text()});
 export type Detail = {
+    readonly leftover?:Leftover;
     readonly cpus?: number;
     readonly id: string;
     readonly memory?: number;
@@ -76,6 +79,7 @@ export type Detail = {
 };
 
 export const detail = wire.document('Detail', {
+    leftover:wire.sometimes(leftover),
     id: wire.text(),
     name: wire.text(),
     state: wire.text(),

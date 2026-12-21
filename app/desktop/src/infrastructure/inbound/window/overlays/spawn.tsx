@@ -8,6 +8,8 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { Icon } from '../parts/icons.tsx';
 import { CommandLine } from './command.tsx';
+import { Resources } from './resources.tsx';
+import type {Fleet} from '../../../../application/fleet/gateway.ts';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { spawnOf } from './held.ts';
 import { iconOf, Listed, Plan } from './listing.tsx';
@@ -16,6 +18,7 @@ import type { Spawn } from './spawning.ts';
 import { fitOf, freeOn, planOf, spawnable, spawnCall, spawnLabel, weighed } from './spawning.ts';
 
 export type Spawning = {
+    readonly defaults?:Fleet['defaults'];
     readonly built: (name: string) => boolean;
     readonly change: (spawn: Spawn) => void;
     readonly close: () => void;
@@ -70,10 +73,10 @@ function Foot({
     );
     return (
         <div className="ft bar">
-            <button className="btn" disabled={going} onClick={close} type="button">
+            <button aria-describedby={going?'spawn-reason':undefined} className="btn" disabled={going} onClick={close} type="button">
                 Cancel
             </button>
-            <button className="btn pri" data-spawn="" disabled={closed} onClick={go} type="button">
+            <button aria-describedby={closed?'spawn-reason':undefined} className="btn pri" data-spawn="" disabled={closed} onClick={go} type="button">
                 {going ? (
                     <>{ticks}Spawning…</>
                 ) : (
@@ -94,7 +97,7 @@ function picked(view: View, spawn: Spawn, device: Device, machinefile: string): 
     const fit = entry === undefined ? undefined : fitOf(view, entry);
     const short = memory !== undefined && free !== undefined && free < memory * spawn.count;
     const moved = short && fit?.fits === true ? fit.device : spawn.device;
-    return { ...spawn, device: moved, machinefile, name: '' };
+    return { ...spawn, device: moved, machinefile, name: '',options:undefined };
 }
 
 function Detail({
@@ -143,6 +146,7 @@ function Detail({
                 weighs={weighs}
             />
             <CountField change={change} spawn={spawn} />
+            <Resources key={entry.id} entry={entry} sheet={sheet} />
             <div className="fld">
                 <span>The plan</span>
                 <Plan lines={planOf(entry, device.name, spawn.count)} />
@@ -160,7 +164,7 @@ function pickedOf(view: View, spawn: Spawn): Spawn {
     const known =
         spawnable(view).some((one) => one.id === spawn.machinefile) &&
         view.devices.some((one) => one.id === spawn.device);
-    if (known) {
+    if (known || spawn.batch!==undefined) {
         return spawn;
     }
     const opened = spawnOf(
@@ -223,7 +227,7 @@ function Notice({
 }
 
 // invariant: the spawn sheet is its own confirmation (F8 A): "Spawn it" stays closed while the name exists, ends with a
-// invariant: dash, or the machines do not fit; Enter in Name or For whom spawns as the button does.
+// invariant: dash, or the machines do not fit; Enter in Name spawns as the button does.
 function useSettled(sheet: Spawning, spawn: Spawn): RefObject<HTMLDivElement | null> {
     const { change } = sheet;
     const going = spawn.request !== undefined;
@@ -249,12 +253,13 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
     const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
     const device = view.devices.find((one) => one.id === spawn.device);
     if (finished || entry === undefined || device === undefined) {
-        const message = finished ? spawn.refusal : undefined;
+        const message = finished ? spawn.refusal : spawn.batch!==undefined?'The source or device used for this request is unavailable. Reopen the Library to choose one.':undefined;
         return <Notice close={close} message={message ?? nothingOf(view)} root={root} />;
     }
     const command = commandOf(spawnCall(view, entry, spawn, sheet.source), built);
     const going = spawn.request !== undefined;
-    const closed = weighed(view, entry, spawn).bad || going || 'waits' in command;
+    const reason = going ? 'Waiting for the engine to accept this request.' : weighed(view,entry,spawn).reason ?? ('waits' in command ? 'Only this Mac can create a guest. Select this Mac or wait for the engine to answer.' : undefined);
+    const closed=reason!==undefined;
     const go = (): void => {
         if (!closed) {
             sheet.go();
@@ -287,12 +292,13 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
                         device={device}
                         entry={entry}
                         go={go}
-                        sheet={sheet}
+                        sheet={{...sheet,spawn}}
                     />
                 </div>
                 {spawn.refusal !== undefined && spawn.refusal !== '' ? (
                     <div className="spawn-refusal warnline">{spawn.refusal}</div>
                 ) : null}
+                {reason===undefined ? null : <div id="spawn-reason" role="status" className="spawn-refusal warnline">{reason}</div>}
                 <Foot close={close} closed={closed} go={go} spawn={spawn} />
             </div>
         </Over>

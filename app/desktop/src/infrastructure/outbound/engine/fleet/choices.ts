@@ -87,7 +87,7 @@ function removal(told: Told) {
     if (told.kind === 'failure' && told.failure.code === refusals.unseen) {
         const subject = told.failure.subject ?? '';
         const digest = /^(?<digest>(?:[1-9][0-9]*-)?[a-f0-9]{16}), /u.exec(subject)?.groups?.digest;
-        if (digest !== undefined) {
+        if (digest !== undefined && !subject.trimEnd().endsWith('…')) {
             return { digest, steps: subject.endsWith(': nothing to do') ? [] : [subject] };
         }
     }

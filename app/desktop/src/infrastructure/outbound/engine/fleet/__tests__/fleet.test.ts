@@ -384,3 +384,41 @@ describe('fleet', () => {
         ]);
     });
 });
+
+describe('the file before creation',()=>{
+    test('only reads image and size from the selected Machinefile',()=>{
+        // Given - a local Library file with a non-default image
+        const engine=holding();
+        const fleet=engineFleet({timer:clock(),transport:engine.transport});
+        const reads=fleet.defaults && heard(fleet.defaults('@spwn/web'));
+        const requests=engine.of('machinefile.explain');
+
+        // Then - the exact image and three declared resources reach the sheet
+        expect(requests.map(one=>one.input)).toStrictEqual(['image','size'].map(key=>({file:'@spwn/web',machine:'This Mac',key})));
+        requests[0]?.tell(line({answer:{values:[{key:'image',value:'@spwn/debian'}]}}));
+        requests[1]?.tell(line({answer:{values:[{key:'size',value:{cpus:3,memory:'6G',disk:'90G'}}]}}));
+        expect(reads?.at(-1)).toMatchObject({kind:'read',value:{image:'debian',cpus:'3',memory:'6G',disk:'90G'}});
+    });
+});
+
+describe('reviewing a temporary disk',()=>{
+    test('only an identified disk can be offered and a replacement stops the delete',async()=>{
+        // Given - the same id but a different creation after review
+        const engine=holding();
+        const fleet=engineFleet({timer:clock(),transport:engine.transport});
+        heard(fleet.devices);
+        const disks=heard(fleet.leftovers);
+        const machine={id:'test',name:'Test',state:'stopped',ephemeral:true};
+        engine.of('machines.watch')[0]?.tell(line({each:{machines:[machine]}}));
+        const disk={origin:'ubuntu',creation:'test@2',disk:64};
+        engine.of('machines.show')[0]?.tell(line({answer:{...machine,leftover:disk}}));
+        expect(valueOf(last(disks))).toStrictEqual([{device:'this-mac',machine:'test',size:64,review:disk}]);
+        const call={name:'machines.delete',inputs:{name:'test'},reviewedDisk:disk};
+        const ran=fleet.run(call,{kind:'typed',name:'test'});
+        engine.of('machines.show')[1]?.tell(line({answer:{...machine,leftover:{...disk,creation:'test@3'}}}));
+
+        // Then - a stale decision cannot erase another guest
+        await expect(ran).resolves.toMatchObject({kind:'refused'});
+        expect(engine.of('machines.delete')).toHaveLength(0);
+    });
+});

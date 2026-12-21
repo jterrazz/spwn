@@ -127,7 +127,7 @@ export function stepsOn(reached: {
 }
 
 // value: an ask of Local Network macOS held, whatever the prompt it may have raised became.
-const held = (found: Reached): boolean => found === 'not-yet' || found === 'refused-or-unreachable';
+const held = (found: Reached): boolean => found === 'not-yet' || found === 'refused-or-unreachable' || found==='allowed';
 
 // invariant: a read says Local Network as the last ask found it, untried before any, and sends nothing; once an ask was
 // invariant: held it asks again by the same call, which raises no second prompt, and says what changed.
@@ -178,6 +178,7 @@ function permittedBy(
     };
     const standing = (): void => {
         work.begin(async () => {
+            if(held(network.last())) await network.reach();
             await reading();
         });
     };

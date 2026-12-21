@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Ran } from '../../../contract/documents.ts';
+import type { Leftover,Ran } from '../../../contract/documents.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 
 export type { Ran } from '../../../contract/documents.ts';
@@ -16,6 +16,7 @@ export type Machinefiles = {
 
 // value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
+    readonly leftover?: (context:Context, id:string)=>Promise<Leftover | undefined>;
     readonly retain?: (context: Context, id: string) => Promise<void>;
     // invariant: the fleet is answered in the order of the ids.
     readonly machines: (context: Context) => Promise<readonly Machine[]>;

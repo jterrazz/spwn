@@ -20,6 +20,7 @@ import {
 } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { module as libraryPage } from '../../pages/library/page.tsx';
+import { module as machinePage } from '../../pages/machine/page.tsx';
 import { module as machinesPage } from '../../pages/machines/page.tsx';
 import { foundIn } from '../found.ts';
 import { spawnOf } from '../held.ts';
@@ -292,4 +293,80 @@ describe('spawn', () => {
     ] as const)('the Spawn it button carries %s with no paired devices', submit);
 
     test('the empty-state default and palette offer only creation sources', choices);
+});
+
+const claim = {
+    id: 'creating',
+    call: 'machines.create',
+    target: { kind: 'machine', name: 'lab-2' },
+    started: 1, cancellable: true, steps: [], state: 'running', label: 'Creating Lab',
+};
+
+describe('creation and recovery', () => {
+    test('a name and the reviewed overrides go unchanged to the engine', async () => {
+        // Given - an image override for a followed file
+        const {engine, fleet, view} = alone();
+        const entry = view.library[1]!;
+        const spawn = {...spawnOf({view}, {machinefile: entry.id}), name:'Équipe Test', options: { image:'debian', cpus:'3', memory:'6G', disk:'90G' }};
+        const ran = fleet.run(spawnCall(view, entry, spawn, 'engine'), {kind:'yes'});
+        const create = engine.of('machines.create')[0];
+        create?.tell(line({answer:{}}));
+        await ran;
+
+        // Then - only the engine assigns an id
+        expect(create?.input).toStrictEqual({from:'@spwn/web', name:'Équipe Test', image:'debian', cpus:'3',memory:'6G',disk:'90G'});
+    });
+
+    test('the engine sheet explains a blocked name and omits the unsent owner', async () => {
+        // Given - a sheet on this device
+        const {fleet} = libraryEngine('web');
+        globalThis.history.replaceState(null, '', '#/library/gallery');
+        await component.render(<Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage]} tabs={[]} />, async visitor => {
+            await visitor.hover(content('web'));
+            await visitor.click(button('Spawn'));
+            await visitor.fill(field('Name', {exact:false}), 'Étude-');
+
+            // Then - a visible description explains how to continue
+            const submit = document.querySelector('[data-spawn]');
+            expect(submit?.getAttribute('aria-describedby')).toBe('spawn-reason');
+            await visitor.see(content('Remove the dash at the end of the name.'));
+            await visitor.gone(field('For whom'));
+            await visitor.fill(field('Name', {exact:false}), 'Étude');
+            await visitor.press('Enter');
+            await visitor.see(content('Waiting for the engine to accept this request.'));
+        });
+    });
+
+    test('the first claim releases the window before a final answer', async () => {
+        // Given - the engine accepts Lab under its own id
+        const {engine, fleet} = libraryEngine('web');
+        globalThis.history.replaceState(null, '', '#/library/gallery');
+        await component.render(<Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage,machinesPage,machinePage]} tabs={[]} />, async visitor => {
+            await visitor.hover(content('web'));
+            await visitor.click(button('Spawn'));
+            await visitor.fill(field('Name', {exact:false}), 'Lab');
+            await visitor.click(button('Spawn it', {exact:false}));
+            const create = engine.of('machines.create')[0];
+            create?.tell(line({operation:claim}));
+
+            // Then - the response is still open while navigation works
+            expect(globalThis.location.hash).toBe('#/machine/lab-2/overview');
+            expect(create?.hung()).toBe(false);
+            await visitor.gone(dialog('web'));
+            await visitor.see(content('Creating Lab'));
+            expect(create?.input).toStrictEqual({from:'web',name:'Lab'});
+            create?.tell(line({answer:{id:'lab-2',name:'Lab',state:'stopped'}}));
+        });
+    });
+
+    test('a failed download explains its deepest cause and repair', async () => {
+        // Given - the failure chain carried by the engine
+        const {engine, fleet, view} = alone();
+        const ran = fleet.run(spawnCall(view,view.library[0]!,spawnOf({view}),'engine'),{kind:'yes'});
+        const holds = {code:'hypervisor.unbooted',when:'the guest did not boot',subject:'Virtualization is not available on this hardware',repair:'Choose a Mac with virtualization support.'};
+        engine.of('machines.create')[0]?.tell(line({failure:{code:'machine.no-image',when:'no image',holds:{code:'image.build-failed',when:'build failed',holds}}}));
+
+        // Then - selecting the same image again is not the proposed repair
+        expect(await ran).toStrictEqual({kind:'refused',said:'Virtualization is not available on this hardware. Choose a Mac with virtualization support.'});
+    });
 });

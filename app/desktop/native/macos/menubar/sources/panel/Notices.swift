@@ -11,7 +11,31 @@ final class Presenter: NSObject, UNUserNotificationCenterDelegate, @unchecked Se
     }
 }
 
+final class Request: @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting = false
+    private var generation = 0
+
+    func begin() -> Bool {
+        lock.withLock {
+            guard !waiting else { return false }
+            waiting = true
+            generation += 1
+            return true
+        }
+    }
+
+    func finish() {
+        lock.withLock { waiting = false }
+    }
+
+    func settled() -> Int? {
+        lock.withLock { waiting ? nil : generation }
+    }
+}
+
 enum Notices {
+    static let request = Request()
     nonisolated(unsafe) static var presenter: Presenter?
 
     // invariant: macOS lets the app post when the owner allowed its notifications, or let them arrive quietly; any
@@ -48,13 +72,15 @@ enum Notices {
     // invariant: Notifications. It runs only when the owner presses Allow for Notifications in the window, through
     // invariant: `notices_allow`; never at launch, never on its own (`footprint_test.rs`). The answer is the owner's.
     static func ask() {
-        guard bundled() else { return }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in
+            request.finish()
+        }
     }
 }
 
 @_cdecl("spwn_notices_ask")
 public func spwnNoticesAsk() {
+    guard Notices.bundled(), Notices.request.begin() else { return }
     DispatchQueue.main.async {
         Notices.ask()
     }

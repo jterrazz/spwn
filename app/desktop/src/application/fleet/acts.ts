@@ -219,6 +219,14 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,
+    'rules.choose': (call,view) => {
+        const id=text(call,'machine');
+        const sentence=view.rules?.rules.find(one=>one.id===text(call,'rule'))?.sentence;
+        const mode=text(call,'choice');
+        const change=mode==='inherit'?'Follow the fleet default':'Turn '+mode;
+        return plain(id,{title:change+' for '+id+'?',verb:change,body:sentence??text(call,'rule')});
+    },
+    'operations.cancel':call=>plain(text(call,'id'),{title:'Cancel this operation?',verb:'Cancel operation',body:'Work already done can remain on disk.'},{danger:true}),
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
     'settings.refresh': (call) =>

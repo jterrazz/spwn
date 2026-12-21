@@ -221,11 +221,12 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## rules
 
-| Command                         | Call            | Link eligibility | Takes    | Options                               |
-| ------------------------------- | --------------- | ---------------- | -------- | ------------------------------------- |
-| `spwn rules disable`            | `rules.disable` | No               | `<rule>` | `--yes`                               |
-| `spwn rules enable`             | `rules.enable`  | No               | `<rule>` | `--yes` for `old-benches` or `images` |
-| `spwn rules list`, `spwn rules` | `rules.list`    | Yes              |          |                                       |
+| Command                         | Call            | Link eligibility | Takes    | Options                                           |
+| ------------------------------- | --------------- | ---------------- | -------- | ------------------------------------------------- |
+| `spwn rules choose`             | `rules.choose`  | No               | `<rule>` | `--machine <machine>` `--choice <choice>` `--yes` |
+| `spwn rules disable`            | `rules.disable` | No               | `<rule>` | `--yes`                                           |
+| `spwn rules enable`             | `rules.enable`  | No               | `<rule>` | `--yes` for `old-benches` or `images`             |
+| `spwn rules list`, `spwn rules` | `rules.list`    | Yes              |          | `--machine <machine>`                             |
 
 ## servers
 

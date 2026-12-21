@@ -370,3 +370,16 @@ describe('choices', () => {
 
     test('reports an offline route in its own words', offline);
 });
+
+describe('reviewing an incomplete removal',()=>{
+    test('a truncated legacy subject cannot authorize a removal',async()=>{
+        // Given - an old engine cut off the last change
+        const {fleet,engine}=told();
+        const preview=fleet.preview?.(machine,undefined,true);
+        const subject=digest+', the plan on dev: remove a…';
+        engine.of('machinefile.apply')[0]?.tell(line({failure:{code:'machinefile.unseen',when:'Review',subject}}));
+
+        // Then - a fresh preview is required
+        await expect(preview).rejects.toThrow();
+    });
+});

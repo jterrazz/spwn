@@ -22,7 +22,7 @@ export function answering(
         waited(ANSWERED_EVERY, () => {
             work.begin(async () => {
                 const said = await permissions();
-                if (said !== undefined && said.notifications !== 'not-asked') {
+                if (said?.notifications === 'granted' || said?.notifications === 'denied') {
                     const answered = waiting;
                     waiting = undefined;
                     answered?.();

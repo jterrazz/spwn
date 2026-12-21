@@ -8,7 +8,7 @@ export const context = background();
 export const caveat =
     'Some file systems reuse the disk identity Spwn recorded. Automatic deletion could erase a replacement disk. Turn this on only if nothing else creates machines on this Mac.';
 
-export function setup(shelf = inProcess()) {
+export function setup(shelf = inProcess(),creation?: Parameters<typeof compose>[3]) {
     const lines: { at: string; rule: string; outcome: string }[] = [];
     const rules = compose(shelf, {
         lines: async () => await Promise.resolve(lines),
@@ -19,7 +19,7 @@ export function setup(shelf = inProcess()) {
                 outcome: ended === undefined ? 'done' : 'failed',
             });
         },
-    });
+    },undefined,creation);
     const call = async (name: string, input = {}, yes = false): Promise<unknown> => {
         const one = rules.calls.find((handler) => handler.meta().name === name);
         try {

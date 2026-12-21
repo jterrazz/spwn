@@ -8,7 +8,7 @@ import type { View } from '../../../../application/fleet/viewed.ts';
 import { slotOf } from './drawing.tsx';
 import { runningOn } from './read.ts';
 import type { Spawn, Weighed } from './spawning.ts';
-import { freeOn, freshName, MOST, normalName, reachable } from './spawning.ts';
+import { freeOn, freshName, MOST, reachable } from './spawning.ts';
 
 type Fill = {
     readonly change: (spawn: Spawn) => void;
@@ -61,7 +61,7 @@ function Room({
 }
 
 function overSaid(device: Device, spawn: Spawn, entry: LibraryEntry, weighs: Weighed): string {
-    const memory = servedOf(entry.memory) ?? 0;
+    const memory = weighs.need===undefined ? servedOf(entry.memory)??0 : weighs.need/spawn.count;
     const each = spawn.count > 1 ? `${String(spawn.count)} × ${gb(memory)} = ` : '';
     return `${device.name} has ${gb(weighs.free ?? 0)} free: ${each}${gb(weighs.need ?? 0)} does not fit. Pick another device or make fewer.`;
 }
@@ -131,7 +131,7 @@ function Hint({
     if (spawn.count > 1) {
         return <span className="hint">Creates {weighs.names.join(', ')}</span>;
     }
-    return <span className="vh-only">Lowercase, digits, dashes.</span>;
+    return <span className="vh-only">Spwn assigns the machine ID.</span>;
 }
 
 export function NameFields({
@@ -147,7 +147,7 @@ export function NameFields({
     readonly weighs: Weighed;
 }): ReactElement {
     return (
-        <div className="frow">
+        <div>
             <label className="fld">
                 <span>Name</span>
                 <input
@@ -155,7 +155,7 @@ export function NameFields({
                     autoComplete="off"
                     data-in="sname"
                     onChange={(event) => {
-                        change({ ...spawn, name: normalName(event.target.value) });
+                        change({ ...spawn, name: event.target.value });
                     }}
                     onKeyDown={entered}
                     placeholder={freshName(view, entry)}
@@ -165,18 +165,6 @@ export function NameFields({
                 <span id="sp-hint">
                     <Hint change={change} spawn={spawn} weighs={weighs} />
                 </span>
-            </label>
-            <label className="fld">
-                <span>For whom</span>
-                <input
-                    autoComplete="off"
-                    data-in="swho"
-                    onChange={(event) => {
-                        change({ ...spawn, who: event.target.value });
-                    }}
-                    onKeyDown={entered}
-                    value={spawn.who}
-                />
             </label>
         </div>
     );

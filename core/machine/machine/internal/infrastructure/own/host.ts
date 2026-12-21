@@ -5,6 +5,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { silent } from '../../../../../kernel/failure/mode.ts';
 import { open } from '../../../../../kernel/record/record.ts';
 import type { Book, Shelf } from '../../../../../kernel/record/record.ts';
+import {identityOf} from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active, silent as quiet } from '../../../../hypervisor/contract/modes.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
@@ -12,7 +13,7 @@ import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
 import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
-import { unheld } from '../../domain/name.ts';
+import { folded, unheld } from '../../domain/name.ts';
 import { Benches } from './benches.ts';
 import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
@@ -22,7 +23,7 @@ import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { lockedStart, networkFor } from './locked.ts';
-import { document, listed, store, systemOf, verified, written } from './record.ts';
+import { creationIn, inventory,document, listed, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -132,6 +133,18 @@ export class Host {
     }
 
     // invariant: only recorded guests and incomplete makes are visible, in id order.
+    // invariant: a stopped throwaway earns a review only while its original disk and record agree.
+    async leftover(context:Context,id:string) {
+        const rows=await inventory(this.shelf,context);
+        const row=rows.find(one=>one.id===id);
+        if(!row?.ephemeral || !row.completed || !row.guest || rows.some(one=>folded(one.image)===id)) return;
+        const opened=await this.open(context);
+        const guests=(await opened.guests(context)).filter(one=>folded(one.name)===id);
+        const [guest]=guests;
+        if(guests.length!==1 || guest?.name!==id || guest.running!==false || !(guest.disk>0) || await identityOf(opened,context,id)!==row.guest) return;
+        return {origin:row.image, disk:guest.disk,creation:creationIn(row)};
+    }
+
     async machines(context: Context): Promise<readonly Machine[]> {
         const opened = await this.open(context);
         const guests = await opened.guests(context);

@@ -20,6 +20,7 @@ function machineOf(listed: Listed, device: string, shown: Shown | undefined): Ma
         diskFree: UNSERVED,
         id: listed.id,
         ip: UNSERVED,
+        ...(listed.ephemeral && listed.state==='stopped'&&shown?.leftover?{leftover:shown.leftover}:{}),
         life: listed.ephemeral === true ? 'temporary' : 'kept',
         machinefile: UNSERVED,
         memory: memory === undefined ? UNSERVED : memory / 1024,
@@ -95,7 +96,7 @@ export const REFUSED_BREAK = 60_000;
 // value: devices last read, each machine's detail and the state it was asked at, whether it waits out a refusal, and
 // value: how to stop what it asked.
 type Held = {
-    readonly asked: Map<string, string>;
+    readonly asked: Map<string, Listed>;
     broken: number;
     fleet: readonly Listed[] | undefined;
     readonly hangs: (() => void)[];
@@ -132,12 +133,14 @@ function draw(held: Held): void {
 
 function show(held: Held, machines: readonly Listed[]): void {
     for (const one of machines) {
-        if (one.kind !== THIS_DEVICE && held.asked.get(one.id) !== one.state) {
-            held.asked.set(one.id, one.state);
+        if (one.kind !== THIS_DEVICE && held.asked.get(one.id)?.state !== one.state || one.kind!==THIS_DEVICE && held.asked.get(one.id)?.ephemeral!==one.ephemeral) {
+            held.asked.set(one.id, one);
+            held.shown.delete(one.id);
             const asked = { call: 'machines.show', input: { name: one.id }, word: {} };
             held.hangs.push(
                 whenAvailable(held.link, asked, (told) => {
-                    const detail = shownOf(told);
+                    if(held.asked.get(one.id)!==one)return;
+                    const detail = shownOf(told,one.id);
                     if (detail !== undefined) {
                         held.shown.set(one.id, detail);
                         draw(held);
@@ -175,8 +178,14 @@ function open(held: Held): void {
         held.broken = 0;
         held.refused = false;
         held.fleet = read.fleet;
-        draw(held);
+        for(const id of held.asked.keys()){
+            if(!read.fleet.some(one=>one.id===id)){
+                held.asked.delete(id);
+                held.shown.delete(id);
+            }
+        }
         show(held, read.fleet);
+        draw(held);
     });
 }
 

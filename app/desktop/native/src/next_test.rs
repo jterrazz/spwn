@@ -139,6 +139,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "journal.show",
             "library.list",
             "machinefile.apply",
+            "machinefile.explain",
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
@@ -159,6 +160,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "permissions.list",
             "permissions.tell",
             "ports.list",
+            "rules.choose",
             "rules.disable",
             "rules.enable",
             "rules.list",
@@ -490,7 +492,7 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"]
+        ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"]
     );
 }
 
