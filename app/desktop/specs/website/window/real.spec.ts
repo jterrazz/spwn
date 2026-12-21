@@ -17,12 +17,20 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         [`${MAC}overview`, /GitHub/u, /Nothing yet/u],
         [`${MAC}machinefile`, /follows no Machinefile/u, /Check now/u],
         [`${MAC}usage`, /Load/u, /Setting/u],
-        [`${MAC}accounts`, /Signed in as alex/u, /Setting/u],
+        [
+            `${MAC}accounts`,
+            /Signed in as alex[\s\S]*npm[\s\S]*Signed out/u,
+            /Setting|Could not be read/u,
+        ],
         [`${MAC}storage`, /392/u, /Setting/u],
         ['settings', /Open at login/u, /Show in the menu bar|Tell me when/u],
         ['extensions', /Open Activity/u, /engine call|Plugin settings/u],
         ['machines', /113\s*%/u, /Can't check/u],
-        ['devices', /16\s*GB/u, /1 computer of yours run Spwn|—/u],
+        [
+            'devices',
+            /Apple M4 Pro[\s\S]*14 cores[\s\S]*64\s*GB[\s\S]*16\s*GB/u,
+            /1 computer of yours run Spwn|—/u,
+        ],
     ] as const)('reads %s with no levels', async (route, want, absent) => {
         // Given - the same incomplete answers as a first launch
         const page = await preview(website, engine, route);
@@ -49,9 +57,20 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.context().close();
     });
 
+    test('reported processors enable the overload warning without dividing load again', async () => {
+        // Given - the current Mac has 14 logical cores and a peak of 243%
+        const page = await preview(website, engine, `${MAC}usage`);
+        await shown(page, 'main .chart .bars i');
+        const load = page.locator('main .chart').first();
+        // Then - only the capacity comparison needs the core count
+        await expect(visible(load)).resolves.toMatch(/Peak 243\s*%/u);
+        await expect(load.locator('.bars .hi').count()).resolves.toBeGreaterThan(0);
+        await page.context().close();
+    });
+
     test('unknown processor counts keep the graph neutral', async () => {
         // Given - busy over 100 with no core count
-        const page = await preview(website, engine, `${MAC}overview`);
+        const page = await preview(website, engine, `${MAC}overview`, 'legacy');
         const main = page.locator('main');
         await shown(page, 'main .spark', 1);
         // Then - two Overview graphs and no amber bars in Activity
@@ -260,7 +279,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await shown(page, 'main .day');
         // Then - technical details are folded and the Rule filter stays compact
         await expect(main.locator('.day').count()).resolves.toBe(3);
-        await expect(visible(main)).resolves.toContain('Could not create a machine');
+        await expect(visible(main)).resolves.toMatch(
+            /Could not create Dev[\s\S]*Could not create a machine/u,
+        );
         await expect(visible(main)).resolves.not.toContain('machines.create');
         await expect(
             main.getByLabel('Rule', { exact: true }).evaluate((el) => el.clientWidth),

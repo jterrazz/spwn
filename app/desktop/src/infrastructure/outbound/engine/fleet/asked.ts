@@ -1,8 +1,8 @@
 import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
-import { bounded } from '../deadline.ts';
+import { bounded, oneRead } from '../deadline.ts';
 import { why } from '../unread.ts';
 import { whileVisible } from '../visible.ts';
-import { heardOnce, NEXT_BREAK } from '../watched.ts';
+import { NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 
 // value: the instant a read was heard, on the clock of the link.
@@ -48,7 +48,7 @@ export type Asked<T> = {
 // invariant: only an absent engine schedules a retry. Each attempt rechecks its target.
 export function whenAvailable(
     link: Link,
-    asked: Parameters<typeof heardOnce>[1],
+    asked: Parameters<typeof oneRead>[1],
     heard: (told: Told) => void,
     {
         report,
@@ -58,6 +58,7 @@ export function whenAvailable(
         readonly ready?: () => boolean;
     } = {},
 ): () => void {
+    const listen = oneRead(link.transport, asked);
     let finished = false;
     let delay = NEXT_BREAK;
     return whileVisible(link.visibility, () => {
@@ -69,12 +70,12 @@ export function whenAvailable(
             }
             hang = bounded<Told | undefined>(
                 link.timer,
-                (answer) => {
+                (answer, expire) => {
                     if (ready?.() === false) {
                         answer(undefined);
                         return () => undefined;
                     }
-                    return heardOnce(link.transport, asked, answer);
+                    return listen(answer, expire);
                 },
                 (told) => {
                     if (told?.kind === 'absent') {
