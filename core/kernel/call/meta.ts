@@ -16,6 +16,7 @@ export type Meta = {
     // value: the documents the call reads and answers, as the wire carries them, for what is generated from them and
     // what two builds compare of the call.
     readonly answers: Wired<unknown>;
+    readonly confirmationHelp?: string;
     readonly confirms: boolean;
     readonly shows?: () => boolean;
     // value: the inputs as the declaration states them, which the decode of the call's input reads.
