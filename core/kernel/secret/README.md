@@ -2,14 +2,38 @@
 
 A value that is never printed, formatted or sent in clear, and opens through one door.
 
-## Contract
+In this build, held values have safe display forms. Once revealed, their bytes
+need separate protection. Screening cannot recognize all private text.
 
-- Owns: `Value`, the type a secret travels in: it prints, formats and marshals as the name it is held under, or as `withheld`, opens through `Reveal` alone, and is never read from a document. `Screen`, which withholds every secret shape in outside words (a token that names its issuer, a URL's userinfo, an `Authorization` header, a query named for a secret, a private key, a long mixed run) and keeps a machine's own data, a path, a digest or a public key, as it is.
-- Imports: nothing.
-- Imported by: `failure`, whose words are screened before they cross a contract; any contract that carries a secret; and the vault, which keeps them.
-- For an extension: nothing; a secret reaches the API as a concept the day a living extension holds one.
+## Owns
+
+- A [held value](value.ts) that prints its name or a marker. Code that needs the value
+  has to ask for it explicitly.
+- [Screening](screen.ts) for the [shapes](shapes.ts) and [issued values](issued.ts)
+  that should stay out of output.
 
 ## Never
 
-- A secret formatted, logged or put in an error: rule E-05 refuses the code that hands a `Value` to what prints.
-- A secret read from a document: a value is typed at this Mac or opened from its keychain, never sent. A document that crossed holds its place alone, read as a value that holds nothing.
+- Persists a value or grants a machine access. Those decisions belong to the
+  [vault](../../engine/vault/README.md).
+- Treats an incoming placeholder as the original secret.
+
+## What can still be visible?
+
+Keep held values out of logs, errors and formatted text. A value's
+display and JSON forms expose its name or `withheld`. Treat the name
+as visible. `reveal()` returns a copy of the bytes if present. Protect
+that copy. Reading JSON or text through the value's unmarshal methods
+clears both the name and the bytes. Supply a value locally through a
+[vault adapter](../../engine/vault/README.md#where-can-a-value-go).
+Never send it in a document. The extension API's `secret` input kind
+does not give a handler custody of a vault value.
+
+The screen replaces recognized private keys, authorization headers,
+URL credentials, selected query values, issuer-specific tokens and
+some long mixed strings. It deliberately leaves many paths, identifiers,
+digest strings and public key bodies visible. Short or unfamiliar secrets
+can pass through. Do not rely on screening to make private text safe.
+
+Use synthetic values in the [value](__tests__/value.test.ts) and
+[screening](__tests__/screen.test.ts) tests. Check the displayed and serialized forms.

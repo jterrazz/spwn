@@ -2,4 +2,30 @@
 
 One thing to do on a machine, shown before it is run, with the files it may change or the reason it cannot say them.
 
-It holds one type, `Step`: the words a person approves, the command run once approved, whether it claims to be an admin step that runs as root, and its writes. A step is built by `Writes`, which names every file it may change (none is a step that changes no file), or by `WritesUnknown`, which says why its writes cannot be said; no field of it is open, so there is no third way. A step answers nothing and runs nothing: the core shows it and runs it once approved. Extensions and plugins never import this brick: each is handed `Step` and its two constructors by its own API.
+## Owns
+
+- [Step](step.ts) holds the explanation, command words, admin claim and expected writes.
+- `writes` names the paths a command declares it may change. A leading
+  `/` makes a path absolute. Other paths start at the home of the user
+  running the command. An empty list
+  declares no writes. The declaration itself cannot enforce that limit.
+  `writesUnknown` supplies a reason when the paths cannot be predicted.
+  Review that reason before approving a [plugin plan](../../machine/plugin/README.md).
+
+## Never
+
+- Executes a command or grants administrator rights.
+- Hides uncertainty behind an empty list of writes.
+
+Use the constructors on the API you import. The
+[extension API](../../extension/vocabulary.ts) offers both. The
+[plugin API](../../plugin/plugin.ts) exposes `writes` only for effects.
+An effect step with unknown writes is refused.
+
+The constructor is private. `sound()` requires an explanation, a
+nonempty command list and either a file list or a nonempty reason.
+`asRoot()` returns a step that claims root. The [engine](../../engine/system/README.md)
+still has to check and run the plan.
+
+The [step tests](__tests__/step.test.ts) check what can be shown as a step.
+[Machinefile](../../machine/machinefile/README.md) groups steps into a plan.

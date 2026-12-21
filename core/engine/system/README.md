@@ -2,45 +2,176 @@
 
 The one door to the programs and the files of a computer.
 
-A program is run, and a file read or written, through the interfaces of this brick, `Runner` and `Files`, and a program installed is read through `Installs`, through no other place of the tree: the rule "one door per real system" refuses `os/exec`, and a read or a write by `os`, anywhere else. So every hazard of a program or a file is proved once, here, by two contract suites, and every brick, plugin, skill and project that reaches the computer through the door inherits the proof.
-
-## Read it in five minutes
-
-1. `contract/system.go`: the interfaces, and `RootPort`, the port a run as root goes through. `Runner.Run` runs one `Command`; `Attended.Attend` runs one at the terminal of this process; `Installs.Installed` reads what a program installed is, never running it; `Files` reads, writes, removes, lists, makes folders, unpacks, exchanges two names of one folder, discards a folder, unlinks its own link and tightens a file to 0600 or a folder to 0700 below one folder, its root, holding each write to what was `Seen`.
-2. `contract/errors.go`: every way the door refuses or fails, each with its code.
-3. `internal/domain/`: what is judged before anything is opened: a name by its letters, what was seen against what is there, the mode a write leaves, and an archive read whole and held to its bounds.
-4. `internal/application/`: the runner and `Installs` in TypeScript, over the kernel the brick is handed (`contract/kernel.ts`): a program found on the PATH its command is given alone, run in a session of its own with no terminal to ask through, its environment given whole, and its group ended however it ends; the same code stands on any kernel, and the suites of a cell (`specs/cell/`) and of a contract (`specs/contract/`) prove it on the real one. `internal/infrastructure/local/`: the door of this computer: the real kernel, a file opened one folder at a time with no link followed. `internal/application/root/`: the two ports of root, a guest's and a host's with the child of a plan, the only place of the tree that spells sudo to run it, over the runner it is handed; `git.ts`, `signatures.ts`, `attended.ts`, `sessions.ts` and `account.ts` beside it, each over the runner or the kernel, and `specs/root/`, `specs/typed/` and `specs/terminal/` prove them.
-5. `__legacy__/go/core/engine/system/specs/contracttest/`: the suites, `Runner`, `Files` with `Unpack` and `Exchange`, and `Hazards` for what only a real folder holds; the real door passes them on `t.TempDir()`, and the fake of `__legacy__/go/core/engine/system/specs/fake` passes the first two.
-
 ## Owns
 
-- How a program is run: found on the path its command is given and never on the engine's, with its environment alone and nothing to read but its input, a `secret.Value` that no print of the command shows, so a secret a program is told never rides its arguments; its answer bounded, and ended with everything it started however it ends.
-- How a program is run at the person's terminal: `Attended`, the one run that is handed this process's own streams, for an editor he types in. It is found and handed its environment as any program is, stays in this process's group so a signal from the terminal reaches it as it reaches the command line, and answers with its exit status once he closes it; nothing it says is kept, and an interrupt is his to give, never the context's.
-- How a file is read: below its root, by a clean name, through no link, never a file of a second name, never waiting on a pipe, refused past its bound without being read whole.
-- What the root is: the folder that was opened, held by its descriptor and never reached by its path again, so a root moved, replaced or swapped for a link since is still that folder, and nothing read or written leaves it.
-- How a file is written: replaced whole or left as it was, under a lock on its folder that leaves no file, refused when it changed since it was seen, has a second name, is not the owner's, or sits in a folder others can write; its mode kept, and never more than its nine bits of permission, so no write and no archive makes a file setuid.
-- How an archive lands: a zip or a tar, read whole and judged before anything is made, then landed in one rename that never replaces anything, or not at all.
-- How a folder is erased and moved. An erase takes the folder whole, a link under it removed as a name and never followed, and never crosses to another disk. A move loses no file: it copies into a folder of its own beside its destination, holds each copy to the sum of its source, lands in one rename that never replaces anything, and only then removes the source, a file changed since kept and named. A move refuses a link, a file of a second name and another disk before anything is copied, and an interruption before it lands leaves the source whole.
-- How a program is replaced: two names of one folder trade places in one rename, so either name holds what was there or what came, and trading them again puts each back.
-- A short-lived `holdFile` keeps an owned file and its parent folder open until release. It compares both live entries through the confined door and checks that the absolute path still names the held data root. A released hold cannot match.
-- How a folder is listed and discarded: reached with no link followed and only by the name it has, never by a name of another case, listed by its names alone, and known by its device and number (`Identity`); discarded whole once everything under it is judged the owner's and on its file system, renamed away, then emptied through the descriptor that was judged, a link under it removed and never followed; a file is never discarded.
-- How a link is taken away: only when it holds the target said, so a file, a folder or a link another program put at its name is kept.
-- How a loose file or folder is closed: `Tighten` lowers the mode of the one name it is handed, a file of the owner's of one name to its owner's read and write alone and a folder of the owner's to its owner's bits alone, judged and opened with no link followed and set through what was opened, so a link, the way through one and a name swapped since are refused and nothing else changes; a mode is never raised.
-- Whose home the process's user has: `Account`, the home the system's list of users holds for it, whatever HOME says, and none when that list names no whole path.
-- Which terminal a process runs in: `Sessions`, the id of its session and the device of the terminal its standard input or its stream of errors is, none when neither is one; and whether a session still runs, while the process that leads it does.
-- How a run reaches root, through `RootPort` alone, one authorization per plan, for the admin steps it named and no other command: in a guest Spwn made, `sudo -n --` over the machine's own run, asking nothing (`Guest`), and refused on a machine whose record on the host does not say Spwn made it; on a host, in a child started for the plan alone, `internal root-plan` (`RootPlan`), which asks `sudo -A -v` once with a question that names every admin step and its exact command, runs each behind `sudo -n --`, and runs `sudo -k` however it ends, a signal included (`Host`). One plan holds root at a time, through the one hold of the roots the program composes once (`createRoot`), and the engine runs `sudo -k` once when it starts (`ForgetRoot`), once a plan with an admin step can run on its host: the program composes none where no face names the program that asks the owner. That program is handed the question as its one word and draws it by a dialog of macOS (`rootAsked`, `asksRoot`): a hidden answer written once for sudo, nothing when the owner refuses, does not answer within 300 s, or no dialog can be drawn. A plan of a run nobody watches, whose word is withheld as the night's is, is refused before any child starts, whatever program is named. A program an admin step runs never opens with `-`, and a step that is no admin step never runs one that reaches root by itself (`Escalates`); on a Mac a script runs confined (`Confined`), under `/usr/bin/sandbox-exec` with a profile that refuses starting one of them, or `launchctl` or `open`, by any path, a request to the authorization daemon of macOS, and an Apple event or a Launch Services open, so nothing it starts by itself draws a password dialog; `__legacy__/go/core/engine/system/specs/confined_darwin_test.go` proves it on a real Mac. Nothing is installed, no rule of sudo is edited, and no password is kept. Why is ADR-011.
-- How a program installed at an absolute path is read before anything runs it: `Installs`, its links followed to one file, which says its owner, its nine bits of permission, its first four bytes, the device and inode of that file and of its folder, and that folder's owner and nine bits of permission, so the brick that runs it judges what it is; the door itself never runs it.
-- How the signature of code is read: `Codesign`, a typed program of the door, which runs `/usr/bin/codesign` alone, with an empty environment and never through a PATH, on an absolute and clean path: `--verify --strict` first, then `--display --verbose=2`, whose one `TeamIdentifier=` line of ten letters or digits is the team; code not signed, whose signature does not hold, or that names no team is `system.unsigned`. `__legacy__/go/core/engine/system/specs/fake` holds its model, `Signed`.
+- [System contracts](contract/) for processes, files, terminals and native services.
+- [Application operations](internal/application/) that constrain what the caller can ask of the host.
+- The [local adapter](internal/infrastructure/local/) that reaches the
+  [native door](../../../native/door/README.md).
 
 ## Never
 
-- A folder made by a write: a missing folder is refused, so nothing is left half made.
-- A link followed, an owner changed, a mode widened.
-- A program run through a shell it was not asked for.
+- Chooses which feature may change a machine.
+- Treats an admin claim on a step as permission to perform it.
 
-## What is a seed here
+## Which boundary should I test?
 
-- The door of this computer is the only adapter; a machine is reached by its host, whose commands run through this door.
-- Two adapters still reach a real system outside the door, named one by one in the rule that holds it: the one by which the command line starts the desktop app, and the engine face, which makes the folder of the program's state. Each comes behind it as its brick is rewritten.
-- Two more still read a file outside it, each named in the same rule with its reason: the engine face, which looks at the folder of the program's state before it makes it, and an extension that sizes a folder of the host. The Machinefile and the applied settings of a project are read through the door, below the project's folder, which the engine opens once as it composes; the board's channels are read and written through it too, below the folder the program opens for each call.
-- This door keeps no record of what a write changed. The proof that the files a setting changes are a part of those its effect declares runs on the fake systems of `__legacy__/go/specs/systems` instead, whose state holds every file, in `__legacy__/go/core/plugin/specs/effecttest`; no write through this door is held to it yet.
+| Change                          | Read                                                | Exercise                      |
+| ------------------------------- | --------------------------------------------------- | ----------------------------- |
+| A path, owner or file operation | [Files](internal/application/files.ts)              | [File specs](specs/files/)    |
+| An admin plan                   | [Root operations](internal/application/root/)       | [Root specs](specs/root/)     |
+| A call into the native addon    | [Local door](internal/infrastructure/local/door.ts) | [System specs](specs/system/) |
+
+Start with the model in the [test package](../../../packages/test/double/README.md).
+Use [the test guide](../../../docs/guides/test.md) to choose a guest for real operations.
+
+## Which limits apply?
+
+- A [local command](contract/local.ts) gets its declared environment. Give an
+  absolute program path or a name found on that environment's `PATH`. Send
+  private input on stdin. The default [output budget](internal/application/runner.ts)
+  is 1 MiB for stdout and stderr together. A nonzero exit is a result.
+  Failure to start, cancellation and excess output can throw.
+- The [file interface](contract/files.ts) works under an opened root. A read
+  takes a clean relative path and a byte limit. It rejects links along the
+  path, files with multiple names and files over the limit. A write checks
+  the observed bytes, needs an existing parent and preserves the nine
+  ordinary permission bits of an existing file.
+  Tightening permissions only reduces them, to at most `0600` for a file
+  and `0700` for a directory.
+- [Archive defaults](internal/domain/archive.ts) allow 64 MiB total and
+  10,000 entries. The caller can set different bounds. A folder move refuses
+  an existing destination. Check both locations after an interruption.
+- The host and a [guest](internal/application/root/guest.ts) have different
+  admin paths. A request still needs an authorized plan. See the
+  [pending isolation checks](../../../specs/acceptance/README.md#does-authorization-stay-with-one-plan).
+
+## What can a process inherit?
+
+[Resolution](internal/application/resolved.ts) searches only absolute
+directories from the supplied `PATH` entries. It can follow program links.
+The child gets the last value of a repeated environment name. A malformed
+entry can stop launch. There is no implicit shell. Keep secrets in the
+protected stdin field so they stay out of printed commands. Arguments,
+environment, interactive exchanges and output are unsuitable for secrets.
+
+The [runner](internal/application/runner.ts) normally starts a separate
+session with pipes and no controlling terminal. Cancellation or excess
+output requests termination, then a kill after two seconds (five in the
+shared session used by the admin child). The runner tries to end its own
+child's group even on normal exit. In a shared group it targets the child
+alone. A process outside the group can survive. After the leader exits,
+streams held open by children can be cut off after a second.
+
+An [attended command](internal/application/attended.ts) uses the caller's
+group and three streams. It captures no output. Cancellation before launch
+can refuse it. After launch it waits for exit or a signal from outside,
+including a terminal interrupt. It returns the exit code and treats a
+signal as failure.
+
+- [Account lookup](internal/application/account.ts) takes the real user's
+  clean absolute home or returns none, regardless of `HOME`.
+- [Session lookup](internal/application/sessions.ts) needs a session ID
+  and a terminal on stdin or stderr. It can return none. A leader that
+  cannot be signalled for lack of permission can still count as running.
+- [Installed program inspection](internal/application/installs.ts)
+  resolves links from a clean absolute path. It reads up to four bytes
+  and reports owner, permissions, device and inode for the file and
+  parent without running the program.
+- [Signature inspection](internal/application/signatures.ts) invokes only
+  `/usr/bin/codesign` with an empty environment and a clean absolute path.
+  Strict verification precedes display. A failed verification or anything
+  other than one valid ten-character team identifier can cause
+  `system.unsigned`. Output is bounded at 64 KiB.
+
+## What protects a file change?
+
+The [local adapter](internal/infrastructure/local/local.ts) resolves
+the root once, including a link at the root. Replacing that path later
+does not redirect the descriptor. Ordinary reads below it open each step
+without following links or waiting on pipes. Avoid empty components,
+`.`, `..` and NUL. Listing accepts `.` for the root and returns sorted
+names. Use the exact spelling even on a case-insensitive volume.
+
+- A [write or removal](internal/application/named.ts) locks the parent
+  descriptor without creating a lock file. The file and parent must be
+  owned by the user. The parent check rejects world write access. It does
+  not rule out group write access. The file must have one name. The
+  operation checks the observed content or absence, then checks the file
+  identity or absence again. A write stages a whole replacement and
+  renames it. No special mode bits carry over.
+- [Tightening](internal/application/tighten.ts) checks ownership, exact
+  name and file link count. It compares device and inode again after
+  opening and lowers permissions through that descriptor. A detected
+  substitution fails. A [file hold](internal/application/identity.ts)
+  keeps an owned file and parent open, checks both against the live
+  entries and checks the absolute data root. A released hold cannot match.
+- [Exchange](internal/application/files.ts) swaps two owned files or
+  directories in one parent by one rename. Neither can be a link.
+  Exchanging the same pair again can reverse the swap. Link removal is
+  separate and requires the expected target text. Other entries stay.
+
+### What can an interruption leave?
+
+[Unpacking](internal/application/unpack.ts) checks the ZIP, tar or gzipped
+tar before creating entries. It stages the result beside the destination.
+One rename publishes the directory without replacing anything. A failed
+cleanup can leave staging data. Archive permissions exclude special bits.
+
+A [move](internal/application/move.ts) surveys the source before copying.
+It rejects links, multiply named files, special files and directories on
+another device in that tree. It reads back staged copies and checks their
+digests. The source stays in place until the rename succeeds. Afterward
+a changed or unreadable source file can remain and be reported by name.
+
+Erase and [discard](internal/application/discard.ts) take a directory,
+never a single file. They check ownership and filesystem boundaries
+before renaming it aside and emptying it by descriptor. Links inside are
+removed without following them. A failure at that point can leave an
+incomplete directory under the temporary name.
+
+### What falls outside these checks?
+
+The [architecture rule](../../../specs/architecture/__setup__/rules/doors.ts)
+lists the [storage size reader](../../../extensions/storage/internal/infrastructure/local/folder.ts)
+as a direct file read. Project reads such as Machinefiles use the
+[opened project](../engine/README.md#where-do-values-come-from).
+The file adapter keeps no ledger of a process's writes to enforce a
+step's declarations. [Effect tests](../../plugin/specs/effecttest/)
+compare changes on a model. Review the real program separately.
+
+## Who can run an administrator step?
+
+The [plan checks](../engine/internal/application/planned.ts) reject an
+ordinary step claiming root or directly invoking a known elevation tool.
+[Admin commands](internal/application/root/steps.ts) cannot start with a
+dash or contain a NUL in the program name. Paths must be absolute.
+Authorization covers only the listed programs and arguments.
+
+- On the [host](internal/application/root/host.ts), an unattended plan
+  with consent withheld or a missing prompt program fails before a child
+  starts. Only one plan can hold this authorization at a time.
+  The [child](internal/application/root/child.ts) checks the supervisor
+  and asks `sudo -A -v` once with a question listing the admin commands.
+  The [Mac dialog](internal/application/root/asked.ts) hides the answer
+  and passes it back once. Refusal, no dialog or 300 seconds without
+  approval means no answer. Spwn stores no password and installs no
+  permanent sudo rule.
+- The child rechecks the supervisor before each `sudo -n` step. It tries
+  `sudo -k` on exit, including handled signals. A killed child or failed
+  cleanup can leave work running or a ticket behind. An engine configured
+  for host admin plans attempts to invalidate the ticket at startup.
+  See [the supervisor's limits](../../../native/door/README.md#where-does-the-guarantee-end).
+- A [guest](internal/application/root/guest.ts) must have host evidence
+  that Spwn made it. Its noninteractive `sudo -n` receives neither a
+  working directory nor an environment from the step. The 30-minute
+  bound can cancel the request. There is no guest supervisor here and
+  descendants can survive.
+- On a Mac, [non-admin plugin scripts with unknown writes](../../machine/plugin/internal/application/running.ts)
+  need confinement. The `sandbox-exec` profile denies execution by specific
+  names, including elevation tools, `launchctl` and `open`. It also
+  restricts authorization requests, Apple events and Launch Services.
+  These limits do not make an untrusted script safe.
+
+Read [the authorization decision](../../../docs/decisions/011-root-on-a-host-is-one-sudo-authorization-per-plan-given-back-at-its-end.md)
+before changing these boundaries.

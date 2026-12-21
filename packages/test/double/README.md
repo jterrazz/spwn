@@ -1,54 +1,127 @@
-# emulate
+# Emulator
 
-The emulator: the systems a machine runs, in memory and on a PATH, every answer held to what a real run attested, imported by proofs alone as `@spwn/test/double`.
+Tests import `@spwn/test/double` to give a machine a system, files, programs and state they can control.
+
+| To change                                           | Read                                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| What a test can import                              | [Public API](src/index.ts)                                                          |
+| How a machine starts, resets or restores a snapshot | [Composition](src/compose.ts)                                                       |
+| A program or its state                              | [Definitions](src/define.ts), [programs](src/programs/) and [states](src/states.ts) |
+| File and process behavior                           | [File system](src/fs/), [kernel](src/kernel/) and [processes](src/processes/)       |
+| Whether a real system agreed                        | [System cases](../systems/README.md) and [attestation](src/attested.ts)             |
 
 ## Owns
 
-- The machine and its states, the systems (`ubuntu`, `macos`), the strictness and the ledgers, the two faces, and the 33 programs every system has.
-- Its public API, which its member exports: `.` (the primitives and the types of its states), `./cases` (an extension's ledgers read and checked), `./data` (`packageData()`, the one loader of the package's data), `readExtensionFolder` of `.`, which reads an extension's folder at a path and `./bin`, the bin face of `src/face.ts` (the PATH face: `bin(system, { data, declared, ground, scripted })`, `guest`, `guestMarker`, `pinned`, `unclosed`).
-- Imports nothing of the product and no extension: the runtime's own modules alone.
+- The model a test composes with `composeMachine` and the data it accepts.
+- The distinction between an answer exercised by a case and a case attested on a
+  particular system.
 
 ## Never
 
-- Is imported by a product file, nor reached from a shipped program: a program composes the real system.
-- Answers a run nobody attested or declared: the run is refused, and the proof that made it fails at `settled`, even when the code under proof caught it.
-- Names an extension: an extension extends it by handing it programs.
+- Supplies a runtime dependency to product code or imports product zones
+  or extensions. Use the [public entry points](../package.json). A proof
+  supplies its own programs.
+- Counts a passing emulated run as an observation of the real system.
 
-## What is here
+## What can a passing test miss?
 
-```text
-packages/test/double/
-  src/                         the package: index.ts, cases.ts and face.ts its public faces; programs/<program>/
-                               program.ts one program each; ubuntu and macos in definitions.ts; bin.ts and
-                               forward.ts put its programs on a PATH for an engine built to ship
-  ../case/                        own.ts, which reads the data folder and hands it in as a value, and kernel.ts
-  ../systems/                     its data, beside it: the cases, the attested rows and the ledgers
-  ../specs/__setup__/             the generator of its reference, and what its tests share
-  ../specs/emulator/              its tests in memory and on a PATH; extension/ holds a fixture extension, bells
-  ../specs/oracle/                attest/, the fake systems attested on a real one, and engine/__setup__/, the
-                               engine's own tart a bin stands in, which the differential builds
-```
+Use [`settled`](src/settle.ts) after each test. An unhandled request can be
+refused even if the caller ignores the result. Unread refusals and unclosed
+bins fail this check. Catching an exception alone leaves it unread.
+Use `messageOf` to observe an expected refusal. The machine's `settle()`
+still reports the runs it refused. Close each bin and check its result.
 
-Its data lives beside it: the cases, the attested rows and the ledgers of the package's programs are [`packages/test/systems/`](../systems/README.md), which says what each program answers. The package names no file of the repository: it reads the files at a path its caller names, and nothing it exports seals a value handed in. Its one loader of that data, `packageData()` of `packages/test/case/own.ts`, has the package read that folder (`readPackageData`) and a proof hands the value in, a frozen `Folder` (its path and its files) the package knows. A machine, a bin and each face take that folder alone and refuse a copy, a spread, an assigned copy, a literal or an extension's folder; `defineExtension` takes alone a folder `readExtensionFolder(path, label)` read, and refuses a literal or the package's data. A forged folder must then be written on disk, where a diff shows it, and a proof names neither `readPackageData` nor the function the package's own tests write data in memory with (I-28, the second line). The package also refuses a folder whose `unattested.txt` or `pending.txt` is not what its cases say, so a row or a line added by hand is refused.
+The [virtual clock](src/processes/clock.ts) advances when the test waits on
+the machine and no emulated process can run. Its check for concurrent host I/O
+is opt-in. Only work passed to `machine.hosted(work)` is counted. A jump with
+that work in flight is refused and stops further jumps on that clock.
+A bare host timer or operation can remain invisible while time advances.
+Reading a program's end counts as waiting only until the test calls
+the machine again.
 
-## The API, and what an extension adds to it
+The [await rule](../../../specs/architecture/__setup__/rules/hosted.ts)
+follows waits through helpers. Wait only on modeled operations, a kernel,
+`machine.hosted`, product code confined to the kernel, or plain data.
+A raw promise, dynamic import or runtime timer can fail this check.
+For a machine reached only through a specification, the rule examines
+the chain's actions. It allows awaiting the builder and chain.
 
-A proof composes its machine from the emulator's primitives: `defineState` (a state of state, JSON alone), `defineProgram`, each refused without a `description`, the sentence its reference is generated from, `defineSystem`, `defineSeed`, `defineExtension({ folder, programs })`, and `composeMachine(system, { data, extensions, programs, seeds })`, a machine of the package's data, its extensions' programs and the stand-ins a proof declared, that runs argv and is taken as a `snapshot`, `restore`d from one and `reset` to its system and seeds; `ubuntu` and `macos` are its systems; `systems(data)` gives the same two held to the data handed in, each booted on a ground to a machine that is run, observed and read as the proofs of `core/plugin/specs/effecttest` read it, `grounds(data)` names every ground a case lays (`git/signed`), and `messageOf` reads a refusal as seen; `accounts`, `clock`, `hardware`, `network` and `random` its states so far, typed `Accounts`, `Clock`, `Hardware`, `Network`, `Random` and `Services`. A machine runs `run({ argv, stdin, caller })`, `caller` being `user` or `root` (the run behind `sudo -n`), and starts a process by `serve({ program, process, env })`; a seed lays a file as its text, or as `{ content, mode, owner }` at its clean path.
+## Where should a new answer be proved?
 
-### The reference writes itself
+Add a case alongside [the program](../systems/programs/) and exercise it in
+[the emulator specs](../specs/emulator/). A test that needs another program or
+state can use [an extension](src/ledgers.ts) with its own cases.
 
-A case is data, so the reference is generated from it: [`packages/test/docs/reference/`](../docs/reference/README.md) holds a page for each program (its scenarios, then each case with its ground, command, exact answer, and the real run that attested it or the word pending), a page for each state (which programs declare it), and an index with the counts; an extension's cases appear on a page beside them, in the folder its definitions name. `make generate` writes the pages, and `packages/test/specs/emulator/docs/docs.test.ts` holds each to what the generator writes now, so a case added without its page is red and a new case is a documented use case with no prose to write.
+[The generated reference](../docs/reference/README.md) lists the available model.
+Regenerate it from the definitions and cases with `make generate`.
+The [page test](../specs/emulator/docs/docs.test.ts) checks the result.
+Read the attestation or pending status of each case for the system in
+question. The two systems include different sets of programs.
 
-### What an answer may do
+## Which data will the emulator accept?
 
-A scenario's `answer` is synchronous and handed one run: the words its shape named, the run's input, and a handle on each state its program declares. One run is one atomic step: the answer reads and writes through those handles a copy of the machine's state, which becomes the machine's only when the answer returns; a run refused, or an answer that throws, leaves the state as it was. An answer reaches no clock, file, network or randomness but the states it declares, and says `refused` for a run of its shape no case has said.
+Supply `packageData()` from `@spwn/test/data`. The
+[loader](../case/own.ts) supplies a frozen folder. A machine or
+[PATH bin](src/face.ts) refuses an object literal, a copy, a spread
+or an extension's folder. Keep direct package-data readers and
+in-memory builders inside their [permitted locations](../../../specs/architecture/__setup__/rules/emulator.ts).
+The [ledger check](src/attested.ts) compares `pending.txt` and
+`unattested.txt` with the cases. A matching list does not authenticate
+the origin of an attestation.
 
-### The time of a machine, and the host
+- An extension supplies `defineExtension` with a folder from
+  `readExtensionFolder(path, label)`. [The resolved path](src/data.ts)
+  must be `extensions/<name>/specs/programs` inside the repository or
+  the equivalent in the emulator's own fixtures. Copies and package
+  data are refused. Keep `<program>/cases/*.spec.yaml`, the system's
+  `attested/<system>.yaml` and both lists there.
+- Put models in `extensions/<name>/specs/__setup__/programs/`. Use
+  `defineProgram`, one answer per scenario, and `defineState` with
+  JSON values. Give each a nonempty description. A new state needs
+  one definition and a lowercase `<owner>/<name>`. Bare names belong to
+  the package.
+- A [stand-in](src/programs.ts) goes in the machine's `programs`,
+  outside an extension. Declare `by`, `at` and `why` and list its name
+  in [declared.txt](../systems/declared.txt), which has a ceiling.
+  A stand-in cannot use a reserved host program. Neither kind of
+  addition may take over a program the package doubles.
 
-A machine's time moves only when it is quiescent: no process it runs can move, and the proof that drives it waits on it alone, which the end of the job queue tells. The refusal of host I/O is opt-in: only what a proof hands `machine.hosted(work)` is counted, and a jump due while it is in flight refuses the run; host I/O or a host timer a proof awaits bare is invisible to the machine, which may jump its time under it. Rule I-31 is an allow-list over every proof that composes a machine: each value it awaits is followed back through names, helpers and what they return, and must come from the emulator, a kernel, `machine.hosted(...)`, a file of the product that reaches the bin through a kernel alone, or plain data; anything else (a global of the runtime, a module of the runtime that waits, `new Promise`, `import()`) is refused. A read of a program's end counts as a wait only until the proof next calls the machine.
+## When does an answer change state?
 
-The processes of a machine answer only what a kernel case proves on both kernels, and run no shell and no script: a program the machine doubles (`cat`, `pwd`, `sleep`, `env`) starts only on the words, the environment and the input a case hands it exactly. A signal, a start or a write no case proves is refused, its sentence asking for the case; a case that starts a shell says `real-only: TIER-R` and runs on the real kernel alone.
+Use `composeMachine` with a system, data and optional extensions,
+programs and seeds. A seed sets values and files relative to the
+modeled home. Use clean relative names. Files can specify content,
+mode and owner. `run` accepts arguments, input and a caller. A root
+call uses `sudo -n` and can fail if the system lacks `sudo`.
+`serve` takes a program, process name and environment.
 
-- **The package's**: the machine and its states, the systems, the strictness and the ledgers of `packages/test/systems/`, the two faces, and the 33 programs. Its own programs answer the flat state; each of its fields becomes a state as its lot comes (`fs` is EMULATE-KERNEL's).
-- **An extension's**, in its own folder, never in this one: its programs, defined with `defineProgram`, which answer through handles on the states they declare and never the state itself; its own states, named `<extension>/<name>`; its seeds; and its ledgers, beside its cases in `extensions/<extension>/specs/programs/`, the folder its definitions name: `<program>/cases/*.spec.yaml`, `attested/<system>.yaml`, `pending.txt` and `unattested.txt`, which its own setup reads and hands to `defineExtension` as its `folder`. Its code sits in `extensions/<extension>/specs/__setup__/programs/`, as the toolchain puts a module of a specs tree. A program of its own is held to those ledgers, or is a stand-in declared (`declared: { by, at, why }`), its name a line of the `declared.txt` that the package's loader reads (`packages/test/systems/declared.txt`, a list T0-RATCHET caps), and handed to a machine's `programs`; either is refused when it names a program the package doubles.
-- The rules I-18 (a shipped program composes the real system), I-19 (the emulator is a proof's), I-20 (reached through its public API) I-21 (it imports no extension) and I-28 (the package's data has one loader) hold that border, in `specs/architecture`.
+A [scenario](src/define.ts) answers synchronously with matched words,
+input and handles to declared states. Keep time, files, networking
+and randomness in those states. Undeclared access through a handle
+is refused. An answer works on a copy. A refusal or throw before
+commit leaves the prior modeled values in place. A returned nonzero
+exit is still an answer and can change state.
+
+For a [run](src/machine.ts) under the ledgers, a matching scenario
+must be attested on that system or listed as unattested.
+Listed answers and declared stand-ins can run with `attested: false`.
+Empty commands, absent programs, unmatched arguments or a caller the
+scenario does not cover can all cause refusals.
+
+A snapshot records modeled values. Restore refuses a different format
+or system and unknown state names. It does not roll back running
+processes or sockets. Reset reapplies the system and seeds and
+replaces process and socket state.
+
+## When is a process real?
+
+The [emulated kernel](src/processes/programs.ts) models specific starts
+of `cat`, `pwd`, `sleep` and `env`. It runs no shell or script. Arguments,
+environment, folder, session and input must match supported cases.
+Other starts, writes or signals can be refused. A case marked
+`real-only: TIER-R` needs the real kernel.
+
+A bin on PATH cannot intercept an absolute program path. Use it with
+a built engine only on a [marked guest](../../../docs/guides/test.md#what-can-reach-a-real-system).
+The `scripted` exception is for tests that pass the bin solely to
+their own scripts.

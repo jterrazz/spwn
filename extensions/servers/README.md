@@ -2,48 +2,50 @@
 
 Make a machine a server: one that is kept, reached from outside and brought back when it stops.
 
-It is the first extension that is on for some machines and off for the others: it is marked `Opt`, so a machine is a server only once it is turned on there. Being a server is the switch of this extension for that machine, which the engine keeps and reads in one order: the line `servers: on` or `off` under `extensions:` of the Machinefile the machine follows, then the switch turned in the engine's memory, then off. A machine is made permanent or thrown away by the core, and says nothing of a server: `machines create` has no `--server`.
+In this build, server mode records a switch and an optional check run from the machine.
+It does not start or restart the machine, expose it to others or keep it from deletion.
 
-```sh
-.artifacts/go/spwn servers list --on mini-web
-.artifacts/go/spwn servers enable --on mini-web --check https://web.example/health --confirm mini-web
-.artifacts/go/spwn servers disable --on mini-web --yes
-```
-
-## Contract
-
-- Owns: which machines are servers, and the check Spwn asks of each.
-- Imports: `core/extension`, the standard library, itself.
-- Imported by: nothing; one line of `__legacy__/go/app/extensions.go` lists it.
-
-## Read it in five minutes
-
-1. `extension.go`: the declaration: three calls, marked `Opt`, and the history `check`.
-2. `contract/servers.go`: the calls, their documents, each way they fail and its repair.
-3. `internal/domain/check.go`: what a check is, an http or https URL or a host and a port, and the command that asks it, pure.
-4. `internal/application/servers.go`: one use case per call, each through the handle: `TurnedOn` and `Turn` for the switch, `Run` for the reads.
-5. `__legacy__/go/extensions/servers/specs/servers_test.go`: the conformance suite of the API, then every declared outcome, on a machine of the kit.
-
-`extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
+A stopped throwaway can still qualify for [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
+To keep `dev`, run `spwn machines keep dev` and check its status.
 
 ## Owns
 
-- The calls `servers.list`, `servers.enable`, `servers.disable`, and every error code that starts with `servers.`.
-- The rule of the switch as a server sees it: an enable widens what the machine exposes, so it asks the machine's name typed again after `--confirm`; a disable asks yes, keeps the machine running, and deletes nothing, its check kept for the next enable. A file the machine follows that names the extension wins: an enable it says off and a disable it says on are refused with the line to write there, and nothing changes.
-- The history `check`: the check of a server, its last word alone. Given again, it replaces the one kept.
+- The [server switch and optional check](contract/servers.ts) for a machine.
+- [Reading the server](internal/application/servers.ts) and
+  [presenting the result](internal/application/page.ts).
 
 ## Never
 
-- Running a command that changes a machine: a server is read by `true` and its check, and nothing else runs on it.
-- Writing the Machinefile, or a switch but its own, through the handle.
-- Acting on a check that does not answer: it is said, never a restart.
-- Answering a check's query or its fragment: either may hold a secret, so every answer says a URL by its scheme, its host, its port and its path, while the history and the command that asks it keep it whole.
-- Root: being a server needs none, so it declares no plan of `Admin`.
+- Restarts a machine in response to a failed health check.
+- Stops the machine or deletes it when server mode is disabled.
 
-## What is a seed here
+## Which switch wins?
 
-- A server is not yet started with its Mac nor brought back when it stops: no concept of the API lets an extension start a machine, so the switch is said and listed, and the engine's keeping of a server is owed. How long a server stayed up starts empty: no history of its uptime is kept yet.
-- The check is asked from the machine itself, by `curl` or `nc`, never from the Mac: a machine without the program answers silent.
-- The check is kept in a history, which a reset of the memory empties: the switch is kept, and the check is given again by the next enable. A Machinefile key for the check is owed.
-- `servers list` answers for the machine `--on` names alone: the list of every machine waits for `--all-machines`, which the command line does not fan out yet.
-- No page: the Servers page waits for its design.
+A followed Machinefile takes precedence over the saved switch. Under `extensions`,
+`servers: off` blocks enable. With `servers: on`, enable can replace the check
+but disable refuses. Change the declaration in the file to change that choice.
+Without a declaration or a saved choice, the switch is off. There is no
+server flag on `machines create`. Enable asks for `--confirm dev` for a machine
+named `dev`. Disable asks for bare `--yes`. Neither changes the Machinefile,
+needs admin rights or runs a command to change the machine.
+
+## What does a check tell me?
+
+`spwn servers list --on dev` can report `server: true` and `up: false` together.
+The machine must answer a command before it can run its [probe](internal/domain/check.ts).
+An HTTP or HTTPS URL or a host and port are checked **from that machine**.
+The probe allows five seconds and follows no redirects. A missing `curl`
+or `nc` can give the same `silent` result as a failed check. Success says
+nothing about reachability from outside. The list covers one selected
+machine at a time. Spwn keeps the last check, with no uptime history.
+Give the check on enable. The Machinefile controls only the switch. Disabling keeps the
+saved check. A [normal reset](../../core/engine/memory/README.md#what-does-reset-erase)
+clears `servers.check` but keeps the saved switch, so health can become `unset`.
+
+**Keep secrets out of the check URL.** The ordinary answer shows the path and
+hides the query and fragment. The [history](internal/application/servers.ts)
+stores the whole URL. A memory dump can contain it. The [probe](internal/domain/check.ts)
+passes it whole to `curl`.
+
+[Call specs](specs/servers/calls/) cover changing the switch and reading health.
+[Page specs](specs/servers/page/) cover the representation of those states.

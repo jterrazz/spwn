@@ -2,40 +2,46 @@
 
 See what a machine runs with no window, and remove what should not.
 
-An automation is a job a machine's job manager starts by itself: on a Mac, a job `launchd` holds for its user. The list reads `launchctl list`, judges each job, and says the failing jobs first, then the orphans, whose program is gone, then Spwn's own, the known apps' and the unknown; without `--all`, only the failing and the orphans are said whole, the other groups folded to their count. A removal, its label typed again first, takes one job of the user out of the user's own domain and removes its file, a plain file of one name right in `~/Library/LaunchAgents`, through the one door of files. A job of every user, of the whole system, or whose file is a link or not there is refused with the commands to type: Spwn never runs sudo for it.
-
-```sh
-.artifacts/go/spwn automations list this-mac --all
-.artifacts/go/spwn automations remove this-mac com.example.sync --confirm com.example.sync
-```
-
-## Read it in five minutes
-
-1. `extension.go`: the declaration: two calls, the page, and the one folder of the home it reaches.
-2. `contract/automations.go`: the calls, their documents, each way they fail and its repair.
-3. `internal/domain/automations.go`: the rules, pure: a job read from `launchctl list`, its group and its order, Spwn's own by its label, the apps Spwn knows, the program a job's file runs, and the file of a job, one plain name that never climbs.
-4. `internal/application/automations.go`: one use case per call. A list reads each job's file through the door and asks whether its program is installed; a removal reads the file through the door, runs `launchctl bootout gui/<uid>/<label>`, then removes the file through the door as it was read.
-5. `page/automations.go`: the presenter, which folds what `automations.list` answered into one table, each job but Spwn's own with its removal, the folded groups beside it.
-6. `__legacy__/go/extensions/automations/specs/automations_test.go`: the conformance suite of the API, then every declared outcome, on the fake Mac of `__legacy__/go/specs/systems` and a real home behind the door.
-
-`extension.yaml` and `skill/SKILL.md` are generated from the value by `make skeleton-generate`.
+In this build, This Mac can list jobs but cannot verify orphans or remove jobs. Verification and removal need a target with both `launchctl` and the required file operations.
 
 ## Owns
 
-- The jobs a machine's job manager holds for its user, as it lists them, each in its group: failing, orphan, Spwn's own, known, or unknown.
-- The removal of one job of the user: taken out of the user's domain, then its file removed from `~/Library/LaunchAgents`.
-- The calls `automations.list`, `automations.remove`, and every error code that starts with `automations.`.
-- The page `automations`.
+- [Listing and removal](contract/automations.ts) of jobs managed by launchd on a Mac.
+- The [rules](internal/domain/automations.ts) that group jobs and the
+  [application](internal/application/automations.ts) that checks a job before removal.
 
 ## Never
 
-- Reaching root: it declares no grant of root, and a job of the whole system or of every user is refused with the lines its administrator types.
-- Removing Spwn's own job, which Spwn starts and ends itself.
-- Removing anything before the owner typed the label again, or a job its user's domain does not list.
-- Reading or removing a file outside `~/Library/LaunchAgents`, through a link, or by a name that climbs.
+- Reports an unavailable job manager as an empty list.
+- Removes a job by a label alone without checking the listing and the user's file.
 
-## What is a seed here
+## Which jobs appear?
 
-- Only a Mac's jobs are read; a machine whose shell has no `launchctl` is refused.
-- Only the Mac the engine runs on has a door to its files: a job of a guest is listed, never judged an orphan, and its removal is refused with `system.no-door`.
-- The apps Spwn knows are a short list of label prefixes, the ones the owner's Macs were seen to carry.
+`spwn automations list` expands failing and orphaned jobs. Use `--all` for
+the individual jobs in the other groups. The [group order](internal/domain/automations.ts)
+is failing, orphaned, Spwn's own, known and unknown. A known app is a match
+against a short list of label prefixes. The [own-job check](internal/domain/automations.ts)
+uses a case-sensitive `sh.spwn.` prefix. The list needs `launchctl` on the target.
+On This Mac the [engine](../../core/engine/engine/internal/application/handle.ts)
+provides none of the file operations this extension needs. An apparent orphan
+can be `unknown`. An unreadable job file does not establish that the program
+is missing.
+
+## What does removal affect?
+
+On This Mac even a confirmed removal can fail with `automations.outside`
+caused by `system.no-door` before `bootout` runs. The following sequence
+requires both `launchctl` and access to read, check and remove files on the target.
+
+Type the label again with `--confirm`. The job must be listed for the user
+and have a readable, plain, singly linked file directly under
+`~/Library/LaunchAgents`. Spwn refuses its own jobs, symlinks, missing files
+and jobs outside that scope. It does not ask for administrator rights.
+
+The [removal](internal/application/automations.ts) requests `launchctl bootout`
+in the user's domain before deleting the file. If file removal fails, the
+job can be unloaded with its file still present.
+Read [list specs](specs/automations/list/) and [removal specs](specs/automations/remove/)
+together. The [test setup](specs/automations/__setup__/ground.ts) uses a
+model job manager and a temporary home. Its file access differs from
+This Mac's. A job in the list can still be outside the user's control.

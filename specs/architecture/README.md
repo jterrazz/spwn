@@ -2,26 +2,112 @@
 
 The rules of the tree, each a border with the fixtures that prove it bites, and the pages generated from them.
 
-The Go rules were in `__legacy__/go/specs/architecture/skeleton/`, moved with the oracle the port was held to, retired there ([the divergences](../port/divergences.md)) and deleted with it; they are read at the tag `legacy-go`: what they printed was the borders, `borders.md` of that folder, and what they listed is [the map](../../docs/reference/map.md). The TypeScript rules hold the root alone, I-27 among them: no file of Go stands anywhere but the sources of a draft in [`__drafts__/`](../../__drafts__/README.md), I-32: nothing imports a draft and no target of the Makefile reads one, I-33: no identifier of `packages/test` says sandbox, mock, fake, stub, simulat*, world, shim or kit, and I-34 holds the old program out of every file outside both folders but the lines of [`../port/station-words.txt`](../port/station-words.txt), each a path with the lot that clears it, a count of its own in the ratchet that only falls, and the two files of the one residue of T5-LIFE. Two hold the root guard, `spwn-supervise`: I-35, only the root child's `steps.ts` names it and no field of the wire to that child can carry its path, and I-36, the crate of [the door](../../native/door/README.md) stays within 1,520 lines of Rust outside its tests.
+| To trace                             | Start with                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| A unit or declaration                | [Tree](__setup__/tree.ts) and [repository rules](__setup__/catalogue.ts)       |
+| The dependency behind a refusal      | [Graph](__setup__/graph.ts) and [layers](__setup__/layers.ts)                  |
+| A rule's failure on a sample tree    | [Fixtures](bites/) and [fixture reader](__setup__/bites.ts)                    |
+| A change to an API or generated page | [Surface checks](surface/)                                                     |
+| An existing exception or count       | [Baseline](baseline.txt), [limits](ceilings.txt) and [their checks](ceilings/) |
 
-The rules on the TypeScript are the I rules and V-01, ported under the same ids and names onto the import graph the TypeScript compiler's parser reads, the port's own from I-22 on; K-01, K-02 and K-05, which keep the environment to one adapter, the configuration's keys apart and the program's files under its leaf; W-01 and W-04, which keep root to its port and the ssh agent to the link; and the R rules, R-01 to R-07, which hold the borders of tier R's harness, `packages/test/cell/`:
+## Owns
 
-| Folder                  | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `__setup__/`            | the engine: the tree read from its declarations, the workspace's members and their exports, the graph of each file, and one module per family of rules                                                                                                                                                                                                                                                                                              |
-| `__setup__/layers.ts`   | the layers of a brick (I-05, I-08), which the toolchain's layer map holds on each zone's `studio.config.ts`                                                                                                                                                                                                                                                                                                                                         |
-| `__fixtures__/sound.ts` | the smallest tree that keeps every rule                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `bites/`                | every fixture of every rule, a sound tree with one thing wrong, and the exact lines the rule says of it                                                                                                                                                                                                                                                                                                                                             |
-| `__setup__/declared/`   | the rules of kind D, judged over the calls the contracts declare as values, not over files: W-03 with ACTS-MARKED (a call that destroys says what it loses by its `confirm`, and every call carries one of the four marks, a changing verb never `reads` but by a written reason) and L-21 (a far call whose input is a path or named a place declares `here`, or a written reason says why it is none)                                             |
-| `declarations/`         | every fixture of the rules of kind D, the oracle's under their names, a sound program with one thing wrong                                                                                                                                                                                                                                                                                                                                          |
-| `contracts/`            | the calls every `contract/` of the tree declares, judged by the rules of kind D                                                                                                                                                                                                                                                                                                                                                                     |
-| `graph/`                | what the graph reads: every form of an import, an import of a value, the exports of a member                                                                                                                                                                                                                                                                                                                                                        |
-| `layers/`               | the toolchain's layers of a brick, held to the oracle's I-05 and I-08 fixtures                                                                                                                                                                                                                                                                                                                                                                      |
-| `rules/`                | the repository judged as it stands, the layer map each zone declares, the baseline, and each check of the store that names its read, run on the fake machines                                                                                                                                                                                                                                                                                       |
-| `baseline.txt`          | the debts the rules are still owed, one line each `<rule> <file> <count> <lot> <reason>`, which only shrinks and fails when a line is stale                                                                                                                                                                                                                                                                                                         |
-| `patched.txt`           | the patched dependencies rule I-10 lets stand, one line each `<name> <exact version> <sha256 of its patch> <ADR-NNN> <amendment>`, which rises by a full line alone and turns I-10 red when a patch or a version moves from its line                                                                                                                                                                                                                |
-| `surface/`              | the surface of each API: its emitter (`isolatedDeclarations`, literals per member), `api.txt` held byte for byte, the twins of the two faces of extensions, and how each kind of change moves the surface                                                                                                                                                                                                                                           |
-| `ceilings/`             | the ratchet: every count of `ceilings.txt` measured on the tree, held exactly and never moved the wrong way from the base branch                                                                                                                                                                                                                                                                                                                    |
-| `ceilings.txt`          | the ratchet's counts, one line each `<name> <ceiling\|floor> <count>`: every pending or debt list, a stories list with the lines a not-open run alone stands for, each baseline's crossings, and the port's debt in three kinds (untranslated call and test lines owed, which only fall; lines dropped by a decision and Go tests its divergences excuse, which rise only by lines carrying their citation), compared calls and passing story files |
+- Checks that read this repository as a tree of declared units and dependencies.
+- The fixtures and exact reports that show when a rule fires.
+- [Generating](surface/__setup__/generate.ts) public API declarations and the
+  [reference pages](../../docs/README.md#reference).
 
-What each port rule judges that its Go rule did not is in [the divergences](../port/divergences.md).
+## Never
+
+- Decides a product behavior by adding an exception for one implementation.
+- Replaces a runtime proof with a check that a file exists.
+
+## How do I change a rule?
+
+1. Find the rule in the catalogue. Give it a failing fixture that isolates the
+   boundary and a passing case close to it.
+2. Check that the failure names the right unit and the action that would fix it.
+   Preserve exact reports unless the wording itself is changing.
+3. Exercise the [repository](rules/repository.test.ts) as well as the fixtures.
+   Remove stale allowances when the corresponding exception disappears.
+
+For an import refusal see [the layer order](../../docs/concepts/architecture.md#what-breaks-if-you-cross-a-border).
+[The test guide](../../docs/guides/test.md) gives the checks to run.
+
+## Which checks apply where?
+
+[The graph](graph/) reads TypeScript imports and member exports.
+[V-01](__setup__/anatomy.ts) checks brick layout. The zone layer maps
+enforce the [import direction and adapter separation](layers/) of I-05
+and I-08. A repository check alone does not run the toolchain's checks.
+
+| Rules                                               | Boundary                                                                                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [K-01](__setup__/rules/environment.ts)              | Product environment reads belong to the configuration adapter.                                                                                                                 |
+| [K-02 and K-05](__setup__/rules/configured.ts)      | Declared configuration keys cannot double as setting names or Machinefile keys. Keep channel files under their own leaf. These checks cover declarations and recognized paths. |
+| [W-01 and W-04](__setup__/rules/root.ts)            | Use the system root port for administrator work. Keep the SSH agent in the link.                                                                                               |
+| [R-01 to R-03 and R-07](__setup__/rules/sandbox.ts) | Keep the cell harness out of the product and independent of workspace members. Only the harness reads its box. Only the designated workflow can mark a runner.                 |
+| [R-04 to R-06](__setup__/rules/realtests.ts)        | Keep real suite work inside the suite, give each cell test a distinct name and use the folders provided by the test service.                                                   |
+
+### Which files have special restrictions?
+
+- [I-27](__setup__/rules/oracle.ts) keeps source files of the retired
+  implementation in the draft tree. It refuses `go.mod`, `go.sum` and
+  `go.work` even there.
+  [I-32](__setup__/rules/drafts.ts) keeps draft imports out of the
+  program and references out of non-comment Makefile lines.
+- [I-33](__setup__/rules/words.ts) checks identifiers in `packages/test`.
+  Avoid `sandbox`, `mock`, `fake`, `stub`, `world`, `shim` and `kit`,
+  including plurals, and words beginning with `simulat`.
+- [I-34](__setup__/rules/oldprogram.ts) checks retired names in paths
+  and text. It excludes drafts and build artifacts, the two lists and
+  three recorded files, and discounts recognized replay data. Each
+  remaining exception needs a path and known lot in the [list](../port/station-words.txt).
+  Remove a stale line. This count cannot increase.
+- [I-35 and I-36](__setup__/rules/guard.ts) reserve `spwn-supervise` in
+  non-test zone scripts for [the plan child](../../core/engine/system/internal/application/root/steps.ts).
+  Its request and step types have an allowed field list with no guard
+  path. The native door has a 2,460-line Rust budget, excluding `target`,
+  `tests` and `*_test.rs` in the rule's scan.
+
+### What must a call declare?
+
+The [contract checks](contracts/) inspect declared values.
+[W-03](__setup__/declared/confirmed.ts) requires `acts`, `confirm`, `plans`
+or `reads`. A listed destructive verb needs a confirmation function to
+explain the loss. A listed change marked `reads` needs a reason in
+`readsThough`. [L-21](__setup__/declared/pathed.ts) requires `here`
+for a marked path. A remote call with a place-like input needs `here` or
+a written exception in `notAPlace`. These checks cannot prove what a
+handler does. Exercise the [declaration fixtures](declarations/) as well.
+
+The [API emitter](surface/__setup__/emit.ts) uses `isolatedDeclarations`.
+[Surface checks](surface/surface.test.ts) compare each `api.txt` byte
+for byte. A name exported by both extension entry points must be the same
+declaration or a [listed pair](surface/twins.txt). Check the [change cases](surface/changes.test.ts)
+before changing a type or literal. Run `make generate` and review the diff.
+
+## Which counts may change?
+
+[The measurements](ceilings/__setup__/ceilings.ts) must match every
+`<name> <ceiling|floor> <count>` in `ceilings.txt`. The [comparison](../__setup__/branch.ts)
+requires `origin/rework/skeleton`. If the file is absent there,
+[the test](ceilings/ceilings.test.ts) skips the direction comparison.
+
+- [Baseline entries](__setup__/bites.ts) give the rule, file, count,
+  lot and reason. Both extra crossings and stale counts fail. The
+  ceiling counts crossings. Pending CLI and extension stories include
+  obligations covered only by a closed-app result.
+- Ceilings for outstanding work, including untranslated calls and tests,
+  can fall. The floors for compared calls and passing story files can
+  rise. Do not reverse a direction or remove a count still measured.
+  The sum of ordinary debt cannot grow, even across renames.
+- [Exceptions](ceilings/__setup__/debts.ts) let specified counts of
+  dropped cases, stories, entries and documented differences rise with
+  the required citations. These and patches are outside the sum. The
+  retired-name and channel lists also sit outside it and cannot grow.
+- I-10 requires a full [patch record](patched.txt) per patched dependency.
+  Give the name, exact version, lowercase SHA-256 of the patch, decision
+  ID and numeric change reference. [The rule](__setup__/rules/patched.ts)
+  rejects a missing file, a changed version or digest, an incomplete
+  line or a stale entry.

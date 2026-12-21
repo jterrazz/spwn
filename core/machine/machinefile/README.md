@@ -2,79 +2,305 @@
 
 The file that declares a machine, read key by key, planned, compared, followed and applied.
 
-It is the example of a core concept whose every word comes from outside: the file is a document of top-level keys, each key is given by a part of the program through `core/extension`, and this brick knows none by name. A file that uses a key nothing owns is refused whole, by the name of that key. The file is the owner's: no call of this brick writes it, and a machine follows it by its path.
-
-```sh
-.artifacts/go/spwn machinefile follow --on dev machines/dev.yaml     # dev reads that file from now on; nothing runs
-.artifacts/go/spwn machinefile plan --on dev                         # what would change, and its digest; nothing changes
-.artifacts/go/spwn machinefile diff --on dev --files                 # one row per key, and the files a step would write
-.artifacts/go/spwn machinefile apply --on dev --yes                  # runs nothing: shows the plan and its digest
-.artifacts/go/spwn machinefile apply --on dev --seen <digest> --yes  # runs that plan, or nothing if it changed
-.artifacts/go/spwn machinefile unfollow --on dev --yes               # follows nothing; nothing installed is removed
-```
-
-## Apply selected rows once
-
-Read `machinefile plan` and take the distinct `key` values of its steps. Each key is one row. A row can include several programs or admin steps. Use the same comma-separated list on both calls.
-
-```sh
-spwn-next machinefile plan --on dev --only settings,plugins
-spwn-next machinefile apply --on dev --only settings,plugins --seen <picked-digest> --yes
-```
-
-The plan retains its execution order. Each name must match a row exactly and appear once. If a notice says another row is needed, include it and read the plan again. Changing the list, even its order, or the total number of rows invalidates the digest. For removals, preview with `apply --remove --only <keys>` and give that digest back with the same options and `--confirm <machine>`.
-
-To keep a row for this apply, leave it out of both lists. If no rows remain, skip the apply. Omitting `--only` selects everything. Spwn leaves the omitted rows’ records alone. Edit the Machinefile yourself for a lasting change.
-
-## Read it in five minutes
-
-1. `contract/machinefile.ts`, with its documents in `documents.ts`, its inputs in `inputs.ts` and its modes in `modes.ts`: nine calls, their documents, the ways they fail. `apply`, `update` and `unfollow` ask first.
-2. `internal/domain/machinefile.ts`: the rules: planned whole or not at all, in the order of the names; the chain of files; the bytes the digest is the sum of.
-3. `internal/application/machinefile.ts`: `plan` asks each key's owner for its steps (`planning.ts`), as documents, for one phase; `apply` runs only the plan of the digest given (`shown.ts`, `seenOf`), through `carry.ts`: a step through the handle, an admin step through the port of root, a step that fails stopping its own key alone, a step whose guard was killed stopping the whole plan; it records what each key applied (`history.ts`); `diff` reads the same plan key by key; `follow` and `unfollow` write the history of the machine alone. `chain.ts` reads a file's chain, `rights.ts` the rights a carried key runs root through.
-4. `internal/application/gateway/files.ts`, `internal/infrastructure/files/files.ts`: where a file is read from (`sourced`): a Library name, `@<source>/<name>` or a bare name with no dot and no slash, from the Library alone, a shared source at the commit its record holds, its kind `machinefile` checked and its kind and summary left out of its keys; any other word, `./dev` included, as a path of the project, through the door of `core/engine/system`, below the project's folder alone, an absolute path from the folder that holds it, its relative `extends` read beside it; each by the strict tree of `core/kernel/schema`.
-5. `composition.ts`: the brick gives its calls as an `Extension`, and is handed the keys, the files of the project, the port of root of each machine and the Library's read of a Machinefile (`Library`). It also gives what a brick that owns a key of the file is handed: `resolved`, the keys a file declares, its chain resolved, with no machine in mind; `declared`, what the file a machine follows says under one key; and `baked`, the image phase of a file carried out on a machine exactly as an apply of it, its plan read and run at once, which an image's build asks of its build guest. Every one reads a file where its word says (`sourced`); `resolved` and `baked`, which an image is built from, read a path only below the project's folder `machines/` (`imaging`).
-6. `specs/machinefile/`: `outcomes/`, `reads/` and `following/` prove every declared outcome of the calls they ask, over one ground (`__setup__/outcomes.ts`), and `outcomes/` the conformance suite of the API; `remove/`: a removal bounded by the record and confirmed by the name, a failed step, a phase, an image baked; `files/`: the chain, the Library, and the owner's file and the home's other files, the same bytes after every call; `carried/`: a key that carries out its own steps, handed the plan's one authorization and bounded by the record; `root/`: the port of root alone, and a guard killed; `parsing/`: what the strict reading refuses.
+| To trace                  | Start with                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| Where a value came from   | [File chain](internal/application/chain.ts) and [resolved leaves](internal/domain/leaves.ts)      |
+| The order of work         | [Planning](internal/application/planning.ts) and [selection](internal/application/picking.ts)     |
+| What a person approved    | [The plan shown](internal/application/shown.ts) and [admin steps](internal/application/rights.ts) |
+| What ran and what remains | [Execution](internal/application/carry.ts) and [history](internal/application/history.ts)         |
+| When a machine updates    | [The schedule](internal/application/night.ts) and [nightly work](internal/application/nightly.ts) |
 
 ## Owns
 
-- The file: where it is read, that it is one document of keys, at most one mebibyte, read by the strict tree every file of the program is read by, and the refusal of a key nothing owns. An anchor, an alias, a merge key, a tag, a second document or a nesting past 256 levels refuses the file whole, `machinefile.bad-file`, where the oracle read them (`specs/port/divergences.md`, "The Machinefile").
-- The refusal of a file the project's folder does not give, `machinefile.unreadable`: a name that leaves it (`..`, a path from the root, a NUL), a link, or a file past the bound, refused by the door unread (`specs/machinefile/parsing/`).
-- The chain of files: `extends:` names one file or a list of them, each by a path of the project or a Library name, `@fleet/base` included, and a key the file does not hold comes from them, a file that extends another giving it over that other; two files neither of which extends the other give it alike, or the chain is refused by both their names, `machinefile.bad-extends`, but a key read by its leaves, `managers`, which they give together, leaf by leaf, refused only for a leaf they give differently; as is a loop, said around itself, a line deeper than 8 files, and a chain of more than 32, and a file of a shared source that extends a path of the project, since that path would read the owner's project on a word the source wrote; a bare name such a file extends is a file of its own source, `base` in `@fleet/dev` being `@fleet/base`, never the owner's own. Each file is read once, where its word says; `extends` is never a key.
-- A shared source that moves: a Library name is read at the commit its source's record holds, so `sources update` moves what every call reads, and the plan shown before has another digest; its apply runs nothing, `machinefile.plan-changed` (`specs/machinefile/sourced/`, `core/specs/core/sourced/`). The digest sums the commit of each shared source the chain read, of a copy or of a clone, so a plan shown at one commit never runs at another even when its steps are alike; a chain that reads none sums none, and its digest is the oracle's. A clone whose HEAD moved refuses the plan, the apply and the night until `sources update`.
-- The calls `machinefile.plan`, `apply`, `update`, `diff`, `follow`, `unfollow`, `validate`, `explain` and `list`, and every error code that starts with `machinefile.`.
-- An update, `machinefile update`: each key whose owner moves its items (`Key.update`, or the seam `moving` of a key that carries out its own update, as `plugins`) is asked for the steps that move them as far as the document allows, and a key that moves nothing is left out; the steps are shown with their digest and run only given it back (`--seen`), exactly as an apply's, a failure stopping its key and what waits on it, admin steps through the one port of root. It says what moved, writes neither the owner's file nor the record of what was applied, and keeps no record of its own: `provisioning.installed`, the record the outline brick declared, had no reader and was dropped with it. A machine that follows a file is refused another, `machinefile.follows-another`. Why is [ADR-024](../../../docs/decisions/024-an-update-is-asked-of-each-key-and-never-writes-the-file.md).
-- A listing, `machinefile list`: the file a machine follows, its source (`@<source>` for a file of a shared source, else the project's folder), its nightly hour, and whether the machine matches it, its plan holding no step; a plan refused is said in the row, and nothing runs. Handed the overview's read of a machine's rows, each file carries them and their verdict (`core/machine/overview/contract/rows.ts`); the row and the verdict are the overview's, never this brick's.
-- An explanation, `machinefile explain [<key>] [--file <file>]`: each key the chain resolves to, its document, and the file that gives it; it asks no owner and runs nothing, and a key the chain does not declare is `machinefile.no-key`. A key named with a path below it, `plugins.git`, says what that path reaches and everything under it: in a mapping the value of the name, in a list the entry that is the name or a mapping of that one name; a path the document does not hold is `machinefile.no-key` too. A leaf of a key read by its leaves, `managers.prefer`, is said from the file that gave that leaf, a base included.
-- The file a machine follows, by its path, in the history `follows`: a call with no file named reads that one, a machine that follows none is refused, `machinefile.follows-none`, and an apply of another file is refused, `machinefile.follows-another`, with `machinefile follow` as the way.
-- The order of the keys in a plan, its digest, and the rule that an apply runs exactly the plan a person was shown: with no digest it runs nothing and shows the plan with its digest, `machinefile.unseen`; handed the digest shown, an apply whose plan changed since runs nothing, `machinefile.plan-changed`. Why is [ADR-016](../../../docs/decisions/016-an-apply-runs-the-plan-that-was-read-of-the-file-the-machine-follows.md).
-- The page Machinefile of each machine, `internal/infrastructure/page/plan.ts`, read by `machinefile.plan`: the file, the digest and each step, an admin step marked; its one Apply is made on the machine of the plan with that digest as `seen`, asking a yes, so a face hands back the digest of the plan it showed and nothing else. A plan refused, a machine that follows no file among them, is the page `unread` in the brick's sentence.
-- `machinefile validate <file>...` keeps each path as a separate argument, reads each file and checks the plan without applying it. Older requests can still send the paths as a space-separated string. An invalid file makes validation exit non-zero.
-- The phase a plan reads, `--phase image|boot|apply`, apply when left out: a key says its own, and is left out of the others; any other word is `machinefile.bad-phase`.
-- A step that fails, `machinefile.step-failed`: the steps of its key after it are not run, nor the steps of a key that waits on it (`Key.waits`, given by the key's owner), every other key's are, and the refusal says which waited, on what, and how many ran; an apply run again plans only what is left. A key is planned after the keys it waits on; keys that wait on each other are refused by their loop, `machinefile.waits-on-itself`.
-- The record `applied`, per machine and file: the document under each key whose steps all last ran, or the one its plan answered to keep. It starts empty and only an apply writes it, so `apply --remove` takes back what that record lists and the file no longer does, and never what another program installed: the core reads the items of each document through the key's `items`, hands the key's `remove` only the items the record lists and the file no longer does, and runs only the removals it answers for those. `--remove` is confirmed by the machine's name typed again, `--confirm <machine>`, on This Mac the name `spwn init` gave it, which the core matches as it opens This Mac; a yes alone, from the command line or any surface, is refused before anything runs.
-- The nightly update, `machinefile follow --nightly HH:MM`, stopped by `--no-nightly`, the hour kept beside the path and unchanged when neither is given, for a file that declares no `update-at`; a file whose chain declares `update-at` holds the hour alone, so either flag given to follow it is refused, `machinefile.bad-nightly` naming `update-at`, and follow answers the hour the night reads: the job `nightly`, told the time at each beat of the engine, runs the plan of the followed file once a night, with nothing taken back. Setting the hour runs nothing; the nights missed while the engine did not run are run once, at its first beat after; the night is written begun before it runs and ended once it ran to its end, so a night that fails, or is refused, is not run again, while a night the beat cut at its bound is reported by the beat and taken again once, at the next beat before the hour comes again, never a third time; the job acts (`acts` of the extension API's `Job`), so the beat runs it as an act under its own bound of three hours, each step given as long as it takes, never a reading's 2 s; why a missed night runs once is [ADR-021](../../../docs/decisions/021-a-missed-night-runs-once-at-the-next-beat.md). A plan with an admin step runs nothing at night, `machinefile.night-refused`. The night holds no word: it withholds the one the beat that runs it was given, `engine beat --yes` or a name typed again, before it plans, so a key that runs only on the word, as `plugins` for a plugin changed since its install, runs nothing at night. The night first runs the update of the followed file in the user's scope alone (setup lot L6, ADR-027): each key that carries out its own update (the seam `moving` of `core/extension/filed.ts`, the `plugins` key alone today) leaves, with a notice, what needs an admin step or a person's word, and an update that still holds an admin step refuses the night, `machinefile.night-refused`; then the plan of the file runs as before. What the night leaves for a person (the update's notices, and each admin step of a plan it refuses) is kept on the night (`left` of the history `nights`), and the next `machinefile list` says it by its key, behind and needing you by day. The hour is read in one place (`hourRead` of `internal/application/night.ts`): the file's own `update-at: 'HH:MM'` wins over an hour kept by `--nightly` before the file declared it, `update-at: never` turns the night off, and anything else refuses the file under that key; a fleet's hour, once one is stored, is read there too, after the file's.
-- A key whose owner carries out its own steps (`Key.prepare`), as `plugins`, `packs` and `settings` do, which only a brick of the core gives: its context holds every document of the file and what the record keeps for each key (`withDocuments` of `core/extension/filed.ts`, a seam of the core kept off the API, plan amendment 188), so two keys of one brick can be planned as one union; it may answer the document the record keeps for it (`recording`), which the core then reads back by what the key keeps (`keeps`) rather than its `items`, and writes whenever the key's plan was not stopped, with no step as well, as `packs` keeps the plugins of its packs; its plan is shown, digested and asked the rights for as any key's is, then the act it prepared is handed, once, an `AsRoot` that runs only an admin step of that key the plan named, once for each time the plan named it, through the plan's one authorization, from the core's own copy of the steps shown, so what the key still holds of them changes nothing; a removal it answers of an item the record does not list refuses its whole plan, `machinefile.key-refused`, since the core cannot take one removal out of an act it does not run itself. Why is [ADR-023](../../../docs/decisions/023-a-key-of-the-core-carries-out-its-own-steps-through-the-one-authorization-of-the-plan.md).
-- The admin steps of a plan, marked `root` in it: an apply names them all, each with its exact command, to the port of root of `core/engine/system` and asks for the rights once, before its first step; refused, it runs nothing, `machinefile.root-refused`; and it gives them back when it ends, `machinefile.root-kept` when it could not. An admin step whose guard was killed (`system.root-unsupervised`) stops the whole plan, `machinefile.root-unsupervised`: nothing runs after it, carried keys included, the rights are given back, and no key the plan stopped is recorded, since what the step started may still run as root.
+- [Calls](contract/machinefile.ts) to inspect, plan, compare, apply, update and follow a file.
+- The order in which the owners of its keys contribute steps, including dependencies,
+  notices and any work to take items back.
+- Exclusion between apply, update and nightly work on the same machine in one engine.
 
 ## Never
 
-- Writing the file, converting it, or copying it: the owner changes it by hand.
-- The name of a key, what its document may hold, or what its steps are: the part of the program that gives the key.
-- Running a step by itself: a step runs through the handle, and an admin step through the port of root, so the core sees every one.
-- Deciding how root is reached on a machine: the port it is handed does.
-- Skipping a key whose owner is absent: a machine built without what its file names is the product lying.
-- Deciding how an item is taken back: the owner of each key does, for the items the core hands it.
-- Waking for a night: the job runs at a beat of the engine, so only while the engine runs, and no program of its own stays for it.
+- Rewrites or copies the owner's Machinefile. Edit it yourself.
+- Installs something just because the machine starts following a file.
+- Takes an item back merely because the machine stops following a file.
+- Starts apply steps after a mismatch in the [plan digest](internal/application/shown.ts).
 
-## Still false
+## Which file will Spwn read?
 
-- The record holds a key's whole document once its steps all ran: an item of it already on the machine before the apply, by another program, is in it too.
-- `diff --files` names the files each step would write, not their lines against what is there.
-- `machinefile update` moves no shared source a followed file comes from: that is `sources update`, asked apart. Nor does it reach a key a file does not write: the `plugins` key moves what its records hold only when the file has a `plugins:` key, so a file of `packs:` alone updates nothing.
-- The notices of an update (what it leaves, and why) are carried in its answer once it runs, never in the `machinefile.unseen` refusal that shows its steps first.
-- After a `sources update`, the night applies a followed shared file at the source's new commit with no digest and no plan shown first: its admin steps are refused at night, a plugin changed since its install runs none of its steps (the night withholds the word, so the key `plugins` answers `plugins.source-changed`, [ADR-032](../../../docs/decisions/032-a-changed-plugin-is-consented-to-by-the-days-apply-of-the-plan-that-shows-it.md)), and nothing is taken back. But the night still runs the other keys of the file: each key `plugins` does not hold back, `settings` among them, runs its steps from the new commit, where until FLEET-CONSENT a changed plugin refused the whole plan before any key ran; refusing the whole night first needs a public mark on a step that asks the word (`core/extension/key.ts`), which ADR-032 leaves out.
-- `explain` tells no value given by Spwn or by the machine itself apart from the files.
-- A Library name given to a call is still held a path of the Mac that answers (`here`), so a paired Mac is refused `machinefile plan @fleet/dev` as it is a path, though the name reads no path of that Mac.
-- A shared source the plan does not read through its chain, a plugin's own source, is not summed in the digest; its content still shows through the steps. Its key input, a key or a path below one with its dots, is held to the grammar `free`, since no grammar of a path exists.
-- `extensions list` names the keys of extensions alone, so the refusal of a key nothing owns sends the owner to a list that leaves out `plugins` and `settings`, which bricks of the core give.
-- A step of a key that carries out its own steps, once the plan was approved, is the owner's to run as shown: the core holds its admin steps to the plan, and holds the owner's other steps to nothing but the owner's code.
+A [Library name](contract/machinefile.ts) starts with `@`, as in
+`@fleet/dev`, or is a bare name of 1 to 63 lowercase letters, digits
+and dashes, starting with a letter or digit. It has no fallback to a
+local path. Use `./dev` for a local file named `dev`. The [reader](internal/infrastructure/files/files.ts)
+drops `kind` and `summary` from a Library `kind: machinefile` entry.
+It also converts a Library `kind: image` into `vm.image`. Other Library
+kinds are refused.
+
+**A local file can read outside the project.** The [CLI](../../../app/cli/application/command/placed.ts)
+normally resolves paths against your current directory before sending
+them. The engine opens an absolute path from its containing directory.
+Relative parent paths in `extends` then resolve [beside that file](internal/domain/beside.ts),
+including `..`. Check the entire chain before following a file.
+Relative paths received as such use the project file adapter, which
+rejects traversal. NUL, links and oversize reads can give
+`machinefile.unreadable`. Naming a file, even a Library name, makes
+a plan request local to the answering Mac. Follow and validate are
+always local in the [call declarations](contract/machinefile.ts).
+
+For [image resolution and baking](composition.ts), the file adapter
+accepts Library names or clean project paths under `machines/` only.
+Baking plans the image phase and applies it to the build guest
+immediately. A separate manual `--phase image` does not use this
+restricted reader.
+
+### What can a file inherit?
+
+- Limit each file to 1 MiB and one YAML mapping. The [plain reader](../../kernel/schema/values.ts)
+  treats empty or null input as no keys. Duplicate or null top-level
+  keys, anchors on values, aliases, merge keys, explicit scalar tags,
+  a second document or nesting over 256 levels can give `machinefile.bad-file`.
+- `extends` takes one name or a list of names. Null means no parents.
+  It is consumed before planning. The [resolver](internal/domain/machinefile.ts)
+  reads each name once, rejects loops and allows at most 32 distinct
+  names. It checks a depth of eight files when visiting a new name.
+- A shared file can extend only Library names. From `@fleet/dev`,
+  `base` means `@fleet/base`. It cannot name a local project path.
+- A nearer definition overrides a base. Independent parents must
+  agree on a key, or on each shared leaf for `managers`. For example,
+  one can set `prefer` and another `deny`. Conflicting parents can
+  fail with `machinefile.bad-extends` before a child override is read.
+
+## How does inspection differ from execution?
+
+| Question                       | Call                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| Which file supplies a value?   | `machinefile.explain` reads the chain.                                          |
+| Can the file be planned?       | `machinefile.validate` checks the file and reports key refusals.                |
+| Where does the machine differ? | `machinefile.diff` gives rows by key. `--files` describes writes at file level. |
+| What work would run?           | `machinefile.plan` shows the steps and digest for an ordinary apply.            |
+| What may run now?              | `machinefile.apply` checks the target, selection, digest and consent.           |
+
+`machinefile explain` reads file values and their origins without
+calling the owners. It adds no machine values or defaults. A free-text
+path such as `plugins.git` follows mapping keys or a list entry named
+`git`, including a one-key mapping. `managers.prefer` can name the base
+that supplied that leaf. Missing paths give `machinefile.no-key`.
+The output can include private file contents. `diff --files` lists
+declared paths or unknown writes, without line changes.
+
+Pass each file to `machinefile validate` in a separate argument.
+A legacy string of paths splits at whitespace. [Validation](internal/application/validating.ts)
+reports read errors, unknown keys, rejected values and
+`machinefile.key-refused` from planning. Reported failures give a
+nonzero exit. Other planning failures can pass validation. Read the
+actual plan before applying.
+
+[Listing](internal/application/rowed.ts) shows the followed path, source
+label, schedule and matching status. A bare Library name can have the
+project label. No steps are run. A refused plan can appear in the row,
+and available [overview rows](../overview/README.md) can report differences
+even with no steps. A missing overview can leave only the plan verdict.
+
+### Which keys run?
+
+An unknown key blocks the whole plan and prevents following.
+`extensions list` omits core keys such as `plugins` and `settings`.
+[Planning](internal/application/planning.ts) checks declared values before
+filtering by phase or picking rows. Dependencies among the keys present
+run first. Cycles give `machinefile.waits-on-itself`.
+
+Keep `--phase` the same on plan and apply. The phases are `image`, `boot` and
+`apply`, which is the default. Omitting `--only` takes all work in that phase.
+Select whole keys with work in the same comma-separated order on both commands.
+Use each exact name once, without spaces. A row can include several
+programs and admin steps. A key with no work cannot be picked.
+Include any missing row named in the notices and plan again. Changing
+the list, its order or the total number of rows with work changes the
+selection input to the digest. Execution keeps the plan order.
+
+If you want none of the keys, skip apply. A manual selection leaves
+omitted rows out of this record update and leaves the file intact.
+Edit that file for a lasting exclusion. Unknown phases give
+`machinefile.bad-phase`.
+
+### What did I approve?
+
+[Approve a change](../../../docs/guides/approve-a-change.md) walks through
+`--seen` and bare `--yes`. Without a digest, apply and any update with
+steps refuse with `machinefile.unseen` and show the steps. A mismatched
+digest gives `machinefile.plan-changed` before execution. The [machine
+page](internal/infrastructure/page/plan.ts) offers Apply only for a plan
+with steps. It passes the displayed digest for that machine and asks
+for a yes. A machine following no file can show an empty page.
+Other refusals can leave the plan unreadable.
+
+The [digest](internal/application/shown.ts) uses the machine, file name,
+operation, ordered step descriptions and argument lists, admin and removal
+marks, selection if present and [source pins](internal/application/chain.ts)
+from the file chain. It does not separately cover the phase, notices,
+raw file contents or a plugin's own source outside that chain. A step
+can reflect those inputs. [Plugin planning](../plugin/README.md#what-does-a-direct-plugin-plan-cover)
+can download a script before approval. Its text can appear in the step
+arguments and affect this digest. A direct `plugins plan` reads no body.
+
+`sources update` can change a followed file's pin and invalidate a
+preview even when the steps look identical. A [clone](../../../primitives/library/README.md)
+whose HEAD has moved can block planning, applying and nightly work
+until you reconcile the source.
+
+### What can a key contribute?
+
+A [key](../../extension/key.ts) describes work. Validate the wanted value
+before asking for steps. With no `accepts` check a key adds no such
+validation. Planning can inspect the machine. Leave changes for execution.
+The image phase describes what to bake, boot describes first-start work
+and apply describes changes on a running machine. The phase name alone
+does not schedule a run.
+
+The [planner](internal/application/planning.ts) orders present dependencies
+before the keys that need them. A missing dependency key contributes no
+work. Pair `items` with `remove` or omit both. A removal preview compares
+the last applied record with the wanted items. The planner limits removals
+to names recorded for that key and now missing. This does not establish
+who owns every file an external tool could affect. An update operation
+must respect the declared range and leave the file alone.
+
+[Extension keys](../../engine/engine/internal/application/planned.ts) need
+`run-on-machine` and return user steps. The engine rejects their own
+`prepare` operations and admin steps in plans, updates or removals.
+
+A core key can instead `prepare` work for the wanted document, absent if
+the key was removed, plus any recorded items to take back. Preview and
+authorize those steps, including removals. A [custom runner](internal/application/carry.ts)
+must do only the shown work, in order, with removals last. Use the plan's
+authorization for its named admin steps. Stop on failure and report the
+steps already run, with their output and the error.
+
+The core can pass all file documents and saved records to a prepared
+key, so two keys can plan a union. It filters ordinary removals to
+eligible names and rejects an entire prepared plan for an ineligible
+removal. A [runner's admin allowance](internal/application/rights.ts)
+matches each argument list for that key only as often as planned.
+Its other work depends on the runner honoring the preview. The engine
+does not enforce that correspondence for non-admin steps.
+
+### What can removal take back?
+
+**An applied record can include things you installed yourself.**
+An ordinary key that ran successfully can record its entire wanted
+document, including existing items. A prepared key can supply its own
+record even with no steps. For example, `packs` can keep the plugin
+names contributed by packs. The [history](internal/application/history.ts)
+uses only the machine's latest applied entry if the file name matches.
+Applying another file can displace it. Normal [reset](../../engine/memory/README.md)
+can erase the records without undoing any work.
+
+To preview removals for one key, run the following command.
+
+```sh
+spwn machinefile apply --on dev --remove --only plugins --confirm dev
+```
+
+Read additions and removals, then repeat
+the same options with `--seen` and the removal digest to approve both.
+Use the exact target with `--confirm`. For an implicit local target use
+the saved name of This Mac or the literal `This Mac`. Bare `--yes`
+cannot authorize removals.
+
+### Which plugin updates run?
+
+A file with only `packs:` can install its packs on apply. For `machinefile update`,
+the [update planner](internal/application/moving.ts) visits declared keys.
+Only [`plugins`](../plugin/composition.ts) supplies the plugin update operation.
+Without that key, pack membership alone does not trigger those upgrades.
+Even `plugins: []` can bring the operation into the plan. Review the steps.
+
+`machinefile update` uses its own preview and digest. It does not update
+shared sources, edit the file or write the applied record. A plugin
+can still change its own records. An update with no steps can return
+without a digest from you. Do not rely on the unseen refusal or the
+[execution result](contract/documents.ts) to list skipped updates.
+Neither includes the update notices.
+
+## What survives a failed step?
+
+When admin steps are present, [execution](internal/application/carry.ts)
+requests the planned commands together before the first step. Refusal
+can give `machinefile.root-refused` without starting the plan. Ordinary
+steps use the machine handle. The root provider depends on the target.
+
+A reported step failure stops that key and blocks dependent work.
+Independent keys can finish. `machinefile.step-failed` can report how
+many steps ran and which waited. The engine tries to record completed
+keys on apply. The record write itself can fail after changes have
+landed. Read the new plan before retrying. It can repeat work.
+
+**A lost admin guard or guest admin timeout can leave work running as
+root.** A reported `system.root-unsupervised` or `system.too-long`
+halts the plan with `machinefile.root-unsupervised`. All keys count
+as stopped for recording, even ones that already ran. Returning rights
+can also fail. After a successful run this gives `machinefile.root-kept`.
+After a failure the original error can hide a release failure.
+
+| Boundary                                                              | Proof                                         |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| Selection includes a whole key and its dependencies must be satisfied | [Picked plans](specs/machinefile/picked/)     |
+| Changes to pinned inputs can invalidate approval                      | [Pins](specs/machinefile/pinned/)             |
+| Removal has separate consent                                          | [Taking work back](specs/machinefile/remove/) |
+| A failed dependency prevents later work                               | [Waiting keys](specs/machinefile/waits/)      |
+| Authorization is settled before admin work starts                     | [Admin plans](specs/machinefile/root/)        |
+
+## When is a file followed?
+
+`spwn machinefile follow --on dev machines/dev.yaml` remembers a name
+or path without applying the plan. Omitting the file on later requests
+uses that path. Without one you can get `machinefile.follows-none`.
+Apply and update refuse a different path with `machinefile.follows-another`.
+Follow the new file first. `spwn machinefile unfollow --on dev --yes`
+clears the association without uninstalling anything.
+
+A chain's `update-at` sets a local hour or `never`
+and conflicts with either explicit schedule flag. Without a declaration,
+`--nightly 03:00` sets an hour and `--no-nightly` clears it on follow.
+Passing neither keeps the saved hour. An hour in the file takes precedence
+over that saved hour. Removing the declaration can reveal the old hour.
+Use `HH:MM`. An invalid hour or both flags can give `machinefile.bad-nightly`.
+The scheduled hour lookup falls back to the saved hour if reading the
+chain or its declaration fails. A later plan can still fail.
+
+### What can run without you?
+
+**A scheduled run requires no new human review.** While the engine is
+running, the [nightly job](internal/application/machinefile.ts) can update
+items and then plan the whole current followed file for the `apply` phase.
+It supplies its own digest, with no `--only` and no `--remove`. Work can
+include keys skipped by hand and values changed by [a source update](../../../primitives/library/README.md).
+The job does not run `sources update`. It cannot authorize admin steps.
+If any remain in the apply plan, it refuses that apply as a whole.
+
+The job has a three-hour budget and needs an engine beat. It withholds
+the caller's consent even on `engine beat --yes`. An update can leave
+admin work, changed plugins and script upgrades for daytime review.
+An admin step still in that update refuses the night. A failure to
+prepare the update can leave a notice and allow the apply plan to
+proceed. A failed update execution can stop the run before apply.
+
+An apply can refuse a changed plugin with `plugins.source-changed`
+while other keys, including settings, still act on a newly followed
+revision. The [plugin checks](../plugin/internal/application/judged.ts)
+do not require you to approve the entire file again. `machinefile list`
+can show what the last night left for you, including update notices
+and admin steps from a refused apply. A later night can replace them.
+
+Check the [storage key](../../../extensions/storage/README.md#what-will-a-cleanup-remove).
+An apply can clear the target's caches without the two `storage free` flags.
+On This Mac that includes the whole `.cache`.
+
+The [first observation](internal/application/night.ts) of a new hour records
+the latest occurrence as passed. It runs nothing. Subsequent missed nights
+count as one run at the next eligible beat, even if you reopen the app during
+the day. An [interrupted run](internal/application/nightly.ts) can retry once
+before the next scheduled occurrence. A completed failure or refusal ends
+that night.
+
+Set `update-at: never` to turn the schedule off in the file. The
+[nightly cases](specs/machinefile/nightly/) cover timing and refusals.
+[Automatic disk deletion](../../engine/rules/README.md) has its own switches.

@@ -37,6 +37,7 @@ app/cli/specs/stories/machines/unlock-needs-terminal.spec.yaml
 app/cli/specs/stories/open/not-started.spec.yaml
 app/cli/specs/stories/open/read-as-every-command.spec.yaml
 app/cli/specs/stories/open/starts-the-app.spec.yaml
+app/cli/specs/stories/plugins/import-unknown-machine.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml
 app/cli/specs/stories/quit/asks-then-ends.spec.yaml
 app/cli/specs/stories/quit/closes-unread.spec.yaml
@@ -46,6 +47,7 @@ app/cli/specs/stories/quit/stops-machines.spec.yaml
 app/cli/specs/stories/restart/plans.spec.yaml
 app/cli/specs/stories/restart/same-process.spec.yaml
 app/cli/specs/stories/rules/automatic-deletion.spec.yaml
+app/cli/specs/stories/settings/unset-consent.spec.yaml
 app/cli/specs/stories/status/engine-lost.spec.yaml
 app/cli/specs/stories/uninstall/open.spec.yaml
 app/cli/specs/stories/unknown/closed.spec.yaml

@@ -1,8 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { generatedDocuments } from './documents.ts';
 import { apis, emit, marked, root } from './emit.ts';
+import { generatedManual } from './manual.ts';
 import { markModule } from './mark.ts';
 
 // invariant: both surfaces are emitted before either is written, so a face that cannot be emitted writes neither.
@@ -19,6 +19,6 @@ if (surface === undefined) {
     throw new Error(`${marked.folder}: no surface is emitted for the API the mark is of`);
 }
 writeFileSync(join(root, marked.file), markModule(surface));
-for (const one of generatedDocuments()) {
+for (const one of generatedManual()) {
     writeFileSync(join(root, one.path), one.text);
 }

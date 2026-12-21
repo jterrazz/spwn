@@ -1,31 +1,131 @@
 # Develop
 
-How a change is made: where it goes, and the loop that carries it.
+Take a change from the unit that owns it to a proof another maintainer can run.
 
-## Where a change goes
+1. [Choose the owner](#where-does-the-change-go).
+2. [Prepare a Linux bench](#what-do-i-need-in-a-fresh-checkout).
+3. [Make one change](#how-do-i-know-it-works).
+4. [Refresh and check the manual](#what-do-i-regenerate).
 
-- A feature the product can lose is an extension: a folder of `extensions/`, written against `core/extension` alone, and one line of the program's list of extensions. Copy `extensions/accounts/`.
-- A noun the product cannot lose is a brick of `core/machine`; the Agent space's, `core/agent`, is a draft until its lot migrates it.
-- Something that stands alone, needing the kernel and nothing else, is a primitive.
-- A new concept of the API is added to `core/extension` when a living extension needs it, and `make generate` writes its surface, `api.txt`, again.
-- A thing a machine can have is a plugin: one file of `store/plugins/`, its manifest `<name>.yaml`, which holds the keys of `core/plugin` and no other. A new key is added to `core/plugin` when a plugin needs it, and `make generate` writes its surface and its page again.
+## Where does the change go?
 
-## The loop
+Find the unit in [the map](../reference/map.md). Read its declaration, its README
+and the nearest test of the behavior you want.
+
+| Change                                    | Owner                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A call's inputs, errors or example        | The brick's contract. The [terminal](../../app/cli/README.md) projects it.                                                           |
+| A feature the core can do without         | An [extension](../../extensions/README.md) and its entry in [the program](../../app/engine/extensions.ts)                            |
+| Something a machine can install           | A [plugin manifest](../reference/plugin-manifest.md) and any effect beside it                                                        |
+| A host operation                          | The owning application gateway and an adapter. See [the layer rules](../concepts/architecture.md#what-breaks-if-you-cross-a-border). |
+| How the same answer appears in the window | The [desktop](../../app/desktop/README.md) and shared [components](../../ui/components/README.md)                                    |
+| A rule about the tree                     | [Architecture specs](../../specs/architecture/README.md) and a fixture that breaks the rule                                          |
+
+Put a permanent machine concept in [core/machine](../../core/machine/README.md).
+A [primitive](../../primitives/README.md) can depend only on the kernel among
+the core zones. Agent and OS are still drafts. The [source rule](../../specs/architecture/__setup__/rules/oracle.ts)
+keeps retired sources in the drafts and excludes their module and workspace files.
+[No import or build target](../../specs/architecture/__setup__/rules/drafts.ts)
+may use the drafts. Preserve the recorded answers beside the tests and
+the [inventory of past cases](../../specs/port/oracle.index).
+
+Add to the [extension API](../../core/extension/README.md) when a living
+extension needs the concept. Use that API alone from the core. Give a
+plugin a new key only through the [plugin API](../../core/plugin/README.md)
+when a manifest needs it. Declare each unit's own configuration section.
+In product TypeScript only the [process adapter](../../core/engine/engine/internal/infrastructure/process/environment.ts)
+may read environment variables.
+
+A unit's README opens with its declared purpose. If that promise is broader than
+the implementation, follow it immediately with a paragraph starting `In this build,`.
+The [map generator](../../specs/architecture/surface/__setup__/catalogue.ts) uses
+that paragraph for the unit. Name what a living brick owns and
+what it never does. An outline gives its contract, imports and callers.
+Check [the README rule](../../specs/architecture/__setup__/rules/readme.ts) when adding a unit.
+
+## What do I need in a fresh checkout?
+
+Use an arm64 Linux bench with Git, Make, Node and npm, the Bun in
+[.bun-version](../../.bun-version) and the pnpm in [package.json](../../package.json).
+The [native door](../../native/door/README.md) needs Cargo and Rust for Linux and
+Apple arm64, including `aarch64-unknown-linux-gnu`,
+`aarch64-apple-darwin` and `rust-lld`. The Makefile's `bun` prerequisite
+refuses a different Bun version.
+[CI setup](../../.github/release/setup.sh) records the toolchain.
+
+### Prepare the two workspace packages
+
+The lockfile refers to local archives under `.artifacts/packages/`.
+This revision uses `@jterrazz/typescript` 12.4.0 from `cdbad656` and
+`@jterrazz/test` 19.2.0 from `4382d2f3`.
+If the bench has the two verified archives for this revision, put them there.
+Otherwise build them from the revisions in [the package script](../../.github/release/packages.sh).
+Use an empty temporary directory for the two checkouts.
 
 ```sh
-make install             # the members of the workspace
-make fix                 # every fixer of the TypeScript toolchain
-make door                # the engine's one native addon, native/door, for Linux and for macOS
-make skeleton            # the toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
-make lint                # the toolchain's gates and the programs built for macOS
+RUNNER_TEMP="$(mktemp -d)" bash .github/release/packages.sh
 ```
 
-Until their next release, `@jterrazz/typescript` 12.4.0 and `@jterrazz/test` 19.2.0 are unreleased builds of their `feat/bun-mode` branches (`cdbad656` and `4382d2f3`), which the root `package.json` takes from `.artifacts/packages/`, held by `pnpm-lock.yaml` to their sums: `make install` needs both tarballs there first, packed from those commits as `@jterrazz/typescript`'s guide `install-an-unreleased-build.md` says.
+The script checks both sums on Linux. Stop if either check fails.
+Resolve the package or toolchain mismatch before installing.
 
-The program runs TypeScript on Bun, each part of it a workspace member, on the one Bun `.bun-version` pins, which every Bun target checks first. The Go oracle the port was held to is deleted, kept by the tag `legacy-go`, and no `.go` file stands anywhere but among the drafts, `__drafts__/`, which hold no Go module (rule I-27) and which nothing imports and no target reads (rule I-32). What the port still holds of the oracle is frozen: its answers in fixtures beside the tests that read them, and its tests' names in `specs/port/oracle.index`.
+### Install and build the native dependency
 
-The program ships to macOS and the benches run Linux, so `make skeleton` and `make lint` both run `make darwin`, which builds each program for darwin on arm64 and refuses one whose bundler took a file of a `specs/` folder or a `fake/` (`specs/shipped/`): code that builds on Linux alone is red on any host. `make darwin` builds the door first, [`native/door`](../../native/door/README.md), the one native code the engine loads: a Linux bench builds both its addons with Rust's `aarch64-unknown-linux-gnu` and `aarch64-apple-darwin` targets and the `rust-lld` rustup ships, and a call of macOS the door's list does not name fails that build. What only a Mac runs, the tests of macOS, the stories there, the Rust of the door and of the desktop, the desktop's Swift, is `make mac`, on a throwaway macOS VM ([test](test.md#on-a-mac)).
+Run from the root of the checkout.
 
-On a Mac, the engine `make darwin` builds is signed by the code-signing identity `SPWN_SIGNING_IDENTITY` names, with the identifier `sh.spwn.next.engine`, when the keychain search list holds that identity: "Spwn Dev", a self-signed certificate and its key that live in a keychain of the macOS build VM alone, which signs each engine before it is installed on the owner's Macs; those hold no key, no certificate and no trust setting, and two build VMs share the one key. A keychain item holds a read to the identity and the identifier of the build that kept it, so every later build signed that way opens what the engine keeps there, and another program cannot read the item directly. A program of the same user cannot drive the engine by Bun's switches either: every program is built from a copy of the pinned Bun's runtime struck of the switches that run a file inside it (`BUN_BE_BUN`, `BUN_OPTIONS`, `BUN_INSPECT`), with the four `--no-compile-autoload-*` flags and no module left out of its bundle, and the identity signs the engine for the hardened runtime with `app/engine/engine.entitlements`, which never grants the variables of dyld, and `make sign` refuses a program that still names a switch; that the hardened runtime then refuses a library named in `DYLD_INSERT_LIBRARIES` or a debugger is not proved yet. What stays open, a replaced or deleted item first, is the README's [known security limits](../../README.md#known-security-limits). Without the identity, and on a Linux bench, the build stays ad hoc and says so in one line, and what it keeps answers every other build `keychain.untrusted`; a build VM lost with its key means each secret is kept once again. `make sign PROGRAM=<file>` signs one engine built elsewhere the same way.
+```sh
+make install
+make door
+```
 
-What is generated is committed; the Go's generators left with its retired rules, so it stays as last written until the TypeScript's generators write it (T5-GEN). A unit declares its section of the configuration and is handed it: nothing reads the environment but the engine's adapter.
+The install uses the frozen lockfile. Build the door before running a test
+that loads the system or generating pages from the program.
+
+## How do I know it works?
+
+1. Write a focused failing spec. Use the same fake as the nearest test and check
+   the failure describes the behavior you intend to change.
+2. Change the owner. Keep public declarations, failure messages and examples together.
+   Run the spec again and check the result, including what stayed untouched.
+3. For an extension, check its [public surface](../reference/extension-api.md).
+   For a plugin, check the [manifest cases](../../core/plugin/specs/schema/manifest.cases.yaml).
+4. Run the relevant [proofs](test.md). Use `make fix` for automatic repairs and
+   inspect its full diff before keeping them.
+
+Write product code without commentary unless a detached `// invariant:` or `// value:`
+block explains a constraint the code cannot express. Put the reason for a change in Git.
+Use [the decision index](../reference/decisions.md) for choices that need a record.
+
+## What can a Linux build miss?
+
+`make lint` and `make skeleton` both run `make darwin`. A Linux-only
+build cannot establish that the programs ship on Apple arm64. The
+[bundle check](../../specs/shipped/__setup__/unproved.ts) refuses
+`specs/` or `fake/` inputs. Missing system symbols can break the
+[native cross-link](../../native/door/README.md#why-are-two-builds-tested).
+Test the linked door, desktop and Swift code in a
+[disposable macOS VM](test.md#what-needs-a-macos-vm).
+
+For an engine built separately, `make sign PROGRAM=<file>` uses the
+engine signing rule. Sign the native addon before embedding it. Check
+[signing and keychain limits](../concepts/trust.md#what-does-the-build-check)
+before keeping real values with a build. A successful build alone
+does not establish that its successor can read them.
+
+## What do I regenerate?
+
+```sh
+make generate
+git status --short
+git diff
+```
+
+The [Makefile](../../Makefile) runs the generators for the test systems, API surfaces,
+manual, command completions, store and desktop declarations.
+Check new files as well as tracked diffs. Change the source of a generated fact
+and regenerate. Commit the generated files with their sources.
+A second run should leave the same files.
+
+Link a new manual page from [the manual](../README.md).
+The [reference check](../../specs/architecture/surface/manual.test.ts) compares the pages
+to the current declarations. Finish with [the checks for your change](test.md).

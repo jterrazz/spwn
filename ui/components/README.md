@@ -2,47 +2,63 @@
 
 The generic components every display is drawn with.
 
-A page of the desktop has a frame only Spwn draws, and a body made of these. They are React components, each drawn from the values it is handed.
-
-| Component | Draws                                                                             |
-| --------- | --------------------------------------------------------------------------------- |
-| `Notice`  | one thing said above the rest, under its tone                                     |
-| `Button`  | a button under its weight: `primary`, `plain` or `danger`                         |
-| `Segment` | a few options side by side, one of them picked                                    |
-| `Spark`   | a small series of bars, then its figure                                           |
-| `Meter`   | a share drawn as a bar, then its figure                                           |
-| `Shares`  | a whole cut in its shares as one bar, then each by its label and what it holds    |
-| `Switch`  | a switch, on or off, named for a reader of the screen                             |
-| `Tiles`   | a row of summaries, four to a line: a figure, its unit, a line, a series if given |
-| `Briefs`  | one compact line of titles and their few words, or one sentence when it has none  |
-| `Table`   | rows under a title, and one sentence in their place when there is none            |
-| `Badge`   | a few words under a tone, as a pill                                               |
-| `Named`   | a thing by its name, behind the mark its host hands                               |
-| `Loading` | the body of a page being read: its shapes, empty, and words that say it is read   |
-| `Blank`   | a body with nothing to draw: a mark, what is the case, and why or what comes next |
-
-A tone is one of `ok`, `warn`, `bad`, `new`, `busy` and `plain`, carried as `data-tone`, and `components.css` gives each its colour.
-
-`package/src/graphite/` is Graphite v3, the design system of the desktop's window (`app/desktop/src/infrastructure/inbound/window/`): its tokens and the Geist faces (`graphite.css`), and the generic components of its spec, each drawn with the class structure of the design's demo so a built page measures against it. Its tests draw each of them once in `specimen.tsx`, which `package/contract/specimen.ts` hands the proof build as `./graphite/specimen` and the public `./graphite` leaves out, and read what the page computes for every row of the spec's token and component tables.
-
-Its sheet also holds, once, the rules the pages share and that name no product noun: the table (`.tbl`), the name button (`.nbtn`), the segmented choice (`.seg`), the disclosure (`.disc`), the code block (`pre.code`), the figure (`.fig`), the switch (`.swt`), the widget grid (`.wgrid`), the key and value list (`.kv`), the popover (`.pop`) and the command line (`.cmdline`). A page's sheet keeps only its product rules (`.tbl.fleet`, `.tbl.mtx`, `.pcard`), and never ports one of these again.
-
-A program reaches the Graphite components through `package/contract/graphite.ts`, exported as `./graphite`, and its stylesheet through `package/contract/graphite.css`, exported as `./graphite.css`: the brick's one contract, and the only door rule I-04 opens into a brick whose package is its `package/` folder.
-
-Still false: the colours and sizes these are drawn with are read from the host's stylesheet as custom properties, since `ui/theme` generates none yet.
-
 ## Owns
 
-- `package/contract/`: what a program draws the window with: the Graphite components and their types (`graphite.ts`), their stylesheet (`graphite.css`), and the specimen the proof build measures (`specimen.ts`).
-- `package/src/blocks.tsx`: the blocks a body is made of, and what a cell of a table is drawn with.
-- `package/src/shares.tsx`: a whole in its shares.
-- `package/src/table.tsx`: the table, and a row of it.
-- `package/src/states.tsx`: what stands in place of a body that is being read, or that has nothing to draw.
-- `package/src/components.css`: how each is drawn, every class under the prefix `ui-`.
+- [Public components](package/src/index.ts), [their styles](package/src/components.css)
+  and the [Graphite contract](package/contract/graphite.ts).
+- How the display renders [blocks](package/src/blocks.tsx) and [cards](package/src/cards.tsx).
+- [Specimens](package/contract/specimen.ts) for checking the visual vocabulary.
 
 ## Never
 
-- A component that names a product noun: it is a `display/`, in the brick that owns the noun.
-- A request, or a state it keeps of what was read: a component is drawn from what it is handed.
-- An icon: the mark of a thing is handed by the host that draws it.
-- A sentence of its own: every word drawn is handed.
+- Opens the connection to a machine.
+- Decides which operation an action invokes or whether it has consent.
+
+## What changes with a component?
+
+Check the [package exports](package/package.json) and the [component tests](package/src/__tests__/).
+A component needs its stylesheet and the theme variables of its host.
+Graphite has [its own stylesheet](package/contract/graphite.css). Check the
+component with the styles its consumer actually loads.
+A new document block also needs a [kernel description](../../core/kernel/page/README.md).
+For the effect on a complete view, run the [desktop stories](../../docs/guides/test.md#what-runs-on-linux).
+
+## What should the host provide?
+
+Keep product components in the owner's display. The host owns the page
+frame, reads the data and supplies the document, product wording and
+marks. Components do not fetch or retain the response. They can keep
+local interaction state such as [chart hover](package/src/graphite/data.tsx)
+and [tab overflow](package/src/graphite/tabs.tsx). Some controls provide
+their own labels and empty text, including [Find](package/src/over.tsx).
+
+- For [buttons](package/src/blocks.tsx) use `primary`, `plain` or `danger`.
+  Busy, disabled or waiting buttons cannot be pressed. Supply accessible
+  names for a switch or segmented choice. The selected segment and the
+  switch's checked state come from the caller.
+- The ordinary blocks use `ok`, `warn`, `bad`, `new`, `busy` or `plain`
+  in `data-tone`. [Graphite](package/src/graphite/marks.tsx) has a
+  separate set. Do not rely on color to name a status.
+- Pass values as well as a graph. [Shares](package/src/shares.tsx)
+  includes labels. Tiles normally fit four per line. A set of two or
+  three fills the row. Supply an empty sentence for briefs and
+  [tables](package/src/table.tsx). Use [Loading or Blank](package/src/states.tsx)
+  to distinguish a pending read from an empty page.
+
+## Where do shared styles go?
+
+The ordinary `ui-` classes depend on the host's custom properties.
+The [theme](../theme/README.md) has no generated stylesheet yet.
+Use the package exports `@spwn/components/graphite` and
+`@spwn/components/graphite.css` for Graphite. Its [sheet](package/src/graphite/graphite.css)
+loads the Geist faces, tokens, base and shared component rules.
+
+Keep [common styles](package/src/graphite/components.css) here, including
+`.tbl`, `.nbtn`, `.seg`, `.disc`, `pre.code`, `.fig`, `.swt`, `.wgrid`,
+`.kv`, `.pop` and `.cmdline`. Pages should add only their own rules.
+
+The [desktop proof](../../app/desktop/specs/website/__setup__/foundation.ts)
+uses `@spwn/components/graphite/specimen` for the specimen and inline
+styles. The regular Graphite export omits both. The [window case](../../app/desktop/specs/website/window/__setup__/states/foundation.ts)
+checks selected parts at widths 390 and 1440. A match cannot establish
+the appearance of every component on every page.

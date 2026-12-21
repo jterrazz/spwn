@@ -1,88 +1,155 @@
-# door
+# Native door
 
-The calls of the system Bun has no stable way to make: the one native code the engine loads.
+The door supplies the operating system calls that the engine cannot make directly through Bun.
 
-It is a Rust library built into an addon of Node-API, one per system, which a program built by Bun embeds for its target alone. It holds no rule of the product but one: each verb is one call of the system, answered by its value or by the system's own number for why not. What a held folder is, and what is refused in it, is decided in TypeScript by the brick that loads it, `core/engine/system`, whose file `internal/infrastructure/local/door.ts` is the only one that does. The one rule is the keychain's: its four acts reach spwn's own service, `sh.spwn.next`, and nothing else, so no program that loads the door reads, writes or deletes another program's item (PLAN-TS amendment 84).
-
-## Read it in five minutes
-
-1. `src/verbs.rs`: every verb of the files and the processes, as plain Rust over `libc`.
-2. `src/keychain.rs`: the keychain's four acts, over the Security framework on macOS; elsewhere each answers that it is not implemented. With `src/verbs.rs`, this is the whole of what the door can do.
-3. `src/verbs_test.rs` and `src/keychain_test.rs`: what each verb owes, on real sockets, real folders of a temporary one and, on macOS, real keychain files of a temporary one; `make door-test` runs them.
-4. `src/napi.rs`: the verbs handed to JavaScript, and how an argument is read: a number is taken only when it is a whole one that fits, a value only from a `Uint8Array`.
-5. `src/runtime.rs`: the door is built without the standard library, on the system's own memory, and ends the program rather than go on from a state it does not know.
-6. `build.rs` and `darwin/*.tbd`: how the addon for macOS is linked on a Linux bench.
-
-## The verbs
-
-| Verb         | Answers                                                                                                                                    | The call of the system                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `peercred`   | the user the peer of a connected local socket runs as                                                                                      | `getsockname`, `getpeername`, then `getsockopt`, `SO_PEERCRED` or `LOCAL_PEERCRED` |
-| `openat`     | a descriptor of a name one step from a folder held open                                                                                    | `openat`                                                                           |
-| `fstatat`    | what a path below a folder held open is: its device, its number, its mode, its names, its owner, its size, a link followed only when asked | `fstatat`                                                                          |
-| `mkdirat`    | nothing: a folder is made right under a folder held open                                                                                   | `mkdirat`                                                                          |
-| `unlinkat`   | nothing: a name right under a folder held open is taken away                                                                               | `unlinkat`                                                                         |
-| `renameat`   | nothing: one name of a folder held open becomes another, plainly, never replacing, or traded                                               | `renameat`, `renameat2` or `renameatx_np`                                          |
-| `fchmodat`   | nothing: the mode of a name right under a folder held open is set, through no link                                                         | `openat` then `fchmod`                                                             |
-| `readlinkat` | what a link right under a folder held open names                                                                                           | `readlinkat`                                                                       |
-| `readdir`    | the names a folder held open holds                                                                                                         | `openat`, `fdopendir`, `readdir`                                                   |
-| `flock`      | nothing: a lock on a descriptor is taken or let go                                                                                         | `flock`                                                                            |
-| `fchdir`     | nothing: the process works in a folder held open                                                                                           | `fchdir`                                                                           |
-| `getsid`     | the session of a process                                                                                                                   | `getsid`                                                                           |
-| `getpgid`    | the process group of a process                                                                                                             | `getpgid`                                                                          |
-| `dup`        | a copy of a descriptor, sharing its place in the file, closed to a program started                                                         | `fcntl`, `F_DUPFD_CLOEXEC`                                                         |
-| `symlinkat`  | nothing: a link is made right under a folder held open, naming the text it is given                                                        | `symlinkat`                                                                        |
-| `linkat`     | nothing: one name of a folder held open is given a second one there, a link itself and never what it points to                             | `linkat`, no link followed                                                         |
-| `getpwuid`   | the name and the home the system's list of users holds for the real user of this process, never what HOME, USER or LOGNAME say             | `getuid`, then `getpwuid_r`                                                        |
-
-The keychain's acts take the whole path of one keychain file and, but for `keychainForget`, the account of one item, and answer a status of the Security framework below zero when they refuse. Each is asked of a generic password of the service `sh.spwn.next`, in that file alone (`kSecMatchSearchList` or `kSecUseKeychain`), with `kSecUseAuthenticationUIFail` and the framework's user interaction turned off for the act and set back after it, one act at a time. A path with a `.` or `..` step, or ending in a link, is refused (`errSecParam`) before the framework is asked; every status is answered below zero, whatever its sign. A keychain that is locked answers `errSecAuthFailed`; the same status from one that is unlocked is answered `errSecNoAccessForItem`, an item whose access does not name this program, as after a build signed otherwise than the one that kept it.
-
-| Verb             | Answers                                                                          | The calls of the system                                          |
-| ---------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `keychainFind`   | the value of an item, in a `Buffer`; the bytes the door held are overwritten     | `SecKeychainOpen`, `SecKeychainGetStatus`, `SecItemCopyMatching` |
-| `keychainKeep`   | nothing: the item's value is changed, or the item added, labelled by its account | `SecItemUpdate`, then `SecItemAdd` when none was found           |
-| `keychainDelete` | nothing: the item is deleted                                                     | `SecItemDelete`                                                  |
-| `keychainForget` | how many items of the service were deleted, each the item a search answered      | `SecItemCopyMatching` of them all, then `SecItemDelete` of each  |
-
-The enclave's four acts are the device key's (`src/enclave.rs`). On a system with no Secure Enclave each act of a key answers `errSecUnimplemented` (-4) and the sheet answers that nobody is there.
-
-| Verb            | Answers                                                                                                  | Call                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `enclaveCreate` | the enclave's own wrapping of a new P-256 key, which only that enclave can use; nothing is kept          | `SecKeyCreateRandomKey` on the Secure Enclave token, not permanent            |
-| `enclavePublic` | the 65 bytes of the public point of the key a wrapping names, once the enclave signed a proof by it      | `SecKeyCreateWithData` naming the wrapping, `SecKeyCreateSignature`, a verify |
-| `enclaveSign`   | a message's SHA-256 signed by that key, in ASN.1                                                         | `SecKeyCreateSignature`, ECDSA X9.62 SHA-256                                  |
-| `presenceAsk`   | a promise of 0 (the owner was recognised), 1 (he refused) or 2 (nobody could be asked), a new sheet each | `LAContext evaluatePolicy:` device owner authentication, withdrawn after 60 s |
-
-A wrapping altered anywhere still restores a key object and a public point: the enclave refuses it only at the first signature, which is why `enclavePublic` signs before it answers. No verb answers a private key, and the enclave exports none.
-
-Beside them it hands `constants`: every number the program names a flag, a kind of file or a refusal by, as the system it runs on numbers it. What a descriptor then reads, writes, flushes, has its mode set or closes goes through `node:fs`, which takes a descriptor as it is; a program is started, a signal sent and a terminal recognised through Bun and `node:*`, which do it on both systems (the kernel's `Kernel`, in `core/engine/system/contract/kernel.ts`, names which verb comes from where). The account is the door's, since `node:os`'s `userInfo` answers HOME and USER when they are set.
-
-A path is opened, and a descriptor described, by `node:fs` too: the door holds no `open` and no `fstat`, since Bun's `openSync` with flags given as a number passes `O_NOFOLLOW` and `O_DIRECTORY` as they are and closes the descriptor to a program started, and its `fstatSync` with `bigint` hands the device and the number of a file whole, on both systems.
+| To change                      | Read                                                    | Proof                                           |
+| ------------------------------ | ------------------------------------------------------- | ----------------------------------------------- |
+| The interface Bun loads        | [Library](src/lib.rs) and [N-API bindings](src/napi.rs) | [Verb tests](src/verbs_test.rs)                 |
+| A system operation             | [Verbs](src/verbs.rs)                                   | [System specs](../../core/engine/system/specs/) |
+| Keychain access                | [Keychain](src/keychain.rs)                             | [Keychain tests](src/keychain_test.rs)          |
+| Device signatures and presence | [Enclave](src/enclave.rs)                               | [Enclave tests](src/enclave_test.rs)            |
+| An admin child process         | [Supervisor](src/supervise/main.rs)                     | [Process tests](tests/supervise.rs)             |
 
 ## Owns
 
-- **No descriptor it opens is left to a program this process starts**: `openat` adds `O_CLOEXEC`.
-- **A name is one step from the folder held open.** `openat` takes a name with no separator, so that folder, the one above it, or something right under it. What makes, renames, changes, unlinks or reads a link takes a name right under it alone, never `.` or `..`. `fstatat` alone takes a path, never one from the root.
-- **A file is made through no link.** The system makes a file where a link at its name points, outside the folder held open if the link says so; `openat` asked to make one without `O_NOFOLLOW` answers `EINVAL` before the system is asked.
-- **A rename never leaves its folder**: `renameat` takes one folder and two names of it, and so does `linkat`.
-- **The door never waits**: `flock` takes a lock that answers at once, or lets one go.
-- **The peer is asked of a local socket that has one**: a descriptor that is no socket, a socket of the network, an answer of another size, and a socket with no peer answer no user. A socket that listens has none: Linux would answer the user who listens, and the door answers `ENOTCONN` on both systems.
-- **The account is the system's list's**: `getpwuid` finds the real user of this process (`getuid`, as the Go's `user.Current`) by its number and reads no variable of the environment, so a program started with HOME, USER and LOGNAME naming another still gets its own home.
-- **A number is taken only whole**: an argument that is no number, has a fraction, or does not fit is refused, never rounded to a descriptor or a flag nobody gave.
-- **A name that is no text is no name**, both ways, and answers `EILSEQ`: a folder holding one lists nothing, and a string of JavaScript that holds half a character is refused, never read as the character that stands for what could not be read, which is another file's name.
-
-## The guard
-
-The crate builds one program beside the addon, `spwn-supervise` (`src/supervise/`), the guard every confirmed step of a plan runs under as root: `sudo -n -- <guard> -- <program> [words]`, the program named from the root and run by `execv`. On Linux it is the subreaper of the step's tree and dies with sudo (`PDEATHSIG`); on macOS the step stands in a fresh audit session, and the tree is that session with the ppid-descendants of its members and of the guard itself, so a step that joins another audit session as it starts (`su -l`, `launchctl asuser`) is still swept. Every signal sudo relays, the end of sudo and the step's own end sweep the tree: each process stopped before it is signalled, SIGTERM, one second, then SIGKILL round after round. At a normal end it says on its stream of errors how many processes it ended; a call it holds the step by that fails starts nothing and exits 125. Not swept: what a step hands to a running daemon (systemd, launchd, cron), on Linux an orphan in another pid namespace, on macOS a process that left the session and whose parent ended. `make door` builds it beside the door with its sha256, which the program carries; where it ships is T5-LIFE's. The macOS one is linked on a Linux bench against its own list of calls, `darwin/supervise.tbd`.
+- The [native library and supervisor binary](Cargo.toml).
+- The translation between a system operation and the value or failure returned to
+  [the local adapter](../../core/engine/system/internal/infrastructure/local/door.ts).
 
 ## Never
 
-- A rule of the product: no path is judged, no owner compared, no folder called held. The keychain's one service is the exception, and the only one.
-- A keychain item of another service, another class, or reached by any attribute but its account; a keychain prompt of any kind. The one sheet the door shows is `presenceAsk`'s.
-- A key of the enclave kept anywhere by the door: it keeps no wrapping, writes no file and adds no keychain item for one.
-- A call that is not in `src/verbs.rs`, `src/keychain.rs` or `src/enclave.rs`, for the addon, or in `src/supervise/`, for the guard. For macOS the linker holds it: each binds the names its own list names, `darwin/libSystem.tbd` with `darwin/Security.tbd`, `darwin/CoreFoundation.tbd` and `darwin/objc.tbd` for the addon, `darwin/supervise.tbd` for the guard, and a call its list does not name fails the build.
-- The standard library, a second crate, or a thread of its own: the sheet's answer comes on a queue of the framework's, and reaches JavaScript through one thread-safe function.
+- Chooses which machines or settings a user may change.
+- Grants approval for a plan. The [root operations](../../core/engine/system/internal/application/root/)
+  supply the work that has been authorized.
 
-## How it is built
+## Why are two builds tested?
 
-`make door` builds it into `.artifacts/door/`, as `linux-arm64.door` and `darwin-arm64.door`, each beside its `sha256`, which a program that imports `door.ts` embeds with it. That file's `opened(state)` never hands Bun the door it carries, since Bun would write it into the system's temporary folder and load a file of that name and size it finds there: it holds the bytes to their `sha256`, writes them under a fresh name into the folder `door` of the state folder it is given, which the user alone may enter, loads that file and removes it. No program calls it yet: the engine's entry does not load the door. A Linux bench builds both: the one for macOS is linked by the `rust-lld` rustup ships, with no SDK of macOS, against `darwin/libSystem.tbd` and the two frameworks' lists, which `build.rs` lays as `<name>.framework/<name>.tbd`. A Mac builds its own with the system's linker. The crate is `libc` alone, at one exact version.
+`make door` on the Linux bench builds the Linux artifacts and cross-links the Mac
+artifacts. The Mac VM can also build locally. A test of that local library alone
+misses differences in the one linked on Linux.
+
+Run `make door-test` for the native tests on the system running Cargo.
+[The VM checks](../../docs/guides/test.md#what-needs-a-macos-vm) include a separate run
+of the system brick with the library linked on Linux.
+[Trust boundaries](../../docs/concepts/trust.md) explains the limits of these proofs.
+
+The release addon uses `no_std` and a pinned `libc`. A [panic](src/runtime.rs)
+terminates the loading process. On the bench, [the build script](build.rs)
+gives `rust-lld` separate [symbol lists](darwin/) for the addon and
+supervisor. Only the addon gets the framework and Objective-C lists.
+A missing system symbol can fail that link. A local Mac build uses
+the system linker.
+
+### Which binary is loaded?
+
+The [build](../../Makefile) writes the arm64 addon and supervisor with
+SHA-256 digests. A bundled program embeds the addon for its own target.
+The [loader](../../core/engine/system/internal/infrastructure/local/placed.ts)
+checks the bytes first. To avoid reusing an existing file in a shared
+temporary directory it writes a fresh name under `door` in state. Both
+directories must be owned by this user with mode `0700`.
+
+The adapter compares device and inode just before loading by name. A
+mismatch, incomplete interface or failed removal can block startup.
+On another start, files named with the `door-` prefix can be removed
+when their timestamps differ from now by more than a minute in either
+direction. The offline reader uses a new private temporary directory.
+A failed load can leave it behind.
+
+## Where does the guarantee end?
+
+The [bindings](src/napi.rs) return a negative error number on a failed numeric
+operation and zero on success for an operation with no result. Presence is a
+separate asynchronous answer. Only 0 means recognized. A 1 means refused and
+a 2 means no usable answer. A failed authentication can also return 1.
+
+File operations such as rename take names directly below a held directory.
+The [system brick](../../core/engine/system/README.md#which-limits-apply)
+checks the path, size and permissions for the operation the caller requested.
+
+### Which arguments are valid?
+
+- Numeric arguments must be whole and in range. Byte inputs must be
+  `Uint8Array` values. An unpaired surrogate in a filesystem name or
+  invalid UTF-8 from the OS can cause `EILSEQ`. One bad name can fail a
+  whole directory listing.
+- [Native verbs](src/verbs.rs) use a single component for `openat`,
+  allowing `.` and `..` only when opening without creation. Creation
+  requires `O_NOFOLLOW`. Both `openat` and `dup` set close-on-exec.
+  The duplicate shares the file offset. `fstatat` accepts a relative path
+  and can follow a link. The caller must enforce confinement.
+- Creation, rename, mode changes, unlink and reading a link require a
+  direct child name. `fchmodat` uses the descriptor opened without
+  following a link. Rename and hard link both use one directory. Rename
+  has plain, exclusive and swap modes. A hard link to a symlink names
+  the link itself. Creating a symlink does not read its target.
+- `flock` accepts nonblocking shared or exclusive locks and unlock.
+  `peercred` needs a connected local socket and valid credentials of the
+  expected size. A listener, network socket or non-socket gives no peer.
+  `getpwuid` looks up the real user independently of `HOME`, `USER`
+  and `LOGNAME`.
+
+The [kernel](../../core/engine/system/contract/kernel.ts) combines these
+verbs and platform constants with Bun and Node operations. Opening a
+path, inspecting descriptors, reading and writing bytes, starting programs
+and sending signals do not all go through the addon.
+
+## What does the keychain keep?
+
+Only generic passwords under the [build channel's service](../../core/kernel/configuration/channels.ts)
+in the named keychain are in scope. Use an absolute path without `.` or
+`..` components or a final symlink. This check does not validate every
+ancestor. An item needs an account of 1–255 bytes without NUL. The
+service-wide forget operation needs no account.
+
+[Keychain operations](src/keychain.rs) serialize access, disable
+interaction for the operation and attempt to restore the previous
+setting. They request failure instead of prompting. The binding returns
+negative error codes. A locked keychain can return `errSecAuthFailed`.
+The same status with an unlocked keychain becomes `errSecNoAccessForItem`.
+A different build signature can affect access.
+
+- A read copies the value to a JavaScript buffer and overwrites the
+  temporary Rust bytes. The buffer still contains the value.
+- Keeping a nonempty value updates the account or adds it with that
+  account as label. Deleting one account leaves the rest alone.
+- Forget searches first and deletes matching items individually. It
+  reports a count on success. A failure can leave some items deleted.
+
+## What does the enclave return?
+
+[Creation](src/enclave.rs) requests a nonpermanent P-256 key. Only the
+originating enclave can use the wrapping. The addon exports no private key
+and stores neither the wrapping nor a keychain item for it. The
+[device adapter](../../core/engine/device/README.md) persists the wrapping.
+
+Restoration accepts 1–4096 bytes. A damaged wrapping can still produce
+a public point. The addon requires a signature and verifies it before
+returning the 65-byte point. Message signing returns an ASN.1 ECDSA
+signature using SHA-256. No signature alone proves the owner's presence.
+
+`presenceAsk` requests owner authentication in a new context and schedules
+withdrawal after 60 seconds. A system queue hands the answer back through
+a thread-safe function. Outside macOS, valid keychain and enclave key
+requests return `-4` and presence returns 2. A Mac can also lack a usable
+enclave. Presence and key availability are separate checks.
+
+## Which processes can survive an admin step?
+
+The host plan child checks the digest of `spwn-supervise` beside its
+resolved executable. The [supervisor](src/supervise/main.rs) takes an
+absolute program path after `--` and runs it without searching `PATH`.
+On [Linux](src/supervise/linux.rs) it becomes a subreaper and requests
+a signal on parent death. On [macOS](src/supervise/macos.rs) it uses a
+fresh audit session and also tracks descendants by parentage.
+It tries to end remaining processes when the step ends or its parent dies.
+Handled signals also trigger cleanup. The supervisor tries to stop
+members before signalling them, allows a second after `SIGTERM`, then
+repeats `SIGKILL` for up to 1,000 rounds. A normal finish can report a
+nonzero count on stderr.
+
+A refusal before starting can return 125. An exec failure can return 127. A step can also return its own
+exit status or 128 plus a signal. A failed cleanup after start can report 137.
+Work handed off to a running service, an orphan in another Linux PID namespace
+or a detached Mac process outside the audit session can survive. Check the
+[process cases](tests/supervise.rs) before relying on cleanup.

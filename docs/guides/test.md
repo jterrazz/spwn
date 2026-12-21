@@ -1,93 +1,267 @@
 # Test
 
-What proves a change: the rules that read the tree, and the proofs that build the program and run it.
+Choose the smallest proof that can detect the mistake, then run the checks for the surfaces you changed.
 
-## The rules
+| What changed                       | Start with                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| A rule, call or adapter            | [The nearest spec](#how-do-i-prove-one-change)                                 |
+| A command people type              | [A terminal story](#how-do-i-prove-one-change)                                 |
+| A plugin or document field         | [A case against the reader or fake systems](#what-does-an-effect-case-prove)   |
+| The manual or a generated page     | [The documentation checks](#how-do-i-check-the-manual)                         |
+| Several units or a shipped program | [Linux checks](#what-runs-on-linux) and [the macOS VM](#what-needs-a-macos-vm) |
 
-The rules of the tree are the TypeScript's, `specs/architecture/`, below. The Go's own rules, one file each of `__legacy__/go/specs/architecture/skeleton/` with its fixtures, its reports and its generators, were deleted with the Go oracle and are read at the tag `legacy-go`, as are the Go proofs that walked the root's layout or read its TypeScript: the deletion test and the one runner of the stories. Each is a row of `specs/port/divergences.md`. A proof below that names a Go file describes the oracle as it was, at the tag `legacy-go`.
+## How do I prove one change?
 
-## The proofs
+[Prepare the checkout](develop.md#what-do-i-need-in-a-fresh-checkout) first.
+Use a disposable home and the doubles supplied by the spec. Keep tests away from
+a person's keychain, SSH files, system permissions and machines.
 
-- **The specs of a unit** state every declared outcome of every call, once, with exact streams: `specs/` in each brick and each extension.
-- **The conformance suite** of an extension is `core/engine/specs/extensiontest`, run by the specs of every extension: what passes it can be held by the core. Its Go twin, `__legacy__/go/core/engine/specs/extensiontest`, was deleted with the oracle and is read at the tag `legacy-go`.
-- **The proofs of the assembly**, `app/engine/specs/whole/`, are the only ones no brick can hold: the story, the documents of the demo, the engine's life and the footprint, below. The Go oracle held them in `__legacy__/go/app/specs/`, with the deletion test and the wire test, which no TypeScript proof holds yet; all were deleted with the oracle and are read at the tag `legacy-go`.
-- **The deletion test**, `__legacy__/go/app/specs/deletion_test.go`, copied the tree, deleted each extension and its line, regenerated, built, ran the proofs of the core, and compared every file written by hand, until ORACLE-MOVE retired it ([the divergences](../../specs/port/divergences.md)); its tests of `app/desktop/specs/bench/unproved.sh`, the check every build of an engine runs, and a test of the shipped checks that held each build of the Makefile to running it, were deleted with the oracle, at the tag `legacy-go`.
-- **The coverage test** of the oracle, `TestEveryConceptOfTheAPIIsUsedByALivingExtension`, failed when a concept of the API was used by no living extension; `TestEveryContributionPointIsUsedByAPluginOfTheStore` did the same for the keys of the manifest of a plugin. Both were deleted with the oracle and are read at the tag `legacy-go`; their tables, `docs/reference/api-coverage.md`, stay as they were last generated until the TypeScript generates them.
-- **The cases of a document**, `<unit>/specs/schema/<name>.cases.yaml`: each is a small document, the exact refusals it is read with, and the proofs it claims. Four rules hold them: every proof a property owes is a case or a line of `pending.txt`; a case and a line name a proof the document owes; the pending list only shrinks; a case exercises what it claims. The table is `docs/reference/schema-coverage.md`, generated.
-- **The proofs on a system**: a case of a document claims the `effect` of a property with `proves: ['<path> effect']`, and a proof of a setting's effect runs the case's document through `core/plugin/specs/effecttest`, on the emulator's fake systems. It proves the effect only when it sees it bite: green on the document, red with the property taken out, red again with each word or yes-or-no written there swapped. While no run is handed in, an `effect` claimed is refused. The Go gate that ran each case through the `Effects` of `__legacy__/go/specs/architecture/skeleton/documents.go` was deleted with the oracle and is read at the tag `legacy-go`.
-- **The agreement test** of the oracle, `TestTheGeneratedSchemaAgreesWithTheReading`, held the generated JSON Schema of a document against a judge that knew nothing of the reading and was not written here, the JSON Schema 2020-12 validator `github.com/santhosh-tekuri/jsonschema/v6`, on every case and every manifest of the store. It was deleted with the oracle and is read at the tag `legacy-go`; no TypeScript proof holds it yet.
-- **The wire test**, `__legacy__/go/app/specs/wire_test.go`, proved the documents of the core were the same bytes with no extension and with all. It was deleted with the oracle and is read at the tag `legacy-go`; no TypeScript proof holds it yet.
-- **The story**, `app/engine/specs/whole/story/`, crosses the program through the built binary, its engine opened as Spwn Next opens it. Its Go twin, `__legacy__/go/app/specs/story_test.go`, held its stdin by `held` and handed every run its home through `told`, with `TestEveryRunOfTheProgramIsTold` refusing a process started by any other function of `__legacy__/go/app/specs`; all were deleted with the oracle and are read at the tag `legacy-go`.
-- **The documents of the demo**, `app/engine/specs/whole/documents/`, read every document of every page of the desktop's demo a press reaches (`app/desktop/specs/pages/demo.json`) by the kit `core/engine/specs/documenttest`, and judge each by the kernel's check. Its Go twin, `__legacy__/go/app/specs/documents_test.go`, was deleted with the oracle and is read at the tag `legacy-go`.
-- **The plugging table**, `app/desktop/specs/pages/plugging.json`, was held to the program by `__legacy__/go/specs/architecture/skeleton/plugging_test.go` until ORACLE-MOVE retired it, and its divergence row names what the spec of the demo does not hold in its place: each method of the desktop's gateway is a call a handler answers; each page of the demo is plugged by one row, a call the program names or a gap; each call a button of the demo makes is named by the program or listed with why.
-- **The stories of the command line**, `app/cli/specs/stories/`, are documents of `@jterrazz/test` that the cli specification runs on the built binary, in the workspace member `app/cli`: `make test` runs them, `make skeleton` does not, and a run of no story fails; `app/cli/specs/runner/stories/stories.test.ts` refuses a story that names an environment of its own and code beside the runner ([ADR-002](../decisions/002-the-stories-of-the-command-line-run-on-the-cli-specification.md)). A story whose ground holds the fixture `open` runs each command with an engine open in its home, through the stand-in of Spwn Next the runner writes.
-- **The engine's life** was the Go oracle's `__legacy__/go/app/specs/engine_test.go`, each run through `told`: the engine died with the process that held its stdin, ended when its stdin closed, ended on SIGTERM, refused a second engine on its socket, never took a socket that answered or anything at its place that was no socket, took no place from a variable, refused an unclean home, a folder of its state that was a link, a file or not its owner's alone at 0700, a root of state that was a link, and a lock that was a link or a hard link, each leaving any other program's state unchanged to the byte, and bound its socket and the agent's 0600 in a folder 0700. It was deleted with the oracle and is read at the tag `legacy-go`; the TypeScript's proofs of the engine's life are `app/engine/specs/whole/life/` and the engine's own `app/engine/__tests__/`.
-- **The footprint story** was the oracle's too, in the same Go file, and its TypeScript successor is `app/engine/specs/whole/footprint/`, `footprint.test.ts` and, built as a Mac, `mac.test.ts`, whose reads are the lines of `app/engine/specs/whole/footprint/reads-on-a-mac.txt`. The Go story ran so: in a home seeded with a tree of the program installed before this one and a recording `tart` first on the PATH, the engine is opened, asked every looking call of the desktop's pages, killed with no word, opened again and closed; every path is listed before and after, and the story fails on a seeded path whose bytes or time of change moved, on a new path outside the four `spwn-next` folders, or on any run of `tart`. Nothing of the program stands beside the old one any more (plan amendment 71): the port keeps the story's promises of the program's own, an idle engine writing nothing outside its folders and no `sudo` outside a plan, and drops its seeded tree. Its twin builds the program as a Mac (`-X spwn.sh/app.computer=mac`, by `builtAsAMac`), so This Mac composes on Linux too: the whole PATH is a folder of stand-ins for every program a Mac path runs by its name, each writing its run down and answering a read what its model on the Mac of the Go oracle's fake systems answered, and the `ssh` of a login records at its place in the home; it asks the looking calls of This Mac's pages and a beat of its clock as well, and fails on the same moves, on a looking call that fails unless it is refused with exactly the stream it names (a usage error never is), on a log line of a program no stand-in stands for, and on any run that is not one of its reads, each a line of its list of reads on a Mac, now `app/engine/specs/whole/footprint/reads-on-a-mac.txt`, with why it changes nothing, a `du` of exactly one folder among them. It is a Mac in what it composes from that word alone: the login keychain and the password sheet are chosen by the system the program was built for, so on a Linux bench the vault holds no keychain and asks no sheet, and no gate proves what `security` and `osascript` do there. The programs a path runs by an absolute path, `/usr/bin/security`, `/usr/bin/osascript`, `/usr/bin/codesign`, `/usr/bin/open` and `/usr/bin/sudo`, no stand-in reaches: the engine's footprint on a real macOS, every program it runs and every file it writes, traced by dtrace over 40 minutes of beats, looking calls, page reads and a restart after `kill -9`, was the acceptance story `specs/acceptance/beside-today/`, dropped by plan amendment 71 and left to GO-DELETE to remove.
+- Put a unit test beside its module in `__tests__/` and shared proofs or fakes
+  under the owner's `specs/`. Use the root `specs/` for work across units.
+- Keep [test helpers](../../packages/test/double/README.md) and doubles out of product imports.
+  [Shipped programs](../../specs/architecture/__setup__/rules/composed.ts) must have no path to them.
+- Mark the setup with `// Given -` and the expected outcome with `// Then -`.
+  Break a new guard once and check that it fails for the intended reason.
+- Keep expected output exact. Change it when the words themselves are part of the change.
 
-## Run them
-
-```sh
-make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
-make test                      # the door built and its cargo test, bun test of the members on Bun, then each member vitest runs
-make -k mac                    # what only a Mac runs: on the throwaway macOS build VM
-make guest-adapters            # the device's fingerprints against the real ssh-keygen, the vault against the real keychain: on tmp-bench4 or tmp-desktop1-build alone
-make port-ssh                  # ssh2 on Bun as the link's guest dial and agent against a real sshd, its door and dial against ssh2's peers: on tmp-bench4 or tmp-desktop1-build alone
-make fleet-target              # on demand, red on purpose: the owner's target fleet validated and planned on both fake systems, each refusal printed
-make library-target            # on demand, red on purpose: the Library's five launch jobs validated and planned on both fake systems, each refusal printed
-make weight                    # what the programs built to ship weigh, against their budgets: on a marked Linux guest alone
-make mac-weight                # the same of Spwn Next, its engine, command line and bundle: on the throwaway macOS build VM
-```
-
-`make weight` and `make mac-weight` hold the engine's memory at start, idle, what it kept of a load (the least read over the 2 s after the load ended, so the garbage its collector had not reached yet weighs nothing; the most read under the load is printed beside, as information) and after it (the resident size on Linux; on macOS the physical footprint and its peak, since the resident size there keeps the allocator's freed pages), the command line's `--version` and `status` times, and the size of each program and of the app to `specs/shipped/weight/budgets.txt`, whose numbers only fall: a measure above its line, or one that read nothing, is red, and `specs/shipped/weight/weight.test.ts`, in `make test`, refuses a line that rose from the base branch. A budget no bench can measure yet is written `OWED` with why. `mac-weight` builds the app by `build-next.sh` with the guests' programs a Linux bench packed copied to `.artifacts/guest-programs/`, as `mac-door` takes the door.
-
-`make guest-adapters` runs where `/var/tmp/spwn-proof-guest` holds a throwaway guest's own words (`packages/test/double/src/bin.ts`): a bin handed to a built engine refuses to open anywhere else, since the engine runs `/usr/bin/ssh`, `security`, `sudo`, `sandbox-exec`, `codesign`, `open` and `/bin/sh` by their paths, which no bin shadows. Every other target leaves its tests out.
-
-`make port-ssh` runs in the same guests, for the same reason (it opens a real sshd, a container on Linux, and the owner's `/usr/bin/ssh`): `specs/port/ssh-settle/run.sh` makes throwaway keys and the sshd, writes the world the `*.guest.test.ts` files read, and removes it however the run ends. It proves the link's ssh transport, `ssh2` on Bun ([ADR-028](../decisions/028-the-link-rides-ssh2-pinned-and-patched-with-its-own-agent-wire.md)): the production guest dial and agent against the real sshd and the owner's `/usr/bin/ssh`, and the production door and dial against ssh2's peers, each verdict the one the table held while the Go link was asked beside it; `chacha20-poly1305` missing is a finding it asserts, not a skip. Only `capabilities.test.ts` of that folder runs in `make test`.
-
-A TypeScript member keeps its tests in `__tests__/` beside the module, run by `bun test` on the Bun `.bun-version` pins; the members vitest still runs, the desktop among them, are run by `pnpm -r run test`. `specs/shipped/` is the check every Bun build to ship goes through: it reads the bundler's metafile, and refuses the program when a file of a `specs/` folder or a `fake/` is among its inputs, or when the metafile cannot be read.
-
-The rules of the TypeScript tree are `specs/architecture/`, run by `bun test` in `make skeleton`: the I rules and V-01 on the import graph the TypeScript compiler's parser reads, each fixture the sound tree with one thing wrong and the exact lines its rule says, and the repository judged against `specs/architecture/baseline.txt`. The direction of a brick's layers is the toolchain's layer map instead, declared in the `studio.config.ts` of `core`, `extensions` and `primitives`. Its [README](../../specs/architecture/README.md) maps the folder.
-
-The door, `native/door`, is proved twice on each system, on real sockets and real folders of a temporary one: `make door-test` is its `cargo test`, the verbs alone, and the tests beside the file that loads it, `core/engine/system/internal/infrastructure/local/__tests__/`, go through the addon `make door` built, one of them from inside a program compiled there. A bare `bun test` of that folder needs `make door` first.
-
-## On a Mac
-
-What only a Mac runs is `make mac`: the gates run on Linux benches, where `make darwin` only builds the programs for macOS. It is five targets, each refusing any host but a virtual Mac (`sysctl -n kern.hv_vmm_present` prints `1`), and `make -k mac` runs all six, one after the other, and is red when one is.
-
-| Target        | Runs                                                                                                                                    |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `mac-test`    | the door built there, then `bun test` of the members on Bun, on macOS                                                                   |
-| `mac-door`    | `bun test` of `core/engine/system` through the door that ships: the one a Linux bench linked, copied to `.artifacts/door/shipped/`      |
-| `mac-stories` | the stories of the command line, `pnpm --filter @spwn/cli run test`                                                                     |
-| `mac-native`  | `cargo test` of the door, the page Spwn Next ships, built, then `cargo test` of `app/desktop/native`, which builds the menu bar's Swift |
-| `mac-menubar` | `swift run -c release menubar-stories`: the panel's stories and its placements under its item                                           |
-
-The door a Mac links with Apple's linker is not the one that ships: that one is linked on a Linux bench, against the list of calls in `native/door/darwin/libSystem.tbd`. So `mac-door` loads the bench's: `make door` there leaves it in `.artifacts/door/shipped/` beside its `sha256` and `tree`, the name git gives `native/door` at the commit it was built from (`uncommitted` when the bench's `native/door` differed from it), and the folder is copied to the same path of the VM's clone. The target refuses a folder that is missing, a `native/door` in the clone that differs from its commit, a door built from another `native/door` than the clone holds, and a door that is the Mac's own.
-
-### Where it runs
-
-On a throwaway macOS VM, never on a Mac a person uses, which the target refuses, once per batch of merges and before a phase ends. The VM holds Node with corepack, the Bun `.bun-version` pins (under `~/.local/opt/bun/<version>/`, put first on the PATH), Rust and Xcode's command line tools, and no access to GitHub, so the tree arrives as a git bundle. On a build VM of 6 processors the stories take half a minute; cargo and Swift take under a minute each once their dependencies are built.
+Run a Bun spec by its path. Run a CLI story through the CLI project.
+These examples check a generated flag and a refusal that must leave the disk alone.
 
 ```sh
-git bundle create mac.bundle <a commit the VM holds>..<branch>     # on the Mac that holds the branch, copied to the VM
-zsh -l                                                              # on the VM: a login shell puts Homebrew's tools on the PATH
-mkdir -p ~/.local/bin && corepack enable --install-directory ~/.local/bin pnpm && export PATH=~/.local/bin:$PATH
-git fetch mac.bundle <branch>:<branch> && git checkout <branch>     # in a clone of the repository
-pnpm install --frozen-lockfile
-scp -r <bench>:<clone>/.artifacts/door/shipped .artifacts/door/     # the door that ships, from the bench where make door ran, through a host that reaches both
-make -k mac
+bun test app/cli/specs/command/reference
+pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec.yaml
 ```
 
-The `pnpm` on the PATH is corepack's, which serves the version `package.json` pins: another major, as Homebrew's, downloads that version through `devEngines` and rewrites `pnpm-lock.yaml` on its way.
+The [CLI project](../../app/cli/studio.config.ts) normally selects the
+[passing stories](../../specs/port/stories-passing.txt). Include a new passing story there.
+The [coverage checks](../../specs/architecture/ceilings/) keep gaps from growing.
+Check that the intended stories ran. An empty selection proves nothing.
+`make test` runs the CLI project. `make skeleton` omits it.
 
-### What it leaves
+The [story rule](../../app/cli/specs/runner/stories/stories.test.ts)
+refuses a story's own `env` or `serve` and code beside the runner.
+The [runner](../../app/cli/specs/stories/cli.specification.ts) provides
+a separate home. With `spwn-next-open` in the working directory, its
+[stand-in](../../app/cli/specs/__setup__/stand-in.ts) opens the built
+engine for a command using a short copy of that home.
 
-What the suites build goes under `.artifacts/`, and the `gen/` that Tauri writes beside the native part is removed. No suite reaches the home of the account it runs in: the tests and the stories run in folders of their own, the keychain's test makes its keychain there and deletes it with the search list left as it was, and the confined test runs only what the sandbox refuses.
+## What must a change to the program preserve?
 
-A machine in a proof is a stand-in: a machine of the engine's own fleet over the fake hypervisor for the built binary, or one of `core/engine/specs/extensiontest` for an extension, put on a system of the emulator, `packages/test/double/`, so that its doubles answer each command. The Go kit did the same by `extensiontest.NewMachine` on `__legacy__/go/specs/systems`, deleted with the oracle and read at the tag `legacy-go`. No test types what a program answers (rule F-08): a program a proof makes up is a model it declares in its own folder and hands the system by `System.With`, and the proofs that still hand the kit an `Answer` for a real program are the lines of `packages/test/systems/typed.txt`, each with the lot that owes its models, a list that only shrinks.
+- Exercise the declared outcomes of a call in its unit, including exact
+  output and error streams. For an extension, also run the
+  [host contract](../../core/engine/specs/extensiontest/) and check
+  [the emitted manifest](../../specs/extensions/manifest/manifest.test.ts).
+- Compare the [core wire declarations](../../app/engine/__tests__/extensions.test.ts)
+  with and without the shipped extensions. That comparison does not delete
+  source files. For a removal, drop the registration too, regenerate,
+  build, run the core suites and check what else changed.
+- Follow the [whole story](../../app/engine/specs/whole/story/story.test.ts)
+  through the fleet, pages and menu bar. The
+  [demo document test](../../app/engine/specs/whole/documents/documents.test.ts)
+  expects specific refusals on listed pages. It cannot prove that each
+  button, page and gateway method is wired to a live call. Check the
+  action and its handler as well.
+- Use [architecture fixtures](../../specs/architecture/README.md)
+  to check exact diagnostics, import direction, layer rules and the
+  repository baseline. The [usage tables](../reference/api-coverage.md)
+  inventory declarations. They do not prove every concept is used.
 
-## Where test-only code lives
+### What can a restart or a read change?
 
-A TypeScript member keeps its tests in `__tests__/`, and proofs that several units share or that run the built program under a folder named `specs`. The Go kept them under a folder named `specs`: the one of its owner, or the one of the root when several units share it. The three lines of the convention, and why Go cannot take `__tests__`, were in the borders (`__legacy__/go/specs/architecture/skeleton/borders.md` at the tag `legacy-go`, deleted with the Go oracle), with the two rules that hold it: product code never imports test code, and a folder named exactly `fake` or `standin`, or a folder of Go named with a name that ends in `test` which proofs alone import, lives under a `specs`. A product folder called `latest` is left alone.
+Run the [lifecycle tests](../../app/engine/specs/whole/life/) with the
+[engine tests](../../app/engine/__tests__/). Check stdin closure and
+signals, refusal of a second instance, ownership, locks, stale sockets,
+private modes and [failure after files are created](../../app/engine/README.md).
+A successful quit can leave machines running.
 
-The systems a machine runs are answered in proofs by the emulator, `packages/test/double/`, from the cases of `packages/test/systems` (its [README](../../packages/test/systems/README.md)), on a fake Ubuntu and a fake macOS. A setting with an effect is proved by a case of `core/plugin/specs/schema/manifest.cases.yaml` that claims `settings.effect effect`, run through `core/plugin/specs/effecttest`, where on each fake system each value set then taken back leaves what every program reads, and every file, as it was, from a fresh machine and from each ground a case of `packages/test/systems` lays. The Go oracle ran the same case through `effecttest.Run` of `__legacy__/go/core/plugin/specs/effecttest`, on `__legacy__/go/specs/systems`, both deleted with the oracle and read at the tag `legacy-go`. A proof reaches no real machine and no network. Every case waits in `packages/test/systems/pending.txt` until a real run attests it on each system that has its program. `make systems-real` now attests the Git identity case over ssh in a disposable Ubuntu container on tmp-bench4. The [systems guide](../../packages/test/systems/README.md) describes the matching macOS VM run. The general Go runner remains at the tag `legacy-go`.
+The [footprint test](../../app/engine/specs/whole/footprint/footprint.test.ts)
+seeds another program's files and socket, makes reads, kills and restarts
+the engine and compares the home. It checks that Tart did not run.
+The [path exceptions](../../app/engine/specs/whole/__setup__/footprint.ts)
+allow the `gh` state directory and device ID and an empty `.npm`
+directory. They do not excuse other files under those directories.
+
+The [Mac test](../../app/engine/specs/whole/footprint/mac.test.ts)
+runs the binary check only in a marked macOS guest. Its separate
+recorder checks page reads and a beat against the
+[allowed commands](../../app/engine/specs/whole/footprint/reads-on-a-mac.txt),
+including `du` on one folder. It omits the real keychain, devices
+and prompt. It cannot establish every process and write on a live Mac.
+
+## What does an effect case prove?
+
+A [schema case](../../core/plugin/specs/schema/manifest.cases.yaml) gives the reader a
+small document, expected refusals and the claims the example exercises.
+For a manifest, an `effect` claim also needs the [document rule](../../specs/architecture/__setup__/rules/documents.ts)
+to find the expected behavior on [fake systems](../../packages/test/systems/README.md).
+The first applicable runner handles the document. An effect claim without
+a runner fails.
+
+| Case                                                                        | What the proof checks                                                                                                                                                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Checks](../../core/machine/overview/specs/overview/__setup__/checked.ts)   | A known command and its possible outputs map to the declared values.                                                                                                                                          |
+| [Defaults](../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts)   | The plan writes the right keys, types and values and restarts the known readers.                                                                                                                              |
+| [Other plugins](../../core/machine/plugin/specs/plugin/__setup__/pinned.ts) | A setting with an effect goes to the [set and undo proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts). Otherwise an install step must ask for the pinned version on a supported system. |
+
+For a setting that accepts arbitrary text, `proves` exercises values supplied
+by its own case. A pack has no effect runner.
+A [property proof](../../core/kernel/schema/proof.ts) must pass with the
+property present and fail when removed. It must also fail when a boolean
+or a choice with another allowed value is swapped.
+[Schema coverage](../reference/schema-coverage.md) separates proved claims
+from pending ones. Every obligation needs a case or a pending entry.
+Delete a pending line when a case covers it. Duplicate and obsolete
+claims can fail the checks. Regeneration alone does not establish
+agreement between an independent JSON Schema validator and the reader.
+
+The [effect tests](../../core/plugin/specs/effecttest/proof/__setup__/check.ts)
+run on fake systems that have the required programs. They start fresh
+and from the relevant preloaded cases. Set and undo must restore what
+the programs read and what the files hold. A real undo can still fail.
+
+Use the [emulator](../../packages/test/double/README.md) for Ubuntu and
+macOS and a fake hypervisor for the fleet. Model a new program. Avoid
+writing canned replies to real commands. Keep the
+[existing exceptions](../../packages/test/systems/typed.txt) within their
+[limit](../../specs/architecture/ceilings.txt).
+
+In [simulated runs](../../specs/architecture/__setup__/rules/schedule.ts), product code
+must reach time, randomness, processes, files and sockets through the kernel.
+Only the real kernel adapter may reach the system directly.
+A passing fake establishes behavior against that model. Use the [system cases](../../packages/test/systems/README.md)
+to check where a real run has attested the model.
+
+## How do I check the manual?
+
+Use a Linux checkout with full history. The [ledger test](../../specs/port/ledger/ledger.test.ts)
+reads past merges and compares a stored checksum with `origin/rework/skeleton`.
+If you cloned only `main`, fetch that remote branch too.
+
+Run these checks from the root of the checkout.
+
+```sh
+bun test specs/architecture/rules/repository.test.ts specs/port/ledger
+make generate
+bun test specs/architecture/surface app/cli/specs/command/reference
+make lint
+```
+
+Inspect `git status --short`. Regeneration can repair a stale page before the test reads it.
+To detect drift in a checkout, run the surface test before regenerating as well.
+The lint target checks layout, links, Markdown, types and other repository rules.
+It also builds the macOS programs.
+
+## What runs on Linux?
+
+Use the bench's shared wrapper for light runs and its full gate for `make check`.
+Keep the full run out of a shared session.
+
+| Target          | Scope                                                                      |
+| --------------- | -------------------------------------------------------------------------- |
+| `make test`     | The door and its Cargo tests, the Bun suites and the members' test scripts |
+| `make stories`  | Desktop stories and visual comparisons in a browser                        |
+| `make check`    | Lint, test and stories                                                     |
+| `make skeleton` | The Darwin build, lint, door tests and Bun suites                          |
+| `make build`    | The Darwin build for arm64                                                 |
+
+The [Check workflow](../../.github/workflows/check.yaml) runs lint, test and build
+on pushes and pull requests to `main`. Run desktop stories separately for a window change.
+
+The [bundle check](../../specs/shipped/__setup__/unproved.ts) refuses
+unreadable metadata or a `specs/` or `fake/` input. For the native
+door, run `make door-test` for the Rust verbs on temporary files and
+sockets. Build with `make door` before the [addon tests](../../core/engine/system/internal/infrastructure/local/__tests__/door.test.ts).
+The [placement test](../../core/engine/system/specs/files/placed/placed.spec.ts)
+also loads it from a compiled program.
+
+### When do I need another environment?
+
+- Use `make real` for cell specs in a marked Linux guest. `make mac-real` covers the
+  contract suites in a macOS VM. See [the cell](../../packages/test/cell/README.md).
+- `make kernel-cases` and the [guest checks below](#what-can-reach-a-real-system)
+  have separate restrictions. Read the [targets](../../Makefile) and the
+  test's guard before choosing a runner.
+- `make fleet-target` and `make library-target` report refusals on the fake systems.
+  They can be red by design. Compare the refusal lists and counts with the
+  same targets on the base commit.
+- Use `make weight` on a marked Linux guest and `make mac-weight` in a macOS VM
+  to check the [budgets](../../specs/shipped/weight/budgets.txt) of the shipped
+  programs. Inspect `.artifacts/weight/`. A missing measurement or an exceeded
+  budget fails the check. Compare measurements on the same kind of guest.
+
+### What can reach a real system?
+
+Run guest tests only on the designated disposable guests. A PATH double
+cannot intercept absolute paths such as `/usr/bin/ssh`, `/usr/bin/sudo`,
+`/usr/bin/security` or `/bin/sh`. The [bin guard](../../packages/test/double/src/bin.ts)
+checks `/var/tmp/spwn-proof-guest` before supplying a bin to a built
+engine. The scripted exception is only for a test's own scripts.
+
+Some target descriptions name `tmp-bench4`. The guard checks marker
+contents, currently accepting the label `tmp-bench3` or
+`tmp-desktop1-build` in its prescribed format. A hostname alone cannot
+authorize a run. Leave the marker in place and stop on refusal.
+
+- `make guest-adapters` uses the real fingerprint tool. Only the macOS
+  guest exercises the [keychain service](../../specs/adapters/README.md).
+- `make port-ssh` uses a real SSH server and client and checks the guest
+  connection and agent as well as both ends against library peers.
+  [Setup](../../specs/port/ssh-settle/run.sh) uses temporary keys and,
+  on Linux, Docker and network downloads. Cleanup runs on exit but can
+  fail. Check for leftovers after interruption. The default suite runs
+  only the [capability test](../../specs/port/ssh-settle/capabilities.test.ts)
+  in this folder. It asserts the expected missing algorithms.
+- `make systems-real` exercises the Git identity case over SSH to an
+  Ubuntu container on a marked Linux guest. Check the
+  [pending cases](../../packages/test/systems/pending.txt) before
+  relying on the model for another program or platform.
+
+### Which measurements count?
+
+The [weight checks](../../specs/shipped/weight/__setup__/weight.ts)
+measure program sizes, CLI startup and status, and engine memory at
+startup, idle, after load and again 30 seconds later. Linux uses resident
+size. macOS uses physical footprint and also checks its peak. Retained
+load is the lowest reading in the two seconds after load. The highest
+sample during load is informational. Unanswered calls can invalidate
+the measurement.
+
+The [budget test](../../specs/shipped/weight/weight.test.ts) refuses
+increases from the base branch. `OWED` records an unavailable measure
+with a reason. For `make mac-weight`, copy the Linux build's
+`.artifacts/guest-programs/` to the same location in the VM. The
+default channel is Next.
+
+## What needs a macOS VM?
+
+Use a disposable build VM with the same revision and dependencies as the Linux checkout.
+Changing `HOME` alone cannot isolate the desktop. WebKit can still write in the
+signed-in user's Library. The [footprint tests](../../app/desktop/native/src/footprint_test.rs)
+inspect the host's own source and cannot account for everything its dependencies write.
+Use Node, Corepack, the pinned Bun, Rust and the Xcode command line
+tools. Put the pinned Bun first on PATH. Use the project's pnpm
+version through Corepack. A different major can rewrite the lockfile.
+For an offline guest, transfer the commit in a Git bundle and supply the
+verified package archives and dependency cache. Install with
+`pnpm install --frozen-lockfile`.
+
+Supply the Linux build's `.artifacts/door/shipped/` at the same path.
+`mac-door` requires the addon, its checksum and the recorded tree.
+It rejects a dirty `native/door`, a different tree or a copy identical
+to the Mac's own build. Run `make -k mac` in the VM. The guard
+requires `kern.hv_vmm_present` to return `1`. Inspect all five
+targets. Continuing after a failure does not clear it.
+
+| Target        | What it exercises                                                                |
+| ------------- | -------------------------------------------------------------------------------- |
+| `mac-test`    | The Bun suites with a door built on macOS                                        |
+| `mac-door`    | The system brick through the door linked on Linux, then restores the local build |
+| `mac-stories` | The CLI project                                                                  |
+| `mac-native`  | Cargo tests of the door and native desktop with the Next frontend built          |
+| `mac-menubar` | Swift menu bar stories and panel placement                                       |
+
+A Linux cross-build alone leaves these behaviors untested. Inspect
+`.artifacts/` and any leftovers after failures. The native test step
+tries to remove Tauri's `gen/` folder. Use a throwaway checkout and
+home even when the tests clean up their own files.
+Record the revision, environment, commands, results and any checks still outstanding.

@@ -56,3 +56,19 @@ if BUN_INSTALL_CACHE_DIR="$root/cache" "$bun" specs/shipped/__setup__/strike.ts 
 fi
 grep -q 'SHA-256' "$root/error"
 test ! -e "$root/out"
+
+cat > "$root/bun" <<'SH'
+#!/bin/bash
+if [[ -v APPLE_CERTIFICATE || -v APPLE_CERTIFICATE_PASSWORD || -v APPLE_SIGNING_IDENTITY ]]; then
+    echo 'desktop build inherited Tauri signing inputs' >&2
+    exit 1
+fi
+[[ $SPWN_SIGNING_IDENTITY == expected ]] || exit 1
+exit 42
+SH
+chmod +x "$root/bun"
+probe=0
+RUNNER_TEMP="$root" GITHUB_REF=refs/heads/main SIGNED=true \
+    APPLE_CERTIFICATE= APPLE_CERTIFICATE_PASSWORD= APPLE_SIGNING_IDENTITY=expected \
+    bash .github/release/desktop.sh || probe=$?
+test "$probe" = 42

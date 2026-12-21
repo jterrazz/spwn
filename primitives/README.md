@@ -2,15 +2,25 @@
 
 Bricks that stand alone, each needing the kernel and no other brick.
 
+| Unit                         | What a caller supplies                                                  |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| [Journal](journal/README.md) | A shelf and a clock                                                     |
+| [Library](library/README.md) | Built-in files, local paths and the services that manage shared sources |
+| [Quality](quality/README.md) | A tree, rules and the families they belong to                           |
+
 ## Owns
 
-- The nouns that exist without a machine or an agent: a board, a flow, a journal, a specification, a rule of quality, a `design-system`, the way the library is read.
-- For each, the whole brick: its contract, its rules, its adapters, and the module a stranger installs alone.
+- Independent pieces of behavior with their own contracts and proofs.
+- The [zone](zone.yaml) that limits which product dependencies they may import.
 
 ## Never
 
-- A need for another brick: two primitives that must meet are joined above them.
-- The API of extensions: a primitive is used alone, and is no way to extend the core.
-- A noun of the core (a machine, an agent, a project): it goes to `core/`.
-- A generic component or a colour: it goes to `ui/`.
-- An entry someone installs by name: it goes to `store/`.
+- Chooses which pieces the program needs. See [the assembly](../app/engine/program.ts).
+- Imports another primitive. Join primitives at the caller.
+- Depends on the [extension API](../core/extension/README.md) or
+  defines a [core concept](../core/README.md) such as a machine.
+- Owns a shared [visual component or color](../ui/README.md) or
+  a named item from the [store](../store/README.md).
+
+The board, flow, specification and design system in
+[the product declaration](../product.yaml) remain drafts.

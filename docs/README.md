@@ -1,19 +1,54 @@
 # The manual
 
-The manual lists one page per topic. Reference pages that credit `make skeleton-generate` are snapshots from the retired Go generator at the tag `legacy-go`. Their file paths and proof names describe that tree. For current entry points see [the architecture](concepts/architecture.md) and [the test guide](guides/test.md).
+Start with the task you want to finish or the part of Spwn you want to understand.
 
-| To know                                                    | Read                                                                   |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------- |
-| every unit, its status and where it comes                  | [The map](reference/map.md), generated                                 |
-| what the tree is, and why                                  | [The architecture](concepts/architecture.md)                           |
-| what an agent is made of, and how it keeps what it learns  | [The Mind](concepts/mind.md)                                           |
-| how a change is made                                       | [Develop](guides/develop.md)                                           |
-| what proves a change                                       | [Test](guides/test.md)                                                 |
-| how a release is signed and started                        | [Release](guides/release.md)                                           |
-| how the program is configured                              | [Configuration](reference/configuration.md), generated                 |
-| every command, the calls it is, and its stories            | [The commands](reference/commands.md), generated                       |
-| everything an extension can give and use                   | [The API of extensions](reference/extension-api.md), generated         |
-| everything a plugin can hold and declare                   | [The manifest of a plugin](reference/plugin-manifest.md), generated    |
-| which extension uses which concept, which plugin which key | [The coverage of the two APIs](reference/api-coverage.md), generated   |
-| every property a document supports, and the proofs it owes | [What each document supports](reference/schema-coverage.md), generated |
-| every channel two builds compare, its class and its mark   | [The channels](reference/channels.md), generated                       |
+| I want to                  | Read in order                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| Use Spwn on a Mac          | [Inspect a machine](start/inspect-a-machine.md), [approve a change](guides/approve-a-change.md) |
+| Change Spwn                | [Architecture](concepts/architecture.md), [develop](guides/develop.md), [test](guides/test.md)  |
+| Prepare a build for others | [Trust boundaries](concepts/trust.md), [release](guides/release.md)                             |
+
+## Start
+
+[Inspect a machine](start/inspect-a-machine.md) takes you from the installed app to a plan you can read.
+
+## Guides
+
+| How do I                                                  | Guide                                          |
+| --------------------------------------------------------- | ---------------------------------------------- |
+| Approve a plan, keep a bench or check what can be deleted | [Approve a change](guides/approve-a-change.md) |
+| Find the owner of a change and regenerate its pages       | [Develop](guides/develop.md)                   |
+| Choose a proof and a safe place to run it                 | [Test](guides/test.md)                         |
+| Rehearse a build, sign it and check the download          | [Release](guides/release.md)                   |
+
+The [SSH probe](concepts/architecture.md#how-does-a-call-reach-a-machine) checks
+build compatibility. It does not forward Spwn requests to manage the other Mac.
+
+## Concepts
+
+| Question                                          | Page                                            |
+| ------------------------------------------------- | ----------------------------------------------- |
+| Where does a call go and what can each unit know? | [Architecture](concepts/architecture.md)        |
+| What does the engine trust on this Mac?           | [Trust boundaries](concepts/trust.md)           |
+| How would an agent keep what it learns?           | [The Mind](concepts/mind.md), a design in draft |
+
+## Reference
+
+`make generate` builds these pages from the tree.
+
+| Look up                                                           | Page                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------- |
+| A command, its inputs and its eligibility under the link protocol | [Commands](reference/commands.md)               |
+| A configuration key and its default                               | [Configuration](reference/configuration.md)     |
+| A unit and the code it owns                                       | [Map](reference/map.md)                         |
+| The names an extension can use                                    | [Extension API](reference/extension-api.md)     |
+| The fields of a plugin file                                       | [Plugin manifest](reference/plugin-manifest.md) |
+| The extensions and plugins that use each part of the APIs         | [API coverage](reference/api-coverage.md)       |
+| Which document fields have examples in the specs                  | [Schema coverage](reference/schema-coverage.md) |
+| The channel families the protocol compares                        | [Link channels](reference/channels.md)          |
+
+## Decisions
+
+Use the [decision index](reference/decisions.md) to check a record's status and open its text.
+Each [record](decisions/) owns its rationale. Use the [template](decisions/_template.md)
+for a new proposal. Only the owner accepts a decision.

@@ -4,12 +4,42 @@ The first run on a machine, which names it and prepares the folders the program 
 
 ## Owns
 
-- `setup.init`, the command `init`. It judges the name first, by the judge the core hands it, the machine brick's rule: the owner's words tidied, 1 to 64 characters with nothing unseen, refused `setup.bad-name` otherwise, and never This Mac, refused in its own mode `setup.this-mac`, nor a guest's current name or id in any case, refused `setup.name-taken`; then keeps it in the memory of the engine, one record of the store `setup.name`, which is Spwn's state and no preference of the owner; then makes the folder of the program's data, `~/.local/share/spwn-next`, with `vms` and `sources` in it, below the home through the one door. A second run with the same name changes nothing; with no name it keeps the one this Mac has; with another it renames.
-- Imports: `core/kernel`, and `core/engine/system` through its contract, for the door.
-- Imported by: `__legacy__/go/core/core.go`, which composes it on the shelf of the memory and declares its store.
-- For an extension: nothing.
+- [First-run inputs](contract/setup.ts) and the [order of work](internal/application/setup.ts).
+- Validation of the name of this Mac and preparation of the program's data folders.
 
 ## Never
 
-- A file of the released program, or one of the owner: no shell file, no shim, no file of its configuration, never his preferences file. The proof is `__legacy__/go/app/specs/init_test.go`: a home seeded with the released tree, its folder of state closed to everyone, sees `init` run twice, and every seeded path keeps its bytes.
-- A question: with no name given and none kept it is refused, `setup.unnamed`, naming `--name`. The question at a terminal is the command line's: refused this way with a person at the terminal, it asks the name once and asks the call again with it.
+- Creates folders before judging the name.
+- Lets the local title take a guest's current name or id.
+
+## How can I inspect the first run?
+
+`spwn init --name macbook --plan` shows the work without carrying it out.
+A plan without a name or saved title can show a placeholder.
+An actual run without either refuses with `setup.unnamed`.
+Supply `--name` explicitly even at a terminal. The
+[shipped CLI](../../../app/cli/spwn.bin.ts) supplies no question for the
+[optional retry](../../../app/cli/application/command/local.ts).
+[Setup specs](specs/init/runs/) cover both the plan and the run.
+
+## What changes on a second run?
+
+A new `--name` renames This Mac in Spwn. Leaving it out keeps the
+stored name. The [name rules](../machine/internal/domain/name.ts)
+normalize spaces and Unicode and allow 1 to 64 code points. Invalid
+names, including control and format characters, give `setup.bad-name`.
+Names that produce `this-mac` or `thismac` are reserved
+(`setup.this-mac`). A guest's current name or id, ignoring case,
+can give `setup.name-taken`.
+
+Setup prepares the channel's [data folder](internal/infrastructure/folders/folders.ts),
+then `vms` and `sources` below it. For Spwn Next the default is
+`~/.local/share/spwn-next`. The data folder must lie below the home
+or setup can give `setup.no-home`. It then writes the
+[`setup.name` record](internal/infrastructure/named/named.ts), kept
+through a normal reset. A failure can leave folders without a saved
+name. Repeating the same name can recreate missing folders and write
+the record again.
+
+This handler does not install a CLI link, rewrite shell files, change
+preferences or migrate another build's data.

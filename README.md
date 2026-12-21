@@ -1,61 +1,59 @@
-# spwn
+# Spwn
 
-A strong core, extended through one API.
+Spwn lets you manage machines from a Mac and see what a Machinefile would change before you apply it.
 
-| Folder                  | Is                                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `core/`                 | what the product is with nothing added: the kernel, the two APIs, the engine, three spaces           |
-| `extensions/`           | everything the product can lose, each a folder that gives the core one value                         |
-| `primitives/`           | bricks that stand alone, needing the kernel and nothing else                                         |
-| `app/`                  | the one program: its three faces, its list of extensions, the proofs of its assembly                 |
-| `ui/`                   | what every surface is drawn with                                                                     |
-| `store/`                | everything installable by name, as data, one folder per kind; a plugin is a manifest                 |
-| `native/`               | the one native code the engine loads: `door`, the calls of the system Bun cannot make                |
-| `specs/`                | the rules of the tree, the proofs that cross units, and the test-only code several units share       |
-| `packages/test/double/` | the emulator every proof composes its machines from, `@spwn/test/double`; no product file imports it |
-| `scripts/`              | what is shipped beside the program and is no part of it: the script that installs it                 |
-| `docs/`                 | the manual: [the architecture](docs/concepts/architecture.md)                                        |
+| To                        | Start with                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| Try Spwn                  | [Install](#install) and [inspect a machine](docs/start/inspect-a-machine.md)  |
+| Approve work on a machine | [Approve a change](docs/guides/approve-a-change.md)                           |
+| Find a command            | [Command reference](docs/reference/commands.md)                               |
+| Work on Spwn              | [The manual](docs/README.md) and [the map of the code](docs/reference/map.md) |
 
-The core is the kernel, the two API surfaces (`core/extension`, `core/plugin`), the engine (`core/engine`), which runs under the spaces and names none of their bricks, and the spaces of the product: `core/machine`, the one of beta 1.0; the Agent and OS spaces are drafts, kept in [`__drafts__/`](__drafts__/README.md) to migrate later.
+## Install
 
-Spwn is one program, hence one `app/`: its command line, its engine and its desktop app are three faces of it, each a folder inside; the window, the Guide of the first launch and the menu bar are parts of the desktop.
-The one thing shipped beside it is the script that installs it, in `scripts/install/`.
+On an Apple silicon Mac running macOS 26 or later, run the [installer](scripts/install/install.sh)
+from the root of this checkout as yourself. Choose one line per channel.
 
-Every unit is a folder, and [the map](docs/reference/map.md) lists them all: a `living` unit holds code that builds and is proved, an `outline` holds its README and its declaration, with the names of what it will give.
+| Channel   | Run                                  | Application                    | Command                  |
+| --------- | ------------------------------------ | ------------------------------ | ------------------------ |
+| Spwn      | `sh scripts/install/install.sh`      | `~/Applications/Spwn.app`      | `~/.local/bin/spwn`      |
+| Spwn Next | `sh scripts/install/install.sh next` | `~/Applications/Spwn Next.app` | `~/.local/bin/spwn-next` |
 
-Start with [the map](docs/reference/map.md), then [`core/extension/`](core/extension/) and [`extensions/accounts/`](extensions/accounts/).
+Both archives and their checksums come from
+[the latest release](https://github.com/jterrazz/spwn/releases/latest).
+The installer checks the download and runs the staged command with `--version`.
+It stops if the app or its command is already there.
+See [the installer](scripts/install/README.md) if either path is occupied.
 
-What can be added is two closed lists, each a page generated from the code: [the API of extensions](docs/reference/extension-api.md), and [the manifest of a plugin](docs/reference/plugin-manifest.md).
+## See what would change
 
-A file a person writes is described once, on [`core/kernel/schema`](core/kernel/schema/README.md): its reading, its refusals with their line and column, its page and its JSON Schema come from that one description, and [what each document supports](docs/reference/schema-coverage.md) lists every property with the proofs it owes. The manifest of a plugin is the first.
-
-## How it is proved
+Start in a directory you trust. Its [configuration](docs/reference/configuration.md)
+can choose which program `spwn open` runs. With `~/.local/bin` on your path,
+open the app and wait for it to start.
+For Spwn Next use `spwn-next` throughout.
 
 ```sh
-make skeleton                  # the TypeScript: its toolchain's gates, the programs built for macOS, the door's cargo test, every bun test
+spwn open
+spwn machines list
 ```
 
-The program was ported from Go to TypeScript on Bun: the Go oracle the port was held to is deleted, and the tag `legacy-go` keeps it. The borders below are the TypeScript rules' to hold, `specs/architecture/` (`specs/port/divergences.md`).
+If a machine named `dev` follows a Machinefile, read its plan.
 
-Nothing that exists only for tests sits unmarked among product code.
+```sh
+spwn machinefile plan --on dev
+```
 
-1. A member keeps its unit tests in `__tests__/` and its shared proofs in `specs/`.
-2. Everything else that exists only for tests (a fake, the suite of a contract, a stand-in, a kit) lives under the `specs/` of its owner; what several units share lives under the `specs/` of the root; the emulator of the systems a machine runs is a member of its own, `packages/test/double/`, whose data lives beside it in `packages/test/systems/`.
-3. Product code never imports a path that holds a `specs` folder, and a fake, a kit or a stand-in anywhere else fails: two rules of `specs/architecture/` hold it.
+This command does not apply the steps. [Review the plan](docs/guides/approve-a-change.md)
+before a manual apply. [Check the schedule](docs/guides/approve-a-change.md#check-the-schedule)
+too. A scheduled run can apply the current file without asking again.
 
 ## Known security limits
 
-On a Mac the engine keeps its secrets in the keychain, and an item is read only by an engine the build VM's identity signed ([how a build is signed](docs/guides/develop.md)). The engine runs no code but its own: it is built from a Bun runtime struck of its switches, reads no file of its working folder as it starts, leaves no module out of its bundle, and is signed for the hardened runtime. What that does not hold against a program running as the same user:
+**Leave automatic deletion off** if anything else creates machines on this Mac.
+A reused disk identity can put a replacement disk at risk.
+[Check the two switches](docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)
+before turning either on.
 
-| Limit                                                                                                                                                                                                                                                                                                                                                                                                                                           | What closes it                                                                                                            |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| It can replace or delete a keychain item, with no prompt, whatever access the item is given: a file keychain protects who reads an item, not who writes it. The engine then reads the planted value.                                                                                                                                                                                                                                            | The data-protection keychain, whose items belong to a Team ID: a Developer ID and a provisioning profile.                 |
-| It can read the file that keeps the Secure Enclave's wrapping of this Mac's device key, `device.key` in the engine's folder of state, and have the enclave sign as this Mac, on this Mac only; or delete it, and so end every pairing.                                                                                                                                                                                                          | A permanent key in the data-protection keychain under the team's access group: a Developer ID and a provisioning profile. |
-| The owner's presence at a pairing is LocalAuthentication's answer, read inside the engine's process: it binds no key, and the enclave signs without it.                                                                                                                                                                                                                                                                                         | A key whose access control asks the owner's presence, which the enclave itself enforces: a Developer ID.                  |
-| The engine loads a library of any signer: library validation is off, since the door is a library and the build VM's identity is self-signed, with no Team ID.                                                                                                                                                                                                                                                                                   | A Team ID on the engine and on the door.                                                                                  |
-| It can swap the door's file between the moment the engine writes it into its state folder and the moment it loads it.                                                                                                                                                                                                                                                                                                                           | Library validation, so the same Team ID.                                                                                  |
-| That the hardened runtime refuses `DYLD_INSERT_LIBRARIES` and a debugger is not proved: the macOS build VM runs with System Integrity Protection off, where every library named is loaded.                                                                                                                                                                                                                                                      | The proof on a Mac with System Integrity Protection on, at the switch rehearsal.                                          |
-| A build no identity signed (ad hoc, as on a Mac without the build VM's key) is not hardened; it opens no item another build kept.                                                                                                                                                                                                                                                                                                               | Signing every build that runs on a person's Mac.                                                                          |
-| The switches struck are those Bun 1.4.5 reads. A later Bun that renames one turns the suite red; one that adds a switch under a new name does not.                                                                                                                                                                                                                                                                                              | Each change of `.bun-version` reads the names its source declares and runs `specs/port/hardened` on the new build.        |
-| The variables that steer the engine's own requests (`NODE_TLS_REJECT_UNAUTHORIZED`, `SSL_CERT_FILE`, a proxy) are read: they run no code, and can send what the engine sends to another host.                                                                                                                                                                                                                                                   | Not decided.                                                                                                              |
-| It can write the engine's state folder, and `HOME` picks both that folder and the keychain's path. The vault delivers a secret to a machine on what the state says alone: that the machine is this Mac's and that the book grants it (`core/engine/vault/internal/application/vault.ts`, `deliver`), so a grant written into `memory.db` reads as one the owner made. Read in the code, not run: no call of the engine asks for a delivery yet. | Not decided.                                                                                                              |
+**Trust the whole Mac account.** Another program running as you can change local
+grants, replace saved values or disrupt pairings. Read [what Spwn trusts](docs/concepts/trust.md)
+before saving a value, pairing a device or changing builds.

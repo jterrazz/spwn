@@ -2,62 +2,220 @@
 
 The one API everything that extends the core is written against, the core's own bricks included.
 
-An extension is one value, `extension.Extension{...}`, and each field of it is a concept of the core. An absent field is an absent contribution. Everything that crosses is a document; an extension reaches a machine through the handle and nothing else.
-
-| Concept         | What an extension gives                                                                                   | Who in the core owns it        |
-| --------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `Call`          | one declared act on a machine; its command, wire and skill are derived                                    | `engine`, through `host.Calls` |
-| `Page`          | a place on every machine: a pattern, the call that answers it, blocks or code                             | `machine`                      |
-| `Key`           | a top-level key of a Machinefile, its phase, the plan that brings a machine to it, and what it takes back | `machinefile`                  |
-| `Check`         | a read that says what is wrong on a machine, with the repair                                              | `overview`                     |
-| `Job`           | what the core does again for a machine at every beat of its clock, told the time                          | `engine`, by `engine.beat`     |
-| `History`       | documents the core keeps for it, one history per machine, bounded, described                              | `engine`, through the handle   |
-| `Kind`          | a kind of store entry it owns, the entries it ships, what makes a document one                            | `host.Entries`                 |
-| `Configuration` | its section of how the program runs: keys, kinds, defaults, which are secret                              | `engine`, resolved once        |
-| `Grant`         | what it reaches beyond documents: `run-on-machine`, `host-files`, `run-as-root`, `home-files`             | `host.Scoped`, and the rules   |
-| `Home`          | the folders of the home it reads and removes plain files of, through the door                             | `host.Scoped`, This Mac alone  |
-| `Opens`, `Ends` | what it sets right as the engine opens, and lets go as it ends, waited for                                | the engine's process           |
-
-Beside its calls an extension says how each is commanded, as a `Command`: what the call acts on, the marks its options and its refusals are derived from, and what it takes, input by input. The command line and the desktop app both read that one entry.
-
-A page has one author for its body: `Blocks`, a presenter in Go under `page/` that folds the answer of its call into a document of the page's pattern, or `Code`, the name of a file of `display/` written with `definePage`. Both together, or neither, is refused when the program is composed. A page may also say one line of a machine, its `Brief`, which the overview reads by `overview.brief`. Every page, written or outlined, says where the tree lists it: its `Title`, its `Icon`, one of the closed list `core/kernel/page` draws (`arrows`, `checklist`, `database`, `grid`, `key`, `layers`, `link`, `plug`, `pulse`, `server`, `shapes`, `sun`), and its `Order`, a number from 1 no other page of its space says; a page with no title, an icon outside the list, a page with no order and two pages that tie are refused when the program is composed, and when the tree is judged. `page.go` gives a presenter the vocabulary of a document, by the names of `core/kernel/page`. A text input says the grammar it is held to: `name`, `address`, `command`, `words`, or `free`.
-
-An extension is on for some machines and off for others, and the handle says which: `Machine.TurnedOn`. Off, it leaves that machine's navigation, and nothing it holds is deleted. What is on is read in one order:
-
-1. the line for the extension under the key `extensions:` of the Machinefile the machine follows, `on` or `off`, which Spwn reads and never writes;
-2. else the switch its owner turned by `spwn extensions on|off`, or by a call of the extension itself, one record of the engine's memory, store `extensions.switches`;
-3. else the extension's default: on, or off for one marked `Opt`, which a machine has only once it is turned on there.
-
-An extension turns its own switch for the machine it is handed by `Machine.Turn`, through the same one write as `extensions on|off`: the file the machine follows, when it names the extension, wins, and the handle answers its name with nothing written, for the extension to refuse in its own words. A call that turns one on widens what the machine does, so its command asks a name typed: a call whose declaration names no input asks the machine's, typed again after `--confirm` as `--on` gives it.
-
-One thing waits for a concept and is written nowhere: a record only the owner can redo, which an extension does not keep.
-
-## Proposed
-
-- A call says what it `waits` for, a sheet or an engine call not built yet, and every face draws it closed to a press. It is in API 14, unreleased, forced by the desktop's stories of Storage, Ports and a machine's switches, and it waits for the owner's word.
-
-## Read it in five minutes
-
-1. `index.ts`: the face `@spwn/core/extension`, the one module an extension's code imports, closed: every type its signatures name and every value needed to build one, the makers of the page vocabulary, `wire`, `Mode`, `Context` and `strict` among them. Rule I-09 refuses an extension any other file of the core.
-2. `extension.ts`: the value, and from it the files of each concept: `machine.ts` (the handle), `command.ts`, `key.ts`, `page.ts` (with the vocabulary of a page and its makers), `concepts.ts` (checks, jobs, histories, kinds), `scoped.ts` (a read over many machines) and `vocabulary.ts` (what the kernel lends the API). Together they are the port of `extension.go`, `page.go` and `scoped.go` in `__legacy__/go/core/extension/`, by the same names in camelCase (T1-EXTENSION), split by concept to the toolchain's length. Beta 1.0 is the Machine space alone: `Space` is `machine`, and a call acts on a machine or on This Mac.
-3. `bind.ts` and `key.ts`: the makers, each taking one object and refusing a field it does not name in a sentence (`closed.ts`): `defineCall` (a call and the command it carries), `defineKey` (every form of a key), `defineKind`, `defineConfiguration`, and in `extension.ts` `defineExtension`; then the readers `entriesOf`, `remember`, `historyOf` and `configurationOf`. Where Go reads a document by a type parameter, each takes the document's declared value, and reads it as Go does with unknown fields disallowed, by `strict.ts`. The Go names they replace are lines of `specs/port/api/renamed.txt`.
-4. `display.ts`: the face `@spwn/core/extension/display`, which an extension's `display/` and the desktop import: the document of a page as the window reads it (`blocks.ts`, `navigation.ts`, `values.ts`), `CallLine`, a call a page makes, `Client`, and `definePage`, the one way a coded page is written. It gives the window `program` from the kernel's browser-safe channel configuration for every command it displays or copies. It also gives `mark`, the mark of the surface a build is written against (`mark.generated.ts`).
-5. `api.txt`: the surface the two faces emit (`specs/architecture/surface/`): every name each face exports, then every declaration they reach, the kernel's included, with each const's literal, the mark's aside. `make generate` writes it, then `mark.generated.ts`, its sha256: the one word `engine.judge` tells two builds apart by, so no number is carried anywhere. A change of the surface fails until both are written again. The Go's surface is kept frozen in `specs/port/api/extension.txt` for the twin test. A name both faces export is one declaration or a line of `specs/architecture/surface/twins.txt`, which only shrinks.
-6. `filed.ts`: a seam of the core beside the API, which no face exports, so it is no line of the surface (plan amendment 188): the documents of a file and its record a Machinefile hands a key that prepares its own plan (`withDocuments`, `documentsOf`, `recordOf`), and the record such a key answers and reads back (`recording`, `recordedOf`, `keeps`, `keptOf`). No extension prepares a plan, and rule I-09 refuses it the file.
-7. `specs/border/`: what the API promises an extension and the owner, proved through the specimen `extensions/example` and the suite of the host: a reach without its grant is refused and asks nothing; an extension reaches nothing of another; root runs a declared plan alone; the home is This Mac's alone; each maker refuses a field it does not name; composing is pure.
-
-It is a surface and holds no holder. How the core holds an extension, `core/engine/host/`, and the conformance suite the specs of every extension run, `core/engine/specs/extensiontest/` (its entry `__setup__/suite.ts`), are the engine's.
+| To describe                  | Start with                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| The value a part contributes | [Extension](extension.ts) and [its public exports](index.ts)                                     |
+| The machine it runs on       | [Machine](machine.ts) and [adapters](adapter.ts)                                                 |
+| What a face draws            | [Display exports](display.ts), [pages](page.ts) and [navigation](navigation.ts)                  |
+| A file contribution          | [Key](key.ts)                                                                                    |
+| The published names          | [Extension API](../../docs/reference/extension-api.md) and [the generated declarations](api.txt) |
 
 ## Owns
 
-- The shape of an extension, and the mark of its surface, by which an engine and a face are of one build or of two.
+- `defineExtension` accepts one value. A field left out contributes nothing.
+  The name and summary identify the part.
+- Declarations of calls, commands, pages, checks, jobs and histories.
+- Requests for access through grants, named home folders and admin plans.
 
 ## Never
 
-- A brick of the core: the API is below them, so that they give through it too.
-- A holder: what refuses an extension, scopes its handle or binds its calls is the engine's, never a folder here.
-- The name of an extension: a program lists them, in its `extensions.go`.
-- A way to load code while the program runs: an extension is compiled in and listed, or it is not there.
-- A concept no living extension needs: one is added when an example forces it, and a test fails on a concept the specimen alone gives. The table of who uses what is generated, in the reference of the manual.
-- The time read by an extension, or a file of its own for what it remembers: a job is told the time, and a history is kept by the core.
-- A thing a machine can have: an app, a setting, a skill is held by a plugin of the store, and an extension gives at most the kind of one.
+- Instantiates the engine or selects which parts ship.
+- Gives an extension direct access to an engine brick.
+  [The host](../engine/host/host.ts) supplies operations through the declared boundary.
+
+## What does the host accept?
+
+The [program](../../app/engine/extensions.ts) lists the extensions compiled
+into the build. There is no runtime loader. Put an app, a setting or a skill
+in a [plugin](../plugin/README.md). An extension can define a kind of entry.
+
+An extension uses its own code and the [extension API](index.ts). Its
+[zone](../../extensions/zone.yaml) allows no other core import. Give
+`defineExtension` a name starting with a lowercase letter, followed by
+lowercase letters, digits or dashes. Write a one-sentence summary ending
+in a period. The current space is `machine`. Core parts omit the space.
+
+[Composition](../engine/host/refusal.ts) refuses unknown or repeated grants.
+An outline reserves names for future contributions. Describe pages by id,
+title, icon and order, and list outstanding needs in `awaits`. A call name
+in an outline supplies no handler. Do not mix an outline with live calls,
+keys, pages, kinds, checks, jobs, histories, configuration keys or opening
+and closing hooks. The [host](../engine/host/host.ts) checks name conflicts
+and page positions across parts. An implemented [page](../kernel/page/README.md#how-does-a-page-reach-a-face)
+needs exactly one body, `blocks` or `code`. Even outlines need a title, an
+[icon](../kernel/page/icon.ts) from the list and an order from 1 without ties
+in the same space.
+
+The makers check [fields](closed.ts) and reject names they do not recognize.
+For entries and histories the [strict reader](strict.ts) expects one JSON
+value and rejects unknown fields of a declared object. The Machinefile can
+give a key its own plan through `prepare`. The helpers for its
+[private documents](filed.ts) are outside both public exports.
+
+## Which switch wins?
+
+The [engine](../engine/engine/internal/application/switches.ts) reads the machine's
+followed Machinefile first, then the saved choice in `extensions.switches`,
+then the default. Turning it off hides its pages and leaves files and history in
+place. Use `turnedOn` to read the result. A file entry must be changed in that
+file. When it wins, `turn` returns the file name without writing, so the handler
+can explain the refusal.
+
+The generic [switch commands](../engine/engine/contract/switches.ts) ask for
+no confirmation. A command such as [servers enable](../../extensions/servers/extension.ts)
+declares `names`. When the call asks for confirmation and names no other
+subject, repeat the target machine after `--confirm`.
+
+An extension marked `opt` defaults to off. Its [calls can still reach it](../engine/engine/internal/application/here.ts)
+so that it can turn itself on. Other extensions default to on. The call check also
+lets a request through if reading the switch fails. Keep access checks separate.
+
+## What belongs in a command?
+
+A [handler](bind.ts) receives a context, a machine and the declared input.
+Declare a command once, on the call or in `commands`. Use the extension's
+own `<name>.<verb>`. Set `on` to `machine` or `device`. The latter means
+This Mac. The host supplies the machine. A handler cannot declare its own
+`machine` or second target input.
+
+Use the [command description](command.ts) to state what the call supports.
+
+- `bare` allows the noun to stand alone. `plans` offers a preview.
+  `watches` describes a repeated read and `fans` a read over machines.
+  `far` makes a call eligible for a link. The [shipped transport](../engine/link/README.md)
+  still limits reach. `terminal` requires a person. An `owed` command or
+  input can have a name before it works.
+- List refusal codes in `refuses`, even when the list is empty. Supply a
+  `question` for `confirms` or `names`. End its title with a question mark.
+  Say what will change and what could be lost. A button can request that
+  question. It cannot grant consent. A typed confirmation repeats the
+  declared name or, where the machine is the subject, the target.
+- Give inputs distinct names in lowercase letters, digits and dashes. Avoid
+  reserved flags. Put required arguments before optional ones. Only the last
+  positional input can repeat. A positional argument and an option take values.
+  A switch takes none. Give a source of names, a kind of value or a list of
+  choices. Mark required inputs, repetition, defaults and incompatible
+  combinations. Give no default for a required input. Name the document shape
+  for JSON and identify at most one non-machine subject by name.
+- Describe text by its grammar. `name` means 1–63 lowercase letters,
+  digits or dashes with no leading dash. `address` describes a host with
+  an optional port. `command` carries command words and `words` carries
+  prose. `free` specifies no grammar. The `secret` value describes an option whose value must never be shown.
+  Collect it through a private prompt.
+  Never put it in a displayed example or assume metadata hides a value
+  passed on the command line.
+
+Check the bound call and [parser](../kernel/command/words.ts) too.
+A descriptive field alone cannot enforce validation or make a command run.
+
+## What can a handler reach?
+
+Use the [machine handle](machine.ts). The [host](../engine/host/scoped.ts)
+checks each grant or declared name. A grant alone cannot supply an adapter.
+
+| Grant            | Allowed request                                                                                      | Limit                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run-on-machine` | Run a command or ask for an address.                                                                 | A command that exits nonzero can still return a result. An operation that could not run can throw.                                                                     |
+| `home-files`     | Read or remove a plain file by name in a declared home folder. Check whether a program is installed. | Declare at least one distinct, clean relative folder. This Mac lacks these file operations.                                                                            |
+| `host-files`     | Ask for the target's [home](../engine/host/home.ts).                                                 | The engine opens the host home locally. [Guests](../engine/engine/internal/application/door.ts) use commands in their own home. A missing home can block either route. |
+| `run-as-root`    | Ask the engine to authorize a declared admin plan by name.                                           | The engine holds the authorization. A refusal prevents that plan from starting.                                                                                        |
+
+On guests, `read` and `remove` require one plain name directly in the
+declared folder. The walk rejects links, missing files and files with
+multiple names. Reads stop at 64 KiB. Removal walks again, so a prior read
+does not guarantee the same file is still there. `installed` tests a clean
+absolute path for an executable file. It can follow links and never runs
+the program.
+
+### Which home paths are safe to request?
+
+Pass a clean relative path below the home. No absolute path or `..`.
+`within` converts a clean absolute path under that home to a relative one.
+The home itself and outside paths do not qualify. A folder another program
+claims can block `within`, `make`, `erase` and `move`.
+
+- `holds` checks for a directory. `make` can create missing parents. Links
+  along the requested path are refused.
+- A home `read` reports a missing file separately. It rejects links, extra
+  hard links and files over 64 KiB.
+- `erase` checks ownership and filesystem boundaries before removing the
+  tree. A link inside the tree is removed as a name. The folder can disappear
+  from its old name before cleanup finishes.
+- `move` needs a free destination. It checks for links and extra hard links,
+  stages a copy and checks it before removing the source. Concurrent changes,
+  interruption or a failed cleanup can leave copies or temporary files.
+  Check both locations. See [storage](../../extensions/storage/README.md#what-do-erase-and-move-change).
+
+### When does an admin plan end?
+
+Declare `run-as-root` and at least one [plan](../engine/host/root.ts).
+Give each a unique lowercase name and a nonempty `does` list. Every step,
+including any `undo` step, must claim root, name a program without a path
+and pass the check against programs that escalate on their own.
+
+The engine requests authorization for both lists together. `run` works
+once, in order, and stops on a failed or nonzero step. Always await `end`,
+even after a failed run. It waits for the running steps, attempts any undo
+steps if the run began, then tries to release authorization. Either can
+fail. Repeating `end` does not retry them. After `end` the plan cannot run.
+
+## Who can read the stored data?
+
+An extension reads its own [configuration section](bind.ts), named for the
+extension. Declare the key's serialized name, help, default and privacy flag.
+A configuration key cannot use the name of a Machinefile key. A setting
+belongs to the machine. A configuration value controls how the program runs.
+
+A [kind](../engine/host/entries.ts) names the schema for shipped entries in
+`store/<kind>/`. The file supplies the name. The document must declare the
+kind and pass its reader. Duplicate names are refused. The reader can take a
+project shelf first, but the [shipped handle](../engine/engine/internal/application/handle.ts)
+passes no project shelf. It returns shipped entries only.
+
+Give each history a unique name, a one-line description and a positive
+`keeps` count. [Records](../engine/engine/internal/infrastructure/books/histories.ts)
+belong to one extension and machine creation. Appending beyond the limit
+drops the oldest entries. Reading returns the oldest first. `remember`
+serializes the value. `historyOf` reads it against the declared shape and
+can reject a malformed record. A [dump](../engine/memory/README.md) can
+expose the contents. A normal reset can erase them. Use the core's histories
+instead of a private state file. Keep irreplaceable owner records elsewhere.
+
+## Which operations run without a caller?
+
+[Checks](concepts.ts) read state and report findings with repairs. They
+should make no changes. The engine passes a time to [jobs](../engine/engine/README.md#when-can-work-be-refused).
+Use that time. A [beat](../engine/engine/internal/application/beats.ts) can
+skip a job. By default the minimum interval is 60 seconds. A read gets at
+most the lesser of that interval and 30 seconds. An act declares its own
+bound. A tick at or past the deadline signals cancellation and stops waiting.
+Work that ignores the signal can continue.
+The engine process id is available on This Mac and zero on guests, which
+sleep and wake with their host.
+
+[Startup and shutdown](../engine/engine/internal/application/planned.ts)
+are opportunities for recovery. When a part cannot open This Mac, its
+`opens` hook is skipped. A rejected hook need not stop the next hook.
+The first startup failure is reported after the attempts. On normal
+shutdown the engine tries `ends` hooks in order and ignores rejected
+promises. The [process](../../app/engine/engine.ts) can stop waiting.
+A crash can skip cleanup completely.
+
+## What should a new field prove?
+
+Require a use in a shipped extension. The example alone is insufficient.
+The [usage table](../../docs/reference/api-coverage.md) inventories
+declarations. Check the actual consumer too.
+
+Read [the border specs](specs/border/) and check that an extension can be composed
+without opening a real machine. Add both an allowed use and a refusal where access
+is restricted. For a coded page, use `definePage` from
+[the display API](display.ts), which also supplies the channel's `program`
+and the build's `mark`.
+
+Run `make generate` after changing either public API. Review [api.txt](api.txt)
+and its [SHA-256 mark](mark.generated.ts), which lets peers compare surfaces.
+A shared export name must refer to the same declaration on both sides.
+The [surface tests](../../specs/architecture/surface/surface.test.ts) allow
+only [listed exceptions](../../specs/architecture/surface/twins.txt).
+That list can only shrink.

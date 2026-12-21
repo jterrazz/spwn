@@ -4,16 +4,96 @@ The rules the owner enables and the local hour for upkeep.
 
 ## Owns
 
-- The six switches in `contract/rules.ts` start off. The memory keeps each choice under its rule id and the fleet default under `fleet`. A reset preserves both. The initial local time is 03:00. The Journal supplies the last runs.
-- Upgrades preserve the switches. A Machinefile can schedule a night but gives no permission to delete. Only `old-benches` and `images` carry a caveat in `rules.list` and require `--yes` to enable. Without it the engine shows the risk and the exact command before any switch changes.
-
-- The engine checks each active machine during the first five minutes starting at the local hour. An inherited or direct `update-at` wins and `never` cancels the night. Only an absent or null override falls back. An invalid override stops the beat before a claim. A window crossing midnight belongs to the scheduled date. A failed journal write reports the rule without exposing the cause or repeating the work. An atomic claim in `rules.nights` remembers the latest scheduled local date for each creation and rule. Reopening or correcting the clock to that date or earlier defers work until a later date. A reset empties these claims. The existing Machinefile job keeps its own schedule.
-- The difference check reads the same rows as `machinefile list` whenever needs are read. Only an observed mismatch raises a need. Security upkeep uses DNF’s security filter or unattended APT with explicitly security-only origins. It requests no extra privileges. A manager that refuses the current user fails the run.
-- Host cleanup needs the engine turn and image store together. An incomplete inventory stops cleanup. Only a unique, explicitly stopped local guest with a matching completed throwaway record qualifies. The host reads the machine records, local guests and all image claims again before deletion. Even an unfinished image claim excludes that name. A missing, ambiguous or mismatched guest retires the completion evidence on its record. Removal retires the evidence before touching the guest, so a replacement cannot inherit permission through an interrupted deletion. Only a new completed creation supplies new evidence. Both the UTC completion age and the observed monotonic interval must exceed 24 hours. A restart starts that interval over on first inspection. Older records without completion evidence stay until manual cleanup. Only fetched system images held locally and absent from all machine records qualify on Sunday.
-- At completion or successful fetch, the engine writes a random marker beside the guest configuration and records its digest with the device and inode of the guest folder and disk. Automatic deletion requires a unique stopped guest with this identity at inspection and again immediately before removal. A missing or mismatched identity leaves the guest for manual review and reports the failed rule. A file system can reuse an inode and a replacement disk can match the record. Removal first withdraws permission from the record so an interruption cannot authorize a later deletion. Older records gain no identity on migration.
-- Disk admission compares requested GiB with the host volume’s available space and total size. The account rule applies at grant and delivery, including an earlier grant.
-- The latest UTC day of lines for a rule supplies the count of evaluations and failures. Each evaluation represents one target, including the host for a cleanup pass. Repeated admissions count separately. No automatic retry runs.
+- The [catalogue](contract/rules.ts), each opt-in choice and the fleet's local upkeep time.
+- The [schedule](internal/application/window.ts), the work selected for each target
+  and the admission checks that apply before a change.
 
 ## Never
 
-- A caller cannot name its own behavior. Only local calls change the switches or the hour. Turning off a rule requires a yes.
+- Takes an instruction in a Machinefile as permission to delete.
+- Accepts a remote change to the switches or upkeep time.
+
+## What can a rule do?
+
+All six start off. You can choose a listed rule by ID and set a fleet
+hour locally. You cannot supply your own action. `rules.switches` and
+the `fleet` entry of `rules.upkeep` survive a normal reset and the current
+release steps. A fresh reset clears them. Only `old-benches` and `images`
+carry the deletion warning in `rules list`. Without a bare `--yes`,
+enabling either stops with the warning and command before changing the
+switch. Disabling **any** rule requires confirmation.
+
+| Rule                       | When it matters                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `difference`               | Reading needs can report a mismatch observed in a followed Machinefile.                                                                             |
+| `disk`                     | Admission subtracts the requested GiB from free space on the home volume. A result below 15% of total capacity or unknown space can block creation. |
+| `accounts`                 | Vault grant and delivery both check the throwaway mark, including at delivery under an earlier grant. A grant alone triggers no delivery.           |
+| `security`                 | Upkeep uses DNF security updates or explicitly security-only unattended APT with the rights already available.                                      |
+| `old-benches` and `images` | Host cleanup needs a complete inventory and a second check immediately before deletion.                                                             |
+
+**Disk identities can be reused.** A replacement disk can match a previous record.
+Leave automatic deletion off if anything else creates machines here.
+[Check the switches and consent](../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)
+before enabling either rule.
+
+## When can upkeep run?
+
+- The [default](internal/application/rules.ts) is 03:00 local time. An inherited or direct
+  `update-at` wins. Only an absent or null override uses the default. `never` skips the night. An invalid override stops
+  the run before a claim.
+- The window lasts five minutes. A window crossing midnight belongs to the scheduled date.
+  For each creation and rule, `rules.nights` claims the local date atomically.
+  Reopening or moving the clock to that date or earlier does not repeat it.
+  A machine must get a turn during the window. A missed window need not run.
+- A [normal reset](../memory/README.md#what-does-reset-erase) keeps the choices and hour but clears the schedule claims.
+  [Claim specs](specs/rules/run/claims.test.ts) exercise repeat visits.
+
+A [Machinefile night](../../machine/machinefile/README.md#when-is-a-file-followed)
+updates and applies a followed file for one machine. Upkeep evaluates the enabled
+rules. It can run at the fallback hour even without a Machinefile schedule.
+
+### Does a run mean something changed?
+
+The difference check uses `machinefile list` rows when reading needs.
+Only an observed mismatch raises this need. [Security upkeep](internal/application/security.ts)
+runs on Linux. It can skip unsupported managers or unrecognised or mixed
+APT origins without error. It asks for no extra privileges. A nonzero
+exit from an attempted update fails that run.
+
+[Run counts](internal/domain/policy.ts) group recorded evaluations and
+failures by the UTC date of the last journal line for each rule. Repeated
+admission checks count separately. A cleanup pass counts the host once,
+even when it deletes nothing. A failed run can consume its claim. If a
+journal write fails the error names the rule and omits the cause.
+There is no rollback or automatic retry.
+
+## Why was a guest left alone?
+
+The host needs the exclusive engine turn and image store together.
+An incomplete inventory can block cleanup. The host checks machine
+records, local guests and all image claims again before removal. A bench
+needs a completed throwaway record, a unique stopped guest and matching
+identity.
+Both elapsed time since completion and time observed must exceed a day.
+A restart resets the monotonic interval at the first new observation. An image claim can protect a name even before the
+image is ready. A missing, ambiguous or mismatched guest can
+[retire the completion evidence](../../machine/machine/internal/infrastructure/own/benches.ts).
+Removal retires it before asking the hypervisor to delete. After an interruption,
+inspect any remaining guest manually.
+
+On the scheduled Sunday, only a [fetched system image](../../machine/image/internal/infrastructure/own/reclaim.ts)
+from the built-in list with a matching stopped local guest can qualify.
+A machine ID or image reference using that name excludes it. The rule
+checks again and withdraws deletion authority before removing the guest.
+
+[Guest identity](../../machine/hypervisor/internal/infrastructure/tart/identity.ts)
+combines the digest of a random marker beside the guest configuration
+with the device and inode of both guest folder and disk. Completion or
+a successful fetch supplies the evidence. Migration adds none. Older
+records lacking it require manual review. A failed identity check can
+leave a guest behind and fail the rule after other deletions have run.
+Neither a later inspection nor an interrupted removal supplies new
+authority. Only a new completed creation or successful fetch can do that.
+
+Read [the cleanup decision](../../../docs/decisions/044-upkeep-rules.md) and
+[run specs](specs/rules/run/) before changing these checks.

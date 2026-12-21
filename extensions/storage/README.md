@@ -2,51 +2,89 @@
 
 See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.
 
-It is the second extension, in the same form as `accounts` with a different shape: numbers instead of rows, calls that destroy, and something of the host to read, which it reaches through a contract of its own with two adapters. Its erase and its move reach the files of the home through `Machine.home`, the door of This Mac.
-
-```sh
-spwn storage show --on dev
-spwn storage free --on dev            # says what is lost, and stops
-spwn storage free --on dev --yes
-spwn storage erase npm                # lists what goes, and asks for the name
-spwn storage erase npm --confirm npm
-spwn storage move npm --confirm npm
-```
-
-## Read it in five minutes
-
-1. `extension.ts`: the one value: two grants, four calls, a key, a page, a check; no kind. Its manifest is `extension.yaml`, held byte for byte by `specs/storage/command/command.test.ts`.
-2. `contract/storage.ts`: the calls and their documents; `free` states what it destroys under `confirm`, and `erase` and `move` ask for the plugin's name typed again. `contract/acts.ts`: what each plugin's erase takes, what a free empties, and the folder each plugin left with the file whose settings say where its tool keeps it now.
-3. `internal/domain/`: the rules, pure: the volume each system's disk is read on, a Mac's the one its data is on, a disk read from what `df` prints, nearly full under a tenth free, a folder sized from what `du` prints, the place a tool's settings name.
-4. `internal/application/disk.ts`: the machine's disk asked through the handle; the host's images asked through their gateway; each `du` held to a bound the composition hands. `internal/application/acts.ts`: the erase and the move, through the home. `internal/application/page.ts`: the presenter of the Storage page.
-5. `internal/application/gateway/`: where the host keeps images, whatever the place, and the bound of one read; `specs/storage/gateways/` is the suite every adapter of `Images` passes.
-6. `internal/infrastructure/local/` and `specs/storage/__setup__/images.adapter.ts`: a folder of this host, and the adapter of proofs; `internal/infrastructure/timer/`: the bound on this host's clock.
-7. `specs/storage/`: the reads on each system of the emulator, every declared outcome, the erase and the move on a real folder, the page byte for byte, and no credential in an output, each Go test of `__legacy__/go/extensions/storage` under its name. `specs/stories/`: the commands through the built program.
+In this build, `--on` selects the home for cleanup, erase and move.
+On This Mac, `storage free` needs both `--folder .cache` and bare `--yes`.
+On a guest, the folder flag does not narrow cleanup. A Machinefile can
+clear the same caches without these flags.
 
 ## Owns
 
-- What a machine's disk holds and has free, read on the volume of its system, a Mac's the one its data is on, never its sealed root, and the rule of when it is nearly full.
-- The images the host keeps, read for This Mac and never for a virtual machine, which keeps none of its own.
-- What of a machine's home its tools rebuild, a folder per plugin, named by its whole path from the home the machine names once, and sized by `du` on its own file system with no link followed, within 30 seconds a folder: a folder not there is no row, one that could not be read or was too slow to size is named with why, never sized.
-- What a plugin keeps in the home of This Mac that nothing rebuilds, and its erase: every folder judged before any goes, listed in the question, and taken only once the plugin's name is typed again; `--yes` answers nothing.
-- The folder a plugin's tool left in the home of This Mac before its settings sent it elsewhere, and its move: to where the tool's own settings say it keeps it now, read from their file with no program run and as a path below the home, and only once the plugin's name is typed again; a place that holds anything is never replaced.
-- The calls `storage.show`, `storage.free`, `storage.erase` and `storage.move`, and every error code that starts with `storage.`.
-- The key `storage` of a Machinefile, the page `storage`, the check `nearly-full`.
-- The contract `Images` and its adapters: where the host keeps the images of its machines.
+- [Disk readings and cleanup](contract/storage.ts) for a machine.
+- [Moving and erasing](internal/application/acts.ts) data in the selected home.
+- The distinction between the machine's disk and images held by the host.
 
 ## Never
 
-- A file of the host outside its adapters and the home of This Mac: the grant `host-files` is what lets `local/` import `node:fs` (I-09), and what opens `Machine.home`; a rule refuses `node:fs` anywhere else.
-- A link followed by an erase or a move: the door refuses a folder that is one, or one on its way, and an erase removes one under it as a name.
-- A folder another program keeps, or one of the roots the system gives a program: the tables of the erase and the move name none, the place a move lands at is the tool's own answer, and rules K-05 and M-05 refuse a file that names one.
-- A second place for images as a concept of the core: it is a contract here until a second place is asked for.
-- Building, keeping or removing an image: `image`, in the core.
-- Freeing without the word: `free` declares what is lost, and the core asks. On This Mac, whose `.cache` holds the caches of every program of its owner, a yes alone frees nothing: the owner types `--folder .cache` beside it, and the page of This Mac offers no Free (plan amendment 97).
-- A link followed while the images are sized: `local/` walks the host's folder one listing at a time, counts a link as the link, and stops when the read's context ends. It is the one file listed by rule I-16 as still reading outside the door, which has no act that sizes a folder of the host.
+- Counts the host's collection of images as a guest's collection.
+- Treats consent to free rebuildable data as permission to erase a tool's data.
 
-## What is a seed here
+## What can a measurement miss?
 
-- What is freed is the caches the page lists and the home's `.cache`, by one command; nothing is listed before it goes.
-- An erase and a move act through the home the machine hands, the one door of its files: This Mac's through the door of its files, a virtual machine's through the engine's guest door, its own commands (plan amendments 158 (S3) and 159); each judges before it changes anything: a link on the way, a file of another account or another disk, a file of a second name, a place held or kept by another program refuse it. A machine that hands no home answers `storage.no-home`.
-- The move knows one plugin, npm, and the Storage page does not list a folder left behind yet: a person names the plugin.
-- A place a tool keeps its folder at that already holds a folder is refused, never merged: a cache the tool rebuilt there stays, and so does the folder it left.
+On macOS the [disk reading](internal/domain/disk.ts) uses the data volume.
+The check can report that it could not read the disk, or that the disk is
+nearly full with the free and total sizes. The default threshold is less
+than 10% free. Each folder gets
+[30 seconds](internal/infrastructure/timer/bound.ts) for `du -skPx` on its
+own file system, without following links. An absent folder can have no row.
+An unreadable or slow folder has a reason instead of a size. For host images
+the [local reader](internal/infrastructure/local/folder.ts) counts a link
+itself and checks for cancellation between entries. A missing path can
+give a total of zero. This reader sizes images. It does not manage them.
+
+The [extension](extension.yaml) declares `host-files`. [I-09](../../specs/architecture/__setup__/rules/extensions.ts)
+restricts imports such as `node:fs/promises` to adapters with that grant.
+[I-16](../../specs/architecture/__setup__/rules/doors.ts) lists this one
+reader as an exception to the usual file service. For a tool's data
+use the [home operations](../../core/extension/README.md#which-home-paths-are-safe-to-request).
+Another program's claim on a folder can block the operation.
+
+## What will a cleanup remove?
+
+Check `spwn storage show --on dev` first. The [usage report](specs/storage/usage/)
+can list folders it could not size. The [cleanup command](internal/application/disk.ts)
+uses a fixed list even if a measurement failed. It does not show you a fresh
+listing before removing folders. The [Storage page](internal/application/page.ts)
+offers no Free action on This Mac.
+
+| Target of `storage free`   | Required approval                               | Folders removed under that user's home                              |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
+| This Mac                   | Both `--folder .cache` and bare `--yes`         | The whole `.cache`, shared by the user's programs                   |
+| A guest such as `--on dev` | Bare `--yes`, with or without `--folder .cache` | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
+
+The Machinefile key `storage` can also plan this cleanup when free space falls
+below the requested amount. The [step](internal/application/disk.ts) runs
+the cleanup directly. **It can clear every folder in the target's row without
+either `storage free` flag.** On This Mac that includes the whole `.cache`.
+A manual apply has its own approval. A [scheduled apply](../../docs/guides/approve-a-change.md#check-the-schedule)
+can run after you reopen the app during the day.
+
+## What do erase and move change?
+
+Both require the plugin name typed again as `--confirm <plugin>`. Bare `--yes`
+cannot replace it. The [home](../../core/engine/engine/internal/application/handle.ts)
+comes from the host file service or commands on the guest. If it cannot be
+opened, expect `storage.no-home`. Check the
+machine and [folders](contract/acts.ts) before confirming. For example,
+`spwn storage erase npm --on dev --confirm npm` targets the guest's **whole** `.npm`.
+Erase checks the listed folders before it starts and skips missing ones.
+A link at or above a target blocks it. A link inside an erased folder is
+removed as a name. A different owner or a nested folder on another
+disk can stop erasure. The folder can disappear from its old name
+before cleanup finishes. Check what remains after a failure.
+
+Move supports npm alone. Name the plugin even if the page shows no abandoned
+folder. `storage move npm` reads `cache` from that user's `.npmrc` without
+running npm. The destination must
+be under the home and separate from the source. A link, a file with
+multiple names or an occupied destination can stop the move. There
+is no merge. Avoid concurrent changes. On [This Mac](../../core/engine/system/README.md#what-can-an-interruption-leave)
+and on [guests](../../core/engine/engine/internal/application/door.ts),
+the copy can land before source cleanup fails. Check both locations
+for data and temporary files before retrying.
+
+[Output tests](specs/storage/secrets/) check examples of credentials in
+erase and move requests. Keep secrets out of arguments and paths. These
+examples cannot guarantee that every sensitive value will be hidden.
+
+See the [cleanup](specs/storage/free/), [home operation](specs/storage/acts/)
+and [guest](specs/storage/guest/) cases.

@@ -4,7 +4,7 @@ set -euo pipefail
 dist="$RUNNER_TEMP/assets"
 mkdir -p "$dist"
 export SPWN_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:-}"
-unset APPLE_SIGNING_IDENTITY
+unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY
 if [[ $SIGNED == true ]]; then test -n "$SPWN_SIGNING_IDENTITY"; fi
 
 if [[ $GITHUB_REF == refs/tags/v* ]]; then
