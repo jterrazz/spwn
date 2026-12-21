@@ -163,8 +163,8 @@ function setupOf(grounds: Grounds, { shelf }: Given) {
 
 // invariant: one root serves all parts. Only the fleet receives its raw guest port.
 function spaced(grounds: Grounds, clock: World['clock']): Spaces {
-    const root = createRoot(grounds.kernel);
-    const port = rooted(root, grounds.askpass ?? '');
+    const rights = createRoot(grounds.kernel);
+    const port = rooted(rights, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
     const upkeep = new Upkeep(inventory, list, clock);
@@ -182,7 +182,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             ...(besides(given).calls ?? []),
         ],
         declared: declaredBy,
-        fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
+        fleet: (reach) => fleetOf(grounds, reach, { builds, root: rights.guest }),
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
@@ -204,12 +204,11 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             });
             const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
-            const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
                 ...defaultKeys(),
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
-                ...(installing === undefined ? [] : [keyOf(installing)]),
+                ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const judges = judging(reads.checked);
             const files = machinefile({ judges, keys, library, project, root });
