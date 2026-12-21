@@ -19,6 +19,7 @@ export const keep: Acts<typeof machineInput, Machine> = {
 export const rebuild: Confirms<typeof machineInput, Machine> = {
     answers: machine,
     confirm: () => ({ consequence: unavailable.when, shows: true }),
+    confirmationHelp: 'Accepted for compatibility only. Rebuild always refuses.',
     errors: [unavailable],
     example: 'machines rebuild dev',
     inputs: machineInput,

@@ -26,7 +26,7 @@ reads one. A Library entry can appear before it has ever been built.
 | `images update`                       | Check only the pinned images this Mac already holds.                                                                           |
 | `images update ubuntu-24.04`          | Build the Library image if absent or its resolved recipe changed. A different local recipe under the same name can block this. |
 | `images build @spwn/ubuntu-24.04`     | Build from the named Library file, even if current.                                                                            |
-| `images build machines/dev.yaml`      | Build `dev` only with the engine started in the intended project.                                                              |
+| `images build machines/dev.yaml`      | Build `dev` from the current project.                                                                                          |
 | `images delete macos --confirm macos` | Remove this Mac's image. Type the image name again. Machines made from it keep their disks.                                    |
 
 **Build and update can replace a stopped image without asking.** The
@@ -45,14 +45,12 @@ With the installed app, use `spwn images build @spwn/ubuntu-24.04` for
 the Library recipe. **Check the source before building.** A build can
 replace a stopped image without confirmation.
 
-The CLI passes project paths unchanged. Only use `machines/dev.yaml` if
-the engine started in the intended project. The desktop starts it at
-`/`, so the engine looks for `/machines/dev.yaml` even if your shell is
-elsewhere. Changing directories cannot select another project. The
-engine accepts only clean relative paths under `machines/` and refuses
-absolute paths. The
-[reader](../machinefile/internal/infrastructure/files/files.ts) resolves
-the chain. The build splits its input on whitespace. Avoid spaces in
+Run `spwn images build machines/dev.yaml` from the project root.
+The CLI sends that directory with the recipe. The engine uses it for the
+[recipe and its parents](../machinefile/internal/infrastructure/files/files.ts)
+and again for baking. A missing file never falls back to the engine's folder.
+Only clean relative paths under `machines/` are accepted. The project root
+can contain spaces. The build splits recipe names on whitespace, so avoid spaces in
 a path. All named recipes are read before any build starts. Different
 files naming the same image are refused. Builds then run in order.
 A later failure can leave earlier builds in place.
