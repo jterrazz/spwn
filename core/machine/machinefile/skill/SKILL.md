@@ -82,6 +82,8 @@ When it fails:
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
+A truncated `machinefile.unseen` preview can hide removals even in JSON. Never approve it. Reduce the work and request a complete preview with a fresh digest. Ordinary plans exclude removals.
+
 ## machinefile update
 
 Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.

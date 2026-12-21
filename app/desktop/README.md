@@ -55,7 +55,9 @@ The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
 
 Read the [fleet commands](src/application/fleet/commands.ts), the form the adapter
 can send and the native check together. The native host accepts only listed
-calls and input forms. A generated action alone grants no permission.
+calls and input forms. Its [four window actions](native/src/next.rs) are
+`accounts.sign-in`, `machinefile.apply`, `machines.create` and `needs.fix`.
+A generated action alone grants no permission.
 Keep is available for a known local guest.
 Rebuild stays disabled. [ADR-042](../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 explains the required guarantees.
@@ -77,9 +79,14 @@ Use [window stories](specs/website/window/) for presentation and
 | Rules         | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears beside the switch and again at confirmation. Cancel has focus. Only **Turn on** sends consent.                                                           |
 | Journal       | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
 | Extensions    | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
-| Machinefile   | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips reviews the whole file, and removal needs one local target and its typed name. |
+| Machinefile   | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips targets the whole file, and removal needs one local target and its typed name. |
 | Settings      | **Open at login** waits for a successful read. **Show in the menu bar** and both notification switches have no backing store here and remain unmeasured.                                                                                                                                                                     |
 | Open terminal | The [window](src/infrastructure/inbound/window/overlays/overlaid.tsx) announces that it is unavailable even though the native host has an adapter.                                                                                                                                                                           |
+
+**Do not approve a truncated removal preview.** The [window](src/infrastructure/outbound/engine/fleet/choices.ts)
+can accept a digest from `machinefile.unseen` even when an ellipsis hides
+removals. The digest covers them too. Select fewer keys and request a
+[complete preview with a fresh digest](../../docs/guides/approve-a-change.md#include-removals).
 
 The window cannot measure historical disk usage, extension policies, Library
 sectors and tags, leftover disks or detailed start and stop steps from these
