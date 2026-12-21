@@ -28,6 +28,7 @@ describe('acted', () => {
 
         // When - each act names the build guest, then the engine looks it up as its build's steps do
         const refused = [
+            await code(fleet.resolve(context, 'build-ubuntu-24-04')),
             await asked('stop', 'build-ubuntu-24-04', '--yes'),
             await asked('delete', 'build-ubuntu-24-04', '--confirm', 'build-ubuntu-24-04'),
             await asked('edit', 'build-ubuntu-24-04', '--name', 'mine'),
@@ -44,7 +45,7 @@ describe('acted', () => {
 
         // Then - every act is refused as no machine, nothing asked of the hypervisor; the engine finds, reads and runs it
         expect([refused, technology.asked(), reached]).toStrictEqual([
-            Array.from({ length: 7 }, () => noMachine.code),
+            Array.from({ length: 8 }, () => noMachine.code),
             [],
             ['build-ubuntu-24-04', '', notRunning.code],
         ]);

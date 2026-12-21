@@ -15,6 +15,13 @@ Who holds a key this Mac paired with: the book, its seal, pairing and forgetting
 - Infers trust from an address or from a connection that succeeded earlier.
 - Grants a remote request permission to pair another device.
 
+## What hardware can I see?
+
+For This Mac, `devices.show` asks the local system for `chip` (model if
+the chip name is unavailable), logical `cores`, `memoryBytes` and
+`uptimeSeconds`. Each field can be absent independently. Showing another
+device reads its saved details without probing either computer.
+
 ## How do I check an SSH route?
 
 A link saves an address after a successful build probe. **It grants no device

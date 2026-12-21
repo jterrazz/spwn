@@ -1,10 +1,11 @@
-import { newMachine } from '@spwn/core/engine/extensiontest';
+import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
 import { writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
 import { notSignedIn } from '../../../contract/signins.ts';
+import { list } from '../../../internal/application/signins.ts';
 import { grounded, planned } from '../__setup__/planted.ts';
 
 const noProvider = 'accounts.no-provider: eas';
@@ -166,6 +167,30 @@ async function unreadProvider(): Promise<void> {
 
 describe('outcomes', () => {
     afterEach(settled);
+
+    test.each([
+        ['ENEEDAUTH', 'signed-out'],
+        ['E401', 'expired'],
+        ['ECONNREFUSED', 'unread'],
+    ])('npm reports %s on stderr', async (code, state) => {
+        // Given - a local command with separate stdout and stderr
+        const machine = newMachine('This Mac', accounts());
+        const result = await list(
+            background(),
+            Object.assign(machine, {
+                run: async () =>
+                    await Promise.resolve({
+                        exit: 1,
+                        output: '',
+                        errors: `npm error code ${code}\nprivate diagnostic`,
+                    }),
+            }),
+        );
+
+        // Then - only the state is reported
+        expect(result.signins.find((one) => one.provider === 'npm')?.state).toBe(state);
+        expect(JSON.stringify(result)).not.toContain('private diagnostic');
+    });
 
     test('testEveryDeclaredOutcomeOfAccounts: every declared outcome of every call, once, through the command the core derives', async () => {
         // Given - a machine signed in to one provider of two, one held in memory, and one that does not answer
