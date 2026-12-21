@@ -8,26 +8,18 @@ import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import { usageOf } from './activity.ts';
 import { answered, askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
-import {
-    accountsOf,
-    awakeOf,
-    jobsOf,
-    networkOf,
-    seriesOf,
-    servingOf,
-    storageOf,
-} from './exposed.ts';
-import { journalOf } from './journal.ts';
+import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
-import { hypervisorOf, thisDeviceOf } from './shown.ts';
+import { journalOf } from './reports.ts';
+import { hypervisorOf, jobsOf, thisDeviceOf } from './shown.ts';
+import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
 import { wiredOf } from './wired.ts';
 
@@ -183,18 +175,7 @@ function exposed(
             what: 'servers',
         }),
         storage: of({ call: 'storage.show', read: storageOf, what: 'a disk' }),
-        usage: usageOf(link.timer, (machine, span) =>
-            exposedOf(link, known, machine, {
-                call: 'activity.show',
-                input: { span },
-                what: 'activity',
-                read: (answer) => {
-                    const cpu = seriesOf(answer, 'cpu');
-                    const memory = seriesOf(answer, 'memory');
-                    return cpu && memory ? { cpu, memory } : undefined;
-                },
-            }),
-        ),
+        usage: usageOf(link, known),
     };
 }
 

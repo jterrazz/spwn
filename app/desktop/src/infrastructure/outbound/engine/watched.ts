@@ -1,3 +1,5 @@
+import type { Visibility } from './visible.ts';
+
 /**
  * What the process of the desktop tells of one call asked of the engine of this tree: a `line` the engine wrote, as
  * it wrote it; `absent`, nobody answers at its socket; `lost`, the engine stopped answering in the middle of the call;
@@ -88,7 +90,12 @@ export function actsOf(): Acts {
 }
 
 /** What a watch asks through: the transport of its calls, the clock it waits on, and the acts its window runs. */
-export type Link = { readonly acts?: Acts; readonly timer: Timer; readonly transport: Transport };
+export type Link = {
+    readonly visibility?: Visibility;
+    readonly acts?: Acts;
+    readonly timer: Timer;
+    readonly transport: Transport;
+};
 
 // value: what is hung up and stopped before the first call is asked: nothing.
 const nothing = (): undefined => undefined;

@@ -365,4 +365,34 @@ describe('exposed', () => {
         timer.pass(60_000);
         expect(engine.of('activity.show')).toHaveLength(2);
     });
+
+    test('a sleeping window pauses the shared Load and Memory clock', () => {
+        // Given - the same linked reader feeding both graphs
+        let change: ((on: boolean) => void) | undefined;
+        const visibility = {
+            current: () => true,
+            listen: (listener: (on: boolean) => void) => {
+                change = listener;
+                return () => {
+                    change = undefined;
+                };
+            },
+        };
+        const { engine, fleet, timer } = told(visibility);
+        const stopCpu = fleet.usage('m1', 'cpu', '1h')(() => undefined);
+        const stopMemory = fleet.usage('m1', 'memory', '1h')(() => undefined);
+        const answer = line({ answer: { samples: [{ busy: 101, cores: 18 }] } });
+        engine.of('activity.show')[0]?.tell(answer);
+        change?.(false);
+        timer.pass(120_000);
+        // Then - no reads in the background, one on wake, none after release
+        expect(engine.of('activity.show')).toHaveLength(1);
+        change?.(true);
+        expect(engine.of('activity.show')).toHaveLength(2);
+        engine.of('activity.show')[1]?.tell(answer);
+        stopCpu();
+        stopMemory();
+        timer.pass(60_000);
+        expect(engine.of('activity.show')).toHaveLength(2);
+    });
 });

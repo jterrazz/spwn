@@ -1,7 +1,6 @@
 import type {
     Account,
     Awake,
-    BackgroundJob,
     Network,
     Port,
     Serving,
@@ -81,34 +80,6 @@ function signedOf(state: string, who: string): string | undefined {
         'signed-out': 'Signed out',
         unread: 'Could not be read',
     }[state];
-}
-
-export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
-    const visible = everyOf(listOf(answer, 'automations'), (one) => {
-        const name = textOf(one, 'label');
-        const group = textOf(one, 'group');
-        const run = textOf(one, 'run');
-        if (name === undefined || group === undefined || run === undefined) {
-            return;
-        }
-        return {
-            name,
-            state:
-                group === 'failing'
-                    ? 'Last run failed'
-                    : group === 'orphan'
-                      ? 'Program missing'
-                      : run,
-        };
-    });
-    const folded = everyOf(listOf(answer, 'folded'), (one) => {
-        const name = textOf(one, 'group');
-        const count = numberOf(one, 'jobs');
-        return name !== undefined && count !== undefined
-            ? { name, state: String(count) }
-            : undefined;
-    });
-    return visible && folded ? [...visible, ...folded] : undefined;
 }
 
 function accountOf(value: unknown): Account | undefined {

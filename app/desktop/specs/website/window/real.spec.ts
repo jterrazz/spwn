@@ -1,15 +1,10 @@
-import type { Locator, Page } from 'playwright';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { browserOf, closed, originOf } from './__setup__/drawn.ts';
-import { opened } from './__setup__/measure.ts';
+import { closed } from './__setup__/drawn.ts';
+import { preview, shown, textOn, visible, waitingFor } from './__setup__/real.ts';
 
 afterAll(closed);
-async function visible(item: Locator): Promise<string> {
-    const texts = await item.allInnerTexts();
-    return texts.join(' ');
-}
 const MAC = 'machine/This%20Mac/';
 
 describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
@@ -31,19 +26,10 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         ['devices', /16\s*GB/u, /1 computer of yours run Spwn|—/u],
     ] as const)('reads %s with no levels', async (route, want, absent) => {
         // Given - the same incomplete answers as a first launch
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/${route}`);
+        const page = await preview(website, engine, route);
         const main = page.locator('main');
-        await page.locator('main').locator('h1').waitFor();
-        await page.waitForFunction(
-            ([pattern]) =>
-                new RegExp(pattern ?? '', 'u').test(
-                    document.querySelector('main')?.textContent ?? '',
-                ),
-            [want.source],
-            { timeout: 3000 },
-        );
+        await shown(page, 'main h1');
+        await textOn(page, route === 'overview' ? /memory free/u : want);
         const said =
             route === 'machines' ? await visible(main.locator('tbody')) : await visible(main);
         // Then - no simulated health verdict, blank settings or dead controls
@@ -54,11 +40,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('a single verdict leads into device readings', async () => {
         // Given - no declared checks
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/overview`);
+        const page = await preview(website, engine, `overview`);
         const main = page.locator('main');
-        await page.locator('main').locator('.spark').nth(1).waitFor();
+        await shown(page, 'main .spark', 1);
         // Then - one verdict, no redundant empty tile and both charts
         await expect(main.locator('.stile').count()).resolves.toBe(0);
         await expect(visible(main)).resolves.toContain('Rules');
@@ -68,15 +52,13 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('unknown processor counts keep the graph neutral', async () => {
         // Given - busy over 100 with no core count
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/${MAC}overview`);
+        const page = await preview(website, engine, `${MAC}overview`);
         const main = page.locator('main');
-        await page.locator('main').locator('.spark').nth(1).waitFor();
+        await shown(page, 'main .spark', 1);
         // Then - two Overview graphs and no amber bars in Activity
         await expect(main.locator('.spark').count()).resolves.toBe(2);
         await page.locator('main').getByRole('tab', { name: 'Activity' }).click();
-        await page.locator('main').locator('.chart .bars i').first().waitFor();
+        await shown(page, 'main .chart .bars i');
         await expect(main.locator('.chart').first().locator('.bars .hi').count()).resolves.toBe(0);
         await expect(
             main.getByRole('heading', { name: 'Load', exact: true }).count(),
@@ -90,10 +72,8 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('every installed extension has its icon', async () => {
         // Given - all four formerly unmapped names
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/${MAC}overview`);
-        await page.locator('main').getByRole('tab', { name: 'Automations' }).waitFor();
+        const page = await preview(website, engine, `${MAC}overview`);
+        await textOn(page, 'Automations');
         const icons = await Promise.all(
             ['Automations', 'Ports', 'Storage', 'Awake'].map(
                 async (name) =>
@@ -107,9 +87,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('card descriptions stay readable against Graphite', async () => {
         // Given - a secondary description on the card surface
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/library/gallery`);
+        const page = await preview(website, engine, `library/gallery`);
         const result = await page
             .locator('.pcard .pd')
             .first()
@@ -128,17 +106,15 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('automations survives a click and arrow navigation', async () => {
         // Given - an installed extension and a click
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/${MAC}overview`);
+        const page = await preview(website, engine, `${MAC}overview`);
         const tab = page.getByRole('tab', { name: 'Automations' });
         await tab.click();
-        await page.locator('main').getByText('Background jobs', { exact: true }).waitFor();
+        await textOn(page, 'Background jobs');
         // Then - actual jobs, and a return to the same tab by keyboard
         await expect(visible(page.locator('main'))).resolves.toContain('Background jobs');
         await tab.press('ArrowLeft');
         await page.keyboard.press('ArrowRight');
-        await page.locator('main').getByText('Known apps').waitFor();
+        await textOn(page, 'Known apps');
         await expect(tab.getAttribute('aria-selected')).resolves.toBe('true');
         await expect(visible(page.locator('main'))).resolves.toContain('Known apps');
         await page.context().close();
@@ -151,35 +127,26 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         ['images', 'library/images', 'ubuntu-24.04'],
     ])('a stalled %s read can be retried', async (name, route, ready) => {
         // Given - the first answer never arrives
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.clock.install();
-        await page.goto(`${await originOf(website)}/proof.html?real&stall=${name}#/${route}`);
-        await page.locator('main').waitFor();
+        const page = await preview(website, engine, route, name);
+
         const bones = await page.locator('main .bones').count();
         await page.waitForLoadState('load');
         await page.clock.fastForward(6000);
-        await page.locator('main .waiting').waitFor({ timeout: 3000 });
+        await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers
         expect(name !== 'devices' || bones > 0).toBe(true);
         await expect(visible(page.locator('main'))).resolves.toContain('taking longer');
         await page.locator('main').getByRole('button', { name: 'Try again' }).click();
-        await page.locator('main .waiting').waitFor({ state: 'hidden', timeout: 3000 });
-        await page
-            .locator('main')
-            .getByText(ready ?? '', { exact: false })
-            .first()
-            .waitFor({ timeout: 3000 });
+        await waitingFor(page, 'hidden');
+        await textOn(page, ready ?? '');
         await expect(visible(page.locator('main'))).resolves.not.toContain('taking longer');
         await page.context().close();
     });
 
     test('leaving the Command post keeps a wide Library grid', async () => {
         // Given - the Command post styles are already loaded
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/overview`);
-        await page.locator('main .spark').first().waitFor();
+        const page = await preview(website, engine, `overview`);
+        await shown(page, 'main .spark');
         await page.evaluate(() => {
             location.hash = '#/library/gallery';
         });
@@ -195,11 +162,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('the first shelf has Machinefiles, then templates, and opens an exact file name', async () => {
         // Given - the image-first reply of the store
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/library/gallery`);
+        const page = await preview(website, engine, `library/gallery`);
         const main = page.locator('main');
-        await page.locator('main').locator('.pcard').first().waitFor();
+        await shown(page, 'main .pcard');
         // Then - the first 24 cards are useful for starting a computer
         await expect(main.locator('.pcard').count()).resolves.toBe(24);
         await expect(main.locator('.pcard .pn').first().textContent()).resolves.toBe('webdev');
@@ -212,21 +177,16 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             .locator('main')
             .getByRole('link', { name: 'agent-workspace', exact: true })
             .press('Enter');
-        await page
-            .locator('main')
-            .getByRole('heading', { name: '@spwn/agent-workspace' })
-            .waitFor();
+        await shown(page, 'main h1:text-is("@spwn/agent-workspace")');
         await expect(visible(main)).resolves.not.toContain('What the agent gets');
         await page.context().close();
     });
 
     test('journal actions are sentences by date with the original call on demand', async () => {
         // Given - a journal whose oldest calls predate target names
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/journal`);
+        const page = await preview(website, engine, `journal`);
         const main = page.locator('main');
-        await page.locator('main').locator('.day').first().waitFor();
+        await shown(page, 'main .day');
         // Then - technical details are folded and the Rule filter stays compact
         await expect(main.locator('.day').count()).resolves.toBe(3);
         await expect(visible(main)).resolves.toContain('Could not create a machine');
@@ -241,11 +201,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
 
     test('ports leads with listeners that need attention and folds local ones', async () => {
         // Given - thirty local ports and three other listeners
-        const window = await opened(await browserOf(engine), 1440);
-        const page: Page = window.page;
-        await page.goto(`${await originOf(website)}/proof.html?real#/${MAC}network`);
+        const page = await preview(website, engine, `${MAC}network`);
         const main = page.locator('main');
-        await page.locator('main').getByText('AirPlay (ControlCenter)').first().waitFor();
+        await textOn(page, 'AirPlay (ControlCenter)');
         // Then - the rest are available with the keyboard
         await expect(visible(main)).resolves.not.toContain('4336');
         await expect(visible(main)).resolves.toContain('30 local');
