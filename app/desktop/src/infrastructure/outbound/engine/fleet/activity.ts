@@ -16,27 +16,35 @@ function shared(
 ): Follow<Served<Charts>> {
     const listeners = new Set<Listener>();
     let last: Reading = { kind: 'waiting' };
-    let stop = () => {};
-    let cancel = () => {};
+    let stop: (() => void) | undefined;
+    let cancel: (() => void) | undefined;
     function update(): void {
-        stop();
+        stop?.();
         stop = read((next) => {
-            if (next.kind === 'waiting' && last.kind === 'read') return;
+            if (next.kind === 'waiting' && last.kind === 'read') {
+                return;
+            }
             last = next;
-            for (const listener of listeners) listener(next);
-            if (next.kind === 'read' && !isUnserved(next.value))
-                cancel = timer.after(60000, update);
+            for (const listener of listeners) {
+                listener(next);
+            }
+            if (next.kind === 'read' && !isUnserved(next.value)) {
+                cancel = timer.after(60_000, update);
+            }
         });
     }
     return (heard) => {
         listeners.add(heard);
-        if (listeners.size === 1) update();
-        else heard(last);
+        if (listeners.size === 1) {
+            update();
+        } else {
+            heard(last);
+        }
         return () => {
             listeners.delete(heard);
             if (listeners.size === 0) {
-                stop();
-                cancel();
+                stop?.();
+                cancel?.();
                 empty();
             }
         };
@@ -57,8 +65,11 @@ export function usageOf(
             });
         active.set(key, follow);
         return follow((row) => {
-            if (row.kind !== 'read') heard(row);
-            else heard({ ...row, value: isUnserved(row.value) ? row.value : row.value[metric] });
+            if (row.kind === 'read') {
+                heard({ ...row, value: isUnserved(row.value) ? row.value : row.value[metric] });
+            } else {
+                heard(row);
+            }
         });
     };
 }

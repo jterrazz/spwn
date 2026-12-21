@@ -8,8 +8,8 @@ import type {
     MachineChecks,
     Operation,
     Rules,
+    Series,
 } from '../../../../../application/fleet/model.ts';
-import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
@@ -27,29 +27,75 @@ function Spark({ series, cpu }: { readonly series: Series; readonly cpu: boolean
     const value = latest(series);
     return (
         <div className="reading">
-            <span>{cpu ? 'CPU load' : 'Memory'}</span>
+            <span>{cpu ? 'Load' : 'Memory'}</span>
             <b>
                 {value === undefined
                     ? 'Unavailable'
                     : cpu
-                      ? String(Math.round(value)) + '%'
-                      : gb(value)}
+                      ? `${String(Math.round(value))}%`
+                      : `${Math.round((value / series.max) * 100)}%`}
             </b>
-            <div className="spark" aria-hidden="true">
+            <div aria-hidden="true" className="spark">
                 {series.bars.map((bar, i) => (
                     <i
-                        key={i}
                         className={cpu && bar > threshold(series) ? 'hi' : undefined}
+                        key={i}
                         style={{
-                            height: series.gaps?.includes(i)
-                                ? 0
-                                : String(Math.max(4, (bar / series.max) * 100)) + '%',
+                            height:
+                                series.gaps?.includes(i) === true
+                                    ? 0
+                                    : `${String(Math.max(4, (bar / series.max) * 100))}%`,
                         }}
                     />
                 ))}
             </div>
         </div>
     );
+}
+
+function Readings({
+    cpu,
+    memory,
+    device,
+}: {
+    readonly cpu: Series | undefined;
+    readonly memory: Series | undefined;
+    readonly device: Device;
+}): ReactElement {
+    const machines = servedOf(device.machines);
+    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
+    return (
+        <>
+            <div className="readings">
+                {cpu && cpu.bars.length > 0 ? <Spark cpu series={cpu} /> : null}
+                {memory && memory.bars.length > 0 ? <Spark cpu={false} series={memory} /> : null}
+            </div>
+
+            <div className="room-info">
+                {disk === undefined ? null : (
+                    <span title={`${gb(disk)} disk space available`}>
+                        <Icon name="disk" />
+                        {gb(disk)} free
+                    </span>
+                )}
+                {machines === undefined ? null : (
+                    <span
+                        aria-label={plural(machines.length, 'machine')}
+                        title={machines.map((one) => one.name).join(', ') || 'No machines'}
+                    >
+                        <Icon name="host" />
+                        {machines.length}
+                    </span>
+                )}
+            </div>
+        </>
+    );
+}
+
+function memoryFree(room: Room, free: number | undefined): string {
+    return room.measured || free === undefined || room.stale
+        ? room.free
+        : `${gb(free)} memory free`;
 }
 
 function RoomCard({
@@ -63,16 +109,13 @@ function RoomCard({
 }): ReactElement {
     const { cpu, memory, free } = useActivity(room.id);
     const measured = room.measured || free !== undefined;
-    const machines = servedOf(device.machines);
-    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
-    const available =
-        room.measured || free === undefined || room.stale ? room.free : gb(free) + ' free';
+    const available = memoryFree(room, free);
     const go = (): void => {
         open({ machine: room.id, page: 'machine', tab: 'overview' });
     };
     return (
         <div
-            aria-label={room.stale ? room.label : room.name + ': ' + available}
+            aria-label={room.stale ? room.label : `${room.name}: ${available}`}
             className={room.stale ? 'capc stale' : 'capc'}
             onClick={go}
             onKeyDown={onEnter(go)}
@@ -87,20 +130,7 @@ function RoomCard({
                     {available}
                 </span>
             </div>
-            {room.stale ? null : (
-                <div className="readings">
-                    {cpu?.bars.length ? <Spark cpu series={cpu} /> : null}
-                    {memory?.bars.length ? <Spark cpu={false} series={memory} /> : null}
-                </div>
-            )}
-            {room.stale ? null : (
-                <div className="room-info">
-                    {disk === undefined ? null : <span>{gb(disk)} disk free</span>}
-                    {machines === undefined ? null : (
-                        <span>{plural(machines.length, 'machine')}</span>
-                    )}
-                </div>
-            )}
+            {room.stale ? null : <Readings cpu={cpu} device={device} memory={memory} />}
             {room.measured ? <ShareBar kept={room.kept} parts={room.segments} size="xl" /> : null}
         </div>
     );
@@ -183,16 +213,17 @@ export function Rooms({
         <Section
             action={
                 <Button
+                    label={machinesLabel(all)}
                     press={() => {
                         open({ page: 'machines', query: {} });
                     }}
                     small
                 >
-                    {machinesLabel(all)}
+                    Machines
                 </Button>
             }
             bare
-            title="Room on each device"
+            title="Devices"
         >
             <div className="caps">
                 {devices.map((device) => (
@@ -239,11 +270,11 @@ export function Spawn({
                     }}
                     small
                 >
-                    Everything in the Library
+                    Library
                 </Button>
             }
             bare
-            title="Spawn a computer"
+            title="Spawn"
         >
             <div className="pgrid spawn">
                 {jobsOf(library).map((job) => (

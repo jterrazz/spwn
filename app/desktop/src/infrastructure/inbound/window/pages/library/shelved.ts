@@ -104,11 +104,12 @@ const rank = (entry: LibraryEntry): number => (proofOf(entry) === 'proven' ? 1 :
 
 const KINDS = ['machinefile', 'template', 'pack', 'plugin', 'image'];
 
+const order = (entry: LibraryEntry): number => {
+    const at = KINDS.indexOf(entry.kind);
+    return at === -1 ? KINDS.length : at;
+};
+
 export function ordered(entries: readonly LibraryEntry[]): readonly LibraryEntry[] {
-    const order = (entry: LibraryEntry): number => {
-        const at = KINDS.indexOf(entry.kind);
-        return at < 0 ? KINDS.length : at;
-    };
     return entries.toSorted((a, b) => order(a) - order(b) || a.source.localeCompare(b.source));
 }
 
@@ -116,8 +117,8 @@ export function shelfOf(entry: LibraryEntry): string {
     const title =
         entry.kind === 'machinefile'
             ? 'Machinefiles'
-            : entry.kind.charAt(0).toUpperCase() + entry.kind.slice(1) + 's';
-    return title + ' · ' + entry.source;
+            : `${entry.kind.charAt(0).toUpperCase() + entry.kind.slice(1)}s`;
+    return `${title} · ${entry.source}`;
 }
 
 export function galleryOf(entries: readonly LibraryEntry[], filter: Filter): Gallery {

@@ -20,15 +20,21 @@ const SPANS: readonly (readonly [Span, string])[] = [
 
 const percent = (value: number): string => `${Math.round(value)}${NB}%`;
 
+function axisName(load: boolean, cpu: boolean): string {
+    return load ? 'Load' : cpu ? 'CPU' : 'Memory';
+}
+
 function UsageChart({
     fleet,
     machine,
     metric,
+    load = false,
     span,
 }: {
     readonly fleet: Held['fleet'];
     readonly machine: string;
     readonly metric: Metric;
+    readonly load?: boolean;
     readonly span: Span;
 }): null | ReactElement {
     const follow = useMemo(
@@ -43,19 +49,51 @@ function UsageChart({
     const said = SPANS.find((one) => one[0] === span)?.[1] ?? span;
     const cpu = metric === 'cpu';
     const gaps = new Set(served.gaps);
-    return (
+    const middle = load
+        ? `Peak ${percent(Math.max(...served.bars))}`
+        : `max ${cpu ? percent(served.max) : gb(served.max)}`;
+    const graph = (
         <Chart
-            axis={[
-                `${said.replace(' ', NB)} ago`,
-                `max ${cpu ? percent(served.max) : gb(served.max)}`,
-                'now',
-            ]}
-            label={`${cpu ? 'CPU' : 'Memory'} over ${said}`}
+            axis={[`${said.replace(' ', NB)} ago`, middle, 'now']}
+            label={`${axisName(load, cpu)} over ${said}`}
             max={served.max}
             say={(value) => (cpu ? percent(value) : gb(value))}
             threshold={cpu ? threshold(served) : served.max * 0.9}
             values={served.bars.map((bar, at) => (gaps.has(at) ? null : bar))}
         />
+    );
+    return load ? (
+        <div className="load-history">
+            {graph}
+            <span className="capacity-line">100%</span>
+        </div>
+    ) : (
+        graph
+    );
+}
+
+function Spans({
+    span,
+    setSpan,
+}: {
+    readonly span: Span;
+    readonly setSpan: (span: Span) => void;
+}): ReactElement {
+    return (
+        <div aria-label="Span" className="seg" role="group">
+            {SPANS.map(([one, said]) => (
+                <button
+                    aria-pressed={span === one}
+                    key={one}
+                    onClick={() => {
+                        setSpan(one);
+                    }}
+                    type="button"
+                >
+                    {said}
+                </button>
+            ))}
+        </div>
     );
 }
 
@@ -88,35 +126,25 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     if (first.bars.length === 0) {
         return <Unserved sentence={`No sample of ${here.spot.name} is kept yet.`} />;
     }
-    const spans = (
-        <div aria-label="Span" className="seg" role="group">
-            {SPANS.map(([one, said]) => (
-                <button
-                    aria-pressed={span === one}
-                    key={one}
-                    onClick={() => {
-                        setSpan(one);
-                    }}
-                    type="button"
-                >
-                    {said}
-                </button>
-            ))}
-        </div>
-    );
     return (
         <>
             <Section
-                action={spans}
-                pad
-                title={here.extension.id === 'activity' ? 'CPU load' : 'CPU'}
+                action={<Spans setSpan={setSpan} span={span} />}
                 description={
                     here.extension.id === 'activity'
-                        ? 'One-minute load across all cores. Above 100% means work is waiting.'
+                        ? 'Above 100% means more work than this machine can handle at once.'
                         : undefined
                 }
+                pad
+                title={here.extension.id === 'activity' ? 'Load' : 'CPU'}
             >
-                <UsageChart fleet={fleet} machine={here.spot.id} metric="cpu" span={span} />
+                <UsageChart
+                    fleet={fleet}
+                    load={here.extension.id === 'activity'}
+                    machine={here.spot.id}
+                    metric="cpu"
+                    span={span}
+                />
             </Section>
             <Section pad title="Memory">
                 <UsageChart fleet={fleet} machine={here.spot.id} metric="memory" span={span} />

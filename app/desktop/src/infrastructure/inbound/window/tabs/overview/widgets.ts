@@ -87,53 +87,74 @@ const ORDER = {
     machine: ['cpu', 'memory', 'disk', 'accounts', 'ports'],
 } as const;
 
+function accountsBody(accounts: NonNullable<Around['accounts']>): Body {
+    const signed = accounts.filter((one) => one.signedIn);
+    return {
+        kind: 'said',
+        text: signed.map((one) => one.name).join(', ') || 'No confirmed sign-ins',
+        tone: signed.length ? 'ok' : 'off',
+        line:
+            accounts
+                .filter((one) => !one.signedIn)
+                .map((one) => `${one.name} · ${one.said}`)
+                .join(', ') ||
+            (signed[0]?.said ?? ''),
+    };
+}
+
+function networkBody(network: NonNullable<Around['network']>): Body {
+    const outside = network.ports.filter((one) => one.reach !== 'this machine only');
+    return {
+        kind: 'said',
+        tone: outside.some((one) => one.reach === 'needs you') ? 'warn' : 'off',
+        text: outside.length ? plural(outside.length, 'listener') : 'Local only',
+        line: outside.length
+            ? outside
+                  .slice(0, 4)
+                  .map((one) => String(one.port))
+                  .join(' · ')
+            : 'No external listeners',
+    };
+}
+
+function awakeBody(awake: NonNullable<Around['awake']>): Body {
+    return {
+        kind: 'figure',
+        verdict: true,
+        figure:
+            awake.kept.kind === 'until'
+                ? `Until ${awake.kept.at}`
+                : awake.kept.kind === 'awake'
+                  ? 'Awake now'
+                  : 'May sleep',
+        line: servedOf(awake.power) ?? '',
+    };
+}
+
 function measured(key: string, around: Around): Body | undefined {
-    const { accounts, network, awake, cpu, memory } = around;
-    if (key === 'cpu' && cpu?.bars.length) return cpuOf(around);
-    if (key === 'memory' && memory?.bars.length && around.seat.device.reach === 'ok')
+    const { cpu, memory } = around;
+    if (key === 'cpu' && (cpu?.bars.length ?? 0) > 0) {
+        return cpuOf(around);
+    }
+    if (key === 'memory' && (memory?.bars.length ?? 0) > 0) {
         return memoryOf(around);
-    if (key === 'disk' && cpu?.disk) return diskOf(around);
+    }
+    if (key === 'disk' && cpu?.disk) {
+        return diskOf(around);
+    }
+
+    return extraOf(key, around);
+}
+function extraOf(key: string, { accounts, network, awake }: Around): Body | undefined {
     if (key === 'accounts' && accounts) {
-        const signed = accounts.filter((one) => one.signedIn);
-        return {
-            kind: 'said',
-            text: signed.map((one) => one.name).join(', ') || 'No confirmed sign-ins',
-            tone: signed.length ? 'ok' : 'off',
-            line:
-                accounts
-                    .filter((one) => !one.signedIn)
-                    .map((one) => one.name + ' · ' + one.said)
-                    .join(', ') ||
-                signed[0]?.said ||
-                '',
-        };
+        return accountsBody(accounts);
     }
     if (key === 'ports' && network) {
-        const outside = network.ports.filter((one) => one.reach !== 'this machine only');
-        return {
-            kind: 'said',
-            tone: outside.some((one) => one.reach === 'needs you') ? 'warn' : 'off',
-            text: outside.length ? plural(outside.length, 'listener') : 'Local only',
-            line: outside.length
-                ? outside
-                      .slice(0, 4)
-                      .map((one) => String(one.port))
-                      .join(' · ')
-                : 'No external listeners',
-        };
+        return networkBody(network);
     }
-    if (key === 'awake' && awake)
-        return {
-            kind: 'figure',
-            verdict: true,
-            figure:
-                awake.kept.kind === 'until'
-                    ? 'Until ' + awake.kept.at
-                    : awake.kept.kind === 'awake'
-                      ? 'Awake now'
-                      : 'May sleep',
-            line: servedOf(awake.power) ?? '',
-        };
+    if (key === 'awake' && awake) {
+        return awakeBody(awake);
+    }
     return undefined;
 }
 
@@ -146,8 +167,9 @@ export function widgetsOf(around: Around): readonly Widget[] {
             !kind ||
             !extension ||
             (key === 'memory' && around.seat.kind === 'device' && around.seat.device.reach !== 'ok')
-        )
+        ) {
             return [];
+        }
         const resolved = resolvedOn(extension, around.seat);
         const body = measured(key, around) ?? (resolved && kind.body?.(around, resolved));
         return body ? [{ extension, key, kind, body }] : [];
@@ -159,7 +181,7 @@ export function widgetsOf(around: Around): readonly Widget[] {
         figure: kind.figure,
         key,
         tab: tabOf(extension.id),
-        title: extension.id === 'activity' && key === 'cpu' ? 'CPU load' : kind.title,
+        title: extension.id === 'activity' && key === 'cpu' ? 'Load' : kind.title,
         ...(spans[at] ?? { w: 12, wm: 12, wp: 12 }),
     }));
 }

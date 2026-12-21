@@ -118,17 +118,19 @@ export function Choices({
     follow,
 }: {
     readonly follow: Follow<readonly Choice[]>;
-}): ReactElement | null {
+}): null | ReactElement {
     const [read, slow] = useRetry(follow);
     const [name, select] = useState('');
     const rows = read.kind === 'read' ? read.value : [];
-    if (read.kind === 'read' && rows.length === 0) return null;
+    if (read.kind === 'read' && rows.length === 0) {
+        return null;
+    }
     const choice = rows.find((row) => row.name === name) ?? rows[0];
     return (
         <Section title="Plugin settings">
             {slow ??
                 (read.kind === 'waiting' ? (
-                    <div className="bones" aria-busy="true" />
+                    <div aria-busy="true" className="bones" />
                 ) : (
                     <ReadNote read={read} />
                 ))}

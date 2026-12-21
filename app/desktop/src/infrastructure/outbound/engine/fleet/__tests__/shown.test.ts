@@ -130,20 +130,25 @@ describe('shown', () => {
             { kind: 'unread', said: 'the engine stopped' },
         ]);
     });
-});
 
-test('optional hardware fields never stand in for absent measurements', () => {
-    // Given - legacy and current versions of devices.show
-    const answer = { this: true, channels: [], fingerprint: 'example' };
-    const hardware = { chip: 'M4', cores: 18, memoryBytes: 64 * 1024 ** 3, uptimeSeconds: 9000 };
-    // Then - zero or invalid cores cannot enable a load warning
-    expect(thisDeviceOf({ ...answer, ...hardware })).toStrictEqual({
-        channels: [],
-        fingerprint: 'example',
-        ...hardware,
-    });
-    expect(thisDeviceOf({ ...answer, cores: 0 })).toStrictEqual({
-        channels: [],
-        fingerprint: 'example',
+    test('optional hardware fields never stand in for absent measurements', () => {
+        // Given - legacy and current versions of devices.show
+        const answer = { this: true, channels: [], fingerprint: 'example' };
+        const hardware = {
+            chip: 'M4',
+            cores: 18,
+            memoryBytes: 64 * 1024 ** 3,
+            uptimeSeconds: 9000,
+        };
+        // Then - zero or invalid cores cannot enable a load warning
+        expect(thisDeviceOf({ ...answer, ...hardware })).toStrictEqual({
+            channels: [],
+            fingerprint: 'example',
+            ...hardware,
+        });
+        expect(thisDeviceOf({ ...answer, cores: 0 })).toStrictEqual({
+            channels: [],
+            fingerprint: 'example',
+        });
     });
 });

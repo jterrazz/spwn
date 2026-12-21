@@ -12,7 +12,7 @@ import { useAct, useView } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { everyOne, lastCheck, lastChecked, served, valueOf } from './post.ts';
+import { everyOne, lastCheck, lastChecked, rulesTile, served, valueOf } from './post.ts';
 import { Unchecked } from './untracked.tsx';
 
 function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
@@ -118,7 +118,7 @@ export function CommandPost(): ReactElement {
     const all = everyOne(view.devices);
     const rows = isUnserved(health) ? undefined : health;
     const none = rows?.every((row) => row.checks.length === 0) === true;
-    const verified =
+    const verified = (): boolean =>
         all > 0 &&
         results.kind === 'read' &&
         !results.kept &&
@@ -136,10 +136,9 @@ export function CommandPost(): ReactElement {
         <>
             <PageHead title="Command post" />
             {bare ? (
-                <Unchecked health={rows} />
+                <Unchecked health={rows} rules={rulesTile(rules, journal, now)} />
             ) : (
                 <Needs
-                    verified={verified}
                     all={all}
                     around={around}
                     checked={
@@ -149,9 +148,12 @@ export function CommandPost(): ReactElement {
                     }
                     needs={needs}
                     now={now}
+                    verified={verified()}
                 />
             )}
-            <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
+            {bare ? null : (
+                <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
+            )}
             <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
             {bare ? null : <Spawn library={view.library} open={open} />}
         </>

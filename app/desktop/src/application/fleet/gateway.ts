@@ -1,8 +1,8 @@
 import type { EngineLine } from '../gateway/engine.ts';
 import type {
-    BackgroundJob,
     Account,
     Awake,
+    BackgroundJob,
     Network,
     Secret,
     Serving,

@@ -186,6 +186,18 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
+const held =
+    <T>(name: string, follow: Follow<T>): Follow<T> =>
+    (heard) => {
+        if (ASKED.get('stall') !== name || sessionStorage.getItem('again') === 'yes') {
+            return follow(heard);
+        }
+        heard({ kind: 'waiting' });
+        return () => {
+            sessionStorage.setItem('again', 'yes');
+        };
+    };
+
 async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
@@ -213,14 +225,6 @@ async function shell(page: Document): Promise<void> {
                 ? 'calm'
                 : 'drawn',
     });
-    const held =
-        <T>(name: string, follow: Follow<T>): Follow<T> =>
-        (heard) => {
-            if (ASKED.get('stall') !== name || sessionStorage.getItem('again') === 'yes')
-                return follow(heard);
-            heard({ kind: 'waiting' });
-            return () => sessionStorage.setItem('again', 'yes');
-        };
     const delayed = {
         ...fleet,
         devices: held('devices', fleet.devices),

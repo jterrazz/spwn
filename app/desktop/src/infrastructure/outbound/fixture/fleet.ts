@@ -161,12 +161,11 @@ function usageOf({ cached, devices, state }: Held, machine: string, metric: Metr
     return series;
 }
 
-// invariant: the fixture is the demo's world in memory, on a fixed hour: every read answers at once and again at each
-// change an act makes, and its acts replay the demo's steps and durations on the clock it is handed. It holds no
-// engine and is never composed into a release.
 export function fixtureFleet(options: Options): Fleet {
+    return options.variant === 'real' ? realFleet(options.timer) : demoFleet(options);
+}
+function demoFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
-    if (variant === 'real') return realFleet(options.timer);
     const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
     const at = instantsAt(now());
     const state: Mutable = fresh(variant === 'calm');

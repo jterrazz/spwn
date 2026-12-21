@@ -261,11 +261,11 @@ describe('exposed', () => {
         const cpu = heard(fleet.usage('m1', 'cpu', '6m'));
         engine.of('activity.show')[0]?.tell(line({ answer }));
         const memory = heard(fleet.usage('m1', 'memory', '6m'));
-        engine.of('activity.show')[1]?.tell(line({ answer }));
+        expect(engine.of('activity.show')).toHaveLength(1);
 
-        // Then - asked by its span; the gap named, never a zero; the scale the processors' whole or its peak
+        // Then - asked by its span; the gap named, never a zero; the same capacity scale for every reading
         expect(engine.of('activity.show')[0]?.input).toStrictEqual({ machine: 'm1', span: '6m' });
-        expect(valueOf(last(cpu))).toStrictEqual({ bars: [12, 12, 140], gaps: [1], max: 140 });
+        expect(valueOf(last(cpu))).toStrictEqual({ bars: [12, 12, 140], gaps: [1], max: 300 });
         expect(valueOf(last(memory))).toStrictEqual({ bars: [4, 4, 8], gaps: [1], max: 16 });
     });
 
@@ -341,25 +341,28 @@ describe('exposed', () => {
         ]);
         expect(asked.every((one) => JSON.stringify(one.word) === '{}')).toBe(true);
     });
-});
 
-test('one activity read serves both graphs, repeats once a minute and stops with its last subscriber', () => {
-    // Given - concurrent charts of the same machine
-    const { engine, fleet, timer } = told();
-    const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
-    const memory = heard(fleet.usage('m1', 'memory', '1h'));
-    const size = { total: 16 * 1024 ** 3, used: 4 * 1024 ** 3 };
-    engine
-        .of('activity.show')[0]
-        ?.tell(line({ answer: { cores: 18, samples: [{ busy: 182, memory: size }], disk: size } }));
-    // Then - busy is already a share of the whole machine, including queued work
-    expect(engine.of('activity.show')).toHaveLength(1);
-    expect(valueOf(last(cpu))).toMatchObject({
-        bars: [182],
-        cores: 18,
-        disk: { free: 12, total: 16 },
+    test('one activity read serves both graphs, repeats once a minute and stops with its last subscriber', () => {
+        // Given - concurrent charts of the same machine
+        const { engine, fleet, timer } = told();
+        const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
+        const memory = heard(fleet.usage('m1', 'memory', '1h'));
+        const size = { total: 16 * 1024 ** 3, used: 4 * 1024 ** 3 };
+        engine
+            .of('activity.show')[0]
+            ?.tell(
+                line({ answer: { cores: 18, samples: [{ busy: 182, memory: size }], disk: size } }),
+            );
+        // Then - busy is already a share of the whole machine, including queued work
+        expect(engine.of('activity.show')).toHaveLength(1);
+        expect(valueOf(last(cpu))).toMatchObject({
+            bars: [182],
+            max: 300,
+            cores: 18,
+            disk: { free: 12, total: 16 },
+        });
+        expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
+        timer.pass(60_000);
+        expect(engine.of('activity.show')).toHaveLength(2);
     });
-    expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
-    timer.pass(60000);
-    expect(engine.of('activity.show')).toHaveLength(2);
 });

@@ -7,4 +7,4 @@ export function latest(series: Series | undefined): number | undefined {
         : series.bars.at(-1);
 }
 
-export const threshold = (series: Series): number => (series.cores === undefined ? Infinity : 90);
+export const threshold = (series: Series): number => (series.cores === undefined ? Infinity : 100);

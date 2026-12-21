@@ -195,13 +195,14 @@ export function Health(): ReactElement {
             </>
         );
     }
-    if (health.every((row) => row.checks.length === 0))
+    if (health.every((row) => row.checks.length === 0)) {
         return (
             <>
                 <PageHead title="Health" />
                 <Unchecked health={health} />
             </>
         );
+    }
     const summed = healthOf(health);
     return (
         <>

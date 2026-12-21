@@ -83,11 +83,13 @@ function freeOf(
 
 function Row({
     current,
+    versions,
     device,
     operations,
 }: {
     readonly current: string | undefined;
     readonly device: Device;
+    readonly versions: boolean;
     readonly operations: readonly Operation[];
 }): ReactElement {
     const { open } = usePage();
@@ -114,15 +116,19 @@ function Row({
             <td className="t2">
                 {hardwareOf({
                     ...device,
-                    memory: servedOf(device.memory) ?? (memory?.max || device.memory),
+                    memory:
+                        servedOf(device.memory) ??
+                        (memory === undefined || memory.max === 0 ? device.memory : memory.max),
                     cpus: cpu?.cores ?? device.cpus,
                 }) ?? NONE}
             </td>
             <td className="num">{machines === undefined ? NONE : machines.length}</td>
             <td className="num">{freeOf(device, operations, free)}</td>
-            <td className={old ? 'mono' : 'mono t2'}>
-                <Version current={current} device={device} />
-            </td>
+            {versions ? (
+                <td className={old ? 'mono' : 'mono t2'}>
+                    <Version current={current} device={device} />
+                </td>
+            ) : null}
         </tr>
     );
 }
@@ -136,9 +142,10 @@ function Table({
     readonly devices: readonly Device[];
     readonly operations: readonly Operation[];
 }): ReactElement {
+    const versions = devices.some((one) => servedOf(one.version) !== undefined);
     return (
         <Section
-            description="A device runs machines; its own page shows them, and its ⋯ menu unlinks it."
+            description={versions ? 'Open a device to see its machines.' : undefined}
             title="Your devices"
         >
             <div className="tscroll">
@@ -150,7 +157,7 @@ function Table({
                             <th>Hardware</th>
                             <th className="n1 r">Machines</th>
                             <th className="n1 r">Memory free</th>
-                            <th>Spwn</th>
+                            {versions ? <th>Spwn</th> : null}
                         </tr>
                     </thead>
                     <tbody>
@@ -160,6 +167,7 @@ function Table({
                                 device={device}
                                 key={device.id}
                                 operations={operations}
+                                versions={versions}
                             />
                         ))}
                     </tbody>

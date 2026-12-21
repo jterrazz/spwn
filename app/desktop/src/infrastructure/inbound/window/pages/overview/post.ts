@@ -44,19 +44,20 @@ export type Tile =
 // failing ones, its bar amber once one fails, and the machines that cannot be checked are said apart, in its line.
 export function checksTile(health: Served<readonly MachineChecks[]> | undefined): Tile {
     if (isUnserved(health)) {
-        return { measured: false, said: 'This engine does not report check results.' };
+        return { measured: false, said: 'Check results unavailable.' };
     }
     if (health === undefined) {
         return { measured: false, said: 'The checks are not read yet.' };
     }
     const summed = healthOf(health);
-    if (summed.total === 0)
+    if (summed.total === 0) {
         return {
             measured: false,
             said: health.some((one) => one.checks.length > 0)
                 ? 'No results available'
                 : 'No checks',
         };
+    }
     return {
         high: summed.fail > 0,
         line: summed.line,
@@ -75,7 +76,7 @@ export function rulesTile(
     now: number,
 ): Tile {
     if (isUnserved(rules)) {
-        return { measured: false, said: 'This engine does not report rules.' };
+        return { measured: false, said: 'Rules unavailable.' };
     }
     if (rules === undefined) {
         return { measured: false, said: 'The rules are not read yet.' };

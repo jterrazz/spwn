@@ -308,11 +308,14 @@ button.mx:hover {
     display: flex;
     align-items: end;
     grid-column: 1/-1;
-    height: 44px;
-    gap: 1px;
+    height: 56px;
+    gap: 2px;
 }
 .reading .spark i {
     flex: 1;
+    min-height: 0;
+    border: 0;
+    border-radius: 2px 2px 0 0;
     background: var(--t3);
 }
 .reading .spark i.hi {
@@ -320,4 +323,47 @@ button.mx:hover {
 }
 .room-info {
     color: var(--t2);
+}
+
+.caps .capc:only-child {
+    padding: var(--sp5);
+    gap: var(--sp5);
+}
+.capc:only-child .hd b {
+    font: var(--f-title);
+}
+.capc:only-child .readings {
+    gap: var(--sp6);
+}
+.capc:only-child .reading b {
+    font: var(--f-verdict);
+}
+.capc:only-child .reading {
+    align-items: baseline;
+}
+.capc:only-child .reading .spark {
+    height: 76px;
+}
+.capc:only-child .room-info {
+    padding-top: var(--sp3);
+    border-top: 1px solid var(--hair);
+}
+@container pg (max-width:540px) {
+    .capc:only-child .readings {
+        flex-direction: column;
+        gap: var(--sp3);
+    }
+    .capc:only-child .hd {
+        flex-wrap: wrap;
+    }
+}
+
+.room-info span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp2);
+}
+.room-info svg {
+    width: 15px;
+    height: 15px;
 }

@@ -208,8 +208,12 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
         },
     };
-    if (devices.kind === 'waiting' || slow !== null) return slow ?? <Bones />;
-    if (devices.kind === 'unread') return <p role="alert">{devices.said}</p>;
+    if (devices.kind === 'waiting' || slow !== null) {
+        return slow ?? <Bones />;
+    }
+    if (devices.kind === 'unread') {
+        return <p role="alert">{devices.said}</p>;
+    }
     const chosen = rows.filter((row) => selection.selected.has(row.id));
     return (
         <>

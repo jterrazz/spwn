@@ -15,6 +15,10 @@ export function hypervisorOf(answer: unknown): Hypervisor | undefined {
     return version === undefined ? { name, trust } : { name, trust, version };
 }
 
+function valid(value: unknown, minimum = 1): value is number {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
+}
+
 // value: this device as devices.show answers it with no device named (core/engine/device/contract/device.ts, `Shown`):
 // value: its fingerprint and its channels; an answer about another device is not this device's.
 export function thisDeviceOf(answer: unknown): ThisDevice | undefined {
@@ -32,18 +36,8 @@ export function thisDeviceOf(answer: unknown): ThisDevice | undefined {
               channels,
               fingerprint,
               ...(typeof chip === 'string' && chip.trim() !== '' ? { chip } : {}),
-              ...(typeof cores === 'number' && Number.isSafeInteger(cores) && cores > 0
-                  ? { cores }
-                  : {}),
-              ...(typeof memoryBytes === 'number' &&
-              Number.isSafeInteger(memoryBytes) &&
-              memoryBytes > 0
-                  ? { memoryBytes }
-                  : {}),
-              ...(typeof uptimeSeconds === 'number' &&
-              Number.isSafeInteger(uptimeSeconds) &&
-              uptimeSeconds >= 0
-                  ? { uptimeSeconds }
-                  : {}),
+              ...(valid(cores) ? { cores } : {}),
+              ...(valid(memoryBytes) ? { memoryBytes } : {}),
+              ...(valid(uptimeSeconds, 0) ? { uptimeSeconds } : {}),
           };
 }

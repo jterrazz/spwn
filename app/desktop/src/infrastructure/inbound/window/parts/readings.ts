@@ -19,7 +19,9 @@ export function useActivity(id: string) {
 }
 
 export function identified(device: Device, info: ThisDevice | undefined): Device {
-    if (!device.local || !info) return device;
+    if (!device.local || !info) {
+        return device;
+    }
     const seconds = info.uptimeSeconds;
     return {
         ...device,
@@ -30,7 +32,7 @@ export function identified(device: Device, info: ThisDevice | undefined): Device
             seconds === undefined
                 ? device.up
                 : seconds < 3600
-                  ? String(Math.floor(seconds / 60)) + ' min'
-                  : String(Math.floor(seconds / 3600)) + ' h',
+                  ? `${String(Math.floor(seconds / 60))} min`
+                  : `${String(Math.floor(seconds / 3600))} h`,
     };
 }

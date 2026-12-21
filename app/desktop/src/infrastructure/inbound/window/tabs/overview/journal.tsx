@@ -18,7 +18,9 @@ function Line({
     readonly now: number;
 }): ReactElement {
     const { open } = usePage();
-    if (entry.call !== undefined) return <Recorded entry={entry} now={now} />;
+    if (entry.call !== undefined) {
+        return <Recorded entry={entry} now={now} />;
+    }
     return (
         <div className="hl">
             <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>

@@ -1,11 +1,10 @@
 import { PageHead, Section } from '@spwn/components/graphite';
 import type { CSSProperties, ReactElement } from 'react';
 
-import type { Extension } from '../../../../../application/fleet/model.ts';
+import type { Device, Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { Icon } from '../../parts/icons.tsx';
-import { extensionIcon } from '../../parts/icons.tsx';
+import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
@@ -95,13 +94,40 @@ function Cards({
     );
 }
 
-// invariant: each extension is a card that says where it is set, and an unread list counts a dash, never a zero; bones
-// invariant: only while the reads wait, the engine's sentence when one could not be read; the open one's levels sit
-// invariant: below, from All machines down to each machine, and every change goes through the edit sheet, then Ask.
+function OpenLocal({
+    local,
+    extension,
+}: {
+    readonly local: Device | undefined;
+    readonly extension: Extension;
+}): null | ReactElement {
+    const { open: go } = usePage();
+    return local && extension.tab ? (
+        <div className="row">
+            <button
+                className="btn"
+                onClick={() => {
+                    go({
+                        page: 'machine',
+                        machine: local.id,
+                        tab: tabOf(extension.id),
+                    });
+                }}
+                type="button"
+            >
+                Open {extension.name} on {local.name}
+            </button>
+        </div>
+    ) : null;
+}
+
+function countOf(extensions: readonly Extension[] | undefined): string {
+    return extensions === undefined ? '—' : String(extensions.length);
+}
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
-    const { open: go, fleet } = usePage();
+    const { fleet } = usePage();
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);
@@ -110,7 +136,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     return (
         <>
             <PageHead
-                sub={`${held.extensions === undefined ? '—' : held.extensions.length} installed · each one is also a tab on the machines it applies to`}
+                sub={`${countOf(held.extensions)} installed · each one is also a tab on the machines it applies to`}
                 title="Extensions"
             />
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
@@ -119,23 +145,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
             {open === undefined || held.standing.kind !== 'read' ? null : (
                 <Section description={sentenceOf(open)} id="ext-detail" title={open.name}>
                     {rows.length === 0 ? (
-                        local && open.tab ? (
-                            <div className="row">
-                                <button
-                                    className="btn"
-                                    type="button"
-                                    onClick={() =>
-                                        go({
-                                            page: 'machine',
-                                            machine: local.id,
-                                            tab: tabOf(open.id),
-                                        })
-                                    }
-                                >
-                                    Open {open.name} on {local.name}
-                                </button>
-                            </div>
-                        ) : null
+                        <OpenLocal extension={open} local={local} />
                     ) : (
                         <div className="tree">
                             {rows.map((row) => (

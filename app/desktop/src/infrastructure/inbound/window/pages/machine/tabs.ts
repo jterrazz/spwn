@@ -1,6 +1,7 @@
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { extensionIcon, type IconName } from '../../parts/icons.tsx';
+import { extensionIcon } from '../../parts/icons.tsx';
+import type { IconName } from '../../parts/icons.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { TabModule } from '../../shell/modules.ts';
 import { capital, idOf, resolvedOn } from './machine.ts';

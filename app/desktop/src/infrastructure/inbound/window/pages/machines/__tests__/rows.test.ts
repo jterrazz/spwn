@@ -189,12 +189,17 @@ describe('rows', () => {
         // Then - the head's sub for each
         expect(counts.map((count) => countOf(count))).toStrictEqual(['1 machine', '2 machines']);
     });
-});
-test('a load warning needs a core count and a real sample', () => {
-    // Given - the meter already divides load by all processors
-    const sample = { bars: [182], max: 182 };
-    // Then - a legacy reading is neutral, a gap is absent, a busy Mac is marked
-    expect(cpuOf(sample)?.high).toBe(false);
-    expect(cpuOf({ ...sample, cores: 18 })?.high).toBe(true);
-    expect(cpuOf({ ...sample, cores: 18, gaps: [0] })).toBeUndefined();
+
+    test('a load warning needs a core count and a real sample', () => {
+        // Given - the meter already divides load by all processors
+        const sample = { bars: [182], max: 182 };
+        // Then - a legacy reading is neutral, a gap is absent, a busy Mac is marked
+        expect(cpuOf(sample)?.high).toBe(false);
+        const load = [90, 91, 100, 101].map(
+            (value) => cpuOf({ ...sample, bars: [value], cores: 18 })?.high,
+        );
+        expect(load).toStrictEqual([false, false, false, true]);
+        expect(cpuOf({ ...sample, cores: 18 })?.high).toBe(true);
+        expect(cpuOf({ ...sample, cores: 18, gaps: [0] })).toBeUndefined();
+    });
 });

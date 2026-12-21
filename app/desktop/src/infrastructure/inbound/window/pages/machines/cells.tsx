@@ -34,8 +34,9 @@ export function ChecksCell({ checks }: { readonly checks: Checked }): ReactEleme
                 </span>
             );
         }
-        case 'none':
+        case 'none': {
             return <span className="t3">No checks</span>;
+        }
         case 'unread': {
             return <span className="t3">Can't check</span>;
         }

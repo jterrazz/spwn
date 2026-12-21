@@ -1,5 +1,6 @@
 import type { Fleet } from '../../../application/fleet/gateway.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
+import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
 import type { Timer } from '../engine/watched.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
@@ -20,33 +21,31 @@ const EXTENSIONS = [
     ['storage', 'Storage', 'database', 'See what a machine keeps and free what it can rebuild.'],
 ];
 
+const group = (kind: string, names: readonly string[]) => ({
+    kind,
+    files: names.map((name) => ({
+        name: `@spwn/${name}`,
+        summary:
+            kind === 'plugin' ? `Install ${name} on a machine.` : `A system image for ${name}.`,
+    })),
+});
+const templates = [
+    'agent-workspace',
+    'analytics',
+    'automation',
+    'build',
+    'data',
+    'design',
+    'docs',
+    'frontend',
+    'graphics',
+    'ios',
+    'media',
+    'python',
+    'swift',
+    'web',
+];
 function catalogue() {
-    const group = (kind: string, names: readonly string[]) => ({
-        kind,
-        files: names.map((name) => ({
-            name: '@spwn/' + name,
-            summary:
-                kind === 'plugin'
-                    ? 'Install ' + name + ' on a machine.'
-                    : 'A system image for ' + name + '.',
-        })),
-    });
-    const templates = [
-        'agent-workspace',
-        'analytics',
-        'automation',
-        'build',
-        'data',
-        'design',
-        'docs',
-        'frontend',
-        'graphics',
-        'ios',
-        'media',
-        'python',
-        'swift',
-        'web',
-    ];
     return {
         sources: [
             {
@@ -70,8 +69,8 @@ function catalogue() {
                     {
                         kind: 'template',
                         files: templates.map((name) => ({
-                            name: '@spwn/' + name,
-                            summary: 'A Linux workspace for ' + name + '.',
+                            name: `@spwn/${name}`,
+                            summary: `A Linux workspace for ${name}.`,
                         })),
                     },
                 ],
@@ -102,7 +101,7 @@ function activity(at: number, span: unknown) {
                 used: Math.round((46 + 3 * Math.sin(i / 3) + 2 * Math.cos(i)) * 1024 ** 3),
             },
         }),
-    ).reverse();
+    ).toReversed();
     return {
         machine: 'This Mac',
         span,
@@ -114,10 +113,8 @@ function activity(at: number, span: unknown) {
     };
 }
 
-function answers(at: number): Readonly<Record<string, unknown>> {
-    const machine = 'This Mac';
-    const iso = new Date(at).toISOString();
-    const lines = [
+function calls(at: number) {
+    return [
         'machines.create',
         'machines.create',
         'engine.quit',
@@ -132,10 +129,57 @@ function answers(at: number): Readonly<Record<string, unknown>> {
         at: new Date(at - (i < 3 ? 1 : i < 8 ? 2 : 4) * 86_400_000 - i * 360_000).toISOString(),
         actor: 'you',
         took: i === 2 ? 0 : 2600,
-        ...(i < 2
-            ? { outcome: 'failed', failure: 'machine.bad-machinefile' }
-            : { outcome: 'done' }),
+        ...(i < 2 ? { outcome: 'failed', failure: refusals.badMachinefile } : { outcome: 'done' }),
     }));
+}
+
+function extensions(machine: string) {
+    return {
+        'accounts.list': {
+            signins: [
+                { provider: 'github', label: 'GitHub', state: 'signed-in', who: 'alex' },
+                { provider: 'npm', label: 'npm', state: 'unread' },
+            ],
+        },
+        'awake.show': { battery: false, 'on-battery': false, percent: 0 },
+        'automations.list': {
+            machine,
+            automations: [],
+            folded: [
+                { group: 'unknown', jobs: 47 },
+                { group: 'known', jobs: 6 },
+            ],
+        },
+        'servers.list': { servers: [] },
+        'storage.show': { used: 501 * 1024, free: 392 * 1024, rebuilt: [{ size: 4500 }] },
+        'ports.list': {
+            listening: [
+                ...Array.from({ length: 30 }, (_, i) => ({ port: 4336 + i, reach: 'local' })),
+                ...[5000, 7000].map((port) => ({
+                    port,
+                    program: 'AirPlay (ControlCenter)',
+                    reach: 'needs-you',
+                })),
+                { port: 50_936, reach: 'needs-you' },
+            ],
+        },
+        'permissions.list': {
+            permissions: ['Local Network', 'Open at login', 'Notifications', 'Touch ID'].map(
+                (name) => ({
+                    name,
+                    required: false,
+                    state: 'unread',
+                    reason: 'Access on this device.',
+                }),
+            ),
+        },
+        'hypervisor.show': { name: 'Tart', trust: 'trusted' },
+    };
+}
+
+function answers(at: number): Readonly<Record<string, unknown>> {
+    const machine = 'This Mac';
+    const iso = new Date(at).toISOString();
     return {
         'machines.watch': {
             machines: [
@@ -164,7 +208,7 @@ function answers(at: number): Readonly<Record<string, unknown>> {
             at: iso,
             machines: [{ machine, device: machine, machinefile: '', rows: [], observed: {} }],
         },
-        'journal.show': { lines },
+        'journal.show': { lines: calls(at) },
         'library.list': catalogue(),
         'images.list': {
             images: IMAGES.map((name) => ({
@@ -184,45 +228,7 @@ function answers(at: number): Readonly<Record<string, unknown>> {
         },
         'upkeep.show': { at: '03:00' },
         'settings.levels': { settings: [] },
-        'accounts.list': {
-            signins: [
-                { provider: 'github', label: 'GitHub', state: 'signed-in', who: 'alex' },
-                { provider: 'npm', label: 'npm', state: 'unread' },
-            ],
-        },
-        'awake.show': { battery: false, 'on-battery': false, percent: 0 },
-        'automations.list': {
-            machine,
-            automations: [],
-            folded: [
-                { group: 'unknown', jobs: 47 },
-                { group: 'known', jobs: 6 },
-            ],
-        },
-        'servers.list': { servers: [] },
-        'storage.show': { used: 501 * 1024, free: 392 * 1024, rebuilt: [{ size: 4500 }] },
-        'ports.list': {
-            listening: [
-                ...Array.from({ length: 30 }, (_, i) => ({ port: 4336 + i, reach: 'local' })),
-                ...[5000, 7000].map((port) => ({
-                    port,
-                    program: 'AirPlay (ControlCenter)',
-                    reach: 'needs-you',
-                })),
-                { port: 50936, reach: 'needs-you' },
-            ],
-        },
-        'permissions.list': {
-            permissions: ['Local Network', 'Open at login', 'Notifications', 'Touch ID'].map(
-                (name) => ({
-                    name,
-                    required: false,
-                    state: 'unread',
-                    reason: 'Access on this device.',
-                }),
-            ),
-        },
-        'hypervisor.show': { name: 'Tart', trust: 'trusted' },
+        ...extensions(machine),
     };
 }
 
@@ -234,9 +240,11 @@ export function realFleet(timer: Timer): Fleet {
         timer,
         transport: (call, input, heard) => {
             const answer = call === 'activity.show' ? activity(now(), input.span) : docs[call];
-            if (answer !== undefined) heard({ kind: 'line', line: JSON.stringify({ answer }) });
-            else if (!call.endsWith('.watch'))
+            if (answer !== undefined) {
+                heard({ kind: 'line', line: JSON.stringify({ answer }) });
+            } else if (!call.endsWith('.watch')) {
                 heard({ kind: 'lost', said: 'Unavailable in this preview.' });
+            }
             return () => undefined;
         },
     });

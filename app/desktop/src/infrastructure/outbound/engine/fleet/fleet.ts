@@ -9,19 +9,20 @@ import { fedOf } from '../operations.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { usageOf } from './activity.ts';
-import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked.ts';
+import { answered, askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import {
-    jobsOf,
     accountsOf,
     awakeOf,
+    jobsOf,
     networkOf,
     seriesOf,
     servingOf,
     storageOf,
 } from './exposed.ts';
+import { journalOf } from './journal.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -143,44 +144,6 @@ function exposedOf<T>(
 }
 
 // value: the reads of what an extension exposes on a place, each over its one call of the engine.
-function journalOf(link: Link): Fleet['journal'] {
-    return askedOnce(link, {
-        call: 'journal.show',
-        what: 'the journal',
-        read: (answer) =>
-            isObject(answer)
-                ? everyOf(answer.lines, (item) => {
-                      const at = Date.parse(textOf(item, 'at') ?? '');
-                      const who = textOf(item, 'call');
-                      const result = textOf(item, 'outcome');
-                      const output = textOf(item, 'output');
-                      if (
-                          !isObject(item) ||
-                          !Number.isFinite(at) ||
-                          who === undefined ||
-                          result === undefined
-                      ) {
-                          return;
-                      }
-                      return {
-                          at,
-                          who,
-                          what: textOf(item, 'failure') ?? result,
-                          result,
-                          ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
-                          ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
-                          ...(typeof item.took === 'number' ? { took: item.took } : {}),
-                          call: who,
-                          ...(typeof item.sentence === 'string' ? { sentence: item.sentence } : {}),
-                          where: textOf(item, 'target') ?? '',
-                          duration: 0,
-                          ...(output === undefined ? {} : { output }),
-                      };
-                  })
-                : undefined,
-    });
-}
-
 function exposed(
     link: Link,
     known: Known,

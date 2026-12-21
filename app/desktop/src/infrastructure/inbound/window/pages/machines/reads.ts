@@ -28,9 +28,9 @@ function valueOf<T>(read: Read<T>): T | undefined {
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
     const { fleet } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
-    const key = JSON.stringify(ids);
+    const key = ids.map((id) => encodeURIComponent(id)).join('/');
     useEffect(() => {
-        const places: string[] = JSON.parse(key);
+        const places = key.split('/').map((id) => decodeURIComponent(id));
         const stops = places
             .filter((id) => id !== '')
             .flatMap((id) =>
@@ -66,7 +66,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
 }
 
 export type Fleetwide = {
-    readonly slow: React.ReactElement | null;
+    readonly slow: null | React.ReactElement;
     readonly devices: Read<readonly Device[]>;
     readonly seen: Seen;
     readonly view: View;

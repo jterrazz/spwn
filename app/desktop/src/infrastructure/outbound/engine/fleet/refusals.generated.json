@@ -1,4 +1,5 @@
 {
+    "badMachinefile": "machine.bad-machinefile",
     "needed": "confirmation.needed",
     "unseen": "machinefile.unseen"
 }

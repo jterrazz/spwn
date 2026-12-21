@@ -104,7 +104,7 @@ describe('exposed', () => {
         expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
     });
 
-    test('Ports omits columns with no program or description', async () => {
+    test('ports omits columns with no program or description', async () => {
         // Given - the fixture, then an engine that serves the ports alone
         const { Tab } = network;
         const served = {

@@ -52,7 +52,9 @@ export function cpuOf(around: Around): Body {
 }
 
 export function memoryOf(around: Around): Body {
-    const size = servedOf(place(around.seat).memory) ?? (around.memory?.max || undefined);
+    const size =
+        servedOf(place(around.seat).memory) ??
+        (around.memory?.max === 0 ? undefined : around.memory?.max);
     if (size === undefined) {
         return { kind: 'figure' };
     }

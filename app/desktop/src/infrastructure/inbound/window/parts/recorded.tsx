@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
-import { hm, dur, stamp } from '../../../../application/fleet/said.ts';
+import { dur, hm, stamp } from '../../../../application/fleet/said.ts';
 
 const ACTIONS: Readonly<Record<string, readonly [string, string, string]>> = {
     'machines.create': ['Created', 'create', 'a machine'],
@@ -18,12 +18,12 @@ const ACTIONS: Readonly<Record<string, readonly [string, string, string]>> = {
 export function description(entry: JournalEntry): string {
     const [past, verb, subject] = ACTIONS[entry.who] ?? ['Completed', 'complete', 'an action'];
     const object = entry.where || subject;
-    if (entry.result === 'done') return past + ' ' + object;
-    const reason =
-        entry.sentence ||
-        (entry.what === 'machine.bad-machinefile' ? 'Its Machinefile is not valid.' : undefined);
+    if (entry.result === 'done') {
+        return `${past} ${object}`;
+    }
+    const reason = entry.sentence;
     const failure = entry.result === 'refused' ? 'Permission denied to ' : 'Could not ';
-    return failure + verb + ' ' + object + (reason === undefined ? '' : '. ' + reason);
+    return `${failure + verb} ${object}${reason === undefined ? '' : `. ${reason}`}`;
 }
 
 export function Recorded({
@@ -53,7 +53,7 @@ export function Recorded({
                 ]
                     .filter(Boolean)
                     .join(' · ')}
-                {entry.output === undefined ? '' : '\n' + entry.output}
+                {entry.output === undefined ? '' : `\n${entry.output}`}
             </pre>
         </details>
     );

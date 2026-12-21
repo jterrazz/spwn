@@ -124,8 +124,8 @@ export function Overview({
                 </div>
             )}
             <History
-                local={place.kind === 'device' && place.device.local}
                 journal={journal}
+                local={place.kind === 'device' && place.device.local}
                 now={now}
                 place={id}
             />

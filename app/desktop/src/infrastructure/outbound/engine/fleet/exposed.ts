@@ -1,7 +1,7 @@
 import type {
-    BackgroundJob,
     Account,
     Awake,
+    BackgroundJob,
     Network,
     Port,
     Serving,
@@ -88,7 +88,9 @@ export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
         const name = textOf(one, 'label');
         const group = textOf(one, 'group');
         const run = textOf(one, 'run');
-        if (!name || !group || !run) return;
+        if (name === undefined || group === undefined || run === undefined) {
+            return;
+        }
         return {
             name,
             state:
@@ -102,7 +104,9 @@ export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
     const folded = everyOf(listOf(answer, 'folded'), (one) => {
         const name = textOf(one, 'group');
         const count = numberOf(one, 'jobs');
-        return name && count !== undefined ? { name, state: String(count) } : undefined;
+        return name !== undefined && count !== undefined
+            ? { name, state: String(count) }
+            : undefined;
     });
     return visible && folded ? [...visible, ...folded] : undefined;
 }
@@ -212,29 +216,33 @@ function bucketed(measures: readonly (number | undefined)[]): readonly (number |
     });
 }
 
+function coresOf(answer: unknown, samples: readonly unknown[]) {
+    const count = numberOf(answer, 'cores') ?? numberOf(samples.at(-1), 'cores');
+    return count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
+}
+function volumeOf(answer: unknown, samples: readonly unknown[]) {
+    const volume = listOf(answer, 'disk') ?? listOf(samples.at(-1), 'disk');
+    const size = numberOf(volume, 'total');
+    const used = numberOf(volume, 'used');
+    return size !== undefined && size > 0 && used !== undefined && used >= 0 && used <= size
+        ? { disk: { total: size / BYTES, free: (size - used) / BYTES } }
+        : {};
+}
 // invariant: a usage series as activity.show answers it (extensions/activity/contract/activity.ts, `Activity`): one
 // invariant: bar per sample of the span, the oldest first, a day of them told in sixty. A sample that could not be read
 // invariant: is a gap, named, whose bar holds the measure nearest before it, never a zero. The scale of the processors
-// invariant: is their whole, or the peak of a machine with more to run than processors; the memory's is its total.
+// invariant: stays at three times capacity across spans. The memory scale is its total.
 export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
     const samples = listOf(answer, 'samples');
     if (!Array.isArray(samples)) {
         return undefined;
     }
-    const count = numberOf(answer, 'cores') ?? numberOf(samples.at(-1), 'cores');
-    const cores =
-        count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
-    const volume = listOf(answer, 'disk') ?? listOf(samples.at(-1), 'disk');
-    const size = numberOf(volume, 'total');
-    const used = numberOf(volume, 'used');
-    const disk =
-        size !== undefined && size > 0 && used !== undefined && used >= 0 && used <= size
-            ? { disk: { total: size / BYTES, free: (size - used) / BYTES } }
-            : {};
+    const cores = coresOf(answer, samples);
+    const disk = volumeOf(answer, samples);
     const measures = bucketed(samples.map((one: unknown) => measureOf(one, metric)));
     const first = measures.find((one) => one !== undefined);
     if (first === undefined) {
-        return { ...cores, ...disk, bars: [], max: metric === 'cpu' ? 100 : 0 };
+        return { ...cores, ...disk, bars: [], max: metric === 'cpu' ? 300 : 0 };
     }
     const bars: number[] = [];
     const gaps: number[] = [];
@@ -247,6 +255,6 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
     const totals = samples
         .map((one: unknown) => numberOf(listOf(one, 'memory'), 'total'))
         .filter((one): one is number => one !== undefined);
-    const max = metric === 'cpu' ? Math.max(100, ...bars) : (totals.at(-1) ?? 0) / BYTES;
+    const max = metric === 'cpu' ? 300 : (totals.at(-1) ?? 0) / BYTES;
     return { ...cores, ...disk, bars, ...(gaps.length === 0 ? {} : { gaps }), max };
 }

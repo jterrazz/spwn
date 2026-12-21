@@ -30,8 +30,12 @@ export function grouped(entries: readonly JournalEntry[], now: number): readonly
     yesterday.setDate(today.getDate() - 1);
     function titleOf(entry: JournalEntry): string {
         const date = new Date(entry.at);
-        if (date.toDateString() === today.toDateString()) return 'Today';
-        if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+        if (date.toDateString() === today.toDateString()) {
+            return 'Today';
+        }
+        if (date.toDateString() === yesterday.toDateString()) {
+            return 'Yesterday';
+        }
         return date.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
     }
     const newest = entries.toSorted((a, b) => b.at - a.at);
@@ -83,3 +87,15 @@ export const ENGINE_RESULTS: readonly (readonly [string, string])[] = [
     ['refused', 'Refused'],
     ['failed', 'Failed'],
 ];
+
+export function targetsOf(
+    entries: readonly JournalEntry[],
+    known: ReadonlySet<string>,
+    engine: boolean,
+): Set<string> {
+    return new Set(
+        entries
+            .map((one) => one.where)
+            .filter((one) => one !== '' && (engine || known.has(one) || one.startsWith('tmp-'))),
+    );
+}

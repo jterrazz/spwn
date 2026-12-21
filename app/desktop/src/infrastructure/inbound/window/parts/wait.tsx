@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 
 // invariant: only a read is retried. Retire the old subscription before asking again.
-export function useRetry<T>(follow: Follow<T>): [Read<T>, ReactElement | null] {
+export function useRetry<T>(follow: Follow<T>): [Read<T>, null | ReactElement] {
     const [attempt, again] = useState(0);
     const [read, setRead] = useState<Read<T>>({ kind: 'waiting' });
     const [slow, delay] = useState(false);
@@ -12,14 +12,18 @@ export function useRetry<T>(follow: Follow<T>): [Read<T>, ReactElement | null] {
         let live = true;
         setRead({ kind: 'waiting' });
         delay(false);
-        const timer = setTimeout(() => delay(true), 4000);
+        const timer = setTimeout(() => {
+            delay(true);
+        }, 4000);
         const deadline = setTimeout(() => {
             live = false;
             stop();
             setRead({ kind: 'unread', said: 'No response.' });
-        }, 30000);
+        }, 30_000);
         const stop = follow((next) => {
-            if (!live) return;
+            if (!live) {
+                return;
+            }
             if (next.kind !== 'waiting') {
                 clearTimeout(timer);
                 clearTimeout(deadline);
@@ -28,7 +32,9 @@ export function useRetry<T>(follow: Follow<T>): [Read<T>, ReactElement | null] {
             setRead(next);
         });
         return () => {
-            if (!live) return;
+            if (!live) {
+                return;
+            }
             live = false;
             clearTimeout(timer);
             clearTimeout(deadline);
@@ -40,7 +46,13 @@ export function useRetry<T>(follow: Follow<T>): [Read<T>, ReactElement | null] {
         slow ? (
             <div className="row waiting" role="status">
                 {read.kind === 'waiting' ? 'This is taking longer than usual.' : 'No response.'}
-                <button className="btn sm" type="button" onClick={() => again((n) => n + 1)}>
+                <button
+                    className="btn sm"
+                    onClick={() => {
+                        again((n) => n + 1);
+                    }}
+                    type="button"
+                >
                     Try again
                 </button>
             </div>
@@ -50,7 +62,7 @@ export function useRetry<T>(follow: Follow<T>): [Read<T>, ReactElement | null] {
 
 export function Bones(): ReactElement {
     return (
-        <div role="status" aria-busy="true" aria-label="Reading devices" className="skeleton">
+        <div aria-busy="true" aria-label="Reading devices" className="skeleton" role="status">
             <div className="bones" />
             <div className="bones" />
             <div className="bones" />
