@@ -6,7 +6,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { keyOf, locks, pinned } from '../../../composition.ts';
 import { noRecipe } from '../../../contract/modes.ts';
 import { fetched, find, recipeOf } from '../../../internal/domain/image.ts';
-import { base, code, from } from '../__setup__/images.ts';
+import { base, builtBase, code, from } from '../__setup__/images.ts';
 
 const context = background();
 
@@ -126,6 +126,19 @@ describe('key', () => {
             expect(refused?.message.includes(instead)).toBe(true);
         },
     );
+
+    test('a completed Linux image can provide a login behind the Mac', async () => {
+        // Given - the image build sealed the base password and recorded its system
+        const shelf = inProcess();
+        const row = builtBase();
+        shelf.plant(row.store, row.key, row.document);
+
+        // When - creation asks whether that image requires a separate private macOS boot
+        const privateBoot = await locks(shelf)(context, row.key, 'create');
+
+        // Then - creation is allowed behind the Mac
+        expect(privateBoot).toBe(false);
+    });
 
     test('an unknown local image cannot promise a locked first login', async () => {
         // Given - the image has no completed build record or reviewed system
