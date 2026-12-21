@@ -56,8 +56,8 @@ describe('alone', () => {
         const cli = join(app, 'Contents/Resources/bin/spwn');
         const link = join(home, '.local/bin/spwn-next');
         const state = join(home, '.local/state/spwn-next');
-        mkdirSync(dirname(cli), { recursive: true });
-        mkdirSync(dirname(link), { recursive: true });
+        mkdirSync(dirname(cli), { mode: 0o700, recursive: true });
+        mkdirSync(dirname(link), { mode: 0o700, recursive: true });
         writeFileSync(cli, 'command');
         symlinkSync(cli, link);
         if (started) {
@@ -83,25 +83,32 @@ describe('alone', () => {
         expect(lstatSync(app, { throwIfNoEntry: false })).toBeUndefined();
     });
 
-    test('a CLI inside a different bundle never offers that bundle for removal', async () => {
-        // Given - another app has a command with the same name
-        const home = short();
-        const other = join(home, 'Applications', 'Other.app');
-        const executable = join(other, 'Contents/Resources/bin/spwn');
-        mkdirSync(dirname(executable), { recursive: true });
-        writeFileSync(executable, 'other');
-        mkdirSync(join(home, '.local/state/spwn-next'), { mode: 0o700, recursive: true });
+    test.each(['Other.app', 'Spwn.app'])(
+        'a CLI inside %s never offers that bundle for removal',
+        async (bundle) => {
+            // Given - another app, or the app of the other channel, has a command with the same name
+            const home = short();
+            const other = join(home, 'Applications', bundle);
+            const executable = join(other, 'Contents/Resources/bin/spwn');
+            mkdirSync(dirname(executable), { mode: 0o700, recursive: true });
+            writeFileSync(executable, 'other');
+            mkdirSync(join(home, '.local/state/spwn-next'), { mode: 0o700, recursive: true });
 
-        // When - the CLI prepares its uninstall plan
-        const calls = await alone({ cwd: home, executable, home, kernel, mac: true });
-        const program = new Program({ calls, name: 'spwn-next' });
-        const [exit, plan] = await program.told(background(), ['engine', 'uninstall', '--plan']);
+            // When - the CLI prepares its uninstall plan
+            const calls = await alone({ cwd: home, executable, home, kernel, mac: true });
+            const program = new Program({ calls, name: 'spwn-next' });
+            const [exit, plan] = await program.told(background(), [
+                'engine',
+                'uninstall',
+                '--plan',
+            ]);
 
-        // Then - no bundle or command link is a target
-        expect(exit).toBe(0);
-        expect(plan).not.toContain(other);
-        expect(plan).not.toContain('.local/bin/spwn-next');
-    });
+            // Then - no bundle or command link is a target
+            expect(exit).toBe(0);
+            expect(plan).not.toContain(other);
+            expect(plan).not.toContain('.local/bin/spwn-next');
+        },
+    );
 
     test('the doctor links the command from the running copy of the app', bundledRepair);
 
