@@ -132,11 +132,11 @@ describe('key', () => {
         const lockdown = locks(inProcess());
 
         // When - creation asks for its policy, then an older guest is read
-        const refusal = await lockdown(context, 'external', 'create').then(() => '',String);
+        const refusal = await lockdown(context, 'external', 'create').then(() => '', String);
         const legacy = await lockdown(context, 'external');
 
         // Then - only new creation requires evidence of the image policy
-        expect([refusal.includes('locked login'),legacy]).toStrictEqual([true,false]);
+        expect([refusal.includes('locked login'), legacy]).toStrictEqual([true, false]);
     });
 
     test('testTheXcodeImageIsFetchedByItsDigestAndLockedDownAsMacOSIs', async () => {

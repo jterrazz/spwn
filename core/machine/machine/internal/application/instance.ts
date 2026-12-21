@@ -18,9 +18,28 @@ export async function instance(
     context: Context,
     input: CreateInput,
 ): Promise<Shown> {
+    const ordered = await resolved(machinefiles, context, input);
+    const made = await machines.create(context, ordered);
+    const file = input.from;
+    if (file === '' || !machinefiles) {
+        return made;
+    }
+    try {
+        await machinefiles.follow(context, made.id, file);
+    } catch (error) {
+        throw unfollowed.because(`${made.id} was made, and follows no ${file}`, error);
+    }
+    return made;
+}
+
+export async function resolved(
+    machinefiles: Machinefiles | undefined,
+    context: Context,
+    input: CreateInput,
+): Promise<CreateInput> {
     const file = input.from;
     if (file === '') {
-        return await machines.create(context, input);
+        return input;
     }
     if (machinefiles === undefined) {
         throw hostFailed.because(file, new Error('this build reads no Machinefile for a create'));
@@ -29,11 +48,5 @@ export async function instance(
         throw badMachinefile.because(file, error);
     });
     const defaults = defaultsOf(declared);
-    const made = await machines.create(context, overridden(input, defaults));
-    try {
-        await machinefiles.follow(context, made.id, file);
-    } catch (error) {
-        throw unfollowed.because(`${made.id} was made, and follows no ${file}`, error);
-    }
-    return made;
+    return overridden(input, defaults);
 }

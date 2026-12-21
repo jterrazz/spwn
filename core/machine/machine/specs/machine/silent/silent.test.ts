@@ -14,7 +14,10 @@ function laid(system = 'linux'): {
     readonly move: (ms: number) => void;
 } {
     let now = start;
-    const host = new Host({ name: 'dev', state: 'running', system }, { name: 'lab', state: 'running' });
+    const host = new Host(
+        { name: 'dev', state: 'running', system },
+        { name: 'lab', state: 'running' },
+    );
     const fleet = over(host, [], { clock: () => new Date(now) });
     return {
         fleet,
@@ -37,6 +40,24 @@ async function read(fleet: ReturnType<typeof over>, machine: string): Promise<st
 }
 
 describe('silent', () => {
+    test('changing the caller project keeps the same boot and a stop retires its silence', async () => {
+        // Given - two project roots using the same engine and guest
+        const { fleet, host } = laid('macos');
+        host.silent.add('dev');
+        const other = fleet.reaching('/different');
+
+        // When - both project views try to read the same login window
+        await read(fleet, 'dev');
+        await read(other, 'dev');
+        const calls = host.ran.length;
+        await other.stop(background(), 'dev');
+        await host.start(background(), 'dev');
+        await read(fleet, 'dev');
+
+        // Then - the first boot is tried once and stopping through either view resets both
+        expect([calls, host.ran.length]).toStrictEqual([1, 2]);
+    });
+
     test('a silent login window gets one background probe per boot and an action is never blocked', async () => {
         // Given - a Mac guest that cannot answer at the login window
         const { host, move, fleet } = laid('macos');
@@ -59,7 +80,14 @@ describe('silent', () => {
         const next = await read(fleet, 'dev');
 
         // Then - one probe, the action, the fresh reading and the next boot's probe
-        expect([first.startsWith('failure.silent'), observations.every((result) => result === first), count, awake, next.startsWith('failure.silent'), host.ran.length]).toStrictEqual([true, true, 1, 'ok', true, 4]);
+        expect([
+            first.startsWith('failure.silent'),
+            observations.every((result) => result === first),
+            count,
+            awake,
+            next.startsWith('failure.silent'),
+            host.ran.length,
+        ]).toStrictEqual([true, true, 1, 'ok', true, 4]);
     });
 
     test('a reading of a machine whose agent is silent is refused at once with the time it fell silent, never run, until its wait passes; each silence after makes the wait longer, 2 s, 5 s, 15 s, then 60 s', async () => {

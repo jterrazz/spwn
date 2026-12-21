@@ -30,12 +30,16 @@ export class Silences {
     }
 
     // value: the silence of a machine just found silent, its wait grown.
-    found(machine: string): Silence {
+    found(machine: string, untilBoot = false): Silence {
         const now = this.#clock();
         const was = this.#held.get(machine);
         const times = (was?.times ?? 0) + 1;
         const wait = backoff[Math.min(times, backoff.length) - 1] ?? 0;
-        const silence = { next: now.getTime() + wait, since: was?.since ?? now, times };
+        const silence = {
+            next: untilBoot ? Number.POSITIVE_INFINITY : now.getTime() + wait,
+            since: was?.since ?? now,
+            times,
+        };
         this.#held.set(machine, silence);
         return silence;
     }

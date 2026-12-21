@@ -1,6 +1,10 @@
 // value: a paired Mac as the link knows it: its address on the local network, which its pre-boot sshd answers at,
 // and its hardware address, which a Wake-on-LAN packet names; either empty when the link knows none.
-export type Paired = { readonly address: string; readonly hardware: string; readonly state?: "sleeping"|"preboot"|"awake" };
+export type Paired = {
+    readonly address: string;
+    readonly hardware: string;
+    readonly state?: 'awake' | 'preboot' | 'sleeping';
+};
 
 // value: the names a device takes, as `core/engine/device` names them (its domain's `named`, which its contract does
 // not export): a small letter, then small letters, digits and dashes, 63 at most.

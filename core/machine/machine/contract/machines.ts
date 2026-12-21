@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import type { Acts, Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
 import {
     cleaned,
     copied,
@@ -106,7 +106,7 @@ export const list: Reads<typeof fleetInput, Fleet> = {
     summary: 'List the machines of this host, and the state of each.',
 };
 
-export const start: Acts<typeof nameInput, Machine> = {
+export const start: Plans<typeof nameInput, Machine> = {
     answers: machine,
     errors: [
         badName,
@@ -123,12 +123,13 @@ export const start: Acts<typeof nameInput, Machine> = {
     example: 'machines start dev',
     far: true,
     inputs: nameInput,
-    mark: 'acts',
+    lasts: 'operation',
+    mark: 'plans',
     name: 'machines.start',
     summary: 'Start a machine that is stopped.',
 };
 
-export const create: Acts<typeof createInput, Machine> = {
+export const create: Plans<typeof createInput, Machine> = {
     answers: machine,
     errors: [
         badName,
@@ -148,7 +149,7 @@ export const create: Acts<typeof createInput, Machine> = {
     example: "machines create 'Dev Linux' --image base-ubuntu --disk 100G",
     inputs: createInput,
     lasts: 'operation',
-    mark: 'acts',
+    mark: 'plans',
     name: 'machines.create',
     summary: 'Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.',
 };
@@ -172,6 +173,7 @@ export const restart: Confirms<typeof machineInput, Machine> = {
     errors: [badName, noMachine, twoMacs, hostFailed],
     example: 'machines restart dev --yes',
     inputs: machineInput,
+    lasts: 'operation',
     mark: 'confirm',
     name: 'machines.restart',
     summary: 'Stop a machine by its own shutdown, then start it again.',
@@ -199,6 +201,7 @@ export const stop: Confirms<typeof machineInput, Machine> = {
     errors: [badName, noMachine, hostFailed],
     example: 'machines stop dev --yes',
     inputs: machineInput,
+    lasts: 'operation',
     mark: 'confirm',
     name: 'machines.stop',
     summary: 'Stop a machine that runs, its disk kept.',

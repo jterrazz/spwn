@@ -26,11 +26,29 @@ export const machine = wire.document('Machine', {
 });
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
-export type Cleaned = { readonly deleted: readonly string[]; readonly running: readonly string[] };
+export type Space = {
+    readonly device: string;
+    readonly before: number;
+    readonly after: number;
+    readonly change: number;
+};
+const space = wire.document('Space', {
+    device: wire.text(),
+    before: wire.integer(),
+    after: wire.integer(),
+    change: wire.integer(),
+});
+
+export type Cleaned = {
+    readonly space?: readonly Space[];
+    readonly deleted: readonly string[];
+    readonly running: readonly string[];
+};
 
 export const cleaned = wire.document('Cleaned', {
     deleted: wire.list(wire.text()),
     running: wire.list(wire.text()),
+    space: wire.sometimes(wire.list(space)),
 });
 
 export type Fleet = { readonly machines: readonly Machine[] };

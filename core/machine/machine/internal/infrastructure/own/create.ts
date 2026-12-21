@@ -9,7 +9,8 @@ import { taken as guestTaken, missing } from '../../../../hypervisor/contract/mo
 import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
-import { free, holding, unheld } from '../../domain/name.ts';
+import { holding } from '../../domain/name.ts';
+import { available } from './available.ts';
 import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { unread, written } from './record.ts';
@@ -21,6 +22,9 @@ import type { Housing } from './shares.ts';
 // value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, and the
 // forgetting of a creation whose record a failed make takes back.
 export type Making = Housing & {
+    readonly locks?:
+        | ((context: Context, image: string, purpose?: 'create') => Promise<boolean>)
+        | undefined;
     readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
     readonly book: Book<Record>;
     readonly benches?: { readonly started: (one: Record) => void };
@@ -82,16 +86,7 @@ async function claimed(
 ): Promise<string> {
     const { order, token } = asked;
     const { ephemeral, image, mounts, name, network } = order;
-    const [records] = await host.book.list(context);
-    const held = records.map((row) => row.document);
-    unheld(held, name, '');
-    const id = free(
-        order.id,
-        holding(
-            held,
-            guests.map((guest) => guest.name),
-        ),
-    );
+    const id = await available(context, host, guests, order);
     await host.book.amend(context, id, (_kept, found) => {
         if (found) {
             throw taken.of(name);
@@ -191,7 +186,9 @@ async function sourced(
                 ? noImage.of(image)
                 : noImage.because(image, asked.failed);
         }
-        const requested = disk(name, '', source.disk, size.disk) || source.disk;
+        const locked = await host.locks?.(context, image, 'create');
+        const requested =
+            disk(name, locked === true ? 'macos' : '', source.disk, size.disk) || source.disk;
         const reason = await host.pressure?.(context, requested);
         if (reason !== undefined && reason !== '') {
             throw lowSpace.of(reason);

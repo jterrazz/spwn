@@ -1,3 +1,4 @@
+import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Ran } from '../../../contract/documents.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
@@ -16,6 +17,14 @@ export type Machinefiles = {
 
 // value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
+    readonly previewCreate?: (
+        context: Context,
+        order: Order,
+    ) => Promise<Plan & { readonly id: string }>;
+    readonly previewStart?: (context: Context, name: string) => Promise<Plan>;
+    readonly space?: (
+        context: Context,
+    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
     readonly retain?: (context: Context, id: string) => Promise<void>;
     // invariant: the fleet is answered in the order of the ids.
     readonly machines: (context: Context) => Promise<readonly Machine[]>;
@@ -45,7 +54,12 @@ export type Host = {
     readonly watch: (context: Context, changed: () => Promise<void>) => Promise<void>;
     // invariant: a command that ran and failed is an answer, with its exit status; a throw is a command that could not
     // run.
-    readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly run: (
+        context: Context,
+        name: string,
+        command: readonly string[],
+        system?: string,
+    ) => Promise<Ran>;
     // invariant: the console of a machine is what its last run wrote on it, then what ran it said of that run, each at
     // most lines long, zero being all; it changes nothing. A machine that never ran has none.
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;

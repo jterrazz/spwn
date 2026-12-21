@@ -85,10 +85,17 @@ export class Runs {
             program: '/bin/df',
         });
         const rows = ran.output.trim().split('\n');
-        const row = /^(?<device>[/]dev[/][^\s]+)\s+\d+\s+\d+\s+(?<blocks>\d+)\s+\d+%\s+.+$/u.exec(rows[1] ?? '');
+        const row = /^(?<device>[/]dev[/][^\s]+)\s+\d+\s+\d+\s+(?<blocks>\d+)\s+\d+%\s+.+$/u.exec(
+            rows[1] ?? '',
+        );
         const device = row?.groups?.device;
         const free = Number(row?.groups?.blocks) * 1024;
-        if (ran.exit !== 0 || rows.length !== 2 || device === undefined || !Number.isSafeInteger(free)) {
+        if (
+            ran.exit !== 0 ||
+            rows.length !== 2 ||
+            device === undefined ||
+            !Number.isSafeInteger(free)
+        ) {
             return;
         }
         return { device, free };

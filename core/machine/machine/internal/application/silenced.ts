@@ -1,8 +1,9 @@
 import { readingWithin } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from, silent } from '../../../../kernel/failure/mode.ts';
+import { macOS } from '../domain/machine.ts';
 import { clockOf, Silences } from '../domain/silence.ts';
-import type { Host, Ran } from './gateway/host.ts';
+import type { Host } from './gateway/host.ts';
 
 // value: the words of a machine's silence: since when its agent has not answered.
 function since(id: string, at: Date): string {
@@ -15,27 +16,12 @@ function since(id: string, at: Date): string {
 // the same way. Any answer, a start or a stop forgets the silence; every other call is the host's own.
 export function silenced(host: Host, clock: () => Date = (): Date => new Date()): Host {
     const silences = new Silences(clock);
-    const run = async (context: Context, id: string, command: readonly string[]): Promise<Ran> => {
-        const reading = readingWithin(context) !== undefined;
-        const waiting = silences.waiting(id);
-        if (reading && waiting !== undefined) {
-            throw silent.of(since(id, waiting.since));
-        }
-        try {
-            const ran = await host.run(context, id, command);
-            silences.forget(id);
-            return ran;
-        } catch (error) {
-            if (from(error).mode !== silent) {
-                throw error;
-            }
-            const found = silences.found(id);
-            throw reading ? silent.because(since(id, found.since), error) : error;
-        }
-    };
+    const probing = new Map<string, symbol>();
+    const run = running(host, silences, probing);
     const forgetting =
         (act: (context: Context, id: string) => Promise<void>) =>
         async (context: Context, id: string): Promise<void> => {
+            probing.delete(id);
             silences.forget(id);
             await act(context, id);
         };
@@ -45,7 +31,10 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
     const stop = forgetting(async (context, id) => {
         await host.stop(context, id);
     });
-    const own: Partial<Host> = { run, start, stop };
+    const remove = forgetting(async (context, id) => {
+        await host.delete(context, id);
+    });
+    const own: Partial<Host> = { run, start, stop, delete: remove };
     return new Proxy(host, {
         get: (target, key): unknown => {
             const mine: unknown = Reflect.get(own, key);
@@ -56,4 +45,41 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
             return typeof held === 'function' ? held.bind(target) : held;
         },
     });
+}
+
+function running(host: Host, silences: Silences, probing: Map<string, symbol>): Host['run'] {
+    return async (context, id, command, system) => {
+        const reading = readingWithin(context) !== undefined;
+        const waiting = silences.waiting(id);
+        if (reading && waiting !== undefined) {
+            throw silent.of(since(id, waiting.since));
+        }
+        const once = reading && system === macOS;
+        if (once && probing.has(id)) {
+            throw silent.of(`${id}: already checking the login for this boot`);
+        }
+        const probe = Symbol(id);
+        if (once) {
+            probing.set(id, probe);
+        }
+        const current = () => !once || probing.get(id) === probe;
+        try {
+            const ran = await host.run(context, id, command);
+            if (current()) {
+                probing.delete(id);
+                silences.forget(id);
+            }
+            return ran;
+        } catch (error) {
+            if (from(error).mode !== silent || !current()) {
+                throw error;
+            }
+            const found = silences.found(id, once);
+            throw reading ? silent.because(since(id, found.since), error) : error;
+        } finally {
+            if (probing.get(id) === probe) {
+                probing.delete(id);
+            }
+        }
+    };
 }

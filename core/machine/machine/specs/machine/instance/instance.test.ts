@@ -114,8 +114,14 @@ describe('instance', () => {
     });
 
     test.each([
-        '{"cpus":0}', '{"cpus":-2}', '{"cpus":9007199254740992}', '{"memory":"0G"}',
-        '{"memory":"1KB"}', '{"memory":""}', '{"disk":"999M"}', '{"disk":"1000000G"}',
+        '{"cpus":0}',
+        '{"cpus":-2}',
+        '{"cpus":9007199254740992}',
+        '{"memory":"0G"}',
+        '{"memory":"1KB"}',
+        '{"memory":""}',
+        '{"disk":"999M"}',
+        '{"disk":"1000000G"}',
     ])('validation and creation both refuse %s before an override can hide it', async (size) => {
         // Given - the same invalid defaults reach validation and creation
         const host = new Ordered();
@@ -123,11 +129,23 @@ describe('instance', () => {
         const machines = new Machines({ host, pages: [], unshared });
 
         // When - even a full set of flags would mask the bad field
-        const error = keys().find((key) => key.name === 'size')?.accepts?.(size);
-        const reason = await instance(machines, read, context, asked({ from: 'bad', cpus: '1', memory: '4G', disk: '256G' })).then(() => '', String);
+        const error = keys()
+            .find((key) => key.name === 'size')
+            ?.accepts?.(size);
+        const reason = await instance(
+            machines,
+            read,
+            context,
+            asked({ from: 'bad', cpus: '1', memory: '4G', disk: '256G' }),
+        ).then(() => '', String);
 
         // Then - nothing is cloned or followed
-        expect([error?.message.startsWith('machine.bad-size'), reason.includes('machine.bad-size'), host.orders, read.followed]).toStrictEqual([true, true, [], []]);
+        expect([
+            error?.message.startsWith('machine.bad-size'),
+            reason.includes('machine.bad-size'),
+            host.orders,
+            read.followed,
+        ]).toStrictEqual([true, true, [], []]);
     });
 
     // invariant: a file whose defaults are no image or no size makes nothing and follows nothing; a file that cannot be

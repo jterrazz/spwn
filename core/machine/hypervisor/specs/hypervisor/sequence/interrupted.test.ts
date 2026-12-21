@@ -1,4 +1,5 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { progressingOn } from '../../../../../kernel/call/progress.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { interrupted, over } from '../../../composition.ts';
 import { Technology } from '../../__setup__/technology.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
@@ -8,6 +9,54 @@ import { none, told } from '../__setup__/told.ts';
 const context = background();
 
 describe('interrupted', () => {
+    test('a slow private boot publishes its boundary and cancellation after shutdown bars the bridge', async () => {
+        // Given - the first boot waits and cancellation arrives as its shutdown completes
+        const technology = new Technology({ name: 'dev' }).leases('dev', 'behind', '192.168.64.5');
+        const [asked, cancel] = withCancel(context);
+        const entered = Promise.withResolvers<undefined>();
+        const release = Promise.withResolvers<undefined>();
+        const boot = technology.boot.bind(technology);
+        technology.boot = async (...args) => {
+            entered.resolve(undefined);
+            await release.promise;
+            await boot(...args);
+        };
+        const halt = technology.stop.bind(technology);
+        technology.stop = async (...args) => {
+            await halt(...args);
+            cancel();
+        };
+        const steps: string[] = [];
+
+        // When - progress is observed during the first boot and after the interruption
+        const first = over(technology).start(
+            progressingOn(asked, {
+                step: (word) => {
+                    steps.push(word);
+                },
+                measure: () => undefined,
+            }),
+            'dev',
+            { lockdown: new Lockdown(), network: 'bridged', shares: [] },
+        );
+        await entered.promise;
+        const slow = [...steps];
+        release.resolve(undefined);
+        const failed = await first.then(
+            () => false,
+            () => true,
+        );
+
+        // Then - no bridge or second dispatch
+        expect([slow, steps, failed, technology.asked(), technology.where('dev')]).toStrictEqual([
+            ['private boot dev'],
+            ['private boot dev', 'verify lockdown dev', 'stop private boot dev'],
+            true,
+            ['boot dev', 'address dev behind', 'stop dev'],
+            '',
+        ]);
+    });
+
     test.each(['bridged', 'behind'] as const)(
         'a crash before the second %s boot leaves one inspection and no replay',
         async (network) => {

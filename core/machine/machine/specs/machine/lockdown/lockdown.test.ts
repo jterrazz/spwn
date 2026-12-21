@@ -208,10 +208,10 @@ describe('lockdown', () => {
     });
 
     test('testALockdownWithNoKeyRefusesAndLeavesThePasswordInPlace', async () => {
-        // Given - a Mac with no key to put in for admin
+        // Given - a Mac loses its device key between creation and start
         const l = lockable();
-        l.host.keys = undefined;
         await l.host.create(context, order);
+        l.host.keys = undefined;
 
         // When - the machine is started
         let said = '';

@@ -43,7 +43,9 @@ async function paired(macs: Macs, context: Context, name: string): Promise<Paire
 export async function unlock(macs: Macs, context: Context, input: MacInput): Promise<Unlocking> {
     const mac = await paired(macs, context, input.mac);
     if (mac.state !== undefined && mac.state !== 'preboot') {
-        throw unaddressed.of(`${input.mac}: the Mac is ${mac.state}. Unlock requires its preboot login and a separate host key`);
+        throw unaddressed.of(
+            `${input.mac}: the Mac is ${mac.state}. Unlock requires its preboot login and a separate host key`,
+        );
     }
     if (!addressed(mac.address)) {
         throw unaddressed.of(input.mac);
@@ -57,7 +59,12 @@ export async function unlock(macs: Macs, context: Context, input: MacInput): Pro
 
 // value: a told wake's watch: the Mac's engine asked after each look, until it answers, when the owner is told once,
 // or until it is to look no more, or `within` has passed.
-async function watched(macs: Macs, asked: Context, name: string, answers: NonNullable<Macs['answers']>): Promise<void> {
+async function watched(
+    macs: Macs,
+    asked: Context,
+    name: string,
+    answers: NonNullable<Macs['answers']>,
+): Promise<void> {
     const context: Context = { signal: AbortSignal.timeout(macs.within), values: asked.values };
     const answered = async (): Promise<void> => {
         if (await surely(answers(context, name))) {

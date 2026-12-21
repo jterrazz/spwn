@@ -1,3 +1,4 @@
+import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, bridged, current, identityOf, verified } from '../../contract/hypervisor.ts';
@@ -68,45 +69,37 @@ export class Hypervisor implements Contract {
         if (lockdown === undefined) {
             throw unguarded.of(name);
         }
-        if (network === behind) {
-            const release = await this.technology.pending?.(context, name, true);
-            await this.#behind(context, name, asked, lockdown);
-            await release?.();
-            return;
+        const onto = network === behind ? '' : await interfaceOf(this.technology, context, name);
+        if (onto !== '') {
+            await this.#booted.alone(context, this.technology, { name, onto });
         }
-        const onto = await interfaceOf(this.technology, context, name);
-        await this.#booted.alone(context, this.technology, { name, onto });
+        const progress = progressOf(context);
+        context.signal.throwIfAborted();
         const release = await this.technology.pending?.(context, name, true);
         const run = await this.#next(context, name);
+        progress.step(`private boot ${name}`);
+        context.signal.throwIfAborted();
         await boots(name, this.technology.boot(context, name, []));
-        this.#proofs.set(name, await this.#locked(context, name, run, lockdown));
-        try {
+        progress.step(`verify lockdown ${name}`);
+        const proof = await this.#locked(context, name, run, lockdown);
+        if (onto !== '' || shares.length > 0) {
+            progress.step(`stop private boot ${name}`);
             await halt(this.technology, context, name);
-        } catch (error) {
-            await this.#drop(context, name);
-            throw error;
+            context.signal.throwIfAborted();
+            if (onto === '') {
+                progress.step(`boot with shares ${name}`);
+                context.signal.throwIfAborted();
+                await boots(name, this.technology.boot(context, name, shares));
+            } else {
+                const boot = await beforeBoot(context, this.technology, { name, onto });
+                progress.step(`bridge ${name} on ${onto}`);
+                context.signal.throwIfAborted();
+                this.#proofs.set(name, proof);
+                await this.#onNetwork(context, name, { onto, run, shares });
+                await this.#booted.made(context, this.technology, name, boot);
+            }
         }
-        const boot = await beforeBoot(context, this.technology, { name, onto }).catch(
-            async (error: unknown) => {
-                await this.#drop(context, name);
-                throw error;
-            },
-        );
-        await this.#onNetwork(context, name, { onto, run, shares });
-        await this.#booted.made(context, this.technology, name, boot);
         await release?.();
-    }
-
-    // invariant: a start behind the Mac with a lockdown runs it on a run with no share, read there, and keeps the guest
-    // there, never onto the network; one handed folders is stopped once read, and booted behind the Mac with them.
-    async #behind(context: Context, name: string, asked: Start, lockdown: Lockdown): Promise<void> {
-        const run = await this.#next(context, name);
-        await boots(name, this.technology.boot(context, name, []));
-        await this.#locked(context, name, run, lockdown);
-        if (asked.shares.length > 0) {
-            await halt(this.technology, context, name);
-            await boots(name, this.technology.boot(context, name, asked.shares));
-        }
     }
 
     // value: the proof of this run, read by the lockdown at the address the guest leased behind the Mac; a guest that

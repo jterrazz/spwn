@@ -27,9 +27,22 @@ the host asks Tart to clone.
 and `size` once as [defaults](internal/domain/defaults.ts). Applying a
 file to an existing machine does not resize it or switch its image.
 Use a Library image name. Only the last component names the image.
-`size` accepts integer `cpus` and text `memory` and `disk` only. Invalid
-defaults can give `machine.no-image` or `machine.bad-size`. Nonempty
-flags override the parsed defaults.
+`size` accepts a positive whole number for `cpus` and sizes such as
+`8G` for `memory` and `256G` for `disk`. The disk must be a whole number
+of GiB. Validation and creation check all defaults before applying any
+overrides.
+
+Preview creation or start with `--plan`. A preview resolves the file,
+guest id, network and share paths against the current inventory.
+It makes no claim, downloads nothing and follows no file. An installed
+Tart is required to read its guests. The actual operation checks again
+because the inventory may have changed.
+
+The engine requires a usable device key before claiming a new guest.
+It checks the image policy before cloning. A completed Linux build locks
+the base password before saving the image. Supported macOS images use
+the first-boot checks below. An unrecognized image cannot supply that
+assurance and creation is refused.
 
 A failed file read can stop creation. After creation Spwn asks the new
 machine to follow the file. If that last step fails, the machine can already exist.
@@ -99,7 +112,15 @@ tries the guest's own poweroff as root. If accepted, or if a Linux
 check suggests shutdown is underway, the engine waits up to about
 two minutes by default. A dropped or refused request, a failed state
 read or an expired wait can lead to a hard stop. A restart can leave
-the guest stopped if the next start fails.
+the guest stopped if the next start fails. During a start you can see
+boot and verification steps. Shutdown reports the request, the wait
+if the guest accepts it, and any hard stop. Cancelling during the wait
+does not authorize a hard stop. Check whether shutdown already began.
+
+A silent macOS login gets one background probe per boot in the current
+engine. Changing the caller's project does not reset that limit. An
+explicit action can still run. An answer, start, stop or deletion clears
+the silence. Other guests keep their timed retries.
 
 ### What changes with the network?
 
@@ -129,8 +150,8 @@ Other guests [start behind the Mac](internal/infrastructure/own/boot.ts).
 The host reads the key through Tart, retrying an unavailable print
 for up to two minutes by default. The wait doubles from 250 milliseconds
 to five seconds. Later boots must match the pin. The host tries to
-install this Mac's device key for `admin` on each start. Without a key
-it can skip installation. Pin or installation errors can trigger a stop.
+install this Mac's device key for `admin` on each start. A missing
+required key, a failed pin or an installation error can trigger a stop.
 
 **Installing the key replaces `admin`'s `.ssh/authorized_keys`** with this
 Mac's key alone. This applies to both kinds of startup.
@@ -252,8 +273,8 @@ pairing, [the shipped adapter](internal/application/paired.ts) supplies no
 network or hardware address, no packet sender and no indication that the
 Mac has returned. Ordinary [`machines unlock` and `machines wake`](internal/application/macs.ts)
 requests fail with `machine.unaddressed`. A notification-only request such
-as `spwn machines wake mini --tell --no-packet` can be accepted but cannot
-notify you when the Mac answers. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
+as `spwn machines wake mini --tell --no-packet` is refused before a
+watch starts. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
 supplies none of these capabilities. `--no-packet` requires `--tell`.
 
 If a provider supplied an address, the [preboot login](../../../app/cli/application/command/reach.ts)
@@ -271,6 +292,13 @@ A running throwaway is left alone. A `not-made` throwaway claim can be
 removed too. Naming a kept machine is refused. Deletions run in sequence
 and a later error need not undo earlier removals. Check [the selection](internal/domain/machine.ts)
 before consenting.
+
+After removing guests, `space` compares the available bytes before and
+after cleanup on the device holding Tart's VM store. Clones can share
+blocks. The signed change includes concurrent writes. A zero change is
+a measurement. An empty list means no comparable pair of readings.
+A partial failure names earlier removals and gives the observed change
+when available. No capacity is inferred from a guest's logical disk size.
 
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).

@@ -24,6 +24,9 @@ export type Booting = {
     readonly book: Book<Record>;
     readonly boot: number;
     readonly keys: Keys | undefined;
+    readonly locks?:
+        | ((context: Context, image: string, purpose?: 'create') => Promise<boolean>)
+        | undefined;
     readonly led: (context: Context) => Promise<void>;
     readonly made: (context: Context, name: string) => Promise<boolean>;
     readonly root: ((name: string, made: boolean, run: GuestRun) => RootPort) | undefined;
@@ -194,8 +197,8 @@ export async function sealedFor(
 
 // invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots, over
 // the hypervisor's channel and as root through the one port of root, once its host key is pinned and before anything
-// dials it, so a dial signing with that key is let in, whatever its system. A Mac with no device key puts nothing in,
-// so a dial says why; a step that fails stops the machine, and the start answers `machine.unreached`.
+// dials it, so a dial signing with that key is let in, whatever its system. Only a host without a login policy may skip an unavailable key.
+// A missing required key or a step that fails stops the machine, and the start answers `machine.unreached`.
 export async function keyBehind(
     context: Context,
     host: Booting,
@@ -203,15 +206,15 @@ export async function keyBehind(
     system: string,
 ): Promise<void> {
     const { keys } = host;
-    if (keys === undefined || host.root === undefined) {
-        return;
-    }
     let failed: unknown;
     try {
+        if (!keys || !host.root) {
+            throw unkeyed;
+        }
         await rooted(context, host, at, await keys.install(context, system));
         return;
     } catch (error) {
-        if (carries(error, unkeyed)) {
+        if (!host.locks && (error === unkeyed || carries(error, unkeyed))) {
             return;
         }
         failed = error;

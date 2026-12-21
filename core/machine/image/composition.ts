@@ -124,7 +124,9 @@ export function keyOf(installs: Key): Key {
 // value: whether a machine made from the image of that name is locked down before it reaches the network, as this
 // build declares the image, or, for an image built here, as its record says the system it runs, read from the memory
 // on shelf; an image this build neither fetches nor built declares none.
-export function locks(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
+export function locks(
+    shelf: Shelf,
+): (context: Context, name: string, purpose?: 'create') => Promise<boolean> {
     const images = new Images({
         known: fetched,
         store: new Own({
@@ -135,7 +137,7 @@ export function locks(shelf: Shelf): (context: Context, name: string) => Promise
                 await Promise.reject(new Error('the lockdown of an image reads no hypervisor')),
         }),
     });
-    return async (context, name) => await images.locks(context, name);
+    return async (context, name, purpose) => await images.locks(context, name, purpose);
 }
 
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.

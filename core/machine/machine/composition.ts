@@ -150,7 +150,7 @@ export type Owned = {
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
-    readonly locks?: (context: Context, image: string) => Promise<boolean>;
+    readonly locks?: (context: Context, image: string, purpose?: 'create') => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
     readonly open: (context: Context) => Promise<Hypervisor>;

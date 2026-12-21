@@ -80,9 +80,9 @@ export const noImage = new Mode({
 
 export const badSize = new Mode({
     code: 'machine.bad-size',
-    repair: 'write it like `8G` or `256G`',
+    repair: 'use a positive whole number for CPUs, like 2, and a size like `8G` for memory or `256G` for disk',
     type: refused,
-    when: 'a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes',
+    when: 'the CPU count, memory size or disk size is invalid',
 });
 
 export const lowSpace = new Mode({
@@ -206,14 +206,14 @@ export const noMac = new Mode({
 
 export const unaddressed = new Mode({
     code: 'machine.unaddressed',
-    repair: 'wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network',
+    repair: 'use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address',
     type: refused,
-    when: 'the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it',
+    when: 'the pairing cannot provide the requested wake, return notification or preboot login',
 });
 
 export const badWake = new Mode({
     code: 'machine.bad-wake',
-    repair: 'add --tell to be told when the Mac answers again, or drop --no-packet to wake it',
+    repair: 'use --tell only with a provider that can detect the return, or omit --no-packet with a wake provider',
     type: refused,
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
 });

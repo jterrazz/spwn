@@ -272,13 +272,16 @@ export class Images {
 
     // invariant: an image this build fetches says by itself whether a machine made from it is locked down; one built
     // here is locked down as one of its system fetched is, read from its record; any other declares none.
-    async locks(context: Context, name: string): Promise<boolean> {
+    async locks(context: Context, name: string, purpose?: 'create'): Promise<boolean> {
         const known = this.known.find((one) => one.name === name);
         if (known !== undefined) {
             return known.lockdown;
         }
         const [held, recorded] = await saying(name, this.store.recorded(context, name));
         if (!recorded || held.machinefile === '') {
+            if (purpose === 'create') {
+                throw noImage.of(`${name}: no completed build establishes a locked login`);
+            }
             return false;
         }
         return locks(name, held);

@@ -56,12 +56,18 @@ Lockdown on `nat` uses the same first boot. Only a request with shares
 needs a second boot there. A normal `nat` start with no lockdown can
 use the shares immediately.
 
-**Check the guest after an interruption.** A crash between boots can
-leave it running behind the Mac. Engine shutdown does not guarantee
-a stop. The hypervisor's `opened` operation can check named running
-guests and attempt to stop those it cannot verify. It never bridges
-them. [Fleet composition](../../core.ts) opens Tart on demand and does
-not call that recovery operation at startup.
+**Check the guest after an interruption.** A crash can leave a guest
+running privately, stopped between boots, or already bridged. A guarded
+start reserves `pending-boots/<guest>` in the data directory before its
+first dispatch. Only completion clears that reservation. A failed
+sequence can therefore also require inspection. A later start refuses
+the name even if the guest looks stopped. Check the actual guest, its
+identity and its network before any manual recovery.
+
+The [startup inventory](composition.ts) reads pending names without
+opening Tart. It never uses a name to stop, resume or bridge a guest.
+An unreadable inventory is an error. The engine owns calling this hook
+before serving requests.
 
 ## Which address can I trust?
 
@@ -101,8 +107,9 @@ on the next request. On macOS, if Tart is missing, the engine tries to
 It does not replace an occupied destination or upgrade a trusted copy
 when a later build changes the release URL.
 
-- This build selects the Tart 2.42.0 URL. It supplies **no expected
-  archive digest**. Trust the source before fetching. System `curl`
+- This build pins the Tart 2.42.0 URL and the SHA-256 of `tart.tar.gz`
+  from the [release checksums](https://github.com/openai/tart/releases/download/2.42.0/tart_2.42.0_checksums.txt).
+  Changed bytes are refused before even listing the archive. System `curl`
   starts with `--disable` to skip local configuration, permits only HTTPS
   including redirects and limits the download to 32 MiB.
 - System `tar` lists the archive with numeric owners before extraction.

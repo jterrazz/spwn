@@ -1,5 +1,6 @@
 import type { Ran as Said } from '../../../../../engine/system/contract/local.ts';
 import type { GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
+import { progressOf } from '../../../../../kernel/call/progress.ts';
 import { readingWithin } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { silent } from '../../../../../kernel/failure/mode.ts';
@@ -19,13 +20,14 @@ import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
-import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
+import { fingerprint, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { lockedStart, networkFor } from './locked.ts';
+import { lockedStart, networkFor, prepared } from './locked.ts';
+import { bootOf, previewCreate, previewStart } from './preview.ts';
 import { document, listed, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
-import { shares, still } from './shares.ts';
+import { still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
 import { unseen, Window } from './window.ts';
@@ -53,7 +55,7 @@ export class Host {
     home: ((context: Context) => Promise<Home>) | undefined;
     unshared: readonly string[] = [];
     // value: whether a machine made from the image of that name is locked down before it reaches the network.
-    locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    locks: ((context: Context, image: string, purpose?: 'create') => Promise<boolean>) | undefined;
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
@@ -141,16 +143,13 @@ export class Host {
 
     // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
     async start(context: Context, name: string): Promise<void> {
-        const [kept] = await this.book.get(context, name);
-        if (kept === undefined) {
-            throw noMachine.of(name);
-        }
-        verified(kept);
+        const { kept, locked, shared } = await bootOf(context, this, name);
         const opened = await this.open(context);
-        const locked = await lockedFor(context, name, kept.image, this.locks);
-        const shared = await shares(context, this, kept.mounts ?? []);
         const at = { name, opened };
         this.onNetwork.closed(name);
+        context.signal.throwIfAborted();
+        progressOf(context).step(`boot ${name}`);
+        context.signal.throwIfAborted();
         if (locked) {
             await lockedStart(context, this, at, { kept, shared });
             return;
@@ -161,6 +160,7 @@ export class Host {
             shares: shared.shares,
         });
         await still(context, shared, at);
+        progressOf(context).step(`verify host key ${name}`);
         await pinBehind(context, this, at);
         await keyBehind(context, this, at, systemOf(kept));
     }
@@ -180,6 +180,7 @@ export class Host {
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
+        await prepared(context, this, order.image);
         const opened = await this.open(context);
         return await created(context, this, opened, order);
     }
@@ -189,6 +190,16 @@ export class Host {
         await opened.resize(context, name, size).catch((error: unknown) => {
             throw is(error, active) ? running.of(name) : error;
         });
+    }
+
+    readonly previewStart = async (context: Context, name: string) =>
+        await previewStart(context, this, name);
+    readonly previewCreate = async (context: Context, order: Order) =>
+        await previewCreate(context, this, order);
+
+    async space(context: Context) {
+        const opened = await this.open(context);
+        return await opened.space?.(context);
     }
 
     async sized(context: Context, name: string): Promise<Sized> {

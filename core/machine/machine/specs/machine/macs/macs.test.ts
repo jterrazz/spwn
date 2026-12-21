@@ -123,24 +123,44 @@ describe('macs', () => {
     test('a real pairing without a return signal refuses a notification-only wake', async () => {
         // Given - the pairing book recognizes the Mac but has no wake or preboot provider
         const notices: string[] = [];
-        const macs = pairedMacs({ paired: async () => await Promise.resolve(true), state: '/state', tell: (title) => notices.push(title) });
+        const macs = pairedMacs({
+            paired: async () => await Promise.resolve(true),
+            state: '/state',
+            tell: (title) => {
+                notices.push(title);
+            },
+        });
         const program = new Program({ calls: macCalls(macs), name: 'spwn' });
 
         // When - the request cannot deliver a notification
-        const result = await program.told(background(), ['machines', 'wake', 'mini', '--tell', '--no-packet']);
+        const result = await program.told(background(), [
+            'machines',
+            'wake',
+            'mini',
+            '--tell',
+            '--no-packet',
+        ]);
 
         // Then - no watch or packet is promised
-        expect([result, notices]).toStrictEqual([[2, '', 'machine.unaddressed: mini: this pairing cannot detect a return or notify you\n'], []]);
+        expect([result, notices]).toStrictEqual([
+            [2, '', 'machine.unaddressed: mini: this pairing cannot detect a return or notify you'],
+            [],
+        ]);
     });
 
     test('wake, preboot handoff and return stay distinct on a simulated Mac', async () => {
         // Given - the sleeping Mac can wake, its preboot service answers before its engine
         const pair = new Pairing();
-        const state: { phase: 'sleeping'|'preboot'|'awake' } = { phase: 'sleeping' };
+        const state: { phase: 'awake' | 'preboot' | 'sleeping' } = { phase: 'sleeping' };
         const driver = pair.macs();
         const simulated: Macs = {
             ...driver,
-            mac: async () => await Promise.resolve({ hardware: 'a4:83:e7:01:02:03', address: '192.168.1.20', state: state.phase }),
+            mac: async () =>
+                await Promise.resolve({
+                    hardware: 'a4:83:e7:01:02:03',
+                    address: '192.168.1.20',
+                    state: state.phase,
+                }),
             send: async (context, packet) => {
                 await driver.send?.(context, packet);
                 state.phase = 'preboot';
@@ -158,13 +178,33 @@ describe('macs', () => {
         const sleeping = await unlock();
         const waking = await program.told(background(), ['machines', 'wake', 'mini']);
         const handoff = await unlock();
-        const waiting = await program.told(background(), ['machines', 'wake', 'mini', '--tell', '--no-packet']);
+        const waiting = await program.told(background(), [
+            'machines',
+            'wake',
+            'mini',
+            '--tell',
+            '--no-packet',
+        ]);
         await Promise.all(pair.watches);
         const awake = await unlock();
 
         // Then - only preboot can offer its separate first-use route and only engine return triggers a notice
-        expect([sleeping[0], waking[0], handoff[1], waiting[0], awake[0], pair.sent.length, pair.told]).toStrictEqual([
-            2, 0, '{"mac":"mini","address":"192.168.1.20","known":"/state/ssh/mini.preboot"}\n', 0, 2, 1, ['A Mac answers again: mini answers again'],
+        expect([
+            sleeping[0],
+            waking[0],
+            handoff[1],
+            waiting[0],
+            awake[0],
+            pair.sent.length,
+            pair.told,
+        ]).toStrictEqual([
+            2,
+            0,
+            '{"mac":"mini","address":"192.168.1.20","known":"/state/ssh/mini.preboot"}\n',
+            0,
+            2,
+            1,
+            ['A Mac answers again: mini answers again'],
         ]);
     });
 
