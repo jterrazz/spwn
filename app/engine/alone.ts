@@ -1,12 +1,12 @@
 import { compose as composeEngine } from '@spwn/core/engine/engine';
-import type { Line, Log as Logged } from '@spwn/core/engine/engine';
+import type { Installed, Line, Log as Logged } from '@spwn/core/engine/engine';
 import { doctorOf, logsOf } from '@spwn/core/engine/engine/contract/life';
 import { statusOf } from '@spwn/core/engine/engine/contract/status';
 import { uninstallOf } from '@spwn/core/engine/engine/contract/uninstall';
 import type { realKernel } from '@spwn/core/engine/system';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { socket } from '@spwn/core/kernel/configuration/place';
+import { app, clean, socket } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
@@ -15,7 +15,7 @@ import { declaredLogSources } from './declared.ts';
 import { Life } from './life.ts';
 import { Log, logFile, logFolder } from './log.ts';
 import { foreign } from './modes.ts';
-import { anew, installOf, placesOf } from './shipped.ts';
+import { anew, commandLine, installOf, placesOf } from './shipped.ts';
 
 // value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
 // (Go `core/engine/engine/composition.go:948`): the doctor, the log and the uninstall; and the status, which says Spwn
@@ -87,6 +87,23 @@ function closedLog(given: Given, made: ReturnType<typeof anew>, state: string): 
     };
 }
 
+// invariant: only the installer location of this channel identifies a bundled CLI. Keep the engine's
+// separate test for an administrator prompt unchanged. A plan must not create state before first launch.
+async function bundled(
+    given: Given,
+    made: ReturnType<typeof anew>,
+): Promise<Installed | undefined> {
+    if (!given.mac || given.home === '/' || !clean(given.home)) {
+        return undefined;
+    }
+    const folder = join('Applications', `${app}.app`);
+    const real = await given.kernel.boot.realpath(given.executable);
+    if ('errno' in real || real.value !== join(given.home, folder, commandLine)) {
+        return undefined;
+    }
+    return { app: folder, apps: made.homed.files, at: given.home, program: commandLine };
+}
+
 // invariant: the calls the command line answers alone are the engine's own, composed in the process of the command
 // line over the real system of this computer, as the oracle's command line composed the whole program (Go
 // `app/cli/main.go:63`): the process is no engine held open, so it answers no socket, holds no end and reads the log
@@ -111,9 +128,10 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
     });
     const standing = await made.system.standing(state, given.home);
     const install =
-        standing === undefined || 'refused' in standing
+        (await bundled(given, made)) ??
+        (standing === undefined || 'refused' in standing
             ? undefined
-            : await installOf(given.kernel, standing.local, given.executable);
+            : await installOf(given.kernel, standing.local, given.executable));
     if (install instanceof FailureError) {
         throw install;
     }
