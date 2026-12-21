@@ -159,13 +159,8 @@ describe('entry', () => {
         const listed = await ask(vault.calls, context, 'vault.list', {});
         const rows = await shelf.all(context);
         const documents = rows.map((row) => new TextDecoder().decode(row.document));
-        const surfaces = JSON.stringify([
-            requests,
-            replies,
-            listed,
-            documents,
-            recordedOutput(context),
-        ]);
+        const output = recordedOutput(context);
+        const surfaces = JSON.stringify([requests, replies, listed, documents, output]);
 
         // Then - only the two names and metadata are public and both input buffers are cleared
         expect([before, requests]).toStrictEqual([
