@@ -223,6 +223,7 @@
   proves:
       - 'settings.effect accepted'
       - 'settings effect'
+      - 'settings.values effect'
   given: |
       kind: plugin
       summary: A clock.

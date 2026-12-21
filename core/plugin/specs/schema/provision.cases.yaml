@@ -1,0 +1,159 @@
+- does: Install two Debian packages in order
+  proves: [app.install.apt effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {apt: [clock, clock-data], brew: clock}}
+- does: Install a formula
+  proves: [app.install.brew effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {apt: clock, brew: clock}}
+- does: Install a cask
+  proves: [app.install.cask effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {apt: clock, cask: clock}}
+- does: Install a purchased app by ID
+  proves: [app.install.mas effect]
+  given: |
+      kind: plugin
+      summary: An editor.
+      app: {install: {apt: editor, mas: '424389933'}}
+- does: Add a global Bun package
+  proves: [app.install.bun effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {cask: clock, bun: clock}}
+- does: Install a Python tool
+  proves: [app.install.uv effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {cask: clock, uv: clock}}
+- does: Install Homebrew for the current account
+  proves: [app.install.pkg effect, app.install.pkg.url effect, app.install.pkg.homebrew effect]
+  given: |
+      kind: plugin
+      summary: A manager.
+      app:
+          installed-if: {path: /opt/homebrew/bin/brew}
+          install:
+              apt: clock
+              pkg: {url: 'https://get.example/Homebrew.pkg', homebrew: true}
+- does: Bootstrap the missing manager before its formula
+  proves: [manager effect, manager.keys effect]
+  given: |
+      kind: plugin
+      summary: A manager.
+      manager: {keys: [brew]}
+      app:
+          install:
+              script:
+                  - url: https://brew.example/install.sh
+                    installed-if: {path: /opt/homebrew/bin/brew}
+- does: Skip the app when its command exists
+  proves: [app.installed-if effect, app.installed-if.command effect, app.sudo effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          sudo: true
+          installed-if: {command: clock}
+          install:
+              script:
+                  - run: install-clock
+                    installed-if: {path: /opt/other}
+- does: Skip the app when its path exists
+  proves: [app.installed-if.path effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {installed-if: {path: ~/.clock}, install: {apt: clock}}
+- does: Reject an app script probe before it runs
+  proves: [app.installed-if.script effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {installed-if: {script: check-clock}, install: {apt: clock}}
+- does: Run a written script as administrator unless its command exists
+  proves:
+      - app.install.script effect
+      - app.install.script.run effect
+      - app.install.script.sudo effect
+      - app.install.script.installed-if effect
+      - app.install.script.installed-if.command effect
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          install:
+              cask: clock
+              script:
+                  - run: install-clock
+                    sudo: true
+                    installed-if: {command: clock}
+- does: Fetch the script once and pass its bytes to Bash unless its path exists
+  proves:
+      - app.install.script.url effect
+      - app.install.script.shell effect
+      - app.install.script.installed-if.path effect
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          install:
+              script:
+                  - url: https://example.org/clock.sh
+                    shell: bash
+                    installed-if: {path: ~/.clock}
+- does: Select the Mac script on Darwin only
+  proves: [app.install.script.os effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          install:
+              script:
+                  - os: macos
+                    run: install-clock
+                    installed-if: {command: clock}
+- does: Select a Debian script only on Debian
+  proves: [app.install.script.family effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          install:
+              script:
+                  - family: debian
+                    run: install-clock
+                    installed-if: {command: clock}
+- does: Install a skill and a pinned server for the provided assistant
+  proves: [provides effect, skills effect, mcp effect, mcp.from effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [claude]
+      skills:
+          - {name: clock, summary: A clock., repo: team/clock, path: skills/clock, ref: '0123456789abcdef0123456789abcdef01234567'}
+      mcp: {from: servers.json}
+- does: Place and include exact files and merge with existing settings
+  proves:
+      - files effect
+      - files.from effect
+      - files.to effect
+      - files.include-in effect
+      - files.merge-into effect
+      - files.mode effect
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {installed-if: {command: clock}}
+      files:
+          - {from: clock.txt, to: ~/.config/clock, mode: '0700'}
+          - {from: clock.ini, include-in: ~/.gitconfig}
+          - {from: settings.json, merge-into: ~/.claude/settings.json}
