@@ -1,0 +1,17 @@
+description: a failed login reports the guest command and signing out needs consent
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: accounts sign-in gh --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the provider's program did not answer on the machine as its entry says it does: dev: `gh auth login --web` answered exit 64
+            repair: check that the machine is running and holds the program, then run it again
+    - command: accounts sign-out gh --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the sign-in to gh on the machine, until it is signed in again
+            repair: read what it does, then run it again with --yes
