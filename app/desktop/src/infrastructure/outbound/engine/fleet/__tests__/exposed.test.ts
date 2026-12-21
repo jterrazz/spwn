@@ -342,3 +342,24 @@ describe('exposed', () => {
         expect(asked.every((one) => JSON.stringify(one.word) === '{}')).toBe(true);
     });
 });
+
+test('one activity read serves both graphs, repeats once a minute and stops with its last subscriber', () => {
+    // Given - concurrent charts of the same machine
+    const { engine, fleet, timer } = told();
+    const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
+    const memory = heard(fleet.usage('m1', 'memory', '1h'));
+    const size = { total: 16 * 1024 ** 3, used: 4 * 1024 ** 3 };
+    engine
+        .of('activity.show')[0]
+        ?.tell(line({ answer: { cores: 18, samples: [{ busy: 182, memory: size }], disk: size } }));
+    // Then - busy is already a share of the whole machine, including queued work
+    expect(engine.of('activity.show')).toHaveLength(1);
+    expect(valueOf(last(cpu))).toMatchObject({
+        bars: [182],
+        cores: 18,
+        disk: { free: 12, total: 16 },
+    });
+    expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
+    timer.pass(60000);
+    expect(engine.of('activity.show')).toHaveLength(2);
+});

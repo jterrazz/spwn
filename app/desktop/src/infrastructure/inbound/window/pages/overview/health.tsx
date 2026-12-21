@@ -8,6 +8,7 @@ import { usePage, useRead } from '../../shell/context.tsx';
 import { matrixOf } from './matrix.ts';
 import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
 import { checkedAgo, lastCheck, served, valueOf } from './post.ts';
+import { Unchecked } from './untracked.tsx';
 
 function CellOf({
     cell,
@@ -194,6 +195,13 @@ export function Health(): ReactElement {
             </>
         );
     }
+    if (health.every((row) => row.checks.length === 0))
+        return (
+            <>
+                <PageHead title="Health" />
+                <Unchecked health={health} />
+            </>
+        );
     const summed = healthOf(health);
     return (
         <>

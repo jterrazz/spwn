@@ -1,5 +1,13 @@
 import type { EngineLine } from '../gateway/engine.ts';
-import type { Account, Awake, Network, Secret, Serving, Storage } from './exposed.ts';
+import type {
+    BackgroundJob,
+    Account,
+    Awake,
+    Network,
+    Secret,
+    Serving,
+    Storage,
+} from './exposed.ts';
 import type {
     Call,
     Device,
@@ -59,6 +67,7 @@ export type Choice = {
 // value: its usage) is read by the place's id, a device's or a machine's.
 export type Fleet = {
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
+    readonly automations: (place: string) => Follow<Served<readonly BackgroundJob[]>>;
     readonly awake: (device: string) => Follow<Served<Awake>>;
     readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;

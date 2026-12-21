@@ -132,6 +132,7 @@ export type Plan = {
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
 export type MachineMachinefile = {
+    readonly follows?: boolean;
     readonly checked?: number;
     readonly checks: Served<readonly Check[]>;
     readonly drift: Served<readonly Drift[]>;
@@ -237,6 +238,8 @@ export type Span = '1h' | '6m' | '24h';
 // value: a usage series: its bars, oldest first, and the top of its scale; `gaps` names the bars never measured, each
 // value: holding the measure nearest before it, so that none is ever read as a zero.
 export type Series = {
+    readonly cores?: number;
+    readonly disk?: { readonly free: number; readonly total: number };
     readonly bars: readonly number[];
     readonly gaps?: readonly number[];
     readonly max: number;
@@ -270,7 +273,14 @@ export type Hypervisor = {
 
 // value: this device as devices.show says it when no device is named: its key's fingerprint, never its key, and the
 // value: channels a device may be paired for.
-export type ThisDevice = { readonly channels: readonly string[]; readonly fingerprint: string };
+export type ThisDevice = {
+    readonly chip?: string;
+    readonly cores?: number;
+    readonly memoryBytes?: number;
+    readonly uptimeSeconds?: number;
+    readonly channels: readonly string[];
+    readonly fingerprint: string;
+};
 
 export type Permission = {
     readonly name: string;

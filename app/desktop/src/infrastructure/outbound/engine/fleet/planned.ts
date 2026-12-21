@@ -36,7 +36,7 @@ export function machinefileFollowed(
                     return;
                 }
                 heard({ at: heardAt(link), kept: false, kind: 'read', value });
-                if (value.refused !== undefined) {
+                if (value.refused !== undefined || value.follows === false) {
                     return;
                 }
                 planned = whenAvailable(

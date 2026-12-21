@@ -86,7 +86,7 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
     );
     const address = servedOf((machine ?? device)?.address ?? UNSERVED);
     const ip = servedOf(machine?.ip ?? UNSERVED);
-    const sentence = 'What listens on it is not read yet: no engine call serves its ports.';
+    const sentence = 'The list of listening ports is unavailable.';
     return (
         <Exposed follow={follow} unserved={sentence}>
             {(network) => (

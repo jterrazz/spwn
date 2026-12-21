@@ -7,6 +7,7 @@ import { servedOf } from '../../../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import { cardsOf, matches } from '../cards.ts';
+import { cpuOf } from '../load.ts';
 import type { Load } from '../load.ts';
 import { countOf, rowsOf } from '../rows.ts';
 import type { Seen } from '../rows.ts';
@@ -188,4 +189,12 @@ describe('rows', () => {
         // Then - the head's sub for each
         expect(counts.map((count) => countOf(count))).toStrictEqual(['1 machine', '2 machines']);
     });
+});
+test('a load warning needs a core count and a real sample', () => {
+    // Given - the meter already divides load by all processors
+    const sample = { bars: [182], max: 182 };
+    // Then - a legacy reading is neutral, a gap is absent, a busy Mac is marked
+    expect(cpuOf(sample)?.high).toBe(false);
+    expect(cpuOf({ ...sample, cores: 18 })?.high).toBe(true);
+    expect(cpuOf({ ...sample, cores: 18, gaps: [0] })).toBeUndefined();
 });

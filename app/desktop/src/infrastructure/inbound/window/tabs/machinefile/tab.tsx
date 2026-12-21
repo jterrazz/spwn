@@ -18,6 +18,7 @@ import type { Read } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { useRetry } from '../../parts/wait.tsx';
 import type { Announce } from '../../shell/context.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { TabModule } from '../../shell/modules.ts';
@@ -165,7 +166,7 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, clock, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
     const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
-    const file = useRead<MachineMachinefile>(listed);
+    const [file, slow] = useRetry<MachineMachinefile>(listed);
     const health = useRead(fleet.health);
     const last =
         health.kind === 'read'
@@ -192,6 +193,22 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             await asked({ announce, ask, fleet }, call, view);
         });
     };
+    if (slow) return slow;
+    if (file.kind === 'read' && file.value.follows === false) {
+        return (
+            <section className="unchecked">
+                <h2>{machine} follows no Machinefile.</h2>
+                <p className="t2">A Machinefile describes what to install and check.</p>
+                <button
+                    className="btn"
+                    onClick={() => open({ page: 'library', query: {} })}
+                    type="button"
+                >
+                    Browse Machinefiles
+                </button>
+            </section>
+        );
+    }
     const named = reads.library.find((one) => one.id === seen.library)?.name ?? '—';
     const pressed = pressedOf({ act, chosen, fleet, machine, named, open, openers, picks });
     return (

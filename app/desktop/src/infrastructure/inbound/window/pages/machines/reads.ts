@@ -13,6 +13,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { useRetry } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
 
@@ -27,10 +28,10 @@ function valueOf<T>(read: Read<T>): T | undefined {
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
     const { fleet } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
-    const key = ids.join(' ');
+    const key = JSON.stringify(ids);
     useEffect(() => {
-        const stops = key
-            .split(' ')
+        const places: string[] = JSON.parse(key);
+        const stops = places
             .filter((id) => id !== '')
             .flatMap((id) =>
                 METRICS.map((metric) =>
@@ -65,6 +66,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
 }
 
 export type Fleetwide = {
+    readonly slow: React.ReactElement | null;
     readonly devices: Read<readonly Device[]>;
     readonly seen: Seen;
     readonly view: View;
@@ -74,7 +76,7 @@ export type Fleetwide = {
 // value: Library's names, the operations running and each machine's usage.
 export function useFleetwide(): Fleetwide {
     const { clock, fleet } = usePage();
-    const devices = useRead(fleet.devices);
+    const [devices, slow] = useRetry(fleet.devices);
     const health = useRead<Served<readonly MachineChecks[]>>(fleet.health);
     const library = useRead<readonly LibraryEntry[]>(fleet.library);
     const operations = useRead<readonly Operation[]>(fleet.operations);
@@ -105,8 +107,8 @@ export function useFleetwide(): Fleetwide {
             operations: seen.operations,
             usual: fleet.usual,
         };
-        return { devices, seen, view };
-    }, [devices, known, health, library, operations, usage, now, fleet]);
+        return { devices, slow, seen, view };
+    }, [slow, devices, known, health, library, operations, usage, now, fleet]);
 }
 
 // value: an act asked of the owner: `confirmed` is told once he said yes, before the act runs.

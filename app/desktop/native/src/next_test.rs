@@ -121,6 +121,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "accounts.list",
             "accounts.sign-in",
             "activity.show",
+            "automations.list",
             "awake.show",
             "checks.list",
             "checks.run",
@@ -629,13 +630,14 @@ fn an_act_no_call_of_the_engine_carries_never_leaves() {
 }
 
 // value: the reads of what an extension exposes on a place, which the window draws its extension tabs from.
-const EXPOSED_READS: [&str; 7] =
-    ["accounts.list", "activity.show", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
+const EXPOSED_READS: [&str; 8] =
+    ["accounts.list", "activity.show", "automations.list", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
 
 // value: every act of the nouns those reads belong to, none of which the reads let through.
-const EXPOSED_ACTS: [&str; 16] = [
+const EXPOSED_ACTS: [&str; 17] = [
     "accounts.sign-in",
     "accounts.sign-out",
+    "automations.remove",
     "awake.keep",
     "awake.off",
     "ports.https",

@@ -9,6 +9,7 @@ import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { Bones } from '../../parts/wait.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { cardsOf, filtering } from './cards.ts';
@@ -191,7 +192,7 @@ function Head({ count }: { readonly count: number }): ReactElement {
 function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
     const { filter, open } = usePage();
-    const { seen, view } = useFleetwide();
+    const { devices, slow, seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
     const rows = useMemo(() => rowsOf(seen), [seen]);
     const selection = useSelection(rows);
@@ -207,6 +208,8 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
         },
     };
+    if (devices.kind === 'waiting' || slow !== null) return slow ?? <Bones />;
+    if (devices.kind === 'unread') return <p role="alert">{devices.said}</p>;
     const chosen = rows.filter((row) => selection.selected.has(row.id));
     return (
         <>

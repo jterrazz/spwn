@@ -3,6 +3,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
+import { latest, threshold } from '../../parts/activity.ts';
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
@@ -15,7 +16,7 @@ export function lastSeen(around: Around): string | undefined {
         : undefined;
 }
 
-// value: a spark keeps every other bar of its series, each at least 6 % high, amber past 80 % of a CPU.
+// value: a spark keeps every other bar of its series, each at least 6 % high, neutral without a core count.
 function sparkOf(
     series: Series,
     high: boolean,
@@ -24,16 +25,16 @@ function sparkOf(
         .filter((_, at) => at % 2 === 0)
         .map((value) => ({
             height: Math.max(6, (value / series.max) * 100),
-            high: high && value > 80,
+            high: high && value > threshold(series),
         }));
 }
 
 export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);
 
 export function cpuOf(around: Around): Body {
-    const cpus = servedOf(place(around.seat).cpus);
+    const cpus = around.cpu?.cores ?? servedOf(place(around.seat).cpus);
     const cores = cpus === undefined ? {} : { line: `${String(cpus)} cores` };
-    const last = around.cpu?.bars.at(-1);
+    const last = latest(around.cpu);
     if (!isRunning(around.seat) || around.state.key === 'silent') {
         const line = around.state.key === 'stopped' ? 'Stopped' : lastSeen(around);
         return { kind: 'figure', ...(line === undefined ? {} : { line }) };
@@ -51,11 +52,11 @@ export function cpuOf(around: Around): Body {
 }
 
 export function memoryOf(around: Around): Body {
-    const size = servedOf(place(around.seat).memory);
+    const size = servedOf(place(around.seat).memory) ?? (around.memory?.max || undefined);
     if (size === undefined) {
         return { kind: 'figure' };
     }
-    const last = around.memory?.bars.at(-1);
+    const last = latest(around.memory);
     if (!isRunning(around.seat)) {
         return {
             figure: String(size),
@@ -67,7 +68,8 @@ export function memoryOf(around: Around): Body {
     return {
         ...(last === undefined ? {} : { figure: num(Math.round(last)) }),
         kind: 'figure',
-        line: `held for it on ${around.seat.device.name}`,
+        line:
+            around.seat.kind === 'device' ? 'In use' : `held for it on ${around.seat.device.name}`,
         ...(around.memory === undefined ? {} : { spark: sparkOf(around.memory, false) }),
         unit: `of ${gb(size)}`,
     };
@@ -78,8 +80,8 @@ const FULL = 0.85;
 
 export function diskOf(around: Around): Body {
     const [free, total] = [
-        servedOf(place(around.seat).diskFree),
-        servedOf(place(around.seat).disk),
+        around.cpu?.disk?.free ?? servedOf(place(around.seat).diskFree),
+        around.cpu?.disk?.total ?? servedOf(place(around.seat).disk),
     ];
     if (free === undefined || total === undefined) {
         const line = lastSeen(around);

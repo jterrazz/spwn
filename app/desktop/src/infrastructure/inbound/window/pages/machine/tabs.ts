@@ -89,7 +89,10 @@ export function tabItemsOf(
                 ...(icon === undefined ? {} : { icon }),
                 id: one.id,
                 label: extension?.name ?? capital(one.id),
-                unset: resolvedOn(extension, seat) === undefined,
+                unset:
+                    extension !== undefined &&
+                    servedOf(extension.levels) !== undefined &&
+                    resolvedOn(extension, seat) === undefined,
             };
         })
         .toSorted(

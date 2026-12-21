@@ -287,3 +287,37 @@ button.mx:hover {
     font: var(--f-label);
     white-space: normal;
 }
+.readings,
+.room-info {
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+}
+.reading {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    color: var(--t2);
+}
+.reading b {
+    color: var(--t1);
+}
+.reading .spark {
+    display: flex;
+    align-items: end;
+    grid-column: 1/-1;
+    height: 44px;
+    gap: 1px;
+}
+.reading .spark i {
+    flex: 1;
+    background: var(--t3);
+}
+.reading .spark i.hi {
+    background: var(--warn);
+}
+.room-info {
+    color: var(--t2);
+}

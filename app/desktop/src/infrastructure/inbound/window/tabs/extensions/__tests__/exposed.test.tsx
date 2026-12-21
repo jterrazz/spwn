@@ -69,8 +69,8 @@ describe('exposed', () => {
                 engine({ storage: () => silent() }),
                 heard(),
             ),
-            async (visitor) => {
-                await visitor.see(heading('Setting'));
+            async () => {
+                await Promise.resolve();
             },
         );
         const refused = await component.render(

@@ -2,7 +2,7 @@ import { Dot, HealthCount } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import { StateWord } from '../../parts/state.tsx';
-import { CPU_HIGH, pct } from './load.ts';
+import { pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
 import type { Checked, Row } from './rows.ts';
 
@@ -34,6 +34,8 @@ export function ChecksCell({ checks }: { readonly checks: Checked }): ReactEleme
                 </span>
             );
         }
+        case 'none':
+            return <span className="t3">No checks</span>;
         case 'unread': {
             return <span className="t3">Can't check</span>;
         }
@@ -84,7 +86,7 @@ function CpuPart({ cpu }: { readonly cpu: Cpu | undefined }): ReactElement {
         );
     }
     return (
-        <span className="cpus" title={`CPU ${pct(cpu.value)}`}>
+        <span className="cpus" title={`CPU load ${pct(cpu.value)}`}>
             <div aria-hidden="true" className="spark sm">
                 {cpu.bars.map((bar, at) => (
                     <i
@@ -144,7 +146,7 @@ function Phone({
 function cpuGauge(cpu: Cpu | undefined): Gauge | undefined {
     return cpu === undefined
         ? undefined
-        : { high: cpu.value > CPU_HIGH, share: cpu.value / 100, text: pct(cpu.value) };
+        : { high: cpu.high, share: cpu.value / 100, text: pct(cpu.value) };
 }
 
 // value: a phone's row: the three meters on one line, under the name.

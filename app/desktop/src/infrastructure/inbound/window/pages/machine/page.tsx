@@ -15,6 +15,8 @@ import type { Follow, Read, Served } from '../../../../../application/fleet/read
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { identified, useActivity } from '../../parts/readings.ts';
+import { Bones, useRetry } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule, TabModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
@@ -69,6 +71,7 @@ function Gone(): ReactElement {
     );
 }
 
+const UNASKED_AWAKE: ReturnType<Fleet['awake']> = () => () => undefined;
 function OverviewOf({
     acting,
     extensions,
@@ -87,14 +90,24 @@ function OverviewOf({
     readonly seat: Seat;
 }): ReactElement {
     const id = idOf(seat);
-    const cpu = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
-    const memory = useRead(useMemo(() => fleet.usage(id, 'memory', '1h'), [fleet, id]));
+    const { cpu, memory } = useActivity(id);
+    const accounts = useRead(useMemo(() => fleet.accounts(id), [fleet, id]));
+    const network = useRead(useMemo(() => fleet.network(id), [fleet, id]));
+    const awake = useRead(
+        useMemo(
+            () => (seat.kind === 'device' ? fleet.awake(id) : UNASKED_AWAKE),
+            [fleet, id, seat.kind],
+        ),
+    );
     const journal = useRead(fleet.journal);
     const state = stateOf(seat, runningOn(operations, id));
     const widgets = widgetsOf({
-        cpu: seriesOf(cpu),
+        cpu,
+        accounts: seriesOf(accounts),
+        network: seriesOf(network),
+        awake: seriesOf(awake),
         extensions,
-        memory: seriesOf(memory),
+        memory,
         needs,
         now,
         operations,
@@ -195,7 +208,11 @@ function Placed({
         devices,
         machine,
     );
-    const seat = seatOf(devices, machine);
+    const info = useRead(fleet.device);
+    const seat = seatOf(
+        devices.map((one) => identified(one, info.kind === 'read' ? info.value : undefined)),
+        machine,
+    );
     if (seat === undefined) {
         return <Gone />;
     }
@@ -241,13 +258,9 @@ function Placed({
 // draws no false "gone" while the devices are read.
 function MachinePage({ route }: { readonly route: Route }): null | ReactElement {
     const { fleet } = usePage();
-    const devices = useRead(fleet.devices);
-    if (route.page !== 'machine' || devices.kind === 'waiting') {
-        return (
-            <style href="window-machine" precedence="page">
-                {sheet}
-            </style>
-        );
+    const [devices, slow] = useRetry(fleet.devices);
+    if (route.page !== 'machine' || devices.kind === 'waiting' || slow !== null) {
+        return <>{slow ?? <Bones />}</>;
     }
     return (
         <>

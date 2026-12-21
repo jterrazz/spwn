@@ -16,7 +16,7 @@ async function unmeasured() {
     );
     expect(result.html.text).not.toContain('class="sbar"');
     expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
-    expect(text).toContain('Nothing to launch yet — open the Library');
+    expect(text).toContain('Open the Library');
     expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
         false,
         false,
@@ -66,7 +66,7 @@ describe('command', () => {
         // Then - each device's free memory, the space kept for macOS, the five jobs and Other…
         const text = flat(result.content.text);
         expect(text).toContain(
-            'Room on each device All 9 machines Mac mini 19 GB free MacBook Pro 21 GB free Mac mini (old) as of Dec 10',
+            'Room on each device All 9 machines Mac mini 19 GB free CPU load 28% Memory 50.1 GB 140 GB disk free 4 machines MacBook Pro 21 GB free CPU load 14% Memory 12.2 GB 325 GB disk free 1 machine Mac mini (old) as of Dec 10',
         );
         expect(text).toContain(
             'Software developer Customer support Data analyst Bookkeeper Video editor Other…',

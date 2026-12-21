@@ -51,14 +51,14 @@ describe('ask', () => {
                 await visitor.click(button('Stop'));
 
                 await visitor.see(
-                    content('Stop development-linux? The confirmation is not built yet.'),
+                    content('Stop development-linux? The confirmation is unavailable.'),
                 );
             },
         );
 
         // Then - the shell's own ask said it in the live region, and that no confirmation exists yet
         expect(result.html.text).toContain(
-            'Stop development-linux? The confirmation is not built yet.',
+            'Stop development-linux? The confirmation is unavailable.',
         );
     });
 });

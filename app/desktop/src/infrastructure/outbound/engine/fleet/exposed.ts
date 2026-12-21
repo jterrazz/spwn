@@ -1,4 +1,5 @@
 import type {
+    BackgroundJob,
     Account,
     Awake,
     Network,
@@ -80,6 +81,30 @@ function signedOf(state: string, who: string): string | undefined {
         'signed-out': 'Signed out',
         unread: 'Could not be read',
     }[state];
+}
+
+export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
+    const visible = everyOf(listOf(answer, 'automations'), (one) => {
+        const name = textOf(one, 'label');
+        const group = textOf(one, 'group');
+        const run = textOf(one, 'run');
+        if (!name || !group || !run) return;
+        return {
+            name,
+            state:
+                group === 'failing'
+                    ? 'Last run failed'
+                    : group === 'orphan'
+                      ? 'Program missing'
+                      : run,
+        };
+    });
+    const folded = everyOf(listOf(answer, 'folded'), (one) => {
+        const name = textOf(one, 'group');
+        const count = numberOf(one, 'jobs');
+        return name && count !== undefined ? { name, state: String(count) } : undefined;
+    });
+    return visible && folded ? [...visible, ...folded] : undefined;
 }
 
 function accountOf(value: unknown): Account | undefined {
@@ -196,10 +221,20 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
     if (!Array.isArray(samples)) {
         return undefined;
     }
+    const count = numberOf(answer, 'cores') ?? numberOf(samples.at(-1), 'cores');
+    const cores =
+        count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
+    const volume = listOf(answer, 'disk') ?? listOf(samples.at(-1), 'disk');
+    const size = numberOf(volume, 'total');
+    const used = numberOf(volume, 'used');
+    const disk =
+        size !== undefined && size > 0 && used !== undefined && used >= 0 && used <= size
+            ? { disk: { total: size / BYTES, free: (size - used) / BYTES } }
+            : {};
     const measures = bucketed(samples.map((one: unknown) => measureOf(one, metric)));
     const first = measures.find((one) => one !== undefined);
     if (first === undefined) {
-        return { bars: [], max: metric === 'cpu' ? 100 : 0 };
+        return { ...cores, ...disk, bars: [], max: metric === 'cpu' ? 100 : 0 };
     }
     const bars: number[] = [];
     const gaps: number[] = [];
@@ -213,5 +248,5 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
         .map((one: unknown) => numberOf(listOf(one, 'memory'), 'total'))
         .filter((one): one is number => one !== undefined);
     const max = metric === 'cpu' ? Math.max(100, ...bars) : (totals.at(-1) ?? 0) / BYTES;
-    return { bars, ...(gaps.length === 0 ? {} : { gaps }), max };
+    return { ...cores, ...disk, bars, ...(gaps.length === 0 ? {} : { gaps }), max };
 }

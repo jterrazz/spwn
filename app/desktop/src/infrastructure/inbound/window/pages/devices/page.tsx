@@ -9,6 +9,8 @@ import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { identified, useActivity } from '../../parts/readings.ts';
+import { Bones, useRetry } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
@@ -69,8 +71,13 @@ function Version({
 }
 
 // invariant: the memory of a device that does not answer is unmeasured, never the last value it answered.
-function freeOf(device: Device, operations: readonly Operation[]): ReactNode {
-    const free = servedOf(device.reach) === 'ok' ? freeMemory(device, operations) : undefined;
+function freeOf(
+    device: Device,
+    operations: readonly Operation[],
+    measured: number | undefined,
+): ReactNode {
+    const free =
+        servedOf(device.reach) === 'ok' ? (freeMemory(device, operations) ?? measured) : undefined;
     return free === undefined ? NONE : gb(free);
 }
 
@@ -84,6 +91,7 @@ function Row({
     readonly operations: readonly Operation[];
 }): ReactElement {
     const { open } = usePage();
+    const { free, memory, cpu } = useActivity(device.id);
     const machines = servedOf(device.machines);
     const version = servedOf(device.version);
     const old = version !== undefined && current !== undefined && version !== current;
@@ -103,9 +111,15 @@ function Row({
             <td className="stc">
                 <Reach device={device} />
             </td>
-            <td className="t2">{hardwareOf(device) ?? NONE}</td>
+            <td className="t2">
+                {hardwareOf({
+                    ...device,
+                    memory: servedOf(device.memory) ?? (memory?.max || device.memory),
+                    cpus: cpu?.cores ?? device.cpus,
+                }) ?? NONE}
+            </td>
             <td className="num">{machines === undefined ? NONE : machines.length}</td>
-            <td className="num">{freeOf(device, operations)}</td>
+            <td className="num">{freeOf(device, operations, free)}</td>
             <td className={old ? 'mono' : 'mono t2'}>
                 <Version current={current} device={device} />
             </td>
@@ -175,10 +189,16 @@ function useAdd(
 
 function Page(): ReactElement {
     const { fleet } = usePage();
-    const devices = useRead(fleet.devices);
+    const [devices, slow] = useRetry(fleet.devices);
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
-    const listed = devices.kind === 'read' ? devices.value : [];
+    const info = useRead(fleet.device);
+    const listed =
+        devices.kind === 'read'
+            ? devices.value.map((device) =>
+                  identified(device, info.kind === 'read' ? info.value : undefined),
+              )
+            : [];
     const running = operations.kind === 'read' ? operations.value : [];
     const current =
         engine.kind === 'read' && engine.value.state === 'running'
@@ -205,12 +225,12 @@ function Page(): ReactElement {
                 }
                 sub={
                     devices.kind === 'read'
-                        ? `${plural(listed.length, 'computer')} of yours run Spwn`
+                        ? `${plural(listed.length, 'computer')} running Spwn`
                         : undefined
                 }
                 title="Devices"
             />
-            <ReadNote read={devices} />
+            {devices.kind === 'waiting' || slow ? (slow ?? <Bones />) : <ReadNote read={devices} />}
             {adding ? (
                 <Pairing
                     close={() => {

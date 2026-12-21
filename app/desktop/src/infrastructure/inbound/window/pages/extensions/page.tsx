@@ -4,10 +4,10 @@ import type { CSSProperties, ReactElement } from 'react';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import type { IconName } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { Unread } from '../../tabs/extensions/here.tsx';
@@ -115,10 +115,11 @@ function Cards({
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
-    const { announce: say, fleet } = usePage();
+    const { open: go, fleet } = usePage();
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);
+    const local = held.devices?.find((one) => one.local);
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
@@ -132,12 +133,23 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
             {open === undefined || held.standing.kind !== 'read' ? null : (
                 <Section description={sentenceOf(open)} id="ext-detail" title={open.name}>
                     {rows.length === 0 ? (
-                        <EmptyState
-                            docs={() => {
-                                say('The docs open in your browser');
-                            }}
-                            sentence={`The levels of ${open.name} are not read yet: no engine call serves them.`}
-                        />
+                        local && open.tab ? (
+                            <div className="row">
+                                <button
+                                    className="btn"
+                                    type="button"
+                                    onClick={() =>
+                                        go({
+                                            page: 'machine',
+                                            machine: local.id,
+                                            tab: tabOf(open.id),
+                                        })
+                                    }
+                                >
+                                    Open {open.name} on {local.name}
+                                </button>
+                            </div>
+                        ) : null
                     ) : (
                         <div className="tree">
                             {rows.map((row) => (

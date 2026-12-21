@@ -7,7 +7,8 @@ import type { Choice } from '../../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
 import type { SettingLevel } from '../../../../../application/fleet/scope.ts';
-import { usePage, useRead } from '../../shell/context.tsx';
+import { useRetry } from '../../parts/wait.tsx';
+import { usePage } from '../../shell/context.tsx';
 import { OriginGlyph } from '../../tabs/extensions/why.tsx';
 import { ReadNote } from '../journal/note.tsx';
 
@@ -113,14 +114,24 @@ function Editor({ choice }: { readonly choice: Choice }): ReactElement {
     );
 }
 
-export function Choices({ follow }: { readonly follow: Follow<readonly Choice[]> }): ReactElement {
-    const read = useRead(follow);
+export function Choices({
+    follow,
+}: {
+    readonly follow: Follow<readonly Choice[]>;
+}): ReactElement | null {
+    const [read, slow] = useRetry(follow);
     const [name, select] = useState('');
     const rows = read.kind === 'read' ? read.value : [];
+    if (read.kind === 'read' && rows.length === 0) return null;
     const choice = rows.find((row) => row.name === name) ?? rows[0];
     return (
         <Section title="Plugin settings">
-            <ReadNote read={read} />
+            {slow ??
+                (read.kind === 'waiting' ? (
+                    <div className="bones" aria-busy="true" />
+                ) : (
+                    <ReadNote read={read} />
+                ))}
             {choice === undefined ? null : (
                 <>
                     <div className="row">

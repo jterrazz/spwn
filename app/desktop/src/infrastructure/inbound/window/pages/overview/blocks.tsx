@@ -9,28 +9,70 @@ import type {
     Operation,
     Rules,
 } from '../../../../../application/fleet/model.ts';
+import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
+import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { latest, threshold } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { useActivity } from '../../parts/readings.ts';
 import { onEnter } from './linked.ts';
 import { checksTile, jobsOf, machinesLabel, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
 import { SummaryTile } from './tiles.tsx';
 
+function Spark({ series, cpu }: { readonly series: Series; readonly cpu: boolean }): ReactElement {
+    const value = latest(series);
+    return (
+        <div className="reading">
+            <span>{cpu ? 'CPU load' : 'Memory'}</span>
+            <b>
+                {value === undefined
+                    ? 'Unavailable'
+                    : cpu
+                      ? String(Math.round(value)) + '%'
+                      : gb(value)}
+            </b>
+            <div className="spark" aria-hidden="true">
+                {series.bars.map((bar, i) => (
+                    <i
+                        key={i}
+                        className={cpu && bar > threshold(series) ? 'hi' : undefined}
+                        style={{
+                            height: series.gaps?.includes(i)
+                                ? 0
+                                : String(Math.max(4, (bar / series.max) * 100)) + '%',
+                        }}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
 function RoomCard({
+    device,
     open,
     room,
 }: {
     readonly open: (route: Route) => void;
     readonly room: Room;
+    readonly device: Device;
 }): ReactElement {
+    const { cpu, memory, free } = useActivity(room.id);
+    const measured = room.measured || free !== undefined;
+    const machines = servedOf(device.machines);
+    const disk = cpu?.disk?.free ?? servedOf(device.diskFree);
+    const available =
+        room.measured || free === undefined || room.stale ? room.free : gb(free) + ' free';
     const go = (): void => {
         open({ machine: room.id, page: 'machine', tab: 'overview' });
     };
     return (
         <div
-            aria-label={room.label}
+            aria-label={room.stale ? room.label : room.name + ': ' + available}
             className={room.stale ? 'capc stale' : 'capc'}
             onClick={go}
             onKeyDown={onEnter(go)}
@@ -38,13 +80,27 @@ function RoomCard({
             tabIndex={0}
         >
             <div className="hd">
-                <b title={room.vitals}>{room.name}</b>
-                {room.stale ? <Dot tone="off" /> : null}
+                <b title={room.measured ? room.vitals : room.name}>{room.name}</b>
+                <Dot tone={room.stale || device.reach !== 'ok' ? 'off' : 'ok'} />
                 <span className="sp" />
-                <span className={`${room.measured ? 'mono' : 't3'}${room.stale ? ' t3' : ''}`}>
-                    {room.free}
+                <span className={`${measured ? 'mono' : 't3'}${room.stale ? ' t3' : ''}`}>
+                    {available}
                 </span>
             </div>
+            {room.stale ? null : (
+                <div className="readings">
+                    {cpu?.bars.length ? <Spark cpu series={cpu} /> : null}
+                    {memory?.bars.length ? <Spark cpu={false} series={memory} /> : null}
+                </div>
+            )}
+            {room.stale ? null : (
+                <div className="room-info">
+                    {disk === undefined ? null : <span>{gb(disk)} disk free</span>}
+                    {machines === undefined ? null : (
+                        <span>{plural(machines.length, 'machine')}</span>
+                    )}
+                </div>
+            )}
             {room.measured ? <ShareBar kept={room.kept} parts={room.segments} size="xl" /> : null}
         </div>
     );
@@ -140,7 +196,12 @@ export function Rooms({
         >
             <div className="caps">
                 {devices.map((device) => (
-                    <RoomCard key={device.id} open={open} room={roomOf(device, operations)} />
+                    <RoomCard
+                        device={device}
+                        key={device.id}
+                        open={open}
+                        room={roomOf(device, operations)}
+                    />
                 ))}
             </div>
         </Section>
@@ -165,7 +226,7 @@ export function Spawn({
                 }}
                 type="button"
             >
-                Nothing to launch yet — open the Library
+                Open the Library
             </button>
         );
     }

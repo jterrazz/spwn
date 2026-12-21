@@ -13,6 +13,7 @@ import type { Served } from '../../../../../application/fleet/read.ts';
 import { deviceState, freeMemory, machineState } from '../../../../../application/fleet/rules.ts';
 import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
+import { latest } from '../../parts/activity.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import type { Step } from '../../parts/operation.tsx';
 import { cpuOf, diskOf, gauge, MEMORY_HIGH } from './load.ts';
@@ -30,6 +31,7 @@ export type Seen = {
 };
 
 export type Checked =
+    | { readonly kind: 'none' }
     | {
           readonly failing: boolean;
           readonly kind: 'count';
@@ -87,6 +89,7 @@ function checkedOf(seen: Seen, id: string): Checked {
     if (checks.some((one) => one.state === 'checking')) {
         return { kind: 'checking' };
     }
+    if (checks.length === 0) return { kind: 'none' };
     if (checks.every((one) => one.state === 'unread')) {
         return { kind: 'unread' };
     }
@@ -179,7 +182,9 @@ function deviceRow(seen: Seen, device: Device): Row {
     const state = deviceState(device);
     const on = state.key === 'running';
     const free = freeMemory(device, seen.operations);
-    const memory = servedOf(device.memory);
+    const live = seen.usage(device.id, 'memory');
+    const memory = servedOf(device.memory) ?? live?.max;
+    const disk = live?.disk;
     return {
         checks: checkedOf(seen, device.id),
         device: device.id,
@@ -190,10 +195,10 @@ function deviceRow(seen: Seen, device: Device): Row {
         kindName: 'Device',
         load: {
             cpu: on ? cpuOf(seen.usage(device.id, 'cpu')) : undefined,
-            disk: diskOf(device.disk, device.diskFree),
+            disk: diskOf(disk?.total ?? device.disk, disk?.free ?? device.diskFree),
             memory: on
                 ? gauge(
-                      free === undefined || memory === undefined ? undefined : memory - free,
+                      free === undefined || memory === undefined ? latest(live) : memory - free,
                       memory,
                       MEMORY_HIGH,
                   )
@@ -226,10 +231,13 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         kindName,
         load: {
             cpu: live ? cpuOf(seen.usage(machine.id, 'cpu')) : undefined,
-            disk: diskOf(machine.disk, machine.diskFree),
+            disk: diskOf(
+                seen.usage(machine.id, 'cpu')?.disk?.total ?? machine.disk,
+                seen.usage(machine.id, 'cpu')?.disk?.free ?? machine.diskFree,
+            ),
             memory: live
                 ? gauge(
-                      seen.usage(machine.id, 'memory')?.bars.at(-1),
+                      latest(seen.usage(machine.id, 'memory')),
                       servedOf(machine.memory),
                       MEMORY_HIGH,
                   )

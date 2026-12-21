@@ -564,3 +564,28 @@
 .nowhere {
     color: var(--t3);
 }
+.unchecked {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding: 20px 0;
+}
+.unchecked h2 {
+    font: var(--f-verdict);
+}
+.skeleton {
+    display: grid;
+    gap: 20px;
+}
+.skeleton .bones {
+    height: 80px;
+    background: var(--s2);
+    border-radius: var(--r-card);
+}
+.skeleton .bones:first-child {
+    height: 32px;
+    width: 40%;
+}
+.waiting {
+    gap: 16px;
+}

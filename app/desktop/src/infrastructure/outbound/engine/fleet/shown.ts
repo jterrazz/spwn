@@ -25,5 +25,25 @@ export function thisDeviceOf(answer: unknown): ThisDevice | undefined {
     if (!isObject(answer) || answer.this !== true || fingerprint === undefined) {
         return undefined;
     }
-    return channels === undefined ? undefined : { channels, fingerprint };
+    const { chip, cores, memoryBytes, uptimeSeconds } = answer;
+    return channels === undefined
+        ? undefined
+        : {
+              channels,
+              fingerprint,
+              ...(typeof chip === 'string' && chip.trim() !== '' ? { chip } : {}),
+              ...(typeof cores === 'number' && Number.isSafeInteger(cores) && cores > 0
+                  ? { cores }
+                  : {}),
+              ...(typeof memoryBytes === 'number' &&
+              Number.isSafeInteger(memoryBytes) &&
+              memoryBytes > 0
+                  ? { memoryBytes }
+                  : {}),
+              ...(typeof uptimeSeconds === 'number' &&
+              Number.isSafeInteger(uptimeSeconds) &&
+              uptimeSeconds >= 0
+                  ? { uptimeSeconds }
+                  : {}),
+          };
 }

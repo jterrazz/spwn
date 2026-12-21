@@ -8,11 +8,20 @@ import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
+import { usageOf } from './activity.ts';
 import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
-import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
+import {
+    jobsOf,
+    accountsOf,
+    awakeOf,
+    networkOf,
+    seriesOf,
+    servingOf,
+    storageOf,
+} from './exposed.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -173,13 +182,17 @@ function journalOf(link: Link): Fleet['journal'] {
 function exposed(
     link: Link,
     known: Known,
-): Pick<Fleet, 'accounts' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'> {
+): Pick<
+    Fleet,
+    'accounts' | 'automations' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'
+> {
     const of =
         <T>(asked: Exposed<T>) =>
         (place: string): Follow<Served<T>> =>
             exposedOf(link, known, place, asked);
     return {
         accounts: of({ call: 'accounts.list', read: accountsOf, what: 'accounts' }),
+        automations: of({ call: 'automations.list', read: jobsOf, what: 'background jobs' }),
         awake: of({
             call: 'awake.show',
             read: (answer, _, at) => awakeOf(answer, at),
@@ -205,13 +218,18 @@ function exposed(
             what: 'servers',
         }),
         storage: of({ call: 'storage.show', read: storageOf, what: 'a disk' }),
-        usage: (machine, metric, span) =>
+        usage: usageOf(link.timer, (machine, span) =>
             exposedOf(link, known, machine, {
                 call: 'activity.show',
                 input: { span },
-                read: (answer) => seriesOf(answer, metric),
-                what: 'an activity',
+                what: 'activity',
+                read: (answer) => {
+                    const cpu = seriesOf(answer, 'cpu');
+                    const memory = seriesOf(answer, 'memory');
+                    return cpu && memory ? { cpu, memory } : undefined;
+                },
             }),
+        ),
     };
 }
 

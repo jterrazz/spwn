@@ -11,6 +11,7 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import type { Follow } from '../../../src/application/fleet/read.ts';
 import { working } from '../../../src/application/gateway/work.ts';
 import { Overlaid } from '../../../src/infrastructure/inbound/window/overlays/overlaid.tsx';
 import { Guide } from '../../../src/infrastructure/inbound/window/pages/guide/guide.tsx';
@@ -204,15 +205,41 @@ async function shell(page: Document): Promise<void> {
             },
             now: () => new Date(),
         },
-        variant: ASKED.has('real') ? 'real' : ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
+        variant: ASKED.has('real')
+            ? 'real'
+            : ASKED.has('unserved')
+              ? 'unserved'
+              : calm
+                ? 'calm'
+                : 'drawn',
     });
+    const held =
+        <T>(name: string, follow: Follow<T>): Follow<T> =>
+        (heard) => {
+            if (ASKED.get('stall') !== name || sessionStorage.getItem('again') === 'yes')
+                return follow(heard);
+            heard({ kind: 'waiting' });
+            return () => sessionStorage.setItem('again', 'yes');
+        };
+    const delayed = {
+        ...fleet,
+        devices: held('devices', fleet.devices),
+        library: held('library', fleet.library),
+        images: held('images', fleet.images),
+        ...(fleet.choices === undefined ? {} : { choices: held('choices', fleet.choices) }),
+    };
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
     createRoot(root).render(
         createElement(
             Overlaid,
-            { clock: () => Date.now(), fleet, pages: registered(PAGES), tabs: registered(TABS) },
+            {
+                clock: () => Date.now(),
+                fleet: delayed,
+                pages: registered(PAGES),
+                tabs: registered(TABS),
+            },
             over,
         ),
     );

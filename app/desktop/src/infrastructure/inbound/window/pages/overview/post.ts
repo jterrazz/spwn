@@ -50,6 +50,13 @@ export function checksTile(health: Served<readonly MachineChecks[]> | undefined)
         return { measured: false, said: 'The checks are not read yet.' };
     }
     const summed = healthOf(health);
+    if (summed.total === 0)
+        return {
+            measured: false,
+            said: health.some((one) => one.checks.length > 0)
+                ? 'No results available'
+                : 'No checks',
+        };
     return {
         high: summed.fail > 0,
         line: summed.line,

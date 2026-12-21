@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import type { Metric, Span } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
+import { threshold } from '../../parts/activity.ts';
 import { useRead } from '../../shell/context.tsx';
 import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -52,7 +53,7 @@ function UsageChart({
             label={`${cpu ? 'CPU' : 'Memory'} over ${said}`}
             max={served.max}
             say={(value) => (cpu ? percent(value) : gb(value))}
-            threshold={cpu ? 80 : served.max * 0.9}
+            threshold={cpu ? threshold(served) : served.max * 0.9}
             values={served.bars.map((bar, at) => (gaps.has(at) ? null : bar))}
         />
     );
@@ -82,11 +83,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         return <div aria-busy="true" className="bones" />;
     }
     if (isUnserved(first)) {
-        return (
-            <Unserved
-                sentence={`Usage on ${here.spot.name} is not read yet: no engine call serves its series.`}
-            />
-        );
+        return <Unserved sentence={`Activity is unavailable on ${here.spot.name}.`} />;
     }
     if (first.bars.length === 0) {
         return <Unserved sentence={`No sample of ${here.spot.name} is kept yet.`} />;
@@ -109,7 +106,16 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     );
     return (
         <>
-            <Section action={spans} pad title="CPU">
+            <Section
+                action={spans}
+                pad
+                title={here.extension.id === 'activity' ? 'CPU load' : 'CPU'}
+                description={
+                    here.extension.id === 'activity'
+                        ? 'One-minute load across all cores. Above 100% means work is waiting.'
+                        : undefined
+                }
+            >
                 <UsageChart fleet={fleet} machine={here.spot.id} metric="cpu" span={span} />
             </Section>
             <Section pad title="Memory">

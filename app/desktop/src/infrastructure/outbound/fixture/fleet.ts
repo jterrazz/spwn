@@ -84,7 +84,7 @@ const PERMISSIONS: readonly Permission[] = [
     },
     {
         name: 'Notifications',
-        reason: 'For the two notices above.',
+        reason: 'For alerts from Spwn.',
         required: false,
         state: 'granted',
     },
@@ -178,6 +178,7 @@ export function fixtureFleet(options: Options): Fleet {
             follow(() => (variant === 'unserved' ? UNSERVED : read(place)));
     return {
         accounts: exposed((place) => accountsOf(state, place)),
+        automations: () => follow(() => UNSERVED),
         awake: exposed((place) => awakeOf(state, place)),
         built: (call) =>
             call !== 'machines.rebuild' && (variant !== 'unserved' || ENGINE_ACTS.has(call)),
