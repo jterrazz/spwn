@@ -1,0 +1,21 @@
+description: a closed engine gives the command to open Spwn Next
+
+runs:
+    - command: servers list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: servers enable --on dev --confirm dev
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: servers disable --on dev --yes
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open

@@ -7,7 +7,7 @@ Runs on ubuntu-24.04 and macos.
 ## Scenarios
 
 - `npm whoami --logs-max=0`: unattested on ubuntu-24.04, unattested on macos
-- `npm config get cache`: unattested on ubuntu-24.04, unattested on macos
+- `npm config get cache`: attested on ubuntu-24.04, unattested on macos
 
 ## Cases
 
@@ -31,7 +31,7 @@ Standard output:
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:39Z
 - macos: pending, no real run attested it
 
 ### cache-moved
@@ -54,7 +54,7 @@ $WORKDIR/.cache/npm
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:39Z
 - macos: pending, no real run attested it
 
 ### cache-of-none
@@ -76,7 +76,7 @@ $WORKDIR/.npm
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:38Z
 - macos: pending, no real run attested it
 
 ### refused

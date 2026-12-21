@@ -1,0 +1,17 @@
+description: an unanswered path check cannot establish that the guest has a link
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: storage erase npm --on dev --confirm npm
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn could not verify that the folder and its parents are free of links, so nothing changed: .npm: the computer did not answer as expected: dev: .npm answered exit 64
+            repair: check that the machine is reachable and the path is readable and contains no links before retrying
+    - command: storage move npm --on dev --confirm npm
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn could not verify that the folder and its parents are free of links, so nothing changed: .npm: the computer did not answer as expected: dev: .npm answered exit 64
+            repair: check that the machine is reachable and the path is readable and contains no links before retrying

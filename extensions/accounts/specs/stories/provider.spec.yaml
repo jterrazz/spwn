@@ -1,0 +1,19 @@
+description: the suggested command lists providers on the same guest
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: accounts sign-out missing --on dev --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          no entry of the store offers a sign-in under that name: missing
+            repair: run `accounts list --on <machine>` to see the available services
+    - command: accounts list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          signins
+          gh	GitHub	unread		`gh api user --jq .login` answered exit 64, which its entry reads as neither signed in nor out
+          npm	npm	unread		`npm whoami --logs-max=0` answered exit 64, which its entry reads as neither signed in nor out
+      stderr: ''
