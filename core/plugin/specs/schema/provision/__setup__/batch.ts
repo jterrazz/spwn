@@ -5,13 +5,10 @@ import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { bites } from '../../../../../kernel/schema/schema.ts';
 import { document } from '../../../../manifest.ts';
 import { alternatives } from './alternatives.ts';
+import type { Case } from './cases.ts';
 import { trials } from './install.ts';
 import type { Machine } from './machine.ts';
 import { unconsumed } from './unconsumed.ts';
-
-import type { Case } from './cases.ts';
-
-
 
 type Task = { readonly does: string; readonly text: string };
 

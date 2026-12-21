@@ -1,9 +1,7 @@
 import { ok } from 'node:assert/strict';
 
 import { document } from '../../../../manifest.ts';
-
 import type { Case } from './cases.ts';
-
 
 export function alternatives(examples: readonly Case[]) {
     const replacements = [
