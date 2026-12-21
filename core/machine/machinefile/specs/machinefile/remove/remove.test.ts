@@ -59,6 +59,40 @@ async function recorded(
 describe('remove', () => {
     afterEach(settled);
 
+    test('a removal preview fits at exactly 4096 code points including the heading', async () => {
+        // Given - a non-BMP character counts once in each of the two occurrences
+        const word = '🟢'.repeat(2014);
+        const project = await projectOf({ Machinefile: `words: [${word}]\n` });
+        const dev = machineOf('dev', compose(project.files, [words], undefined));
+        const args = ['--remove', '--confirm', 'dev'];
+        const preview = refusedOf(await applying(dev, ...args));
+        // Then - the exact limit fits and one longer word does not
+        expect(preview.slice('machinefile.unseen: '.length).match(/./gu)).toHaveLength(4096);
+        expect(preview.endsWith(`(say ${word})`)).toBe(true);
+        project.lay('Machinefile', `words: [${word}x]\n`);
+        expect(refusedOf(await applying(dev, ...args))).toBe('machinefile.preview-too-large');
+    });
+
+    test('an oversized removal neither offers a digest nor accepts the previous digest', async () => {
+        // Given - a recorded item to remove after a long addition and the former digest
+        const project = await projectOf({ Machinefile: 'words: [old]\n' });
+        const dev = machineOf('dev', compose(project.files, [words], undefined));
+        const first = shownDigest(refusedOf(await applying(dev, '--yes')));
+        await applying(dev, '--yes', '--seen', first);
+        project.lay('Machinefile', `words: [${'large-'.repeat(400)}]\n`);
+        const before = dev.ran.length;
+        const args = ['--remove', '--confirm', 'dev'];
+        const preview = refusedOf(await applying(dev, ...args));
+        const retry = refusedOf(await applying(dev, ...args, '--seen', 'b85229204cc098a0'));
+
+        // Then - neither request receives a digest or runs a step
+        expect([preview, retry, dev.ran.length - before]).toStrictEqual([
+            'machinefile.preview-too-large',
+            'machinefile.preview-too-large',
+            0,
+        ]);
+    });
+
     test('testAKeyRemovesOnlyWhatTheRecordLists: a key that answers a removal of a word no apply said has nothing taken back', async () => {
         // Given - a machine that applied a file whose key lists one word, then the file lists none
         const project = await projectOf({ Machinefile: 'grabby: [hello]\n' });

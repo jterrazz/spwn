@@ -29,7 +29,7 @@ const greet = bind(
 
 const wanted =
     '---\nname: specimen\ndescription: A brick to greet with.\n---\n\n# specimen\n\nA brick to greet with.\n\n' +
-    'Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n\n' +
+    'Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.\n\n' +
     '## specimen greet\n\nGreet someone.\n\n```sh\ndemo specimen greet ada --voice loud\n```\n\n' +
     'Usage: `demo specimen greet <name> [--voice <voice>] [--json]`\n\n' +
     '- `<name>`: who is greeted\n- `--voice`: how it is said\n\nWhen it fails:\n\n' +

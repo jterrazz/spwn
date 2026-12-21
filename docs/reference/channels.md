@@ -19,7 +19,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 | `checks`      | Channel |       | 2     | `sha256:0676c4bd3fef6e92c090e2fc997770d96428b58536ee2360203d8a465beb494c` |
 | `images`      | Channel |       | 5     | `sha256:598d73e6890dfb81c26966117ea74fc202b61438114367a047fdfa339400c797` |
 | `journal`     | Channel |       | 1     | `sha256:e497f85fe86b8ff8e67ca6d6eec66db61c2cc4ffda6189bcf3310430088873be` |
-| `machinefile` | Channel |       | 7     | `sha256:19dff0cbbf8e4cf5362a16568fe18e1fe5fb05bfd7e93a0aaa65b22915b3aa9e` |
+| `machinefile` | Channel |       | 7     | `sha256:b0a864f2ab3c068dd12bf7a7412fd0b7759edfcbdf3ba0d6630df34692d43697` |
 | `machines`    | Channel |       | 8     | `sha256:3812a587e4c5f260242c7e013fe140d1542fcad53b88841a93f8f78b6ddb0acc` |
 | `needs`       | Channel |       | 2     | `sha256:6a08690a30f898cc9b66c8c6f46777d92eca1c6663986c334773bd5b47d80057` |
 | `overview`    | Channel |       | 1     | `sha256:4f2b92df95282d19b5286e6d010d666648b93f90e0333f7835d7204944a74b9a` |

@@ -351,5 +351,15 @@ describe('choices', () => {
 
     test('previews removals without a word and applies only with the machine typed', removing);
 
+    test('an oversized removal gives the window no plan to approve', async () => {
+        // Given - the engine refuses before returning a removal digest
+        const { fleet, engine } = told();
+        const preview = fleet.preview?.(machine, undefined, true);
+        const failure = { code: 'machinefile.preview-too-large', when: 'Narrow the work' };
+        engine.of('machinefile.apply')[0]?.tell(line({ failure }));
+        // Then - the window receives no approvable plan
+        await expect(preview).rejects.toThrow('Narrow the work');
+    });
+
     test('reports an offline route in its own words', offline);
 });

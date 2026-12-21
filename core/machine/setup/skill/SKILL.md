@@ -7,7 +7,7 @@ description: The first run on a machine, which names it and prepares the folders
 
 The first run on a machine, which names it and prepares the folders the program keeps its files in.
 
-Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## setup init
 
