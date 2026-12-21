@@ -119,7 +119,7 @@ const guidance = new Map(
         'ports.refused':
             'Tailscale refused a request. Check the live configuration before retrying.',
         'ports.signed-out':
-            'Tailscale is signed out. This says nothing about reachability by other routes.',
+            'Spwn could not confirm that Tailscale is signed in. Check `tailscale status` on the named machine.',
         'ports.still-shared':
             'The old share may still serve traffic. Only a saved pending withdrawal can retry on later beats while the job runs. Retry audience and HTTPS changes yourself.',
         'ports.taken':
@@ -135,7 +135,7 @@ const guidance = new Map(
         'storage.home-cache':
             'On This Mac, `storage free` needs `--folder .cache` and bare `--yes`. A Machinefile step can empty the cache without either flag.',
         'storage.linked':
-            'A path component is a link that could escape the home. Spwn refuses the affected erase or move.',
+            'Spwn could not rule out a link in the path. Check that the machine is reachable and the path is readable before retrying.',
         'storage.no-home': 'The operation needs an accessible home. Guests use their own commands.',
         'storage.not-erased': 'Erasure failed. Some data may already be gone.',
         'storage.not-freed': 'Cache cleanup failed. Some entries may already be gone.',

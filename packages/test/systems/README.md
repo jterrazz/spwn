@@ -105,6 +105,19 @@ temporary home across the request and a limited PATH. It does not set
 up general fixtures, special program environments or `serve` processes
 for the guest. The runner does not create the Mac VM.
 
+### What did the Ubuntu bench confirm?
+
+On Ubuntu 24.04.5, the [rows](attested/ubuntu-24.04.yaml) include a TCP
+probe against a real loopback listener, the GitHub CLI in a signed-out
+home, three npm cache paths and a processor count. The comparison used
+a separate temporary working directory as each command’s home, a clean
+environment and the named cache fixtures. The listener bound the address
+and port in the case. Only the processor count used CPU affinity
+(`taskset -c 0,1 nproc`). The unrestricted bench reported 16.
+
+These rows leave the shared cache and GitHub cases pending on macOS.
+The signed-out GitHub result alone cannot confirm the rejected login case.
+
 ### Which lists constrain a change?
 
 Keep [pending cases](pending.txt) and [unattested answers](unattested.txt)
@@ -161,7 +174,8 @@ use of these values.
   loopback listener on a canonical decimal port from 49152 to 65535
   except 57000, 60177 and 60179. An absent listener is outside both
   models. The `.invalid` failures and `true` have separate evidence.
-  Listener cases are pending. The Mac's `nc` is outside this model.
+  The Ubuntu TCP listener has a real loopback row. HTTP listener cases
+  remain pending. The Mac's `nc` is outside this model.
 
 ### Mac jobs, power and guests
 
@@ -193,8 +207,9 @@ use of these values.
   as free pages and zeroes the other three counts. It has no `vm_stat`
   model. Registry and network output represent selected devices and
   interfaces. The `ioreg` and `netstat` cases are pending.
-- Linux [processor](programs/nproc/) and [kernel readings](programs/cat/)
-  remain pending. Load changes, memory output covers just three
+- The Ubuntu [processor count](programs/nproc/) was checked with the process
+  limited to two CPUs. Linux [kernel readings](programs/cat/) remain pending.
+  Load changes, memory output covers just three
   lines, and the disk and network records are examples. A guest
   can have different processors, partitions and interfaces. The
   [clock](programs/date/) uses UTC and a missing moment is refused.
