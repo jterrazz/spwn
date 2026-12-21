@@ -134,6 +134,13 @@ export const followsNone = new Mode({
     when: 'no file was named, and the machine follows none',
 });
 
+export const previewTooLarge = new Mode({
+    code: 'machinefile.preview-too-large',
+    repair: 'narrow the work with --only or reduce the changes, then request a new preview',
+    type: refused,
+    when: 'the removal preview is too long to show in full, so nothing ran',
+});
+
 export const unseen = new Mode({
     code: 'machinefile.unseen',
     repair: 'read the plan, then apply it with `--seen` and its digest: only that plan runs',

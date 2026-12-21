@@ -7,7 +7,7 @@ description: The images a virtual machine is born from, fetched or built from a 
 
 The images a virtual machine is born from, fetched or built from a base by digest, kept and removed.
 
-Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## images list
 
@@ -71,7 +71,7 @@ spwn-next images build @spwn/ubuntu-24.04
 
 Usage: `spwn-next images build <machinefile...> [--json]`
 
-- `<machinefile...>`: Library names or paths under machines/ relative to the engine starting directory, separated by spaces. The desktop starts the engine at /
+- `<machinefile...>`: Library names or clean paths under machines/ relative to the current CLI directory, separated by spaces
 
 When it fails:
 

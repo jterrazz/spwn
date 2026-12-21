@@ -7,7 +7,7 @@ description: Who holds a key this Mac paired with: the book, its seal, pairing a
 
 Who holds a key this Mac paired with: the book, its seal, pairing and forgetting.
 
-Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## devices list
 
