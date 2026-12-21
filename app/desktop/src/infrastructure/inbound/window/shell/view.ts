@@ -34,6 +34,7 @@ export type ShellView = {
     readonly devices: readonly TreeDevice[];
     // value: `absent` is the line of an engine nobody answers, which the sidebar says in its sentence under the ghost.
     readonly engine: { readonly absent?: Absent; readonly pose: Pose; readonly said: string };
+    readonly readingExtensions?: true;
     readonly extensions: Readonly<Record<string, string>>;
     readonly machinefiles: Readonly<Record<string, string>>;
     // value: the needs of now counted, or null while the needs are not read: unmeasured, drawn as a dash.

@@ -14,6 +14,7 @@ import { Bones, useRetry } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
+import { Capacity } from './capacity.tsx';
 
 import sheet from './devices.css?inline';
 
@@ -144,36 +145,41 @@ function Table({
 }): ReactElement {
     const versions = devices.some((one) => servedOf(one.version) !== undefined);
     return (
-        <Section
-            description={versions ? 'Open a device to see its machines.' : undefined}
-            title="Your devices"
-        >
-            <div className="tscroll">
-                <table className="tbl dev">
-                    <thead>
-                        <tr>
-                            <th>Device</th>
-                            <th>State</th>
-                            <th>Hardware</th>
-                            <th className="n1 r">Machines</th>
-                            <th className="n1 r">Memory free</th>
-                            {versions ? <th>Spwn</th> : null}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {devices.map((device) => (
-                            <Row
-                                current={current}
-                                device={device}
-                                key={device.id}
-                                operations={operations}
-                                versions={versions}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </Section>
+        <>
+            <Section
+                description={versions ? 'Open a device to see its machines.' : undefined}
+                title="Your devices"
+            >
+                <div className="tscroll">
+                    <table className="tbl dev">
+                        <thead>
+                            <tr>
+                                <th>Device</th>
+                                <th>State</th>
+                                <th>Hardware</th>
+                                <th className="n1 r">Machines</th>
+                                <th className="n1 r">Memory free</th>
+                                {versions ? <th>Spwn</th> : null}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {devices.map((device) => (
+                                <Row
+                                    current={current}
+                                    device={device}
+                                    key={device.id}
+                                    operations={operations}
+                                    versions={versions}
+                                />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Section>
+            {devices.length === 1 && devices[0]?.reach === 'ok' ? (
+                <Capacity device={devices[0]} />
+            ) : null}
+        </>
     );
 }
 

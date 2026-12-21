@@ -7,10 +7,11 @@ import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { loadState } from '../../parts/activity.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Bones } from '../../parts/wait.tsx';
-import { usePage } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { cardsOf, filtering } from './cards.ts';
 import type { Card } from './cards.ts';
@@ -189,12 +190,47 @@ function Head({ count }: { readonly count: number }): ReactElement {
     );
 }
 
+function useRows(seen: Seen) {
+    const { fleet } = usePage();
+    const needs = useRead(fleet.needs);
+    return useMemo(
+        () =>
+            rowsOf(seen).map((row) => {
+                const need =
+                    needs.kind === 'read'
+                        ? needs.value.find((one) => one.machine === row.id)
+                        : undefined;
+                return need ? { ...row, need: need.text } : row;
+            }),
+        [seen, needs],
+    );
+}
+
+function LoadNote({ rows }: { readonly rows: readonly Row[] }): null | ReactElement {
+    const cpu = rows.length === 1 ? rows[0]?.load.cpu : undefined;
+    if (cpu === undefined) {
+        return null;
+    }
+    return (
+        <div className="load-note">
+            <Icon name="pulse" />
+            <div>
+                <b>{loadState(cpu.value)}</b>
+                <p className="t2">
+                    Above 100% means more work than this machine can handle at once.
+                </p>
+            </div>
+        </div>
+    );
+}
+
 function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
     const { filter, open } = usePage();
+
     const { devices, slow, seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
-    const rows = useMemo(() => rowsOf(seen), [seen]);
+    const rows = useRows(seen);
     const selection = useSelection(rows);
     const cards = cardsOf(rows, query);
     const set: Setter = (key, value) => {
@@ -240,7 +276,10 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             {cards.length === 0 ? (
                 <Empty set={set} />
             ) : (
-                <Cards acts={acts} cards={cards} selection={selection} />
+                <>
+                    <Cards acts={acts} cards={cards} selection={selection} />
+                    <LoadNote rows={rows} />
+                </>
             )}
         </>
     );

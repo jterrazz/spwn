@@ -76,7 +76,15 @@ function Paged({
     readonly every: Galleried;
 }): ReactElement {
     const [whole, setWhole] = useState(false);
-    const shown = whole ? entries : entries.slice(0, FIRST_CARDS);
+    const templates = entries.filter((entry) => entry.kind === 'template').slice(0, 4);
+    const selected = new Set<LibraryEntry>();
+    for (const entry of [...templates, ...entries]) {
+        if (selected.size >= FIRST_CARDS) {
+            break;
+        }
+        selected.add(entry);
+    }
+    const shown = whole ? entries : entries.filter((entry) => selected.has(entry));
     const rest = entries.length - shown.length;
     return (
         <>

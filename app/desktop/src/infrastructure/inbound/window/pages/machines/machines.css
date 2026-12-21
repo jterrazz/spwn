@@ -357,3 +357,53 @@
         width: 100%;
     }
 }
+
+.fleet td.name:has([aria-description]) {
+    position: relative;
+}
+.fleet tr:is(:hover, :focus-within) .nbtn[aria-description]::after {
+    content: attr(aria-description);
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 3;
+    display: block;
+    padding: 4px 12px;
+    font: var(--f-label);
+    color: var(--t1);
+    background: var(--s2);
+    border-radius: var(--r-row);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transform: translateY(60%);
+    pointer-events: none;
+    box-shadow: 0 0 0 1px var(--edge);
+}
+.in:has(> .load-note) {
+    max-width: 920px;
+}
+.load-note {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 14px;
+}
+.load-note b {
+    font: var(--f-verdict);
+}
+.load-note svg {
+    width: 26px;
+    height: 26px;
+}
+.load-note p {
+    margin-top: 5px;
+}
+.in:has(> .load-note) .tbl.fleet td {
+    height: 80px;
+    font-size: 14px;
+}
+.in:has(> .load-note) .tbl.fleet .nbtn {
+    font: var(--f-title);
+}
+.in:has(> .load-note) .tbl.fleet .spark.sm {
+    height: 32px;
+}

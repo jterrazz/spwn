@@ -1,17 +1,19 @@
 import { PageHead, Section } from '@spwn/components/graphite';
 import type { CSSProperties, ReactElement } from 'react';
 
-import type { Device, Extension } from '../../../../../application/fleet/model.ts';
+import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
+import { bodyOf } from '../../tabs/extensions/bodies.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { Unread } from '../../tabs/extensions/here.tsx';
-import { treeOf } from '../../tabs/extensions/levels.ts';
+import { resolvedAt, spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
+import type { Held } from '../../tabs/extensions/source.tsx';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Choices } from './choices.tsx';
 
@@ -87,38 +89,66 @@ function Cards({
                         <Icon name={extensionIcon(one.icon) ?? 'cube'} />
                     </span>
                     <b>{one.name}</b>
-                    <span className="t2">{sentenceOf(one)}</span>
+                    <span className="vh-only">{sentenceOf(one)}</span>
                 </button>
             ))}
         </div>
     );
 }
 
-function OpenLocal({
-    local,
+function Answers({
+    held,
     extension,
 }: {
-    readonly local: Device | undefined;
+    readonly held: Held;
     readonly extension: Extension;
-}): null | ReactElement {
-    const { open: go } = usePage();
-    return local && extension.tab ? (
-        <div className="row">
-            <button
-                className="btn"
-                onClick={() => {
-                    go({
-                        page: 'machine',
-                        machine: local.id,
-                        tab: tabOf(extension.id),
-                    });
-                }}
-                type="button"
-            >
-                Open {extension.name} on {local.name}
-            </button>
+}): ReactElement {
+    const { open, tabs } = usePage();
+    const id = tabOf(extension.id);
+    const Body = bodyOf(id);
+    const module = tabs.find((tab) => tab.id === id);
+    const spots = spotsOf(held.devices ?? []).filter(
+        (spot) =>
+            (spot.isDevice || servedOf(extension.deviceOnly) !== true) &&
+            (module?.applies({ id: spot.id, device: spot.isDevice }) ?? true),
+    );
+    if (!spots.length) {
+        return <p className="empty">No matching machines.</p>;
+    }
+    return (
+        <div className="answers">
+            {spots.map((spot) => {
+                const resolved = resolvedAt(extension, spot);
+                const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
+                return (
+                    <article className="answer" key={spot.id}>
+                        {extension.tab ? (
+                            <button
+                                className="open-place"
+                                onClick={() => {
+                                    open({ page: 'machine', machine: spot.id, tab: id });
+                                }}
+                                type="button"
+                            >
+                                <Icon name={spot.isDevice ? 'host' : 'cube'} />
+                                Open {extension.name} on {spot.name}
+                                <Icon name="chev" />
+                            </button>
+                        ) : (
+                            <b>{spot.name}</b>
+                        )}
+                        {unset ? (
+                            <span className="t3">Not set here</span>
+                        ) : Body ? (
+                            <Body here={{ held, spot, extension, resolved }} />
+                        ) : (
+                            <p className="t2">{resolved?.value ?? 'No reading available.'}</p>
+                        )}
+                    </article>
+                );
+            })}
         </div>
-    ) : null;
+    );
 }
 
 function countOf(extensions: readonly Extension[] | undefined): string {
@@ -131,7 +161,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);
-    const local = held.devices?.find((one) => one.local);
+
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
@@ -143,10 +173,9 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
             {held.standing.kind === 'unread' ? <Unread said={held.standing.said} /> : null}
             {held.standing.kind === 'read' ? <Cards extensions={extensions} open={open} /> : null}
             {open === undefined || held.standing.kind !== 'read' ? null : (
-                <Section description={sentenceOf(open)} id="ext-detail" title={open.name}>
-                    {rows.length === 0 ? (
-                        <OpenLocal extension={open} local={local} />
-                    ) : (
+                <Section bare description={sentenceOf(open)} id="ext-detail" title={open.name}>
+                    <Answers extension={open} held={held} key={open.id} />
+                    {rows.length === 0 ? null : (
                         <div className="tree">
                             {rows.map((row) => (
                                 <Level

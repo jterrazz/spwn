@@ -10,6 +10,7 @@ import type {
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, stampOf } from '../../../../../application/fleet/said.ts';
+import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
 import { capital, powerOf, Unread, Unserved } from './here.tsx';
@@ -50,6 +51,9 @@ function Kept({
     const rest = restOf(figure, awake?.kept, here.resolved?.value ?? '', power ?? '');
     return (
         <Section pad title="Now">
+            <span className="awake-mark">
+                <Icon name="sun" />
+            </span>
             <div
                 className={awake === undefined ? 'fig none' : 'fig'}
                 style={{ font: 'var(--f-verdict)' }}

@@ -2,14 +2,14 @@
     "flat": {
         "section01.x": 288,
         "section01.y": 236,
-        "section01.w": 1096,
-        "section01.h": 144,
+        "section01.w": 820,
+        "section01.h": 168,
         "section02.x": 288,
-        "section02.y": 412,
-        "section02.w": 1096,
-        "section02.h": 100,
-        "origin01.x": 1188.64,
-        "origin01.y": 480,
+        "section02.y": 488,
+        "section02.w": 820,
+        "section02.h": 112,
+        "origin01.x": 912.64,
+        "origin01.y": 562,
         "origin01.w": 20,
         "origin01.h": 20
     },
@@ -17,5 +17,5 @@
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini › development-linux › Accounts Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Usage Storage Network Servers Signed in here Each token stays in the vault; none is written to its disk. GitHub Signed out since yesterday Sign in… npm Signed in, from the vault Setting Set by the Accounts extension; the nearest level wins. Every level Its own GitHub sign-in Use All machines' value"
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini › development-linux › Accounts Find or do… ⌘K development-linux Running Software developer's computer on Mac mini up 3 d used by you and 3 agents Open terminal ⋯ Overview Machinefile 1 Passwords Accounts Usage Storage Network Servers Signed in here Each token stays in the vault; none is written to its disk. GitHub Signed out since yesterday Sign in… npm Signed in, from the vault Vault access Setting Set by the Accounts extension; the nearest level wins. Every level Its own GitHub sign-in Use All machines' value"
 }

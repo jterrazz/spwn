@@ -66,6 +66,7 @@ export type Row = {
     readonly id: string;
     readonly kind: IconName;
     readonly kindName: string;
+    readonly need?: string;
     readonly load: Load;
     readonly machinefile: string;
     readonly name: string;

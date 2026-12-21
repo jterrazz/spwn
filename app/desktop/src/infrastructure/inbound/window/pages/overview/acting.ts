@@ -4,20 +4,21 @@ import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { useRetry } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { valueOf } from './post.ts';
 
 // value: the fleet as an act is said from: what the page has read of it, at the clock's instant.
-export function useView(): View {
+export function usePost() {
     const { clock, fleet } = usePage();
-    const devices = useRead(fleet.devices);
+    const [devices, slow] = useRetry(fleet.devices);
     const extensions = useRead(fleet.extensions);
     const images = useRead(fleet.images);
     const leftovers = useRead(fleet.leftovers);
     const library = useRead(fleet.library);
     const operations = useRead(fleet.operations);
     const rules = useRead(fleet.rules);
-    return useMemo(() => {
+    const view = useMemo<View>(() => {
         const [extended, imaged, left, ruled] = [
             valueOf(extensions),
             valueOf(images),
@@ -36,6 +37,7 @@ export function useView(): View {
             usual: fleet.usual,
         };
     }, [clock, devices, extensions, fleet.usual, images, leftovers, library, operations, rules]);
+    return { devices, slow, view };
 }
 
 // invariant: an act is asked first (ADR-023) with the words and the command line fleet forms from its call; it runs
@@ -56,4 +58,8 @@ export function useAct(view: View): (call: Call) => void {
         },
         [announce, ask, begin, fleet, view],
     );
+}
+
+export function useView(): View {
+    return usePost().view;
 }

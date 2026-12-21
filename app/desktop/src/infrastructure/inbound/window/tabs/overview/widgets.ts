@@ -104,16 +104,28 @@ function accountsBody(accounts: NonNullable<Around['accounts']>): Body {
 
 function networkBody(network: NonNullable<Around['network']>): Body {
     const outside = network.ports.filter((one) => one.reach !== 'this machine only');
+    const review = outside.filter((one) => one.reach === 'needs you');
     return {
         kind: 'said',
-        tone: outside.some((one) => one.reach === 'needs you') ? 'warn' : 'off',
-        text: outside.length ? plural(outside.length, 'listener') : 'Local only',
-        line: outside.length
-            ? outside
+        tone: review.length ? 'warn' : 'off',
+        text: review.length
+            ? `Review ${plural(review.length, 'port')}`
+            : outside.length
+              ? plural(outside.length, 'listener')
+              : network.ports.length
+                ? 'Local only'
+                : 'No listeners',
+        line: review.length
+            ? `Other devices may reach ${review
                   .slice(0, 4)
                   .map((one) => String(one.port))
-                  .join(' · ')
-            : 'No external listeners',
+                  .join(', ')}`
+            : outside.length
+              ? outside
+                    .slice(0, 4)
+                    .map((one) => String(one.port))
+                    .join(' · ')
+              : 'No external listeners',
     };
 }
 

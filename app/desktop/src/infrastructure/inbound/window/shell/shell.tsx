@@ -18,7 +18,9 @@ import type { Drawer } from './drawer.ts';
 import { useKeys } from './keys.ts';
 import { pageOf, tabsOf } from './modules.ts';
 import type { PageModule, TabModule } from './modules.ts';
+import { useRail } from './rail.tsx';
 import { Sidebar } from './sidebar.tsx';
+import { focusHeading, Skip } from './skip.tsx';
 import type { Soon } from './space.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
@@ -50,17 +52,6 @@ type Shown = {
     readonly voice?: Voice;
     readonly work?: Work;
 };
-
-function focusHeading(): void {
-    globalThis.setTimeout(() => {
-        const heading = document.querySelector<HTMLElement>('.in h1');
-        if (heading !== null) {
-            heading.tabIndex = -1;
-            heading.classList.add('pgfoc');
-            heading.focus({ preventScroll: true });
-        }
-    }, 0);
-}
 
 // invariant: work a page begins where no code awaits it is kept by the composition's work, or by one whose failure is
 // said in the live region, never dropped.
@@ -119,6 +110,12 @@ function useOwnTab(address: Addressed, view: ShellView, tabs: readonly TabModule
         if (device === undefined) {
             return;
         }
+        if (
+            !tabs.some((one) => one.id === route.tab) &&
+            (view.readingExtensions === true || Object.hasOwn(view.extensions, route.tab))
+        ) {
+            return;
+        }
         const tab = tabOf(
             route.tab,
             tabsOf(tabs, { device: device.id === route.machine, id: route.machine }),
@@ -127,21 +124,6 @@ function useOwnTab(address: Addressed, view: ShellView, tabs: readonly TabModule
             filter({ ...route, tab });
         }
     }, [route, view, tabs, filter]);
-}
-
-function Skip(): ReactElement {
-    return (
-        <a
-            className="skip"
-            href="#main"
-            onClick={(event) => {
-                event.preventDefault();
-                focusHeading();
-            }}
-        >
-            Skip to content
-        </a>
-    );
 }
 
 function Column({
@@ -182,6 +164,16 @@ function Column({
     );
 }
 
+type WindowProps = {
+    readonly address: Addressed;
+    readonly drawer: Drawer;
+    readonly nav: RefObject<HTMLElement | null>;
+    readonly note: null | Soon;
+    readonly open: (route: Route) => void;
+    readonly page: RefObject<HTMLDivElement | null>;
+    readonly setNote: (note: null | Soon) => void;
+    readonly shown: Shown;
+};
 function Window({
     address,
     drawer,
@@ -191,26 +183,18 @@ function Window({
     page,
     setNote,
     shown,
-}: {
-    readonly address: Addressed;
-    readonly drawer: Drawer;
-    readonly nav: RefObject<HTMLElement | null>;
-    readonly note: null | Soon;
-    readonly open: (route: Route) => void;
-    readonly page: RefObject<HTMLDivElement | null>;
-    readonly setNote: (note: null | Soon) => void;
-    readonly shown: Shown;
-}): ReactElement {
+}: WindowProps): ReactElement {
+    const rail = useRail(drawer.small);
     return (
-        <div className="root">
+        <div className="root" data-hidden={rail.hidden || undefined}>
             <div className="stage">
-                <div className="win">
+                <div className="win" ref={rail.frame} style={rail.style}>
                     <aside
                         aria-label="Sidebar"
                         aria-modal={drawer.open ? 'true' : undefined}
                         className="nav"
                         id="nav"
-                        inert={drawer.small && !drawer.open}
+                        inert={rail.collapsed || (drawer.small && !drawer.open)}
                         ref={nav}
                         role={drawer.open ? 'dialog' : undefined}
                     >
@@ -222,6 +206,8 @@ function Window({
                             view={shown.view}
                         />
                     </aside>
+                    {rail.handle}
+                    {rail.toggle}
                     <div
                         className="scrim"
                         onClick={() => {

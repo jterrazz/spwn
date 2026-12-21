@@ -182,4 +182,17 @@ describe('page', () => {
         expect(result.content.text.match(/Paired device/gu) ?? []).toHaveLength(2);
         expect(result.html.text).toContain('class="none"');
     });
+
+    test('shows the measured capacity of a single device', async () => {
+        // Given - the only device is the measuring Mac
+        const result = await component.render(
+            hosted(module, '#/devices', { variant: 'real' }),
+            async (visitor) => {
+                await visitor.see(heading('Devices'));
+            },
+        );
+        // Then - memory usage and disk space are labelled
+        expect(flat(result.content.text)).toContain('Memory in use');
+        expect(flat(result.content.text)).toContain('Disk in use');
+    });
 });

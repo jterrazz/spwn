@@ -8,3 +8,7 @@ export function latest(series: Series | undefined): number | undefined {
 }
 
 export const threshold = (series: Series): number => (series.cores === undefined ? Infinity : 100);
+
+export function loadState(load: number): string {
+    return load > 100 ? 'Overloaded' : load >= 70 ? 'Busy' : 'Calm';
+}

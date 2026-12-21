@@ -176,4 +176,37 @@ describe('command', () => {
             'All 3 in order',
         ]);
     });
+
+    test('a Mac without checks gets three real starts, its state and its journal', async () => {
+        // Given - the unconfigured Mac, including its project Machinefiles
+        const seen: string[] = [];
+        const result = await component.render(
+            windowAt('#/overview', 'real', undefined, seen),
+            async (visitor) => {
+                await visitor.see(heading('Command post'));
+            },
+        );
+        // Then - three jobs, a readable load, the last refusal and no claim of health
+        expect(result.html.text.match(/class="starter"/gu)).toHaveLength(3);
+        expect(result.content.text).toMatch(
+            /Web developer[\s\S]*Customer support[\s\S]*Data analyst/u,
+        );
+        expect(result.content.text).toContain('Overloaded');
+        expect(result.content.text).toContain('Could not create a machine');
+        expect(result.content.text).not.toContain('in order');
+    });
+
+    test('holds back the verdict until the first read', async () => {
+        // Given - no answer from devices
+        const result = await component.render(
+            windowAt('#/overview', 'pending'),
+            async (visitor) => {
+                await visitor.see(heading('Command post'));
+            },
+        );
+        // Then - only the wait state
+        expect(result.html.text).toContain('aria-label="Reading devices"');
+        expect(result.content.text).not.toContain('Needs you');
+        expect(result.content.text).not.toContain('Nothing is checked');
+    });
 });

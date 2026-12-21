@@ -20,12 +20,14 @@ export function Jobs({ here }: { readonly here: Here }): ReactElement {
                     jobs.length === 0 ? (
                         <p className="empty">No background jobs.</p>
                     ) : (
-                        jobs.map((job) => (
-                            <div className="row" key={job.name}>
-                                <b className="tx">{names[job.name] ?? job.name}</b>
-                                <span className="t2">{job.state}</span>
-                            </div>
-                        ))
+                        <div className="job-states">
+                            {jobs.map((job) => (
+                                <div className="row" key={job.name}>
+                                    <b className="tx">{names[job.name] ?? job.name}</b>
+                                    <span className="t2">{job.state}</span>
+                                </div>
+                            ))}
+                        </div>
                     )
                 }
             </Exposed>

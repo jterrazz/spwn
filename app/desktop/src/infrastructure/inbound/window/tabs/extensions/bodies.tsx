@@ -1,6 +1,6 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
 import type { Slot } from '@spwn/components/graphite';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
 import type {
@@ -11,10 +11,13 @@ import type {
 } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, hm } from '../../../../../application/fleet/said.ts';
+import { latest, loadState } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Reading } from '../../parts/number.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
-import { Unserved } from './here.tsx';
+import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
@@ -82,7 +85,10 @@ function SignedIn({
                 <div className="empty">No account is offered here.</div>
             ) : null}
             {accounts.map((one) => (
-                <div className="row" key={one.id}>
+                <div className="row sign-state" key={one.id}>
+                    <span className="sign-mark">
+                        <Icon name="key" />
+                    </span>
                     <Dot tone={one.signedIn ? 'ok' : 'warn'} />
                     <div className="tx">
                         <span className="val">{one.name}</span>
@@ -121,9 +127,30 @@ function Accounts({ here }: { readonly here: Here }): ReactElement {
         );
     }
     return (
-        <Exposed follow={follow} unserved={notRead(here, 'the accounts signed in on it')}>
-            {(accounts) => <SignedIn accounts={accounts} here={here} />}
-        </Exposed>
+        <>
+            <Exposed follow={follow} unserved={notRead(here, 'the accounts signed in on it')}>
+                {(accounts) => <SignedIn accounts={accounts} here={here} />}
+            </Exposed>
+            <Vault here={here} key={here.spot.id} />
+        </>
+    );
+}
+function Vault({ here }: { readonly here: Here }): ReactElement {
+    const [shown, show] = useState(false);
+    return (
+        <div className="vault-access">
+            <button
+                aria-expanded={shown}
+                className="disc"
+                onClick={() => {
+                    show(!shown);
+                }}
+                type="button"
+            >
+                Vault access
+            </button>
+            {shown ? <Passwords here={here} /> : null}
+        </div>
     );
 }
 
@@ -224,8 +251,34 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
     );
 }
 
+function Current({ id }: { readonly id: string }): null | ReactElement {
+    const { fleet } = usePage();
+    const read = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
+    const cpu = read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
+    const value = latest(cpu);
+    if (value === undefined) {
+        return null;
+    }
+    return (
+        <span className="current-load">
+            {loadState(value)} · <Reading value={Math.round(value)} />% now
+        </span>
+    );
+}
+
+function Activity({ here }: { readonly here: Here }): ReactElement {
+    return (
+        <>
+            {here.extension.id === 'activity' && powerOf(here) === 'on' ? (
+                <Current id={here.spot.id} />
+            ) : null}
+            <Usage here={here} />
+        </>
+    );
+}
+
 // value: what each extension exposes on its tab, by its id.
-export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
+const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
     accounts: Accounts,
     automations: Jobs,
     awake: Awake,
@@ -233,6 +286,10 @@ export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here
     passwords: Passwords,
     servers: Servers,
     storage: Storage,
-    usage: Usage,
+    usage: Activity,
     virtual: Virtual,
 };
+
+export function bodyOf(id: string) {
+    return Object.hasOwn(BODIES, id) ? BODIES[id] : undefined;
+}
