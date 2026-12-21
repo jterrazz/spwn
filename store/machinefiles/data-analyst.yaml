@@ -1,0 +1,21 @@
+kind: machinefile
+summary: 'Explore tables, check the numbers and turn a question into a chart you can share.'
+image: '@spwn/ubuntu-24.04'
+size: { cpus: 4, memory: 16G, disk: 80G }
+packs:
+    - '@spwn/agent-base'
+plugins:
+    - '@spwn/mise'
+    - '@spwn/uv'
+    - '@spwn/jupyterlab'
+    - '@spwn/duckdb'
+    - '@spwn/postgresql-client'
+    - '@spwn/analyst-skills'
+    - '@spwn/office-skills'
+    - '@spwn/job-workspace'
+    - '@spwn/notebook-sample'
+checks:
+    claude-auth: signed-in
+    duckdb-answers: ok
+    jupyter-kernel: python3
+    disk-used: under-80

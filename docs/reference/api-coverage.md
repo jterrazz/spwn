@@ -22,6 +22,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 
 | Plugin                                                                      | Keys                                                                      |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [accounts-office](../../store/plugins/accounts-office.yaml)                 | `checks`, `kind`, `requires`, `summary`                                   |
 | [actionlint](../../store/plugins/actionlint.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                          |
 | [age](../../store/plugins/age.yaml)                                         | `app`, `kind`, `provides`, `summary`                                      |
 | [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `permissions`, `provides`, `requires`, `skills`, `summary` |
@@ -35,7 +36,10 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [bat](../../store/plugins/bat.yaml)                                         | `app`, `kind`, `provides`, `summary`                                      |
 | [bitwarden](../../store/plugins/bitwarden.yaml)                             | `app`, `kind`, `summary`                                                  |
 | [bookkeeper-skills](../../store/plugins/bookkeeper-skills.yaml)             | `kind`, `requires`, `skills`, `summary`                                   |
+| [browser-libraries](../../store/plugins/browser-libraries.yaml)             | `app`, `kind`, `summary`                                                  |
+| [browser-shell](../../store/plugins/browser-shell.yaml)                     | `app`, `checks`, `kind`, `requires`, `summary`                            |
 | [browser-use](../../store/plugins/browser-use.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                          |
+| [build-checks](../../store/plugins/build-checks.yaml)                       | `checks`, `kind`, `requires`, `summary`                                   |
 | [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                      |
 | [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`               |
 | [ccusage](../../store/plugins/ccusage.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                          |
@@ -83,6 +87,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [hyperframes-quiet](../../store/plugins/hyperframes-quiet.yaml)             | `app`, `files`, `kind`, `requires`, `summary`                             |
 | [hyperframes](../../store/plugins/hyperframes.yaml)                         | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                |
 | [infisical](../../store/plugins/infisical.yaml)                             | `app`, `kind`, `provides`, `requires`, `summary`                          |
+| [job-workspace](../../store/plugins/job-workspace.yaml)                     | `checks`, `files`, `kind`, `requires`, `summary`                          |
 | [jq](../../store/plugins/jq.yaml)                                           | `app`, `kind`, `provides`, `summary`                                      |
 | [jump-desktop-connect](../../store/plugins/jump-desktop-connect.yaml)       | `app`, `kind`, `summary`                                                  |
 | [jump-desktop](../../store/plugins/jump-desktop.yaml)                       | `app`, `kind`, `summary`                                                  |
@@ -96,6 +101,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [mise](../../store/plugins/mise.yaml)                                       | `app`, `kind`, `manager`, `provides`, `summary`                           |
 | [never-sleeps](../../store/plugins/never-sleeps.yaml)                       | `kind`, `settings`, `summary`                                             |
 | [node](../../store/plugins/node.yaml)                                       | `app`, `kind`, `provides`, `summary`                                      |
+| [notebook-sample](../../store/plugins/notebook-sample.yaml)                 | `checks`, `files`, `kind`, `requires`, `summary`                          |
 | [notion](../../store/plugins/notion.yaml)                                   | `app`, `kind`, `summary`                                                  |
 | [office-skills](../../store/plugins/office-skills.yaml)                     | `kind`, `requires`, `skills`, `summary`                                   |
 | [ohmyzsh](../../store/plugins/ohmyzsh.yaml)                                 | `app`, `kind`, `requires`, `summary`                                      |
@@ -128,6 +134,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [time-machine](../../store/plugins/time-machine.yaml)                       | `checks`, `kind`, `summary`                                               |
 | [tmux](../../store/plugins/tmux.yaml)                                       | `app`, `kind`, `provides`, `summary`                                      |
 | [uv](../../store/plugins/uv.yaml)                                           | `app`, `kind`, `manager`, `provides`, `summary`                           |
+| [video-sample](../../store/plugins/video-sample.yaml)                       | `checks`, `files`, `kind`, `requires`, `summary`                          |
 | [watchman](../../store/plugins/watchman.yaml)                               | `app`, `kind`, `provides`, `summary`                                      |
 | [x](../../store/plugins/x.yaml)                                             | `kind`, `provides`, `service`, `summary`                                  |
 | [xcodegen](../../store/plugins/xcodegen.yaml)                               | `app`, `kind`, `provides`, `summary`                                      |

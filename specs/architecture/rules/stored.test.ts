@@ -41,13 +41,24 @@ describe('stored', () => {
         // Then - each reads every state, and they are the checks the store reads by words of its own
         expect(said).toStrictEqual([]);
         expect(checks.map((check) => check.name).toSorted()).toStrictEqual([
+            'browser-ready',
+            'claude-auth',
             'clock-synced',
+            'compiler-ready',
+            'docker-daemon',
+            'duckdb-answers',
             'ffmpeg',
             'filevault',
             'fonts',
             'gatekeeper',
             'github-auth',
+            'hyperframes-doctor',
+            'hyperframes-renders',
+            'hyperframes-telemetry',
+            'jupyter-kernel',
+            'ocr-ready',
             'sip',
+            'spreadsheet-ready',
         ]);
     });
 });

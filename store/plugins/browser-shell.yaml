@@ -1,0 +1,25 @@
+kind: plugin
+summary: 'Chromium without a display for testing pages and rendering video on Ubuntu for Apple silicon.'
+requires:
+    - '@spwn/browser-libraries'
+    - '@spwn/node'
+    - '@spwn/mise'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  export PATH="$HOME/.local/share/mise/shims:$PATH"
+                  npx --yes playwright@1.58.2 install chromium --only-shell
+                  browser="$HOME/.cache/ms-playwright/chromium_headless_shell-1208/chrome-linux/headless_shell"
+                  "$browser" --version
+                  ln -sT "$browser" "$HOME/.local/bin/chromium"
+              installed-if: { path: ~/.local/bin/chromium }
+checks:
+    - name: browser-ready
+      summary: 'Whether the Chromium headless shell can load its libraries.'
+      read: [chromium, --version]
+      values:
+          ok: Chromium
+      fix: 'Check the browser and its libraries, then reapply the job.'

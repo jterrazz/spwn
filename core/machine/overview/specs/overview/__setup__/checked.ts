@@ -6,6 +6,23 @@ import { askedOf } from '../../../internal/application/check.ts';
 // Linux's as Ubuntu 24.04 does, `ffmpeg -version` and `fc-list --format=present` read there (2026-12-15).
 const prints: ReadonlyMap<string, readonly string[]> = new Map([
     [
+        ".local/share/mise/shims/duckdb -init /dev/null -csv -noheader :memory: -c SELECT 'answer=' || (6 * 7)",
+        ['answer=42'],
+    ],
+    ['cat work/kernel.txt', ['python3 answered 42']],
+    ['chromium --version', ['Chromium 145.0.7632.0']],
+    ['claude auth status', ['{"loggedIn": true}', '{"loggedIn": false}']],
+    ['docker version --format server={{.Server.Version}}', ['server=28.2.2']],
+    [
+        'ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of default=noprint_wrappers=1 work/preview.mp4',
+        ['nb_read_frames=96'],
+    ],
+    ['gcc --version', ['gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0']],
+    ['jq -r .ok work/doctor.json', ['true', 'false']],
+    ['jq -r .telemetryEnabled .hyperframes/config.json', ['true', 'false']],
+    ['soffice --headless --version', ['LibreOffice 24.2.7.2 420(Build:2)']],
+    ['tesseract --version', ['tesseract 5.3.4']],
+    [
         'csrutil status',
         [
             'System Integrity Protection status: enabled.',

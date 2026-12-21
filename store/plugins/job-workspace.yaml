@@ -1,0 +1,15 @@
+kind: plugin
+summary: 'A work folder in your home, with the commands for using your tools and checking your Claude sign-in.'
+requires:
+    - '@spwn/claude-code'
+files:
+    - from: start.md
+      to: ~/work/start.md
+checks:
+    - name: claude-auth
+      summary: 'Whether Claude Code reports an active sign-in.'
+      read: [claude, auth, status]
+      values:
+          signed-in: '"loggedIn": true'
+          signed-out: '"loggedIn": false'
+      fix: 'Run `claude auth login` in the guest and choose the right account.'

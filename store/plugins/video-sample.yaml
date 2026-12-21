@@ -1,0 +1,44 @@
+kind: plugin
+summary: 'A four-second animated title to test the editor, its privacy setting and the video it produces.'
+requires:
+    - '@spwn/browser-shell'
+    - '@spwn/hyperframes-quiet'
+files:
+    - from: index.html
+      to: ~/work/example/index.html
+    - from: render.sh
+      to: ~/work/render.sh
+checks:
+    - name: hyperframes-telemetry
+      summary: 'Whether usage telemetry is disabled in the editor configuration.'
+      read: [jq, -r, '.telemetryEnabled', .hyperframes/config.json]
+      values:
+          'off': 'false'
+          'on': 'true'
+      fix: 'Run `hyperframes telemetry disable` in the guest.'
+    - name: hyperframes-doctor
+      summary: 'Whether HyperFrames reported a healthy installation at the last sample run.'
+      read: [jq, -r, '.ok', work/doctor.json]
+      values:
+          ok: 'true'
+          failed: 'false'
+      fix: 'Run `sh ~/work/render.sh` in the guest and review the doctor report.'
+    - name: hyperframes-renders
+      summary: 'Whether the sample video decodes to 96 frames.'
+      read:
+          [
+              ffprobe,
+              -v,
+              error,
+              -select_streams,
+              'v:0',
+              -count_frames,
+              -show_entries,
+              stream=nb_read_frames,
+              -of,
+              'default=noprint_wrappers=1',
+              work/preview.mp4,
+          ]
+      values:
+          ok: 'nb_read_frames=96'
+      fix: 'Run `sh ~/work/render.sh` in the guest to render a sample.'

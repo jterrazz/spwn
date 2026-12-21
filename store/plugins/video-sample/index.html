@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>In motion</title>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                color: #fff7da;
+                font:
+                    20px 'DejaVu Sans',
+                    sans-serif;
+            }
+            main {
+                position: relative;
+                width: 960px;
+                height: 540px;
+                overflow: hidden;
+                background: #10152b;
+            }
+            header,
+            footer {
+                position: absolute;
+                left: 56px;
+                right: 56px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            header {
+                top: 44px;
+                font-size: 19px;
+                letter-spacing: 3px;
+            }
+            header b {
+                color: #f9d376;
+            }
+            h1 {
+                position: absolute;
+                top: 156px;
+                left: 48px;
+                margin: 0;
+                font-size: 102px;
+                letter-spacing: -7px;
+                line-height: 0.96;
+            }
+            h1 span {
+                display: block;
+                color: #ff8875;
+                animation: rise 800ms 120ms both cubic-bezier(0.15, 0.7, 0.25, 1);
+            }
+            h1 span + span {
+                color: #fff7da;
+                animation-delay: 330ms;
+            }
+            svg {
+                position: absolute;
+                top: 54px;
+                right: 22px;
+                animation: arrive 900ms both cubic-bezier(0.15, 0.7, 0.25, 1);
+            }
+            #orbit {
+                transform-origin: 206px 206px;
+                animation: orbit 4s both linear;
+            }
+            footer {
+                bottom: 42px;
+                font:
+                    18px 'DejaVu Sans Mono',
+                    monospace;
+                color: #b6bfd9;
+            }
+            #track {
+                height: 8px;
+                width: 560px;
+                background: #343c57;
+                overflow: hidden;
+            }
+            #track div {
+                background: #74dfc9;
+                height: 100%;
+                transform-origin: left;
+                animation: track 4s both linear;
+            }
+            @keyframes arrive {
+                from {
+                    transform: scale(0.2) rotate(-60deg);
+                    opacity: 0;
+                }
+            }
+            @keyframes rise {
+                from {
+                    transform: translateY(28px);
+                    opacity: 0;
+                }
+            }
+            @keyframes orbit {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+            @keyframes track {
+                from {
+                    transform: scaleX(0);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main
+            data-composition-id="main"
+            data-start="0"
+            data-duration="4"
+            data-width="960"
+            data-height="540"
+            data-no-timeline
+        >
+            <header><b>SPWN</b><span>VIDEO EDITOR</span></header>
+            <h1><span>In</span><span>motion.</span></h1>
+            <svg viewBox="0 0 412 412" width="412" height="412" fill="none">
+                <circle
+                    cx="206"
+                    cy="206"
+                    r="151"
+                    stroke="#525878"
+                    stroke-width="2"
+                    stroke-dasharray="2 7"
+                />
+                <circle cx="206" cy="206" r="76" fill="#f9d376" />
+                <path d="M190 171L240 206L190 241Z" fill="#10152b" />
+                <g id="orbit">
+                    <path
+                        d="M55 206A151 151 0 0 1 206 55"
+                        stroke="#ff8875"
+                        stroke-width="24"
+                        stroke-linecap="round"
+                    />
+                    <circle cx="206" cy="55" r="31" fill="#ff8875" />
+                    <path
+                        d="M314 206A108 108 0 0 1 206 314"
+                        stroke="#74dfc9"
+                        stroke-width="16"
+                        stroke-linecap="round"
+                    />
+                    <circle cx="206" cy="314" r="22" fill="#74dfc9" />
+                    <circle cx="357" cy="206" r="12" fill="#fff7da" />
+                </g>
+            </svg>
+            <footer>
+                <span>HyperFrames</span>
+                <div id="track"><div></div></div>
+                <span>00:04</span>
+            </footer>
+        </main>
+    </body>
+</html>

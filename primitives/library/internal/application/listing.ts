@@ -5,16 +5,33 @@ import type { ListInput } from '../../contract/inputs.ts';
 import { noSource, unreadable } from '../../contract/modes.ts';
 import { errNotExist } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
+import { jobOf } from '../domain/job.ts';
 import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind as Of } from '../domain/kind.ts';
 import { fileOf, references, summary } from '../domain/layout.ts';
-import { Name, named, resolved } from '../domain/name.ts';
+import { Name, named, resolved, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 import { all, found, pinnedOf, sourced, textOf } from './reading.ts';
 import type { Read } from './reading.ts';
 
 const decoder = new TextDecoder();
+
+// invariant: only the store this build carries can supply proof. Copying a job never copies its verdict.
+async function job(context: Context, one: Read, kind: Of, base: string) {
+    if (one.name !== shipped || kind.word !== 'machinefile') {
+        return {};
+    }
+    const path = `${kind.folder}/${base}/job.yaml`;
+    try {
+        return jobOf(await one.tree.read(context, path));
+    } catch (error) {
+        if (error === errNotExist) {
+            return {};
+        }
+        throw unreadable.because(path, error);
+    }
+}
 
 async function kindsOf(context: Context, one: Read, only: Of | undefined): Promise<Kind[]> {
     const [entries] = await read(context, one.tree);
@@ -26,6 +43,7 @@ async function kindsOf(context: Context, one: Read, only: Of | undefined): Promi
             files.push({
                 name: new Name(sourced(one.name), entry.base).toString(),
                 summary: summary(raw),
+                ...(await job(context, one, each, entry.base)),
             });
         }
         if (files.length > 0) {

@@ -1,0 +1,31 @@
+kind: plugin
+summary: 'Try a DuckDB query and check the last calculation in a real Python notebook kernel.'
+requires:
+    - '@spwn/duckdb'
+    - '@spwn/jupyterlab'
+files:
+    - from: notebook.sh
+      to: ~/work/notebook.sh
+checks:
+    - name: duckdb-answers
+      summary: 'Whether an in-memory DuckDB query returns the expected answer.'
+      read:
+          [
+              .local/share/mise/shims/duckdb,
+              -init,
+              /dev/null,
+              -csv,
+              -noheader,
+              ':memory:',
+              -c,
+              "SELECT 'answer=' || (6 * 7)",
+          ]
+      values:
+          ok: 'answer=42'
+      fix: 'Check the DuckDB installation and run the query again.'
+    - name: jupyter-kernel
+      summary: 'Whether the last notebook sample started a Python kernel and got the correct answer.'
+      read: [cat, work/kernel.txt]
+      values:
+          python3: 'python3 answered 42'
+      fix: 'Run `sh ~/work/notebook.sh` in the guest to test the Python kernel.'
