@@ -114,10 +114,10 @@ check suggests shutdown is underway, the engine waits up to about
 two minutes by default. A dropped or refused request, a failed state
 read or an expired wait can lead to a hard stop. A restart can leave
 the guest stopped if the next start fails. During a start you can see
-boot and verification steps. During a restart you can also see the
-shutdown request, the wait if the guest accepts it and any hard stop.
-A standalone stop has no operation to follow. Cancelling during the wait
-does not authorize a hard stop. Check whether shutdown already began.
+boot and verification steps. During a stop or restart you can follow
+the shutdown request, the wait if the guest accepts it and any hard stop.
+Cancelling during the wait does not authorize a hard stop. Check
+whether shutdown already began.
 
 A silent macOS login gets one background probe per boot in the current
 engine. Changing the caller's project does not reset that limit. An

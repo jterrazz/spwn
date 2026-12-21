@@ -201,6 +201,7 @@ export const stop: Confirms<typeof machineInput, Machine> = {
     errors: [badName, noMachine, hostFailed],
     example: 'machines stop dev --yes',
     inputs: machineInput,
+    lasts: 'operation',
     mark: 'confirm',
     name: 'machines.stop',
     summary: 'Stop a machine that runs, its disk kept.',
