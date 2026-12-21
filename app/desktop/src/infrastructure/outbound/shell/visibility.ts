@@ -40,7 +40,11 @@ async function native(report: Report): Promise<() => void> {
         report(
             shown,
             async () => await invoke<boolean>('window_ready', { seen, stats: null }),
-            probing ? async (counts) => await measured(seen, counts) : undefined,
+            probing
+                ? async (counts) => {
+                      await measured(seen, counts);
+                  }
+                : undefined,
         );
     });
 }
@@ -61,68 +65,77 @@ function motion(page: Page, visible: boolean): void {
     page.dispatchEvent(new Event('spwn-window-change'));
 }
 
+function pageMotion(page: Page, work: Work) {
+    const timer = countedTimer(windowTimer);
+    const listeners = new Set<(value: boolean) => void>();
+    let visible = false;
+    motion(page, false);
+    return {
+        timer,
+        current: () => visible,
+        listen: (listener: (value: boolean) => void) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+        update: (next: boolean, probe: Probe | undefined) => {
+            if (next !== visible) {
+                visible = next;
+                motion(page, next);
+                for (const listener of listeners) {
+                    listener(visible);
+                }
+            }
+            if (probe !== undefined) {
+                work.begin(async () => {
+                    await probe(timer.counts());
+                });
+            }
+        },
+    };
+}
+
 // invariant: install the listener before window_ready asks AppKit for its initial state.
 export async function windowVisibility(
     page: Page,
     work: Work,
     observe: (report: Report) => Promise<() => void> = native,
 ): Promise<Visibility & { readonly close: () => void; readonly timer: Timer }> {
-    const timer = countedTimer(windowTimer);
-    const listeners = new Set<(value: boolean) => void>();
+    const { timer, current, listen: subscribe, update } = pageMotion(page, work);
     let onScreen = false;
-    let visible = false;
     let serial = 0;
     let probe: Probe | undefined;
-    motion(page, false);
-    const update = (): void => {
-        const next = onScreen && !page.hidden;
-        if (next !== visible) {
-            visible = next;
-            motion(page, next);
-            for (const listener of listeners) {
-                listener(visible);
-            }
-        }
-        const sample = probe;
-        if (sample !== undefined) {
-            work.begin(async () => await sample(timer.counts()));
-        }
-    };
     let confirm: Current | undefined;
     const refresh = (): void => {
         serial += 1;
         const latest = serial;
-        const current = confirm;
-        if (onScreen && !page.hidden && current !== undefined) {
+        const check = confirm;
+        if (onScreen && !page.hidden && check !== undefined) {
             // invariant: queued document and AppKit reveals need the current native state before resuming.
             work.begin(async () => {
-                await checked(current, (fresh) => {
+                await checked(check, (fresh) => {
                     if (latest === serial) {
                         onScreen = fresh;
-                        update();
+                        update(onScreen && !page.hidden, probe);
                     }
                 });
             });
         } else {
-            update();
+            update(onScreen && !page.hidden, probe);
         }
     };
-    const off = await observe((value, current, check) => {
+    const off = await observe((value, fresh, sample) => {
         onScreen = value;
-        confirm = current;
-        probe = check;
+        confirm = fresh;
+        probe = sample;
         refresh();
     });
     page.addEventListener('visibilitychange', refresh);
     return {
         timer,
-        current: () => visible,
-        listen: (listener) => {
-            listeners.add(listener);
-            return () => {
-                listeners.delete(listener);
-            };
-        },
+        current,
+        listen: subscribe,
         close: () => {
             serial += 1;
             off();
