@@ -1,0 +1,23 @@
+description: a Linux guest cannot take a hold even with lid and battery requested
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: awake show --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the extension is not for this machine: none of its adapters is placed where the machine is: awake on dev
+            repair: ask it of a machine it is for: the machine lists it in its navigation
+    - command: awake keep 1h --lid --battery --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the extension is not for this machine: none of its adapters is placed where the machine is: awake on dev
+            repair: ask it of a machine it is for: the machine lists it in its navigation
+    - command: awake off --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the extension is not for this machine: none of its adapters is placed where the machine is: awake on dev
+            repair: ask it of a machine it is for: the machine lists it in its navigation

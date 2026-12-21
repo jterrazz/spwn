@@ -16,8 +16,8 @@ runs:
     - command: storage move --on dev docker --confirm docker
       exit: 2
       stderr: |
-          the plugin left no folder in the home that its tool now keeps elsewhere: docker
-            repair: set where the tool keeps its folder in its own settings first, then run it again
+          Spwn found no folder it can move for this plugin: docker
+            repair: only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home
     - command: storage move --on dev npm
       exit: 2
       stderr: |
