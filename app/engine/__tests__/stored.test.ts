@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { embedded } from '../stored.generated.ts';
 import { answered, entry, stateOf } from './__setup__/entry.ts';
 import { asked } from './__setup__/ground.ts';
-import { folder, walked } from './__setup__/stored.ts';
+import { emit, folder, walked } from './__setup__/stored.ts';
 
 const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const sealed = (
@@ -143,6 +143,26 @@ describe('stored', () => {
 
         // Then - the two are the same, path for path and byte for byte
         expect(embedded).toStrictEqual(read);
+        expect(Object.keys(embedded)).toStrictEqual(Object.keys(read));
+    });
+
+    test('a growing group of plugins stays in order across bounded modules', () => {
+        // Given - enough files under one initial to overflow a single module
+        const root = join(above, 'growing');
+        mkdirSync(join(root, 'plugins'), { recursive: true });
+        for (let i = 0; i < 160; i++) {
+            writeFileSync(join(root, 'plugins', `sample-${String(i)}.yaml`), 'x'.repeat(100));
+        }
+
+        // Then - every file appears once in traversal order within the module limit
+        const modules = Object.values(emit(root));
+        const lengths = modules.map((source) => source.trimEnd().split('\n').length);
+        expect(Math.max(...lengths)).toBeLessThanOrEqual(300);
+        const key = /'(?<path>plugins\/[^']+)':/gu;
+        const paths = modules.flatMap((source) =>
+            Array.from(source.matchAll(key), (match) => match.groups?.path),
+        );
+        expect(paths).toStrictEqual(Object.keys(walked(root)));
     });
 
     // invariant: the store is generated as `go:embed` embeds: a link below a folder of a kind refuses it, and a hidden
