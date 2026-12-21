@@ -12,14 +12,12 @@ programs/gh/cases/signed-out.spec.yaml
 programs/ioreg/cases/statistics.spec.yaml
 programs/launchctl/cases/list-of-none.spec.yaml
 programs/lsof/cases/listening.spec.yaml
-programs/nc/cases/listened.spec.yaml
 programs/netstat/cases/received.spec.yaml
 programs/npm/cases/cache-elsewhere.spec.yaml
 programs/npm/cases/cache-moved.spec.yaml
 programs/npm/cases/cache-of-none.spec.yaml
 programs/npm/cases/refused.spec.yaml
 programs/npm/cases/signed-out.spec.yaml
-programs/nproc/cases/processors.spec.yaml
 programs/ss/cases/listening.spec.yaml
 programs/tailscale/cases/logged-out.spec.yaml
 programs/tailscale/cases/nothing-served.spec.yaml

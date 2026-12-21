@@ -1,0 +1,9 @@
+description: the activity history needs Spwn Next to be open
+
+runs:
+    - command: activity show --span 1h
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
