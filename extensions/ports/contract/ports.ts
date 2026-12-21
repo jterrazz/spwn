@@ -143,9 +143,9 @@ export const noTailscale = new Mode({
 
 export const signedOut = new Mode({
     code: 'ports.signed-out',
-    repair: 'sign Tailscale in on the machine, then share the port again',
+    repair: 'run `tailscale status` on the machine and check the connection before sharing again',
     type: declined,
-    when: 'Tailscale on the machine is signed in to no private network, so nothing beyond the machine can reach it',
+    when: 'Spwn could not confirm that Tailscale is signed in on this machine',
 });
 
 export const taken = new Mode({

@@ -1,0 +1,21 @@
+description: a supported interval shows the empty history after an unknown interval is refused
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: activity show --span week --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the span asked is none of 6m, 1h and 24h: week: the spans are [6m 1h 24h]
+            repair: ask one of 6m, 1h and 24h
+    - command: activity show --span 6m --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          span	6m
+          samples
+          none
+          rates
+          none
+      stderr: ''
