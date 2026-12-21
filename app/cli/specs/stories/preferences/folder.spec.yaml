@@ -1,0 +1,10 @@
+description: a folder in place of the preferences file is unreadable
+
+fixture: [../__fixtures__/open/, ./__fixtures__/folder/]
+
+runs:
+    - command: preferences show --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"engine.unreadable-preferences","type":"failed","subject":".config/spwn-next/preferences.yaml","when":"the preferences file is there but could not be read","repair":"check that the file and its folder are yours and readable, then run it again","cause":"system.not-a-file: .config/spwn-next/preferences.yaml"}}
+      stderr: ''

@@ -31,7 +31,7 @@ export const unknownKey = new Mode({
 
 export const keyRefused = new Mode({
     code: 'machinefile.key-refused',
-    repair: 'read why above, then write under the key what its owner reads: a plugin by a name `library list` shows, a setting by a value it declares',
+    repair: 'check the reported reason, correct the value and run `machinefile validate <file>`',
     type: refused,
     when: 'the owner of the key did not accept what the file declares under it',
 });
@@ -52,9 +52,9 @@ export const stepFailed = new Mode({
 
 export const badExtends = new Mode({
     code: 'machinefile.bad-extends',
-    repair: 'read the files named, then break the loop, shorten the chain, or say the key in the file that extends both',
+    repair: 'break the cycle, keep the chain within 8 levels and 32 files, or resolve the conflicting key in the child file',
     type: refused,
-    when: 'the files the Machinefile extends do not make one chain: a loop, a line deeper than 8 files or a chain of more than 32, or two files neither of which extends the other giving one key differently',
+    when: 'the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values',
 });
 
 export const noKey = new Mode({

@@ -1,0 +1,20 @@
+description: an unknown setting and an invalid value both leave the timezone unset
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: settings show ghost --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.unknown-setting","type":"not-found","subject":"ghost","when":"no plugin of the store holds this setting","repair":"check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds"}}
+      stderr: ''
+    - command: settings set timezone Wrong --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.bad-value","type":"refused","subject":"timezone=Wrong","when":"the setting does not take this value","repair":"check the allowed values in `library show <plugin>` and match their spelling and case"}}
+      stderr: ''
+    - command: settings show timezone --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"set it first with `settings set`"}}
+      stderr: ''

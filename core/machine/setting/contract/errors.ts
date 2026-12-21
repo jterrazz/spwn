@@ -12,7 +12,7 @@ export const unknownSetting = new Mode({
 
 export const badValue = new Mode({
     code: 'settings.bad-value',
-    repair: 'give one of the values the setting declares',
+    repair: 'check the allowed values in `library show <plugin>` and match their spelling and case',
     type: refused,
     when: 'the setting does not take this value',
 });
@@ -26,7 +26,7 @@ export const notSet = new Mode({
 
 export const notApplied = new Mode({
     code: 'settings.not-applied',
-    repair: 'check that the machine is running, then run it again',
+    repair: 'check the failed step on the machine, correct the problem and retry the setting',
     type: failed,
     when: 'a step of the setting did not succeed on the machine, and the value was not kept',
 });
@@ -47,9 +47,9 @@ export const adminStep = new Mode({
 
 export const noHome = new Mode({
     code: 'settings.no-home',
-    repair: "set it again once the machine's home has a door; nothing was written",
+    repair: 'set it directly on the guest until Spwn can manage files in its home folder',
     type: failed,
-    when: "the files of the machine's home have no door a block can be written through",
+    when: 'Spwn could not access the home folder on this machine, so it wrote nothing',
 });
 
 export const ownersBlock = new Mode({
@@ -75,7 +75,7 @@ export const damaged = new Mode({
 
 export const storeFailed = new Mode({
     code: 'settings.store-failed',
-    repair: "run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again",
+    repair: 'check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem',
     type: failed,
     when: 'the settings could not be read or written',
 });

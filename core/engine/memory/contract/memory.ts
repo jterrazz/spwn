@@ -30,9 +30,9 @@ export const closed = new Mode({
 
 export const foreign = new Mode({
     code: 'memory.foreign',
-    repair: 'move aside what stands at that place, then open Spwn again: the engine makes its memory there',
+    repair: 'check the owner and permissions of memory.db and keep a backup before moving anything aside',
     type: refused,
-    when: 'what stands at the place of the memory is not a file of its own',
+    when: 'Spwn needs a private database file at this path',
 });
 
 export const otherShape = new Mode({

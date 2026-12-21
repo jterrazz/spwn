@@ -1,0 +1,25 @@
+description: a bad line count, unsafe copy and incomplete wake requests fail before contacting a guest
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines logs dev --lines -1 --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.bad-lines","type":"refused","subject":"-1","when":"the lines asked are not a whole number from 0 to 10000","repair":"ask like `--lines 50`, or `--lines 0` for every line"}}
+      stderr: ''
+    - command: machines cp a b --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.bad-path","type":"refused","subject":"$PROJECT/a","when":"a path of this Mac is outside your home, the home whole, a link, or under a folder whose name starts with a dot or Library at its top, where keys and the files of each Spwn live; or a path names no machine, nothing there, or a folder that holds a link, a device, or more than a copy carries","repair":"copy a file or a folder of your home, like ~/Documents/report.pdf, to or from <machine>:<path>"}}
+      stderr: ''
+    - command: machines wake mini --no-packet --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.bad-wake","type":"refused","subject":"mini","when":"--no-packet sends nothing, so without --tell the command would do nothing at all","repair":"add --tell to be told when the Mac answers again, or drop --no-packet to wake it"}}
+      stderr: ''
+    - command: machines wake ghost --tell --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.no-mac","type":"refused","subject":"ghost","when":"no Mac is paired under that name, so Spwn knows nowhere to reach","repair":"list the paired Macs with `devices list`, then run it again with one of their names"}}
+      stderr: ''

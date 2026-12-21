@@ -1,0 +1,10 @@
+description: a manifest with no features cannot be installed
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/empty/]
+
+runs:
+    - command: plugins plan alpha --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"plugins.unfit","type":"refused","subject":"alpha: 1:1: it holds nothing: a plugin is an app, settings, checks, files, defaults, skills, MCP servers, a service, or a mix of them","when":"the file of the plugin does not fit the plugin API, so nothing of it is installed","repair":"run `spwn library validate` on the plugin, and repair what it names"}}
+      stderr: ''

@@ -1,0 +1,10 @@
+description: a failed archive inspection stops planning before installation
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: plugins plan git --on dev --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"plugins.step-failed","type":"failed","subject":"@spwn/git: apt's archive could not be read as the user: mktemp -d (exit 64)","when":"a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now","repair":"read what the step answered, repair it on the machine, then run it again"}}
+      stderr: ''

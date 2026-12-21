@@ -26,7 +26,7 @@ When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
 - `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
-- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -47,14 +47,14 @@ When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
 - `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
-- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `setting.level-unwatched` (refused, exit 2): a level change or a paired settings set requires a watched run. Repair: run the change while watching its result.
 - `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: set it first with `settings set`.
-- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check that the machine is running, then run it again.
+- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check the failed step on the machine, correct the problem and retry the setting.
 - `settings.admin-step` (refused, exit 2): the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run. Repair: set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you.
 - `settings.not-here-yet` (refused, exit 2): a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac. Repair: set it on a machine of the fleet.
-- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.
-- `settings.no-home` (failed, exit 1): the files of the machine's home have no door a block can be written through. Repair: set it again once the machine's home has a door; nothing was written.
+- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: check the allowed values in `library show <plugin>` and match their spelling and case.
+- `settings.no-home` (failed, exit 1): Spwn could not access the home folder on this machine, so it wrote nothing. Repair: set it directly on the guest until Spwn can manage files in its home folder.
 - `settings.owners-block` (refused, exit 2): a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written. Repair: take the block out of the file, or set the value it holds, then set it again.
 - `settings.deleted-block` (refused, exit 2): a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written. Repair: put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it).
 - `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
@@ -80,15 +80,15 @@ Usage: `spwn-next settings set <name> <value> [--on <machine>] [--all] [--with-m
 When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
-- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.
-- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check that the machine is running, then run it again.
+- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: check the allowed values in `library show <plugin>` and match their spelling and case.
+- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check the failed step on the machine, correct the problem and retry the setting.
 - `settings.not-here-yet` (refused, exit 2): a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac. Repair: set it on a machine of the fleet.
 - `settings.admin-step` (refused, exit 2): the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run. Repair: set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you.
-- `settings.no-home` (failed, exit 1): the files of the machine's home have no door a block can be written through. Repair: set it again once the machine's home has a door; nothing was written.
+- `settings.no-home` (failed, exit 1): Spwn could not access the home folder on this machine, so it wrote nothing. Repair: set it directly on the guest until Spwn can manage files in its home folder.
 - `settings.owners-block` (refused, exit 2): a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written. Repair: take the block out of the file, or set the value it holds, then set it again.
 - `settings.deleted-block` (refused, exit 2): a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written. Repair: put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it).
 - `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
-- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
 - `setting.level-unwatched` (refused, exit 2): a level change or a paired settings set requires a watched run. Repair: run the change while watching its result.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
@@ -111,7 +111,7 @@ When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
 - `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: set it first with `settings set`.
-- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -136,16 +136,16 @@ When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds.
 - `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: set it first with `settings set`.
-- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check that the machine is running, then run it again.
+- `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check the failed step on the machine, correct the problem and retry the setting.
 - `settings.not-here-yet` (refused, exit 2): a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac. Repair: set it on a machine of the fleet.
 - `settings.admin-step` (refused, exit 2): the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run. Repair: set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you.
-- `settings.no-home` (failed, exit 1): the files of the machine's home have no door a block can be written through. Repair: set it again once the machine's home has a door; nothing was written.
+- `settings.no-home` (failed, exit 1): Spwn could not access the home folder on this machine, so it wrote nothing. Repair: set it directly on the guest until Spwn can manage files in its home folder.
 - `settings.damaged-block` (refused, exit 2): the markers of the setting's block in a file do not pair; nothing was written. Repair: mend the markers at the lines said, then set it again.
-- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: run `doctor`, which says what stands at the place of Spwn's state and how to repair it, then run it again.
+- `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `confirmation.needed` (needs-confirmation, exit 2): nothing ran: the call waits for your yes to what it does. Repair: read what it does, then run it again with --yes.
 - `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
 - `setting.level-unwatched` (refused, exit 2): a level change or a paired settings set requires a watched run. Repair: run the change while watching its result.
-- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: give one of the values the setting declares.
+- `settings.bad-value` (refused, exit 2): the setting does not take this value. Repair: check the allowed values in `library show <plugin>` and match their spelling and case.
 - `settings.owners-block` (refused, exit 2): a file holds the setting's block as the owner has it: edited since Spwn wrote it, or there with no record of Spwn's; nothing was written. Repair: take the block out of the file, or set the value it holds, then set it again.
 - `settings.deleted-block` (refused, exit 2): a file no longer holds the block Spwn wrote there: the owner took it out, and Spwn does not write it back; nothing was written. Repair: put the block back as Spwn wrote it, markers included, and set it again, or take the setting back with `settings unset` (from a Machinefile, `machinefile apply --remove` once the file no longer names it).
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.

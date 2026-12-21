@@ -1,0 +1,3 @@
+kind: plugin
+summary: First
+requires: [beta]

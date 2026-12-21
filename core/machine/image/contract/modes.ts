@@ -17,9 +17,9 @@ export const running = new Mode({
 
 export const noRecipe = new Mode({
     code: 'image.no-recipe',
-    repair: 'name a Machinefile whose `vm.image.from` names the base its image starts from',
+    repair: 'check the path under `machines/` and set `vm.image.from` to a base image pinned by digest',
     type: refused,
-    when: "the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's",
+    when: 'Spwn could not read an image recipe from this Machinefile',
 });
 
 export const unpinned = new Mode({
@@ -38,7 +38,7 @@ export const buildFailed = new Mode({
 
 export const hostFailed = new Mode({
     code: 'image.host-failed',
-    repair: 'read the cause, then ask again',
+    repair: 'check the reported cause and run `doctor` before trying again',
     type: failed,
-    when: 'the hypervisor or the memory of the engine could not be read or did not do what was asked',
+    when: 'Spwn could not read or update the images on this Mac',
 });

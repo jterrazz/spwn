@@ -1,0 +1,31 @@
+description: starting, resizing and cleaning up a kept running guest leave it running
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines edit dev --cpus 3
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine must be stopped before you can resize or delete it: dev
+            repair: save your work, run `machines stop <machine> --yes`, then retry the original command
+    - command: machines start dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.already-running","type":"refused","subject":"dev","when":"the machine is running, and a running machine cannot be started","repair":"nothing to do: it is up, and `machines list` shows it"}}
+      stderr: ''
+    - command: machines create dev --image ubuntu --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.taken","type":"refused","subject":"dev","when":"another machine is already known by that name or that id, case aside","repair":"run `machines list` and choose a different name"}}
+      stderr: ''
+    - command: machines cleanup dev --yes --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.kept","type":"refused","subject":"dev","when":"the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone","repair":"delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways"}}
+      stderr: ''
+    - command: machines list --json
+      exit: 0
+      stdout: |
+          {"data":{"machines":[{"id":"dev","name":"dev","state":"running","disk":50}]},"citation":null,"machine":null}
+      stderr: ''

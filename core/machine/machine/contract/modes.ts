@@ -52,28 +52,28 @@ export const alreadyRunning = new Mode({
 
 export const twoMacs = new Mode({
     code: 'machine.two-macs',
-    repair: 'stop one of the two named, then start it again',
+    repair: 'save your work and stop one of the running macOS guests before starting another',
     type: refused,
     when: 'two machines running macOS already run on this Mac, and macOS runs two at most',
 });
 
 export const running = new Mode({
     code: 'machine.running',
-    repair: 'stop it with `machines stop <machine>`, then delete it',
+    repair: 'save your work, run `machines stop <machine> --yes`, then retry the original command',
     type: refused,
-    when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
+    when: 'the machine must be stopped before you can resize or delete it',
 });
 
 export const taken = new Mode({
     code: 'machine.taken',
-    repair: 'name the machine another way, or delete the one there first',
+    repair: 'run `machines list` and choose a different name',
     type: refused,
     when: 'another machine is already known by that name or that id, case aside',
 });
 
 export const noImage = new Mode({
     code: 'machine.no-image',
-    repair: 'name an image of this Mac',
+    repair: 'run `images list` and choose an image available on this Mac',
     type: notFound,
     when: 'this Mac has no image of that name to make the machine from',
 });
@@ -108,9 +108,9 @@ export const kept = new Mode({
 
 export const badMount = new Mode({
     code: 'machine.bad-mount',
-    repair: 'name a folder inside your home by its path from it, like `code/app`',
+    repair: 'choose an existing folder under your home like `code/app` and avoid links, private folders and duplicate folder names',
     type: refused,
-    when: "a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name",
+    when: 'Spwn cannot share this folder with the guest',
 });
 
 export const badNetwork = new Mode({
@@ -143,9 +143,9 @@ export const crowded = new Mode({
 
 export const unpinned = new Mode({
     code: 'machine.unpinned',
-    repair: 'start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again',
+    repair: 'check the machine’s host key with its owner before trying to connect again',
     type: refused,
-    when: "no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there",
+    when: 'Spwn could not verify the identity of this machine, so it refused the connection',
 });
 
 export const unreached = new Mode({
@@ -234,7 +234,7 @@ export const unfollowed = new Mode({
 
 export const hostFailed = new Mode({
     code: 'machine.host-failed',
-    repair: 'check that `machines list` answers, then run it again',
+    repair: 'run `doctor` to check the program that runs your machines, then try again',
     type: failed,
     when: 'what runs the machines on this host did not answer as expected',
 });

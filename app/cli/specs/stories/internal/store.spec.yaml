@@ -1,0 +1,10 @@
+description: an unknown store cannot be dumped
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: memory dump --store missing --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"memory.no-store","type":"not-found","subject":"missing","when":"the memory keeps no store of that name","repair":"print the whole memory to read the name of each store"}}
+      stderr: ''

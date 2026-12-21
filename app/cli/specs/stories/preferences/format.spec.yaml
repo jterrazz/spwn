@@ -1,0 +1,10 @@
+description: preferences must be a mapping
+
+fixture: [../__fixtures__/open/, ./__fixtures__/format/]
+
+runs:
+    - command: preferences show --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.bad-preferences","type":"refused","subject":".config/spwn-next/preferences.yaml","when":"the preferences file is not one line per preference, its name then its value","repair":"open the file spwn preferences show names in your editor, and write one line per preference, its name then its value","cause":"it is not one line per name"}}
+      stderr: ''

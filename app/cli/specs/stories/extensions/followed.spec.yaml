@@ -1,0 +1,25 @@
+description: a followed file controls the switch and a malformed entry needs correction in that file
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/switches/]
+
+runs:
+    - command: machinefile follow --on dev ext.yaml --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"$PROJECT/ext.yaml","was":""},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: extensions off storage -m dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.declared","type":"refused","subject":"$PROJECT/ext.yaml: storage: off","when":"the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead","repair":"write the line in the file it follows, then apply it with `spwn machinefile apply`"}}
+      stderr: ''
+    - command: machinefile follow --on dev bad.yaml --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"$PROJECT/bad.yaml","was":"$PROJECT/ext.yaml"},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: extensions on storage -m dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"storage: maybe","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
+      stderr: ''
