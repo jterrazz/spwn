@@ -1,0 +1,23 @@
+description: disk and cache failures on a guest stay distinct from missing consent
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: storage show --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the disk of the machine, or the folder of its images, could not be read: dev: `df` answered exit 64
+            repair: check that the machine is running, then run it again
+    - command: storage free --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the caches of the machine, which its tools rebuild at their next run
+            repair: read what it does, then run it again with --yes
+    - command: storage free --yes --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the machine did not let its caches go: dev: exit 64
+            repair: check what holds them on the machine, then run it again

@@ -6,7 +6,7 @@ Runs on ubuntu-24.04.
 
 ## Scenarios
 
-- `nproc`: unattested on ubuntu-24.04
+- `nproc`: attested on ubuntu-24.04
 
 ## Cases
 
@@ -29,4 +29,4 @@ Standard output:
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:53:15Z

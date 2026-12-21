@@ -40,10 +40,7 @@ ubuntu-24.04: cat /proc/net/dev
 ubuntu-24.04: curl -fsS -o /dev/null --max-time 5 -- <url>
 ubuntu-24.04: df -Pk /
 ubuntu-24.04: gh api user --jq .login
-ubuntu-24.04: nc -z -w 5 <host> <port>
-ubuntu-24.04: npm config get cache
 ubuntu-24.04: npm whoami --logs-max=0
-ubuntu-24.04: nproc
 ubuntu-24.04: ss -Hltn
 ubuntu-24.04: tailscale funnel --bg --https <port> <target>
 ubuntu-24.04: tailscale funnel --https <port> off
