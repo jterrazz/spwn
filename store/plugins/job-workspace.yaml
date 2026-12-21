@@ -1,5 +1,5 @@
 kind: plugin
-summary: 'A work folder in your home, with the commands for using your tools and checking your Claude sign-in.'
+summary: 'A work folder with startup instructions and checks for Claude sign-in, development and bookkeeping tools.'
 requires:
     - '@spwn/claude-code'
 files:
@@ -13,3 +13,34 @@ checks:
           signed-in: '"loggedIn": true'
           signed-out: '"loggedIn": false'
       fix: 'Run `claude auth login` in the guest and choose the right account.'
+    - name: compiler-ready
+      summary: 'Whether GCC answers with its version.'
+      read: [gcc, --version]
+      values:
+          ok: 'gcc (Ubuntu'
+      fix: 'Apply the job again to install the compiler.'
+    - name: docker-daemon
+      summary: 'Whether Docker returns a server version for this user.'
+      read:
+          [
+              docker,
+              version,
+              --format,
+              '{{if and .Server .Server.Version}}server-answered{{else}}server-offline{{end}}',
+          ]
+      values:
+          answers: server-answered
+          unavailable: server-offline
+      fix: 'Check that Docker is running and that you have permission to use it.'
+    - name: spreadsheet-ready
+      summary: 'Whether LibreOffice can start without a display.'
+      read: [soffice, --headless, --version]
+      values:
+          ok: LibreOffice
+      fix: 'Apply the job again to install Calc.'
+    - name: ocr-ready
+      summary: 'Whether the receipt reader answers with its version.'
+      read: [tesseract, --version]
+      values:
+          ok: 'tesseract '
+      fix: 'Apply the job again to install Tesseract.'

@@ -17,7 +17,6 @@ plugins:
     - '@spwn/developer-skills'
     - '@spwn/job-workspace'
     - '@spwn/browser-shell'
-    - '@spwn/build-checks'
 checks:
     claude-auth: signed-in
     browser-ready: ok

@@ -22,7 +22,6 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 
 | Plugin                                                                      | Keys                                                                      |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| [accounts-office](../../store/plugins/accounts-office.yaml)                 | `checks`, `kind`, `requires`, `summary`                                   |
 | [actionlint](../../store/plugins/actionlint.yaml)                           | `app`, `kind`, `provides`, `requires`, `summary`                          |
 | [age](../../store/plugins/age.yaml)                                         | `app`, `kind`, `provides`, `summary`                                      |
 | [agent-browser](../../store/plugins/agent-browser.yaml)                     | `app`, `kind`, `permissions`, `provides`, `requires`, `skills`, `summary` |
@@ -39,7 +38,6 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [browser-libraries](../../store/plugins/browser-libraries.yaml)             | `app`, `kind`, `summary`                                                  |
 | [browser-shell](../../store/plugins/browser-shell.yaml)                     | `app`, `checks`, `kind`, `requires`, `summary`                            |
 | [browser-use](../../store/plugins/browser-use.yaml)                         | `app`, `kind`, `provides`, `requires`, `summary`                          |
-| [build-checks](../../store/plugins/build-checks.yaml)                       | `checks`, `kind`, `requires`, `summary`                                   |
 | [build-essential](../../store/plugins/build-essential.yaml)                 | `app`, `kind`, `provides`, `summary`                                      |
 | [bun](../../store/plugins/bun.yaml)                                         | `app`, `internal`, `kind`, `manager`, `provides`, `summary`               |
 | [ccusage](../../store/plugins/ccusage.yaml)                                 | `app`, `kind`, `provides`, `requires`, `summary`                          |

@@ -17,7 +17,6 @@ plugins:
     - '@spwn/clock-synced'
     - '@spwn/job-workspace'
     - '@spwn/browser-shell'
-    - '@spwn/accounts-office'
 checks:
     claude-auth: signed-in
     browser-ready: ok
