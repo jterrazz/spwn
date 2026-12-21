@@ -74,7 +74,8 @@ describe('planned', () => {
             throw new Error('Missing file or retry for the plan');
         }
         expect([slow.value.file, slow.value.plan]).toStrictEqual(['dev.yaml', undefined]);
-        slow.refresh.retry();
+        const press = slow.refresh.retry;
+        press();
         engine.of('machinefile.plan')[1]?.tell(PLANNED);
         engine.of('machinefile.plan')[0]?.tell(line({ answer: { digest: 'old', steps: [] } }));
 
