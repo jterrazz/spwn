@@ -135,11 +135,7 @@ function casesIn(tree: Tree, d: Described, ledger: Ledger): readonly Case[] {
 }
 
 function casesFrom(tree: Tree, file: string): readonly Case[] {
-    const raw = tree.files.read(file);
-    if (raw === undefined) {
-        return [];
-    }
-    const read: unknown = Bun.YAML.parse(raw);
+    const read: unknown = Bun.YAML.parse(tree.files.read(file) ?? '[]');
     if (read === null || read === undefined) {
         return [];
     }
@@ -147,10 +143,6 @@ function casesFrom(tree: Tree, file: string): readonly Case[] {
         throw new TypeError('the cases are not a list');
     }
     return read.map((value: unknown, at) => caseOf(file, value, at + 1));
-}
-
-function runOf(tree: Tree, d: Described): null | Run {
-    return tree.effects === undefined ? d.effects : tree.effects;
 }
 
 // value: one claim of a case to judge: the property it names, the proof it claims of it, and the document as read.
@@ -162,7 +154,7 @@ type Claimed = {
 
 function faultsOf(tree: Tree, d: Described, one: Case, claimed: Claimed): readonly string[] {
     const { obligation, property, read } = claimed;
-    const run = runOf(tree, d);
+    const run = tree.effects === undefined ? d.effects : tree.effects;
     if (obligation === onASystem && run === null) {
         return [
             `\`${onASystem}\` is proved by a run on the fake systems, and no run is handed the documents of \`${d.document.named()}\` yet`,
