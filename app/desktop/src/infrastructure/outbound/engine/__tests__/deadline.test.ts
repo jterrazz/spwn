@@ -6,7 +6,7 @@ import { told } from '../fleet/__tests__/told.ts';
 import { engineFleet } from '../fleet/fleet.ts';
 import { actsOf } from '../watched.ts';
 
-function retry(read: Read<unknown> | undefined): () => void {
+function buttonOf(read: Read<unknown> | undefined): () => void {
     if (read === undefined || read.kind === 'read' || read.retry === undefined) {
         throw new Error('Missing retry for a stalled read');
     }
@@ -28,7 +28,7 @@ describe('deadline', () => {
         const reads = heard(fleet.operations);
         timer.pass(30_000);
         expect(engine.of('operations.list')[0]?.hung()).toBe(true);
-        retry(last(reads))();
+        buttonOf(last(reads))();
         engine.of('operations.list')[1]?.tell(line({ answer: { operations: [] } }));
         timer.pass(60_000);
         // Then - the live stream stays subscribed without requiring a change
@@ -49,7 +49,7 @@ describe('deadline', () => {
             reads.push(read);
         });
         timer.pass(4000);
-        const again = retry(last(reads));
+        const again = buttonOf(last(reads));
         stop();
         again();
         engine.of('activity.show')[0]?.tell(activity(98));
@@ -83,7 +83,7 @@ describe('deadline', () => {
         timer.pass(1);
 
         // Then - a fresh retry, a closed request at the deadline, no second mutation or late answer
-        expect([first, early, last(reads)?.kind, typeof retry(last(reads))]).toStrictEqual([
+        expect([first, early, last(reads)?.kind, typeof buttonOf(last(reads))]).toStrictEqual([
             [],
             { kind: 'waiting' },
             'waiting',
@@ -92,7 +92,7 @@ describe('deadline', () => {
         timer.pass(26_000);
         expect(stalled?.hung()).toBe(true);
         expect(last(reads)).toMatchObject({ kind: 'unread', said: 'No response.' });
-        retry(last(reads))();
+        buttonOf(last(reads))();
         requests()[2]?.tell(settings);
         stalled?.tell(line({ answer: {} }));
         timer.pass(60_000);
@@ -117,7 +117,7 @@ describe('deadline', () => {
 
         // Then - one fresh watch for both listeners, immune to duplicate clicks and old replies
         expect(watches()).toHaveLength(1);
-        const again = retry(last(page));
+        const again = buttonOf(last(page));
         again();
         again();
         expect(watches().map((one) => one.hung())).toStrictEqual([true, false]);
@@ -139,8 +139,8 @@ describe('deadline', () => {
         timer.pass(4000);
 
         // Then - both charts share the retry, the other span is left alone
-        const again = retry(last(cpu));
-        expect(retry(last(memory))).toBe(again);
+        const again = buttonOf(last(cpu));
+        expect(buttonOf(last(memory))).toBe(again);
         again();
         expect(polls().map((one) => one.hung())).toStrictEqual([true, false, false]);
         polls()[2]?.tell(activity(70));
@@ -164,14 +164,14 @@ describe('deadline', () => {
         // Then - neither metric stays current, even for a later subscriber
         expect([count, last(cpu)?.kind]).toStrictEqual([2, 'waiting']);
         timer.pass(4000);
-        expect(retry(last(cpu))).toBe(retry(last(memory)));
+        expect(buttonOf(last(cpu))).toBe(buttonOf(last(memory)));
         timer.pass(26_000);
         const hung = polls()[1]?.hung();
         const late = heard(fleet.usage('m1', 'cpu', '1h'));
-        expect([hung, last(late)?.kind, retry(last(late))]).toStrictEqual([
+        expect([hung, last(late)?.kind, buttonOf(last(late))]).toStrictEqual([
             true,
             'unread',
-            retry(last(cpu)),
+            buttonOf(last(cpu)),
         ]);
         timer.pass(60_000);
         const resumed = polls().length;
