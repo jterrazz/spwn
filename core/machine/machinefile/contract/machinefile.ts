@@ -35,6 +35,7 @@ import {
     noKey,
     noRow,
     planChanged,
+    previewTooLarge,
     rootKept,
     rootRefused,
     rootUnsupervised,
@@ -44,6 +45,21 @@ import {
     unseen,
     waitsOnItself,
 } from './modes.ts';
+
+// value: the project is one escaped component so a folder with spaces survives the list of recipes.
+// The path stays verbatim for the reader's confinement check, including every dot and empty step.
+export const projectPrefix = 'project:';
+
+export function imageFiles(folder: string, word: string): string {
+    return word
+        .split(/(?<space>\s+)/u)
+        .map((file) =>
+            file.trim() === '' || libraryName(file)
+                ? file
+                : `${projectPrefix}${encodeURIComponent(folder)}/${file}`,
+        )
+        .join('');
+}
 
 const bare = /^[a-z0-9][a-z0-9-]{0,62}$/u;
 
@@ -131,6 +147,7 @@ export const apply: Confirms<typeof applyInput, Applied> = {
         stepFailed,
         followsAnother,
         followsNone,
+        previewTooLarge,
         unseen,
         planChanged,
         rootRefused,

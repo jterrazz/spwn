@@ -82,7 +82,8 @@ export class Machinefiles {
             const [all, pins] = await this.#plan(context, machine, file, asked);
             const pick = picked(all, input.only, this.#owners);
             requiredRows(pick);
-            const read = seenOf(machine, { file, ...pick, pins }, input.seen, 'plan');
+            const selected = { file, ...pick, pins, remove: asked.remove };
+            const read = seenOf(machine, selected, input.seen, 'plan');
             return await carry(context, {
                 ...read,
                 keep: async (stopped) => {

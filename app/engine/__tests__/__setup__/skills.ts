@@ -28,7 +28,7 @@ const notes: Readonly<Record<string, string>> = {
     'machines.exec':
         'Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON.',
     'machinefile.apply':
-        'A truncated `machinefile.unseen` preview can hide removals even in JSON. Never approve it. Reduce the work and request a complete preview with a fresh digest. Ordinary plans exclude removals.',
+        'Ordinary plans exclude removals. If a removal preview is too long, the engine refuses even with `--seen`. Narrow the work and request a complete preview with a fresh digest.',
     'sources.list':
         'The files you edit in a clone are never read and never counted: its line says `dirty: not counted`. A clone that cannot be read is listed with the code of its failure, `library.clone-foreign` or `library.unreadable`, beside the others.',
     'sources.add':
@@ -46,15 +46,6 @@ export function emitSkill(text: string, declared: ReadonlyMap<string, Meta>): st
         const meta = declared.get(`${heading.groups?.noun ?? ''}.${heading.groups?.verb ?? ''}`);
         if (meta === undefined) {
             return [];
-        }
-        if (meta.name === 'machines.rebuild') {
-            return [
-                {
-                    ...meta,
-                    confirmationHelp:
-                        '- `--confirm`: Accepted for compatibility only. Rebuild always refuses.\n',
-                },
-            ];
         }
         const note = notes[meta.name];
         return [note === undefined ? meta : { ...meta, note }];

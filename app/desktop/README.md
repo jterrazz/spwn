@@ -95,9 +95,9 @@ Use [window stories](specs/website/window/) for presentation and
 | Settings      | **Open at login** waits for a successful read. **Show in the menu bar** and both notification switches have no backing store here and remain unmeasured.                                                                                                                                                                     |
 | Open terminal | The [window](src/infrastructure/inbound/window/overlays/overlaid.tsx) announces that it is unavailable even though the native host has an adapter.                                                                                                                                                                           |
 
-**Do not approve a truncated removal preview.** The [window](src/infrastructure/outbound/engine/fleet/choices.ts)
-can accept a digest from `machinefile.unseen` even when an ellipsis hides
-removals. The digest covers them too. Select fewer keys and request a
+If the removal preview exceeds 4,096 characters, the engine refuses it.
+The [window](src/infrastructure/outbound/engine/fleet/choices.ts) receives
+no digest to approve. Select fewer keys and request a
 [complete preview with a fresh digest](../../docs/guides/approve-a-change.md#include-removals).
 
 The window cannot measure historical disk usage, extension policies, Library
