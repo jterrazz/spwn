@@ -87,13 +87,32 @@ pub fn launched_at_login(app: &AppHandle) {
     }
 }
 
+// invariant: only the initial readiness signal may reveal the window. Later acknowledgements check the native epoch.
 #[tauri::command]
-pub fn window_ready(window: WebviewWindow, shown: State<'_, Shown>) {
+pub fn window_ready(
+    window: WebviewWindow,
+    shown: State<'_, Shown>,
+    seen: Option<u32>,
+    stats: Option<[u32; 7]>,
+) -> bool {
+    if let Some(serial) = seen {
+        let calls = window.state::<std::sync::Arc<crate::next::Calls>>();
+        let current = calls.current(serial);
+        if let Some([hidden, active, running, paused, canvases, timers, ticks]) = stats {
+            crate::calls::trace(format_args!(
+                "web serial={serial} current={current} hidden={hidden} active={active} running={running} paused={paused} canvases={canvases} timers={timers} ticks={ticks}"
+            ));
+        } else {
+            crate::calls::trace(format_args!("check serial={serial} current={current}"));
+        }
+        return current;
+    }
     if shown.claim() {
         reveal(&window);
     }
     #[cfg(target_os = "macos")]
     crate::menubar::observe(&window);
+    true
 }
 
 // value: the height a launch that asks for a width alone is given.

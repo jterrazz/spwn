@@ -62,12 +62,24 @@ export function tauriTransport(work: Work): Transport {
     };
 }
 
-/** The clock of the window. */
+const waiting = new Set<ReturnType<typeof setTimeout>>();
+let ticks = 0;
+
+export function timerCounts(): readonly number[] {
+    return [waiting.size, ticks];
+}
+
 export const windowTimer: Timer = {
     after: (ms, then) => {
-        const waiting = setTimeout(then, ms);
+        const timer = setTimeout(() => {
+            waiting.delete(timer);
+            ticks += 1;
+            then();
+        }, ms);
+        waiting.add(timer);
         return () => {
-            clearTimeout(waiting);
+            waiting.delete(timer);
+            clearTimeout(timer);
         };
     },
     now: () => new Date(),

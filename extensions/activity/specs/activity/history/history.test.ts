@@ -67,6 +67,7 @@ describe('history', () => {
         // Then - each machine took one reading and kept one sample
         const history = await read(background(), dev, { span: null });
         expect([reads, history.samples.length]).toStrictEqual([2, 1]);
+        expect([history.cores, history.samples[0]?.cores]).toStrictEqual([4, 4]);
     });
 
     test('testTheSamplerTheCheckAndTheBriefReadTheSameHistory: the sampler follows the seconds its configuration names, the history keeps no more than it declares, and the check and the line read what it kept', async () => {

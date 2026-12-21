@@ -298,6 +298,7 @@ mod mac {
     // invariant: every call of the panel is answered off the main thread, so an engine that stalls never freezes the
     // invariant: menu bar; its end is handed back once, under the token it was asked with.
     extern "C" fn asking(call: *const c_char, input: *const c_char, token: u64) {
+        crate::calls::trace(format_args!("panel"));
         let call = owned(call);
         let input = serde_json::from_str::<Value>(&owned(input)).unwrap_or(Value::Null);
         thread::spawn(move || {
@@ -321,8 +322,17 @@ mod mac {
         let Some(app) = APP.get() else { return };
         match gesture {
             0 => crate::window::reopened(app),
-            2 | 3 => {
-                let _ = tauri::Emitter::emit(app, "spwn-window-visible", gesture == 2);
+            2..=7 => {
+                let visible = gesture == 2;
+                let calls = tauri::Manager::state::<std::sync::Arc<crate::next::Calls>>(app);
+                let (serial, closed) = calls.visibility(visible);
+                let engine = tauri::Manager::state::<std::sync::Arc<crate::engine_child::Engine>>(app);
+                engine.window_visible(visible);
+                let event = (visible, serial, crate::calls::probing());
+                let sent = tauri::Emitter::emit(app, "spwn-window-visible", event).is_ok();
+                crate::calls::trace(format_args!(
+                    "native serial={serial} reason={gesture} visible={visible} closed={closed} sent={sent}"
+                ));
             }
             1 => {
                 let app = app.clone();

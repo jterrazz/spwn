@@ -14,10 +14,20 @@ const TICK = 1000;
 function useNow(clock: () => number): number {
     const [now, setNow] = useState(clock);
     useEffect(() => {
-        const ticking = globalThis.setInterval(() => {
-            setNow(clock());
-        }, TICK);
+        let ticking: ReturnType<typeof setInterval> | undefined;
+        const update = (): void => {
+            globalThis.clearInterval(ticking);
+            if (!document.documentElement.classList.contains('window-paused')) {
+                setNow(clock());
+                ticking = globalThis.setInterval(() => {
+                    setNow(clock());
+                }, TICK);
+            }
+        };
+        document.addEventListener('spwn-window-change', update);
+        update();
         return () => {
+            document.removeEventListener('spwn-window-change', update);
             globalThis.clearInterval(ticking);
         };
     }, [clock]);

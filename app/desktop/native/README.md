@@ -39,6 +39,26 @@ the [watcher](src/engine_child.rs) retries after 1, 2, 4, 8 and 16 seconds. A ru
 of at least a minute resets that sequence. A changed or missing program, a failed
 start or a requested quit stops the watcher.
 
+## How do I check a sleeping window?
+
+AppKit reports visibility, minimization, occlusion and screen lock. The
+[native connection registry](src/calls.rs) releases fleet and operation
+watches immediately, including a watch still connecting. An action can
+finish while hidden. The child watcher checks once a second in this state.
+Notices remain connected. The [webview](../src/infrastructure/outbound/shell/visibility.ts)
+checks the current report number before resuming so queued reveals cannot
+restart old subscriptions.
+
+In a disposable Mac guest, launch the bundle executable with
+`SPWN_IDLE_PROBE=1` and filter standard error for lines starting with
+`spwn-idle `. Match the `native` and `web` report numbers (`serial`).
+The latter reports the document's visibility, active state, animation
+counts, canvas count, pending engine timers and cumulative timer firings.
+A covered window should show `active=0` even if the document reports
+`hidden=0`. Watch starts and ends, blocked polls, menu requests and notice
+reconnections have separate entries. The probe adds no periodic work
+and records no request payloads.
+
 ## When can I set the memory aside?
 
 After a failed start the app retains the child pid and up to four lines of

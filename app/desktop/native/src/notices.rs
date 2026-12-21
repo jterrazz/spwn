@@ -94,6 +94,7 @@ pub fn listen(path: &Path, post: &impl Fn(Notice)) -> String {
 // invariant: nothing listens once the app has quit, since no part of Spwn runs in the background.
 pub fn follow(path: PathBuf, post: impl Fn(Notice) + Send + 'static) {
     thread::spawn(move || loop {
+        crate::calls::trace(format_args!("notices-connect"));
         let _ = listen(&path, &post);
         thread::sleep(AGAIN);
     });

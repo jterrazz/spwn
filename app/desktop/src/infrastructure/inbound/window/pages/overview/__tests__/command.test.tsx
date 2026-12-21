@@ -2,6 +2,7 @@ import { button, component, content, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
+import { windowVisibility } from '../../../../../outbound/shell/visibility.ts';
 import { inOrder } from '../command.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
 
@@ -24,6 +25,36 @@ async function unmeasured() {
 }
 
 describe('command', () => {
+    test('pauses Command post motion while the native window is covered', async () => {
+        // Given - the mounted page, still visible to the document during occlusion
+        const reports = new Set<(shown: boolean) => void>();
+        const visibility = await windowVisibility(document, async (report) => {
+            reports.add(report);
+            return await Promise.resolve(() => {
+                reports.delete(report);
+            });
+        });
+        const states: string[] = [];
+        const result = await component.render(windowAt('#/overview'), async (visitor) => {
+            await visitor.see(heading('Command post'));
+            const eye = document.querySelector('.ghost .gb');
+            for (const shown of [true, false, true]) {
+                for (const report of reports) {
+                    report(shown);
+                }
+                if (eye !== null) {
+                    states.push(globalThis.getComputedStyle(eye).animationPlayState);
+                }
+            }
+        });
+        visibility.close();
+
+        // Then - the live SVG rule is paused and restored by native visibility alone
+        expect(states).toStrictEqual(['running', 'paused', 'running']);
+        expect(result.html.text).not.toContain('<canvas');
+        expect(result.errors.text).toBe('');
+    });
+
     test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {

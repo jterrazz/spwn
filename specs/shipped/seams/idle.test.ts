@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 
 const desktop = new URL('../../../app/desktop/', import.meta.url);
 
+const source = (path: string): string => readFileSync(new URL(path, desktop), 'utf8');
+
 describe('idle', () => {
     test('the native panel has no periodic reads and reports window visibility to the webview', () => {
         // Given - the native host, the event bridge and its reader
@@ -50,5 +52,20 @@ describe('idle', () => {
         expect(bridge).toContain('spwn_window_observe(pointer)');
         expect(panel).toContain('Host.shared?.observe(');
         expect(host.split('func observe(')[1]?.split('\n    }')[0]).toContain('report()');
+    });
+
+    test('a sleeping window stops its own motion, releases native watches and slows child checks', () => {
+        // Given - a webview whose delivery can be suspended during a screen lock
+        const shell = source('src/infrastructure/inbound/window/shell/shell.css');
+        const card = source('src/infrastructure/inbound/window/pages/machine/card.tsx');
+        const bridge = source('native/src/menubar.rs');
+        const child = source('native/src/engine_child.rs');
+
+        // Then - even before a webview callback arrives, native work must respect the pause
+        expect(shell).toMatch(/window-paused[^{}]*\{[^}]*animation-play-state: paused/u);
+        expect(card).toContain('spwn-window-change');
+        expect(bridge).toContain('calls.visibility(');
+        expect(child).toContain('engine.watch_interval()');
+        expect(source('native/src/window.rs')).toContain('calls.current(');
     });
 });

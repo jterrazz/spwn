@@ -11,6 +11,10 @@ public enum Gesture {
     public static let quit: UInt32 = 1
     static let visible: UInt32 = 2
     static let hidden: UInt32 = 3
+    static let locked: UInt32 = 4
+    static let appHidden: UInt32 = 5
+    static let minimized: UInt32 = 6
+    static let covered: UInt32 = 7
 }
 
 // value: the panel's place under its item: 5 pt under the bar, 8 pt inside the screen at least.
@@ -114,9 +118,12 @@ final class Host: NSObject {
     }
 
     func report() {
-        let visible = !locked && !NSApp.isHidden && window?.isVisible == true
-            && window?.isMiniaturized == false && window?.occlusionState.contains(.visible) == true
-        doing(visible ? Gesture.visible : Gesture.hidden)
+        guard !locked else { return doing(Gesture.locked) }
+        guard !NSApp.isHidden else { return doing(Gesture.appHidden) }
+        guard let window, !window.isMiniaturized else { return doing(Gesture.minimized) }
+        guard window.isVisible else { return doing(Gesture.hidden) }
+        guard window.occlusionState.contains(.visible) else { return doing(Gesture.covered) }
+        doing(Gesture.visible)
     }
 
     static func start(name: String, unfolded: [String], open: Bool, asking: Asking, doing: Doing) {
