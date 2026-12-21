@@ -34,7 +34,17 @@ const methodless: ReadonlyMap<'linux' | 'macos', readonly string[]> = new Map([
             '@spwn/zed',
         ],
     ],
-    ['macos', ['@spwn/build-essential', '@spwn/docker', '@spwn/postgresql-client']],
+    [
+        'macos',
+        [
+            '@spwn/browser-libraries',
+            '@spwn/browser-shell',
+            '@spwn/build-essential',
+            '@spwn/docker',
+            '@spwn/postgresql-client',
+            '@spwn/video-sample',
+        ],
+    ],
 ]);
 
 // value: the code a plan's refusal opens with, or none for a plan that answered.
