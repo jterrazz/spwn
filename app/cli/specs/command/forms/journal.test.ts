@@ -1,5 +1,10 @@
 import { heardOf, serve } from '@spwn/core/kernel/command/wire';
-import { background, managerOutput, recording } from '@spwn/core/kernel/confirmation/context';
+import {
+    background,
+    managerOutput,
+    recording,
+    recordTarget,
+} from '@spwn/core/kernel/confirmation/context';
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
 import { inProcess } from '@spwn/core/kernel/record/process';
@@ -18,15 +23,26 @@ const failure = new Mode({
 });
 const time = () => new Date('2026-01-01T00:00:00Z');
 const at = time().toISOString().replace('.000', '');
-const metadata = { at, call: 'plugins.install', outcome: 'failed', failure: failure.code };
+const metadata = {
+    at,
+    call: 'plugins.install',
+    outcome: 'failed',
+    failure: failure.code,
+    sentence: 'a step failed',
+};
 const notice = 'Manager output withheld for safety.';
 
-async function roundTrip(output: string) {
-    const context = recording(background());
+async function roundTrip(output: string, description?: string) {
+    const context = recording(background(), metadata.call);
     const shelf = inProcess();
     const journal = compose(shelf, time);
     managerOutput(context, { output });
-    await journal.keep(context, metadata.call, failure.of('demo'));
+    if (description !== undefined) {
+        recordTarget(context, metadata.call, description);
+    }
+    const { code, repair, type, when } = failure;
+    const reason = new Mode({ code, repair, type, when: description ?? when });
+    await journal.keep(context, metadata.call, reason.of('demo'));
     const original = await shelf.all(context);
     await compose(shelf, time).keep(background(), 'machine.start', undefined);
     const stored = await shelf.all(context);
@@ -218,7 +234,47 @@ async function fixtures(): Promise<void> {
     expect(failures).toStrictEqual([]);
 }
 
+async function descriptions(): Promise<void> {
+    const sample = 'short-demo';
+    const cases = [
+        ...[' ', ...spaces, ...formats].flatMap(variants),
+        'Authorization: Basic ',
+        'Authorization: Bearer ',
+        '?token=',
+        '&client_secret=',
+        'https://bot:short-demo@host/',
+        `ghp_${'a'.repeat(40)} `,
+        'Ａｕｔｈｏｒｉｚａｔｉｏｎ: Bearer ',
+        '？token＝',
+        'Auth\u001B[36morization: Bearer ',
+        '?to\u009B31mken=',
+        ...lineBreaks.map((sep) => `Authorization:${sep}Bearer `),
+    ];
+    const expected = { at, call: 'plugins.install', outcome: 'failed', failure: failure.code };
+    const failures: number[] = [];
+    for (const [index, prefix] of cases.entries()) {
+        const result = await roundTrip('', prefix + sample);
+        if (
+            result.first !== JSON.stringify({ kind: 'journal-line', ...expected }) ||
+            result.bytes !== result.first ||
+            result.wire.includes(sample) ||
+            !isDeepStrictEqual(result.answer, {
+                lines: [expected, { at, call: 'machine.start', outcome: 'done' }],
+                damaged: [],
+            })
+        ) {
+            failures.push(index);
+        }
+    }
+    expect(failures).toStrictEqual([]);
+}
+
 describe('journal', () => {
+    test(
+        'a concealed credential in a target or sentence reaches neither storage nor a remote reply',
+        descriptions,
+    );
+
     test('changes in Unicode typography cannot conceal a header or query credential', unicode);
 
     test('formatting cannot conceal a credential in storage or a remote reply', concealed);

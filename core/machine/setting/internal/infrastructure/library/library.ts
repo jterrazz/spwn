@@ -1,3 +1,4 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { holder } from '../../../../../plugin/held.ts';
 import { document } from '../../../../../plugin/manifest.ts';
@@ -19,8 +20,7 @@ export class Library implements Shelf {
     // brick picks the plugin that brings a way (plan amendment 202); a file that does not fit the plugin API holds none
     // and is passed over, and when no plugin holds the name, the first such file refuses the reading, since the setting
     // may be the one it declares.
-    async #entries() {
-        const context = background();
+    async snapshot(context: Context): Promise<Shelf> {
         const read = new Map<string, Manifest>();
         const unfit: string[] = [];
         for (const plugin of await this.#plugins.plugins(context)) {
@@ -35,28 +35,39 @@ export class Library implements Shelf {
             }
             read.set(plugin, manifest);
         }
-        return { read, unfit };
+        return {
+            names: async () =>
+                await Promise.resolve(
+                    [...read.values()].flatMap((manifest) =>
+                        (manifest.settings ?? []).map((entry) => entry.name),
+                    ),
+                ),
+            setting: async (name) => await Promise.resolve(lookup(read, unfit, name)),
+        };
     }
-    readonly names = async (): Promise<readonly string[]> => {
-        const { read } = await this.#entries();
-        return [...read.values()].flatMap((manifest) =>
-            (manifest.settings ?? []).map((entry) => entry.name),
-        );
-    };
+
     readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
-        const { read, unfit } = await this.#entries();
-        const declaring = (manifest: Manifest): Setting | undefined =>
-            (manifest.settings ?? []).find((one) => one.name === name);
-        const held = holder(read, (manifest) => declaring(manifest) !== undefined);
-        const declared = held === undefined ? undefined : read.get(held);
-        const setting = declared === undefined ? undefined : declaring(declared);
-        if (setting !== undefined) {
-            return [{ name, values: setting.values ?? [] }, true];
-        }
-        const [first] = unfit;
-        if (first !== undefined) {
-            throw new TypeError(`a plugin of the Library does not fit the plugin API: ${first}`);
-        }
-        return [{ name: '', values: [] }, false];
+        const shelf = await this.snapshot(background());
+        return await shelf.setting(name);
     };
+}
+
+function lookup(
+    read: ReadonlyMap<string, Manifest>,
+    unfit: readonly string[],
+    name: string,
+): readonly [Declared, boolean] {
+    const declaring = (manifest: Manifest): Setting | undefined =>
+        (manifest.settings ?? []).find((one) => one.name === name);
+    const held = holder(read, (manifest) => declaring(manifest) !== undefined);
+    const declared = held === undefined ? undefined : read.get(held);
+    const setting = declared === undefined ? undefined : declaring(declared);
+    if (setting !== undefined) {
+        return [{ name, values: setting.values ?? [] }, true];
+    }
+    const [first] = unfit;
+    if (first !== undefined) {
+        throw new TypeError(`a plugin of the Library does not fit the plugin API: ${first}`);
+    }
+    return [{ name: '', values: [] }, false];
 }

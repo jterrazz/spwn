@@ -1,5 +1,6 @@
 import { asksFor, isPanic, isPlanning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { held as fields } from '@spwn/core/kernel/call/meta';
 import { recording, value, withValue } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -126,8 +127,12 @@ export function journaled(handler: Handler, kept: Journal): Handler {
             if (isPlanning(parent)) {
                 return await handler.invoke(parent, input, each);
             }
-            const context = withValue(recording(parent), timing, new Timing());
             const { name } = handler.meta();
+            const shared =
+                name === 'settings.unset' &&
+                ['all', 'with-machines'].some((key) => fields(input, key).length > 0);
+            const act = recording(parent, shared ? undefined : name);
+            const context = withValue(act, timing, new Timing());
             let out: unknown;
             try {
                 out = await handler.invoke(context, input, each);

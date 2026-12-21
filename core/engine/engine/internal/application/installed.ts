@@ -8,7 +8,7 @@ import { keychainFile, sheet } from '../../../vault/composition.ts';
 import type { Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import { uninstall, uninstallPlan } from './uninstall.ts';
-import type { Install } from './uninstall.ts';
+import type { Apps, Install } from './uninstall.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached through the door's keychain acts alone.
 export function loginOf(door: KeychainDoor): (file: string) => Keychain {
@@ -25,7 +25,7 @@ export function sheetOf(programs: Runner): Presence {
 // door, the app's name there and the path of the program inside it; none for a program that runs from no app.
 export type Installed = {
     readonly app: string;
-    readonly apps?: Files;
+    readonly apps?: Apps;
     readonly at: string;
     // value: the folder that holds the folder of the apps, which tells whether that folder is itself a link.
     readonly parent?: Files;

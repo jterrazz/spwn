@@ -21,6 +21,7 @@ export const size = wire.document('Size', { used: wire.integer(), total: wire.in
 export type Sample = {
     readonly at: string;
     readonly system?: string;
+    readonly cores?: number;
     readonly busy?: number;
     readonly memory?: Size;
     readonly disk?: Size;
@@ -32,6 +33,7 @@ export type Sample = {
 export const sample = wire.document('Sample', {
     at: wire.text(),
     system: wire.sometimes(wire.text()),
+    cores: wire.sometimes(wire.integer()),
     busy: wire.sometimes(wire.integer()),
     memory: wire.sometimes(size),
     disk: wire.sometimes(size),
@@ -61,6 +63,7 @@ export type Activity = {
     readonly machine: string;
     readonly span: string;
     readonly system?: string;
+    readonly cores?: number;
     readonly now?: number;
     readonly peak?: number;
     readonly mean?: number;
@@ -76,6 +79,7 @@ export const activity = wire.document('Activity', {
     machine: wire.text(),
     span: wire.text(),
     system: wire.sometimes(wire.text()),
+    cores: wire.sometimes(wire.integer()),
     now: wire.sometimes(wire.integer()),
     peak: wire.sometimes(wire.integer()),
     mean: wire.sometimes(wire.integer()),
