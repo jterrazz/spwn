@@ -37,6 +37,7 @@ function Carded({
             open={() => {
                 every.open({ id: entry.id, page: 'machinefile' });
             }}
+            single={every.entries.length === 1}
             spawn={() => {
                 every.spawn(entry);
             }}

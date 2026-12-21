@@ -19,6 +19,7 @@ export type Carded = {
     readonly job?: boolean;
     readonly open: () => void;
     readonly spawn: () => void;
+    readonly single: boolean;
     readonly tagged: (tag: string) => void;
 };
 
@@ -75,14 +76,20 @@ function Marks({
     );
 }
 
-function Foot({ entry, fit, spawn }: Pick<Carded, 'entry' | 'fit' | 'spawn'>): ReactElement {
+function Foot({
+    entry,
+    fit,
+    single,
+    spawn,
+}: Pick<Carded, 'entry' | 'fit' | 'single' | 'spawn'>): ReactElement {
     return (
         <div className="pf">
             {fit.kind === 'needs' ? <span className="no">{fit.said}</span> : null}
             <span className="sp" />
             {fit.kind === 'device' ? null : (
                 <button
-                    aria-label={`Spawn ${identity(entry).title}`}
+                    aria-description={single ? identity(entry).title : undefined}
+                    aria-label={single ? undefined : `Spawn ${identity(entry).title}`}
                     className="btn sm"
                     onClick={(event) => {
                         event.stopPropagation();
@@ -106,6 +113,7 @@ export function Card({
     followers,
     job = false,
     open,
+    single,
     spawn,
     tagged,
 }: Carded): ReactElement {
@@ -150,7 +158,9 @@ export function Card({
                     ))}
                 </span>
             ) : null}
-            {creationSource(entry) ? <Foot entry={entry} fit={fit} spawn={spawn} /> : null}
+            {creationSource(entry) ? (
+                <Foot entry={entry} fit={fit} single={single} spawn={spawn} />
+            ) : null}
         </div>
     );
 }
