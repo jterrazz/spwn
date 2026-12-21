@@ -35,8 +35,8 @@ export type Transport = (
 
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
 export type Failure = {
-    readonly holds?:Failure;
-    readonly said?:string;
+    readonly holds?: Failure;
+    readonly said?: string;
     readonly code: string;
     readonly repair?: string;
     readonly subject?: string;
@@ -111,7 +111,7 @@ function provided(value: unknown): value is string {
     return typeof value === 'string' && value.trim() !== '';
 }
 
-function failureOf(failure: unknown,depth=0): Told {
+function failureOf(failure: unknown, depth = 0): Told {
     if (
         typeof failure !== 'object' ||
         failure === null ||
@@ -124,16 +124,20 @@ function failureOf(failure: unknown,depth=0): Told {
     if (typeof code !== 'string' || typeof when !== 'string') {
         return { kind: 'lost', said: SAID };
     }
-    const held = depth < 8 && 'holds' in failure ? failureOf(failure.holds,depth+1):undefined;
-    const said = 'said' in failure ? failure.said:undefined;
+    return details({ code, when }, failure, depth);
+}
+
+function details({ code, when }: Failure, failure: object, depth: number): Told {
+    const held = depth < 8 ? failureOf(Reflect.get(failure, 'holds'), depth + 1) : undefined;
+    const said = 'said' in failure ? failure.said : undefined;
     const subject = 'subject' in failure ? failure.subject : undefined;
     const repair = 'repair' in failure ? failure.repair : undefined;
     return {
         failure: {
             code,
             when,
-            ...(held?.kind==='failure'?{holds:held.failure}:{}),
-            ...(provided(said)?{said}:{}),
+            ...(held?.kind === 'failure' ? { holds: held.failure } : {}),
+            ...(provided(said) ? { said } : {}),
             ...(provided(subject) ? { subject } : {}),
             ...(provided(repair) ? { repair } : {}),
         },
@@ -185,10 +189,9 @@ export async function once(
     call: string,
     input: Readonly<Record<string, unknown>>,
     word: Word,
-    operated?: (operation:unknown)=>void,
 ): Promise<Told> {
     return await new Promise((resolve) => {
-        heardOnce(transport, { call, input, word }, resolve,operated);
+        heardOnce(transport, { call, input, word }, resolve);
     });
 }
 

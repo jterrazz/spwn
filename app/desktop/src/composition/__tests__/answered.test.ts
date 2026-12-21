@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import { answering,ANSWERED_TRIES } from '../answered.ts';
+import { ANSWERED_TRIES, answering } from '../answered.ts';
 import { stepsOn } from '../launch.ts';
 
 // value: a shell whose read says the notifications not asked until its read `answeredAt`, granted from then on, and
@@ -250,20 +250,84 @@ describe('answered', () => {
             ['permissions.tell', 'permissions.tell', 'permissions.tell'],
         ]);
     });
-});
 
-describe('permission recovery', () => {
     test('an unread notification sample does not settle the prompt', async () => {
         // Given - the system times out once before answering the banner
         const work = working(() => undefined);
-        const samples = ['not-asked','unread','granted'] as const;
+        const samples = ['not-asked', 'unread', 'granted'] as const;
         let reads = 0;
-        const ask = answering(async () => ({login:'granted', 'touch-id':'granted', notifications:samples[reads++] ?? 'granted'}),work,(_ms,then) => { then(); return () => undefined; });
+        const ask = answering(
+            async () => ({
+                login: 'granted',
+                'touch-id': 'granted',
+                notifications: samples[reads++] ?? 'granted',
+            }),
+            work,
+            (_ms, then) => {
+                then();
+                return () => undefined;
+            },
+        );
         let result = 0;
-        ask(() => { result = reads; });
-        for(let turn=0;turn<5;turn+=1) await work.settled();
+        ask(() => {
+            result = reads;
+        });
+        for (let turn = 0; turn < 5; turn += 1) {
+            await work.settled();
+        }
 
         // Then - only the third sample is an answer
         expect(result).toBe(3);
+    });
+
+    test('a transient unread sample after the grant cannot replace it before the redraw', async () => {
+        // Given - the permission is read while the Guide is still on screen
+        let asked = false;
+        let polled = false;
+        const { shell } = answeringAt(0);
+        const work = working(() => undefined);
+        const engine = stepsOn({
+            after: (_ms, then) => {
+                then();
+                return () => undefined;
+            },
+            work,
+            transport: () => () => undefined,
+            shell: {
+                ...shell,
+                allow: () => {
+                    asked = true;
+                },
+                permissions: async () => {
+                    const notifications = asked ? (polled ? 'unread' : 'granted') : 'not-asked';
+                    polled = asked;
+                    return await Promise.resolve({
+                        notifications,
+                        login: 'granted',
+                        'touch-id': 'granted',
+                    });
+                },
+            },
+        });
+        let badge: unknown;
+        engine.read('around/guide/notifications', {}, (answer) => {
+            const step = answer.state === 'read' ? answer.document.blocks[0] : undefined;
+            badge = step?.kind === 'steps' ? step.on.badge : undefined;
+        });
+        await work.settled();
+
+        // When - the permission is granted and a second read would be missing
+        await engine.act({
+            arguments: {},
+            call: 'permissions.ask',
+            confirmed: { kind: 'none' },
+            target: 'Notifications',
+        });
+        for (let turn = 0; turn < 8; turn += 1) {
+            await work.settled();
+        }
+
+        // Then - every open step gets the actual answer
+        expect(badge).toStrictEqual({ text: 'Granted', tone: 'ok' });
     });
 });

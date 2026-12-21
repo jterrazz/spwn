@@ -16,8 +16,8 @@ export function answering(
     permissions: () => Promise<Granted | undefined>,
     work: Work,
     waited: Timer['after'],
-): (answered: () => void) => void {
-    let waiting: (() => void) | undefined;
+): (answered: (sample: Granted) => void) => void {
+    let waiting: ((sample: Granted) => void) | undefined;
     const look = (left: number): void => {
         waited(ANSWERED_EVERY, () => {
             work.begin(async () => {
@@ -25,7 +25,7 @@ export function answering(
                 if (said?.notifications === 'granted' || said?.notifications === 'denied') {
                     const answered = waiting;
                     waiting = undefined;
-                    answered?.();
+                    answered?.(said);
                 } else if (left > 1) {
                     look(left - 1);
                 } else {

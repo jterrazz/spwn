@@ -83,9 +83,15 @@ const rule = wire.document('Rule', {
     last: wire.sometimes(last),
 });
 const upkeep = wire.document('Upkeep', { at: wire.text() });
-const scope = { machine: {how:'flag', help:'a local guest for difference, security or accounts'} } as const;
-const input = {rule: {how:'argument', help:'the rule id from rules list'}} as const;
-const selected = {...input,...scope,choice:{how:'flag',help:'on, off or inherit the fleet default'}} as const;
+const scope = {
+    machine: { how: 'flag', help: 'a local guest for difference, security or accounts' },
+} as const;
+const input = { rule: { how: 'argument', help: 'the rule id from rules list' } } as const;
+const selected = {
+    ...input,
+    ...scope,
+    choice: { how: 'flag', help: 'on, off or inherit the fleet default' },
+} as const;
 const time = { at: { how: 'flag', help: 'local time as HH:MM' } } as const;
 export const unknown = new Mode({
     code: 'rules.unknown',
@@ -158,8 +164,9 @@ export const choose: Confirms<typeof selected, Rule> = {
     mark: 'confirm',
     name: 'rules.choose',
     summary: 'Set a local guest rule to on, off or inherit.',
-    confirm: ({rule:id, machine,choice:mode})=>({
-        consequence: id==='' ? 'Change a guest rule' : [machine, named(id).sentence,mode].join(' · '),
+    confirm: ({ rule: id, machine, choice: mode }) => ({
+        consequence:
+            id === '' ? 'Change a guest rule' : [machine, named(id).sentence, mode].join(' · '),
     }),
 };
 
@@ -201,7 +208,9 @@ export const choice = new Document<{ readonly on: boolean }>({
         on: required(enabled, 'the owner enabled it', label),
     }),
 });
-export const switches = declare('rules.switches', kept, choice, (key) => key.slice(0, Math.max(0, key.indexOf('/'))));
+export const switches = declare('rules.switches', kept, choice, (key) =>
+    key.slice(0, Math.max(0, key.indexOf('/'))),
+);
 export const day = new Document<{ readonly date: string }>({
     address: 'core/engine/rules/README.md',
     kind: 'rule-night',

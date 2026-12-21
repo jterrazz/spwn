@@ -127,7 +127,8 @@ export function stepsOn(reached: {
 }
 
 // value: an ask of Local Network macOS held, whatever the prompt it may have raised became.
-const held = (found: Reached): boolean => found === 'not-yet' || found === 'refused-or-unreachable' || found==='allowed';
+const held = (found: Reached): boolean =>
+    found === 'not-yet' || found === 'refused-or-unreachable' || found === 'allowed';
 
 // invariant: a read says Local Network as the last ask found it, untried before any, and sends nothing; once an ask was
 // invariant: held it asks again by the same call, which raises no second prompt, and says what changed.
@@ -169,38 +170,41 @@ function permittedBy(
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
-    const reading = async (): Promise<Granted | undefined> => {
-        const said = await permissions();
-        if (said !== undefined) {
-            tell({ ...said, 'local-network': network.last() });
-        }
-        return said;
-    };
-    const standing = (): void => {
-        work.begin(async () => {
-            if(held(network.last())) await network.reach();
-            await reading();
-        });
-    };
-    standing();
-    shell.focused?.(standing);
+    const reading=reader(permissions,network,tell);
+    stand(shell, work, network, reading);
     const answer = answering(reading, work, waited);
+    // invariant: each step refreshed by this answer uses the same system sample. A subsequent focus reads anew.
+    let redraw: Granted | undefined;
     return {
         allow: (answered) => {
             shell.allow();
-            answer(answered);
+            answer((sample) => {
+                redraw = sample;
+                try {
+                    answered();
+                } finally {
+                    redraw = undefined;
+                }
+            });
         },
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: network.reach,
         read: (heard) => {
             let open = true;
+            let revision = 0;
             const once = (): void => {
+                const current = ++revision;
+                const sample = redraw;
+                if (sample !== undefined) {
+                    heard({ ...sample, 'local-network': network.last() });
+                    return;
+                }
                 work.begin(async () => {
                     const said = await reading();
                     if (said !== undefined) {
-                        await networked(network, said, heard, () => open);
-                    } else if (open) {
+                        await networked(network, said, heard, () => open && revision === current);
+                    } else if (open && revision === current) {
                         heard(undefined);
                     }
                 });
@@ -213,4 +217,33 @@ function permittedBy(
             };
         },
     };
+}
+
+function stand(
+    shell: Shell,
+    work: Work,
+    network: Network,
+    reading: () => Promise<Granted | undefined>,
+): void {
+    const standing = (): void => {
+        work.begin(async () => {
+            if (held(network.last())) {
+                await network.reach();
+            }
+            await reading();
+        });
+    };
+    standing();
+    shell.focused?.(standing);
+}
+
+function reader(permissions:NonNullable<Shell['permissions']>,network:Network,tell:(read:Permissions)=>void){
+    return async (): Promise<Granted | undefined> => {
+        const said = await permissions();
+        if (said !== undefined) {
+            tell({ ...said, 'local-network': network.last() });
+        }
+        return said;
+    };
+
 }

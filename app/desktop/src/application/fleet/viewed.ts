@@ -226,3 +226,47 @@ export const changeOf = (program: Drift): string =>
         : `${program.name} is updated to ${program.want}`;
 
 export const driftOf = (view: View, id: string): readonly Drift[] => servedDrift(view, id) ?? [];
+
+export function guestRule(call: Call, view: View): Said {
+    const id = text(call, 'machine');
+    const sentence = view.rules?.rules.find((one) => one.id === text(call, 'rule'))?.sentence;
+    const mode = text(call, 'choice');
+    const change = mode === 'inherit' ? 'Follow the fleet default' : `Turn ${mode}`;
+    return plain(id, {
+        title: `${change} for ${id}?`,
+        verb: change,
+        body: sentence ?? text(call, 'rule'),
+    });
+}
+
+export function cancelling(call: Call): Said {
+    return plain(
+        text(call, 'id'),
+        {
+            title: 'Cancel this operation?',
+            verb: 'Cancel operation',
+            body: 'Work already done can remain on disk.',
+        },
+        { danger: true },
+    );
+}
+
+export function checked(call: Call, view: View): Said {
+    const [machine, only] = [text(call, 'machine'), text(call, 'only')];
+    if (only === '') {
+        return plain(machine, {
+            body: 'Spwn reads every setting of its Machinefile once more. Nothing on it changes.',
+            title: `Check ${machine} now?`,
+            verb: 'Check now',
+        });
+    }
+    const name =
+        (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find((one) => one.id === only)
+            ?.name ?? only;
+    return plain(machine, {
+        body: `Spwn reads this setting on ${machine} once more. Nothing on it changes.`,
+        title: `Check ${name} again?`,
+        verb: 'Check again',
+    });
+}
+

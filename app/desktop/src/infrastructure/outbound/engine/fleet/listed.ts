@@ -1,4 +1,4 @@
-import type {Disk} from '../../../../application/fleet/model.ts';
+import type { Disk } from '../../../../application/fleet/model.ts';
 import type { Heard, Told } from '../watched.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 
@@ -14,7 +14,7 @@ export type Listed = {
 };
 
 // value: what machines.show adds to a machine (`Detail`): its processors and its memory in megabytes.
-export type Shown = {readonly leftover?:Disk; readonly cpus?: number; readonly memory?: number };
+export type Shown = { readonly leftover?: Disk; readonly cpus?: number; readonly memory?: number };
 
 // value: the kind the engine gives the Mac it runs on, which the window draws as this device.
 export const THIS_DEVICE = 'this-mac';
@@ -114,20 +114,47 @@ export function watchedOf(
     }
 }
 
-function reviewed(id:string|undefined,answer:Record<string,unknown>):Disk|undefined{
-    const disk=answer.leftover;
-    if(!id||answer.id!==id||answer.state!=='stopped'||!isObject(disk))return;
-    const origin=textOf(disk,'origin');
-    const creation=textOf(disk,'creation');
-    const size=number(disk.disk);
-    if(origin?.trim()&&creation?.trim()&&size!==undefined&&Number.isSafeInteger(size)&&size>0)return {origin,creation,disk:size};
+function reviewed(id: string | undefined, answer: Record<string, unknown>): Disk | undefined {
+    const disk = answer.leftover;
+    if (
+        id === undefined ||
+        id === '' ||
+        answer.id !== id ||
+        answer.state !== 'stopped' ||
+        !isObject(disk)
+    ) {
+        return;
+    }
+    return diskOf(id, disk);
 }
 
-export function shownOf(told: Told,id?:string): Shown | undefined {
+function diskOf(id: string, disk: Readonly<Record<string, unknown>>): Disk | undefined {
+    const origin = textOf(disk, 'origin');
+    const creation = textOf(disk, 'creation');
+    const size = number(disk.disk);
+    if (
+        origin !== undefined &&
+        origin.trim() !== '' &&
+        creation !== undefined &&
+        creation.startsWith(`${id}@`) &&
+        size !== undefined &&
+        Number.isSafeInteger(size) &&
+        size > 0
+    ) {
+        return { origin, creation, disk: size };
+    }
+    return undefined;
+}
+
+export function shownOf(told: Told, id?: string): Shown | undefined {
     if (told.kind !== 'answer' || !isObject(told.answer)) {
         return undefined;
     }
     const [cpus, memory] = [number(told.answer.cpus), number(told.answer.memory)];
-    const leftover=reviewed(id,told.answer);
-    return { ...(leftover?{leftover}:{}),...(cpus === undefined ? {} : { cpus }), ...(memory === undefined ? {} : { memory }) };
+    const leftover = reviewed(id, told.answer);
+    return {
+        ...(leftover ? { leftover } : {}),
+        ...(cpus === undefined ? {} : { cpus }),
+        ...(memory === undefined ? {} : { memory }),
+    };
 }

@@ -97,7 +97,7 @@ function creating(call: Call): string {
         call.inputs.image !== undefined || call.inputs.from !== undefined
             ? `${option(call, 'image')}${option(call, 'from')}`
             : `${option(call, 'machinefile', 'from')}${option(call, 'on')}`;
-    const sizes=['cpus','memory','disk'].map(key=>option(call,key)).join('');
+    const sizes = ['cpus', 'memory', 'disk'].map((key) => option(call, key)).join('');
     const names = many(call.inputs.names ?? call.inputs.name);
     return names.length === 0
         ? `machines create${from}`
@@ -130,7 +130,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
-    'rules.choose': (call) => `rules choose ${shell(one(call,'rule'))}${option(call,'machine')}${option(call,'choice')} --yes`,
+    'rules.choose': (call) =>
+        `rules choose ${shell(one(call, 'rule'))}${option(call, 'machine')}${option(call, 'choice')} --yes`,
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
     'rules.enable': (call) =>
         `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,

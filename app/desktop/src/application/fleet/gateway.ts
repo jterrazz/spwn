@@ -65,11 +65,11 @@ export type Choice = {
 // value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations). What an
 // value: extension exposes on one place (its accounts, its awake, its network, its passwords, its serving, its storage,
 // value: its usage) is read by the place's id, a device's or a machine's.
-export type CreationDefaults = Partial<Record<'image'|'cpus'|'memory'|'disk',string>>;
-export type Progress = (operation: Operation, index:number)=>void;
+export type CreationDefaults = Partial<Record<'cpus' | 'disk' | 'image' | 'memory', string>>;
+export type Progress = (operation: Operation, index: number) => void;
 export type Fleet = {
-    readonly defaults?: (file:string)=>Follow<CreationDefaults>;
-    readonly rulesFor?: (id:string)=>Follow<Served<Rules>>;
+    readonly defaults?: (file: string) => Follow<CreationDefaults>;
+    readonly rulesFor?: (id: string) => Follow<Served<Rules>>;
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
     readonly automations: (place: string) => Follow<Served<readonly BackgroundJob[]>>;
     readonly awake: (device: string) => Follow<Served<Awake>>;
@@ -99,7 +99,7 @@ export type Fleet = {
         remove: boolean,
     ) => Promise<Plan>;
     readonly rules: Follow<Served<Rules>>;
-    readonly run: (call: Call, answer: Answer, progress?:Progress) => Promise<Ran>;
+    readonly run: (call: Call, answer: Answer, progress?: Progress) => Promise<Ran>;
     readonly servers: (place: string) => Follow<Served<Serving>>;
     readonly source: 'engine' | 'fixture';
     readonly storage: (place: string) => Follow<Served<Storage>>;

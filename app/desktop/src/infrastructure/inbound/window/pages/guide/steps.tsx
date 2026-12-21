@@ -53,7 +53,11 @@ function triedAs(drawn: Drawn): Said | undefined {
     if (drawn.busy) {
         return ['busy', 'Checking access'];
     }
-    return found === 'untried' ? undefined : found==='refused'?['warn','Access uncertain']:said;
+    return found === 'untried'
+        ? undefined
+        : found === 'refused'
+          ? ['warn', 'Access uncertain']
+          : said;
 }
 
 // invariant: the step previews the prompt macOS shows, and never draws one of its own: the pick drawn is the answer

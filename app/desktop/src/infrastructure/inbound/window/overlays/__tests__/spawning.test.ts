@@ -49,9 +49,9 @@ describe('spawning', () => {
 
     test('a host entry stays out, while a shared file remains reusable', () => {
         // Given - the fleet of the demo
-        const devices=view.devices.map(device=>({...device,machinefile:'webdev'}));
+        const devices = view.devices.map((device) => ({ ...device, machinefile: 'webdev' }));
         // Then - a host can follow a shared file without claiming it
-        expect(spawnable({...view,devices}).map(one=>one.id)).toContain('webdev');
+        expect(spawnable({ ...view, devices }).map((one) => one.id)).toContain('webdev');
         expect(spawnable(view).map((one) => one.id)).not.toContain('host');
     });
 

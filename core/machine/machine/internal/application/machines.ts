@@ -65,7 +65,10 @@ export class Machines {
     // amendment 151); a size that cannot be read leaves the show whole, saying none.
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
-        const leftover=machine.ephemeral && machine.state==='stopped' ? await this.host.leftover?.(context,machine.id).catch(()=>undefined):undefined;
+        const leftover =
+            machine.ephemeral === true && machine.state === 'stopped'
+                ? await this.host.leftover?.(context, machine.id).catch(() => undefined)
+                : undefined;
         const { cpus, memory } = await this.host
             .sized(context, machine.id)
             .catch((): Sized => ({}));
@@ -75,7 +78,7 @@ export class Machines {
             state: machine.state,
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
-            ...(leftover===undefined?{}:{leftover}),
+            ...(leftover === undefined ? {} : { leftover }),
             pages: this.pages.map(ordered),
         };
     }

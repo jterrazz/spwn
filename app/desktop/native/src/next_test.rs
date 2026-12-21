@@ -690,3 +690,22 @@ fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
         );
     }
 }
+
+#[test]
+fn the_spawn_preview_reads_only_library_image_and_size() {
+    // Given - the creation page on this Mac
+    let ask = |file: &str, key: &str, machine: &str| {
+        refusal("machinefile.explain", &json!({ "file": file, "key": key, "machine": machine }), &Word::default())
+    };
+
+    // Then - paths and unrelated settings stay outside this read
+    for key in ["image", "size"] {
+        assert_eq!(ask("@spwn/web", key, "This Mac"), None);
+        assert_eq!(ask("web", key, "This Mac"), None);
+        for file in ["", "/tmp/file", "../web", "@spwn/..", "@spwn/web/more", ".hidden"] {
+            assert!(ask(file, key, "This Mac").is_some());
+        }
+    }
+    assert!(ask("web", "accounts", "This Mac").is_some());
+    assert!(ask("web", "size", "guest").is_some());
+}

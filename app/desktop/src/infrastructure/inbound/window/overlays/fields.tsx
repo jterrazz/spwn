@@ -61,7 +61,8 @@ function Room({
 }
 
 function overSaid(device: Device, spawn: Spawn, entry: LibraryEntry, weighs: Weighed): string {
-    const memory = weighs.need===undefined ? servedOf(entry.memory)??0 : weighs.need/spawn.count;
+    const memory =
+        weighs.need === undefined ? (servedOf(entry.memory) ?? 0) : weighs.need / spawn.count;
     const each = spawn.count > 1 ? `${String(spawn.count)} × ${gb(memory)} = ` : '';
     return `${device.name} has ${gb(weighs.free ?? 0)} free: ${each}${gb(weighs.need ?? 0)} does not fit. Pick another device or make fewer.`;
 }

@@ -1,8 +1,8 @@
 import { ENGINE_ACTS } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Call, Device, Image, Operation,Leftover } from '../../../../application/fleet/model.ts';
-import type { Follow, Served,Read } from '../../../../application/fleet/read.ts';
-import { UNSERVED,servedOf } from '../../../../application/fleet/read.ts';
+import type { Call, Image, Operation } from '../../../../application/fleet/model.ts';
+import type { Follow, Served } from '../../../../application/fleet/read.ts';
+import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { nextEngine } from '../engine.ts';
 import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
@@ -14,6 +14,7 @@ import { defaultsOf } from './defaults.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
+import { remembered } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -84,33 +85,6 @@ function imagesFollowed(link: Link): Follow<readonly Image[]> {
                       },
             );
         });
-    };
-}
-
-// invariant: the inventory uses the same watch and machine details as the fleet. Unknown identities have no removal action.
-function remembered(follow:Follow<readonly Device[]>,known:Known):Pick<Fleet,'devices'|'leftovers'>{
-    type Inventory=Read<Served<readonly Leftover[]>>;
-    const listeners=new Set<(read:Inventory)=>void>();
-    let latest:Inventory={kind:'waiting'};
-    return {
-        devices:heard=>follow(read=>{
-            if(read.kind==='read'){
-                known.devices=read.value;
-                const value=read.value.flatMap(device=>device.local?(servedOf(device.machines)??[]).flatMap(machine=>{
-                    if(machine.life!=='temporary'||machine.power!=='stopped')return [];
-                    const disk=machine.leftover;
-                    return [{device:device.id,machine:machine.id,size:disk?.disk??machine.disk,...(!read.kept&&disk?{review:disk}:{})}];
-                }):[]);
-                latest={...read,value};
-            }else if(read.kind==='unread')latest=read;
-            for(const tell of listeners)tell(latest);
-            heard(read);
-        }),
-        leftovers:heard=>{
-            listeners.add(heard);
-            heard(latest);
-            return ()=>{listeners.delete(heard);};
-        },
     };
 }
 
@@ -216,7 +190,7 @@ export function engineFleet(link: Link): Fleet {
         built: (name: string, call?: Call) =>
             call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
-        defaults: (file)=>defaultsOf(link,file),
+        defaults: (file) => defaultsOf(link, file),
         ...remembered(devicesFollowed(link), known),
         engine: (heard) =>
             nextEngine(link.transport, link.timer, APP).follow((line) => {
@@ -243,8 +217,8 @@ export function engineFleet(link: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer,progress) => {
-            const ran = await run(link, known, call, answer,progress);
+        run: async (call, answer, progress) => {
+            const ran = await run(link, known, call, { answer, progress });
             link.acts?.answered();
             return ran;
         },
@@ -263,7 +237,16 @@ function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'rulesFor' | 'upk
                 at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
             }),
         ),
-        rulesFor: (machine)=>renewed(link,askedOnce(link,{call:'rules.list', input:{machine},what:'guest rules',read:rulesOf})),
+        rulesFor: (machine) =>
+            renewed(
+                link,
+                askedOnce(link, {
+                    call: 'rules.list',
+                    input: { machine },
+                    what: 'guest rules',
+                    read: rulesOf,
+                }),
+            ),
         rules: renewed(link, askedOnce(link, { call: 'rules.list', what: 'rules', read: rulesOf })),
         upkeep: renewed(
             link,

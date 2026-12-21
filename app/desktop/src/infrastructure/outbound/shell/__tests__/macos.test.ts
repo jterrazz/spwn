@@ -230,15 +230,23 @@ describe('macos', () => {
             undefined,
         ]);
     });
-});
 
-describe('local access across launches', () => {
     test('a previous successful check permits a fresh probe but never stores a grant', async () => {
         // Given - this home explicitly checked and the system allowed the datagram
-        let checked=false;
-        const memory={asked:()=>checked,remember:()=>{checked=true;}};
-        const launch=()=>networkOf(async ()=>'allowed',()=>undefined,memory);
-        const first=launch();
+        let checked = false;
+        const memory = {
+            asked: () => checked,
+            remember: () => {
+                checked = true;
+            },
+        };
+        const launch = () =>
+            networkOf(
+                async () => 'allowed',
+                () => undefined,
+                memory,
+            );
+        const first = launch();
         expect(first.last()).toBe('untried');
         await first.reach();
 

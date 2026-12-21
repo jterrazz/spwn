@@ -3,12 +3,12 @@ import { useId, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
-import {servedOf} from '../../../../../application/fleet/read.ts';
-import {machinesOf} from '../../overlays/read.ts';
 import type { Rule } from '../../../../../application/fleet/model.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { hm, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
+import { machinesOf } from '../../overlays/read.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
 
@@ -84,30 +84,31 @@ const CHANGE = { color: 'var(--t2)' } as const;
 // while no source serves the rules the page says so in words.
 export function Rules(): ReactElement {
     const { fleet, open } = usePage();
-    const overlays = useOverlays();
+
     const view = useView();
     const act = useAct(view);
-    const [guest,pick]=useState('');
-    const guests=machinesOf(view).filter(({device})=>device.local);
-    const {rules}=view;
-    const selected=guest===''||guests.some(({machine})=>machine.id===guest);
-    const scope=fleet.rulesFor===undefined?null:(
-        <label className="row">Rules for
-        <select aria-label="Rules for" value={guest} onChange={event=>{pick(event.target.value);}}>
-        <option value="">All machines</option>
-        {!selected?<option value={guest}>{guest} · unavailable</option>:null}
-        {guests.map(({machine})=><option key={machine.id} value={machine.id}>{machine.name} ({machine.id})</option>)}
-        </select></label>
-    );
+    const [guest, pick] = useState('');
+    const { rules } = view;
+    const { scope, selected } = selector({ view, fleet, guest, pick });
     const hour = useRead(fleet.upkeep ?? noHour);
-    if(guest!==''&&fleet.rulesFor!==undefined) return <>
-        <PageHead title="Rules" />{scope}
-        {selected?<Guest key={guest} id={guest} rulesFor={fleet.rulesFor} act={act}/>:<p>This machine is unavailable.</p>}
-    </>;
+    if (guest !== '' && fleet.rulesFor !== undefined) {
+        return (
+            <>
+                <PageHead title="Rules" />
+                {scope}
+                {selected ? (
+                    <Guest act={act} id={guest} key={guest} rulesFor={fleet.rulesFor} />
+                ) : (
+                    <p>This machine is unavailable.</p>
+                )}
+            </>
+        );
+    }
     if (rules === undefined) {
         return (
             <>
-                <PageHead title="Rules" />{scope}
+                <PageHead title="Rules" />
+                {scope}
                 <div className="row">
                     <span className="t3">
                         The rules are not read yet, so none can be switched here.
@@ -116,6 +117,23 @@ export function Rules(): ReactElement {
             </>
         );
     }
+    return <Global act={act} hour={hour} open={open} rules={rules} scope={scope} />;
+}
+
+function Global({
+    rules,
+    scope,
+    hour,
+    open,
+    act,
+}: {
+    readonly rules: NonNullable<ReturnType<typeof useView>['rules']>;
+    readonly scope: null | ReactElement;
+    readonly hour: ReturnType<typeof useRead<string>>;
+    readonly open: ReturnType<typeof usePage>['open'];
+    readonly act: ReturnType<typeof useAct>;
+}): ReactElement {
+    const overlays = useOverlays();
     const on = rules.rules.filter((rule) => rule.on).length;
     return (
         <>
@@ -137,7 +155,8 @@ export function Rules(): ReactElement {
                 }
                 title="Rules"
             />
-            {scope}<Section title="Rules">
+            {scope}
+            <Section title="Rules">
                 {rules.rules.map((rule, at) => (
                     <RuleRow
                         act={() => {
@@ -157,26 +176,101 @@ export function Rules(): ReactElement {
     );
 }
 
-function Guest({id,rulesFor,act}:{readonly id:string;readonly rulesFor:NonNullable<Fleet['rulesFor']>;readonly act:ReturnType<typeof useAct>}):ReactElement{
-    const follow=useMemo(()=>rulesFor(id),[id,rulesFor]);
-    const read=useRead(follow);
-    const rules=read.kind==='read'&&!read.kept?servedOf(read.value):undefined;
-    if(!rules)return <p>{read.kind==='unread'?read.said:'Waiting for the rules on '+id+'.'}</p>;
-    return <Section title={'Rules for '+id}>
-        <p>Inherited rules follow All machines. Disk space and automatic deletion are controlled on the Mac. Check All machines for any automatic deletion that can affect this guest.</p>
-        {rules.rules.map(rule=>{
-            const choice=rule.inherited?'inherit':rule.on?'on':'off';
-            const ruleId=rule.id;
-            return <div key={rule.sentence} className="rrow">
-                <span className="rs">{rule.sentence}</span>
-                {rule.inherited===undefined||!ruleId?<span>Host only</span>:<>
-                    <span className="rl">{rule.on?'On':'Off'}</span>
-                    <select aria-label={rule.sentence} value={choice} onChange={event=>{act({name:'rules.choose',inputs:{machine:id,rule:ruleId,choice:event.target.value}});}}>
-                        <option value="inherit">Inherit</option><option value="on">On</option><option value="off">Off</option>
-                    </select>
-                </>}
-                {rule.caveat?<span className="caveat">{rule.caveat}</span>:null}
-            </div>;
-        })}
-    </Section>;
+type GuestProps={
+    readonly id: string;
+    readonly rulesFor: NonNullable<Fleet['rulesFor']>;
+    readonly act: ReturnType<typeof useAct>;
+};
+function Guest({id,rulesFor,act}:GuestProps): ReactElement {
+    const follow = useMemo(() => rulesFor(id), [id, rulesFor]);
+    const read = useRead(follow);
+    const rules = read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
+    if (!rules) {
+        return <p>{read.kind === 'unread' ? read.said : `Waiting for the rules on ${id}.`}</p>;
+    }
+    return (
+        <Section title={`Rules for ${id}`}>
+            <p>
+                Inherited rules follow All machines. Disk space and automatic deletion are
+                controlled on the Mac. Check All machines for any automatic deletion that can affect
+                this guest.
+            </p>
+            {rules.rules.map((rule) => {
+                const choice = rule.inherited === true ? 'inherit' : rule.on ? 'on' : 'off';
+                const ruleId = rule.id;
+                return (
+                    <div className="rrow" key={rule.sentence}>
+                        <span className="rs">{rule.sentence}</span>
+                        {rule.inherited === undefined || ruleId === undefined ? (
+                            <span>Host only</span>
+                        ) : (
+                            <>
+                                <span className="rl">{rule.on ? 'On' : 'Off'}</span>
+                                <select
+                                    aria-label={rule.sentence}
+                                    onChange={(event) => {
+                                        act({
+                                            name: 'rules.choose',
+                                            inputs: {
+                                                machine: id,
+                                                rule: ruleId,
+                                                choice: event.target.value,
+                                            },
+                                        });
+                                    }}
+                                    value={choice}
+                                >
+                                    <option value="inherit">Inherit</option>
+                                    <option value="on">On</option>
+                                    <option value="off">Off</option>
+                                </select>
+                            </>
+                        )}
+                        {rule.caveat === undefined ? null : (
+                            <span className="caveat">{rule.caveat}</span>
+                        )}
+                    </div>
+                );
+            })}
+        </Section>
+    );
+}
+
+function selector({
+    view,
+    fleet,
+    guest,
+    pick,
+}: {
+    readonly view: ReturnType<typeof useView>;
+    readonly fleet: Fleet;
+    readonly guest: string;
+    readonly pick: (id: string) => void;
+}) {
+    const guests = machinesOf(view).filter(({ device }) => device.local);
+
+    const selected = guest === '' || guests.some(({ machine }) => machine.id === guest);
+    const scope =
+        fleet.rulesFor === undefined ? null : (
+            <label className="row">
+                Rules for
+                <select
+                    aria-label="Rules for"
+                    onChange={(event) => {
+                        pick(event.target.value);
+                    }}
+                    value={guest}
+                >
+                    <option value="">All machines</option>
+                    {selected ? null : <option value={guest}>{guest} · unavailable</option>}
+                    {guests.map(({ machine }) => (
+                        <option key={machine.id} value={machine.id}>
+                            {machine.name} ({machine.id})
+                        </option>
+                    ))}
+                </select>
+            </label>
+        );
+
+    return { scope, selected };
 }

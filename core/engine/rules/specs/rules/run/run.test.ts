@@ -147,4 +147,38 @@ describe('run', () => {
     test('only Sunday and only a host holding the turn can reclaim images', second);
 
     test('disk and account checks are opt-in and retain the exact 15 percent boundary', third);
+
+    test('night, findings and vault checks use the same local choices', async () => {
+        // Given - an exception to the fleet and two extra guest rules
+        const { target, ran } = night();
+        const {
+            call,
+            rules: { actions },
+        } = setup(undefined, async (_context, machine) => await Promise.resolve(`${machine}@1`));
+        await call('rules.enable', { rule: 'difference' });
+        for (const [rule, choice] of [
+            ['security', 'on'],
+            ['accounts', 'on'],
+            ['difference', 'off'],
+        ]) {
+            await call('rules.choose', { rule, choice, machine: 'dev' }, true);
+        }
+
+        // When - two guests reach the same upkeep hour
+        for (const machine of ['dev', 'other']) {
+            await actions.night(context, {
+                ...target,
+                host: false,
+                creation: async () => await Promise.resolve(`${machine}@1`),
+            });
+        }
+
+        // Then - only the guest has each override
+        expect(ran).toStrictEqual(['secure']);
+        const denied = await actions.denied(context, bench, 'dev');
+        const other = await actions.denied(context, bench, 'other');
+        const quiet = await actions.findings(context, bench, 'dev');
+        const raised = await actions.findings(context, bench, 'other');
+        expect([denied, other, quiet, raised.length]).toStrictEqual([true, false, [], 1]);
+    });
 });
