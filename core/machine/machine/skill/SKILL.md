@@ -173,7 +173,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `machine.running` (refused, exit 2): the machine must be stopped before you can resize or delete it. Repair: save your work, run `machines stop <machine> --yes`, then retry the original command.
+- `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines edit
@@ -200,7 +200,7 @@ When it fails:
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.taken` (refused, exit 2): another machine is already known by that name or that id, case aside. Repair: run `machines list` and choose a different name.
-- `machine.running` (refused, exit 2): the machine must be stopped before you can resize or delete it. Repair: save your work, run `machines stop <machine> --yes`, then retry the original command.
+- `machine.resize-running` (refused, exit 2): the machine must be stopped before you can resize it. Repair: save your work, run `machines stop <machine> --yes`, then retry the edit.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
 ## machines restart

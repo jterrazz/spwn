@@ -22,7 +22,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
-import { hostFailed, noMachine, running } from '../../contract/modes.ts';
+import { hostFailed, noMachine, resizeRunning, running } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
@@ -115,11 +115,18 @@ export class Machines {
         };
         const resizes = sizes(size) || input.name === '';
         if (resizes && machine.state === 'running') {
-            throw running.of(machine.name);
+            throw resizeRunning.of(machine.name);
         }
         let edited = machine;
         if (resizes) {
-            await hosting(machine.name, this.host.resize(context, machine.id, size));
+            try {
+                await hosting(machine.name, this.host.resize(context, machine.id, size));
+            } catch (error) {
+                if (held(error)?.mode.code === running.code) {
+                    throw resizeRunning.of(machine.name);
+                }
+                throw error;
+            }
             edited = size.disk === 0 ? edited : { ...edited, disk: size.disk };
         }
         if (name !== machine.name) {

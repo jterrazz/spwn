@@ -196,7 +196,7 @@ const lines = [
     'machines.edit | machine.bad-size | onHost | machines edit dev --cpus zero | 2 |  | machine.bad-size: zero',
     'machines.edit | machine.no-machine | onHost | machines edit ghost --memory 8G | 2 |  | machine.no-machine: ghost',
     `machines.edit | machine.bad-name | onHost | machines edit ${long} --memory 8G | 2 |  | machine.bad-name: ${long}`,
-    'machines.edit | machine.running | onMacs | machines edit one --memory 8G | 2 |  | machine.running: one',
+    'machines.edit | machine.resize-running | onMacs | machines edit one --memory 8G | 2 |  | machine.resize-running: one',
     'machines.edit | machine.host-failed | offHost | machines edit dev --memory 8G | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.restart | confirmation.needed | onHost | machines restart dev | 2 |  | confirmation.needed: what runs on the machine dev and was not saved',
     'machines.restart | done | onHost | machines restart dev --yes | 0 | {"id":"dev","name":"dev","state":"running"} | ',

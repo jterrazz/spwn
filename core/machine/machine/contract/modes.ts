@@ -59,9 +59,16 @@ export const twoMacs = new Mode({
 
 export const running = new Mode({
     code: 'machine.running',
-    repair: 'save your work, run `machines stop <machine> --yes`, then retry the original command',
+    repair: 'stop it with `machines stop <machine>`, then delete it',
     type: refused,
-    when: 'the machine must be stopped before you can resize or delete it',
+    when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
+});
+
+export const resizeRunning = new Mode({
+    code: 'machine.resize-running',
+    repair: 'save your work, run `machines stop <machine> --yes`, then retry the edit',
+    type: refused,
+    when: 'the machine must be stopped before you can resize it',
 });
 
 export const taken = new Mode({
