@@ -16,7 +16,7 @@ type Asking = {
 };
 
 function opened(permission: string, place: string): string {
-    return `{"permission":"${permission}","says":"System Settings is open on ${place}: give it to Spwn Next there"}\n`;
+    return `{"permission":"${permission}","says":"In System Settings, check ${place} for Spwn Next."}\n`;
 }
 
 function refusedAsking(name: string, refused: string, window: Told = told()): Asking {
@@ -50,6 +50,12 @@ function askings(): readonly Asking[] {
             'Local Network',
             opened('Local Network', 'Privacy & Security, Local Network'),
             `/usr/bin/open ${pane}`,
+            told(),
+        ),
+        openedAsking(
+            'Open at login',
+            opened('Open at login', 'General, Login Items'),
+            '/usr/bin/open x-apple.systempreferences:com.apple.LoginItems-Settings.extension',
             told(),
         ),
         openedAsking(

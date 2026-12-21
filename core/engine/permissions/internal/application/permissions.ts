@@ -85,9 +85,8 @@ export class Permissions {
         return await this.list(context);
     }
 
-    // invariant: asking opens the pane where the owner gives the permission, and gives nothing itself: a consent is
-    // the owner's act, and nothing the engine sends asks macOS a question. Only a permission read granted is refused;
-    // one not read, or never asked, is asked like one missing.
+    // invariant: macOS can accept a settings URL and show only the parent pane. Give directions without
+    // claiming which pane appeared or that the owner granted access.
     async ask(context: Context, input: PermissionInput): Promise<Asked> {
         const permission = named(input.permission);
         if (permission === undefined) {
@@ -104,7 +103,7 @@ export class Permissions {
         });
         return {
             permission: permission.name,
-            says: `System Settings is open on ${permission.place}: give it to ${app} there`,
+            says: `In System Settings, check ${permission.place} for ${app}.`,
         };
     }
 }
