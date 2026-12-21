@@ -53,6 +53,7 @@ When it fails:
 - `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
 - `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
 - `plugins.record-unreadable` (failed, exit 1): what an earlier install added could not be read, so nothing is installed or removed over it. Repair: run `spwn memory dump` to read the record, then remove the plugin again.
+- `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
@@ -218,6 +219,7 @@ When it fails:
 
 - `plugins.no-way` (refused, exit 2): the plugin's app names no way of that manager for the system of the machine. Repair: run `spwn plugins show` on the plugin, then name a manager its app names under `install:`.
 - `plugins.manager-forbidden` (refused, exit 2): the manager a move names is one the Machinefile the machine follows denies, or the file pins the plugin to another. Repair: name under `--to` a manager the Machinefile the machine follows neither denies nor pins away from, or change that file.
+- `plugins.plan-changed` (refused, exit 2): the plan is no longer the one you read: the Library, the machine's records or its lists changed since, so nothing ran. Repair: read the plan again with `spwn plugins plan`, then install with the digest it answers.
 - `plugins.unknown` (not-found, exit 2): a plugin to install, or one it requires, is held by no source of the Library. Repair: name a plugin `spwn library list` shows, or add the source that holds it.
 - `plugins.unfit` (refused, exit 2): the file of the plugin does not fit the plugin API, so nothing of it is installed. Repair: run `spwn library validate` on the plugin, and repair what it names.
 - `plugins.cycle` (refused, exit 2): plugins require each other in a ring, so none can be installed first. Repair: take one `requires` of the ring out of its plugin's file.
@@ -271,5 +273,6 @@ When it fails:
 - `plugins.library-unread` (failed, exit 1): the plugins of the Library could not be listed, so what the machine holds could not be sorted against them and no draft was written. Repair: run `spwn library list` to read why, repair it, then import again.
 - `plugins.no-system` (failed, exit 1): the system of the machine is named by none of its facts, and the kernel it answered is neither Linux nor Darwin. Repair: check that `machines list` shows it running and that `machines exec` reaches it, then run it again.
 - `plugins.silent` (failed, exit 1): the machine answered no command in its time, so what it runs and carries could not be read and nothing was planned. Repair: open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again.
+- `plugins.step-failed` (failed, exit 1): a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now. Repair: read what the step answered, repair it on the machine, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
