@@ -57,6 +57,7 @@ option settings unset --plan
 option images update --plan
 option images build --plan
 option images delete --plan
+option vault add --plan
 command schema
 command call
 option call --input

@@ -1,17 +1,18 @@
-description: previewing an addition leaves no secret for a grant or removal plan
+description: an unavailable input prevents the add preview and leaves the vault empty
 
 fixture: ../__fixtures__/open/
 
 runs:
     - command: vault add sample --plan
+      exit: 1
+      stdout: ''
+      stderr: |
+          this Mac could not show the field a value is typed in, so nothing was kept: this Mac
+            repair: add it from a build of Spwn that shows the field at this Mac
+    - command: vault list --json
       exit: 0
       stdout: |
-          steps
-          ask for the value of sample in a field this Mac shows
-          keep it in this Mac's keychain
-          write sample in the book of the vault
-          writes
-          none
+          {"data":{"secrets":[]},"citation":null,"machine":null}
       stderr: ''
     - command: vault grant sample --to dev --plan
       exit: 2

@@ -43,6 +43,7 @@ import {
     unknownKey,
     unreadable,
     unseen,
+    updateChanged,
     waitsOnItself,
 } from './modes.ts';
 
@@ -189,7 +190,7 @@ export const update: Confirms<typeof updateInput, Applied> = {
         followsAnother,
         followsNone,
         unseen,
-        planChanged,
+        updateChanged,
         rootRefused,
         rootKept,
         rootUnsupervised,

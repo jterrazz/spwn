@@ -50,6 +50,14 @@ export const invalid = new Mode({
     when: 'a file breaks the layout of the Library or names a file no source holds, as each line above says',
 });
 
+class InvalidFolder extends Mode {
+    override readonly repair =
+        'give a path like `--folder team/library` without .., or omit --folder for the repository root';
+    override readonly when = '--folder must name a relative subdirectory inside the repository';
+}
+
+export const invalidFolder = new InvalidFolder(invalid);
+
 export const unreadable = new Mode({
     code: 'library.unreadable',
     repair: 'check the rights of the folder named above, then run it again',
