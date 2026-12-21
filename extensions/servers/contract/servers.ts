@@ -33,7 +33,7 @@ export const badCheck = new Mode({
 
 export const declared = new Mode({
     code: 'servers.declared',
-    repair: 'write `servers: on` or `servers: off` under `extensions:` in the file the machine follows, then apply it with `spwn machinefile apply`',
+    repair: 'set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn servers list --on <machine>`',
     type: refused,
     when: 'the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed',
 });

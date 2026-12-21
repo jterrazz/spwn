@@ -1,0 +1,23 @@
+description: removing a job needs its label again and Spwn protects its own jobs even when listing fails
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: automations remove demo --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the job demo, which stops and no longer starts by itself
+            repair: read what it does, then run it again with --confirm and that name
+    - command: automations remove sh.spwn.demo --on dev --confirm sh.spwn.demo
+      exit: 2
+      stdout: ''
+      stderr: |
+          the job is Spwn's own, which Spwn starts and ends itself: sh.spwn.demo
+            repair: quit Spwn to end it, or uninstall Spwn to remove it
+    - command: automations list --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          the job manager did not say its jobs as a Mac's says them: dev: `launchctl list` answered exit 64
+            repair: check that the machine is running, then run it again
