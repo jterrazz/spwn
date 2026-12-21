@@ -31,6 +31,7 @@ function written(install: Install): Uint8Array {
             way: install.way,
             names: install.names,
             added: install.added,
+            ...(install.pending === undefined ? {} : { pending: install.pending }),
             source: install.source,
             ...(install.versions === undefined || install.versions.length === 0
                 ? {}

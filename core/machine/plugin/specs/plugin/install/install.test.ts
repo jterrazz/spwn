@@ -57,10 +57,18 @@ describe('install', () => {
                 ],
             ],
         ]);
-        expect([before?.added, after?.names, after?.added]).toStrictEqual([
+        expect([
+            before?.added,
+            before?.pending,
+            after?.names,
+            after?.added,
+            after?.pending,
+        ]).toStrictEqual([
+            [],
             ['tool', 'tool-data'],
             ['tool', 'tool-data', 'git'],
             ['tool', 'tool-data'],
+            undefined,
         ]);
     });
 

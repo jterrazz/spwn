@@ -81,6 +81,7 @@ publishes:
                 plugins.no-system,
                 plugins.silent,
                 plugins.record-unreadable,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -203,6 +204,7 @@ publishes:
             [
                 plugins.no-way,
                 plugins.manager-forbidden,
+                plugins.plan-changed,
                 plugins.unknown,
                 plugins.unfit,
                 plugins.cycle,
@@ -241,6 +243,7 @@ publishes:
                 plugins.library-unread,
                 plugins.no-system,
                 plugins.silent,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

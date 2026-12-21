@@ -8,7 +8,7 @@ import { compose } from '../../../composition.ts';
 import { brings, root, way } from '../../../internal/domain/method.ts';
 import type { System } from '../../../internal/domain/method.ts';
 import { order } from '../../../internal/domain/order.ts';
-import { begin, settled as kept, removal } from '../../../internal/domain/record.ts';
+import { transition } from '../../../internal/domain/record.ts';
 import type { Record } from '../../../internal/domain/record.ts';
 import { resolve, unruled } from '../../../internal/domain/resolution.ts';
 import { Shelf } from '../__setup__/bench.ts';
@@ -246,15 +246,31 @@ describe('domain', () => {
         const held = (name: string): boolean => heldNames.has(name);
 
         // When - a record is begun for git and tool, and one for git alone
-        const record = begin('tool', ['git', 'tool'], held);
-        const owned = begin('git', ['git'], held);
+        const inventory = { known: held, installed: held, present: held };
+        const before = { plugin: 'tool', names: [], added: [] };
+        const required = ['git', 'tool'];
+        const plan = transition(before, inventory, { kind: 'plan', required });
+        const owned = transition({ ...before, plugin: 'git' }, inventory, {
+            kind: 'plan',
+            required: ['git'],
+        });
+        heldNames.add('tool');
+        const { record } = transition(plan.record, inventory, {
+            kind: 'finish',
+            required,
+            started: ['tool'],
+            succeeded: ['tool'],
+            interrupted: false,
+        });
 
-        // Then - only tool was added, and the owner's git is never taken back
-        expect([record.names, record.added, removal(owned, [])]).toStrictEqual([
-            ['git', 'tool'],
-            ['tool'],
-            [],
-        ]);
+        // Then - only the step that started gained removal rights
+        expect([
+            plan.record.added,
+            plan.record.pending,
+            record.names,
+            record.added,
+            transition(owned.record, inventory, { kind: 'remove' }).removable,
+        ]).toStrictEqual([[], ['tool'], ['git', 'tool'], ['tool'], []]);
     });
 
     test('testARemovalKeepsWhatAnotherAppStillHolds: a name another record holds is never taken back', () => {
@@ -267,11 +283,13 @@ describe('domain', () => {
         const other: Record = { added: ['other'], names: ['other', 'libtool'], plugin: 'other' };
 
         // When - tool is taken back beside the other, then alone
-        const beside = removal(tooled, [tooled, other]);
-        const alone = removal(tooled, []);
+        const held = (name: string) => tooled.names.includes(name);
+        const inventory = { installed: held, known: held, present: held };
+        const beside = transition(tooled, inventory, { kind: 'remove', others: [tooled, other] });
+        const alone = transition(tooled, inventory, { kind: 'remove' });
 
         // Then - libtool stays beside the other
-        expect([beside, alone]).toStrictEqual([['tool'], ['tool', 'libtool']]);
+        expect([beside.removable, alone.removable]).toStrictEqual([['tool'], ['tool', 'libtool']]);
     });
 
     test.each([
@@ -282,13 +300,23 @@ describe('domain', () => {
     ])(
         'testARecordIsKeptUnlessTheRunFailedWholeUninterrupted: failed %p, interrupted %p, kept %p',
         (failed, interrupted, expected) => {
-            // Given - a run that failed or not, interrupted or not
+            // Given - an issued install, with no further read possible after interruption
+            const started = ['tool'];
+            const before = { plugin: 'tool', names: started, added: [], pending: started };
+            const held = () => !failed;
+            const inventory = { known: held, installed: held, present: held };
 
-            // When - the record is judged
-            const got = kept(failed, interrupted);
+            // When - settlement sees the command outcome and any surviving inventory
+            const { record } = transition(before, interrupted ? undefined : inventory, {
+                kind: 'finish',
+                required: started,
+                started,
+                succeeded: failed ? [] : started,
+                interrupted,
+            });
 
             // Then - it is kept unless the run failed whole without being interrupted
-            expect(got).toBe(expected);
+            expect(record.names.includes('tool')).toBe(expected);
         },
     );
 

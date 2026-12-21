@@ -1,12 +1,12 @@
 import type { AsRoot, Carried as Done, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Install } from '../../contract/documents.ts';
+import type { Attempt } from './beginning.ts';
 import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
 import { installs, removals } from './planning.ts';
-import type { Act, Progress } from './planning.ts';
+import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
@@ -32,11 +32,10 @@ function done(carried: Carried): readonly Done[] {
 }
 
 type Plan = {
-    readonly progress: ReadonlyMap<string, Progress> | undefined;
     readonly installs: readonly Act[];
-    readonly begun: readonly Install[];
+    readonly begun: readonly Attempt[];
     readonly removes: readonly Act[];
-    readonly removing: readonly Install[];
+    readonly removing: readonly Attempt[];
 };
 
 // invariant: the plan carried as an install and a removal carry theirs: the guards first, a plugin changed since its
@@ -44,8 +43,7 @@ type Plan = {
 // lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
 // version it named, before any other step; a refresh or a re-ask refused ends the carry there; every record begun
 // written before a manager runs, each read again after, then the removals, which a failure of the installs never
-// reaches; a guard of an admin step killed stops it whole, leaves every record it began begun, and every removal's as
-// it was.
+// reaches. A killed guard stops the plan with unfinished records and removal rights suspended.
 async function carriedOut(
     context: Context,
     handed: Handed,
@@ -64,9 +62,7 @@ async function carriedOut(
         return [done(refreshing), refreshing.failed];
     }
     const start = starting(context, handed, machine, {
-        acts: rest,
         records: plan.begun,
-        progress: plan.progress,
     });
     const ran = [...done(refreshing)];
     try {
@@ -78,16 +74,14 @@ async function carriedOut(
             acts: rest,
             carried: installed,
             records: start.records,
-            progress: plan.progress,
-            removal: false,
         });
+        await starting(context, handed, machine, { records: plan.removing }).begun();
         const took = await carry(context, given, plan.removes);
         ran.push(...done(took));
         await settled(context, handed, machine, {
             acts: plan.removes,
             carried: took,
             records: plan.removing,
-            removal: true,
         });
         return [ran, undefined];
     } catch (error) {
@@ -186,7 +180,7 @@ export async function prepare(
                   records,
                   wanted,
               })
-            : { acts: [], needed: [], notices: [], progress: undefined, records: [] };
+            : { acts: [], needed: [], notices: [], records: [] };
     const theirs =
         planned.acts.length + planned.notices.length > 0
             ? await neededOf(context, handed, machine, { policies, wanted: before })
@@ -197,10 +191,12 @@ export async function prepare(
             : [];
     const dropped = gone.filter((name) => !wantedStill.includes(name));
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
-    const taking = await removals(context, handed, machine, { names: left, records });
+    const taking = await removals(context, handed, machine, {
+        names: left,
+        records: [...records, ...planned.records.map(({ record }) => record)],
+    });
     const plan: Plan = {
-        progress: planned.progress,
-        begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
+        begun: planned.records.filter(({ record }) => !theirs.includes(record.plugin)),
         installs: refreshed(planned.acts.filter((act) => !theirs.includes(act.plugin))),
         removes: taking.acts,
         removing: taking.records,

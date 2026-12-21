@@ -33,7 +33,7 @@ function scriptRan(line: string): boolean {
 describe('clauses', () => {
     afterEach(settled);
 
-    test('a removal by the key whose guard was killed is not settled: its record stays as it was, though the machine no longer holds the name', async () => {
+    test('a removal by the key whose guard was killed keeps the original evidence with removal suspended', async () => {
         // Given - tool applied by the key, then a port that kills the guard of its removal once the name is gone
         const benched = bench();
         const { dev, root, shelf } = benched;
@@ -46,11 +46,14 @@ describe('clauses', () => {
         const failed = await carriedByKey(benched, '[]', ['tool']);
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - unsupervised, and the record is the one written before the removal
+        // Then - the earlier evidence survives with the attempted name suspended
+        if (before === undefined) {
+            throw new Error('missing install record');
+        }
         expect([failed?.message, root.held.get('tool'), record]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             false,
-            before,
+            { ...before, begun: true, pending: ['tool'] },
         ]);
     });
 

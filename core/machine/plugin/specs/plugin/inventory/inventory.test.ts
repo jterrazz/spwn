@@ -1,7 +1,15 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { aMac, bench, installing, recordOf, removal, simulates } from '../__setup__/bench.ts';
+import {
+    aMac,
+    bench,
+    installing,
+    parsed,
+    recordOf,
+    removal,
+    simulates,
+} from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -145,7 +153,18 @@ describe('inventory', () => {
 
         // Then - settlement kept the evidence until a verified install
         expect(exit).not.toBe(0);
-        expect(root.first).toStrictEqual(kept);
+        const before = parsed(root.first?.get('tool on dev'));
+        expect([before?.added, before?.pending]).toStrictEqual([[], ['tool']]);
+        if (before === undefined) {
+            throw new Error('missing install record');
+        }
+        const { pending, ...started } = before;
+        expect(pending).toStrictEqual(['tool']);
+        expect(parsed(kept.get('tool on dev'))).toStrictEqual({
+            ...started,
+            added: ['tool'],
+            begun: true,
+        });
         const record = await recordOf(shelf, context, 'tool');
         expect([again, record?.added]).toStrictEqual([0, ['tool']]);
     });
@@ -217,11 +236,16 @@ describe('inventory', () => {
         // When - removal succeeds but the inventory is lost
         const [exit] = await dev.command(...removal('tool'));
 
-        // Then - the earlier record is untouched
-        expect([exit, root.held.get('tool'), await shelf.rows(context)]).toStrictEqual([
+        // Then - every earlier field survives, with permission suspended for the attempted removal
+        const current = await recordOf(shelf, context, 'tool');
+        const prior = parsed(before.get('tool on dev'));
+        if (prior === undefined) {
+            throw new Error('missing install record');
+        }
+        expect([exit, root.held.get('tool'), current]).toStrictEqual([
             1,
             false,
-            before,
+            { ...prior, begun: true, pending: ['tool'] },
         ]);
     });
 

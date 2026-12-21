@@ -242,31 +242,55 @@ A later install reads its current declaration. Check separate file marks.
 
 ### What can survive a failed install?
 
-For APT, formulae and casks, the [plan](internal/application/planning.ts)
-separates three questions. Did the owner already have this package?
-Is it fully installed now? Does the current method require it? The
-record keeps names and additions across attempts. The current manifest
-supplies requirements. A version alone answers none of these questions.
+APT packages, Homebrew formulae and casks use the same
+[ownership rules](internal/domain/record.ts) for direct installs,
+repairs, moves, removals and the Machinefile key. Each name belongs
+to one machine, plugin and manager.
 
-| Inventory or event                                               | Record and next action                                                                          |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Listing fails, throws or gives unusable status                   | Refuse before starting records or installing. A failed settlement read leaves records in place. |
-| Package appears while waiting for authorization                  | Recheck before writing records. Refuse a stale ownership claim.                                 |
-| Another installer supplies a package during an earlier step      | Check new additions again before their own step. Refuse the stale step and drop its claim.      |
-| Present beforehand, even unpacked or with residual configuration | Repair if needed. Never add it to the removal list.                                             |
-| Absent before, started by Spwn, now unpacked or half configured  | Keep the addition and the begun flag. Retry the incomplete package.                             |
-| A later package appeared but its step never started              | Discard its tentative claim. Keep prior additions.                                              |
-| Required package missing after a later failure                   | Keep a partial install begun. Retry missing work even if its own commands succeeded.            |
-| Every current requirement complete                               | Clear begun. Historical names can remain for removal without blocking completion.               |
-| Guard killed                                                     | Skip the settlement read. Keep prior additions and new ones whose steps started.                |
-| Removal leaves additions                                         | Keep the record. A removal cannot complete an unfinished install.                               |
-| Removal leaves no additions                                      | Forget the record. Leave the owner's packages alone.                                            |
+- `names` keeps the history. A name already known to the manager,
+  even as unpacked files or residual configuration, stays protected.
+  Repairing it cannot turn it into Spwn's addition.
+- `pending` lists names whose ownership is unresolved. Before the
+  command, a candidate is pending alone. After a lost removal or a
+  killed guard, pending also suspends the right to remove a recorded
+  addition. A later sighting cannot prove who installed it. Earlier
+  records omit this optional list. Read them with an empty list and
+  preserve their recorded additions.
+- `added` tracks packages Spwn started from confirmed absence. Keeping
+  that origin through an interrupted removal allows a repair to restore
+  the package without losing track of who brought it.
+- The current method supplies the full list of requirements on every
+  attempt, including a move's destination. Only these names determine
+  completion. APT must report `install ok installed` for each one.
+  Homebrew must list each name in the right inventory.
+- Removal needs a recorded addition with no pending uncertainty, a
+  live package beyond residual configuration and no other record
+  or incoming plugin that still needs that name.
 
-[Settlement](internal/application/settling.ts) checks APT status against
-`install ok installed`. It keeps versions requested by successful steps
-for installed names. It cannot verify the installed bytes. Listing and
-installation are separate calls, so avoid running a second manager
-while applying a plan.
+| Event                                                        | Decision                                                                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Missing Homebrew executable                                  | Allow a plan to bring the manager. Read its inventory after bootstrap.                                                                     |
+| Unreadable inventory, ambiguous APT status or failed listing | Stop. Never infer absence or choose another manager from that answer.                                                                      |
+| Plan or repair                                               | Check the current requirements even for a settled record. Retry missing work and retain previous ownership.                                |
+| After authorization                                          | Validate the plan again. Stage begun records with new candidates pending. A write failure stops the plan before any package command.       |
+| Just before each install, including the first                | After version checks and record writes, confirm absence again for a candidate. If it appeared, stop without claiming it.                   |
+| Command starts                                               | Only that package can become an addition. A first unpack counts even when configuration fails.                                             |
+| Failed command with a complete package                       | Keep the name protected. An already installed answer cannot prove who supplied it.                                                         |
+| No command started for a candidate                           | Drop that candidate, keeping earlier ownership. Never use a later sighting to claim it.                                                    |
+| Guard killed or final inventory unreadable                   | Keep evidence of started work and leave the install begun. Report failure.                                                                 |
+| Publication cannot be resolved                               | Preserve the pending record. Refuse removal of an unresolved package.                                                                      |
+| Final inventory readable                                     | Clear `begun` only if all current requirements are complete. Missing work fails even after a successful command.                           |
+| Before removal                                               | Suspend the selected rights on the shelf first. A failed deletion cannot expose a later replacement under the same name.                   |
+| Removal interrupted                                          | Keep the origin of remaining packages, including residual configuration while repair is possible. Never certify an install during removal. |
+| Removal outcome unreadable                                   | Keep the history. Suspend removal rights for the attempted names until absence can be verified.                                            |
+| Removal finished                                             | Release the record when no addition remains to take back.                                                                                  |
+
+[Settlement](internal/application/settling.ts) keeps versions requested
+by successful steps for installed names. It cannot verify the installed
+bytes. A manager command and the inventory read immediately before it
+are separate operations. Replacing a package under the same name
+between observations can be invisible to the manager. Avoid concurrent
+package changes during a run.
 
 A script record names the URL or command and has no added packages.
 It can stay begun on failure. A successful removal can forget it
@@ -275,10 +299,11 @@ without reversing the script's writes.
 `spwn plugins list --on dev` shows install records. `plugins show` does
 not count a begun record as installed. If the [admin guard dies](specs/plugin/guards/)
 or guest admin work times out, later steps can stop while earlier work
-keeps running. Ordinary settlement is skipped. A removal record can
-remain unchanged. Narrowing a begun record to the names reached can
-itself fail. Returning rights can fail too, sometimes behind an earlier
-error. Inspect the machine before retrying. An install can repeat steps.
+keeps running. Ordinary settlement is skipped. The pending names stay
+protected until the manager can confirm absence. Recording the steps
+that started can itself fail. Returning rights can fail too, sometimes
+behind an earlier error. Inspect the machine before retrying. An
+install can repeat steps.
 
 ### What will removal leave?
 

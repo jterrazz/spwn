@@ -246,7 +246,8 @@ describe('imported', () => {
         const before = tree(at);
         const dev = machineOver(at, false)
             .answer('Darwin\n', 0, 'uname', '-s')
-            .answer('', 1, 'brew', 'list', '--cask');
+            .answer('', 127, 'brew', 'list', '--cask')
+            .answer('', 1, '/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew');
 
         // When - it is imported
         const [exit, , refused] = await imported(dev, '~/spwn-import');

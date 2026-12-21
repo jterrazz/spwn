@@ -198,10 +198,7 @@ export const brewing = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREM
 
 export const zed = "kind: plugin\nsummary: 'An editor.'\napp:\n    install:\n        cask: zed\n";
 
-// value: a Mac of the proofs, with the confinement given or none. Its script `install-it` calls osascript itself,
-// through `sh -c`, words no reading of the plan sees: run bare it ends well, as it would once the owner typed his
-// password into the dialog it drew; run confined it is refused as the sandbox of macOS refused osascript on macOS
-// 27.2.1 (2026-11-30): exit 126, "Operation not permitted".
+// value: a fake Mac where only the confined script is refused and a successful cask install changes the listing.
 export function aMac(
     confined: ((argv: readonly string[]) => readonly string[]) | undefined,
 ): readonly [Machine, Shelf] {
@@ -227,6 +224,16 @@ export function aMac(
             126,
             ...confine(['/bin/sh', '-c', 'install-it']),
         );
+    const { run } = machine;
+    Object.defineProperty(machine, 'run', {
+        value: async (...[ran, ...words]: Parameters<typeof run>) => {
+            const answer = await run(ran, ...words);
+            if (answer.exit === 0 && words.join(' ').endsWith('brew install --cask zed')) {
+                machine.answer('zed\n', 0, 'brew', 'list', '--cask');
+            }
+            return answer;
+        },
+    });
     return [machine, shelf];
 }
 

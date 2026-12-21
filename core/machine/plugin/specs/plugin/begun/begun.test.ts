@@ -244,11 +244,16 @@ describe('begun', () => {
         root.hold('tool-data', true);
         simulates(dev, 'tool');
 
-        // When - tool is removed
+        // When - removal is refused until the manager confirms absence and a fresh install runs
+        const [refused] = await dev.command(...removal('tool'));
+        const held = root.held.get('tool');
+        root.hold('tool', false);
+        const [repaired] = await dev.command(...installing('tool'));
         const told = await dev.command(...removal('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - the begun record holds tool alone; the removal took tool, and the owner's tool-data stays
+        // Then - no uncertain name was removed and the owner's tool-data stays through repair and removal
+        expect([begun?.pending, refused, held, repaired]).toStrictEqual([['tool'], 1, true, 0]);
         expect([begun?.begun, begun?.added]).toStrictEqual([true, ['tool']]);
         expect([
             told[0],

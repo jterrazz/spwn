@@ -25,6 +25,7 @@ function upgradeJournal(): void {
         { release: '0.7', stamp: 303_869_782 },
         { release: '0.8', stamp: 108_223_761 },
         { release: '0.9', stamp: 74_867_634 },
+        { release: '0.10', stamp: 817_574_903 },
     ]);
     expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
     expect([
@@ -61,7 +62,7 @@ function integrated() {
             )
         );
     });
-    expect(migrations).toStrictEqual([true, true, true, true, true, true, true, true]);
+    expect(migrations).toStrictEqual([true, true, true, true, true, true, true, true, true]);
 }
 
 function upgradeAddresses(): void {

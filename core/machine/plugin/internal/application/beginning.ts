@@ -2,75 +2,87 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { again, begin } from '../domain/record.ts';
-import type { Record } from '../domain/record.ts';
+import { transition } from '../domain/record.ts';
+import type { Inventory } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
-import type { inventories, Inventory } from './held.ts';
+import type { inventories } from './held.ts';
 
-type Apped = {
-    readonly name: string;
-    readonly method: Method;
-    readonly source: string;
+// value: requirements always travel with the attempt, even if a retry has fewer steps.
+export type Attempt = {
+    readonly record: Install;
+    readonly required: readonly string[];
+    readonly prior: Install | undefined;
+    readonly checking?: boolean;
+    readonly deferred?: boolean;
+    readonly taking?: readonly string[];
 };
 
-export function recordOf(install: Install): Record {
-    return { added: install.added, names: install.names, plugin: install.plugin };
+export function stage(attempt: Attempt, inventory: Inventory, previous?: readonly string[]) {
+    const { record, required } = attempt;
+    const next = transition(record, inventory, { kind: 'plan', required, previous });
+    const { machine, source, versions, way: by } = record;
+    return {
+        ...attempt,
+        record: {
+            machine,
+            source,
+            way: by,
+            ...next.record,
+            ...(versions === undefined ? {} : { versions }),
+        },
+        missing: next.missing,
+    };
 }
 
-// invariant: after a partial settlement, retry incomplete requirements. A killed
-// guard can leave all additions tentative without any settlement read.
-function retry(one: Apped, at: Install | undefined, inventory: Inventory | undefined): Method {
-    if (at?.begun !== true || at.source !== one.source || inventory === undefined) {
-        return one.method;
-    }
-    const missing = names(one.method).filter((name) => !inventory.installed(name));
-    const partial = missing.some((name) => !at.added.includes(name) || inventory.known(name));
-    return partial ? { ...one.method, names: missing } : one.method;
-}
-
-// invariant: earlier owner names stay protected even if displaced during a failed
-// install. A deferred method establishes ownership when its manager becomes readable.
 export async function begun(
     machine: Machine,
-    one: Apped,
-    at: Install | undefined,
+    one: { readonly name: string; readonly method: Method; readonly source: string },
+    prior: Install | undefined,
     against: {
         readonly inventory: ReturnType<typeof inventories>;
         readonly brought: ReadonlySet<string>;
+        readonly previous?: Install | undefined;
     },
-): Promise<{ readonly record?: Install; readonly method: Method }> {
-    const by = way(one.method);
-    const base = {
-        begun: true,
-        machine: machine.name(),
-        plugin: one.name,
-        source: one.source,
-        way: by,
-    };
-    const { script } = one.method;
-    if (by === 'script' && script !== undefined) {
-        return { method: one.method, record: { ...base, added: [], names: [asked(script)] } };
+): Promise<{ readonly attempt?: Attempt; readonly method: Method }> {
+    const { method, source, name: plugin } = one;
+    const by = way(method);
+    const base = { begun: true, machine: machine.name(), plugin, source, way: by };
+    const required = names(method);
+    if (method.script !== undefined) {
+        const record = { ...base, added: [], names: [asked(method.script)] };
+        return { method, attempt: { prior, record, required } };
     }
-    const asking = names(one.method);
-    if (asking.length === 0) {
-        return { method: one.method };
+    if (required.length === 0) {
+        return { method };
     }
-    const deferred = by !== 'apt' && against.brought.has(by);
-    const inventory = deferred ? undefined : await against.inventory(by);
-    const record = begin(
-        one.name,
-        asking,
-        (name) => inventory?.known(name) !== false || at?.names.includes(name) === true,
+    const record = { names: [], added: [], ...prior, ...base };
+    const attempt = { prior, record, required };
+    if (by !== 'apt' && against.brought.has(by)) {
+        return { method, attempt: { ...attempt, deferred: true } };
+    }
+    const inventory = await against.inventory(by);
+    const planned = stage(
+        attempt,
+        inventory,
+        against.previous?.way === by ? against.previous.added : undefined,
     );
-    const whole = at === undefined ? record : again(recordOf(at), record);
-    const versions = (at?.versions ?? []).filter((each) => whole.names.includes(each.name));
+    return retry(method, planned, inventory);
+}
+
+function retry(method: Method, planned: ReturnType<typeof stage>, inventory: Inventory) {
+    const { prior, missing, record } = planned;
+    if (prior?.source !== record.source) {
+        return { method, attempt: planned };
+    }
+    if (prior.begun !== true && missing.length === 0) {
+        return { method, attempt: { ...planned, record: prior, checking: true } };
+    }
+    const partial = missing.some((name) => !prior.added.includes(name) || inventory.known(name));
     return {
-        method: retry(one, at, inventory),
-        record: {
-            ...base,
-            added: whole.added,
-            names: whole.names,
-            ...(versions.length === 0 ? {} : { versions }),
-        },
+        attempt: planned,
+        method:
+            prior.begun === true && !partial && missing.length > 0
+                ? method
+                : { ...method, names: missing },
     };
 }

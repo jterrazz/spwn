@@ -6,16 +6,11 @@ import { heldForbidden, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import type { Inventory } from '../domain/record.ts';
 
 // invariant: a named lookup exits nonzero for both missing packages and errors. Only a
 // successful listing can prove absence. A version can survive an interrupted installation.
 const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\n`].join('');
-
-export type Inventory = {
-    readonly installed: (name: string) => boolean;
-    readonly known: (name: string) => boolean;
-    readonly present: (name: string) => boolean;
-};
 
 const status =
     /^(?:unknown|install|hold|deinstall|purge) (?:ok|reinstreq) (?:not-installed|config-files|half-installed|unpacked|half-configured|triggers-awaited|triggers-pending|installed)$/u;

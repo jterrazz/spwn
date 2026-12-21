@@ -72,6 +72,26 @@ async function carriedWith(
 describe('key', () => {
     afterEach(settled);
 
+    test('a new requirement keeps a package while the key drops its former plugin', async () => {
+        // Given - the replacement requires the same packages under a different plugin name
+        const made = bench();
+        made.root.library.set('other', made.root.library.get('tool') ?? '');
+        const first = await applied(made, '["tool"]');
+        simulates(made.dev, 'tool');
+
+        // When - the key installs the replacement and retires the former plugin
+        const changed = await applied(made, '["other"]', ['tool']);
+        const previous = await recordOf(made.shelf, context, 'tool');
+
+        // Then - the live package and the trace of who brought it survive
+        expect([first[2], changed[2], made.root.held.get('tool'), previous?.added]).toStrictEqual([
+            undefined,
+            undefined,
+            true,
+            ['tool'],
+        ]);
+    });
+
     test('testTheKeyInstallsThroughThePathOfAnInstall: the record is written before the manager runs, root is asked once, by the Machinefile', async () => {
         // Given - dev and the brick's key
         const benched = bench();
@@ -94,9 +114,10 @@ describe('key', () => {
         ]).toStrictEqual([undefined, 4, ['apt-get', 'update', '-qq'], 4, true, 1]);
         expect([
             parsed(root.first?.get('tool on dev'))?.added,
+            parsed(root.first?.get('tool on dev'))?.pending,
             after?.added,
             after?.source.startsWith('sha256:'),
-        ]).toStrictEqual([['tool', 'tool-data'], ['tool', 'tool-data'], true]);
+        ]).toStrictEqual([[], ['tool', 'tool-data'], ['tool', 'tool-data'], true]);
         expect([againFailed, again.steps.length]).toStrictEqual([undefined, 0]);
     });
 

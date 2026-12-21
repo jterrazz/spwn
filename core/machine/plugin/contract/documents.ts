@@ -43,7 +43,7 @@ const versioned = object(
 // never read as one that added nothing.
 const install = object(
     'an install record',
-    "What one install of a plugin's app asked of its manager, and what of it the machine did not hold before.",
+    'The package history of a plugin and the additions its install can account for.',
     {
         machine: required(
             name,
@@ -59,7 +59,12 @@ const install = object(
         ),
         added: required(
             taken,
-            'the names the machine did not hold before the install, the only ones a removal takes; none for a script, whose writes are not declared',
+            'packages Spwn started installing from confirmed absence, including incomplete additions',
+            label,
+        ),
+        pending: optional(
+            taken,
+            'packages with unresolved ownership that cannot be removed, even if a prior step added them',
             label,
         ),
         source: required(
@@ -74,16 +79,13 @@ const install = object(
         ),
         begun: optional(
             bool(),
-            'set from before the first step of its install until the machine is read again after its last: a record still begun is not installed, and its next install runs every step again',
+            'the installation is unfinished. A retry checks the current requirements and can run only the missing steps',
             label,
         ),
     },
 );
 
-// value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
-// plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
-// hold before, the only ones a removal may take, the digest of the plugin it ran, its source; and, until the machine is read again after its
-// last step, that the install is begun.
+// value: the history and source of one install. Only a fresh inventory can say what is still present.
 export type Install = typeof install extends Type<infer V> ? V : never;
 
 export const installDocument = new Document({

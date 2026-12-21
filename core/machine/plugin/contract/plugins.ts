@@ -60,6 +60,7 @@ const reading = [
     noSystem,
     silent,
     recordUnreadable,
+    stepFailed,
 ];
 
 const acting = [
@@ -199,7 +200,7 @@ export const remove: Confirms<typeof pluginsInput, Changed> = {
 
 export const move: Acts<typeof moveInput, Changed> = {
     answers: changed,
-    errors: [noWay, managerForbidden, ...acting],
+    errors: [noWay, managerForbidden, planChanged, ...acting],
     example: 'plugins move @spwn/git --to brew',
     inputs: moveInput,
     mark: 'acts',
@@ -213,7 +214,16 @@ export const move: Acts<typeof moveInput, Changed> = {
 // folder named, on the Mac that answers, and nothing anywhere else (ADR-036).
 export const importOf: Acts<typeof importInput, Imported> = {
     answers: imported,
-    errors: [draftOutside, draftThere, draftUnwritten, dumpUnread, libraryUnread, noSystem, silent],
+    errors: [
+        draftOutside,
+        draftThere,
+        draftUnwritten,
+        dumpUnread,
+        libraryUnread,
+        noSystem,
+        silent,
+        stepFailed,
+    ],
     example: 'plugins import ~/spwn-import',
     here: () => true,
     inputs: importInput,

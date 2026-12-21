@@ -92,12 +92,13 @@ export class Root implements RootPort {
     }
 
     #apply(line: string, command: Command): void {
-        if (line === 'apt-get install -y -qq tool=1.0') {
-            this.hold('tool', true);
+        const name = /^apt-get install -y -qq (?<name>[^ =]+)=/u.exec(line)?.groups?.name;
+        if (name !== undefined && name !== 'tool-data') {
+            this.hold(name, true);
         }
         if (line.startsWith('apt-get remove -y -qq ')) {
-            for (const name of (command.args ?? []).slice(3)) {
-                this.hold(name, false);
+            for (const pkg of (command.args ?? []).slice(3)) {
+                this.hold(pkg, false);
             }
         }
     }
@@ -122,7 +123,7 @@ export class Root implements RootPort {
         if (line === this.unsupervised) {
             throw rootUnsupervised.of(command.program);
         }
-        if (line === 'apt-get install -y -qq tool-data=1.0') {
+        if (line.startsWith('apt-get install -y -qq tool-data=')) {
             this.hold('tool-data', true);
         }
         if (line === this.tooLong) {

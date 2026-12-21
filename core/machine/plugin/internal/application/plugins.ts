@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
+import type { Carries, Changed, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
     ListInput,
@@ -9,22 +9,25 @@ import type {
     ShowInput,
     UpdateInput,
 } from '../../contract/inputs.ts';
-import { notInstalled, noWay } from '../../contract/modes.ts';
+import { notInstalled, noWay, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import { installs as installing, names } from '../domain/steps.ts';
+import { begun } from './beginning.ts';
 import { acted, afresh, still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
+import { inventories } from './held.ts';
 import { accountOf, programOf } from './later.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
+import type { Planned as Plan } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
 import { reversioned, settled } from './settling.ts';
-import { movedTo, rechecking, starting, written } from './starting.ts';
+import { starting } from './starting.ts';
 import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
@@ -121,19 +124,7 @@ export class Plugins {
         }
     }
 
-    // invariant: an install reads every record of the machine first, and one it cannot read refuses it before anything
-    // runs. The plan, each plugin after what it requires, is whole before any step runs; one with a step whose writes
-    // cannot be said runs only on the owner's word. The record of each app is written begun before its manager runs,
-    // once the rights of an administrator the plan asks were given, never before: a plan refused them wrote none,
-    // and the machine is read again after it ran, however it ended: the record keeps what the machine holds then and
-    // stays begun when required packages are missing. A killed guard leaves it begun without a read and the next install
-    // runs every step again. A record keeps the digest of the plugin it ran, every byte of its file and of each file
-    // it takes from the store: a recorded plugin
-    // of which a byte changed since refuses the plan unless the owner named it again, which runs the new plugin over
-    // the record, by the same way, and keeps what both added. Each manager says it holds exactly one package of each
-    // name asked before the plan is whole, and is asked again, still at the version the plan named, before the first
-    // record is written. A script's record is settled only once its script ran to its end, and stays begun
-    // otherwise. Handed the digest of a plan shown, it runs that plan or nothing (`seenOf`).
+    // invariant: direct installs and moves use the same staged records and final check as the Machinefile key.
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const wanted = await sourcedNames(context, this.#handed.library, input.plugin);
@@ -147,6 +138,15 @@ export class Plugins {
         const acts = refreshed(plan.acts);
         seenOf(input.seen, machine.name(), acts.map(doneOf));
         asked(context, plan.acts);
+        return await this.#install(context, machine, plan);
+    }
+
+    async #install(
+        context: Context,
+        machine: Machine,
+        plan: Pick<Plan, 'acts' | 'records'>,
+    ): Promise<Changed> {
+        const acts = refreshed(plan.acts);
         const start = starting(context, this.#handed, machine, plan);
         const carried = await run(context, this.#handed, machine, {
             acts,
@@ -160,8 +160,6 @@ export class Plugins {
             acts,
             carried,
             records: start.records,
-            progress: plan.progress,
-            removal: false,
         });
     }
 
@@ -214,8 +212,8 @@ export class Plugins {
     // invariant: a removal reads every record of the machine first, and one it cannot read refuses it before anything
     // runs. It takes only what the plugin's record says its install added, of that only what the machine holds and no
     // other record holds, and reads the manager's simulation first: one that would remove any other program refuses it
-    // before anything runs. Its record then keeps only what the machine still holds, unless the guard of an admin step
-    // was killed, which leaves it as it was.
+    // before anything runs. Suspend removal rights before the command so even a failed deletion of the
+    // record cannot authorize the removal of a new package under the old name.
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const named = recordNamed(records, words(input.plugin));
@@ -223,14 +221,13 @@ export class Plugins {
         const plan = await removals(context, this.#handed, machine, { names: named, records });
         const carried = await run(context, this.#handed, machine, {
             acts: plan.acts,
-            begun: nothing,
+            begun: starting(context, this.#handed, machine, plan).begun,
             ready: nothing,
         });
         return await settled(context, this.#handed, machine, {
             acts: plan.acts,
             carried,
             records: plan.records,
-            removal: true,
         });
     }
 
@@ -240,7 +237,8 @@ export class Plugins {
     async move(context: Context, machine: Machine, typed: MoveInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const input = { ...typed, plugin: recordNamed(records, [typed.plugin])[0] ?? typed.plugin };
-        if (!records.some((record) => record.plugin === input.plugin)) {
+        const previous = records.find((record) => record.plugin === input.plugin);
+        if (previous === undefined) {
             throw notInstalled.of(input.plugin);
         }
         const [manifest, found, source] = await this.#handed.library.plugin(context, input.plugin);
@@ -251,7 +249,7 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const from = records.find((record) => record.plugin === input.plugin)?.way ?? '';
+        const from = previous.way;
         const to = methodTo(
             app,
             { from, keys: await keysOf(context, this.#handed.library, input.to), ...input },
@@ -272,27 +270,25 @@ export class Plugins {
             { fetched: false, held, names: names(to), way: by },
         );
         const removed = await this.remove(context, machine, { plugin: input.plugin });
-        const started: Install[] = [];
-        const carrying = refreshed(acts);
-        const moving = { names: names(to), plugin: input.plugin, source, way: by };
-        const carried = await run(context, this.#handed, machine, {
-            acts: carrying,
-            before: rechecking(context, machine, started),
-            begun: async () => {
-                const record = await movedTo(context, machine, moving);
-                await written(context, this.#handed, record);
-                started.push(record);
+        const remaining = await recordsOf(context, this.#handed, machine);
+        const shared = remaining.find((record) => record.plugin === input.plugin);
+        if (shared !== undefined && shared.way !== by) {
+            throw stepFailed.of(`${input.plugin}: another plugin still needs its packages`);
+        }
+        const { attempt } = await begun(
+            machine,
+            { method: to, name: input.plugin, source },
+            shared,
+            {
+                inventory: inventories(context, machine),
+                brought: new Set(),
+                previous,
             },
-            ready: async () => {
-                await still(context, machine, acts);
-            },
-        });
-        const changed = await settled(context, this.#handed, machine, {
-            acts: carrying,
-            carried,
-            records: started,
-            removal: false,
-        });
+        );
+        if (attempt === undefined) {
+            throw noWay.of(input.plugin);
+        }
+        const changed = await this.#install(context, machine, { acts, records: [attempt] });
         return { machine: changed.machine, steps: [...removed.steps, ...changed.steps] };
     }
 }
