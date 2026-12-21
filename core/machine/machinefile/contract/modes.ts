@@ -1,4 +1,10 @@
-import { failed, needsConfirmation, notFound, refused } from '../../../kernel/failure/failure.ts';
+import {
+    failed,
+    FailureError,
+    needsConfirmation,
+    notFound,
+    refused,
+} from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const noFile = new Mode({
@@ -155,10 +161,15 @@ export const planChanged = new Mode({
     when: 'the plan is no longer the one you read: the file or the machine changed since, so nothing ran',
 });
 
-export const updateChanged = new Mode({
-    ...planChanged,
-    repair: 'run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes',
-});
+// invariant: an apply digest can never authorize an update.
+export class UpdateChanged extends FailureError {
+    override readonly repair =
+        'run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes';
+
+    constructor(seen: string) {
+        super(planChanged, seen);
+    }
+}
 
 export const noRow = new Mode({
     code: 'machinefile.no-row',

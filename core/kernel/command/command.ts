@@ -237,7 +237,10 @@ export class Program {
 
     private unknown(typed: readonly string[]): Error {
         const name = typed.join(' ');
-        const near = nearest(name, this.shown().map((handler) => this.typed(handler.meta())));
+        const near = nearest(
+            name,
+            this.shown().map((handler) => this.typed(handler.meta())),
+        );
         return unknown.of(name, near === '' ? undefined : `\`${near}\``);
     }
 

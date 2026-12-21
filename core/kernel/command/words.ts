@@ -164,7 +164,9 @@ export function input(
             held = machine(flags);
         } else if (one.argument) {
             held = argued(one, left, () =>
-                badUsage.of(`missing ${written(one)}. Usage: ${usage(said.program, meta, said.typed)}`),
+                badUsage.of(
+                    `missing ${written(one)}. Usage: ${usage(said.program, meta, said.typed)}`,
+                ),
             );
         } else {
             held = flagged(one, flags, refused);
