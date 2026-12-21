@@ -1,6 +1,7 @@
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Unnamed } from '../../../../kernel/record/forgotten.ts';
 import type { Move } from '../../../../kernel/record/record.ts';
+import { grantee } from '../domain/book.ts';
 import { bookKey, store } from './store.ts';
 
 // value: one secret as a rekey reads it, its grants absent when the document holds none.
@@ -69,8 +70,14 @@ function storedOf(document: Uint8Array): Stored | undefined {
 }
 
 function moved(entry: Read, from: string, to: string): Read {
-    const left = (entry.granted ?? []).filter((machine) => machine !== from);
-    return { ...entry, granted: left.includes(to) ? left : [...left, to] };
+    const left = (entry.granted ?? []).filter((machine) => grantee(machine) !== from);
+    return {
+        ...entry,
+        granted:
+            entry.granted?.includes(from) === true && !left.some((one) => grantee(one) === to)
+                ? [...left, to]
+                : left,
+    };
 }
 
 // invariant: a machine deleted loses every grant of the book, each secret keeping the grants of every other machine,
@@ -79,12 +86,16 @@ function moved(entry: Read, from: string, to: string): Read {
 export const unnamed: Unnamed = {
     row: (key, document, id) => {
         const book = key === bookKey ? storedOf(document) : undefined;
-        if (book?.secrets.some((entry) => entry.granted?.includes(id) === true) !== true) {
+        if (
+            book?.secrets.some(
+                (entry) => entry.granted?.some((grant) => grantee(grant) === id) === true,
+            ) !== true
+        ) {
             return;
         }
         const secrets = book.secrets.map((entry) =>
-            entry.granted?.includes(id) === true
-                ? { ...entry, granted: entry.granted.filter((machine) => machine !== id) }
+            entry.granted?.some((grant) => grantee(grant) === id) === true
+                ? { ...entry, granted: entry.granted.filter((machine) => grantee(machine) !== id) }
                 : entry,
         );
         return encoder.encode(marshal({ kind: book.kind, secrets }));
@@ -92,18 +103,22 @@ export const unnamed: Unnamed = {
     store: store.name,
 };
 
-// invariant: a machine renamed takes every grant of the book, each to the new name, so a machine that takes the old
-// name later is granted nothing; a grant the new name already held is kept once. A book that names no grant of the
-// machine is left as it is.
+// invariant: a change of id carries bare grants only. Approval for a creation cannot move to another id.
 export function carried(from: string, to: string): Move {
     return {
         row: (key, document) => {
             const book = key === bookKey ? storedOf(document) : undefined;
-            if (book?.secrets.some((entry) => entry.granted?.includes(from) === true) !== true) {
+            if (
+                book?.secrets.some(
+                    (entry) => entry.granted?.some((grant) => grantee(grant) === from) === true,
+                ) !== true
+            ) {
                 return [key, document, false];
             }
             const secrets = book.secrets.map((entry) =>
-                entry.granted?.includes(from) === true ? moved(entry, from, to) : entry,
+                entry.granted?.some((grant) => grantee(grant) === from) === true
+                    ? moved(entry, from, to)
+                    : entry,
             );
             return [key, encoder.encode(marshal({ kind: book.kind, secrets })), true];
         },

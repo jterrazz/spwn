@@ -137,8 +137,24 @@ describe('secrets', () => {
 
     test('a secret delivered prints, formats and marshals as its name alone', async () => {
         // Given - a vault that keeps a secret granted to build, through the fake door
+        const creation = 'build@20261130T000000Z';
+        const consumer = 'github';
+        let delivered = hold('empty', undefined);
         const vault = compose({
             clock,
+            access: {
+                target: async () =>
+                    await Promise.resolve({
+                        creation,
+                        consumer,
+                        throwaway: false,
+                        expires: clock.now().getTime() + 60_000,
+                    }),
+                github: async (_context, _start, value) => {
+                    delivered = value;
+                    await Promise.resolve();
+                },
+            },
             field: new Field(typed),
             keychain: keychainFile(new Keys(), file),
             machines: async () => await Promise.resolve(['build']),
@@ -152,7 +168,13 @@ describe('secrets', () => {
         });
 
         // When - it is delivered
-        const delivered = await vault.deliver(context, 'build', 'deploy-token');
+        await vault.start(context, {
+            creation,
+            consumer,
+            machine: 'build',
+            name: 'deploy-token',
+            started: true,
+        });
 
         // Then - it opens to the value, and every print of it says its name alone
         expect(decoder.decode(delivered.reveal())).toBe(clear);

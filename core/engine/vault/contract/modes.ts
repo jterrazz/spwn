@@ -52,9 +52,9 @@ export const noSignIn = new Mode({
 
 export const noKeychain = new Mode({
     code: 'vault.no-keychain',
-    repair: "unlock this Mac's login keychain, then ask again, from a build of Spwn that reaches it",
+    repair: 'use a build that can access the unlocked keychain and review `spwn vault list` before retrying',
     type: failed,
-    when: "this Mac's keychain could not keep or give the value, so nothing changed",
+    when: 'the vault operation failed and may be incomplete, check the affected name',
 });
 
 // invariant: a keychain that is locked is never waited on: the door asks it with the user interaction off, so it
@@ -86,16 +86,16 @@ export const benchDenied = new Mode({
 
 export const unknownMachine = new Mode({
     code: 'vault.unknown-machine',
-    repair: 'run `spwn machines list` to read the name of each machine of this Mac',
+    repair: 'check `spwn machines list` and the current consumer reference for this machine',
     type: notFound,
-    when: 'this Mac runs no machine of that name, and a secret of this Mac goes to its own machines alone',
+    when: 'the vault could not verify a current local target for this machine',
 });
 
 export const alreadyGranted = new Mode({
     code: 'vault.already-granted',
-    repair: 'nothing to do: run `spwn vault list` to read every grant',
+    repair: 'review `spwn vault list` and revoke the existing grant before granting again',
     type: refused,
-    when: 'the machine already has the use of that secret',
+    when: 'the book already records a grant for this machine and secret',
 });
 
 export const notGranted = new Mode({

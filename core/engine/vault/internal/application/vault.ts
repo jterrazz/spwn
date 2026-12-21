@@ -2,19 +2,16 @@ import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unnamedIn } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts';
-import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { presentedBy } from '../../../device/contract/presented.ts';
 import {
-    benchDenied,
     blank,
     duplicate,
     far,
     noKeychain,
     noPresence,
-    presenceRefused,
+    notGranted,
     unknown,
-    unknownMachine,
 } from '../../contract/modes.ts';
 import type {
     AddInput,
@@ -29,16 +26,19 @@ import type {
     RevokeInput,
     Row,
 } from '../../contract/vault.ts';
-import { Book, fromDocument, held, item, kind, named } from '../domain/book.ts';
+import { Book, fromDocument, item, kind, named } from '../domain/book.ts';
+import { approve, checked, consume, local, proposed, recipient } from './access.ts';
+import type { Access, Start } from './access.ts';
 import { unnamed } from './carried.ts';
 import { entered, supportedInput } from './entry.ts';
-import { accepted, declined } from './gateway/gateway.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
+import { Items } from './items.ts';
 import { bookKey, rfc3339, rowOf, written } from './store.ts';
 
 // value: what the vault is handed: its book, its clock, the doors to this Mac, and the names of the machines of this
 // Mac, the one fleet a secret of this Mac may reach.
 export type Given = {
+    readonly access?: Access | undefined;
     readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly book: Stored<BookDocument>;
     readonly clock: Clock;
@@ -52,11 +52,13 @@ export type Given = {
 
 export class Vault {
     readonly #given: Given;
+    readonly #items: Items;
     // invariant: one change of the vault at a time: a value is kept, the book read and written, with none between.
     #changing: Promise<void> = Promise.resolve();
 
     constructor(given: Given) {
         this.#given = given;
+        this.#items = new Items(given.book, given.keychain);
     }
 
     async #alone<T>(step: () => Promise<T>): Promise<T> {
@@ -93,6 +95,7 @@ export class Vault {
             throw duplicate.of(input.name);
         }
         supportedInput(this.#given, context, input);
+        await this.#items.vacant(context, input.name);
         return chosen;
     }
 
@@ -135,95 +138,74 @@ export class Vault {
                 granted: [],
             };
             const next = book.keep(entry);
-            await this.#write(context, next);
+            try {
+                await this.#write(context, next);
+            } catch {
+                throw noKeychain.of(
+                    input.name,
+                    'check the listing before retrying or removing this name',
+                );
+            }
             return rowOf(next.find(input.name) ?? entry);
         });
     }
 
     async removePlan(context: Context, input: RemoveInput): Promise<Plan> {
         const book = await this.#read(context);
-        const entry = book.find(input.secret);
-        if (entry === undefined) {
-            throw unknown.of(input.secret);
-        }
+        const entry = await this.#items.removal(context, book, input.secret);
         return {
             steps: [
                 `remove the value of ${input.secret} from this Mac's keychain`,
-                ...entry.granted.map((machine) => `end the use of ${input.secret} by ${machine}`),
+                ...entry.ended.map((machine) => `end the use of ${input.secret} by ${machine}`),
                 `remove ${input.secret} from the book of the vault`,
             ],
             writes: [],
         };
     }
 
-    // invariant: a removal takes the value from the keychain first, then every grant with the entry: a keychain that
-    // refuses leaves the vault as it was.
     async remove(context: Context, input: RemoveInput): Promise<Removed> {
         return await this.#alone(async () => {
             const book = await this.#read(context);
-            const [next, entry] = book.remove(input.secret);
-            try {
-                await this.#given.keychain.drop(context, item(input.secret));
-            } catch (error) {
-                throw noKeychain.because(input.secret, error);
-            }
-            await this.#write(context, next);
-            return { name: input.secret, ended: [...entry.granted] };
+            return await this.#items.remove(context, book, input.secret);
         });
     }
 
-    async #ownMachine(context: Context, machine: string): Promise<void> {
-        const { machines } = this.#given;
-        if (machines === undefined) {
-            throw unknownMachine.of(machine);
-        }
-        let names: readonly string[];
-        try {
-            names = await machines(context);
-        } catch (error) {
-            throw unknownMachine.because(machine, error);
-        }
-        if (!names.includes(machine)) {
-            throw unknownMachine.of(machine);
-        }
-        if ((await this.#given.denied?.(context, machine)) === true) {
-            throw benchDenied.of(machine);
-        }
-    }
-
-    async #granting(context: Context, input: GrantInput): Promise<Book> {
+    async #granting(context: Context, input: GrantInput): Promise<{ next: Book; scope: string }> {
         const book = await this.#read(context);
         if (!book.holds(input.secret)) {
             throw unknown.of(input.secret);
         }
-        await this.#ownMachine(context, input.to);
-        return book.grant(input.secret, input.to);
+        const scope = await proposed(this.#given, context, input);
+        await this.#items.grantable(context, input.secret);
+        return { next: book.grant(input.secret, input.to, scope), scope };
     }
 
     async grantPlan(context: Context, input: GrantInput): Promise<Plan> {
-        await this.#granting(context, input);
+        const { scope } = await this.#granting(context, input);
         return {
             steps: [
-                `ask you at this Mac to give ${input.to} the use of ${input.secret}`,
+                `ask you at this Mac to give ${recipient(scope)} the use of ${input.secret}`,
                 'write the grant in the book of the vault',
             ],
             writes: [],
         };
     }
 
-    // invariant: a machine is given the use of a secret only by the owner present at this Mac, asked every time, and only
-    // a machine of this Mac: a machine of another Mac is no machine of this fleet, so it is never granted one.
     async grant(context: Context, input: GrantInput): Promise<Granted> {
         return await this.#alone(async () => {
-            const next = await this.#granting(context, input);
-            const answer = await this.#given.presence.ask(
+            const { next, scope } = await this.#granting(context, input);
+            await approve(
+                this.#given,
                 context,
-                `give ${input.to} the use of the secret ${input.secret}`,
+                `give ${recipient(scope)} the use of the secret ${input.secret}`,
             );
-            if (answer !== accepted) {
-                const subject = `${input.secret} to ${input.to}`;
-                throw answer === declined ? presenceRefused.of(subject) : noPresence.of(subject);
+            if (
+                this.#given.access !== undefined &&
+                (await proposed(this.#given, context, input)) !== scope
+            ) {
+                throw noPresence.of(input.to);
             }
+            await this.#items.grantable(context, input.secret);
             await this.#write(context, next);
             return { secret: input.secret, to: input.to };
         });
@@ -278,15 +260,30 @@ export class Vault {
         if (presentedBy(context) !== undefined) {
             throw far.of(`${name} to ${machine}`);
         }
-        await this.#ownMachine(context, machine);
-        const book = await this.#read(context);
-        book.grants(name, machine);
-        let value: Value;
-        try {
-            value = await this.#given.keychain.open(context, item(name));
-        } catch (error) {
-            throw noKeychain.because(name, error);
+        await local(this.#given, context, machine);
+        if (this.#given.access !== undefined || this.#given.keychain.requiresTarget === true) {
+            throw notGranted.of(name);
         }
-        return hold(held(name), value.reveal());
+        return await this.#alone(async () => {
+            const book = await this.#read(context);
+            book.grants(name, machine);
+            return await this.#items.open(context, name);
+        });
+    }
+
+    async start(context: Context, start: Start): Promise<void> {
+        const request = { ...start };
+        const before = await this.#read(context);
+        const scope = await checked(this.#given, context, request, before);
+        await this.#items.grantable(context, request.name);
+        await approve(
+            this.#given,
+            context,
+            `give ${recipient(scope)} the use of the secret ${request.name}`,
+        );
+        await this.#alone(async () => {
+            const book = await this.#read(context);
+            await consume(this.#given, context, request, { book, items: this.#items, scope });
+        });
     }
 }

@@ -15,8 +15,12 @@ const name = /^[a-z][a-z0-9-]{0,62}$/u;
 const kinds: ReadonlySet<string> = new Set(['password', 'token', 'key']);
 export const defaultKind = 'token';
 
+export function validName(secret: string): boolean {
+    return name.test(secret);
+}
+
 export function named(secret: string): void {
-    if (!name.test(secret)) {
+    if (!validName(secret)) {
         throw badName.of(secret);
     }
 }
@@ -41,7 +45,12 @@ export function held(secret: string): string {
     return `vault:${secret}`;
 }
 
-// value: the book of the vault: the secrets in the order kept, each with the machines it is granted to.
+// value: the public machine id of a bare or creation-scoped grant.
+export function grantee(binding: string): string {
+    const at = binding.indexOf('@');
+    return at === -1 ? binding : binding.slice(0, at);
+}
+
 export class Book {
     readonly secrets: readonly Entry[];
 
@@ -85,21 +94,21 @@ export class Book {
     }
 
     // invariant: a grant names a secret the vault keeps and a machine of this Mac, once; the machines are kept sorted.
-    grant(secret: string, machine: string): Book {
+    grant(secret: string, machine: string, binding = machine): Book {
         return this.#change(secret, (entry) => {
-            if (entry.granted.includes(machine)) {
+            if (entry.granted.some((one) => grantee(one) === machine)) {
                 throw alreadyGranted.of(`${secret} to ${machine}`);
             }
-            return { ...entry, granted: [...entry.granted, machine].toSorted(byBytes) };
+            return { ...entry, granted: [...entry.granted, binding].toSorted(byBytes) };
         });
     }
 
     revoke(secret: string, machine: string): Book {
         return this.#change(secret, (entry) => {
-            if (!entry.granted.includes(machine)) {
+            if (!entry.granted.some((one) => grantee(one) === machine)) {
                 throw notGranted.of(`${secret} to ${machine}`);
             }
-            return { ...entry, granted: entry.granted.filter((one) => one !== machine) };
+            return { ...entry, granted: entry.granted.filter((one) => grantee(one) !== machine) };
         });
     }
 

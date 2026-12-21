@@ -19,7 +19,7 @@ The secrets this Mac keeps, and the grant of a name to a machine, never of a val
 Vault calls are local. Delivery rejects a request from a link and checks the
 local machine and its grant again before opening a value. The value is never
 a CLI argument. An add plan checks the input and storage
-capabilities without prompting or requesting a value. A build without
+capabilities without prompting for input. A build without
 the requested input refuses both plan and use with `vault.no-field` or
 `vault.no-sign-in`. A build without a store refuses with `vault.no-keychain`.
 
@@ -49,10 +49,26 @@ account password. Reject an unexpected prompt. Cancellation or failed
 authentication can decline the grant. An unavailable or unrecognised
 answer can cause `vault.no-presence`.
 
-The [engine](../engine/composition.ts) exposes delivery internally.
-No shipped startup path requests it. Revocation stops the next grant
-check from succeeding. It cannot retrieve a copy already delivered.
-The [accounts rule](../rules/README.md) can also refuse delivery.
+Both native stores require a [target](internal/application/access.ts)
+for a grant. The vault records the current creation, the GitHub consumer
+and a fixed expiry in the grant. A reference names an entry. It grants
+no access by itself. The listing shows the machine id, including when
+the grant has expired. Revoke an old grant before requesting another.
+
+The [engine](../engine/composition.ts) must supply the target lookup
+and a private handoff to that consumer. Only after a successful local
+start may it call `vault.start` with the creation pinned by that start.
+The vault checks the reference, grant, expiry, creation and
+[accounts rule](../rules/README.md) again around the keychain read.
+An absent, remote or throwaway target is refused. Each use asks for
+fresh approval. Opening the engine and planning ask nobody.
+Revocation blocks subsequent use, including a request still waiting for
+approval. It cannot retrieve a copy already delivered to the consumer.
+
+No shipped startup path calls this handoff. A build without a target
+lookup cannot grant access through either native store. The internal
+`deliver` method supports older injected stores without a target lookup.
+Neither native store accepts that route or a bare grant.
 
 ## What survives a change?
 
@@ -75,18 +91,30 @@ could not be reached.
 
 ### What if one write fails?
 
-With input adapters supplied, `vault add` validates the name and kind,
-rejects duplicates and refuses an empty value. It stores the keychain
-item first and then records it with no grants. `vault remove <secret> --yes`
-also changes the keychain first. A refusal there stops the book write.
-A later failure or interruption can leave an item without a record or
-a record and grants without an item. Check both before retrying.
+An add stores the item first, then records it with no grants. If the
+book write fails, the name can be absent from the listing. Retrying
+cannot overwrite the item. A book entry missing its item cannot receive
+a new grant or supply a value.
+
+Removal first marks the name in `vault.book` with an empty document
+under `removing.<name>`. It drops that item, writes the remaining
+entries and clears the marker last. Until then, grants still in the
+listing cannot release the item, even if it reappears. A failed
+operation can leave a change behind. Check the listing after a failure.
+
+To discard the affected item and its grants, review
+`spwn vault remove <name> --plan`. Confirm with `--yes` for that
+name only, even if only the item or marker remains. Retry that removal
+after an interruption. If both stores are clear, removal reports
+`vault.unknown`. Add the value again and approve new grants as needed.
+See the [restart cases](specs/vault/interruption/).
 
 ## Before reusing a machine id
 
 Deletion can succeed even when [cleanup fails](../../machine/machine/internal/infrastructure/own/forget.ts).
 The **“some of its records kept”** warning means that grants may remain. Cleanup also
 [skips an id already in use again](../../kernel/record/forgotten.ts).
+An old creation's grant cannot authorize a new creation under that id.
 Run `spwn vault list` and resolve any remaining grants before reusing the id.
 Use the id from the list in `spwn vault revoke <secret> --from <id> --plan`.
 Use the entry name, never its value. Revoke with `--yes` in place of `--plan`
@@ -97,11 +125,13 @@ See [revocation](internal/application/vault.ts) and the [cleanup specs](specs/va
 
 ## What can the keychain refuse?
 
-Spwn targets `Library/Keychains/login.keychain-db` under the configured
+The shipped file adapter targets `Library/Keychains/login.keychain-db` under the configured
 home. Each value is a generic password named `vault.<name>` under the
 channel's service. [Native access](../../../native/door/README.md#what-does-the-keychain-keep)
 passes the bytes in-process without asking to unlock the keychain.
-The shipped adapters for keychain and presence require macOS.
+The shipped adapters for keychain and presence require macOS. The
+file adapter checks for an existing item by reading and clearing the
+returned buffer, including during a plan.
 
 - Reads and writes can fail with `keychain.locked`. A lock need not
   prevent deletion. A missing item can count as removed. A missing
@@ -117,6 +147,14 @@ The shipped adapters for keychain and presence require macOS.
 - The [error screen](internal/infrastructure/keychain/screened.ts)
   removes known values and matching words of at least four bytes.
   Shorter fragments can survive. Keep diagnostics private.
+
+The separate `keychainProtected` adapter uses the channel's macOS data
+protection keychain group. It checks existence without requesting data
+and refuses to overwrite an existing item. An unsupported build,
+missing entitlement or failed identity check cannot select a file as a
+fallback. Selecting this adapter requires engine and signing support.
+It does not migrate file items. Protect the local book too. Native
+identity checks cannot authenticate a grant in a modified book.
 
 The internal forget operation used by uninstall and fresh reset targets
 **every matching item of the channel service**, including non-vault

@@ -24,15 +24,53 @@ const untrusted: ReadonlySet<number> = new Set([-25_243, -25_244]);
 // value: the letters of an item's name.
 const itemName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
 
-// value: the keychain of this Mac in one file, reached through the door's keychain acts alone, every item under the
-// program's own service: no program is run, and no act draws a prompt.
+type Protection = {
+    readonly support: () => unknown;
+    readonly contains: (item: string) => unknown;
+};
+
 export class File implements Keychain {
     readonly #door: KeychainDoor;
     readonly #path: string;
+    readonly #protection: Protection | undefined;
 
-    constructor(door: KeychainDoor, path: string) {
+    constructor(door: KeychainDoor, path: string, protection?: Protection) {
+        this.#protection = protection;
         this.#door = door;
         this.#path = path;
+    }
+
+    readonly requiresTarget = true;
+
+    available(): boolean {
+        try {
+            return this.#protection === undefined || this.#protection.support() === 1;
+        } catch {
+            return false;
+        }
+    }
+
+    async has(_context: Context, item: string): Promise<boolean> {
+        this.#sound(item);
+        if (this.#protection !== undefined) {
+            const status = this.#protection.contains(item);
+            if (status === notFound || status === 1) {
+                return status === 1;
+            }
+            throw this.#refused('check', item, {
+                status: typeof status === 'number' ? status : noKeychain,
+            });
+        }
+        const told = await this.#asked(async (door) => await door.read(this.#path, item));
+        if ('status' in told && told.status === notFound) {
+            return false;
+        }
+        const bytes = this.#answered('check', item, told);
+        bytes.fill(0);
+        if (bytes.length === 0) {
+            throw new Error('an empty item cannot be granted');
+        }
+        return true;
     }
 
     // invariant: a refusal of the door is said by its act, the item and the framework's status alone: nothing the
@@ -42,7 +80,7 @@ export class File implements Keychain {
         if (locked.has(told.status)) {
             return keychainLocked.of(this.#path);
         }
-        if (untrusted.has(told.status)) {
+        if (untrusted.has(told.status) || told.status === -34_018) {
             return keychainUntrusted.of(`${item} in ${this.#path}`);
         }
         if (told.status === noKeychain) {
@@ -71,26 +109,33 @@ export class File implements Keychain {
         }
     }
 
-    // invariant: macOS lets any program change the value of an item it may not read, so a keep first reads the item:
-    // one that does not trust this program is refused as untrusted and left as it was, and the value read is
-    // overwritten at once.
+    // invariant: the file path checks trust before replacing an item. Protected keeps are create-only.
     async keep(_context: Context, item: string, value: Value): Promise<void> {
         this.#sound(item);
         const plain = value.reveal() ?? new Uint8Array();
         if (plain.length === 0) {
             throw new Error('the keychain keeps no blank value');
         }
-        const held = await this.#asked(async (door) => await door.read(this.#path, item), plain);
-        if ('value' in held) {
-            held.value.fill(0);
-        } else if (held.status !== notFound) {
-            throw this.#refused('keep', item, held);
+        try {
+            if (this.#protection === undefined) {
+                const held = await this.#asked(
+                    async (door) => await door.read(this.#path, item),
+                    plain,
+                );
+                if ('value' in held) {
+                    held.value.fill(0);
+                } else if (held.status !== notFound) {
+                    throw this.#refused('keep', item, held);
+                }
+            }
+            const told = await this.#asked(
+                async (door) => await door.keep(this.#path, item, plain),
+                plain,
+            );
+            this.#answered('keep', item, told);
+        } finally {
+            plain.fill(0);
         }
-        const told = await this.#asked(
-            async (door) => await door.keep(this.#path, item, plain),
-            plain,
-        );
-        this.#answered('keep', item, told);
     }
 
     // invariant: an item that holds no bytes was not kept by the vault, which keeps no blank value, and is refused by its
@@ -105,7 +150,11 @@ export class File implements Keychain {
         if (plain.length === 0) {
             throw new Error(`the item ${item} of the keychain was not kept by the vault`);
         }
-        return hold(item, plain);
+        try {
+            return hold(item, Uint8Array.from(plain));
+        } finally {
+            plain.fill(0);
+        }
     }
 
     // invariant: an item already gone is dropped, from a keychain that is there: the door answers a path at which no
@@ -125,10 +174,15 @@ export class File implements Keychain {
         return this.#answered('forget', service, told);
     }
 
-    // invariant: the keychain is one file named by its whole path, and an item is one name, checked before the door is
-    // asked.
+    // invariant: a whole path or an explicitly supported protected store is required before any item operation.
     #sound(item: string): void {
-        if (!this.#path.startsWith('/') || /[\n\r\0]/u.test(this.#path)) {
+        if (!this.available()) {
+            throw keychainUntrusted.of(item);
+        }
+        if (
+            this.#protection === undefined &&
+            (!this.#path.startsWith('/') || /[\n\r\0]/u.test(this.#path))
+        ) {
             throw new Error('the keychain is no whole path');
         }
         if (!itemName.test(item)) {

@@ -5,6 +5,7 @@ import type { Shelf } from '../../kernel/record/record.ts';
 import type { Value } from '../../kernel/secret/value.ts';
 import type { KeychainDoor, Runner } from '../system/contract/local.ts';
 import { add, grant, list, remove, revoke } from './contract/vault.ts';
+import type { Access, Start } from './internal/application/access.ts';
 import type {
     Clock,
     Field,
@@ -20,7 +21,7 @@ import {
     presence as noPresence,
     signIns as noSignIns,
 } from './internal/infrastructure/absent/absent.ts';
-import { File } from './internal/infrastructure/keychain/keychain.ts';
+import { File, service } from './internal/infrastructure/keychain/keychain.ts';
 import { sheetOf } from './internal/infrastructure/presence/presence.ts';
 
 // value: the doors of the vault to this Mac, as whoever composes it hands them: the keychain that keeps each value,
@@ -42,7 +43,7 @@ export { absent, accepted, declined } from './internal/application/gateway/gatew
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
 export { store } from './internal/application/store.ts';
 
-// value: what a machine renamed takes of the book: every grant it held, under its new name.
+// value: an id change carries only legacy grants, never approval for a particular creation.
 export { carried } from './internal/application/carried.ts';
 
 // value: what a machine deleted takes of the book: every grant it held.
@@ -55,6 +56,14 @@ export function keychainFile(door: KeychainDoor, path: string): Keychain {
     return new File(door, path);
 }
 
+export function keychainProtected(
+    door: KeychainDoor,
+    support: () => unknown,
+    contains: (item: string) => unknown,
+): Keychain {
+    return new File(door, `protected:${service}`, { support, contains });
+}
+
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, run through the programs it
 // is handed.
 export function sheet(programs: Runner): Presence {
@@ -63,7 +72,10 @@ export function sheet(programs: Runner): Presence {
 
 // value: what the engine hands the vault: the shelf of its memory, its clock, the names of the machines of this Mac,
 // and the doors to this Mac; a door left out is the one of a Mac that reaches none.
+export type { Access, Start, Target } from './internal/application/access.ts';
+
 export type Given = {
+    readonly access?: Access;
     readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
     readonly clock: Clock;
     readonly field?: Field;
@@ -80,6 +92,7 @@ export type Given = {
 // rows went.
 export type Vault = {
     readonly calls: readonly Handler[];
+    readonly start: (context: Context, request: Start) => Promise<void>;
     readonly deliver: (context: Context, machine: string, name: string) => Promise<Value>;
     readonly forget: (context: Context) => Promise<number>;
     readonly unnamed: (context: Context, creation: string) => Promise<number>;
@@ -89,6 +102,7 @@ export type Vault = {
 // secret to any machine.
 export function compose(given: Given): Vault {
     const vault = new Secrets({
+        access: given.access,
         book: openBook(given.shelf),
         clock: given.clock,
         field: given.field ?? noField,
@@ -123,6 +137,9 @@ export function compose(given: Given): Vault {
                 async (context, input) => await vault.revokePlan(context, input),
             ),
         ],
+        start: async (context, request) => {
+            await vault.start(context, request);
+        },
         deliver: async (context, machine, name) => await vault.deliver(context, machine, name),
         forget: async (context) => await vault.forget(context),
         unnamed: async (context, creation) => await vault.unnamed(context, creation),

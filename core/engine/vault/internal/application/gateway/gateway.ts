@@ -8,6 +8,8 @@ import type { Value } from '../../../../../kernel/secret/value.ts';
 // and any other, says how many, and reaches no item of another service.
 export type Keychain = {
     readonly available?: () => boolean;
+    readonly has?: (context: Context, item: string) => Promise<boolean>;
+    readonly requiresTarget?: boolean;
     readonly drop: (context: Context, item: string) => Promise<void>;
     readonly forget: (context: Context) => Promise<number>;
     readonly keep: (context: Context, item: string, value: Value) => Promise<void>;
