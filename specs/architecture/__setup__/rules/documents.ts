@@ -59,6 +59,7 @@ const pendingOf = (d: Described): string => `${d.folder}/specs/schema/pending.tx
 // value: one case: a document as a person would write it, the exact refusals it is read with, none for a document
 // that is read whole, and the proofs it claims, each as `<property> <proof>`.
 type Case = {
+    readonly file: string;
     readonly does: string;
     readonly given: string;
     readonly proves: readonly string[];
@@ -97,7 +98,7 @@ function texts(value: unknown): readonly string[] | undefined {
         : undefined;
 }
 
-function caseOf(value: unknown, at: number): Case {
+function caseOf(file: string, value: unknown, at: number): Case {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         throw new Error(`case ${String(at)} is not a mapping`);
     }
@@ -110,29 +111,38 @@ function caseOf(value: unknown, at: number): Case {
     const given = field('given');
     return {
         does: typeof does === 'string' ? does : '',
+        file,
         given: typeof given === 'string' ? given : '',
         proves: texts(field('proves')) ?? [],
         says: texts(field('says')) ?? [],
     };
 }
 
-function casesIn(tree: Tree, d: Described): readonly Case[] {
-    const raw = tree.files.read(casesOf(d));
-    if (raw === undefined) {
-        return [];
+function casesIn(tree: Tree, d: Described, ledger: Ledger): readonly Case[] {
+    const paths = [casesOf(d)];
+    if (d.document === manifest) {
+        paths.push('core/plugin/specs/schema/contributions.cases.yaml');
     }
-    const read: unknown = Bun.YAML.parse(raw);
+    return paths.flatMap((file) => {
+        try {
+            return casesFrom(tree, file);
+        } catch (error) {
+            const said = error instanceof Error ? error.message : String(error);
+            ledger.untrue.push(`${file}: ${said.split(/\s+/u).join(' ')}`);
+            return [];
+        }
+    });
+}
+
+function casesFrom(tree: Tree, file: string): readonly Case[] {
+    const read: unknown = Bun.YAML.parse(tree.files.read(file) ?? '[]');
     if (read === null || read === undefined) {
         return [];
     }
     if (!Array.isArray(read)) {
         throw new TypeError('the cases are not a list');
     }
-    return read.map((value: unknown, at) => caseOf(value, at + 1));
-}
-
-function runOf(tree: Tree, d: Described): null | Run {
-    return tree.effects === undefined ? d.effects : tree.effects;
+    return read.map((value: unknown, at) => caseOf(file, value, at + 1));
 }
 
 // value: one claim of a case to judge: the property it names, the proof it claims of it, and the document as read.
@@ -144,7 +154,7 @@ type Claimed = {
 
 function faultsOf(tree: Tree, d: Described, one: Case, claimed: Claimed): readonly string[] {
     const { obligation, property, read } = claimed;
-    const run = runOf(tree, d);
+    const run = tree.effects === undefined ? d.effects : tree.effects;
     if (obligation === onASystem && run === null) {
         return [
             `\`${onASystem}\` is proved by a run on the fake systems, and no run is handed the documents of \`${d.document.named()}\` yet`,
@@ -166,11 +176,11 @@ function judgeCase(tree: Tree, d: Described, one: Case, ledger: Ledger): void {
     const said = read[1].sentences();
     if (said.length !== one.says.length || said.some((sentence, at) => sentence !== one.says[at])) {
         ledger.untrue.push(
-            `${casesOf(d)}: the case ${quoted(one.does)} says ${quotedAll(one.says)}, and its document is read with ${quotedAll(said)}`,
+            `${one.file}: the case ${quoted(one.does)} says ${quotedAll(one.says)}, and its document is read with ${quotedAll(said)}`,
         );
     }
     if (one.proves.length === 0) {
-        ledger.untrue.push(`${casesOf(d)}: the case ${quoted(one.does)} proves nothing`);
+        ledger.untrue.push(`${one.file}: the case ${quoted(one.does)} proves nothing`);
     }
     for (const claimed of one.proves) {
         const space = claimed.indexOf(' ');
@@ -179,14 +189,14 @@ function judgeCase(tree: Tree, d: Described, one: Case, ledger: Ledger): void {
         const property = properties.get(path.replace(/^\./u, ''));
         if (!ledger.owed.includes(claimed) || property === undefined) {
             ledger.unowed.push(
-                `${casesOf(d)}: the case ${quoted(one.does)} proves \`${claimed}\`, which the document does not owe`,
+                `${one.file}: the case ${quoted(one.does)} proves \`${claimed}\`, which the document does not owe`,
             );
             continue;
         }
         const faults = faultsOf(tree, d, one, { obligation, property, read });
         for (const fault of faults) {
             ledger.untrue.push(
-                `${casesOf(d)}: the case ${quoted(one.does)} does not prove \`${claimed}\`: ${fault}`,
+                `${one.file}: the case ${quoted(one.does)} does not prove \`${claimed}\`: ${fault}`,
             );
         }
         if (faults.length === 0) {
@@ -212,16 +222,6 @@ function pendingLine(d: Described, line: string, ledger: Ledger): void {
     }
 }
 
-function casesOrFault(tree: Tree, d: Described, ledger: Ledger): readonly Case[] {
-    try {
-        return casesIn(tree, d);
-    } catch (error) {
-        const said = error instanceof Error ? error.message : String(error);
-        ledger.untrue.push(`${casesOf(d)}: ${said.split(/\s+/u).join(' ')}`);
-        return [];
-    }
-}
-
 export function ledgerOf(tree: Tree, d: Described): Ledger {
     const ledger: Ledger = {
         owed: owedOf(d),
@@ -232,7 +232,7 @@ export function ledgerOf(tree: Tree, d: Described): Ledger {
         unproved: [],
         untrue: [],
     };
-    for (const one of casesOrFault(tree, d, ledger)) {
+    for (const one of casesIn(tree, d, ledger)) {
         judgeCase(tree, d, one, ledger);
     }
     const raw = tree.files.read(pendingOf(d)) ?? '';

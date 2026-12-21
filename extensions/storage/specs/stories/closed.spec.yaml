@@ -1,0 +1,15 @@
+description: a closed engine gives the command to open Spwn Next
+
+runs:
+    - command: storage show
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: storage free --yes --on dev
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
