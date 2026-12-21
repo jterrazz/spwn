@@ -53,5 +53,5 @@ Alternatively, populate the GH_TOKEN environment variable with a GitHub API auth
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:38Z
 - macos: pending, no real run attested it
