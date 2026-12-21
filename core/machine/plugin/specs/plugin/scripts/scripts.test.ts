@@ -54,11 +54,11 @@ describe('scripts', () => {
         );
 
         // Then - it refuses the plugin before choosing a method
-        const error = await library.plugin(context, name).then(
+        const message = await library.plugin(context, name).then(
             () => '',
-            (failure: unknown) => (failure instanceof Error ? failure.message : ''),
+            (error: unknown) => (error instanceof Error ? error.message : ''),
         );
-        expect(error).toContain(path);
+        expect(message).toContain(path);
     });
 
     test.each(['scripts/install.sh, shell: bash', 'scripts/install-macos.sh'])(
