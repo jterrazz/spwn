@@ -67,8 +67,8 @@ const notMade = 'not-made';
 // way into its machines, whether Spwn made one, the guest's own program kept in one, and the same fleet whose copies
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
-    // value: whether the machine a word names is a build guest, as its record says.
-    readonly building: (context: Context, name: string) => Promise<boolean>;
+    // value: one public guest, excluding build guests, with its id and display name from the same record.
+    readonly resolve: (context: Context, name: string) => Promise<{ id: string; name: string }>;
     readonly calls: readonly Handler[];
     readonly watching: (
         compose?: (context: Context, guests: Snapshot) => Promise<Snapshot>,
@@ -231,7 +231,10 @@ function fleetOf(
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
         watching,
-        building: async (context, name) => await isBuild(machines, context, name),
+        resolve: async (context, name) => {
+            const found = await machines.machine(context, name);
+            return { id: found.id, name: found.name };
+        },
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
@@ -249,10 +252,7 @@ function fleetOf(
             bind(executing, async (context, input) => await exec(machines, context, input)),
             bind(copy, async (context, input) => await copier.copy(context, input)),
         ],
-        find: async (context, name) => {
-            const found = await machines.machine(context, name, true);
-            return found.id;
-        },
+        find: async (context, name) => await idOf(machines, context, name),
         guests,
         keep: async (context, name, through, program) =>
             await new Keeper({ guests: through, machines, made, program }).keep(context, name),
@@ -281,7 +281,7 @@ export function kept(host: Host, pages: readonly Page[], given: Given, keep: Kee
     return fleetOf(silenced(host, given.clock), pages, given, keep);
 }
 
-async function isBuild(machines: Machines, context: Context, name: string): Promise<boolean> {
-    const record = await machines.machine(context, name, true);
-    return record.build === true;
+async function idOf(machines: Machines, context: Context, name: string): Promise<string> {
+    const found = await machines.machine(context, name, true);
+    return found.id;
 }

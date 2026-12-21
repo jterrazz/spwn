@@ -81,10 +81,11 @@ local state can establish.
 - Read the [uninstall plan](../../core/engine/engine/internal/application/uninstall.ts)
   before confirming. The real run requires the engine to be closed. An
   unclean home or a symlink at the home or known apps directory can stop it.
-  [Bundle detection](shipped.ts) looks for `Contents/Resources/bin/spwn-engine`.
-  The [closed CLI](../cli/spwn.bin.ts) supplies its own executable instead,
-  so it can leave both the app and command link behind **while removing state
-  and caches**. Machine disks and preferences are kept. Inspect both
+  The [closed CLI](alone.ts) recognises its own channel under `~/Applications`
+  when its executable resolves to the bundle’s `Contents/Resources/bin/spwn`.
+  This works before first launch. A moved or renamed app can remain even
+  when state and caches are removed. A command link pointing elsewhere
+  stays in place. Machine disks and preferences are kept. Inspect both
   `removed` and `left` and check the paths themselves. Keychain items and
   SSH configuration can remain. Cleanup can fail partway.
 
@@ -105,6 +106,15 @@ a turn can end in `engine.busy`. It is not a deadline for the work itself.
 An earlier conflicting request has priority. A timed-out or cancelled waiter
 leaves the queue. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
+
+Ordinary reads have a [30-second deadline](bounded.ts). The
+[dispatcher](guarded.ts) checks the call declaration. For example,
+[`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
+is marked `reads`, so its plan can time out. Handlers with `meta.plans`
+set, watches, follows and actions have no such deadline. On expiry the
+engine signals cancellation and returns `engine.read-timeout` with a
+repair. This timer needs the event loop to run. A handler that ignores
+cancellation can keep working.
 
 ## What ends a run?
 
@@ -155,7 +165,8 @@ input covered by the call's confirmation can trigger a long-action notice.
 `needs.fix` uses actor `need-fix` and other dispatch entries use `you`.
 Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
 
-Those entries name `upkeep`, the rule and its duration. Older rows can
+Those entries name `upkeep`, the rule and its duration. An act can
+record a resolved machine name and the declared reason for a failure. Older rows can
 lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
 runs after the turn is released. The engine normally waits up to five seconds
 for it. A failure or timeout leaves the action's result unchanged. Check the

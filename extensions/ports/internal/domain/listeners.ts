@@ -8,9 +8,9 @@ export class Listener {
     readonly port: number;
     readonly on: readonly string[];
 
-    constructor(listened: number, on: readonly string[], airPlay = false) {
-        if (airPlay) {
-            this.program = 'AirPlay (ControlCenter)';
+    constructor(listened: number, on: readonly string[], program?: string) {
+        if (program !== undefined) {
+            this.program = program;
         }
         this.port = listened;
         this.on = on;
@@ -66,25 +66,33 @@ function byBytes(one: string, other: string): number {
     return one < other ? -1 : 1;
 }
 
+function programOf(command: string, listened: number): string {
+    return command === 'ControlCenter' && (listened === 5000 || listened === 7000)
+        ? 'AirPlay (ControlCenter)'
+        : command;
+}
+
 // invariant: each listener is the address and port of a line: the fourth column of `ss`, or a line of `lsof` that
 // opens with `n`. An address in brackets loses them, one with a zone loses its zone, and every interface, `0.0.0.0`,
 // `::` or `*`, is written `*`. The ports come in their order, each address once; a line that names no port is an
 // error, never a port that does not listen.
 export function listeners(system: string, output: string): readonly Listener[] {
     const at = new Map<number, string[]>();
-    const airPlay = new Set<number>();
-    let control = false;
+    const programs = new Map<number, Set<string>>();
+    let command = '';
     for (const line of output.split('\n').map((one) => one.trim())) {
         if (system === 'macos' && (line.startsWith('p') || line.startsWith('c'))) {
-            control = line === 'cControlCenter';
+            command = line.startsWith('c') ? line.slice(1).trim() : '';
         }
         const local = localOf(system, line);
         if (local === undefined) {
             continue;
         }
         const [address, listened] = addressOf(local);
-        if (control && (listened === 5000 || listened === 7000)) {
-            airPlay.add(listened);
+        if (command !== '') {
+            const names = programs.get(listened) ?? new Set<string>();
+            names.add(programOf(command, listened));
+            programs.set(listened, names);
         }
         const on = at.get(listened) ?? [];
         if (!on.includes(address)) {
@@ -98,7 +106,7 @@ export function listeners(system: string, output: string): readonly Listener[] {
                 new Listener(
                     listened,
                     (at.get(listened) ?? []).toSorted(byBytes),
-                    airPlay.has(listened),
+                    programs.get(listened)?.values().toArray().toSorted(byBytes).join(', '),
                 ),
         );
 }
