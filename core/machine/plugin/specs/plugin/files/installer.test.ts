@@ -25,11 +25,12 @@ function files(at: string): string[] {
 }
 
 describe('installer', () => {
-    afterEach(() => {
+    afterEach(settled);
+
+    afterAll(() => {
         for (const root of roots.splice(0)) {
             rmSync(root, { force: true, recursive: true });
         }
-        settled();
     });
 
     test.each([false, true])('only declared files are taken back, edited = %s', async (edit) => {
