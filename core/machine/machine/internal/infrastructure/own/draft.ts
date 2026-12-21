@@ -7,24 +7,21 @@ import type { Order } from '../../domain/machine.ts';
 import { nat } from '../../domain/network.ts';
 import { available } from './available.ts';
 import type { Host } from './host.ts';
-import { lockedFor } from './lockdown.ts';
 import { networkFor } from './locked.ts';
 import { verified } from './record.ts';
 import { shares } from './shares.ts';
 
-export async function bootOf(context: Context, host: Host, name: string) {
+export async function checked(context: Context, host: Host, name: string) {
     const [kept] = await host.book.get(context, name);
     if (!kept) {
         throw noMachine.of(name);
     }
     verified(kept);
-    const locked = await lockedFor(context, name, kept.image, host.locks);
-    const shared = await shares(context, host, kept.mounts ?? []);
-    return { kept, locked, shared };
+    return kept;
 }
 
-export async function previewStart(context: Context, host: Host, name: string): Promise<Plan> {
-    const { kept, locked, shared } = await bootOf(context, host, name);
+export async function previewStart(host: Host, context: Context, name: string): Promise<Plan> {
+    const { kept, locked, shared } = await host.bootOf(context,name);
     const bridge = locked && kept.network !== nat;
     const steps = [`Boot ${kept.name} (${name}) behind this Mac`, `Verify the host key of ${name}`];
     const writes = [
@@ -64,7 +61,7 @@ function sizing(order: Order, capacity: number): string {
     return `Use ${order.size.cpus || 'image'} CPUs, ${memory}, ${diskSize}`;
 }
 
-export async function previewCreate(context: Context, host: Host, order: Order) {
+export async function previewCreate(host: Host, context: Context, order: Order) {
     imageNamed(order.image);
     await networkFor(context, order, host.locks);
     const shared = await shares(context, host, order.mounts);
@@ -88,7 +85,7 @@ export async function previewCreate(context: Context, host: Host, order: Order) 
         writes.push(`vms/vms/${order.image}`, `machine.images/${order.image}`);
     }
     if (host.locks) {
-        steps.push('Require this Mac’s device key before claiming the name');
+        steps.unshift('Require this Mac’s device key before claiming the name');
     }
     steps.push(
         `Clone ${order.image} as ${order.name} (${id}), ${order.ephemeral ? 'throwaway' : 'kept'}, network ${order.network}`,

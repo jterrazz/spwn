@@ -15,19 +15,19 @@ import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
 import { Benches } from './benches.ts';
-import { keyBehind, listened, pin, pinBehind, sealedFor } from './boot.ts';
+import { keyBehind, listened, pin, pinBehind,prepared, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
 import { stopped } from './ending.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
-import { fingerprint, pinnedIn } from './lockdown.ts';
+import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { lockedStart, networkFor, prepared } from './locked.ts';
-import { bootOf, previewCreate, previewStart } from './preview.ts';
+import { lockedStart, networkFor } from './locked.ts';
+import { checked, previewCreate, previewStart } from './draft.ts';
 import { document, listed, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
-import { still } from './shares.ts';
+import { shares,still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
 import { unseen, Window } from './window.ts';
@@ -116,7 +116,6 @@ export class Host {
         return await this.reach(context, await this.address(context, name), print);
     }
 
-    // value: the address a machine runs at now, as its hypervisor says it.
     async address(context: Context, name: string): Promise<string> {
         const opened = await this.open(context);
         const address = await opened.located(context, name);
@@ -141,9 +140,16 @@ export class Host {
         return listed(guests, records);
     }
 
+    async bootOf(context:Context,name:string){
+        const kept=await checked(context,this,name);
+        const locked=await lockedFor(context,name,kept.image,this.locks);
+        const shared=await shares(context,this,kept.mounts??[]);
+        return {kept,locked,shared};
+    }
+
     // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
     async start(context: Context, name: string): Promise<void> {
-        const { kept, locked, shared } = await bootOf(context, this, name);
+        const { kept, locked, shared } = await this.bootOf(context,name);
         const opened = await this.open(context);
         const at = { name, opened };
         this.onNetwork.closed(name);
@@ -175,8 +181,7 @@ export class Host {
         await stopped(context, this, { name, opened });
     }
 
-    // invariant: an image name outside the machines' grammar, or a network its image cannot run on, is refused before
-    // the hypervisor is opened, so no word handed to it ever carries one.
+    // invariant: invalid names and networks are refused before opening the hypervisor.
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
@@ -192,10 +197,8 @@ export class Host {
         });
     }
 
-    readonly previewStart = async (context: Context, name: string) =>
-        await previewStart(context, this, name);
-    readonly previewCreate = async (context: Context, order: Order) =>
-        await previewCreate(context, this, order);
+    readonly previewStart = previewStart.bind(undefined,this);
+    readonly previewCreate = previewCreate.bind(undefined,this);
 
     async space(context: Context) {
         const opened = await this.open(context);
@@ -229,12 +232,11 @@ export class Host {
     // nothing is `failure.silent`, never the command's own failure.
     async run(context: Context, name: string, command: readonly string[]): Promise<Ran> {
         const opened = await this.open(context);
-        const ran = await opened
+        return await opened
             .exec(context, name, command, readingWithin(context))
             .catch((error: unknown) => {
                 throw is(error, quiet) ? silent.because(name, error) : error;
             });
-        return ran;
     }
 
     // invariant: only a machine the engine made has its console read: a guest made by hand is no machine here.
@@ -260,8 +262,7 @@ export class Host {
         await sealedFor(context, this, { name, opened: await this.open(context) }, system);
     }
 
-    // invariant: a rename writes the new name in the machine's record alone: its id, its guest and every row the memory
-    // keeps of it under the id stay as they are. Every other record is judged, its guest made or not.
+    // invariant: renaming only changes the display name. All ids remain reserved.
     async rename(context: Context, id: string, name: string): Promise<void> {
         const [records] = await this.book.list(context);
         const machines = records.map((row) => row.document);

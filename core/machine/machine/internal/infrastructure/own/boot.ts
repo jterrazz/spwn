@@ -3,7 +3,7 @@ import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { unpinned, unreached } from '../../../contract/modes.ts';
+import { hostFailed,unpinned, unreached } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
@@ -224,4 +224,20 @@ export async function keyBehind(
         failed,
     );
     throw joined(why, await halted(context, at));
+}
+
+// invariant: resolve a usable public key before claiming the name or asking for a clone.
+// The installation steps run only inside the guest, after its host key has been pinned.
+export async function prepared(context: Context, host: Booting, image: string): Promise<void> {
+    if (host.locks === undefined) {
+        return;
+    }
+    try {
+        if (!host.keys || !host.root) {
+            throw new Error('device key installation is unavailable');
+        }
+        await host.keys.install(context, (await host.locks(context, image)) ? 'macos' : 'linux');
+    } catch (error) {
+        throw hostFailed.because(`${image}: a device key is required for a locked login`, error);
+    }
 }

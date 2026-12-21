@@ -49,7 +49,7 @@ Make a machine from an image of this Mac, stopped, kept unless it is a throwaway
 spwn-next machines create 'Dev Linux' --image base-ubuntu --disk 100G
 ```
 
-Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--json]`
+Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--plan] [--json]`
 
 - `<name>`: the name of the new machine, as you write it; its id is made from it
 - `--from`: the Machinefile it is an instance of, by its Library name or a path of the project: its image and size are the defaults, and the machine follows it once made
@@ -60,12 +60,13 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--disk`: disk, like 256G, never under the image's; the Machinefile's, else the image's, when left out
 - `--mount`: folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
-- `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
+- `machine.bad-size` (refused, exit 2): the CPU count, memory size or disk size is invalid. Repair: use a positive whole number for CPUs, like 2, and a size like `8G` for memory or `256G` for disk.
 - `machine.low-space` (refused, exit 2): the new disk would leave less than 15% free on the host or its capacity is unreadable. Repair: check the host disk and free space before creating this machine.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.bad-mount` (refused, exit 2): a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name. Repair: name a folder inside your home by its path from it, like `code/app`.
@@ -85,9 +86,10 @@ Start a machine that is stopped.
 spwn-next machines start dev
 ```
 
-Usage: `spwn-next machines start <name> [--json]`
+Usage: `spwn-next machines start <name> [--plan] [--json]`
 
 - `<name>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -197,7 +199,7 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
+- `machine.bad-size` (refused, exit 2): the CPU count, memory size or disk size is invalid. Repair: use a positive whole number for CPUs, like 2, and a size like `8G` for memory or `256G` for disk.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.taken` (refused, exit 2): another machine is already known by that name or that id, case aside. Repair: name the machine another way, or delete the one there first.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
@@ -360,12 +362,12 @@ spwn-next machines unlock mini
 
 Usage: `spwn-next machines unlock <mac> [--json]`
 
-- `<mac>`: the paired Mac
+- `<mac>`: a paired Mac at preboot with a known address. The separate preboot host key is accepted on first use. Current pairings supply no address
 
 When it fails:
 
 - `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: list the paired Macs with `devices list`, then run it again with one of their names.
-- `machine.unaddressed` (refused, exit 2): the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it. Repair: wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network.
+- `machine.unaddressed` (refused, exit 2): the pairing cannot provide the requested wake, return notification or preboot login. Repair: use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
 
 ## machines wake
@@ -378,13 +380,13 @@ spwn-next machines wake mini --tell
 
 Usage: `spwn-next machines wake <mac> [--tell] [--no-packet] [--json]`
 
-- `<mac>`: the paired Mac
-- `--tell`: be told once, by a notification, when it answers again
-- `--no-packet`: send nothing; only be told when it answers again, with --tell
+- `<mac>`: a paired Mac with a wake address and sender. Current pairings supply neither
+- `--tell`: notify once if the engine answers again. Current pairings cannot detect a return
+- `--no-packet`: send nothing. Requires --tell and a provider that can detect the return
 
 When it fails:
 
-- `machine.bad-wake` (refused, exit 2): --no-packet sends nothing, so without --tell the command would do nothing at all. Repair: add --tell to be told when the Mac answers again, or drop --no-packet to wake it.
+- `machine.bad-wake` (refused, exit 2): --no-packet sends nothing, so without --tell the command would do nothing at all. Repair: use --tell only with a provider that can detect the return, or omit --no-packet with a wake provider.
 - `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: list the paired Macs with `devices list`, then run it again with one of their names.
-- `machine.unaddressed` (refused, exit 2): the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it. Repair: wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network.
+- `machine.unaddressed` (refused, exit 2): the pairing cannot provide the requested wake, return notification or preboot login. Repair: use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.

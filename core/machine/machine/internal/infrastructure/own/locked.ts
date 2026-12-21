@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { badNetwork, hostFailed } from '../../../contract/modes.ts';
+import { badNetwork } from '../../../contract/modes.ts';
 import type { Order } from '../../domain/machine.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import { pinBehind } from './boot.ts';
@@ -56,21 +56,5 @@ export async function networkFor(
         throw badNetwork.of(
             `${order.network}: ${order.image} is not locked down before it reaches the network, so it only runs behind this Mac`,
         );
-    }
-}
-
-// invariant: resolve a usable public key before claiming the name or asking for a clone.
-// The installation steps run only inside the guest, after its host key has been pinned.
-export async function prepared(context: Context, host: Booting, image: string): Promise<void> {
-    if (host.locks === undefined) {
-        return;
-    }
-    try {
-        if (!host.keys || !host.root) {
-            throw new Error('device key installation is unavailable');
-        }
-        await host.keys.install(context, (await host.locks(context, image)) ? 'macos' : 'linux');
-    } catch (error) {
-        throw hostFailed.because(`${image}: a device key is required for a locked login`, error);
     }
 }
