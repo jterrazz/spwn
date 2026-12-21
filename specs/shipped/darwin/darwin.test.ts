@@ -7,6 +7,44 @@ const tree = fileURLToPath(new URL('../../../', import.meta.url));
 const built = /^bun build --compile .*--outfile=(?<program>\S+) /u;
 
 describe('darwin', () => {
+    test.each(['release', 'next'])(
+        '%s CLI reports the app tag only on tagged builds',
+        (channel) => {
+            // Given - the CLI with the build definitions used by this channel
+            const versionOf = (ref: string) => {
+                const run = Bun.spawnSync(
+                    [
+                        'make',
+                        '-s',
+                        '-f',
+                        'Makefile',
+                        '-f',
+                        '-',
+                        'version-proof',
+                        `CHANNEL=${channel}`,
+                    ],
+                    {
+                        cwd: tree,
+                        env: {
+                            BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0',
+                            GITHUB_REF: ref,
+                            PATH: process.env.PATH,
+                        },
+                        stdin: Buffer.from(
+                            'version-proof:\n\tbun $(BAKED) $(BUILT) app/cli/spwn.bin.ts --version --json\n',
+                        ),
+                    },
+                );
+                expect(run.exitCode).toBe(0);
+                return run.stdout.toString();
+            };
+
+            // Then - a tagged build matches the app version and a branch build stays dev
+            expect(versionOf('refs/tags/v1.2.3-rc.1')).toContain('"version":"1.2.3-rc.1"');
+            expect(versionOf('refs/heads/main')).toContain('"version":"dev"');
+        },
+    );
+
     test('checks each program it builds at the line after the one that built it', () => {
         // Given - the recipe of make darwin, printed and not run
         const run = Bun.spawnSync(['make', '--no-print-directory', '-n', 'darwin', 'GUESTS='], {

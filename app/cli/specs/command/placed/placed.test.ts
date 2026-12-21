@@ -51,6 +51,15 @@ function libraryInputs(): void {
     });
     const program = new Program({ calls: declared(kernel), name: 'spwn' });
     const place = placing('/u/p', '/home/o', libraryName);
+    expect(
+        program.placed(['images', 'build', 'kit', '@studio/base', 'machines/dev.yaml'], place),
+    ).toStrictEqual([
+        'images',
+        'build',
+        'kit',
+        '@studio/base',
+        'project:%2Fu%2Fp/machines/dev.yaml',
+    ]);
     expect(program.placed(['plugins', 'import', 'imp'], place)).toStrictEqual([
         'plugins',
         'import',

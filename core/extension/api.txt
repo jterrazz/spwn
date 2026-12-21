@@ -1246,6 +1246,7 @@ export type Acts<I extends Inputs, Out> = Lasting & NoWord & Stated<I, Out> & {
 };
 export type Confirms<I extends Inputs, Out> = Lasting & Stated<I, Out> & Worded & {
     readonly confirm: Destroys<I>;
+    readonly confirmationHelp?: string;
     readonly mark: 'confirm';
     readonly yesFor?: readonly string[];
 };
@@ -1339,6 +1340,7 @@ export type Handler = {
 export type Meta = {
     readonly acts: boolean;
     readonly answers: Wired<unknown>;
+    readonly confirmationHelp?: string;
     readonly confirms: boolean;
     readonly shows?: () => boolean;
     readonly declared: Inputs;
