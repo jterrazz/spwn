@@ -42,19 +42,19 @@ export async function reserve(
     if (!privateRun) {
         return undefined;
     }
-    if (!anImage(name)) {
+    if (!anImage(name) || !files.nonce) {
         throw unguarded.of(name);
     }
-    const token = crypto.randomUUID();
+    const token = files.nonce();
     const path = `${directory}/${name}`;
     await files.make(context, directory);
     await files.write(context, path, {
-        data: new TextEncoder().encode(token),
+        data: token,
         mode: 0o600,
         seen: nothing,
     });
     const read = await files.read(context, path, 64);
-    if (new TextDecoder().decode(read.bytes) !== token) {
+    if (Buffer.compare(read.bytes, token) !== 0) {
         throw unguarded.of(name);
     }
     return async () => {

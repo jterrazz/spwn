@@ -132,7 +132,7 @@ describe('macs', () => {
         });
         const program = new Program({ calls: macCalls(macs), name: 'spwn' });
 
-        // When - the request cannot deliver a notification
+        // When - the pairing cannot detect a return
         const result = await program.told(background(), [
             'machines',
             'wake',
