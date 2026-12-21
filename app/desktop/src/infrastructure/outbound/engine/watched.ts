@@ -34,7 +34,12 @@ export type Transport = (
 ) => () => void;
 
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
-export type Failure = { readonly code: string; readonly subject?: string; readonly when: string };
+export type Failure = {
+    readonly code: string;
+    readonly repair?: string;
+    readonly subject?: string;
+    readonly when: string;
+};
 
 /**
  * What one asking of a watched call became: the engine's `answer`; its `failure`; or the engine `broke`, `absent`
@@ -100,6 +105,10 @@ export type Link = {
 // value: what is hung up and stopped before the first call is asked: nothing.
 const nothing = (): undefined => undefined;
 
+function provided(value: unknown): value is string {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
 function failureOf(failure: unknown): Told {
     if (
         typeof failure !== 'object' ||
@@ -114,9 +123,16 @@ function failureOf(failure: unknown): Told {
         return { kind: 'lost', said: SAID };
     }
     const subject = 'subject' in failure ? failure.subject : undefined;
-    return typeof subject === 'string' && subject !== ''
-        ? { failure: { code, subject, when }, kind: 'failure' }
-        : { failure: { code, when }, kind: 'failure' };
+    const repair = 'repair' in failure ? failure.repair : undefined;
+    return {
+        failure: {
+            code,
+            when,
+            ...(provided(subject) ? { subject } : {}),
+            ...(provided(repair) ? { repair } : {}),
+        },
+        kind: 'failure',
+    };
 }
 
 export function parsed(line: string): Told | undefined {

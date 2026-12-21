@@ -351,5 +351,22 @@ describe('choices', () => {
 
     test('previews removals without a word and applies only with the machine typed', removing);
 
+    test('an oversized removal gives the window repair advice and no plan to approve', async () => {
+        // Given - a refused preview with separate advice and no digest
+        const { fleet, engine } = told();
+        const preview = fleet.preview?.(machine, undefined, true);
+        const failure = {
+            code: 'machinefile.preview-too-large',
+            type: 'refused',
+            when: 'the removal preview is too long to show in full, so nothing ran',
+            repair: 'narrow the work with --only or reduce the changes, then request a new preview',
+        };
+        engine.of('machinefile.apply')[0]?.tell(line({ failure }));
+        // Then - the window names the control that narrows the preview
+        await expect(preview).rejects.toThrow(
+            'The removal preview is too long to show in full, so nothing ran. Narrow the work with Keep or reduce the changes, then request a new preview.',
+        );
+    });
+
     test('reports an offline route in its own words', offline);
 });

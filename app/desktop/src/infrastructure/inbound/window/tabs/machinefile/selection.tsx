@@ -21,10 +21,11 @@ export function Selection({
     readonly plan: Plan;
 }): ReactElement {
     const [kept, keep] = useState<readonly string[]>([]);
+    const [advice, explain] = useState('');
     const keys = plan.keys ?? [];
     const only = keys.filter((key) => !kept.includes(key)).join(',');
     const removal = kept.length === 0 ? undefined : only;
-    const review = useReview(machine, () => {
+    const review = useReview(machine, explain, () => {
         keep([]);
     });
     return (
@@ -45,6 +46,7 @@ export function Selection({
                     Keep {key}
                 </label>
             ))}
+            {advice === '' ? null : <p role="alert">{advice}</p>}
             <div className="row">
                 <button
                     className="btn sm"
@@ -70,7 +72,25 @@ export function Selection({
         </Section>
     );
 }
-function useReview(machine: string, reset: () => void) {
+
+function reviewedCall(
+    machine: string,
+    digest: string,
+    only: string | undefined,
+    remove: boolean,
+): Call {
+    return {
+        name: 'machinefile.apply',
+        inputs: {
+            machines: [machine],
+            ...(only === undefined ? {} : { only }),
+            seen: [digest],
+            ...(remove ? { remove: 'true' } : {}),
+        },
+    };
+}
+
+function useReview(machine: string, explain: (text: string) => void, reset: () => void) {
     const { announce, ask, begin, clock, fleet } = usePage();
 
     const { preview } = fleet;
@@ -80,20 +100,18 @@ function useReview(machine: string, reset: () => void) {
             return;
         }
         begin(async () => {
-            const picked = await preview(machine, only, remove);
+            explain('');
+            const picked = await preview(machine, only, remove).catch((error: unknown) => {
+                explain(error instanceof Error ? error.message : 'Could not preview the changes.');
+            });
+            if (picked === undefined) {
+                return;
+            }
             if (picked.steps.length === 0) {
                 announce('Nothing to apply');
                 return;
             }
-            const call: Call = {
-                name: 'machinefile.apply',
-                inputs: {
-                    machines: [machine],
-                    ...(only === undefined ? {} : { only }),
-                    seen: [picked.digest],
-                    ...(remove ? { remove: 'true' } : {}),
-                },
-            };
+            const call = reviewedCall(machine, picked.digest, only, remove);
             const base = actOf(
                 { name: call.name, inputs: { machines: [machine] } },
                 { devices: [], operations: [], library: [], now: clock() },

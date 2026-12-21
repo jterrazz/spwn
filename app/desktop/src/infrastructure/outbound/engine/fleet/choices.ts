@@ -1,4 +1,5 @@
 import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
+import { refusedOf } from '../refused.ts';
 import { once } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
@@ -47,6 +48,11 @@ export function choicesOf(answer: unknown): readonly Choice[] | undefined {
     });
 }
 
+function sentence(text: string): string {
+    const { why } = refusedOf({ when: text.trim().replaceAll('--only', 'Keep') });
+    return why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/u.test(why) ? '' : '.');
+}
+
 export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']> {
     return async (machine, only, remove) => {
         if (!mine(machine) || only === '') {
@@ -68,6 +74,10 @@ export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']>
               ? planOf(told.answer)
               : undefined;
         if (plan === undefined) {
+            if (told.kind === 'failure' && told.failure.repair !== undefined) {
+                const { repair, when } = told.failure;
+                throw new Error(`${sentence(when)} ${sentence(repair)}`);
+            }
             throw new Error(unreadOf(told, 'a plan'));
         }
         return plan;
