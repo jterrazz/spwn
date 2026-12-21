@@ -117,19 +117,14 @@ describe('bounded', () => {
     test('a stalled read is cancelled and answers with a repair without waiting for shutdown', async () => {
         // Given - a read that ignores cancellation, on a clock that shortens the wait
         let signal: AbortSignal | undefined;
-        const stalled = read('stalled', deaf);
-        const one = engine({
-            calls: [
-                {
-                    ...stalled,
-                    invoke: async (context) => {
-                        ({ signal } = context);
-                        await never;
-                    },
-                },
-            ],
-            system: hurried(100),
-        });
+        const stalled: Handler = {
+            ...read('stalled', deaf),
+            invoke: async (context) => {
+                ({ signal } = context);
+                await never;
+            },
+        };
+        const one = engine({ calls: [stalled], system: hurried(100) });
         const running = one.process.run(background());
         await begun(one.process.socket(), '');
         const answer = await Promise.race([
@@ -149,22 +144,15 @@ describe('bounded', () => {
     test('a watch can keep answering without starting a read timer', async () => {
         // Given - a watch and an immediate deadline for ordinary reads
         const seen: unknown[] = [];
-        const waits: number[] = [];
+        const changes = watch('changes', async (_context, each) => {
+            each({ count: 1 });
+            await Promise.resolve();
+            each({ count: 2 });
+        });
+        const wait = async () => await Promise.reject(new Error('unexpected timer'));
         const [watching] = guarded(new One(), background(), {
-            calls: [
-                watch('changes', async (_context, each) => {
-                    each({ count: 1 });
-                    await Promise.resolve();
-                    each({ count: 2 });
-                }),
-            ],
-            read: {
-                grace: 0,
-                wait: async (ms) => {
-                    waits.push(ms);
-                    await Promise.resolve();
-                },
-            },
+            calls: [changes],
+            read: { grace: 0, wait },
             log: kept(),
             now: () => 0,
         });
@@ -174,7 +162,6 @@ describe('bounded', () => {
 
         // Then - the watch reaches its own end
         expect(seen).toStrictEqual([{ count: 1 }, { count: 2 }]);
-        expect(waits).toStrictEqual([]);
     });
 
     test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
