@@ -234,12 +234,9 @@ export class Plugins {
         });
     }
 
-    // invariant: a move installs the plugin by the method of the manager named, by any key it answers to, before its old
-    // copy is removed, and never by one the file the machine follows forbids for it (`movable`); the record follows the
-    // new copy: written begun before the first step of its install, and settled only once the
-    // machine is read again after the last. The manager named says it holds exactly one package of each name before
-    // anything is removed, and is asked again once the old copy is removed: a name no longer held at the version the
-    // plan named refuses the new install before its record is written and any of its steps runs.
+    // invariant: a move checks policy and the new manager's versions before removing the old copy.
+    // It checks those versions again before starting the new record and reads the inventory
+    // after the last step. Failure after removal can leave the old copy gone.
     async move(context: Context, machine: Machine, typed: MoveInput): Promise<Changed> {
         const records = await recordsOf(context, this.#handed, machine);
         const input = { ...typed, plugin: recordNamed(records, [typed.plugin])[0] ?? typed.plugin };

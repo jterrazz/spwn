@@ -38,6 +38,7 @@ const defaults = [
     '      echo "autohide:$v" >> "$s.n"',
     '    fi',
     '    mv "$s.n" "$s"',
+    '    if [ -e "$HOME/drop-hide" ]; then sed "/^autohide:/d" "$s" > "$s.n"; mv "$s.n" "$s"; rm "$HOME/drop-hide"; fi',
     '    if [ -e "$HOME/between" ]; then cat "$HOME/between" >> "$s"; rm "$HOME/between"; fi ;;',
     '  persistent-apps)',
     `    if [ "$4" = -array-add ]; then printf 'pa:%s\\n' "$5" >> "$s"; exit; fi`,
@@ -112,6 +113,7 @@ const move = [
     '  */committed) name=commit ;;',
     '  *) exec /bin/mv "$@" ;;',
     'esac',
+    `case "$1" in "$dir"/pending/previous/*) name=restore-\${1##*/} ;; esac`,
     'if [ -f "$HOME/fail-$name" ]; then rm "$HOME/fail-$name"; exit 1; fi',
     'exec /bin/mv "$@"',
 ].join('\n');

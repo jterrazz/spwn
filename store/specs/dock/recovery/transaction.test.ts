@@ -190,6 +190,43 @@ describe('transaction', () => {
         },
     );
 
+    test('a failed rollback leaves the previous sum protected and undo blocked', () => {
+        // Given - publication and then one compensating move fail
+        const at = mac();
+        expect(set(at, { apps: ['Terminal'], autohide: false })).toBe(0);
+        const live = dockOf(at);
+        const sum = readFileSync(join(at, '.config/dock-spwn/persistent-apps.sum'), 'utf8');
+        marker(at, 'fail-publish-autohide.sum');
+        marker(at, 'fail-restore-persistent-apps.sum');
+
+        // When - a failed replacement is followed by undo
+        const failed = set(at, { apps: ['Zed'], autohide: true });
+        const undone = run(at, undo);
+
+        // Then - the partly restored files cannot authorize cleanup
+        expect([failed !== 0, undone !== 0, dockOf(at)]).toStrictEqual([true, true, live]);
+        expect(readFileSync(join(at, pending, 'previous/persistent-apps.sum'), 'utf8')).toBe(sum);
+    });
+
+    test('an edit to the first key blocks compensation and later cleanup', () => {
+        // Given - another writer removes the boolean just after Spwn sets it
+        const at = mac();
+        const live = dockOf(at).replace('autohide:1\n', '');
+        marker(at, 'drop-hide');
+
+        // When - verification finds the new edit before writing the pins
+        const failed = set(at, { apps: ['Zed'], autohide: false });
+        const undone = run(at, undo);
+
+        // Then - neither compensation nor undo reinstates the boolean
+        expect([
+            failed !== 0,
+            undone !== 0,
+            dockOf(at),
+            existsSync(join(at, pending)),
+        ]).toStrictEqual([true, true, live, true]);
+    });
+
     test('a missing array blocks pin changes but allows a preference alone', () => {
         // Given - the live plist has no persistent-apps key
         const at = mac();
