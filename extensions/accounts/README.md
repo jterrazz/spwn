@@ -30,7 +30,8 @@ For example, the [GitHub entry](store/sign-in/gh.yaml) uses `gh`. An
 unrecognized failure is unreadable. The [check](internal/application/signins.ts)
 can report an expired sign-in separately. A successful account read can still omit
 the name if it fails the shape checks. An email address can reveal its
-first letter and domain.
+first letter and domain. For an expired GitHub sign-in on `dev`,
+run `spwn accounts sign-in gh --on dev`.
 
 For npm, exit 1 alone leaves the state `unread`. The provider checks
 both output streams on failure. `ENEEDAUTH` means `signed-out` and

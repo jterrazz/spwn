@@ -72,7 +72,7 @@ export const list = {
 export const signIn = {
     answers: started,
     errors: [noProvider, alreadySignedIn, machineFailed],
-    example: 'accounts sign-in dev gh',
+    example: 'accounts sign-in gh --on dev',
     inputs: serviceInput,
     mark: 'acts',
     name: 'accounts.sign-in',

@@ -32,7 +32,7 @@ When it fails:
 Start a sign-in on a machine, and answer the code its provider asks to be pasted.
 
 ```sh
-spwn-next accounts sign-in dev gh
+spwn-next accounts sign-in gh --on dev
 ```
 
 Usage: `spwn-next accounts sign-in <service> [--on <machine>] [--json]`
