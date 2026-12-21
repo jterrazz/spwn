@@ -55,6 +55,14 @@ export type Bridged = {
 //   place of any kept before; none forgets it. A boot that could not be kept is a failure.
 // - `kept`: the boot kept of the guest; none when none was kept, or what is kept is no boot.
 export type Technology = {
+    readonly space?: (
+        context: Context,
+    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
+    readonly pending?: (
+        context: Context,
+        name: string,
+        privateRun: boolean,
+    ) => Promise<(() => Promise<void>) | undefined>;
     readonly address: (
         context: Context,
         name: string,

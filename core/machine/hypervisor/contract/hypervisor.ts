@@ -121,6 +121,9 @@ export type Start = {
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 export type Hypervisor = {
+    readonly space?: (
+        context: Context,
+    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;
     readonly create: (
         context: Context,

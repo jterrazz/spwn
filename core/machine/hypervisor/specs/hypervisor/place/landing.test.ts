@@ -15,7 +15,7 @@ import { fetching, listed, unpacking } from '../../__setup__/release.adapter.ts'
 import { Runner } from '../../__setup__/runner.adapter.ts';
 import type { Program } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
-import { hosting, macho, ownTart, program, sealed } from '../__setup__/told.ts';
+import { hex, hosting, macho, ownTart, program, sealed } from '../__setup__/told.ts';
 
 const context = background();
 
@@ -84,7 +84,11 @@ describe('landing', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
+        await install(
+            context,
+            { data: folder.root, files: folder.files, runner },
+            { url: https, digest: hex(archive) },
+        );
 
         // Then - the folder was at 0700 when the fetch wrote into it, when the listing read it and when the unpack did
         expect(modes).toStrictEqual([0o700, 0o700, 0o700]);
@@ -104,7 +108,11 @@ describe('landing', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
+        await install(
+            context,
+            { data: folder.root, files: folder.files, runner },
+            { url: https, digest: hex(archive) },
+        );
 
         // Then - none stood while the release was fetched, listed and unpacked, and it stands whole after
         expect([
@@ -149,7 +157,7 @@ describe('landing', () => {
                 install(
                     context,
                     { data: folder.root, files: folder.files, runner },
-                    { url: https },
+                    { url: https, digest: hex(archive) },
                 ),
             );
 
@@ -173,7 +181,11 @@ describe('landing', () => {
 
         // When - the engine's own `tart` is installed
         const installed = await code(
-            install(context, { data: folder.root, files: folder.files, runner }, { url: https }),
+            install(
+                context,
+                { data: folder.root, files: folder.files, runner },
+                { url: https, digest: hex(archive) },
+            ),
         );
 
         // Then - it is placed
@@ -205,7 +217,7 @@ describe('landing', () => {
             owned(
                 context,
                 { data: folder.root, files: folder.files, hosting, installs, runner },
-                { url: https },
+                { url: https, digest: hex(archive) },
             ),
         );
 
@@ -268,7 +280,7 @@ async function missingTart(): Promise<void> {
                 installs: new OnDisk(folder),
                 runner,
             },
-            { url: https },
+            { url: https, digest: hex(archive) },
         ),
     );
 

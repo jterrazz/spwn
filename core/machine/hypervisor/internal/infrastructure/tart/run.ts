@@ -77,6 +77,23 @@ export class Runs {
         return ran;
     }
 
+    // value: available bytes on the filesystem of the VM store, one sample regardless of clone count.
+    async space(context: Context) {
+        const ran = await this.#runner.run(context, {
+            args: ['-Pk', `${this.folder}/vms`],
+            env: environment(this.folder),
+            program: '/bin/df',
+        });
+        const rows = ran.output.trim().split('\n');
+        const row = /^(?<device>[/]dev[/][^\s]+)\s+\d+\s+\d+\s+(?<blocks>\d+)\s+\d+%\s+.+$/u.exec(rows[1] ?? '');
+        const device = row?.groups?.device;
+        const free = Number(row?.groups?.blocks) * 1024;
+        if (ran.exit !== 0 || rows.length !== 2 || device === undefined || !Number.isSafeInteger(free)) {
+            return;
+        }
+        return { device, free };
+    }
+
     // value: what the Mac's table of routes says of its default route, by the system's own program.
     async route(context: Context): Promise<Ran> {
         return await this.#runner.run(context, {

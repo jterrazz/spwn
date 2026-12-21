@@ -24,6 +24,7 @@ import { execIn } from './exec.ts';
 import { identity, issued } from './identity.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
+import { reserve } from './pending.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
@@ -42,6 +43,9 @@ export class Tart implements Technology {
     readonly #names = new Names();
 
     poll = 100;
+    readonly space = async (context: Context) => await this.#runs.space(context);
+    readonly pending: NonNullable<Technology['pending']> = async (context, name, privateRun) =>
+        await reserve(context, this.#consoles.files, name, privateRun);
 
     readonly keep: Technology['keep'] = async (context, name, boot) => {
         await keptIn(context, this.#consoles.files, name, boot);

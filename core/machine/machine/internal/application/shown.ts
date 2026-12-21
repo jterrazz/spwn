@@ -5,7 +5,6 @@ import type { CreateInput } from '../../contract/inputs.ts';
 import {
     badMount,
     badNetwork,
-    badSize,
     crowded,
     hostFailed,
     lowSpace,
@@ -18,7 +17,7 @@ import {
     unpinned,
     unreached,
 } from '../../contract/modes.ts';
-import { gigabytes, megabytes, mounts } from '../domain/machine.ts';
+import { mounts } from '../domain/machine.ts';
 import type { Machine, Size } from '../domain/machine.ts';
 import { networked } from '../domain/network.ts';
 import type { Networking } from '../domain/network.ts';
@@ -89,22 +88,6 @@ export function ordered(page: Page): Page {
         call: page.call,
         ...(page.code === undefined || page.code === '' ? {} : { code: page.code }),
     };
-}
-
-// value: a count of processors as Go's `strconv.Atoi` reads it: digits with a sign before them at most, within an int.
-function atoi(raw: string): number | undefined {
-    return /^[+-]?[0-9]+$/u.test(raw) && Number.isSafeInteger(Number(raw))
-        ? Number(raw)
-        : undefined;
-}
-
-// invariant: a size is read before anything is asked of the host, so a size that does not read changes nothing.
-export function sized(cpus: string, memory: string, given: string): Size {
-    const processors = cpus === '' ? 0 : atoi(cpus);
-    if (processors === undefined || (cpus !== '' && processors < 1)) {
-        throw badSize.of(cpus);
-    }
-    return { cpus: processors, disk: gigabytes(given), memory: megabytes(memory) };
 }
 
 // value: whether a size asks anything of the host.

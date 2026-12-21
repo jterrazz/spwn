@@ -1,3 +1,4 @@
+import { sized } from '../domain/defaults.ts';
 import { readingWithin } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
@@ -31,7 +32,7 @@ import type { Host, Sized } from './gateway/host.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, shown, sized, sizes } from './shown.ts';
+import { asking, hosting, ordered, shown, sizes } from './shown.ts';
 
 export class Machines {
     readonly host: Host;

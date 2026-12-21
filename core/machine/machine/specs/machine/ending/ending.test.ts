@@ -1,4 +1,5 @@
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { progressingOn } from '../../../../../kernel/call/progress.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Ran } from '../../../../hypervisor/contract/hypervisor.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -76,6 +77,30 @@ async function lowSpace(): Promise<void> {
 }
 
 describe('ending', () => {
+    test.each([true, false])('a hard stop is a distinct step and never follows cancellation (%s)', async (cancelled) => {
+        // Given - the guest refuses its shutdown
+        const technology = new Technology({ name: 'dev', running: true });
+        const shelf = inProcess();
+        keep(shelf, 'dev', 'macos');
+        const [asked, cancel] = withCancel(context);
+        const steps: string[] = [];
+        technology.inside = async () => {
+            if (cancelled) {
+                cancel();
+            }
+            return await Promise.resolve({ exit: 1, output: '' });
+        };
+
+        // When - the host tries to stop it
+        const stop = owned(technology, shelf).stop(progressingOn(asked, { step: (name) => steps.push(name), measure: () => undefined }), 'dev');
+        const failed = await stop.then(() => false, () => true);
+
+        // Then - the last published boundary matches the last dispatched operation
+        expect([failed, steps, technology.where('dev')]).toStrictEqual(cancelled
+            ? [true, ['request shutdown dev'], 'behind']
+            : [false, ['request shutdown dev', 'force stop dev'], '']);
+    });
+
     test('a refused disk leaves no guest or claim', lowSpace);
 
     test.each(

@@ -1,4 +1,6 @@
 import { badSize, noImage } from '../../contract/modes.ts';
+import { gigabytes, megabytes } from './machine.ts';
+import type { Size } from './machine.ts';
 
 // value: the keys of a Machinefile a machine made from it reads once, at its create (ADR-029, K7): the image it is
 // made from, and the size it starts with.
@@ -36,6 +38,22 @@ export function imageOf(raw: string | undefined): string {
     return last;
 }
 
+// value: a count of processors as Go's `strconv.Atoi` reads it: digits with a sign before them at most, within an int.
+function atoi(raw: string): number | undefined {
+    return /^[+-]?[0-9]+$/u.test(raw) && Number.isSafeInteger(Number(raw))
+        ? Number(raw)
+        : undefined;
+}
+
+// invariant: a size is read before anything is asked of the host, so a size that does not read changes nothing.
+export function sized(cpus: string, memory: string, given: string): Size {
+    const processors = cpus === '' ? 0 : atoi(cpus);
+    if (processors === undefined || (cpus !== '' && processors < 1)) {
+        throw badSize.of(cpus);
+    }
+    return { cpus: processors, disk: gigabytes(given), memory: megabytes(memory) };
+}
+
 // invariant: the size a Machinefile gives is a map of `cpus`, a whole number, and `memory` and `disk`, each a size as
 // the flags take it, `42G`; any of the three may be left out, and any other key or value is a bad size.
 export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
@@ -59,12 +77,14 @@ export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
         if (key === 'cpus' && typeof value === 'number' && Number.isInteger(value)) {
             return value.toString();
         }
-        if (key !== 'cpus' && typeof value === 'string') {
+        if (key !== 'cpus' && typeof value === 'string' && value !== '') {
             return value;
         }
         throw badSize.of(`size.${key}: ${JSON.stringify(value)}`);
     };
-    return { cpus: text('cpus'), disk: text('disk'), memory: text('memory') };
+    const values = { cpus: text('cpus'), disk: text('disk'), memory: text('memory') };
+    sized(values.cpus, values.memory, values.disk);
+    return values;
 }
 
 // value: the defaults the keys of a resolved Machinefile give a create.

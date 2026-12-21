@@ -8,13 +8,13 @@ import { Host } from '../__setup__/host.adapter.ts';
 const start = new Date('2026-12-12T09:41:00Z').getTime();
 
 // value: a fleet of a running dev and lab over the fake host, on a clock the proof moves, and the words it gives back.
-function laid(): {
+function laid(system = 'linux'): {
     readonly host: Host;
     readonly fleet: ReturnType<typeof over>;
     readonly move: (ms: number) => void;
 } {
     let now = start;
-    const host = new Host({ name: 'dev', state: 'running' }, { name: 'lab', state: 'running' });
+    const host = new Host({ name: 'dev', state: 'running', system }, { name: 'lab', state: 'running' });
     const fleet = over(host, [], { clock: () => new Date(now) });
     return {
         fleet,
@@ -37,6 +37,31 @@ async function read(fleet: ReturnType<typeof over>, machine: string): Promise<st
 }
 
 describe('silent', () => {
+    test('a silent login window gets one background probe per boot and an action is never blocked', async () => {
+        // Given - a Mac guest that cannot answer at the login window
+        const { host, move, fleet } = laid('macos');
+        host.silent.add('dev');
+
+        // When - readers keep asking for two minutes, an ordinary action runs and the guest restarts
+        const first = await read(fleet, 'dev');
+        const observations = [];
+        for (let second = 0; second < 120; second += 1) {
+            move(1000);
+            observations.push(await read(fleet, 'dev'));
+        }
+        const count = host.ran.length;
+        host.silent.delete('dev');
+        await fleet.run(background(), 'dev', ['true']);
+        const awake = await read(fleet, 'dev');
+        await fleet.stop(background(), 'dev');
+        await host.start(background(), 'dev');
+        host.silent.add('dev');
+        const next = await read(fleet, 'dev');
+
+        // Then - one probe, the action, the fresh reading and the next boot's probe
+        expect([first.startsWith('failure.silent'), observations.every((result) => result === first), count, awake, next.startsWith('failure.silent'), host.ran.length]).toStrictEqual([true, true, 1, 'ok', true, 4]);
+    });
+
     test('a reading of a machine whose agent is silent is refused at once with the time it fell silent, never run, until its wait passes; each silence after makes the wait longer, 2 s, 5 s, 15 s, then 60 s', async () => {
         // Given - dev, whose agent answers nothing
         const { fleet, host, move } = laid();

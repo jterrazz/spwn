@@ -43,12 +43,12 @@ async function looked(context: Context): Promise<boolean> {
 
 // invariant: a paired Mac is the one this Mac's book holds under the name; the link names no address of a paired Mac
 // yet, nor its hardware address, nor whether its engine answers, so an unlock and a wake are refused as unaddressed,
-// and a told wake tells nothing, until the link's door opens on the network. A told wake tells through the engine's
+// and a told wake is refused, until the link's door opens on the network. A told wake tells through the engine's
 // notices; its pre-boot known hosts lie in the folder of the program's state.
 export function pairedMacs(book: Book): Macs {
     const watching = new Map<Promise<void>, Promise<void>>();
     return {
-        answers: async () => await Promise.resolve(false),
+        answers: undefined,
         held: (watch) => {
             watching.set(
                 watch,

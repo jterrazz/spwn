@@ -48,12 +48,13 @@ export class Hypervisor implements Contract {
         return await this.technology.guests(context);
     }
 
-    // invariant: every start onto the network runs behind the Mac first, its lockdown run and its marker read on THAT
-    // run, and the proof it gives is taken by the boot onto the network that follows, or dropped: a proof outlives no
-    // start, so a refused boot onto the network leaves none, and the next start runs behind the Mac again.
+    readonly space = async (context: Context) => await this.technology.space?.(context);
+
+    // invariant: only a complete guarded sequence can retire its durable reservation.
     async start(context: Context, name: string, asked: Start): Promise<void> {
         const { lockdown, network, shares } = asked;
         shared(name, shares);
+        await this.technology.pending?.(context, name, false);
         if (network === behind && lockdown === undefined) {
             if (asked.receipt) {
                 await bootBuild(this.technology, context, name, asked.receipt);
@@ -68,11 +69,14 @@ export class Hypervisor implements Contract {
             throw unguarded.of(name);
         }
         if (network === behind) {
+            const release = await this.technology.pending?.(context, name, true);
             await this.#behind(context, name, asked, lockdown);
+            await release?.();
             return;
         }
         const onto = await interfaceOf(this.technology, context, name);
         await this.#booted.alone(context, this.technology, { name, onto });
+        const release = await this.technology.pending?.(context, name, true);
         const run = await this.#next(context, name);
         await boots(name, this.technology.boot(context, name, []));
         this.#proofs.set(name, await this.#locked(context, name, run, lockdown));
@@ -90,6 +94,7 @@ export class Hypervisor implements Contract {
         );
         await this.#onNetwork(context, name, { onto, run, shares });
         await this.#booted.made(context, this.technology, name, boot);
+        await release?.();
     }
 
     // invariant: a start behind the Mac with a lockdown runs it on a run with no share, read there, and keeps the guest
@@ -230,9 +235,7 @@ export class Hypervisor implements Contract {
         return '';
     }
 
-    // invariant: the address a share of This Mac reaches a guest at is the lease list's alone, never the wire's, which a
-    // guest can answer in a neighbour's name (plan amendment 141), and none for a guest that is not running, whose lease
-    // outlives it.
+    // invariant: only the lease of a running guest is trusted for a share (plan amendment 141).
     async leased(context: Context, name: string): Promise<string> {
         if (!(await running(this.technology, context, name))) {
             return '';
@@ -262,6 +265,7 @@ export class Hypervisor implements Contract {
             if (!guest.running || !onNetwork.includes(guest.name)) {
                 continue;
             }
+            await this.technology.pending?.(context, guest.name, false);
             this.#booted.found(guest.name);
             const why = await unread(this.technology, context, guest.name, lockdown);
             if (why === '') {

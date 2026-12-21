@@ -127,6 +127,18 @@ describe('key', () => {
         },
     );
 
+    test('an unknown local image cannot promise a locked first login', async () => {
+        // Given - the image has no completed build record or reviewed system
+        const lockdown = locks(inProcess());
+
+        // When - creation asks for its policy, then an older guest is read
+        const refusal = await lockdown(context, 'external', 'create').then(() => '',String);
+        const legacy = await lockdown(context, 'external');
+
+        // Then - only new creation requires evidence of the image policy
+        expect([refusal.includes('locked login'),legacy]).toStrictEqual([true,false]);
+    });
+
     test('testTheXcodeImageIsFetchedByItsDigestAndLockedDownAsMacOSIs', async () => {
         // Given - what the machines read of an image, over an empty memory, and a Machinefile that would build macos-xcode
         const lockdown = locks(inProcess());
