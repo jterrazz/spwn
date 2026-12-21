@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "the ssh of a Mac whose one machine, dev, is running: unexpected login: $*" >&2
+exit 255

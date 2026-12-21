@@ -1,0 +1,23 @@
+description: the switch in a followed file takes precedence over a confirmed enable
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/policy/]
+
+runs:
+    - command: machinefile follow --on dev guest.yaml
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/guest.yaml
+      stderr: ''
+    - command: servers enable --on dev --confirm dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the Machinefile the machine follows says under `extensions:` whether it is a server, and the file wins, which Spwn never rewrites, so nothing changed: $PROJECT/guest.yaml: servers: off
+            repair: set `servers` to `on` or `off` under `extensions` in the followed file, then check `spwn-next servers list --on <machine>`
+    - command: servers list --on dev
+      exit: 0
+      stdout: |
+          servers
+          none
+      stderr: ''

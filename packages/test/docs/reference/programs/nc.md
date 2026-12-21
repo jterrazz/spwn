@@ -6,7 +6,7 @@ Runs on ubuntu-24.04.
 
 ## Scenarios
 
-- `nc -z -w 5 <host> <port>`: unattested on ubuntu-24.04
+- `nc -z -w 5 <host> <port>`: attested on ubuntu-24.04
 
 ## Cases
 
@@ -30,7 +30,7 @@ Connection to 127.0.0.1 50432 port [tcp/*] succeeded!
 
 Status:
 
-- ubuntu-24.04: pending, no real run attested it
+- ubuntu-24.04: attested by runner `dfbf8c51` on Ubuntu 24.04.5 LTS, at 2026-12-21T21:52:38Z
 
 ### unresolved
 
