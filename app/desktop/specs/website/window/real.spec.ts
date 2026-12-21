@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed } from './__setup__/drawn.ts';
-import { preview, shown, textOn, visible, waitingFor } from './__setup__/real.ts';
+import { closed, preview, shown, textOn, visible, waitingFor } from './__setup__/drawn.ts';
 
 afterAll(closed);
 const MAC = 'machine/This%20Mac/';
