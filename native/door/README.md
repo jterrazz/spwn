@@ -96,6 +96,16 @@ verbs and platform constants with Bun and Node operations. Opening a
 path, inspecting descriptors, reading and writing bytes, starting programs
 and sending signals do not all go through the addon.
 
+## How does local entry work?
+
+`vaultFieldAvailable` checks whether this account owns the console.
+It returns 1 for that account on macOS and 0 otherwise. It cannot
+guarantee that a prompt will open. [The field](src/field.rs) asks only
+on `vaultField(reason)`, using one secure text field in a system alert.
+Save returns a private buffer through the addon. A timeout, changed
+console, cancelled alert or failed prompt releases no input. Linux
+returns -4. The engine must discard a late answer to a cancelled call.
+
 ## What does the keychain keep?
 
 Only generic passwords under the [build channel's service](../../core/kernel/configuration/channels.ts)

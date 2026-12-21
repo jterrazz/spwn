@@ -61,43 +61,10 @@ mod acts {
     use super::*;
     use alloc::ffi::CString;
     use alloc::vec;
-    use core::ffi::{c_char, c_void};
+    use core::ffi::c_char;
+    use crate::cf::*;
     use core::ptr::{null, null_mut};
     use core::sync::atomic::{AtomicBool, Ordering};
-
-    type Ref = *const c_void;
-
-    #[repr(C)]
-    struct Callbacks {
-        _opaque: [u8; 0],
-    }
-
-    #[link(name = "CoreFoundation", kind = "framework")]
-    extern "C" {
-        static kCFTypeDictionaryKeyCallBacks: Callbacks;
-        static kCFTypeDictionaryValueCallBacks: Callbacks;
-        static kCFTypeArrayCallBacks: Callbacks;
-        static kCFBooleanTrue: Ref;
-        fn CFDictionaryCreate(
-            allocator: Ref,
-            keys: *const Ref,
-            values: *const Ref,
-            count: isize,
-            keyed: *const Callbacks,
-            valued: *const Callbacks,
-        ) -> Ref;
-        fn CFArrayCreate(allocator: Ref, values: *const Ref, count: isize, called: *const Callbacks) -> Ref;
-        fn CFArrayGetCount(array: Ref) -> isize;
-        fn CFArrayGetValueAtIndex(array: Ref, at: isize) -> Ref;
-        fn CFArrayGetTypeID() -> usize;
-        fn CFDataCreate(allocator: Ref, bytes: *const u8, length: isize) -> Ref;
-        fn CFDataGetBytePtr(data: Ref) -> *const u8;
-        fn CFDataGetLength(data: Ref) -> isize;
-        fn CFDataGetTypeID() -> usize;
-        fn CFGetTypeID(any: Ref) -> usize;
-        fn CFRelease(any: Ref);
-        fn CFStringCreateWithBytes(allocator: Ref, bytes: *const u8, length: isize, encoding: u32, external: u8) -> Ref;
-    }
 
     #[link(name = "Security", kind = "framework")]
     extern "C" {
@@ -130,31 +97,12 @@ mod acts {
     // whole. No act takes another, a class other than a generic password, or any attribute but the account of an item.
     const SERVICE: &str = env!("SPWN_ID");
 
-    // value: kCFStringEncodingUTF8; errSecItemNotFound, errSecDecode and errSecAuthFailed negated; and
+    // value: errSecItemNotFound, errSecDecode and errSecAuthFailed negated; and
     // errSecNoAccessForItem negated, which the door answers for an item whose access does not name this program.
-    const UTF8: u32 = 0x0800_0100;
     const NOT_FOUND: c_int = 25300;
     const DECODE: c_int = 26275;
     const AUTH_FAILED: c_int = 25293;
     pub const NO_ACCESS: c_int = 25243;
-
-    // value: an object of Core Foundation the door made or was handed, let go when it is dropped.
-    pub struct Held(pub Ref);
-
-    impl Drop for Held {
-        fn drop(&mut self) {
-            if !self.0.is_null() {
-                unsafe { CFRelease(self.0) };
-            }
-        }
-    }
-
-    fn held(made: Ref) -> Answer<Held> {
-        if made.is_null() {
-            return Err(PARAM);
-        }
-        Ok(Held(made))
-    }
 
     // invariant: a status of the framework is answered above zero whatever its sign, so the program reads every one as a
     // refusal, never as a count.
@@ -163,25 +111,6 @@ mod acts {
             0 => Ok(()),
             number => Err(number.checked_abs().unwrap_or(c_int::MAX)),
         }
-    }
-
-    fn text(written: &str) -> Answer<Held> {
-        held(unsafe { CFStringCreateWithBytes(null(), written.as_ptr(), written.len() as isize, UTF8, 0) })
-    }
-
-    fn dictionary(pairs: &[(Ref, Ref)]) -> Answer<Held> {
-        let keys: Vec<Ref> = pairs.iter().map(|pair| pair.0).collect();
-        let values: Vec<Ref> = pairs.iter().map(|pair| pair.1).collect();
-        held(unsafe {
-            CFDictionaryCreate(
-                null(),
-                keys.as_ptr(),
-                values.as_ptr(),
-                pairs.len() as isize,
-                &raw const kCFTypeDictionaryKeyCallBacks,
-                &raw const kCFTypeDictionaryValueCallBacks,
-            )
-        })
     }
 
     // invariant: the keychain is the file at the path and no other, opened by it, and asked its status before any act,
@@ -267,12 +196,7 @@ mod acts {
             status(unsafe { SecItemCopyMatching(query, &mut found) })?;
             let found = Held(found);
             typed(&found, unsafe { CFDataGetTypeID() })?;
-            let length = unsafe { CFDataGetLength(found.0) } as usize;
-            let bytes = unsafe { CFDataGetBytePtr(found.0) };
-            if length == 0 || bytes.is_null() {
-                return Ok(Vec::new());
-            }
-            Ok(unsafe { core::slice::from_raw_parts(bytes, length) }.to_vec())
+            bytes(&found)
         })
     }
 
@@ -282,7 +206,7 @@ mod acts {
         if value.is_empty() {
             return Err(PARAM);
         }
-        let data = held(unsafe { CFDataCreate(null(), value.as_ptr(), value.len() as isize) })?;
+        let data = data(value)?;
         asked(path, Some(item), &[], |query, keychain| {
             let changed = dictionary(&[(unsafe { kSecValueData }, data.0)])?;
             match unsafe { SecItemUpdate(query, changed.0) } {

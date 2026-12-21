@@ -13,6 +13,12 @@ export class Field {
         this.typing = typing;
     }
 
+    present = true;
+
+    available(): boolean {
+        return this.present;
+    }
+
     async typed(_context: Context, reason: string): Promise<Value> {
         this.reasons.push(reason);
         return await Promise.resolve(hold('typed', this.typing));
@@ -22,6 +28,7 @@ export class Field {
 // value: the sign-in of this Mac to each service, by its name.
 export function signIns(signed: Readonly<Record<string, Uint8Array>>): SignIns {
     return {
+        available: (service) => Object.hasOwn(signed, service),
         token: async (_context, service) => {
             const plain = signed[service];
             if (plain === undefined) {

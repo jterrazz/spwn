@@ -280,66 +280,39 @@ impl Call {
     }
 }
 
-// invariant: these verbs take one descriptor or process id and return a number or errno.
-macro_rules! numeric_verbs {
-    ($($name:ident),+) => {$(
-        unsafe extern "C" fn $name(env: Env, info: Info) -> Value {
-            let call = Call::of(env, info);
-            call.number(call.descriptor(0).and_then(verbs::$name).map(f64::from))
-        }
-    )+};
-}
-
-numeric_verbs!(peercred, writer, getsid, getpgid, dup);
-
 unsafe extern "C" fn openat(env: Env, info: Info) -> Value {
     let call = Call::of(env, info);
     let opened = (|| verbs::openat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?, call.bits(3)?))();
     call.number(opened.map(f64::from))
 }
 
-unsafe extern "C" fn fstatat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.stat((|| verbs::fstatat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?))())
+macro_rules! verb {
+    ($name:ident, $call:ident, $body:expr) => {
+        unsafe extern "C" fn $name(env: Env, info: Info) -> Value {
+            let $call = Call::of(env, info);
+            $body
+        }
+    };
 }
 
-unsafe extern "C" fn mkdirat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::mkdirat(call.descriptor(0)?, &call.text(1)?, call.bits(2)?))())
-}
-
-unsafe extern "C" fn unlinkat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::unlinkat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?))())
-}
-
-unsafe extern "C" fn renameat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::renameat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?, call.bits(3)?))())
-}
-
-unsafe extern "C" fn fchmodat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::fchmodat(call.descriptor(0)?, &call.text(1)?, call.bits(2)?))())
-}
-
-unsafe extern "C" fn readlinkat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
+verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from)));
+verb!(writer, call, call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from)));
+verb!(getsid, call, call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from)));
+verb!(getpgid, call, call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from)));
+verb!(dup, call, call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from)));
+verb!(fstatat, call, call.stat((|| verbs::fstatat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?))()));
+verb!(mkdirat, call, call.nothing((|| verbs::mkdirat(call.descriptor(0)?, &call.text(1)?, call.bits(2)?))()));
+verb!(unlinkat, call, call.nothing((|| verbs::unlinkat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?))()));
+verb!(renameat, call, call.nothing((|| verbs::renameat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?, call.bits(3)?))()));
+verb!(fchmodat, call, call.nothing((|| verbs::fchmodat(call.descriptor(0)?, &call.text(1)?, call.bits(2)?))()));
+verb!(readlinkat, call, {
     match (|| verbs::readlinkat(call.descriptor(0)?, &call.text(1)?))() {
         Ok(target) => call.string(&target),
         Err(why) => call.number(Err(why)),
     }
-}
-
-unsafe extern "C" fn readdir(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.names(call.descriptor(0).and_then(verbs::readdir))
-}
-
-unsafe extern "C" fn flock(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::flock(call.descriptor(0)?, call.flags(1)?))())
-}
+});
+verb!(readdir, call, call.names(call.descriptor(0).and_then(verbs::readdir)));
+verb!(flock, call, call.nothing((|| verbs::flock(call.descriptor(0)?, call.flags(1)?))()));
 
 unsafe extern "C" fn fchdir(env: Env, info: Info) -> Value {
     let call = Call::of(env, info);
@@ -351,55 +324,32 @@ unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
     call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
 }
 
-unsafe extern "C" fn linkat(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
-}
-
-unsafe extern "C" fn getpwuid(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.account(verbs::getpwuid())
-}
-
-unsafe extern "C" fn keychain_find(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))())
-}
-
-unsafe extern "C" fn keychain_keep(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?))())
-}
-
-unsafe extern "C" fn keychain_delete(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))())
-}
-
-unsafe extern "C" fn keychain_forget(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.number(call.word(0).and_then(|path| keychain::forget(&path)).map(f64::from))
-}
-
-unsafe extern "C" fn enclave_create(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.buffer(enclave::create())
-}
-
-unsafe extern "C" fn enclave_public(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.buffer(call.bytes(0).and_then(enclave::public))
-}
-
-unsafe extern "C" fn enclave_sign(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.buffer((|| enclave::sign(call.bytes(0)?, call.bytes(1)?))())
-}
+verb!(linkat, call, call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
+verb!(getpwuid, call, call.account(verbs::getpwuid()));
+verb!(keychain_find, call, call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))()));
+verb!(keychain_keep, call, call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?))()));
+verb!(keychain_delete, call, call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))()));
+verb!(keychain_forget, call, call.number(call.word(0).and_then(|path| keychain::forget(&path)).map(f64::from)));
+verb!(enclave_create, call, call.buffer(enclave::create()));
+verb!(enclave_public, call, call.buffer(call.bytes(0).and_then(enclave::public)));
+verb!(enclave_sign, call, call.buffer((|| enclave::sign(call.bytes(0)?, call.bytes(1)?))()));
 
 // value: one asking of the owner: the promise the program waits on, and the way back to the program's own thread.
 struct Asked {
     deferred: Deferred,
     safe: Safe,
+    field: Option<String>,
+}
+
+#[cfg(target_os = "macos")]
+unsafe extern "C" fn read_field(context: *mut c_void) {
+    let asked = &*context.cast::<Asked>();
+    let result = crate::field::read(asked.field.as_deref().unwrap_or_default());
+    let data = Box::into_raw(Box::new(result));
+    if napi_call_threadsafe_function(asked.safe, data.cast(), 1) != 0 {
+        if let Ok(bytes) = &mut *Box::from_raw(data) { bytes.fill(0); }
+        drop(Box::from_raw(context.cast::<Asked>()));
+    }
 }
 
 // invariant: the sheet answers on a thread of the system's, where nothing of the program may be touched: the answer
@@ -410,10 +360,16 @@ unsafe extern "C" fn told(context: *mut c_void, answer: c_int) {
 
 unsafe extern "C" fn answered(env: Env, _function: Value, context: *mut c_void, answer: *mut c_void) {
     let asked = Box::from_raw(context.cast::<Asked>());
-    if !env.is_null() {
-        let mut made = ptr::null_mut();
-        napi_create_double(env, answer as usize as f64, &mut made);
-        napi_resolve_deferred(env, asked.deferred, made);
+    let call = Call { env, given: [ptr::null_mut(); MOST] };
+    if asked.field.is_some() {
+        let mut result = *Box::from_raw(answer.cast::<Answer<Vec<u8>>>());
+        if env.is_null() {
+            if let Ok(bytes) = &mut result { bytes.fill(0); }
+        } else {
+            napi_resolve_deferred(env, asked.deferred, call.buffer(result));
+        }
+    } else if !env.is_null() {
+        napi_resolve_deferred(env, asked.deferred, call.count(answer as usize as f64));
     }
     napi_release_threadsafe_function(asked.safe, 0);
 }
@@ -421,8 +377,18 @@ unsafe extern "C" fn answered(env: Env, _function: Value, context: *mut c_void, 
 // invariant: the owner is asked without the program standing still: the verb answers a promise at once, settled by
 // 0 when the sheet recognised him, 1 when he refused, 2 when nobody could be asked; an asking that cannot be made is
 // nobody there, never an acceptance.
-unsafe extern "C" fn presence_ask(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
+verb!(presence_ask, call, prompt(call, false));
+#[cfg(target_os = "macos")]
+verb!(vault_field, call, prompt(call, true));
+#[cfg(target_os = "macos")]
+verb!(field_available, call, call.count(f64::from(crate::field::available())));
+#[cfg(not(target_os = "macos"))]
+verb!(vault_field, call, call.number(Err(4)));
+#[cfg(not(target_os = "macos"))]
+verb!(field_available, call, call.count(0.0));
+
+unsafe fn prompt(call: Call, field: bool) -> Value {
+    let env = call.env;
     let Ok(reason) = call.text(0) else {
         return call.number(Err(libc::EINVAL));
     };
@@ -430,12 +396,12 @@ unsafe extern "C" fn presence_ask(env: Env, info: Info) -> Value {
     if napi_create_promise(env, &mut deferred, &mut promise) != 0 {
         return ptr::null_mut();
     }
-    let asked = Box::into_raw(Box::new(Asked { deferred, safe: ptr::null_mut() }));
+    let asked = Box::into_raw(Box::new(Asked { deferred, safe: ptr::null_mut(), field: None }));
     let made = napi_create_threadsafe_function(
         env,
         ptr::null_mut(),
         ptr::null_mut(),
-        call.string("presence"),
+        call.string(if field { "field" } else { "presence" }),
         0,
         1,
         ptr::null_mut(),
@@ -447,6 +413,16 @@ unsafe extern "C" fn presence_ask(env: Env, info: Info) -> Value {
     if made != 0 {
         drop(Box::from_raw(asked));
         napi_resolve_deferred(env, deferred, call.number(Ok(f64::from(enclave::ABSENT))));
+        return promise;
+    }
+    #[cfg(target_os = "macos")]
+    if field {
+        extern "C" {
+            fn dispatch_get_global_queue(identifier: isize, flags: usize) -> *const c_void;
+            fn dispatch_async_f(queue: *const c_void, context: *mut c_void, work: unsafe extern "C" fn(*mut c_void));
+        }
+        (*asked).field = Some(reason);
+        dispatch_async_f(dispatch_get_global_queue(0, 0), asked.cast(), read_field);
         return promise;
     }
     enclave::ask(&reason, told, asked.cast());
@@ -481,6 +457,11 @@ const VERBS: [(&CStr, Verb); 26] = [
     (c"enclavePublic", enclave_public),
     (c"enclaveSign", enclave_sign),
     (c"presenceAsk", presence_ask),
+];
+
+const INPUTS: [(&CStr, Verb); 2] = [
+    (c"vaultField", vault_field),
+    (c"vaultFieldAvailable", field_available),
 ];
 
 // value: every number the program names a flag, a kind of file or a refusal by, as this system numbers it.
@@ -535,7 +516,7 @@ fn numbers() -> [(&'static CStr, f64); 42] {
 // with nothing to load, never with a door that misses one.
 #[no_mangle]
 pub unsafe extern "C" fn napi_register_module_v1(env: Env, exports: Value) -> Value {
-    for (name, verb) in VERBS {
+    for (name, verb) in VERBS.into_iter().chain(INPUTS) {
         let mut made = ptr::null_mut();
         if napi_create_function(env, name.as_ptr(), name.to_bytes().len(), verb, ptr::null_mut(), &mut made) != 0
             || napi_set_named_property(env, exports, name.as_ptr(), made) != 0
