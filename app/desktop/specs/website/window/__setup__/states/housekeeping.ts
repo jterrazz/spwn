@@ -1,4 +1,4 @@
-import type { Decided, Part, State } from '../state.ts';
+import type { Part, State } from '../state.ts';
 
 // value: the page head and its title, the same selector on both sides, since each page emits the demo's class structure.
 const HEAD: readonly Part[] = [
@@ -43,13 +43,6 @@ const SETTINGS: readonly Part[] = [
     ['version', '.setrow .mono', '.setrow .mono'],
 ];
 
-// value: the Version row of Settings says "Up to date" in the demo; whether the app is up to date is no read of the
-// value: engine, so the row says the engine's own word, "Engine ready", beside its version.
-const VERSION_WORD: Decided = [
-    'text',
-    'the Version row says the engine\'s own word, "Engine ready", where the demo says "Up to date": no engine call says whether the app is up to date, and the row never claims it',
-];
-
 export const STATES: readonly State[] = [
     {
         decided: [],
@@ -75,15 +68,17 @@ export const STATES: readonly State[] = [
         decided: [],
         demo: '/devices',
         id: 'devices',
+        source: 'built',
         lot: 'housekeeping',
         parts: DEVICES,
         route: '#/devices',
         widths: [1440, 390],
     },
     {
-        decided: [VERSION_WORD],
+        decided: [],
         demo: '/settings',
         id: 'settings',
+        source: 'built',
         lot: 'housekeeping',
         parts: SETTINGS,
         route: '#/settings',
