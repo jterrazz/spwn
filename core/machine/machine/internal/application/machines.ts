@@ -23,7 +23,7 @@ import type {
     NameInput,
 } from '../../contract/inputs.ts';
 import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
-import { hostFailed, noMachine, resizeRunning, running } from '../../contract/modes.ts';
+import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
@@ -32,7 +32,7 @@ import type { Host, Sized } from './gateway/host.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, shown, sized, sizes } from './shown.ts';
+import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 
 export class Machines {
     readonly host: Host;
@@ -120,12 +120,9 @@ export class Machines {
                 throw resizeRunning.of(machine.name);
             }
             try {
-                await hosting(machine.name, this.host.resize(context, machine.id, size));
+                await this.host.resize(context, machine.id, size);
             } catch (error) {
-                if (held(error)?.mode.code === running.code) {
-                    throw resizeRunning.of(machine.name);
-                }
-                throw error;
+                throw resizeFailure(machine.name, error);
             }
             edited = size.disk === 0 ? edited : { ...edited, disk: size.disk };
         }
