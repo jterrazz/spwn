@@ -31,8 +31,8 @@ export type Deliver = (context: Context, machine: string, name: string) => Promi
 // owner's ssh files written again as the engine opens. An error it answers is already one a person can read; what it
 // does not give, no machine answers, and no machine is one Spwn made.
 export type Fleet = Partial<Reached> & {
-    // value: whether the machine a word names is a build guest, which no call by name reaches; none says none is.
-    readonly building?: (context: Context, machine: string) => Promise<boolean>;
+    // value: the public machine a word names. Build guests are visible only through the internal lookup.
+    readonly resolve?: (context: Context, machine: string) => Promise<{ id: string; name: string }>;
     readonly calls?: readonly Handler[];
     readonly looking?: (context: Context) => Context;
     readonly wake?: () => void;

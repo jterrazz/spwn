@@ -92,6 +92,14 @@ export const kernel: Meter = {
         const volume = disk(await run(context, machine, p.disk));
         const written = p.writtenOf(await run(context, machine, p.written));
         const received = p.receivedOf(await run(context, machine, p.received));
-        return { busy: busy(loaded, count), disk: volume, memory, received, system, written };
+        return {
+            busy: busy(loaded, count),
+            cores: count,
+            disk: volume,
+            memory,
+            received,
+            system,
+            written,
+        };
     },
 };

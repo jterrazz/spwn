@@ -28,13 +28,13 @@ function airPlay(): void {
     expect(ports.map((one) => one.program)).toStrictEqual([
         'AirPlay (ControlCenter)',
         'AirPlay (ControlCenter)',
-        undefined,
+        'ControlCenter',
     ]);
-    expect(listeners('macos', 'p13\ncOther\nn*:5000')[0]?.program).toBeUndefined();
+    expect(listeners('macos', 'p13\ncOther\nn*:5000')[0]?.program).toBe('Other');
 }
 
 describe('ports', () => {
-    test('only ControlCenter on its two AirPlay ports is identified', airPlay);
+    test('only ControlCenter on its two AirPlay ports is identified as AirPlay', airPlay);
 
     test.each([
         ['https on a plain listener', plain, false, false],

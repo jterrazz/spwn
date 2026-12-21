@@ -31,7 +31,12 @@ that sample succeeds.
 
 An [unreadable history](internal/application/work.ts) can itself raise a finding.
 It is different from an overload. [Busy](internal/domain/reading.ts) is load divided by processor count, expressed
-as a percentage. It can exceed 100%. The [overload check](internal/domain/history.ts)
+as a percentage. It can exceed 100%. New readings include the logical
+processor count in `samples[].cores`. The latest readable sample supplies
+`activity.show` with `cores` too. Older samples can lack it. The percentages
+already account for that count. Dividing again understates load.
+
+The [overload check](internal/domain/history.ts)
 requires three consecutive samples strictly above the configured threshold
 (90% by default). A gap breaks that run. Read
 [history specs](specs/activity/history/) for retention and

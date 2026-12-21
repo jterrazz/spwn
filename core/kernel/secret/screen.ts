@@ -130,6 +130,11 @@ function splitCredential(copy: string): boolean {
 
 export const withheldOutput = 'Manager output withheld for safety.';
 
+// invariant: machine names may already have converted Unicode spacing to ordinary spaces.
+export function sensitiveMetadata(text: string): boolean {
+    return managerText(text) !== text || splitCredential(text);
+}
+
 export function managerText(raw: string): string {
     const copy = visible(raw);
     const [safe, changed] = screen(raw);

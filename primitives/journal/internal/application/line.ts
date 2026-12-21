@@ -17,9 +17,7 @@ export function stamped(at: Date): string {
     return held === '' ? `${whole}Z` : `${whole}.${held}Z`;
 }
 
-// invariant: a line is made of the call's declared name and the code of what refused it, and of nothing the call was
-// handed: neither its input nor the sentence of its failure, which may quote it. An act that waits for the word is
-// no act yet and keeps no line.
+// invariant: the reason is the declared sentence alone. The subject, cause and suggested repair can quote input.
 export function lineOf(at: Date, name: string, ended: unknown): Line | undefined {
     if (ended === undefined) {
         return { at: stamped(at), call: name, outcome: done };
@@ -29,7 +27,7 @@ export function lineOf(at: Date, name: string, ended: unknown): Line | undefined
         return undefined;
     }
     const outcome = mode.type === 'refused' || mode.type === 'not-found' ? refusedThen : failedThen;
-    return { at: stamped(at), call: name, outcome, failure: mode.code };
+    return { at: stamped(at), call: name, outcome, failure: mode.code, sentence: mode.when };
 }
 
 const since = /^(?<count>[1-9][0-9]{0,5})(?<word>[mhd])$/u;

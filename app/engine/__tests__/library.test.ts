@@ -1,4 +1,3 @@
-import { createSystem, realKernel } from '@spwn/core/engine/system';
 import type { Browser, Document } from '@spwn/core/extension';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
@@ -6,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import { join } from 'node:path';
 
 import { libraryPage, openedFile } from '../library.ts';
-import { anew, composing } from '../shipped.ts';
+import { shipped } from './__setup__/shipped.ts';
 
 const homes: string[] = [];
 
@@ -14,10 +13,6 @@ afterAll(() => {
     for (const home of homes) {
         rmSync(home, { force: true, recursive: true });
     }
-});
-
-const kernel = realKernel((code) => {
-    throw new Error('the process was asked to end', { cause: code });
 });
 
 // value: the engine as it ships, composed in a fresh home of the proof's own, its memory open there as the engine
@@ -35,22 +30,7 @@ async function shippedAsk(
     call: string,
     input: Readonly<Record<string, string>>,
 ): Promise<readonly [string, readonly string[]]> {
-    const shipping = { cwd: home, executable: join(home, 'spwn-next'), home, kernel, mac: false };
-    const made = anew(shipping);
-    const core = await composing(shipping, made, made.world, Promise.resolve([]));
-    if (core instanceof FailureError) {
-        throw core;
-    }
-    const state = join(home, '.local', 'state', 'spwn-next');
-    const told = await createSystem(kernel).opened(state, home);
-    if ('refused' in told) {
-        throw new Error(told.refused);
-    }
-    const folder = await told.local.held(state);
-    if (typeof folder === 'string') {
-        throw new TypeError(folder);
-    }
-    const forget = await core.remember(folder, told.local.uid);
+    const { core, forget } = await shipped(home);
     try {
         const asked = core.calls.find((one) => one.meta().name === call);
         const read = await asked

@@ -51,11 +51,30 @@ const transcript = Symbol('manager output');
 const limit = 16_384;
 
 class Transcript {
+    readonly call: string | undefined;
+    target?: null | string;
     text = '';
+
+    constructor(call: string | undefined) {
+        this.call = call;
+    }
 }
 
-export function recording(context: Context): Context {
-    return withValue(context, transcript, new Transcript());
+export function recording(context: Context, call?: string): Context {
+    return withValue(context, transcript, new Transcript(call));
+}
+
+// invariant: only the journaled act may name its target. Conflicting names leave it permanently absent.
+export function recordTarget(context: Context, call: string, name: string): void {
+    const held = value(context, transcript);
+    if (held instanceof Transcript && held.call === call) {
+        held.target = held.target === undefined || held.target === name ? name : null;
+    }
+}
+
+export function recordedTarget(context: Context): string | undefined {
+    const held = value(context, transcript);
+    return held instanceof Transcript ? (held.target ?? undefined) : undefined;
 }
 
 export function managerOutput(

@@ -25,6 +25,7 @@ const configured: Extension = {
 function reading(busy: number): Reading {
     return {
         busy,
+        cores: 4,
         disk: { total: 4, used: 3 },
         memory: { total: 2, used: 1 },
         received: 0,
