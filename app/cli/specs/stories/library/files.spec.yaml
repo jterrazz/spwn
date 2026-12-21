@@ -1,4 +1,4 @@
-description: a duplicate leaves the original intact and validation distinguishes a broken layout from a missing folder
+description: the Library refuses duplicates, invalid layouts and missing folders
 
 fixture: [../__fixtures__/open/, ./__fixtures__/files/]
 
