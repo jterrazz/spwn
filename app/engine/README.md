@@ -81,10 +81,11 @@ local state can establish.
 - Read the [uninstall plan](../../core/engine/engine/internal/application/uninstall.ts)
   before confirming. The real run requires the engine to be closed. An
   unclean home or a symlink at the home or known apps directory can stop it.
-  [Bundle detection](shipped.ts) looks for `Contents/Resources/bin/spwn-engine`.
-  The [closed CLI](../cli/spwn.bin.ts) supplies its own executable instead,
-  so it can leave both the app and command link behind **while removing state
-  and caches**. Machine disks and preferences are kept. Inspect both
+  The [closed CLI](alone.ts) recognises its own channel under `~/Applications`
+  when its executable resolves to the bundle’s `Contents/Resources/bin/spwn`.
+  This works before first launch. A moved or renamed app can remain even
+  when state and caches are removed. A command link pointing elsewhere
+  stays in place. Machine disks and preferences are kept. Inspect both
   `removed` and `left` and check the paths themselves. Keychain items and
   SSH configuration can remain. Cleanup can fail partway.
 

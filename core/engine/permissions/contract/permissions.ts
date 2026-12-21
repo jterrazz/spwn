@@ -33,7 +33,7 @@ export type Permissions = { readonly permissions: readonly Permission[] };
 
 const permissions = wire.document('Permissions', { permissions: wire.list(permission) });
 
-// value: a permission that was asked for: the place of the settings that is now open, where its owner gives it.
+// value: the requested permission and where to find it in System Settings.
 export type Asked = { readonly permission: string; readonly says: string };
 
 const asked = wire.document('Asked', { permission: wire.text(), says: wire.text() });
