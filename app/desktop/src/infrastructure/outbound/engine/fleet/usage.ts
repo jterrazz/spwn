@@ -1,9 +1,9 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
-import { bounded } from '../deadline.ts';
+import { bounded, oneRead } from '../deadline.ts';
 import { shared } from '../visible.ts';
-import { heardOnce, NEXT_BREAK } from '../watched.ts';
+import { NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 import { answered, heardAt, unreadOf } from './asked.ts';
 import { seriesOf } from './exposed.ts';
@@ -20,8 +20,7 @@ function samples(link: Link, input: Readonly<Record<string, string>>): Follow<un
         const read = (): void => {
             cancel = bounded<Told>(
                 link.timer,
-                (answer) =>
-                    heardOnce(link.transport, { call: 'activity.show', input, word: {} }, answer),
+                oneRead(link.transport, { call: 'activity.show', input, word: {} }),
                 tell,
                 { report: heard, resumeAfter: minute },
             );
