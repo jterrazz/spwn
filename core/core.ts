@@ -17,7 +17,13 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import { compose as checks, listing, sources, store } from './machine/checks/composition.ts';
+import {
+    compose as checks,
+    evidence,
+    listing,
+    sources,
+    store,
+} from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
@@ -202,7 +208,11 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
-            const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
+            const reads = {
+                ...given.reads,
+                checked: { ...besides(given), declared, items },
+                evidence: evidence(observing(given)),
+            };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
                 ...given.keys,
