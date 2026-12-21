@@ -39,14 +39,20 @@ export async function preview(
     site: Site,
     engine: Engine,
     route: string,
-    stall?: string,
+    scenario?: string,
 ): Promise<Page> {
     const window = await opened(await browserOf(engine), 1440);
     const page: Page = window.page;
+    const stall = scenario === 'legacy' ? undefined : scenario;
     if (stall !== undefined) {
         await page.clock.install();
     }
-    const query = stall === undefined ? 'real' : `real&stall=${stall}`;
+    const query =
+        scenario === 'legacy'
+            ? 'real&legacy'
+            : stall === undefined
+              ? 'real'
+              : `real&stall=${stall}`;
     await page.goto(`${await originOf(site)}/proof.html?${query}#/${route}`);
     await page.locator('main').waitFor();
     return page;

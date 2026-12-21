@@ -1,8 +1,8 @@
 import type { Pending } from '../../../application/fleet/read.ts';
 import type { Fed, Operation } from '../../../application/operations/state.ts';
-import { bounded } from './deadline.ts';
+import { bounded, oneRead } from './deadline.ts';
 import { operationOf } from './operation.ts';
-import { heardOnce, retryAfter } from './watched.ts';
+import { retryAfter } from './watched.ts';
 import type { Heard, Link, Told } from './watched.ts';
 
 // value: the calls of the feed of the operations (LONG-ACTIONS section 3.5): the list, then the watch of every change.
@@ -84,7 +84,7 @@ export function fedOf(
     function open(): void {
         listing = bounded<Told>(
             timer,
-            (answer) => heardOnce(transport, { call: LIST, input: {}, word: {} }, answer),
+            oneRead(transport, { call: LIST, input: {}, word: {} }),
             (told) => {
                 const listed = told.kind === 'answer' ? listedOf(told.answer) : undefined;
                 if (stopped) {

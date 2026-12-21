@@ -88,16 +88,25 @@ function catalogue() {
     };
 }
 
-function activity(at: number, span: unknown) {
+const HARDWARE = {
+    chip: 'Apple M4 Pro',
+    cores: 14,
+    memoryBytes: 64 * 1024 ** 3,
+    uptimeSeconds: 9000,
+};
+
+function activity(at: number, span: unknown, legacy: boolean) {
+    const capacity = legacy ? {} : { cores: HARDWARE.cores };
     const disk = { total: 893 * 1024 ** 3, used: 501 * 1024 ** 3 };
     const samples = Array.from(
         { length: span === '6m' ? 6 : span === '24h' ? 1440 : 60 },
         (_, i) => ({
             at: new Date(at - i * 60_000).toISOString(),
+            ...capacity,
             busy: i === 2 ? 243 : Math.round(75 + 38 * Math.cos(i / 4) + 23 * Math.sin(i * 3)),
             disk,
             memory: {
-                total: 64 * 1024 ** 3,
+                total: HARDWARE.memoryBytes,
                 used: Math.round((46 + 3 * Math.sin(i / 3) + 2 * Math.cos(i)) * 1024 ** 3),
             },
         }),
@@ -106,6 +115,7 @@ function activity(at: number, span: unknown) {
         machine: 'This Mac',
         span,
         samples,
+        ...capacity,
         now: samples.at(-1)?.busy,
         memory: samples.at(-1)?.memory,
         disk,
@@ -128,6 +138,13 @@ function calls(at: number) {
         call,
         at: new Date(at - (i < 3 ? 1 : i < 8 ? 2 : 4) * 86_400_000 - i * 360_000).toISOString(),
         actor: 'you',
+        ...(i === 0
+            ? {
+                  target: 'Dev',
+                  sentence:
+                      'the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made',
+              }
+            : {}),
         took: i === 2 ? 0 : 2600,
         ...(i < 2 ? { outcome: 'refused', failure: refusals.badMachinefile } : { outcome: 'done' }),
     }));
@@ -136,9 +153,10 @@ function calls(at: number) {
 function extensions(machine: string) {
     return {
         'accounts.list': {
+            machine,
             signins: [
-                { provider: 'github', label: 'GitHub', state: 'signed-in', who: 'alex' },
-                { provider: 'npm', label: 'npm', state: 'unread' },
+                { provider: 'gh', label: 'GitHub', state: 'signed-in', who: 'alex' },
+                { provider: 'npm', label: 'npm', state: 'signed-out', who: '' },
             ],
         },
         'awake.show': { battery: false, 'on-battery': false, percent: 0 },
@@ -177,9 +195,8 @@ function extensions(machine: string) {
     };
 }
 
-function answers(at: number): Readonly<Record<string, unknown>> {
+function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>> {
     const machine = 'This Mac';
-    const iso = new Date(at).toISOString();
     return {
         'machines.watch': {
             machines: [
@@ -193,7 +210,14 @@ function answers(at: number): Readonly<Record<string, unknown>> {
             ],
         },
         'devices.list': { devices: [], linked: [] },
-        'devices.show': { this: true, channels: ['machines'], fingerprint: 'example' },
+        'devices.show': {
+            this: true,
+            name: machine,
+            channels: ['machines'],
+            fingerprint: 'example',
+            paired: '',
+            ...(legacy ? {} : HARDWARE),
+        },
         'operations.list': { operations: [] },
         'needs.list': { needs: [] },
         'extensions.list': {
@@ -205,7 +229,7 @@ function answers(at: number): Readonly<Record<string, unknown>> {
         },
         'machinefile.list': { files: [] },
         'checks.list': {
-            at: iso,
+            at: new Date(at).toISOString(),
             machines: [{ machine, device: machine, machinefile: '', rows: [], observed: {} }],
         },
         'journal.show': { lines: calls(at) },
@@ -233,11 +257,17 @@ function answers(at: number): Readonly<Record<string, unknown>> {
 }
 
 // invariant: the installed window's readers see only synthetic documents. No transport reaches a process.
-export function realFleet(timer: Timer, wrap?: (transport: Transport) => Transport): Fleet {
+export function realFleet(
+    timer: Timer,
+    {
+        legacy = false,
+        wrap,
+    }: { readonly legacy?: boolean; readonly wrap?: (transport: Transport) => Transport } = {},
+): Fleet {
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
-    const docs = answers(now());
+    const docs = answers(now(), legacy);
     const transport: Transport = (call, input, heard) => {
-        const answer = call === 'activity.show' ? activity(now(), input.span) : docs[call];
+        const answer = call === 'activity.show' ? activity(now(), input.span, legacy) : docs[call];
         if (answer !== undefined) {
             heard({ kind: 'line', line: JSON.stringify({ answer }) });
         } else if (!call.endsWith('.watch')) {

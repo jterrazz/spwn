@@ -229,7 +229,7 @@ async function shell(page: Document): Promise<void> {
         now: () => new Date(),
     };
     const fleet = ASKED.has('real')
-        ? realFleet(timer, held)
+        ? realFleet(timer, { legacy: ASKED.has('legacy'), wrap: held })
         : fixtureFleet({
               timer,
               variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',

@@ -20,6 +20,39 @@ const activity = (busy: number) =>
     });
 
 describe('deadline', () => {
+    test('an engine read timeout and the local deadline offer the same single retry', () => {
+        // Given - the engine expires the request just before the window would
+        const { engine, fleet, timer } = told();
+        const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
+        const polls = () => engine.of('activity.show');
+        timer.pass(29_999);
+        const press = buttonOf(last(cpu));
+        polls()[0]?.tell(
+            line({
+                failure: {
+                    code: 'engine.read-timeout',
+                    type: 'failed',
+                    when: 'the engine did not finish the read in time',
+                    repair: 'try the read again and check the engine log if it keeps timing out',
+                },
+            }),
+        );
+        timer.pass(1);
+        const expired = last(cpu);
+        // Then - one offer survives, the same press cannot replace a fresh read
+        expect(expired).toMatchObject({
+            kind: 'unread',
+            said: 'The engine did not finish the read in time.',
+        });
+        expect(buttonOf(expired)).toBe(press);
+        press();
+        press();
+        polls()[1]?.tell(activity(93));
+        timer.pass(59_999);
+        expect(polls()).toHaveLength(2);
+        expect(valueOf(last(cpu))).toMatchObject({ bars: [93] });
+    });
+
     test('a silent operations list can be retried without timing out a quiet stream', () => {
         // Given - the list times out before a stream opens
         const engine = holding();
