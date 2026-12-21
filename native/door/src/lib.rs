@@ -8,6 +8,10 @@
 
 extern crate alloc;
 
+#[cfg(target_os = "macos")]
+mod cf;
+#[cfg(target_os = "macos")]
+mod field;
 mod enclave;
 mod keychain;
 #[cfg(not(test))]
