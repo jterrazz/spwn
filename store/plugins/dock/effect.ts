@@ -1,13 +1,22 @@
 import { Effect, restarts, writes } from '@spwn/core/plugin';
 import type { Step } from '@spwn/core/plugin';
 
+import { transaction } from './transaction.ts';
+
 // value: the original array and preference (none or bool with 1 or 0) and the last values Spwn applied.
 const before = '.config/dock-spwn/persistent-apps.plist';
 const written = '.config/dock-spwn/persistent-apps.sum';
 const hidBefore = '.config/dock-spwn/autohide.before';
 const hidWritten = '.config/dock-spwn/autohide.sum';
 const preferences = 'Library/Preferences/com.apple.dock.plist';
-const kept = [preferences, before, written, hidBefore, hidWritten] as const;
+const kept = [
+    preferences,
+    before,
+    written,
+    hidBefore,
+    hidWritten,
+    '.config/dock-spwn/pending',
+] as const;
 
 type Item = { readonly app: string } | { readonly spacer: 'full' | 'small' };
 
@@ -77,9 +86,6 @@ function wordOf(item: Item): string {
 // identifiers and URL rewrites when the Dock starts. Only spacers need no URL.
 const opening = [
     'set -eu',
-    'tmp=$(mktemp -d)',
-    't="$tmp/dock.plist"',
-    `trap 'rm -f "$tmp"/*; rmdir "$tmp"' EXIT`,
     `b=${before} w=${written} hb=${hidBefore} hw=${hidWritten}`,
     'sum() {',
     '  if command -v sha256sum >/dev/null 2>&1; then hash=$(sha256sum) || exit 1',
@@ -134,12 +140,14 @@ const opening = [
     `  printf '%s\\n%s\\n' "$replacement" "$backup_hash" > "$tmp/sum"`,
     '  check=$(cat "$tmp/sum")',
     `  [ "$check" = "$(printf '%s\\n%s' "$replacement" "$backup_hash")" ] || exit 1`,
-    '  dirty=1',
+    '  mv "$tmp/sum" "$next/persistent-apps.sum"',
+    '  pins=write',
     '}',
     'prepare_apps() {',
     '  shape > "$tmp/shape"',
     '  plutil -extract persistent-apps xml1 -expect array -o "$tmp/current" "$t"',
     '  test -s "$tmp/current"',
+    '  cp "$tmp/current" "$pending/live-apps"',
     '  if [ -e "$b" ] || [ -e "$w" ]; then',
     '    test -s "$b" && test -s "$w" || exit 1',
     '    cp "$w" "$tmp/oldsum"',
@@ -157,79 +165,24 @@ const opening = [
     '    fi',
     '    if [ "$apps" = none ]; then',
     '      current=$(sum < "$tmp/shape")',
-    '      if [ "$expected" = "$current" ]; then mv "$tmp/restore" "$t"; dirty=1; fi',
+    '      if [ "$expected" = "$current" ]; then',
+    '        if [ "$original" = none ]; then pins=delete; else mv "$tmp/restore" "$t"; pins=write; fi',
+    '      fi',
     '      return 0',
     '    fi',
+    '    cp "$b" "$next/persistent-apps.plist"',
     '  else',
     '    original=$(cat "$tmp/current")',
     '    plutil -replace persistent-apps -xml "$original" -o "$tmp/restore" "$t"',
     '    plutil -extract persistent-apps xml1 -expect array -o "$tmp/verify" "$tmp/restore"',
     '    cmp -s "$tmp/current" "$tmp/verify"',
     '    backup_hash=$(sum < "$tmp/current")',
-    '    mv "$tmp/current" "$tmp/backup"',
+    '    cp "$tmp/current" "$next/persistent-apps.plist"',
     '  fi',
     '  replace_apps "$@"',
     '}',
 
-    // invariant: inserting into a copy proves the preference was absent. Otherwise its boolean must be readable.
-    'prepare_hide() {',
-    '  if plutil -insert autohide -bool true -o "$tmp/probe" "$t" 2>/dev/null; then',
-    '    preference=none',
-    '  else',
-    '    preference=$(plutil -extract autohide raw -expect bool -o - "$t")',
-    '    case $preference in true) preference=1 ;; false) preference=0 ;; *) exit 1 ;; esac',
-    '  fi',
-    '  if [ -e "$hb" ] || [ -e "$hw" ]; then',
-    '    test -s "$hb" && test -s "$hw" || exit 1',
-    '    previous=$(sed -n 1p "$hb")',
-    '    value=$(sed -n 2p "$hb")',
-    '    case "$previous:$value" in none:|bool:1|bool:0) ;; *) exit 1 ;; esac',
-    '    cp "$hw" "$tmp/oldhide"',
-    '    last=$(cat "$tmp/oldhide")',
-    '    case $last in 1|0) ;; *) exit 1 ;; esac',
-    '    if [ "$hide" = none ]; then',
-    '      [ "$last" = "$preference" ] || return 0',
-    '      if [ "$previous" = none ]; then plutil -remove autohide "$t"',
-    '      elif [ "$value" = 1 ]; then plutil -replace autohide -bool true "$t"',
-    '      else plutil -replace autohide -bool false "$t"; fi',
-    '      dirty=1; return 0',
-    '    fi',
-    '  else',
-    `    if [ "$preference" = none ]; then printf 'none\\n' > "$tmp/hb"`,
-    `    else printf 'bool\\n%s\\n' "$preference" > "$tmp/hb"; fi`,
-    '  fi',
-    '  if [ "$preference" = none ]; then plutil -insert autohide -bool "$hide" "$t"',
-    '  else plutil -replace autohide -bool "$hide" "$t"; fi',
-    '  actual=$(plutil -extract autohide raw -expect bool -o - "$t")',
-    '  [ "$actual" = "$hide" ] || exit 1',
-    '  if [ "$hide" = true ]; then echo 1; else echo 0; fi > "$tmp/hw"',
-    '  dirty=1',
-    '}',
-
-    // invariant: all reads and validation precede publication. A single import applies the complete domain.
-    'publish() {',
-    '  if [ -f "$tmp/backup" ]; then mv "$tmp/backup" "$b"; fi',
-    '  if [ -f "$tmp/sum" ]; then mv "$tmp/sum" "$w"; fi',
-    '  if [ -f "$tmp/hb" ]; then mv "$tmp/hb" "$hb"; fi',
-    '  if [ -f "$tmp/hw" ]; then mv "$tmp/hw" "$hw"; fi',
-    '  if ! defaults import com.apple.dock "$t"; then',
-    '    if [ -f "$tmp/oldsum" ]; then mv "$tmp/oldsum" "$w"; fi',
-    '    if [ -f "$tmp/oldhide" ]; then mv "$tmp/oldhide" "$hw"; fi',
-    '    exit 1',
-    '  fi',
-    '}',
-    'change() {',
-    '  apps=$1 hide=$2 dirty=0; shift 2',
-    '  if [ "$apps" = none ] && [ "$hide" = none ] && [ ! -e "$b" ] && [ ! -e "$w" ] && [ ! -e "$hb" ] && [ ! -e "$hw" ]; then return 0; fi',
-    `  command -v defaults >/dev/null 2>&1 || { printf 'the machine has no defaults: it is no Mac\\n' >&2; exit 1; }`,
-    '  mkdir -p "$(dirname "$b")"',
-    '  defaults export com.apple.dock "$t"',
-    '  if [ "$apps" = apps ] || [ -e "$b" ] || [ -e "$w" ]; then prepare_apps "$@"; fi',
-    '  if [ "$hide" != none ] || [ -e "$hb" ] || [ -e "$hw" ]; then prepare_hide; fi',
-    '  if [ "$dirty" = 1 ]; then plutil -lint "$t" >/dev/null; publish; fi',
-    '  if [ "$apps" = none ]; then rm -f "$b" "$w"; fi',
-    '  if [ "$hide" = none ]; then rm -f "$hb" "$hw"; fi',
-    '}',
+    transaction,
 ];
 
 const writing = [...opening, 'change "$@"'].join('\n');

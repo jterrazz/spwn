@@ -17,18 +17,40 @@ import { join } from 'node:path';
 const defaults = [
     '#!/bin/sh',
     's="$HOME/.fake-dock"; touch "$s"',
+    'dir="$HOME/.config/dock-spwn"',
     'case $1 in',
     '  export) [ ! -f "$HOME/fail-export" ] || exit 1',
     '    if [ -f "$HOME/fail-after" ] && grep -q "Zed.app" "$s"; then exit 1; fi',
-    '    cp "$s" "$3" ;;',
-    '  import) if [ -f "$HOME/check-order" ]; then',
-    '      for ext in plist sum; do [ -s "$HOME/.config/dock-spwn/persistent-apps.$ext" ] || exit 1; done',
-    '    fi; cp "$3" "$s" ;;',
-    `  read-type) grep -q '^autohide:' "$s" || exit 1; echo 'Type is boolean' ;;`,
-    `  read) grep '^autohide:' "$s" | cut -c10- ;;`,
-    `  write) case $3:$4 in autohide:*) if [ "$5" = true ]; then v=1; else v=0; fi; { grep -v '^autohide:' "$s" || :; echo "autohide:$v"; } > "$s.n"; mv "$s.n" "$s" ;; *:-array) { grep -v '^pa' "$s" || :; echo pa; } > "$s.n"; mv "$s.n" "$s" ;; *:-array-add) printf 'pa:%s\\n' "$5" >> "$s" ;; esac ;;`,
-    `  delete) case $3 in autohide) { grep -v '^autohide:' "$s" || :; } > "$s.n" ;; *) { grep -v '^pa' "$s" || :; } > "$s.n" ;; esac; mv "$s.n" "$s" ;;`,
+    '    cp "$s" "$3"; exit ;;',
+    '  import) echo import >> "$HOME/writes"; cp "$3" "$s"; exit ;;',
+    '  write|delete) echo "$1 $3" >> "$HOME/writes" ;;',
+    '  *) exit 1 ;;',
     'esac',
+    'if [ -f "$HOME/check-order" ]; then',
+    '  for ext in plist sum; do [ -s "$dir/persistent-apps.$ext" ] || exit 1; done',
+    'fi',
+    'if [ -f "$HOME/refuse-$3" ]; then exit 1; fi',
+    'case $3 in',
+    '  autohide)',
+    `    grep -v '^autohide:' "$s" > "$s.n" || :`,
+    '    if [ "$1" = write ]; then',
+    '      if [ "$5" = true ]; then v=1; else v=0; fi',
+    '      echo "autohide:$v" >> "$s.n"',
+    '    fi',
+    '    mv "$s.n" "$s"',
+    '    if [ -e "$HOME/between" ]; then cat "$HOME/between" >> "$s"; rm "$HOME/between"; fi ;;',
+    '  persistent-apps)',
+    `    if [ "$4" = -array-add ]; then printf 'pa:%s\\n' "$5" >> "$s"; exit; fi`,
+    `    grep -v '^pa' "$s" > "$s.n" || :`,
+    '    if [ "$1" = write ]; then',
+    '      [ "$4" = -array ] || exit 1',
+    '      echo pa >> "$s.n"; shift 4',
+    `      for one; do printf 'pa:%s\\n' "$one" >> "$s.n"; done`,
+    '    fi',
+    '    mv "$s.n" "$s" ;;',
+    '  *) exit 1 ;;',
+    'esac',
+    'if [ -f "$HOME/uncertain" ]; then exit 1; fi',
 ].join('\n');
 
 // value: a `plutil` of the proofs, reading that file as macOS's reads a property list: `persistent-apps` whole, or
@@ -52,6 +74,7 @@ const plutil = [
     '        fi ;;',
     `      *) i=\${key#persistent-apps.}; i=\${i%%.*}; f=\${key#persistent-apps.$i.}`,
     `        l=$(grep '^pa:' "$in" | sed -n "$((i + 1))p"); [ -n "$l" ] || exit 1`,
+    `        if [ "$3" = xml1 ]; then echo "\${l#pa:}"; exit; fi`,
     '        case $f in tile-type) n=tile-type ;; *) n=_CFURLString; [ ! -f "$HOME/fail-url" ] || exit 1 ;; esac',
     '        if [ -f "$HOME/fail-candidate" ]; then case "$l" in *Zed.app*) exit 1 ;; esac; fi',
     `        v=$(printf '%s' "$l" | sed -n "s|.*<key>$n</key><string>\\([^<]*\\)</string>.*|\\1|p"); [ -n "$v" ] || exit 1`,
@@ -74,9 +97,23 @@ const plutil = [
     '        sed "s|<string></string>|<string>$4</string>|" "$5" > "$5.n"; mv "$5.n" "$5" ;;',
     `      persistent-apps.*) printf 'pa:%s\\n' "$4" >> "$5" ;;`,
     '    esac ;;',
-    '  -lint) test -s "$2" ;;',
+    '  -lint) if [ -e "$HOME/edit" ]; then cp "$HOME/edit" "$HOME/.fake-dock"; rm "$HOME/edit"; fi',
+    '    test -s "$2" ;;',
     '  *) exit 1 ;;',
     'esac',
+].join('\n');
+
+const move = [
+    '#!/bin/sh',
+    'dir=.config/dock-spwn',
+    'case "$2" in',
+    `  "$dir"/pending/previous/*) name=save-\${2##*/} ;;`,
+    `  "$dir"/persistent-apps.*|"$dir"/autohide.*) name=publish-\${2##*/} ;;`,
+    '  */committed) name=commit ;;',
+    '  *) exec /bin/mv "$@" ;;',
+    'esac',
+    'if [ -f "$HOME/fail-$name" ]; then rm "$HOME/fail-$name"; exit 1; fi',
+    'exec /bin/mv "$@"',
 ].join('\n');
 
 export function tile(path: string): string {
@@ -94,6 +131,7 @@ export function mac(): string {
     for (const [name, text] of [
         ['defaults', defaults],
         ['plutil', plutil],
+        ['mv', move],
     ] as const) {
         writeFileSync(join(at, '.bin', name), `${text}\n`);
         chmodSync(join(at, '.bin', name), 0o755);

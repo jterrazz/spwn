@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 // `engine.bin.ts` hands the program.
 export const folder = fileURLToPath(new URL('../../../../store/', import.meta.url));
 export const generated = fileURLToPath(new URL('../../stored.generated.ts', import.meta.url));
+export const pluginsFile = fileURLToPath(new URL('../../plugins.generated.ts', import.meta.url));
 
 function kept(path: string): boolean {
     try {
@@ -63,19 +64,39 @@ function entry(path: string, base64: string): string {
     return line.length <= width ? line : `    '${path}':\n        '${base64}',`;
 }
 
-// invariant: the module of the store as one constant, written as the tree's formatter writes it, so `make generate`
-// leaves a module `make fix` changes nothing of.
-export function emit(): string {
-    const entries = Object.entries(walked(folder)).map(([path, base64]) => entry(path, base64));
-    return [
-        '// value: the store the engine carries, each file by its path in base64, written by `make generate` from store/.',
-        entries.length === 0
-            ? 'export const embedded: Readonly<Record<string, string>> = {};'
-            : [
-                  'export const embedded: Readonly<Record<string, string>> = {',
-                  ...entries,
-                  '};',
-              ].join('\n'),
-        '',
-    ].join('\n');
+// invariant: plugins occupy one contiguous range in the sorted store. Keep that
+// range in its own module and spread it in place to preserve enumeration order.
+export function emit(): { readonly store: string; readonly plugins: string } {
+    const store: string[] = [];
+    const plugins: string[] = [];
+    for (const [path, base64] of Object.entries(walked(folder))) {
+        if (path.startsWith('plugins/')) {
+            if (plugins.length === 0) {
+                store.push('    ...plugins,');
+            }
+            plugins.push(entry(path, base64));
+        } else {
+            store.push(entry(path, base64));
+        }
+    }
+    const header =
+        '// value: the store the engine carries, each file by its path in base64, written by `make generate` from store/.';
+    return {
+        store: [
+            "import { plugins } from './plugins.generated.ts';",
+            '',
+            header,
+            'export const embedded: Readonly<Record<string, string>> = {',
+            ...store,
+            '};',
+            '',
+        ].join('\n'),
+        plugins: [
+            header,
+            'export const plugins: Readonly<Record<string, string>> = {',
+            ...plugins,
+            '};',
+            '',
+        ].join('\n'),
+    };
 }

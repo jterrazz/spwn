@@ -53,6 +53,7 @@ describe('spaced', () => {
             '.config/dock-spwn/persistent-apps.sum',
             '.config/dock-spwn/autohide.before',
             '.config/dock-spwn/autohide.sum',
+            '.config/dock-spwn/pending',
         ]);
     });
 
