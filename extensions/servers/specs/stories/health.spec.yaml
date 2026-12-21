@@ -1,0 +1,35 @@
+description: the switch persists across commands and disabling keeps the unreachable check
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: servers enable --on dev --confirm dev --check web:5432
+      exit: 0
+      stdout: |
+          machine	dev
+          server	yes
+          check	web:5432
+          up	no
+          health	unreached
+      stderr: ''
+    - command: servers list --on dev
+      exit: 0
+      stdout: |
+          servers
+          dev	yes	web:5432	no	unreached
+      stderr: ''
+    - command: servers disable --on dev --yes
+      exit: 0
+      stdout: |
+          machine	dev
+          server	no
+          check	web:5432
+          up	no
+          health	unreached
+      stderr: ''
+    - command: servers list --on dev
+      exit: 0
+      stdout: |
+          servers
+          none
+      stderr: ''
