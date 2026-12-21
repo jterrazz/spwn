@@ -64,7 +64,7 @@ export function machinefileFollowed(
                     {
                         ready,
                         report: (read) => {
-                            heard(read.retry === undefined ? listedFile : read);
+                            heard({ ...listedFile, refresh: read });
                         },
                     },
                 );
