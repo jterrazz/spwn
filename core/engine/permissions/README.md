@@ -31,7 +31,9 @@ Distinguish that from `not-asked`, a refusal (`missing`) and `granted`.
 For Local Network, an allowed [desktop probe](../../../app/desktop/native/src/reach.rs)
 maps to `granted`. A refusal and an unreachable network can look alike and
 map to `not-read`. The CLI's `permissions ask` opens a pane for a known
-permission unless already granted. Check the [reported state](../findings/README.md)
+permission unless already granted. macOS can show only the parent pane.
+If Privacy & Security opens, scroll to Local Network and select it.
+Check the [reported state](../findings/README.md)
 again after a change.
 
 Compare the [report](specs/permissions/tell/), [list](specs/permissions/list/)
