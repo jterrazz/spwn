@@ -5,6 +5,30 @@ import { fixtureFleet } from '../fleet.ts';
 import { clock, latest, value } from './bench.ts';
 
 describe('realFleet', () => {
+    test('the Mac supplies its hardware, capacity, npm state and named Journal lines', () => {
+        // Given - the optional documents from the engine with hardware readings
+        const fleet = fixtureFleet({ timer: clock(), variant: 'real' });
+        const watch = latest(fleet.devices);
+        const mac = watch.value()[0]?.id ?? '';
+        const series = servedOf(value(fleet.usage(mac, 'cpu', '1h')));
+        const accounts = servedOf(value(fleet.accounts(mac)));
+        const journal = servedOf(value(fleet.journal));
+        watch.stop();
+        // Then - load is already normalized, and old Journal lines still lack a target
+        expect(value(fleet.device)).toMatchObject({
+            chip: 'Apple M4 Pro',
+            cores: 14,
+            memoryBytes: 64 * 1024 ** 3,
+            uptimeSeconds: 9000,
+        });
+        expect([series?.cores, series?.bars.at(-1)]).toStrictEqual([14, 113]);
+        expect(accounts?.find((one) => one.id === 'npm')).toMatchObject({
+            said: 'Signed out',
+            signedIn: false,
+        });
+        expect([journal?.[0]?.where, journal?.at(-1)?.where]).toStrictEqual(['Dev', '']);
+    });
+
     test('a single Mac with the fields of the installed extensions and no settings', () => {
         // Given - the read-only Mac at first launch
         const fleet = fixtureFleet({ timer: clock(), variant: 'real' });
