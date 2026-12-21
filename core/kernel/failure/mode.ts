@@ -32,6 +32,21 @@ export class Mode {
     }
 }
 
+// invariant: a call may need its own instructions for a declared failure. Its code and exit stay fixed.
+export function explained(
+    mode: Mode,
+    subject: string,
+    words: { readonly repair: string; readonly when?: string },
+): FailureError {
+    const wording = {
+        code: mode.code,
+        repair: words.repair,
+        type: mode.type,
+        when: words.when ?? mode.when,
+    };
+    return new Mode(wording).of(subject);
+}
+
 export const unexpected = new Mode({
     code: 'failure.unexpected',
     repair: 'run it again, and report the message above if it fails the same way',

@@ -22,6 +22,7 @@ option machines stop --confirm
 option machines restart --plan
 option machines restart --confirm
 option machines edit --plan
+option machines edit --cpus
 option machines delete --plan
 option machines cleanup --plan
 refusal machines ssh not-open

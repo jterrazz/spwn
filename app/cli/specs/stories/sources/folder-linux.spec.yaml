@@ -9,6 +9,11 @@ runs:
       stderr: |
           --folder must name a relative subdirectory inside the repository: ../outside
             repair: give a path like `--folder team/library` without .., or omit --folder for the repository root
+    - command: sources add local --clone repo --folder /outside --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.invalid","type":"refused","subject":"/outside","when":"--folder must name a relative subdirectory inside the repository","repair":"give a path like `--folder team/library` without .., or omit --folder for the repository root"}}
+      stderr: ''
     - command: sources list
       exit: 0
       stdout: |

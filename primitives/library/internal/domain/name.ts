@@ -1,4 +1,6 @@
-import { badFolder, badName, reserved } from '../../contract/modes.ts';
+import { explained } from '@spwn/core/kernel/failure/mode';
+
+import { badName, invalid, reserved } from '../../contract/modes.ts';
 import { clean } from './filesystem.ts';
 
 // value: the source that ships with the program, and the word the owner's own files are listed under.
@@ -84,7 +86,10 @@ export function sourceNamed(written: string): string {
 // climbing, its root when empty.
 export function inside(written: string): string {
     if (written.startsWith('/') || written.includes(climbing)) {
-        throw badFolder.of(written);
+        throw explained(invalid, written, {
+            repair: 'give a path like `--folder team/library` without .., or omit --folder for the repository root',
+            when: '--folder must name a relative subdirectory inside the repository',
+        });
     }
     return clean(`/${written.trim()}`).slice(1);
 }

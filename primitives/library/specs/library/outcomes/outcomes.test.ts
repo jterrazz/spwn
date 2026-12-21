@@ -189,7 +189,7 @@ const lines = [
     `sources.add | done | world | sources add acme ${tools} | 0 | {"name":"acme","url":"${tools}","folder":"","commit":"c1"} | `,
     `sources.add | library.bad-name | world | sources add Acme ${tools} | 2 |  | library.bad-name: Acme`,
     `sources.add | library.reserved | world | sources add spwn ${tools} | 2 |  | library.reserved: spwn`,
-    `sources.add | library.bad-folder | world | sources add local ${tools} --folder ../outside | 2 |  | library.bad-folder: ../outside`,
+    `sources.add | library.invalid | world | sources add local ${tools} --folder ../outside | 2 |  | library.invalid: ../outside`,
     'sources.add | library.bad-address | world | sources add local file:///srv/tools | 2 |  | library.bad-address: file:///srv/tools',
     'sources.add | library.signed-address | world | sources add acme https://me:secret@github.com/acme/tools.git | 2 |  | library.signed-address: https://…@github.com/acme/tools.git',
     `sources.add | library.taken | world | sources add acme ${gadgets} | 2 |  | library.taken: acme`,

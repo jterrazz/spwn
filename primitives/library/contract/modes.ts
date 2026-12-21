@@ -50,13 +50,6 @@ export const invalid = new Mode({
     when: 'a file breaks the layout of the Library or names a file no source holds, as each line above says',
 });
 
-export const badFolder = new Mode({
-    code: 'library.bad-folder',
-    repair: 'give a path like `--folder team/library` without .., or omit --folder for the repository root',
-    type: refused,
-    when: '--folder must name a relative subdirectory inside the repository',
-});
-
 export const unreadable = new Mode({
     code: 'library.unreadable',
     repair: 'check the rights of the folder named above, then run it again',

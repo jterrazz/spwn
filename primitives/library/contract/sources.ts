@@ -5,7 +5,6 @@ import type { Followed, Removed, Sources, Updated } from './documents.ts';
 import { addInput, removeInput, sourcesInput, updateInput } from './inputs.ts';
 import {
     badAddress,
-    badFolder,
     badName,
     cloneForeign,
     invalid,
@@ -35,7 +34,6 @@ export const add: Acts<typeof addInput, Followed> = {
         badName,
         reserved,
         badAddress,
-        badFolder,
         signedAddress,
         taken,
         unreachable,
