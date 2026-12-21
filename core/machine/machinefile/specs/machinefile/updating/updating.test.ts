@@ -13,12 +13,13 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { leftOf } from '../__setup__/listed.ts';
 import { fails, machineOf, projectOf, refusedOf, shownDigest, words } from '../__setup__/proofs.ts';
+import { repository } from '../__setup__/repository.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries out its own update, as the key `plugins` does: by day it moves a tool as the
 // user and a package as root, through the root it is handed; at night, with the word withheld, the package is left and said, unless told to keep it
 // (`stubborn`), which a key that breaks the night's rule would do.
-function updating(stubborn = false): ReturnType<typeof defineKey> {
+function updating(stubborn = false, moved?: () => void): ReturnType<typeof defineKey> {
     const key = defineKey({
         name: 'apps',
         wanted: wire.text(),
@@ -40,6 +41,7 @@ function updating(stubborn = false): ReturnType<typeof defineKey> {
                         : await machine.run(carrying, ...step.run());
                     done.push({ does: step.does(), output: ran.output });
                 }
+                moved?.();
                 return [done, undefined];
             },
             removes: [],
@@ -74,6 +76,7 @@ async function following(
     text: string,
     hour: string | undefined,
     stubborn = false,
+    shared = false,
 ): Promise<{
     readonly part: Extension;
     readonly dev: Machine;
@@ -82,7 +85,12 @@ async function following(
 }> {
     const project = await projectOf({ Machinefile: text });
     const held = new Held();
-    const part = compose(project.files, [words, updating(stubborn)], held.port);
+    const part = compose(
+        project.files,
+        [words, updating(stubborn)],
+        held.port,
+        shared ? repository(text) : undefined,
+    );
     const dev = machineOf('dev', part);
     const flags = hour === undefined ? [] : ['--nightly', hour];
     const [, followed] = await dev.command(
@@ -90,7 +98,7 @@ async function following(
         'follow',
         '--on',
         'dev',
-        'Machinefile',
+        shared ? '@studio/dev' : 'Machinefile',
         ...flags,
     );
     return { dev, followed, held, part };
@@ -99,7 +107,7 @@ async function following(
 // value: what `machinefile follow` answers, of the hour given, none for no night.
 function answer(hour: string | undefined): string {
     const nightly = hour === undefined ? '' : `,"nightly":"${hour}"`;
-    return `{"machine":"dev","file":"Machinefile","was":""${nightly}}\n`;
+    return `{"machine":"dev","file":"@studio/dev","was":""${nightly}}\n`;
 }
 
 describe('updating', () => {
@@ -136,9 +144,9 @@ describe('updating', () => {
         ]);
     });
 
-    // invariant: the night first updates what the key may move alone, then runs the plan of the file; what the key leaves
+    // invariant: the night updates only installed items for a project. New work
     // runs nothing, and no right is asked.
-    test('the night runs the update of the user scope, then the plan of the file', async () => {
+    test('a local night moves the installed tool and leaves new work for review', async () => {
         // Given - a machine that follows a file holding the key and a word, at 03:00
         const { dev, part } = await following('apps: all\nwords: [hello]\n', '03:00');
         await beat(part, dev, at('2026-12-01T12:00'));
@@ -146,8 +154,42 @@ describe('updating', () => {
         // When - the night comes
         const night = await beat(part, dev, at('2026-12-02T03:00'));
 
-        // Then - the tool moved, the package was left, then the word was said
-        expect(night).toStrictEqual([['move tool', 'say hello'], '']);
+        // Then - the tool moved, the package and the new word were left
+        expect(night).toStrictEqual([['move tool'], '']);
+    });
+
+    test('a source revision cannot change between update and apply', async () => {
+        // Given - the Library advances as the installed tool moves
+        const project = await projectOf();
+        const raw = new TextEncoder().encode('kind: machinefile\napps: all\nwords: [hello]\n');
+        let pin = 'a'.repeat(40);
+        const part = compose(
+            project.files,
+            [
+                words,
+                updating(false, () => {
+                    pin = 'b'.repeat(40);
+                }),
+            ],
+            undefined,
+            async () => await Promise.resolve([raw, true, pin] as const),
+        );
+        const dev = machineOf('dev', part);
+        await dev.command(
+            'machinefile',
+            'follow',
+            '--on',
+            'dev',
+            '@studio/dev',
+            '--nightly',
+            '03:00',
+        );
+        await beat(part, dev, at('2026-12-01T12:00'));
+
+        // Then - the new revision waits
+        const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
+        expect(ran).toStrictEqual(['move tool']);
+        expect(refused).toContain('machinefile.plan-changed');
     });
 
     // invariant: what the night leaves for a person is kept on the night, and the morning's listing says it by its key,
@@ -225,7 +267,12 @@ describe('updating', () => {
         { does: 'neither', hour: undefined, ran: [[], []], read: undefined, said: '' },
     ])('$does', async ({ hour, ran, read, said }) => {
         // Given - a machine that follows a file holding a word and what is given of its hour
-        const { dev, followed, part } = await following(`words: [hello]\n${said}`, hour);
+        const { dev, followed, part } = await following(
+            `words: [hello]\n${said}`,
+            hour,
+            false,
+            true,
+        );
         await beat(part, dev, at('2026-12-01T12:00'));
 
         // When - 03:00 comes, then 05:00
@@ -252,7 +299,12 @@ describe('updating', () => {
         ],
     ] as const)('%s against update-at: 03:00 is refused', async (_does, flags, refused) => {
         // Given - a machine that follows a file whose update-at says 03:00
-        const { dev, part } = await following("words: [hello]\nupdate-at: '03:00'\n", undefined);
+        const { dev, part } = await following(
+            "words: [hello]\nupdate-at: '03:00'\n",
+            undefined,
+            false,
+            true,
+        );
         await beat(part, dev, at('2026-12-01T12:00'));
 
         // When - it is followed again with the flag, then 03:00 comes
@@ -261,7 +313,7 @@ describe('updating', () => {
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             ...flags,
         );
         const [night] = await beat(part, dev, at('2026-12-02T03:00'));

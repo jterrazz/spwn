@@ -206,7 +206,7 @@ describe('overview', () => {
         const scoped =
             '{"scope":"all","rows":[' +
             '{"target":"dev","answer":{"machine":"dev","needs":[{"id":"aaaa0001","check":"permissions","tone":"bad","says":"Local Network is refused to Spwn","repair":"give it in System Settings","fixes":true,"unread":false}],"lines":[],"cpus":4,"memory":1536}},' +
-            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[]}},' +
+            '{"target":"lab","answer":{"machine":"lab","needs":[],"lines":[],"verdict":{"says":"In order","differ":0,"unread":0}}},' +
             '{"target":"far","missed":{"why":"the machine does not answer"}}]}';
 
         // When - the page of every machine is drawn
@@ -346,7 +346,7 @@ describe('overview', () => {
         expect(marshal(document.blocks)).toContain(
             '[{"kind":"named","label":"lab","mark":"purple","nested":true,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
         );
-        expect(document.says).toBe('All machines · nothing needs you');
+        expect(document.says).toBe('All machines · 2 machines not read');
     });
 
     test('the Overview of every machine offers New machine and Add a Mac, each asking its name, and its page declares both', () => {

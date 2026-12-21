@@ -230,9 +230,14 @@ export const following = wire.document('Following', {
 // it. `machinefile follow` writes it, `machinefile unfollow` writes it empty.
 export const follows = 'follows';
 
-export type Followed = { readonly file: string; readonly nightly?: string };
+export type Followed = {
+    readonly file: string;
+    readonly nightly?: string;
+    readonly repository?: boolean;
+};
 
 export const followed = wire.document('Followed', {
+    repository: wire.sometimes(wire.bool()),
     file: wire.text(),
     nightly: wire.sometimes(wire.text()),
 });

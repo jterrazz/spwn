@@ -24,7 +24,9 @@ remain. A failed size or title lookup can leave those fields out.
 The [page](internal/infrastructure/page/overview.ts) can combine reads
 from several machines. A stopped machine with no needs says it was
 not read while stopped. An unread row cannot establish that the
-machine is fine. Check the [overview specs](specs/overview/overview/).
+machine is fine. The brief and full answers can carry a saved verdict
+when supplied by [checks](../checks/README.md). Without that evidence
+a machine cannot earn a Fine badge. Check the [overview specs](specs/overview/overview/).
 
 A need carries a flag indicating whether a fix is available. The Fix
 button calls `needs fix` by id. It cannot run an arbitrary command from
@@ -71,5 +73,5 @@ unknown `plugins` row instead. A request for one check omits app rows.
   mismatch produces an `expected` finding with repair advice.
 - The verdict counts differences and unread rows separately. Differences
   take precedence in the summary, then unread rows. `In order` requires
-  both counts to be zero. [Machinefile list](../machinefile/README.md)
+  at least one row and both counts to be zero. [Machinefile list](../machinefile/README.md)
   can add rows for other keys with work to do.

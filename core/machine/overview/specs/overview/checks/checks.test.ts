@@ -215,7 +215,7 @@ describe('checks', () => {
                 ],
                 verdict: { differ: 1, says: '1 differ', unread: 0 },
             },
-            { rows: [], verdict: { differ: 0, says: 'In order', unread: 0 } },
+            { rows: [], verdict: { differ: 0, says: 'No observations', unread: 0 } },
         ]);
     });
 
@@ -358,7 +358,7 @@ describe('checks', () => {
         expect([found, dev.ran.filter((words) => words.includes('echo'))]).toStrictEqual([[], []]);
     });
 
-    test('testAMachineThatFollowsNoFileHasNoRow: nothing is expected of it, nothing runs, and it is in order', async () => {
+    test('testAMachineThatFollowsNoFileHasNoRow: nothing is expected of it, nothing runs, and there is no evidence', async () => {
         // Given - a machine that follows no file
         const given = checked({ declared: expecting(undefined) });
         const dev = newMachine('dev', compose(undefined, [], undefined, { checked: given }));
@@ -368,7 +368,7 @@ describe('checks', () => {
 
         // Then - it has no row, and ran nothing
         expect([judged, dev.ran]).toStrictEqual([
-            { rows: [], verdict: { differ: 0, says: 'In order', unread: 0 } },
+            { rows: [], verdict: { differ: 0, says: 'No observations', unread: 0 } },
             [],
         ]);
     });

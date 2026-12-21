@@ -26,13 +26,13 @@ import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { Acting } from './acting.ts';
 import { carry } from './carry.ts';
-import { chainOf, declaredOf, pinned } from './chain.ts';
+import { chainOf, declaredOf, pinned, tracked } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
 import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
 import { moves, nightDigest } from './moving.ts';
 import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
-import { night, nightOf, updateFailed } from './nightly.ts';
+import { night, nightOf } from './nightly.ts';
 import { picked, requiredRows } from './picking.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
@@ -67,14 +67,8 @@ export class Machinefiles {
         return planDocument(machine.name(), file, input.phase, { ...pick, pins });
     }
 
-    // invariant: what is applied is the plan a person was shown, in its order; a step that does not succeed stops the
-    // steps of its key after it and the steps of every key that waits on it, and every other key's steps still run, so
-    // an apply run again plans only what is left. Asked to remove, the plan also holds the steps each key's owner
-    // answers to take back the items its record lists and the file no longer does, and the call is confirmed by the
-    // machine's name alone. A machine that follows a file is given that file alone, and nothing is read of another. The
-    // plan is read first, and runs only under the digest it was shown (`seenOf`). A plan with admin steps names them
-    // all and asks for the rights once, before its first step: refused, no step runs. Its admin steps run through the
-    // one port of root, and the rights are given back when it ends, however it ends.
+    // invariant: check the whole selection and digest before authorizing any step.
+    // Only completed keys advance their record.
     async apply(context: Context, machine: Machine, input: ApplyInput): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an apply', async () => {
             const file = await followedOnly(context, machine, input.machinefile);
@@ -135,7 +129,8 @@ export class Machinefiles {
     async follow(context: Context, machine: Machine, input: FollowInput): Promise<Following> {
         const last = await lastFollowed(context, machine);
         const flag = flagOf(input.nightly, input['no-nightly'] === 'true');
-        const declared = await this.#read(context, input.machinefile);
+        const source = tracked(this.#files);
+        const declared = await declaredOf(source, context, input.machinefile, this.#owners);
         ordered([...declared.keys()], this.#owners.owned);
         const { answered, kept } = hourFollowed({
             declared: declared.get(updateAtKey),
@@ -143,46 +138,50 @@ export class Machinefiles {
             last: last.nightly,
             nightly: input.nightly,
         });
-        await remember(context, machine, follows, { file: input.machinefile, ...kept });
+        await remember(context, machine, follows, {
+            file: input.machinefile,
+            ...kept,
+            ...(source.shared() ? { repository: true } : {}),
+        });
         return { machine: machine.name(), file: input.machinefile, was: last.file, ...answered };
     }
 
     // value: the night of a machine (`nightly.ts`), handed the hour, the update, the plan and the apply of its file.
     async nightly(context: Context, machine: Machine, at: Date): Promise<void> {
-        await night(context, machine, at, {
-            apply: async (seen) => {
-                await this.apply(context, machine, {
-                    machinefile: '',
-                    only: null,
-                    phase: '',
-                    remove: '',
-                    seen,
-                });
-            },
-            hold: async (act) => await this.#acting.taken(context, machine, 'the night', act),
-            hour: async (last) =>
-                await hourRead(async () => await this.#read(context, last.file), last.nightly),
-            plan: async () =>
-                await this.plan(context, machine, { machinefile: '', only: null, phase: '' }),
-            update: async (file, leave) => {
-                const moving = await this.#moving(context, machine, file).catch(
-                    (error: unknown) => {
-                        if (context.signal.aborted) {
-                            throw error;
-                        }
-                        leave([updateFailed(error)]);
-                    },
-                );
-                if (moving === undefined) {
-                    return;
-                }
-                const { keys, pins } = moving;
-                leave(noticesOf(keys).notices ?? []);
-                const seen = nightDigest({ file, keys, machine: machine.name(), pins });
-                if (seen !== '') {
-                    await this.update(context, machine, { machinefile: '', seen });
-                }
-            },
+        const source = tracked(this.#files);
+        const scoped = new Machinefiles(source, this.#owners.keys, undefined);
+        await this.#acting.taken(context, machine, 'the night', async () => {
+            await night(context, machine, at, {
+                apply: async (machinefile, seen) => {
+                    await scoped.apply(context, machine, {
+                        machinefile,
+                        only: null,
+                        phase: '',
+                        remove: '',
+                        seen,
+                    });
+                },
+                hour: async (last) =>
+                    await hourRead(
+                        async () => await scoped.#read(context, last.file),
+                        last.nightly,
+                    ),
+                plan: async (machinefile) =>
+                    await scoped.plan(context, machine, {
+                        machinefile,
+                        only: null,
+                        phase: '',
+                    }),
+                update: async (file, leave) => {
+                    const { keys, pins } = await scoped.#moving(context, machine, file);
+                    leave(noticesOf(keys).notices ?? []);
+                    const seen = nightDigest({ file, keys, machine: machine.name(), pins });
+                    if (seen !== '') {
+                        await scoped.update(context, machine, { machinefile: file, seen });
+                    }
+                    return source.shared();
+                },
+            });
         });
     }
 

@@ -107,4 +107,34 @@ describe('kept', () => {
         expect(before.machines[0]).not.toHaveProperty('at');
         expect(after.machines[0]?.rows.map((row) => row.item)).toStrictEqual(['sip']);
     });
+
+    test('a saved verdict distinguishes no file, no run, a partial run and stale observations', async () => {
+        // Given - two checks with independent observation times
+        const kit = ground();
+        const says = async () => {
+            const fleet = await kit.list();
+            const verdict = fleet.machines[0]?.verdict;
+            const summary = await kit.summary();
+            expect(summary).toStrictEqual(verdict);
+            return verdict?.says;
+        };
+        const none = await says();
+        await kit.run('sip');
+        const partial = await says();
+        await kit.run('filevault');
+        const complete = await says();
+        kit.advance('2026-12-17T00:01:00.000Z');
+        await kit.run('sip');
+        const stale = await says();
+        kit.follow('');
+
+        // Then - refreshing one check never refreshes its neighbour
+        expect([none, partial, complete, stale, await says()]).toStrictEqual([
+            'No observations',
+            '1 of 2 checked',
+            'In order',
+            '1 stale',
+            'No Machinefile',
+        ]);
+    });
 });
