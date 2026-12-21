@@ -199,7 +199,7 @@ type Drawn = {
 // invariant: whole window. What they say is said by the window's one voice, in the shell's live region.
 function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
-    const [fleet, result] = useResults(props.fleet);
+    const [fleet, result, report] = useResults(props.fleet);
     const [asked, again] = useReducer((count: number) => count + 1, 0);
     const around = useAround(fleet, clock, useHere(), asked);
     const latest = useLatest(around);
@@ -210,17 +210,14 @@ function useWindow(props: Drawn) {
     const [paletted, palette, shut] = usePaletted(layering);
     const loose = useMemo(() => ({ again, palette, toast }), [again, palette, toast]);
     const { doing, overlays } = useOpener(latest, layering, acting, loose);
-    const openers = useOpeners(overlays, latest, app.shell, {
-        begin: acting.begin,
-        announce: voice.announce,
-    });
+    const response = { report, begin: acting.begin, announce: voice.announce };
+    const openers = useOpeners(overlays, latest, app.shell, response);
     const ovl = useGrown(layering);
     const { close, layer, menued, opener, shown } = layering;
     const [pages, journey] = useJourneys(app.pages, around.view, layering.shown);
     const layered = {
+        ...response,
         record: journey.record,
-        announce: voice.announce,
-        begin: acting.begin,
         close,
         copy: useCopy(toast, acting.begin),
         fleet,

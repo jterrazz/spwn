@@ -11,8 +11,9 @@ describe('terminal', () => {
         ['mac-mini', 'This Mac'],
         ['development-linux', 'development-linux'],
     ])('the header checks %s before reaching the shell', async (id, target) => {
-        // Given - a known local place and a stand-in for the native shell
+        // Given - a known place and a stand-in for the native shell
         const opened: string[] = [];
+        let reason = '';
         globalThis.history.replaceState(null, '', `#/machine/${id}/overview`);
         const shell = {
             app: 'Spwn',
@@ -37,10 +38,14 @@ describe('terminal', () => {
             />,
             async (visitor) => {
                 await visitor.click(button('Open terminal'));
+                reason = document.querySelector('.act-result span')?.textContent ?? '';
             },
         );
 
         // Then - only the canonical local target leaves
         expect(opened).toStrictEqual(target ? [target] : []);
+        expect(reason).toBe(
+            target ? '' : 'Open terminal requires this Mac or a running guest on this Mac.',
+        );
     });
 });

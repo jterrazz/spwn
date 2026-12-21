@@ -5,7 +5,9 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
-export function useResults(source: Fleet): readonly [Fleet, null | ReactElement] {
+export function useResults(
+    source: Fleet,
+): readonly [Fleet, null | ReactElement, (message: string) => void] {
     const [said, show] = useState('');
     const fleet = useMemo<Fleet>(
         () => ({
@@ -39,5 +41,6 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
                 </button>
             </aside>
         ),
+        show,
     ];
 }

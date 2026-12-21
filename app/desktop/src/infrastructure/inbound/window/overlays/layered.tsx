@@ -23,6 +23,7 @@ import { Upkeep } from './upkeep.tsx';
 export type Around = {
     readonly record: (creation: Creation) => void;
     readonly announce: (said: string) => void;
+    readonly report: (said: string) => void;
     readonly begin: Begin;
     readonly close: () => void;
     readonly copy: (line: string) => void;
@@ -67,7 +68,10 @@ async function launch(
             const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
             around.record({ ...active, retry, done: true });
             announce(retry.refusal);
-            around.toast(retry.refusal);
+            const id = encodeURIComponent(active.operation.target);
+            if (globalThis.location.hash !== `#/machine/${id}/overview`) {
+                around.report(retry.refusal);
+            }
         }
         return;
     }

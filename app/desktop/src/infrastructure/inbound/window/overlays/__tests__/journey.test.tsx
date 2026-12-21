@@ -62,6 +62,33 @@ describe('journey', () => {
         expect(described).toBe('spawn-reason');
     });
 
+    test('a refused attempt leaves no success toast above the retry controls', async () => {
+        // Given - an accepted request whose engine then refuses it
+        const { engine, fleet } = libraryEngine('web');
+        let toast = '';
+        globalThis.history.replaceState(null, '', '#/library/gallery');
+        await component.render(
+            <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinePage]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.hover(content('web'));
+                await visitor.click(button('Spawn'));
+                await visitor.click(button('Spawn it', { exact: false }));
+                const create = engine.of('machines.create')[0];
+                create?.tell(line({ operation: claim }));
+                await visitor.see(content('Creating Lab'));
+                create?.tell(
+                    line({ failure: { code: 'machine.no-image', when: 'Image unavailable' } }),
+                );
+                await visitor.click(button('Review retry'));
+                await visitor.see(dialog('web'));
+                toast = document.querySelector('#toasts')?.textContent ?? '';
+            },
+        );
+
+        // Then - the sheet itself carries the problem
+        expect(toast).toBe('');
+    });
+
     test('the first claim releases the window before a final answer', async () => {
         // Given - the engine accepts Lab under its own id
         let hash = '';

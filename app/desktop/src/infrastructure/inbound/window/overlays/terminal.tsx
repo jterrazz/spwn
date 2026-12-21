@@ -13,14 +13,22 @@ export function useOpeners(
     overlays: Overlays,
     latest: RefObject<Around>,
     shell: Shell | undefined,
-    { begin, announce }: { readonly begin: Begin; readonly announce: (said: string) => void },
+    {
+        begin,
+        announce,
+        report,
+    }: {
+        readonly begin: Begin;
+        readonly announce: (said: string) => void;
+        readonly report: (said: string) => void;
+    },
 ): Openers {
     const say = useCallback(
         (said: string): void => {
-            overlays.toast(said);
+            report(said);
             announce(said);
         },
-        [overlays, announce],
+        [report, announce],
     );
     return useMemo(
         () => ({
