@@ -1,12 +1,12 @@
-import { held } from '../../../../../kernel/failure/failure.ts';
-import { Machines } from '../../../internal/application/machines.ts';
-import { Keeper } from '../../../internal/application/program.ts';
-import type { Program } from '../../../internal/application/program.ts';
-import { unshared } from '../../../internal/domain/machine.ts';
-import type { Guest } from '../__setup__/guest.ts';
-import { built, shippedOf } from '../__setup__/guest.ts';
-import { Guests } from '../__setup__/guests.ts';
-import { Host } from '../__setup__/host.adapter.ts';
+import { held } from '../../../../../../kernel/failure/failure.ts';
+import { Machines } from '../../../../internal/application/machines.ts';
+import { Keeper } from '../../../../internal/application/program.ts';
+import type { Program } from '../../../../internal/application/program.ts';
+import { unshared } from '../../../../internal/domain/machine.ts';
+import type { Guest } from '../../__setup__/guest.ts';
+import { built, shippedOf } from '../../__setup__/guest.ts';
+import { Guests } from '../../__setup__/guests.ts';
+import { Host } from '../../__setup__/host.adapter.ts';
 
 export const pin = 'SHA256:Zm9yLXRoZS1ndWVzdC1kZXYtb25seS10aGlzLXByaW50';
 export const version = '0.2.0';

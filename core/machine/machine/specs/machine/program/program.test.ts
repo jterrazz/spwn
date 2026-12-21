@@ -7,7 +7,7 @@ import { before, hello, programPath, sum, swap, write } from '../../../internal/
 import { built, Guest, shippedOf } from '../__setup__/guest.ts';
 import { Guests } from '../__setup__/guests.ts';
 import { Host } from '../__setup__/host.adapter.ts';
-import { codeOf, kept, pin, version } from '../__setup__/kept.ts';
+import { codeOf, kept, pin, version } from './__setup__/kept.ts';
 
 const elsewhere = 'SHA256:YW5vdGhlci1tYWNoaW5lLWFuc3dlcnMtd2l0aC10aGlz';
 const older = 'spwn-next 0.1.0\n';
