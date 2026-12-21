@@ -37,7 +37,7 @@ describe('lines', () => {
         expect(nightOf(Date.parse('2026-12-13T03:30:00Z'))).toBe(NIGHT - 86_400_000);
     });
 
-    test('lines group as since last night, last night and earlier, newest first inside each', () => {
+    test('lines group by calendar day, newest first inside each', () => {
         // Given - one line of the day, two of the night, one before
         const lines = [
             entry(NIGHT - 5 * 3_600_000, { what: 'before' }),
@@ -47,13 +47,12 @@ describe('lines', () => {
             entry(NIGHT + 2 * 3_600_000, { night: true, what: 'night-c' }),
         ];
 
-        // Then - three groups, in that order, each newest first
+        // Then - two groups, in that order, each newest first
         expect(
             grouped(lines, NOW).map((group) => [group.title, group.lines.map((one) => one.what)]),
         ).toStrictEqual([
-            ['Since last night', ['today']],
-            ['Last night', ['night-c', 'night-b', 'night-a']],
-            ['Earlier', ['before']],
+            ['Today', ['today', 'night-c', 'night-b', 'night-a']],
+            ['Yesterday', ['before']],
         ]);
     });
 

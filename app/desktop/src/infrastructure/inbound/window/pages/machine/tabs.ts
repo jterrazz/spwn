@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import type { IconName } from '../../parts/icons.tsx';
+import { extensionIcon, type IconName } from '../../parts/icons.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { TabModule } from '../../shell/modules.ts';
 import { capital, idOf, resolvedOn } from './machine.ts';
@@ -20,22 +20,6 @@ const CORE: readonly (readonly [id: string, label: string])[] = [
     ['machinefile', 'Machinefile'],
     ['machines', 'Machines'],
 ];
-
-// value: the icons an extension may name on its tab; one the parts do not draw shows no icon.
-const EXTENSION_ICONS: readonly IconName[] = [
-    'cube',
-    'disk',
-    'key',
-    'lock',
-    'moon',
-    'net',
-    'pulse',
-    'save',
-    'server',
-];
-
-const iconOf = (name: string | undefined): IconName | undefined =>
-    EXTENSION_ICONS.find((one) => one === name);
 
 const rankOf = (order: readonly string[], id: string): number => {
     const at = order.indexOf(id);
@@ -83,7 +67,7 @@ export function tabItemsOf(
     ]
         .map((one): TabItem => {
             const extension = served.get(one.id);
-            const icon = iconOf(extension?.icon);
+            const icon = extensionIcon(extension?.icon);
             return {
                 extension: true,
                 ...(icon === undefined ? {} : { icon }),

@@ -123,7 +123,12 @@ export function Overview({
                     ))}
                 </div>
             )}
-            <History journal={journal} now={now} place={id} />
+            <History
+                local={place.kind === 'device' && place.device.local}
+                journal={journal}
+                now={now}
+                place={id}
+            />
         </>
     );
 }

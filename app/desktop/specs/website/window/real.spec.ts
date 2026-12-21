@@ -46,6 +46,32 @@ describe.each(['cr', 'wk'] as const)('one Mac in %s', (engine) => {
         await page.close();
     });
 
+    test('every installed extension has its icon', async () => {
+        const { page } = await opened(await browserOf(engine), 1440);
+        await page.goto((await originOf(website)) + '/proof.html?real#/' + MAC + 'overview');
+        await page.getByRole('tab', { name: 'Automations' }).waitFor();
+        for (const name of ['Automations', 'Ports', 'Storage', 'Awake']) {
+            expect(await page.getByRole('tab', { name }).locator('svg').count()).toBe(1);
+        }
+        await page.close();
+    });
+    test('card descriptions stay readable against Graphite', async () => {
+        const { page } = await opened(await browserOf(engine), 1440);
+        await page.goto((await originOf(website)) + '/proof.html?real#/library/gallery');
+        const result = await page
+            .locator('.pcard .pd')
+            .first()
+            .evaluate((el) => {
+                const style = getComputedStyle(el);
+                return [
+                    Number.parseFloat(style.fontSize),
+                    Number.parseInt(style.getPropertyValue('--t4').trim().slice(1, 3), 16),
+                ];
+            });
+        expect(result[0]).toBeGreaterThanOrEqual(13);
+        expect(result[1]).toBeGreaterThanOrEqual(150);
+        await page.close();
+    });
     test('Automations survives a click and arrow navigation', async () => {
         // Given - an installed extension and a click
         const { page } = await opened(await browserOf(engine), 1440);

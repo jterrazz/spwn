@@ -170,7 +170,9 @@ function journalOf(link: Link): Fleet['journal'] {
                           ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
                           ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
                           ...(typeof item.took === 'number' ? { took: item.took } : {}),
-                          where: '',
+                          call: who,
+                          ...(typeof item.sentence === 'string' ? { sentence: item.sentence } : {}),
+                          where: textOf(item, 'target') ?? '',
                           duration: 0,
                           ...(output === undefined ? {} : { output }),
                       };

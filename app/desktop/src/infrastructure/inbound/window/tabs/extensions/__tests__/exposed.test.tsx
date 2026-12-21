@@ -104,7 +104,7 @@ describe('exposed', () => {
         expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
     });
 
-    test('the Network tab lists what listens; on the engine a program and what it is are a dash, as is the sign-in', async () => {
+    test('Ports omits columns with no program or description', async () => {
         // Given - the fixture, then an engine that serves the ports alone
         const { Tab } = network;
         const served = {
@@ -130,14 +130,12 @@ describe('exposed', () => {
             },
         );
 
-        // Then - the demo's rows and its sign-in line; the engine's port with dashes
+        // Then - the demo's rows and its sign-in line; the port and its audience alone
         expect(demo.content.text).toMatch(
             /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*its host only\s*5173\s*node\s*Dev server\s*the tailnet/u,
         );
         expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
-        expect(real.html.text).toMatch(
-            /<td class="mono n1">5173<\/td><td class="mono">—<\/td><td>—<\/td><td>the tailnet<\/td>/u,
-        );
+        expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>the tailnet<\/td>/u);
         expect(real.content.text).not.toContain('sshd');
     });
 

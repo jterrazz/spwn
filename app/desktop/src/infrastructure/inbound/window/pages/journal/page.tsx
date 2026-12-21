@@ -10,6 +10,7 @@ import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { Recorded } from '../../parts/recorded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ENGINE_RESULTS, grouped, knownOf, matching, RESULTS, rulesOf, without } from './lines.ts';
@@ -68,6 +69,7 @@ function Line({
     readonly now: number;
 }): ReactElement {
     const { open } = usePage();
+    if (entry.call !== undefined) return <Recorded entry={entry} now={now} />;
     return (
         <div className="hl">
             <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
@@ -124,11 +126,17 @@ function Bar({
     const { filter, fleet } = usePage();
     const rules = useRead(fleet.rules);
     const machines = new Set(
-        entries.map((one) => one.where).filter((one) => known.has(one) || one.startsWith('tmp-')),
+        entries
+            .map((one) => one.where)
+            .filter(
+                (one) =>
+                    one !== '' &&
+                    (fleet.source === 'engine' || known.has(one) || one.startsWith('tmp-')),
+            ),
     );
     return (
         <div className="fbar">
-            {fleet.source === 'fixture' ? (
+            {machines.size > 0 ? (
                 <Filter
                     label="Machine"
                     name="machine"
@@ -240,9 +248,7 @@ function Unserved({
                             announce(DOCS);
                         }}
                         sentence={
-                            read.kind === 'unread'
-                                ? read.said
-                                : 'The journal is not read from the engine yet.'
+                            read.kind === 'unread' ? read.said : 'The Journal is unavailable.'
                         }
                     />
                 </div>
@@ -256,7 +262,7 @@ function Page({ route }: { readonly route: Route }): ReactElement {
     const journal = useRead(fleet.journal);
     const devices = useRead(fleet.devices);
     const filters = route.page === 'journal' ? route.query : {};
-    const query = fleet.source === 'engine' ? without(filters, 'machine') : filters;
+    const query = filters;
     const now = clock();
     const entries =
         journal.kind === 'read' && !isUnserved(journal.value) ? journal.value : undefined;

@@ -34,7 +34,14 @@ function historyOf() {
                         outcome: 'failed',
                         failure: 'plugin.failed',
                     },
-                    { at: '2026-12-13T08:00:00Z', actor: 'upkeep', call: 'day', outcome: 'done' },
+                    {
+                        at: '2026-12-13T08:00:00Z',
+                        actor: 'upkeep',
+                        call: 'day',
+                        target: 'tmp-x',
+                        sentence: 'The file is missing.',
+                        outcome: 'done',
+                    },
                 ],
             },
         }),
@@ -48,12 +55,16 @@ function historyOf() {
 
 function bounded() {
     const entries = historyOf();
+    expect(entries.find((one) => one.who === 'day')).toMatchObject({
+        where: 'tmp-x',
+        sentence: 'The file is missing.',
+    });
     expect(
         grouped(entries, NOW).map((group) => [group.title, group.lines.map((row) => row.who)]),
     ).toStrictEqual([
-        ['Since last night', ['day']],
-        ['Last night', ['new']],
-        ['Earlier', ['old', 'legacy']],
+        ['Today', ['day', 'new']],
+        ['Yesterday', ['old']],
+        ['Dec 11, 2026', ['legacy']],
     ]);
     expect(entries.filter(matching({ night: '1' }, NOW)).map((row) => row.who)).toStrictEqual([
         'new',
@@ -85,7 +96,7 @@ async function filtered({ result, words }: { result: string; words: string[] }) 
     expect(page.html.text).toContain('Result: Failed');
     expect(page.html.text).toContain('Result: Refused');
     expect(page.html.text).not.toContain('Result: Retried');
-    expect(page.content.text).toContain(words[0]);
+    expect(page.html.text).toContain(words[0]);
 }
 
 describe('page', () => {
@@ -97,7 +108,7 @@ describe('page', () => {
         { result: 'refused', words: ['not.allowed'] },
     ])('filters $result independently of failure and actor', filtered);
 
-    test('says the last action, then the lines in their three groups with the machine a link', async () => {
+    test('says the last action, then the lines in calendar days with the machine a link', async () => {
         // Given - the Journal of the demo
         const result = await component.render(hosted(module, '#/journal'), async (visitor) => {
             await visitor.see(focused(heading('Journal')));
@@ -106,7 +117,7 @@ describe('page', () => {
         // Then - the head says how long ago, the groups come in order, a line says who did what and how long
         const text = flat(result.content.text);
         expect(text).toContain('Last action 6 min ago');
-        expect(text).toMatch(/Since last night[\s\S]*Last night[\s\S]*Earlier[\s\S]*Restarted/u);
+        expect(text).toMatch(/Today[\s\S]*Yesterday[\s\S]*Restarted/u);
         expect(text).toContain('6 min ago You Opened a terminal · development-linux 0.9 s');
         expect(result.html.text).toContain('title="09:54"');
         expect(result.errors.text).toBe('');

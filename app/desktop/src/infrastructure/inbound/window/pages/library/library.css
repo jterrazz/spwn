@@ -307,3 +307,12 @@
         width: 100%;
     }
 }
+
+.collection .shh {
+    font: var(--f-label);
+    color: var(--t2);
+    margin-bottom: var(--sp3);
+}
+.collection + .collection {
+    margin-top: var(--sp5);
+}

@@ -5,7 +5,7 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { Icon } from '../../parts/icons.tsx';
-import type { IconName } from '../../parts/icons.tsx';
+import { extensionIcon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
@@ -15,20 +15,6 @@ import { treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Choices } from './choices.tsx';
-
-const ICONS: Readonly<Record<string, IconName>> = {
-    cube: 'cube',
-    disk: 'disk',
-    key: 'key',
-    lock: 'lock',
-    moon: 'moon',
-    net: 'net',
-    pulse: 'pulse',
-    save: 'save',
-    server: 'server',
-};
-
-const iconOf = (icon: string): IconName => ICONS[icon] ?? 'cube';
 
 const sentenceOf = (extension: Extension): string =>
     `${extension.summary}${servedOf(extension.deviceOnly) === true ? ' · devices only' : ''}`;
@@ -99,7 +85,7 @@ function Cards({
                     type="button"
                 >
                     <span className="htile">
-                        <Icon name={iconOf(one.icon)} />
+                        <Icon name={extensionIcon(one.icon) ?? 'cube'} />
                     </span>
                     <b>{one.name}</b>
                     <span className="t2">{sentenceOf(one)}</span>

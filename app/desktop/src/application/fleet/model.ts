@@ -174,6 +174,8 @@ export type Rule = {
 export type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
 
 export type JournalEntry = {
+    readonly call?: string;
+    readonly sentence?: string;
     readonly actor?: string;
     readonly took?: number;
     readonly output?: string;
