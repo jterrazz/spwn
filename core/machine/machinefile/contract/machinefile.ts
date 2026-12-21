@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import type { Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
 import { applied, diff, explained, following, listing, plan, validation } from './documents.ts';
 import type {
     Applied,
@@ -228,14 +228,14 @@ export const diffOf: Reads<typeof diffInput, Diff> = {
     summary: 'Say where a machine differs from its file, one row per key, and never act.',
 };
 
-export const follow: Acts<typeof followInput, Following> = {
+export const follow: Plans<typeof followInput, Following> = {
     answers: following,
     errors: [noFile, badFile, unreadable, unknownKey, badNightly, badExtends],
     example: 'machinefile follow --on dev machines/dev.yaml --nightly 03:00',
     far: true,
     here: () => true,
     inputs: followInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'machinefile.follow',
     summary: 'Make a machine follow a file from now on, and apply nothing.',
 };

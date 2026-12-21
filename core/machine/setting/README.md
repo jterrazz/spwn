@@ -135,16 +135,21 @@ See [admin specs](specs/setting/admin/).
 
 ### Can a plan detect a hand edit?
 
-The settings key compares the saved value. A match can leave even a
-deleted or edited block out of the plan. A different value can reach
-a block refusal only at apply time. Removal needs a saved value.
-There is no `settings diff` command. Plugin JSON merges belong to the
+The settings key checks each managed block in its scoped home before
+planning, even when the saved and requested values agree. A hand edit,
+missing recorded block or damaged marker refuses the plan, including
+a removal. A matching block can be taken back. Direct unset leaves
+edited or missing blocks alone. A file with invalid UTF-8 or a NUL
+cannot be safely rewritten as text.
+
+`machinefile diff --files` shows the changed managed lines up to
+2,048 bytes per setting, including the description. Larger or unsafe
+edits give an unknown reason. Plugin JSON merges belong to the
 [plugin installer](../plugin/README.md#where-can-plugin-files-land).
 
-**The shipped [composition](composition.ts) gives this brick no home
-file adapter.** An effect that needs one, such as `authorized-key`
-in a guest, can fail with `settings.no-home`. A guest login alone
-does not enable these writes.
+The [composition](composition.ts) accepts a scoped `homes` reader.
+Without it, an effect such as `authorized-key` refuses planning with
+`settings.no-home`. A guest login alone does not enable these writes.
 
 The [block specs](specs/setting/blocks/) exercise a supplied adapter.
 It reads up to 1 MiB per file and checks all blocks before placement.

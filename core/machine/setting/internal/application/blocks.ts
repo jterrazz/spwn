@@ -50,14 +50,18 @@ function missing(error: unknown): boolean {
     return code === noFile.code || code === noFolder.code;
 }
 
-const decoder = new TextDecoder();
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const encoder = new TextEncoder();
 
 async function read(context: Context, home: Files, block: Block): Promise<Change> {
     const empty = { block, is: '', outcome: undefined, wrote: false };
     try {
         const got = await home.read(context, block.file, most);
-        return { ...empty, seen: got.seen, there: true, was: decoder.decode(got.bytes) };
+        const was = decoder.decode(got.bytes);
+        if (was.includes('\u0000')) {
+            throw new Error('opaque content cannot be edited as managed text');
+        }
+        return { ...empty, seen: got.seen, there: true, was };
     } catch (error) {
         if (missing(error)) {
             return { ...empty, seen: { sum: '', there: false }, there: false, was: '' };
@@ -85,6 +89,9 @@ export async function undo(context: Context, home: Files, done: readonly Change[
     for (const c of done.filter((one) => one.wrote)) {
         try {
             const now = await home.read(context, c.block.file, most);
+            if (decoder.decode(now.bytes) !== c.is) {
+                continue;
+            }
             await (c.there
                 ? home.write(context, c.block.file, {
                       data: encoder.encode(c.was),
@@ -128,16 +135,23 @@ function judged(effect: Effect, c: Change, judge: () => readonly [string, Outcom
     }
 }
 
-// invariant: the blocks of a value land all or none. Every file is read and judged before the first write: a block
-// that is damaged, the owner's, or one he took out since Spwn wrote it, refuses the whole value and nothing is
-// written. The writes then go one by one through the door, a file made taking the mode its block says and its folder
-// made closed to others; a write that fails puts back each file written before it.
+// invariant: check every block before writing. A failed write rolls back earlier writes.
 export async function land(
     at: At,
     effect: Effect,
     value: string,
     last: Last,
 ): Promise<readonly [readonly string[], readonly Change[]]> {
+    const changes = await placement(at, effect, value, last);
+    return [await carried(at, effect, changes, 'land'), changes];
+}
+
+export async function placement(
+    at: At,
+    effect: Effect,
+    value: string,
+    last: Last,
+): Promise<readonly Change[]> {
     const blocks = blocksOf(effect, value, badValue, `${effect.name}=${value}`);
     const wrote = new Map<string, readonly string[]>();
     if (last.held) {
@@ -173,18 +187,25 @@ export async function land(
             throw deletedBlock.of(`${effect.name}: ${c.block.file}`);
         }
     }
-    return [await carried(at, effect, changes, 'land'), changes];
+    return changes;
 }
 
-// invariant: the taking back removes from each file the block the value wrote, when it still holds what Spwn wrote;
-// a block the owner edited or deleted is left and said. Every file is read and judged before the first write.
+// invariant: only matching blocks are taken back. Edited or deleted blocks are left and reported.
 export async function takeBack(at: At, effect: Effect, value: string): Promise<readonly string[]> {
+    return await carried(at, effect, await withdrawal(at, effect, value), 'take');
+}
+
+export async function withdrawal(
+    at: At,
+    effect: Effect,
+    value: string,
+): Promise<readonly Change[]> {
     const blocks = blocksOf(effect, value, notApplied, effect.name);
     const changes = await readAll(at, effect, blocks);
     for (const c of changes) {
         judged(effect, c, () => take(c.was, mark(effect, c.block), lines(c.block.lines)));
     }
-    return await carried(at, effect, changes, 'take');
+    return changes;
 }
 
 function said(c: Change, how: 'land' | 'take'): string | undefined {

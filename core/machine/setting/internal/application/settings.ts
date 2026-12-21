@@ -121,7 +121,7 @@ export class Settings {
             rooted(input.name, steps, root);
         } else {
             const [last, held] = await this.#kept(machine.name(), input.name);
-            const home = await this.#home(context, machine, input.name);
+            const home = await this.home(context, machine, input.name);
             const [landed, changes] = await land({ context, home }, given, input.value, {
                 held,
                 last,
@@ -167,7 +167,7 @@ export class Settings {
         let steps: readonly Step[] = [];
         let did: readonly string[] = [];
         if (given?.blocks !== undefined) {
-            const home = await this.#home(context, machine, input.name);
+            const home = await this.home(context, machine, input.name);
             did = await takeBack({ context, home }, given, value);
         } else if (given !== undefined) {
             steps = given.undo;
@@ -236,7 +236,7 @@ export class Settings {
         }
     }
 
-    async #home(context: Context, machine: Machine, name: string): Promise<Files> {
+    async home(context: Context, machine: Machine, name: string): Promise<Files> {
         if (this.#homes === undefined) {
             throw noHome.of(`${name} on ${machine.name()}`);
         }

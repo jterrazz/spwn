@@ -103,6 +103,7 @@ describe('cut', () => {
             await beat(part, dev, at(when), context);
             runs.push(cut.runs());
         }
+        const [, pending] = await dev.command('machinefile', 'list', '--on', 'dev');
         cut.arm(undefined);
         for (const when of [
             '2026-12-02T03:02',
@@ -115,6 +116,8 @@ describe('cut', () => {
         }
 
         // Then - the cut night ran twice, never a third time that night, and the next night ran once, to its end
+        expect(pending).toContain('interrupted twice');
+        expect(pending).toContain('by day');
         expect([followed, runs]).toStrictEqual(['', [1, 2, 2, 2, 3, 3]]);
     });
 

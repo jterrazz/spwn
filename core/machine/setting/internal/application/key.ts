@@ -4,11 +4,10 @@ import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { writes, writesUnknown } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import type { Block } from '../../../../plugin/block.ts';
-import type { Effect } from '../../../../plugin/plugin.ts';
 import { restartOf } from '../../../../plugin/restart.ts';
 import { badValue, notApplied } from '../../contract/errors.ts';
 import { accept } from '../domain/setting.ts';
+import { managed } from './managed.ts';
 import { here, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
 
@@ -31,10 +30,6 @@ type Pending = {
     readonly value: string;
 };
 
-function blocked(blocks: readonly Block[]): readonly string[] {
-    return [...new Set(blocks.map((block) => block.file))];
-}
-
 function stepped(steps: readonly Step[]): readonly [readonly string[], string] {
     const files = new Set<string>();
     for (const step of steps) {
@@ -47,56 +42,6 @@ function stepped(steps: readonly Step[]): readonly [readonly string[], string] {
         }
     }
     return [[...files], ''];
-}
-
-function blocksOf(
-    given: Effect,
-    value: string,
-    refused: (error: unknown) => Error,
-): readonly Block[] {
-    try {
-        return given.blocks?.(value) ?? [];
-    } catch (error) {
-        throw refused(error);
-    }
-}
-
-// value: the files a value of a setting writes: the files of its blocks, or of its steps; none for a value kept alone.
-// A value refused is refused here, as `settings set` refuses it.
-function writing(
-    given: Effect | undefined,
-    value: string,
-    kept: () => void,
-): readonly [readonly string[], string] {
-    if (given === undefined) {
-        kept();
-        return [[], ''];
-    }
-    if (given.blocks !== undefined) {
-        return [
-            blocked(
-                blocksOf(given, value, (error) =>
-                    badValue.because(`${given.name}=${value}`, error),
-                ),
-            ),
-            '',
-        ];
-    }
-    return stepped(stepsOf(given, value));
-}
-
-// value: the files taking a setting back writes: the files of the blocks its kept value wrote, or of its undo.
-function undoes(given: Effect | undefined, last: string): readonly [readonly string[], string] {
-    if (given === undefined) {
-        return [[], ''];
-    }
-    if (given.blocks !== undefined) {
-        return [
-            blocked(blocksOf(given, last, (error) => notApplied.because(given.name, error))),
-            '',
-        ];
-    }
-    return stepped(given.undo);
 }
 
 function shown(
@@ -140,14 +85,16 @@ function failure(error: unknown): Error {
 // it. A setting whose kept value is the one the file says plans nothing. Each setting is one step of the plan, the
 // files it writes named. Asked to take back, only a setting whose value this Mac keeps for the machine is taken back,
 // as `settings unset` takes it back: a block is taken only while it is still exactly Spwn's.
+type Target = { readonly machine: Machine; readonly context: Context };
+
 export async function prepare(
     settings: Settings,
-    machine: Machine,
+    target: Target,
     wanted: Readonly<Record<string, unknown>> | undefined,
     gone: readonly string[],
 ): Promise<Prepared> {
-    const [steps, setting] = await setsOf(settings, machine, wanted ?? {});
-    const [removes, taking] = await removalsOf(settings, machine, gone);
+    const [steps, setting] = await setsOf(settings, target, wanted ?? {});
+    const [removes, taking] = await removalsOf(settings, target, gone);
     const changes = [...setting, ...taking];
     return {
         carry: async (context, root) => {
@@ -166,16 +113,24 @@ export async function prepare(
                     ),
                 ];
             }
-            return await carried(settings, { context, machine, root }, changes);
+            return await carried(settings, { context, machine: target.machine, root }, changes);
         },
         removes,
         steps,
     };
 }
 
+function checkValue(name: string, structured: boolean, known: boolean) {
+    if (structured && !known) {
+        throw badValue.of(
+            `${name}: it holds a list or a map, and only a setting given by code reads one; this one takes a text`,
+        );
+    }
+}
+
 async function setsOf(
     settings: Settings,
-    machine: Machine,
+    { machine, context }: Target,
     wanted: Readonly<Record<string, unknown>>,
 ): Promise<readonly [readonly Step[], readonly Pending[]]> {
     const steps: Step[] = [];
@@ -183,33 +138,38 @@ async function setsOf(
     for (const name of named(wanted)) {
         const [value, structured] = valueOf(wanted[name] ?? '');
         const [given, declared] = await settings.find(name);
-        if (structured && given === undefined) {
-            throw badValue.of(
-                `${name}: it holds a list or a map, and only a setting given by code reads one; this one takes a text`,
-            );
-        }
+        checkValue(name, structured, given !== undefined);
         here(machine, given);
         const [last, held] = await settings.kept(machine.name(), name);
+        const block =
+            given?.blocks === undefined
+                ? undefined
+                : await managed(
+                      { context, home: await settings.home(context, machine, name) },
+                      given,
+                      { last, held },
+                      value,
+                  );
         if (held && last === value) {
             continue;
         }
-        const files = writing(given, value, () => {
+        if (given === undefined) {
             accept(declared, value);
-        });
-        const [admin, restarts] = besideOf(given?.set === undefined ? [] : stepsOf(given, value));
+        }
+        const actions = given?.set === undefined ? [] : stepsOf(given, value);
+        const step =
+            block ??
+            shown(`set ${name} to ${value}`, ['settings', 'set', name, value], stepped(actions));
+        const [admin, restarts] = besideOf(actions);
         const change: Pending = {
             admin,
-            does: `set ${name} to ${value}`,
+            does: step.does(),
             name,
             restarts,
             set: true,
             value,
         };
-        steps.push(
-            shown(change.does, ['settings', 'set', name, value], files),
-            ...change.admin,
-            ...change.restarts,
-        );
+        steps.push(step, ...change.admin, ...change.restarts);
         changes.push(change);
     }
     return [steps, changes];
@@ -217,7 +177,7 @@ async function setsOf(
 
 async function removalsOf(
     settings: Settings,
-    machine: Machine,
+    { machine, context }: Target,
     gone: readonly string[],
 ): Promise<readonly [readonly Removal[], readonly Pending[]]> {
     const removes: Removal[] = [];
@@ -229,10 +189,19 @@ async function removalsOf(
             continue;
         }
         here(machine, given);
-        const [admin, restarts] = besideOf(given?.blocks === undefined ? (given?.undo ?? []) : []);
+        const actions = given?.blocks === undefined ? (given?.undo ?? []) : [];
+        const [admin, restarts] = besideOf(actions);
+        const step =
+            given?.blocks === undefined
+                ? shown(`take back ${name}`, ['settings', 'unset', name], stepped(actions))
+                : await managed(
+                      { context, home: await settings.home(context, machine, name) },
+                      given,
+                      { last, held },
+                  );
         const change: Pending = {
             admin,
-            does: `take back ${name}`,
+            does: step.does(),
             name,
             restarts,
             set: false,
@@ -240,11 +209,7 @@ async function removalsOf(
         };
         removes.push({
             item: name,
-            steps: [
-                shown(change.does, ['settings', 'unset', name], undoes(given, last)),
-                ...change.admin,
-                ...change.restarts,
-            ],
+            steps: [step, ...change.admin, ...change.restarts],
         });
         changes.push(change);
     }

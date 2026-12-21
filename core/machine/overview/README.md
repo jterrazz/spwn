@@ -43,8 +43,23 @@ plan or prompt. It does not request root.
 
 A plugin can name its own command only under `@spwn/<name>`. It cannot
 replace a [built-in reader](internal/application/reads/registry.ts).
-For a plugin-defined command, the first declared text found in the
-output can decide the value even on a nonzero exit.
+A command can name a clean executable path under `~/`. The reader
+asks the target for its home and passes the arguments directly. It
+rejects output over 64 KiB. An absent tool (exit 127), an inaccessible
+tool (126) or a failed read cannot establish success. An explicit text
+mismatch on another nonzero exit can still identify drift.
+
+When the declared values contain JSON objects or arrays, the reader
+requires a successful exit and compares the complete parsed result.
+Object field order and whitespace may vary. Extra output is unreadable.
+Other declarations match the first declared text found in the output.
+
+Effective settings for `never-sleeps` and `restart-after-power-cut`
+request read-only power checks. A mismatch suggests where to correct
+it. Unavailable access leaves the check unknown. `checks.disk-encrypted`
+requires a FileVault observation on This Mac or an explicit host
+handle for a guest. Without it the prerequisite stays unresolved.
+The separate `filevault` plugin reports only on its own machine.
 
 Only `settings.firewall` supplies the firewall expectation. The
 [firewall reader](internal/application/reads/access.ts) asks

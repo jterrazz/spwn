@@ -36,6 +36,7 @@ import { night, nightOf, updateFailed } from './nightly.ts';
 import { picked, requiredRows } from './picking.ts';
 import { errorOf, flat, noticesOf, ownersOf, planned } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
+import { previewOf } from './preview.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
 
@@ -82,7 +83,7 @@ export class Machinefiles {
             const [all, pins] = await this.#plan(context, machine, file, asked);
             const pick = picked(all, input.only, this.#owners);
             requiredRows(pick);
-            const selected = { file, ...pick, pins, remove: asked.remove };
+            const selected = { file, ...pick, pins, ...asked };
             const read = seenOf(machine, selected, input.seen, 'plan');
             return await carry(context, {
                 ...read,
@@ -96,12 +97,7 @@ export class Machinefiles {
         });
     }
 
-    // invariant: an update moves what the file lists as far as the file allows, and never writes the file: each key
-    // whose owner moves its items (`Key.update`) is asked for the steps that move them, for the document the file gives
-    // it now, and a key that moves nothing is left out. The steps are shown, confirmed by their digest and run exactly
-    // as an apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of
-    // root, asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an
-    // update leaves it as it was. An update with nothing to move asks no word and answers that nothing moved.
+    // invariant: an update runs reviewed moves under a separate digest and leaves the apply record alone.
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an update', async () => {
             const file = await followedOnly(context, machine, input.machinefile);
@@ -117,12 +113,13 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a diff is the plan read key by key, and it never acts: no step runs and no right is asked. A key whose
-    // owner plans nothing is present; one it plans a step for is changed, with its steps, and asked with --files, each
-    // file those steps would write, or why a step cannot say them.
+    // invariant: file diffs include recorded removals but execute nothing.
     async diff(context: Context, machine: Machine, input: DiffInput): Promise<Diff> {
         const file = await fileOf(context, machine, input.machinefile);
-        const [keys] = await this.#plan(context, machine, file, { phase: '', remove: false });
+        const [keys] = await this.#plan(context, machine, file, {
+            phase: '',
+            remove: input.files === 'true',
+        });
         const rows = keys.map((k) => rowOf(k, input.files === 'true'));
         return { machine: machine.name(), file, rows };
     }
@@ -194,9 +191,7 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a listing runs nothing and asks for no right: it reads the file the machine follows, and plans it to
-    // say whether the machine matches it, and what its last night left; a plan refused is said, never a refusal. It
-    // gives the keys of the file whose plan would change the machine beside it, each once in the plan's order.
+    // invariant: a listing reports plan refusals alongside the last night, without acting.
     async listed(
         context: Context,
         machine: Machine,
@@ -251,9 +246,13 @@ export class Machinefiles {
         return [file, declared.get(key) ?? '', true];
     }
 
-    // invariant: the image phase of a file is carried out on a machine exactly as an apply of it is, its plan read and
-    // run at once, since a build asks nothing: the same plan, its admin steps named to the same port of root and
-    // authorized once, a step that fails stopping its key and refusing the whole.
+    async preview(context: Context, machine: Machine, input: FollowInput) {
+        const declared = await this.#read(context, input.machinefile);
+        ordered([...declared.keys()], this.#owners.owned);
+        return await previewOf(context, machine, input, declared);
+    }
+
+    // invariant: baking applies the image phase under the digest of that phase.
     async bake(context: Context, machine: Machine, file: string): Promise<void> {
         const image = { machinefile: file, only: null, phase: 'image' };
         const { digest: seen } = await this.plan(context, machine, image);
