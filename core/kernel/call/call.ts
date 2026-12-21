@@ -83,7 +83,8 @@ export function asksFor(meta: Meta, source: Document | string): boolean {
         return true;
     }
     const document = typeof source === 'string' ? decoded(meta, source) : source;
-    const [argument] = Object.values(document);
+    const positional = meta.inputs.find((one) => one.argument);
+    const argument = positional === undefined ? undefined : document[positional.name];
     return typeof argument !== 'string' || meta.yesFor.includes(argument);
 }
 

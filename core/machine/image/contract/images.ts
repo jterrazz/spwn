@@ -53,7 +53,7 @@ export const update: Acts<typeof updateInput, Updated> = {
 export const build: Acts<typeof buildInput, Built> = {
     answers: built,
     errors: [noRecipe, unpinned, buildFailed, running, hostFailed],
-    example: 'images build machines/development-linux.yaml',
+    example: 'images build @spwn/ubuntu-24.04',
     far: true,
     here: (input) =>
         input.machinefile
@@ -64,7 +64,7 @@ export const build: Acts<typeof buildInput, Built> = {
     mark: 'acts',
     name: 'images.build',
     summary:
-        'Build the image a Machinefile declares, from the base its `vm.image.from` pins by digest; bare, every image built before whose guest is gone or whose Machinefile changed. Asks nothing.',
+        'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. Can replace a stopped image without confirmation.',
 };
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.

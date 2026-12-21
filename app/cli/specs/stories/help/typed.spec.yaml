@@ -23,7 +23,7 @@ runs:
             machines show: Read one machine: its state, and every page this build shows for it.
             machines create: Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.
             machines keep: Keep a throwaway machine through cleanups.
-            machines rebuild: Rebuild is not available yet. It needs identity-bound hypervisor ports.
+            machines rebuild: Rebuild is unavailable even with --confirm. It needs identity-bound hypervisor ports.
             machines start: Start a machine that is stopped.
             machines stop: Stop a machine that runs, its disk kept.
             machines delete: Delete a machine and its disk, for good.
@@ -38,7 +38,7 @@ runs:
             images list: List the images this build knows, each with whether this Mac holds it.
             images show: Read one image: its system, its source pinned by digest, and whether this Mac holds it.
             images update: Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.
-            images build: Build the image a Machinefile declares, from the base its `vm.image.from` pins by digest; bare, every image built before whose guest is gone or whose Machinefile changed. Asks nothing.
+            images build: Build from one or more Machinefiles with a digest pinned in `vm.image.from`. Can replace a stopped image without confirmation.
             images delete: Delete an image from this Mac; the machines made from it keep their own disks.
             machines unlock: Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
             machines wake: Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
@@ -118,7 +118,7 @@ runs:
             reset: Empty what the program can fill again by itself, and nothing only the owner can redo.
             devices link: Reach the Mac named by device-target over SSH and remember it here.
             devices reach: Try a linked Mac now and show whether its engine answers.
-            devices list: List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.
+            devices list: List paired devices by name and key fingerprint and outbound SSH routes to linked Macs.
             devices show: Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.

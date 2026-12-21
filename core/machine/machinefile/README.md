@@ -47,6 +47,10 @@ always local in the [call declarations](contract/machinefile.ts).
 
 For [image resolution and baking](composition.ts), the file adapter
 accepts Library names or clean project paths under `machines/` only.
+For `images build`, those paths start in the engine's working directory
+(`/` for the desktop). Changing shell directories cannot select the project
+and absolute paths are refused. With the installed app, use a Library name
+such as `spwn images build @spwn/ubuntu-24.04`.
 Baking plans the image phase and applies it to the build guest
 immediately. A separate manual `--phase image` does not use this
 restricted reader.
@@ -117,7 +121,10 @@ the list, its order or the total number of rows with work changes the
 selection input to the digest. Execution keeps the plan order.
 
 If you want none of the keys, skip apply. A manual selection leaves
-omitted rows out of this record update and leaves the file intact.
+the previous applied values of omitted keys in the record and leaves the
+file intact. An edit to an omitted key can leave the digest unchanged
+when the selected steps, ordered picks, total row count and source pins
+stay the same. That apply still runs only the selected keys.
 Edit that file for a lasting exclusion. Unknown phases give
 `machinefile.bad-phase`.
 
@@ -125,7 +132,9 @@ Edit that file for a lasting exclusion. Unknown phases give
 
 [Approve a change](../../../docs/guides/approve-a-change.md) walks through
 `--seen` and bare `--yes`. Without a digest, apply and any update with
-steps refuse with `machinefile.unseen` and show the steps. A mismatched
+steps refuse with `machinefile.unseen`. The [subject](../../kernel/failure/failure.ts)
+can stop after 4,096 characters even in JSON and the window. The digest
+covers all steps. Never approve a truncated preview. A mismatched
 digest gives `machinefile.plan-changed` before execution. The [machine
 page](internal/infrastructure/page/plan.ts) offers Apply only for a plan
 with steps. It passes the displayed digest for that machine and asks
@@ -199,7 +208,9 @@ To preview removals for one key, run the following command.
 spwn machinefile apply --on dev --remove --only plugins --confirm dev
 ```
 
-Read additions and removals, then repeat
+An ordinary `machinefile plan` excludes removals. If the refusal ends in
+an ellipsis, it can hide removals. Reduce the work and request a complete
+preview with a fresh digest. Read all additions and removals, then repeat
 the same options with `--seen` and the removal digest to approve both.
 Use the exact target with `--confirm`. For an implicit local target use
 the saved name of This Mac or the literal `This Mac`. Bare `--yes`

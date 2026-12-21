@@ -1,3 +1,4 @@
+import { planning } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
@@ -5,6 +6,7 @@ import { from } from '@spwn/core/kernel/failure/mode';
 import { holds } from '../held.ts';
 import { Operations, targetOf } from '../operations.ts';
 import { labelOf } from '../stepped.ts';
+import { conditional } from './__setup__/conditional.ts';
 import { store } from './__setup__/kept.ts';
 import {
     asker,
@@ -177,6 +179,32 @@ describe('operations', () => {
             ],
         });
         expect([...kept.rows.values()].map((one) => one.state)).toStrictEqual(['done']);
+    });
+
+    test('ordinary and confirmed choices both run as operations', async () => {
+        // Given - the ordinary choice runs without a yes
+        const { call, name, operations, running, green, amber } = conditional();
+        await call.invoke(background(), green);
+        await call.invoke(given(background()), amber);
+
+        // Then - each operation was already running when the extension received it
+        expect(running).toStrictEqual([[`${name} running`], [`${name} done`, `${name} running`]]);
+        expect(states(operations)).toStrictEqual([`${name} done`, `${name} done`]);
+    });
+
+    test('neither a plan request nor an unanswered prompt registers work', async () => {
+        // Given - the extension has no plan and amber needs a yes
+        const { call, operations, running, green, amber } = conditional();
+        const preview = planning(background());
+        const plan = await settled(call.invoke(preview, green));
+        const prompt = await settled(call.invoke(background(), amber));
+
+        // Then - both requests stop before registration and execution
+        expect([from(plan).mode.code, from(prompt).mode.code]).toStrictEqual([
+            'call.bad-input',
+            'confirmation.needed',
+        ]);
+        expect([states(operations), running]).toStrictEqual([[], []]);
     });
 
     test('a call that waits for its word registers no operation', async () => {

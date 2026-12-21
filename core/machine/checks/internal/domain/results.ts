@@ -18,23 +18,13 @@ export const saved = wire.document('SavedChecks', {
 });
 
 // invariant: an observation belongs to one file and one expected value. A listing filters the
-// rows and dates together. An atomic partial update applies this same rule before merging.
-export function matching(
-    previous: Saved | undefined,
-    machinefile: string,
-    expected: ReadonlyMap<string, string>,
-): Saved | undefined {
-    if (previous?.machinefile !== machinefile) {
-        return undefined;
-    }
+// rows and dates together. An atomic partial update applies this same rule after merging, including the fresh row.
+export function matching(previous: Saved, expected: ReadonlyMap<string, string>): Saved {
     const rows = previous.rows.filter(
         (one) => one.want !== undefined && expected.get(one.item) === one.want,
     );
     if (rows.length === previous.rows.length) {
         return previous;
-    }
-    if (rows.length === 0) {
-        return undefined;
     }
     const names = new Set(rows.map((one) => one.item));
     const observed = Object.fromEntries(
@@ -52,7 +42,7 @@ export function merged(
 ): Saved {
     const { at, rows } = answer;
     const fresh = Object.fromEntries(rows.map((one) => [one.item, at]));
-    if (only === null || previous === undefined) {
+    if (only === null || previous?.machinefile !== machinefile) {
         return { at, machinefile, rows, observed: fresh };
     }
     const others = previous.rows.filter((one) => one.item !== only);

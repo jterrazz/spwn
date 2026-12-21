@@ -45,8 +45,8 @@ export async function checked(
     const expected =
         only === null ? undefined : await given.expected(context, machine, machinefile);
     await given.amend(context, key, (current) => {
-        const kept = expected === undefined ? undefined : matching(current, machinefile, expected);
-        return merged(kept, answer, machinefile, only);
+        const combined = merged(current, answer, machinefile, only);
+        return expected === undefined ? combined : matching(combined, expected);
     });
     return answer;
 }
@@ -63,7 +63,7 @@ async function last(
     if (saved?.machinefile === machinefile) {
         const expected = await given.expected(context, machine, machinefile).catch(() => undefined);
         if (expected !== undefined) {
-            known = matching(saved, machinefile, expected);
+            known = matching(saved, expected);
         }
     }
     const rows = known?.rows ?? [];
@@ -74,7 +74,7 @@ async function last(
         rows,
         observed: known?.observed ?? {},
         verdict: verdictOf(rows),
-        ...(known === undefined ? {} : { at: known.at }),
+        ...(known === undefined || rows.length === 0 ? {} : { at: known.at }),
     };
 }
 

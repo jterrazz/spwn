@@ -63,7 +63,9 @@ If it follows none, name the same file on both commands.
 3. Read the result and plan again. A failed step can leave other keys applied.
    A key that depends on a failed key waits. Review what remains before retrying.
 
-For a manual apply with consent but no digest, Spwn shows the plan and refuses to apply it.
+For a manual apply with consent but no digest, Spwn refuses with
+`machinefile.unseen`. The digest covers every step, even if the preview
+ends in an ellipsis. **Do not approve a truncated preview.**
 If it changed, `machinefile.plan-changed` stops the apply before any step runs.
 A plan with admin steps also needs authorization before the first step.
 
@@ -107,8 +109,12 @@ To review that work, ask for a removal **without** `--seen`.
 spwn machinefile apply --on dev --remove --confirm dev
 ```
 
-Expect a refusal with the plan and its digest. Read the removals as well as the additions.
-Only if you want both, repeat the same command with `--seen` and that digest.
+**Check for missing steps before approving.** The engine cuts the subject of
+`machinefile.unseen` after 4,096 characters. An ellipsis can hide removals
+even in `--json` and the window. The digest still covers them.
+If the preview is cut short, stop. Narrow the work with `--only` and
+request a complete preview with a fresh digest. Read every addition and
+removal before repeating the same options with `--seen` and that digest.
 `--yes` cannot replace the machine's name here.
 
 ### Remove an inherited setting

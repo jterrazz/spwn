@@ -19,10 +19,10 @@ How activity is sampled on this host.
 
 How storage runs on this host.
 
-| Key           | Type   | Default        | Meaning                                                                    |
-| ------------- | ------ | -------------- | -------------------------------------------------------------------------- |
-| `images`      | text   | `.spwn/images` | the folder of this host that keeps the images of its machines              |
-| `nearly-full` | number | `10`           | the percentage of a disk that must stay free before it is said nearly full |
+| Key           | Type   | Default        | Meaning                                                                                                                                                |
+| ------------- | ------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `images`      | text   | `.spwn/images` | Host folder to measure. Relative paths start in the engine working directory. This setting does not move Tart disks. Zero can miss all managed images. |
+| `nearly-full` | number | `10`           | the percentage of a disk that must stay free before it is said nearly full                                                                             |
 
 ## cli
 

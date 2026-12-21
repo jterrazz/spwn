@@ -69,6 +69,25 @@ describe('picked', () => {
         ]).toStrictEqual([[['words']], whole.steps.filter((step) => step.key !== 'words')]);
     });
 
+    test('an omitted edit leaves the selected plan valid and keeps the old applied value', async () => {
+        // Given - greeting was applied before words were picked
+        const { dev, project, read, run } = await ground();
+        const greetingPlan = await read('--only', 'greeting');
+        const [first] = await run('greeting', greetingPlan.digest);
+        expect(first).toBe(0);
+        const picked = await read('--only', 'words');
+        project.lay('Machinefile', 'greeting: there\nwords: [a, b]\nchores: hi\n');
+
+        // Then - the same selection and row count allow only words to run
+        const edited = await read('--only', 'words');
+        expect(edited.digest).toBe(picked.digest);
+        const [exit] = await run('words', picked.digest);
+        expect(exit).toBe(0);
+        expect(dev.ran).toStrictEqual(['say hello', 'say a', 'say b']);
+        const kept = await historyOf(record, background(), dev, applies);
+        expect(kept.at(-1)?.keys).toStrictEqual({ greeting: 'hello', words: ['a', 'b'] });
+    });
+
     test('the picks and total are bound even with identical steps', async () => {
         // Given - the same two keys listed in opposite orders
         const { ask, read, run, project, dev } = await ground();
