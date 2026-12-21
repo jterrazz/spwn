@@ -158,7 +158,7 @@ change() {
   mkdir -p "$dir"
   mkdir "$pending" || { echo "Dock change pending. Preserve $pending for recovery." >&2; exit 1; }
 
-  tmp=$(mktemp -d "$dir/.stage.XXXXXX")
+  tmp=$(mktemp -d "$dir/.stage.XXXXXX") || { rmdir "$pending"; exit 1; }
   phase=prepare
   trap finish EXIT
   mkdir "$pending/previous" "$pending/absent" "$next"

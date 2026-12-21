@@ -24,6 +24,23 @@ function lines(at: string): string[] {
 describe('transaction', () => {
     afterEach(cleanup);
 
+    test('stage allocation failure releases only this attempt’s empty pending directory', () => {
+        // Given - mktemp cannot create a staging directory
+        const at = mac();
+        const original = dockOf(at);
+        writeFileSync(join(at, '.bin/mktemp'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+
+        // Then - a fresh attempt and undo can proceed
+        expect(set(at, { autohide: false })).not.toBe(0);
+        expect([existsSync(join(at, pending)), dockOf(at)]).toStrictEqual([false, original]);
+        rmSync(join(at, '.bin/mktemp'));
+        expect([set(at, { autohide: false }), run(at, undo), lines(at)]).toStrictEqual([
+            0,
+            0,
+            original.split('\n').toSorted(),
+        ]);
+    });
+
     test.each(['hide', 'apps', 'both'])('outside edits survive %s write and undo', (part) => {
         // Given - the last validation changes an unmanaged preference and possibly the pins
         const at = mac();
