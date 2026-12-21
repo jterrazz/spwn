@@ -167,6 +167,64 @@ describe('inventory', () => {
         expect([partial?.begun, partial?.added]).toStrictEqual([true, []]);
     });
 
+    test('a package supplied during an earlier successful step stays the owner’s', async () => {
+        // Given - the owner supplies the second package while the first is being installed
+        const made = bench();
+        const { dev, root, shelf } = made;
+        root.hold('tool-data', false);
+        const hold = root.hold.bind(root);
+        Object.defineProperty(root, 'hold', {
+            value: (name: string, value: boolean) => {
+                hold(name, value);
+                if (name === 'tool' && value) {
+                    hold('tool-data', true);
+                }
+            },
+        });
+
+        // When - the plan reaches that package and the owner then removes the plugin
+        const [exit] = await dev.command(...installing('tool'));
+        const after = await recordOf(shelf, context, 'tool');
+        simulates(dev, 'tool');
+        both(made);
+        const [removed] = await dev.command(...removal('tool'));
+
+        // Then - refuse the stale step and take back only the first addition
+        expect([exit, after?.added, removed, root.held.get('tool-data')]).toStrictEqual([
+            2,
+            ['tool'],
+            0,
+            true,
+        ]);
+        expect(root.ran).not.toContain(data);
+    });
+
+    test('a lost connection after removal cannot discard the record', async () => {
+        // Given - the inventory is readable until removal runs
+        const { dev, root, shelf } = await interrupted();
+        simulates(dev, 'tool');
+        const before = await shelf.rows(context);
+        const { run } = dev;
+        Object.defineProperty(dev, 'run', {
+            value: async (...args: Parameters<typeof run>) => {
+                if (args[1] === 'dpkg-query' && root.ran.includes('apt-get remove -y -qq tool')) {
+                    throw new Error('lost connection');
+                }
+                return await run(...args);
+            },
+        });
+
+        // When - removal succeeds but the inventory is lost
+        const [exit] = await dev.command(...removal('tool'));
+
+        // Then - the earlier record is untouched
+        expect([exit, root.held.get('tool'), await shelf.rows(context)]).toStrictEqual([
+            1,
+            false,
+            before,
+        ]);
+    });
+
     test('a failed removal leaves a partial install unfinished', async () => {
         // Given - only tool landed and its removal fails
         const { dev, root, shelf } = await interrupted();

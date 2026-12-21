@@ -45,6 +45,35 @@ export type Plan = {
     readonly acts: readonly Act[];
 };
 
+// invariant: an earlier step may take long enough for another installer to supply
+// a later package. A tentative addition needs a fresh absence before its own step.
+export function rechecking(
+    context: Context,
+    machine: Machine,
+    records: readonly Install[],
+    progress?: Plan['progress'],
+): (act: Act) => Promise<void> {
+    let first = true;
+    return async (act) => {
+        if (first) {
+            first = false;
+            return;
+        }
+        const name = act.exact?.name;
+        const record = records.find((one) => one.plugin === act.plugin);
+        if (name === undefined || record?.added.includes(name) !== true) {
+            return;
+        }
+        if (progress?.get(act.plugin)?.prior?.added.includes(name) === true) {
+            return;
+        }
+        const { known } = await inventoryOf(context, machine, record.way);
+        if (known(name)) {
+            throw planChanged.of(act.plugin);
+        }
+    };
+}
+
 // invariant: no new claim survives a stale or unreadable inventory. A manager supplied by
 // this plan is first readable after bootstrap, just before its own first package step.
 export function starting(context: Context, handed: Handed, machine: Machine, plan: Plan) {
@@ -69,7 +98,9 @@ export function starting(context: Context, handed: Handed, machine: Machine, pla
             records.push(record);
         }
     };
+    const check = rechecking(context, machine, records, plan.progress);
     const before = async (act: Act): Promise<void> => {
+        await check(act);
         if (!deferred.delete(act.plugin)) {
             return;
         }

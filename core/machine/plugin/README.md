@@ -252,6 +252,7 @@ supplies requirements. A version alone answers none of these questions.
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Listing fails, throws or gives unusable status                   | Refuse before starting records or installing. A failed settlement read leaves records in place. |
 | Package appears while waiting for authorization                  | Recheck before writing records. Refuse a stale ownership claim.                                 |
+| Another installer supplies a package during an earlier step      | Check new additions again before their own step. Refuse the stale step and drop its claim.      |
 | Present beforehand, even unpacked or with residual configuration | Repair if needed. Never add it to the removal list.                                             |
 | Absent before, started by Spwn, now unpacked or half configured  | Keep the addition and the begun flag. Retry the incomplete package.                             |
 | A later package appeared but its step never started              | Discard its tentative claim. Keep prior additions.                                              |

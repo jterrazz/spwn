@@ -24,7 +24,7 @@ import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
 import { reversioned, settled } from './settling.ts';
-import { movedTo, starting, written } from './starting.ts';
+import { movedTo, rechecking, starting, written } from './starting.ts';
 import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
@@ -280,6 +280,7 @@ export class Plugins {
         const moving = { names: names(to), plugin: input.plugin, source, way: by };
         const carried = await run(context, this.#handed, machine, {
             acts: carrying,
+            before: rechecking(context, machine, started),
             begun: async () => {
                 const record = await movedTo(context, machine, moving);
                 await written(context, this.#handed, record);
