@@ -74,10 +74,11 @@ describe('alone', () => {
 
         // Then - both paths were named before removal and neither is left behind
         expect([planned, before, exit]).toStrictEqual([0, [true, started], 0]);
-        expect(plan).toContain(JSON.stringify(link));
-        expect(plan).toContain(JSON.stringify(app));
-        expect(said).toContain(JSON.stringify(link));
-        expect(said).toContain(JSON.stringify(app));
+        const targets: unknown = expect.arrayContaining([link, app]);
+        const preview: unknown = JSON.parse(plan);
+        const result: unknown = JSON.parse(said);
+        expect(preview).toMatchObject({ writes: targets });
+        expect(result).toMatchObject({ removed: targets });
         expect(lstatSync(link, { throwIfNoEntry: false })).toBeUndefined();
         expect(lstatSync(app, { throwIfNoEntry: false })).toBeUndefined();
     });
