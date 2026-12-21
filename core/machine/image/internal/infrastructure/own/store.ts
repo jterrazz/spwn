@@ -13,7 +13,7 @@ import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
 import { withdraw } from './reclaim.ts';
-import { heldOf, noneHeld, stamped, written } from './record.ts';
+import { heldOf, noneHeld, occupied, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt, joined, refused, uncancelled } from './undo.ts';
 
@@ -30,27 +30,6 @@ function complete(builds: Builds): Handed | undefined {
     return bake === undefined || mark === undefined || seal === undefined || unmark === undefined
         ? undefined
         : { bake, mark, seal, unmark };
-}
-
-// value: a guest held under an image's name, deleted before its fetch: only one of the engine's fetching and stopped.
-async function replaced(
-    context: Context,
-    opened: Hypervisor,
-    book: Book<ImageRecord>,
-    standing: { readonly found: boolean; readonly guest: Guest },
-): Promise<void> {
-    const { found, guest } = standing;
-    if (!found) {
-        throw taken.of(guest.name);
-    }
-    if (guest.running) {
-        throw running.of(guest.name);
-    }
-    await withdraw(context, book, guest.name);
-    const thrown = await attempt(opened.delete(context, guest.name));
-    if (thrown !== undefined) {
-        throw refused(guest.name, thrown);
-    }
 }
 
 // value: the images the engine fetched on this Mac, held as guests of the hypervisor open answers, each known by its
@@ -88,13 +67,37 @@ export class Images {
         return found && kept?.name === name ? kept : undefined;
     }
 
-    async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
+    // invariant: neither a name nor a saved identity permits a recoverable swap across a restart.
+    async #available(context: Context, name: string): Promise<Hypervisor> {
+        const opened = await this.#open(context);
+        const guests = await opened.guests(context);
+        const named = guests.filter(
+            (one) => one.name.trim().toLowerCase().normalize('NFC') === name,
+        );
+        const [, found] = await this.#book.get(context, name);
+        if (named.some((guest) => guest.running)) {
+            throw running.of(name);
+        }
+        if (found || named.length > 0) {
+            throw occupied(name);
+        }
+        return opened;
+    }
+
+    async held(
+        context: Context,
+        name: string,
+        purpose?: 'update',
+    ): Promise<readonly [Held, boolean]> {
         const kept = await this.#record(context, name);
         const [opened, guest] = await this.#guest(context, name);
         if (
             kept?.guest !== undefined &&
             (!guest || (await identityOf(opened, context, name)) !== kept.guest)
         ) {
+            if (purpose === 'update') {
+                throw occupied(name);
+            }
             await withdraw(context, this.#book, name, kept.guest);
         }
         if (kept === undefined || guest === undefined || kept.fetched === '') {
@@ -130,21 +133,14 @@ export class Images {
 
     // invariant: a build runs in a guest of its own, a machine of the engine's making by its record, written before the
     // guest is fetched; a guest of the image's or the build's name made by hand is never deleted for it, nor marked,
-    // and an image held before is replaced only once it is stopped.
+    // and no existing image is replaced.
     async build(context: Context, recipe: Recipe): Promise<void> {
         const handed = complete(this.#builds);
         if (handed === undefined) {
             throw buildFailed.of(`${recipe.name}: this engine is handed no way to build an image`);
         }
         const guest = recipe.guest();
-        const [opened, image] = await this.#guest(context, recipe.name);
-        const kept = await this.#record(context, recipe.name);
-        if (image !== undefined && (kept === undefined || kept.fetched === '')) {
-            throw taken.of(recipe.name);
-        }
-        if (image?.running === true) {
-            throw running.of(recipe.name);
-        }
+        const opened = await this.#available(context, recipe.name);
         const [, there] = await this.#guest(context, guest);
         if (there !== undefined) {
             throw taken.of(guest);
@@ -155,7 +151,6 @@ export class Images {
             clock: this.#clock,
             context,
             handed,
-            heldBefore: image !== undefined,
             opened,
             recipe,
         });
@@ -164,15 +159,8 @@ export class Images {
     // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete
     // a guest by name. Only the hypervisor can clean up a clone before it returns.
     async fetch(context: Context, image: Known): Promise<void> {
-        const [opened, guest] = await this.#guest(context, image.name);
-        const kept = await this.#record(context, image.name);
-        const found = Boolean(kept?.fetched);
-        if (guest !== undefined) {
-            await replaced(context, opened, this.#book, { found, guest });
-        }
-        await this.#book.amend(context, image.name, () =>
-            written({ fetched: '', name: image.name, source: image.source }),
-        );
+        const opened = await this.#available(context, image.name);
+        await reserve(context, this.#book, { fetched: '', name: image.name, source: image.source });
         let receipt: Receipt | undefined;
         try {
             ({ receipt } = await opened.fetch(context, image.name, image.source, 'image'));

@@ -6,10 +6,9 @@ import type { Hypervisor, Receipt, System } from '../../../../hypervisor/contrac
 import { unpinned as guestUnpinned } from '../../../../hypervisor/contract/modes.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
-import { withdraw } from './reclaim.ts';
-import { stamped, written } from './record.ts';
+import { reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
-import { attempt, is, joined, refused, uncancelled } from './undo.ts';
+import { attempt, is, joined, uncancelled } from './undo.ts';
 
 // value: what a build is handed, every part of it: the record that says Spwn made the build guest, written and taken
 // back, the image phase of its Machinefile, and the login its base gave, locked.
@@ -21,13 +20,12 @@ export type Handed = {
 };
 
 // value: one build under way: the recipe, the hypervisor it runs on and the guest of that name it finds, the book of
-// the records, the clock, what it is handed, whether an image of its name was held before, and the context it runs in.
+// the records, the clock, what it is handed, and the context it runs in.
 export type Building = {
     readonly book: Book<ImageRecord>;
     readonly clock: () => Date;
     readonly context: Context;
     readonly handed: Handed;
-    readonly heldBefore: boolean;
     readonly opened: Hypervisor;
     readonly recipe: Recipe;
 };
@@ -148,32 +146,19 @@ async function baked(building: Active): Promise<System> {
     return system;
 }
 
-// invariant: only once the build guest is stopped is the image held before deleted, the record of the new one written
-// with no time, the image made from the build guest, the build guest deleted, then its record, and only then is the
-// image given its time.
+// invariant: a build can reserve a new name only. The previous disk and its record must survive even a crash.
 async function complete(building: Active): Promise<void> {
     const { book, clock, context, handed, opened, recipe } = building;
     const guest = recipe.guest();
     const system = await baked(building);
-    if (building.heldBefore) {
-        await stepped(building, 'deleting the image held before', async () => {
-            await withdraw(context, book, recipe.name);
-            const thrown = await attempt(opened.delete(context, recipe.name));
-            if (thrown !== undefined) {
-                throw refused(recipe.name, thrown);
-            }
-        });
-    }
     await stepped(building, 'writing the record of the image', async () => {
-        await book.amend(context, recipe.name, () =>
-            written({
-                fetched: '',
-                machinefile: recipe.machinefile,
-                name: recipe.name,
-                recipe: recipe.digest,
-                source: recipe.base,
-            }),
-        );
+        await reserve(context, book, {
+            fetched: '',
+            machinefile: recipe.machinefile,
+            name: recipe.name,
+            recipe: recipe.digest,
+            source: recipe.base,
+        });
     });
     building.recorded = true;
     let made: System = system;
