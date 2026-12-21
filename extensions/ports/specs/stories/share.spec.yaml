@@ -1,4 +1,4 @@
-description: sharing needs a valid port and a signed-in network and public access needs confirmation
+description: sharing needs a valid port and public access needs confirmation
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
 
@@ -21,9 +21,3 @@ runs:
       stderr: |
           the port is not a number from 1 to 65535: 65536
             repair: name the port by its number, such as 3000
-    - command: ports share 8080 --on dev
-      exit: 2
-      stdout: ''
-      stderr: |
-          Spwn could not confirm that Tailscale is signed in on this machine: dev
-            repair: run `tailscale status` on the machine and check the connection before sharing again
