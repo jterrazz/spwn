@@ -42,7 +42,7 @@ Usage: `spwn-next accounts sign-in <service> [--on <machine>] [--json]`
 
 When it fails:
 
-- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list <machine>` to read the names, or add `store/sign-in/<name>/entry.yaml`.
+- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list --on <machine>` to see the available services.
 - `accounts.already-signed-in` (refused, exit 2): the machine is signed in to this provider already. Repair: nothing to do, or sign out first with `accounts sign-out`.
 - `accounts.machine-failed` (failed, exit 1): the provider's program did not answer on the machine as its entry says it does. Repair: check that the machine is running and holds the program, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
@@ -64,7 +64,7 @@ Usage: `spwn-next accounts sign-out <service> [--on <machine>] [--yes] [--json]`
 
 When it fails:
 
-- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list <machine>` to read the names, or add `store/sign-in/<name>/entry.yaml`.
+- `accounts.no-provider` (not-found, exit 2): no entry of the store offers a sign-in under that name. Repair: run `accounts list --on <machine>` to see the available services.
 - `accounts.not-signed-in` (refused, exit 2): nobody is signed in to this provider on the machine. Repair: nothing to do: `accounts list <machine>` shows it signed out.
 - `accounts.machine-failed` (failed, exit 1): the provider's program did not answer on the machine as its entry says it does. Repair: check that the machine is running and holds the program, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.

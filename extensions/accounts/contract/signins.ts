@@ -33,7 +33,7 @@ const serviceInput = {
 
 export const noProvider = new Mode({
     code: 'accounts.no-provider',
-    repair: 'run `accounts list <machine>` to read the names, or add `store/sign-in/<name>/entry.yaml`',
+    repair: 'run `accounts list --on <machine>` to see the available services',
     type: notFound,
     when: 'no entry of the store offers a sign-in under that name',
 });

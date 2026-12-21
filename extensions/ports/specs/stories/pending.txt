@@ -1,16 +1,7 @@
-refusal ports share needs-confirmation
 failure ports.no-funnel-port
 failure ports.no-tailscale
-failure ports.not-a-port
-failure ports.not-declared
-failure ports.not-shared
 failure ports.refused
 failure ports.released
-failure ports.reserved
-failure ports.signed-out
 failure ports.still-shared
 failure ports.taken
-failure ports.unknown-audience
-failure ports.unknown-route
-failure ports.unknown-scheme
 failure ports.unreadable
