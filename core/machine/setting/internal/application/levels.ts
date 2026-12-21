@@ -7,6 +7,7 @@ import type { Changes, Levels } from '../../contract/levels.ts';
 import type { Applied, Cleared, Removal, Scope, SetInput } from '../../contract/settings.ts';
 import { decide, replacing } from '../domain/level.ts';
 import type { Shared as Upper } from '../domain/level.ts';
+import { declarations } from './declarations.ts';
 import type { Born, Shelf } from './gateway/contract.ts';
 import { inspect, tracked } from './inheritance.ts';
 import type { Choices } from './inheritance.ts';
@@ -32,10 +33,7 @@ type Inputs = Fleet & {
 type Place = { readonly machine: string; readonly name: string };
 type Row = Levels['settings'][number]['machines'][number];
 type Change = Changes[number];
-async function publicNames(shelf: Shelf, effects: readonly string[]): Promise<string[]> {
-    const names = (await shelf.names?.()) ?? [];
-    return [...new Set([...names, ...effects])].toSorted();
-}
+
 export class Inheritance {
     readonly #over: Inputs;
     #last: Promise<void> = Promise.resolve();
@@ -64,11 +62,16 @@ export class Inheritance {
         };
     }
 
-    async #row(context: Context, place: Place, upper: Upper, before: Upper = upper) {
-        const { machine, name } = place;
+    async #row(
+        context: Context,
+        place: Place & { readonly followed?: Fleet['wanted'] },
+        upper: Upper,
+        before: Upper = upper,
+    ) {
+        const { machine, name, followed = this.#over.wanted } = place;
         const state = await inspect(this.#over, context, place);
         const host = machine === thisMac;
-        const file = wanted(await this.#over.wanted(context, machine), name);
+        const file = wanted(await followed(context, machine), name);
         const local = file ?? state.local;
         const decision = decide({ host, device: local, machine: local }, before, upper);
         const { resolved, from, changed } = decision;
@@ -85,12 +88,11 @@ export class Inheritance {
     }
 
     async read(context: Context, only: string): Promise<Levels> {
-        const { names, shelf, effects } = this.#over;
-        const machines = await names(context);
-        const list = only === '' ? await publicNames(shelf, effects) : [only];
+        const machines = await this.#over.names(context);
+        const { view, list, followed } = await declarations(context, this.#over, only);
         const settings: Levels['settings'][number][] = [];
         for (const name of list) {
-            const [, declared] = await this.#over.settings.visible(name);
+            const [, declared] = await this.#over.settings.visible(name, view);
             if (declared.hidden === true) {
                 if (only !== '') {
                     throw badLevel.of(name);
@@ -101,7 +103,7 @@ export class Inheritance {
             const rows: Row[] = [];
             for (const machine of machines) {
                 try {
-                    const { row } = await this.#row(context, { machine, name }, upper);
+                    const { row } = await this.#row(context, { machine, name, followed }, upper);
                     rows.push(row);
                 } catch {
                     rows.push({

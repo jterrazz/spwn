@@ -186,15 +186,15 @@ export class Settings {
     }
 
     // value: both declarations, including visibility even when an effect handles the setting.
-    async visible(raw: string): Promise<Found> {
-        return await this.#lookup(raw, true);
+    async visible(raw: string, shelf = this.#shelf): Promise<Found> {
+        return await this.#lookup(raw, true, shelf);
     }
 
     async find(raw: string): Promise<Found> {
         return await this.#lookup(raw, false);
     }
 
-    async #lookup(raw: string, checkVisibility: boolean): Promise<Found> {
+    async #lookup(raw: string, checkVisibility: boolean, shelf = this.#shelf): Promise<Found> {
         const name = named(raw);
         const given = this.#given.find((one) => one.name === name);
         if (given !== undefined && !checkVisibility) {
@@ -202,7 +202,7 @@ export class Settings {
         }
         let found: readonly [Declared, boolean];
         try {
-            found = await this.#shelf.setting(name);
+            found = await shelf.setting(name);
         } catch (error) {
             throw storeFailed.because(name, error);
         }

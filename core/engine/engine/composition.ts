@@ -42,11 +42,12 @@ import { peered } from './internal/application/peers.ts';
 import { homed } from './internal/application/preferences.ts';
 import { forgettingAt, reachOf, ready, shelfOf } from './internal/application/reach.ts';
 import type { Late } from './internal/application/reach.ts';
-import { reporting } from './internal/application/reporting.ts';
+import { readOn, reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { extensionStores } from './internal/application/switches.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
+import { hardwareOf } from './internal/infrastructure/devices/hardware.ts';
 import { linked, outbound } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
 import {
@@ -101,6 +102,7 @@ export type World = {
     readonly clock?: { readonly now: () => Date };
     readonly configuration?: Sections;
     readonly devices?: Doors;
+    readonly mac?: boolean;
     // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
     readonly effects?: readonly Effect[];
     readonly faces?: readonly Section[];
@@ -150,11 +152,6 @@ export type Core = Pick<ReturnType<typeof beaten>, 'beats'> & {
 // Library a program lists beside it.
 const stores = [vaultStore, findingsStore, clearedStore, ...extensionStores, followed];
 
-// value: what the needs read on the machines: every check, the machines there, and whether one is stopped.
-function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {
-    return { checks: held.checks, machines: held.machines, stopped: held.stopped };
-}
-
 // invariant: the engine composes the bricks it owns, each handed what it asks and nothing of another's: the memory
 // on the stores they keep, held to the shape of this build as it composes; the devices and the vault on its shelf, with
 // the one clock; the needs, the permissions of this Mac, and the switches of the parts it holds. The families of its
@@ -189,7 +186,7 @@ export function over(
     let families: readonly string[] = [];
     const devices = composeDevice({
         ...outbound(world, preferenceTarget),
-        clock,
+        ...hardwareOf(world, clock),
         families: () => families,
         named: held.called,
         shelf: remembered.shelf,

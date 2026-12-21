@@ -13,29 +13,27 @@ import {
     needed,
     typedOf,
 } from '../../kernel/confirmation/confirmation.ts';
-import { targeting } from '../../kernel/confirmation/context.ts';
+import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { noMachine, unreachable } from './modes.ts';
 import { scoped } from './scoped.ts';
 
 // value: how the core opens the machine a call names, before the extension hears of it.
-export type Open = (context: Context, machine: string) => Promise<Machine>;
+type Opened = Machine & { readonly display?: string };
+export type Open = (context: Context, machine: string) => Promise<Opened>;
 
 // value: the name This Mac has, as its first run gave it; found false when none was given.
 export type Here = (context: Context) => Promise<readonly [name: string, found: boolean]>;
 
-// value: the input every call of an extension reads first, the machine it acts on. The core adds it, so whether the
-// rest of the input names a path of the Mac that answers (`here`) is read with it taken out, as the extension's own
-// declaration reads its input.
+// value: the host adds this selector and strips it before the extension checks local paths.
 export const machine = 'machine';
 
 function absent(): never {
     throw new Error('the call is read for its declaration alone: no machine is open');
 }
 
-// value: the machine a call is bound to while only its declaration is read, where Go hands nil: it reaches nothing,
-// and every reach of it is an error.
+// invariant: reading declarations opens no machine. Any attempt to use this handle fails.
 export const nowhere: Machine = {
     address: absent,
     configuration: absent,
@@ -129,8 +127,7 @@ function metaOf(e: Extension, own: Meta): Meta {
     };
 }
 
-// value: the machine an input names under `machine`, This Mac when it names none, and the rest of the input as the
-// extension reads it, the machine taken out in any case.
+// value: the selector, defaulting to This Mac, and the extension's input without it.
 function split(name: string, raw: string): readonly [string, string] {
     let fields: null | ReadonlyMap<string, string> = new Map();
     if (raw !== '') {
@@ -199,28 +196,26 @@ async function thisMacNamed(
     return found && given === written;
 }
 
-// invariant: the name This Mac's first run gave it names This Mac, exactly as `machines list` prints it, as its id does
-// (plan amendment 157, LA-L8 F7). A name a machine of the fleet holds and This Mac's first run gave it as well names
-// neither: it is refused once that machine is opened, before the call runs, so the same words never reach the machine
-// one day and This Mac the next (LA-L9B read 4).
+// invariant: This Mac also answers to its first-run name (plan amendment 157, LA-L8 F7).
+// If a guest shares that name, refuse the call before acting on either (LA-L9B read 4).
 async function reaching(
     context: Context,
     asked: {
         readonly call: string;
         readonly here: Here | undefined;
         readonly open: Open;
-        readonly typed: string;
         readonly written: string;
     },
-): Promise<readonly [Context, Machine]> {
-    const { here, open, typed, written } = asked;
+): Promise<readonly [Context, Opened]> {
+    const { here, open, written } = asked;
+    const typed = typedOf(context);
     const onThisMac = async (): Promise<Context> =>
         typed === '' ? context : await namedHere(context, here, typed);
     if (written === thisMac) {
         const asMac = await onThisMac();
         return [asMac, await open(asMac, thisMac)];
     }
-    let ofFleet: Machine;
+    let ofFleet: Opened;
     try {
         ofFleet = await open(context, written);
     } catch (error) {
@@ -241,9 +236,19 @@ async function reaching(
     return [context, ofFleet];
 }
 
-// invariant: a call reads the machine its input names first, opens it, and hands the extension its scoped handle: the
-// extension never reads the machine itself, and never reaches more than its grants.
-// invariant: a call's declaration is read once, when first asked, though the engine asks it for every line it answers.
+function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Context {
+    const [selector] = heldOf(raw, machine);
+    if (selector === undefined) {
+        return context;
+    }
+    if (own.confirms && selector !== 'null' && opened.display !== undefined) {
+        recordTarget(context, own.name, opened.display);
+    }
+    return targeting(context);
+}
+
+// invariant: the host opens the named machine before handing the extension a scoped handle.
+// invariant: read the declaration once, even when the engine asks again for each reply.
 function onMachine(
     e: Extension,
     bound: Call,
@@ -260,15 +265,10 @@ function onMachine(
             if (open === undefined) {
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
             }
-            const [asked, opened] = await reaching(context, {
-                call: own.name,
-                here,
-                open,
-                typed: typedOf(context),
-                written,
-            });
+            const request = { call: own.name, here, open, written };
+            const [asked, opened] = await reaching(context, request);
             try {
-                const on = heldOf(raw, machine).length === 0 ? asked : targeting(asked);
+                const on = onTarget(asked, own, opened, raw);
                 return await bound(scoped(e, opened)).invoke(on, rest, each);
             } catch (error) {
                 const failure = failureOf(error);

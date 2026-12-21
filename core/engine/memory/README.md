@@ -44,8 +44,9 @@ pins it. Refillable stores are outside that table.
 Only a build matching the last stamp in the release ledger migrates earlier
 listed versions. An empty unstamped file can be initialised. A development
 build with a different stamp cannot migrate an old database. The steps
-through ledger entry 0.9 leave earlier rows unchanged. They invent neither
-a guest identity nor a completion time. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
+through ledger entry 0.10 leave earlier rows unchanged. Older journal
+entries can omit the target and failure sentence. Earlier migrations also
+leave missing guest identities and completion times unset. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
 without that evidence manually.
 
 ### What happens if migration stops?

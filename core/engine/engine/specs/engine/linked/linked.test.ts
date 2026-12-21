@@ -22,6 +22,7 @@ import type { Dialed, Link } from '../../../../link/composition.ts';
 import { connection } from '../../../../link/specs/link/__setup__/linktest.ts';
 import { anything, noInput } from '../../../../link/specs/link/__setup__/specimen.ts';
 import { createSystem, realKernel } from '../../../../system/composition.ts';
+import type { Runner } from '../../../../system/contract/local.ts';
 import { channels, compose } from '../../../composition.ts';
 import type { Core } from '../../../composition.ts';
 
@@ -55,6 +56,7 @@ type Engine = {
 type Option = {
     readonly adds?: readonly Handler[];
     readonly keyless?: boolean;
+    readonly programs?: Runner;
     readonly widened?: { readonly now: () => Date };
 };
 
@@ -77,6 +79,7 @@ async function engineOf(name: string, option: Option = {}): Promise<Engine> {
     const core = compose({
         clock,
         started,
+        ...(option.programs === undefined ? {} : { mac: true, programs: option.programs }),
         ...(option.keyless === true ? {} : { devices: doors }),
     });
     const home = homeOf();
@@ -211,6 +214,53 @@ afterEach(async () => {
 // for its family, whatever the link lets through; and a device that asks what this Mac answers to itself alone is kept
 // as having tried it, while one that asks honestly is not.
 describe('linked', () => {
+    test('only this device reads local hardware and keeps the fields it can read', async () => {
+        // Given - a Mac whose second reading lacks a chip name and usable counters
+        const boot = clock.now().getTime() / 1000 - 7200;
+        const replies = [
+            `hw.model: Mac16,7\nmachdep.cpu.brand_string: Apple M4 Pro\nhw.ncpu: 14\nhw.memsize: 25769803776\nkern.boottime: { sec = ${String(boot)}, usec = 0 } Tue\n`,
+            'hw.model: Mac16,7\nhw.ncpu: 0\nhw.memsize: x\nkern.boottime: invalid\n',
+        ];
+        const runs: string[] = [];
+        const studio = await engineOf('studio', {
+            programs: {
+                run: async (_context, command) => {
+                    runs.push([command.program, ...(command.args ?? [])].join(' '));
+                    const output = replies.shift();
+                    if (output === undefined) {
+                        throw new Error('unavailable');
+                    }
+                    return await Promise.resolve({ output, exit: 0, errors: '' });
+                },
+            },
+        });
+        const peer = await engineOf('mini');
+        await paired(studio, peer);
+        const remote = await askedAt(studio, 'devices.show', { device: 'mini' });
+        const readings = [];
+        for (let i = 0; i < 3; i += 1) {
+            const { out } = await askedAt(studio, 'devices.show', {});
+            assertShown(out);
+            readings.push([out.chip, out.cores, out.memoryBytes, out.uptimeSeconds]);
+        }
+
+        // Then - peers never inherit these facts and missing readings do not fail the call
+        assertShown(remote.out);
+        expect(remote.out.chip).toBeUndefined();
+        expect(readings).toStrictEqual([
+            ['Apple M4 Pro', 14, 25_769_803_776, 7200],
+            ['Mac16,7', undefined, undefined, undefined],
+            [undefined, undefined, undefined, undefined],
+        ]);
+        expect(runs).toStrictEqual(
+            Array.from(
+                { length: 3 },
+                () =>
+                    '/usr/sbin/sysctl machdep.cpu.brand_string hw.model hw.ncpu hw.memsize kern.boottime',
+            ),
+        );
+    });
+
     test('testNoChannelOpensTheCallsOfTheBook: the book, and what no program answers, are no channel a device is paired for', async () => {
         // Given - an engine that reaches no Secure Enclave, and a phone's key
         const studio = await engineOf('studio', { keyless: true });

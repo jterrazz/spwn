@@ -100,6 +100,10 @@ export type Listing = {
 // value: one device shown, or this Mac when none is named, which no book holds: its channels are then every one a
 // device may be paired for, by name.
 const shown = wire.document('Shown', {
+    chip: wire.sometimes(wire.text()),
+    cores: wire.sometimes(wire.integer()),
+    memoryBytes: wire.sometimes(wire.integer()),
+    uptimeSeconds: wire.sometimes(wire.integer()),
     name: wire.text(),
     this: wire.bool(),
     fingerprint: wire.text(),
@@ -107,7 +111,14 @@ const shown = wire.document('Shown', {
     paired: wire.text(),
 });
 
-export type Shown = {
+export type Hardware = {
+    readonly chip?: string;
+    readonly cores?: number;
+    readonly memoryBytes?: number;
+    readonly uptimeSeconds?: number;
+};
+
+export type Shown = Hardware & {
     readonly channels: readonly string[];
     readonly fingerprint: string;
     readonly name: string;

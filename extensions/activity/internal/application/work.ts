@@ -17,8 +17,8 @@ import { activityOf, inside, kept, moment, written } from './samples.ts';
 const seconds: Readonly<Record<string, number>> = { '1h': 3600, '24h': 86_400, '6m': 360 };
 
 function taken(at: string, reading: Awaited<ReturnType<Meter['read']>>): Sample {
-    const { busy, disk, memory, received, system, written: wrote } = reading;
-    return { at, system, busy, memory, disk, written: wrote, received };
+    const { busy, cores, disk, memory, received, system, written: wrote } = reading;
+    return { at, system, cores, busy, memory, disk, written: wrote, received };
 }
 
 // invariant: what was kept is not read again before the next sample is due; a last sample whose moment cannot be read
