@@ -2,13 +2,17 @@ import { button, component, content, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import {
+    clock,
     heard,
     last,
     line,
     valueOf,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
+import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
 import { description } from '../../../parts/recorded.tsx';
+import { Composed } from '../../../shell/composed.tsx';
+import { module as machine } from '../../machine/page.tsx';
 import { rulesTile } from '../../overview/post.ts';
 import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
@@ -101,6 +105,57 @@ async function filtered({ result, words }: { result: string; words: string[] }) 
 }
 
 describe('page', () => {
+    test('a guest opens by ID and finds its recorded actions by name in both views', async () => {
+        // Given - the engine records the name Dev for the guest at dev
+        const machines = [{ id: 'dev', name: 'Dev', state: 'running' }];
+        const lines = ['machines.create', 'machinefile.apply', 'plugins.remove', 'machines.stop'].map(
+            (call, i) => ({
+                at: new Date(NOW - i * 1000).toISOString(),
+                call,
+                outcome: 'done',
+                ...(i === 3 ? {} : { target: 'Dev' }),
+            }),
+        );
+        const fleet = engineFleet({
+            timer: clock(),
+            transport: (call, _, tell) => {
+                if (call === 'machines.watch') {
+                    tell(line({ each: { machines } }));
+                }
+                if (call === 'journal.show') {
+                    tell(line({ answer: { lines } }));
+                }
+                return () => undefined;
+            },
+        });
+        globalThis.history.replaceState(null, '', '#/machine/dev/overview');
+        const overview = await component.render(
+            <Composed
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[machine, module]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                await visitor.see(button('All in Journal'));
+                const before = document.querySelector('main')?.textContent;
+                await visitor.click(button('All in Journal'));
+                await visitor.see(heading('Journal'));
+                // Then - the same three sentences in each view, without the untargeted older line
+                for (const text of [before, document.querySelector('main')?.textContent]) {
+                    expect(text).toContain('Created Dev');
+                    expect(text).toContain('Applied a Machinefile on Dev');
+                    expect(text).toContain('Removed a plugin from Dev');
+                    expect(text).not.toContain('Stopped a machine');
+                }
+                await visitor.click(button('Clear'));
+                await visitor.see(content('Stopped a machine'));
+            },
+        );
+        expect(overview.errors.text).toBe('');
+    });
+
     test('a refused call can be invalid without a permission problem', () => {
         // Given - the engine records an invalid file as refused
         const entry = historyOf().find((one) => one.result === 'refused');

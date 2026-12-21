@@ -3,21 +3,30 @@ import type { ReactElement } from 'react';
 import type { JournalEntry } from '../../../../application/fleet/model.ts';
 import { dur, hm, stamp } from '../../../../application/fleet/said.ts';
 
-const ACTIONS: Readonly<Record<string, readonly [string, string, string]>> = {
+const ACTIONS: Readonly<Record<string, readonly [string, string, string, string?]>> = {
     'machines.create': ['Created', 'create', 'a machine'],
     'machines.start': ['Started', 'start', 'a machine'],
     'machines.stop': ['Stopped', 'stop', 'a machine'],
     'machines.delete': ['Deleted', 'delete', 'a machine'],
     'machines.restart': ['Restarted', 'restart', 'a machine'],
-    'machinefile.apply': ['Applied', 'apply', 'a Machinefile'],
-    'plugins.install': ['Installed', 'install', 'a plugin'],
-    'plugins.remove': ['Removed', 'remove', 'a plugin'],
-    'engine.quit': ['Stopped', 'stop', 'the engine'],
+    'machinefile.apply': ['Applied', 'apply', 'a Machinefile', 'on'],
+    'plugins.install': ['Installed', 'install', 'a plugin', 'on'],
+    'plugins.remove': ['Removed', 'remove', 'a plugin', 'from'],
+    'engine.quit': ['Stopped', 'stop', 'the engine', 'on'],
 };
 
 export function description(entry: JournalEntry): string {
-    const [past, verb, subject] = ACTIONS[entry.who] ?? ['Completed', 'complete', 'an action'];
-    const object = entry.where || subject;
+    const [past, verb, subject, preposition] = ACTIONS[entry.who] ?? [
+        'Completed',
+        'complete',
+        'an action',
+        'on',
+    ];
+    const object = !entry.where
+        ? subject
+        : preposition === undefined
+          ? entry.where
+          : `${subject} ${preposition} ${entry.where}`;
     if (entry.result === 'done') {
         return `${past} ${object}`;
     }

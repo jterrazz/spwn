@@ -7,7 +7,7 @@ description: Reads the three sources of the Library as one tree: the owner's fil
 
 Reads the three sources of the Library as one tree: the owner's files, what ships, and the shared sources this Mac follows.
 
-Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## library list
 

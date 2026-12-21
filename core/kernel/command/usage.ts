@@ -94,6 +94,9 @@ function inputHelp(input: Input): string {
 }
 
 function confirmHelp(meta: Meta): string {
+    if (meta.confirmationHelp !== undefined) {
+        return `  --confirm: ${meta.confirmationHelp}\n`;
+    }
     if (meta.yesFor !== undefined) {
         return `  --yes: required only for ${meta.yesFor.join(' or ')}. Without it, the call shows what it would do and stops\n`;
     }

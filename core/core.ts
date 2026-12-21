@@ -63,7 +63,7 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
-export { libraryName } from './machine/machinefile/contract/machinefile.ts';
+export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
@@ -163,8 +163,8 @@ function setupOf(grounds: Grounds, { shelf }: Given) {
 
 // invariant: one root serves all parts. Only the fleet receives its raw guest port.
 function spaced(grounds: Grounds, clock: World['clock']): Spaces {
-    const root = createRoot(grounds.kernel);
-    const port = rooted(root, grounds.askpass ?? '');
+    const rights = createRoot(grounds.kernel);
+    const port = rooted(rights, grounds.askpass ?? '');
     const besides = besideOf(grounds);
     const project = placed(grounds.project.files, grounds.folder);
     const upkeep = new Upkeep(inventory, list, clock);
@@ -182,14 +182,14 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             ...(besides(given).calls ?? []),
         ],
         declared: declaredBy,
-        fleet: (reach) => fleetOf(grounds, reach, { builds, root: root.guest }),
+        fleet: (reach) => fleetOf(grounds, reach, { builds, root: rights.guest }),
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const ported = port(given.made);
-            const { library, journal } = besides(given);
+            const root = port(given.made);
+            const { images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
-            builds.recipes = { images: besides(given).images, read: resolved(project, library) };
+            builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
@@ -198,22 +198,22 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 declared,
                 escalates,
                 home: { open: grounds.folder, path: grounds.home.path },
-                root: ported,
+                root,
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
             const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
-            const installing = plugins.keys?.find((key) => key.name === 'plugins');
             const keys = [
                 ...given.keys,
                 ...defaultKeys(),
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
-                ...(installing === undefined ? [] : [keyOf(installing)]),
+                ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
             const judges = judging(reads.checked);
-            const files = machinefile({ judges, keys, library, project, root: ported });
-            builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
+            const files = machinefile({ judges, keys, library, project, root });
+            const { folder } = grounds;
+            builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
