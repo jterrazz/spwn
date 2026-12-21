@@ -90,7 +90,7 @@ export function linux(second: number, busy: number): string {
     const memory = '"memory":{"used":897101824,"total":4118327296}';
     const disk = '"disk":{"used":4978831360,"total":31025332224}';
     const when = at(second).toISOString().replace('.000Z', 'Z');
-    return `{"at":"${when}","system":"linux","busy":${String(busy)},${memory},${disk},"written":${String(wrote[second])},"received":${String(came[second])}}`;
+    return `{"at":"${when}","system":"linux","cores":2,"busy":${String(busy)},${memory},${disk},"written":${String(wrote[second])},"received":${String(came[second])}}`;
 }
 
 // value: what the Ubuntu of the proofs reports of its memory and its disk.
@@ -99,7 +99,7 @@ export const ubuntuNow =
 
 // value: the one sample of a Mac as its ground holds it, taken at noon.
 export const macSample =
-    '{"at":"2026-11-29T12:00:00Z","system":"macos","busy":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"written":8589934592,"received":1073741824}';
+    '{"at":"2026-11-29T12:00:00Z","system":"macos","cores":8,"busy":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"written":8589934592,"received":1073741824}';
 
 // value: one beat of the proofs: the moment it is told, that many seconds after noon, and the Ubuntu of the proof that
 // reports that load then.

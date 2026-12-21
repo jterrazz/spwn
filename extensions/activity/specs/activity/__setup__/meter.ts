@@ -9,6 +9,7 @@ import type { Reading } from '../../../internal/domain/reading.ts';
 // value: a Linux machine at rest.
 export const atRest: Reading = {
     busy: 0,
+    cores: 4,
     disk: { total: 32 * 2 ** 30, used: 5 * 2 ** 30 },
     memory: { total: 4 * 2 ** 30, used: 2 ** 30 },
     received: 3 * 2 ** 20,
@@ -23,6 +24,7 @@ export const readings: readonly Reading[] = [
     atRest,
     {
         busy: 250,
+        cores: 4,
         disk: { total: 32 * 2 ** 30, used: 31 * 2 ** 30 },
         memory: { total: 4 * 2 ** 30, used: 3 * 2 ** 30 },
         received: 0,
@@ -31,6 +33,7 @@ export const readings: readonly Reading[] = [
     },
     {
         busy: 37,
+        cores: 4,
         disk: { total: 460 * 2 ** 30, used: 100 * 2 ** 30 },
         memory: { total: 16 * 2 ** 30, used: 6 * 2 ** 30 },
         received: 900 * 2 ** 20,
