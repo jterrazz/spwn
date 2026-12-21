@@ -1,6 +1,6 @@
 import { told } from '@spwn/core/engine/engine';
 import { realKernel } from '@spwn/core/engine/system';
-import { bindPlan } from '@spwn/core/kernel/call/call';
+import { bindPlan, planning } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
@@ -11,6 +11,8 @@ import { hold } from '@spwn/core/kernel/secret/value';
 
 import { declared } from '../declared.ts';
 import { guarded, One } from '../guarded.ts';
+import { Operations } from '../operations.ts';
+import { conditional } from './__setup__/conditional.ts';
 import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
 import type { Drawn } from './__setup__/shapes.ts';
@@ -37,6 +39,7 @@ function applying(ran: string[]): Handler {
             errors: [],
             example: 'specimen apply',
             inputs: {},
+            lasts: 'operation',
             mark: 'plans',
             name: 'specimen.apply',
             summary: 'Apply the specimen.',
@@ -71,6 +74,18 @@ function secrets(): readonly Drawn[] {
 // leaves no byte of it on the wire, in what is read back on the other side, in what a face is handed, in the engine's
 // log, in the journal, or in the notice told of an act that ended, every act told as one that ran long.
 describe('guarded', () => {
+    test('only the choice asking for yes refreshes completion notices', async () => {
+        // Given - the host adds the machine before the extension argument
+        const { call, name, notices, green, amber } = conditional();
+
+        // Then - a machine named amber cannot trigger or suppress a notice
+        const plain = await call.invoke(background(), green);
+        const ordinary = notices.splice(0);
+        const confirmed = await call.invoke(given(background()), amber);
+        expect([plain, confirmed]).toStrictEqual(['green on amber', 'amber on dev']);
+        expect([ordinary, notices]).toStrictEqual([[], [name]]);
+    });
+
     test('every rule switch is journaled and only the ones asking yes wake notices', async () => {
         // Given - the declared switches over a fake clock, journal and notices watcher
         const yes = given(background());
@@ -293,6 +308,24 @@ describe('guarded', () => {
             'made',
         ]);
     }, 15_000);
+
+    test('a successful preview of a lasting call registers no operation', async () => {
+        // Given - the same handler can preview or run the work
+        const ran: string[] = [];
+        const operations = new Operations({ now: () => 1 });
+        const [apply] = guarded(new One(), background(), {
+            calls: [applying(ran)],
+            log: kept(),
+            now: () => 1,
+            operations,
+        });
+
+        // Then - even with consent the plan returns without starting work
+        const preview = planning(given(background()));
+        const plan = await apply?.invoke(preview, '{}');
+        expect(plan).toStrictEqual({ steps: [], writes: [] });
+        expect([operations.list(), ran]).toStrictEqual([[], []]);
+    });
 
     test('a call that plans, asked while an act holds the engine, keeps its turn as an act does', async () => {
         // Given - a wait of 50 ms for the turn, an act that holds it until let go, and a call marked plans asked behind

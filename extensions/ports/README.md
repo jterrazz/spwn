@@ -16,10 +16,10 @@ See what listens on a machine, and share a port beyond it.
 
 ## What is the difference between a share and a declaration?
 
-| Pair of calls             | Meaning                                            |
-| ------------------------- | -------------------------------------------------- |
-| `share` and `unshare`     | Ask the configured service to change reachability. |
-| `declare` and `undeclare` | Record or forget a route provided outside Spwn.    |
+| Pair of calls             | Meaning                                         |
+| ------------------------- | ----------------------------------------------- |
+| `share` and `unshare`     | Manage the link Spwn records for a port.        |
+| `declare` and `undeclare` | Record or forget a route provided outside Spwn. |
 
 The default is a **private share** via Tailscale Serve. A public share uses
 Funnel over HTTPS and requires `--confirm public`. Turning HTTPS off affects
@@ -32,7 +32,11 @@ behind that Mac. A listener address alone does not establish who can reach it.
 
 ## Which ports can I share?
 
-`local` reaches the machine alone. Private sharing needs no typed confirmation.
+`--to local` can withdraw the previous managed share and record a localhost
+URL. It leaves service bindings and independent routes alone. Check both
+separately. A public Funnel set up outside Spwn can still serve the port.
+
+Private sharing needs no typed confirmation.
 [Shareable ports](internal/domain/ports.ts) start at 1024, which excludes SSH
 on 22. A direct private share needs its own free serving port. A public share
 takes the first free Funnel port among 443, 8443 and 10000. A private share
@@ -45,7 +49,8 @@ scheme and target before withdrawing its entry.
 
 The [listener scan](internal/domain/listeners.ts) runs as the machine's user.
 On macOS, `lsof` can miss other accounts' sockets. `--all` includes loopback
-listeners. The list treats recorded shares and declarations separately and
+listeners. Even with `--all`, the scan omits every shared or declared port
+from the listener rows. The list shows those records separately and
 does not verify that a declared service works. Reach is inferred from addresses,
 with a separate limit for a guest behind its Mac.
 

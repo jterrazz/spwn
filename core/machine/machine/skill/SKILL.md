@@ -141,7 +141,7 @@ When it fails:
 
 ## machines rebuild
 
-Rebuild is not available yet. It needs identity-bound hypervisor ports.
+Rebuild is unavailable even with --confirm. It needs identity-bound hypervisor ports.
 
 ```sh
 spwn-next machines rebuild dev
@@ -150,7 +150,7 @@ spwn-next machines rebuild dev
 Usage: `spwn-next machines rebuild <machine> [--confirm <machine>] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--confirm`: type `<machine>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
+- `--confirm`: Accepted for compatibility only. Rebuild always refuses.
 
 When it fails:
 
@@ -322,6 +322,8 @@ When it fails:
 - `machine.not-running` (refused, exit 2): the machine is stopped, and only a running machine runs a command. Repair: start it with `machines start <machine>`, then run it again.
 - `machine.unpinned` (refused, exit 2): no host key is pinned for the machine, or its boot printed none within its time or another than the one pinned, over the hypervisor's channel, so it was stopped, is never dialed and nothing is written there. Repair: start the machine again: its boot pins its host key; one that prints another is deleted with `machines delete <machine> --confirm <machine>` and made again.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.
+
+Before launch, `--json` can format a Spwn refusal. Once started, SSH passes through its streams and exit status even in a script. Spwn does not wrap the output in JSON.
 
 ## machines cp
 

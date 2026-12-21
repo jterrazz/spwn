@@ -15,9 +15,9 @@ Use `spwn-next` for [Spwn Next](../../README.md). For detailed help, add `--help
 
 ## What can a script rely on?
 
-Ordinary answers go to stdout and text refusals to stderr. For call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout. Help, opening notices and completion scripts stay text.
+Ordinary answers go to stdout and text refusals to stderr. For ordinary call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout. Help, opening notices and completion scripts stay text.
 
-[Exit codes](../../app/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3) and interruption (130). Work already done can remain. Interactive sessions can return their own status.
+[Exit codes](../../app/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3) and interruption (130). Work already done can remain. Before SSH starts, `--json` can format a Spwn refusal. Once SSH starts, even noninteractive `machines exec` passes through its streams and exit status without a Spwn JSON wrapper.
 
 `--version` works alone or with `--json`. It and help work with the app closed. See [the CLI](../../app/cli/README.md#what-works-with-the-app-closed) for other local commands and [which checks doctor can skip](../../app/cli/README.md#what-does-doctor-check).
 

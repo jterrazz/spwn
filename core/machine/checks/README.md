@@ -41,5 +41,7 @@ change or ask for admin access. A listing resolves inherited checks
 and uses the effective `settings.firewall` for the firewall. It runs
 no check. A different followed file hides the old results, even if it
 expects the same values. Only rows with matching expected values count.
-A full run replaces the saved set. A partial run discards mismatches
-before adding its result.
+A full run replaces the saved set. For a partial run, Spwn reads the
+declarations again after the guest answers and checks both the saved
+rows and the new result against them. Restoring a declaration later
+cannot bring a discarded observation back.

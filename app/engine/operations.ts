@@ -5,8 +5,8 @@ import {
     operationsWatchOf,
 } from '@spwn/core/engine/engine/contract/operations';
 import type { Target } from '@spwn/core/engine/engine/contract/operations';
-import { bind, bindFollow, bindWatch, isPlanning } from '@spwn/core/kernel/call/call';
-import type { Handler } from '@spwn/core/kernel/call/call';
+import { asksFor, bind, bindFollow, bindWatch, isPlanning } from '@spwn/core/kernel/call/call';
+import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { operating } from '@spwn/core/kernel/command/operation';
 import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
 import { withCancel } from '@spwn/core/kernel/confirmation/context';
@@ -37,8 +37,11 @@ export function targetOf(call: string, keys: readonly Key[]): Target {
 }
 
 // value: whether a call waits for its word or plans: either is no act yet (JUDGEMENT-2026-12-05 section 1.4).
-function unasked(context: Context, confirms: boolean): boolean {
-    return isPlanning(context) || (confirms && !isGiven(context) && !isNamed(context));
+function unasked(context: Context, meta: Meta, input: string): boolean {
+    return (
+        isPlanning(context) ||
+        (meta.confirms && !isGiven(context) && !isNamed(context) && asksFor(meta, input))
+    );
 }
 
 // value: an operation as its call holds it: the one the registry began, none before its ack, and what stops telling
@@ -138,7 +141,7 @@ export function operated(
     return {
         invoke: async (context, input, each) => {
             const meta = handler.meta();
-            if (unasked(context, meta.confirms)) {
+            if (unasked(context, meta, input)) {
                 return await handler.invoke(context, input, each);
             }
             const tell = operating(context) ?? (() => undefined);
