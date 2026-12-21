@@ -108,4 +108,32 @@ describe('broken', () => {
             },
         ]);
     });
+
+    test('a failed transfer keeps the pending work and the failure visible together', async () => {
+        // Given - the update prepared a move and left a separate item for daytime
+        const base = defineKey({
+            name: 'broken',
+            wanted: wire.text(),
+            items: (wanted: string) => [wanted],
+            prepare: async () => await Promise.resolve({ steps: [], removes: [] }),
+        });
+        const key = moving(
+            base,
+            async () =>
+                await Promise.resolve({
+                    notices: ['review the pending package'],
+                    steps: [writes('move the installed tool', ['move'])],
+                    removes: [],
+                    carry: async () =>
+                        await Promise.resolve([[], new Error('transfer failed')] as const),
+                }),
+        );
+
+        // Then - the beat fails and both reasons survive until morning
+        const [ran, thrown, left] = await morningAfter(key);
+        expect(ran).toStrictEqual([]);
+        expect(thrown).toContain('machinefile.step-failed');
+        expect(JSON.stringify(left)).toContain('review the pending package');
+        expect(JSON.stringify(left)).toContain('transfer failed');
+    });
 });
