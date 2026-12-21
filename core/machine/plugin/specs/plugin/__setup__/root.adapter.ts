@@ -30,6 +30,7 @@ export class Root implements RootPort {
     readonly seen: ReadonlyMap<string, string>[] = [];
     first: ReadonlyMap<string, string> | undefined;
     readonly ran: string[] = [];
+    readonly #statuses = new Map<string, string>();
     readonly held = new Map<string, boolean>();
     readonly machines: string[] = [];
     readonly library: Map<string, string>;
@@ -75,14 +76,17 @@ export class Root implements RootPort {
     dpkg(name: string, status: string): void {
         const held = status !== '';
         this.held.set(name, status === 'install ok installed');
-        const statusFormat = format.replace('Version', 'Status');
+        this.#statuses.set(name, status);
+        const listing = [...this.#statuses]
+            .filter(([, value]) => value !== '')
+            .map(([pkg, value]) => `${pkg}\t${value}\n`)
+            .join('');
         this.machine?.answer(
-            `${status}\n`,
-            held ? 0 : 1,
+            listing,
+            0,
             'dpkg-query',
             '--show',
-            statusFormat,
-            name,
+            format.replace('Version', 'Package}\\t${Status'),
         );
         this.machine?.answer('1.0\n', held ? 0 : 1, 'dpkg-query', '--show', format, name);
     }

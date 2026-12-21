@@ -5,15 +5,15 @@ import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { entries, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { again, begin, removal } from '../domain/record.ts';
-import type { Record } from '../domain/record.ts';
-import { asked, names, removes, removesAsRoot } from '../domain/steps.ts';
+import { removal } from '../domain/record.ts';
+import { names, removes, removesAsRoot } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
+import { begun, recordOf } from './beginning.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { agentActs, agentTakings, manifestOf } from './giving.ts';
-import { created, forbids, heldOf, inventoryOf } from './held.ts';
+import { created, forbids, inventories, inventoryOf } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
@@ -44,7 +44,7 @@ export type Act = {
 // since the durable record includes historical names and tentative additions.
 export type Progress = {
     readonly required: readonly string[];
-    readonly prior: readonly string[];
+    readonly prior: Install | undefined;
 };
 
 // value: the steps of a plan, the records it begins or settles, every plugin read, the ones required included, and
@@ -59,10 +59,6 @@ export type Planned = {
 
 // value: one thing a plan says of a plugin with no step: the plugin, and the sentence.
 export type Notice = { readonly plugin: string; readonly says: string };
-
-export function recordOf(install: Install): Record {
-    return { added: install.added, names: install.names, plugin: install.plugin };
-}
 
 // value: one plugin of a plan with an app, the digest of what the Library gave of it, the method chosen for the
 // machine, and, for an item kept where it was installed, the manager the policy picks and what forbids the kept one.
@@ -100,52 +96,6 @@ async function bodyFor(
     return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
 }
 
-// value: the record an install of one plugin begins, from what the machine holds now, over the record it had, whose
-// versions it keeps until the settle reads them again once the steps ran. After a partial settle, plan only the
-// packages still absent. A killed guard left all names in the record without a read, so repeat every step then.
-async function begun(
-    context: Context,
-    machine: Machine,
-    one: Apped,
-    at: Install | undefined,
-): Promise<{ readonly record?: Install; readonly method: Method }> {
-    const by = way(one.method);
-    const base = {
-        begun: true,
-        machine: machine.name(),
-        plugin: one.name,
-        source: one.source,
-        way: by,
-    };
-    const { script } = one.method;
-    if (by === 'script' && script !== undefined) {
-        return { method: one.method, record: { ...base, added: [], names: [asked(script)] } };
-    }
-    const asking = names(one.method);
-    if (asking.length === 0) {
-        return { method: one.method };
-    }
-    const { installed, known } = await inventoryOf(context, machine, by, asking);
-    const record = begin(one.name, asking, known);
-    const whole = at === undefined ? record : again(recordOf(at), record);
-    const versions = (at?.versions ?? []).filter((each) => whole.names.includes(each.name));
-    const partial =
-        at?.begun === true &&
-        at.source === one.source &&
-        asking.some((name) => !at.names.includes(name));
-    return {
-        method: partial
-            ? { ...one.method, names: asking.filter((name) => !installed(name)) }
-            : one.method,
-        record: {
-            ...base,
-            added: whole.added,
-            names: whole.names,
-            ...(versions.length === 0 ? {} : { versions }),
-        },
-    };
-}
-
 // invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for a script no record
 // holds whose path it creates is on the machine (`created`), none for one whose settled record holds the app
 // it would run, missing steps for a partial install, every step for one cut short without a read or named
@@ -161,7 +111,11 @@ async function plannedOne(
     context: Context,
     machine: Machine,
     one: Apped,
-    against: Against & { readonly lists: Lists; readonly brought: ReadonlySet<string> },
+    against: Against & {
+        readonly lists: Lists;
+        readonly inventory: ReturnType<typeof inventories>;
+        readonly brought: ReadonlySet<string>;
+    },
 ): Promise<readonly [readonly Act[], Install | undefined, readonly string[]]> {
     const at = against.records.find((record) => record.plugin === one.name);
     if (at === undefined && (await created(context, machine, one))) {
@@ -180,7 +134,7 @@ async function plannedOne(
         fetches: against.fetches && fetchable(context, changed),
     });
     const marked = changed === undefined ? {} : { changed };
-    const { method, record } = await begun(context, machine, one, at);
+    const { method, record } = await begun(machine, one, at, against);
     const { acts, notices } = await actsOf(
         context,
         machine,
@@ -218,6 +172,7 @@ export async function installs(
         const needed: string[] = [];
         const notices: Notice[] = [];
         const brought = new Set<string>();
+        const inventory = inventories(context, machine);
         const chosen = await read(context, handed, machine, {
             requiring: true,
             wanted: given.wanted,
@@ -231,7 +186,7 @@ export async function installs(
                     context,
                     machine,
                     { ...one, app, method: one.method },
-                    { ...given, brought, lists },
+                    { ...given, brought, inventory, lists },
                 );
                 acts.push(...steps);
                 if (record !== undefined) {
@@ -239,7 +194,7 @@ export async function installs(
                     const prior = given.records.find((previous) => previous.plugin === one.name);
                     progress.set(one.name, {
                         required: names(one.method),
-                        prior: prior?.added ?? [],
+                        prior,
                     });
                 }
                 notices.push(...said.map((says) => ({ plugin: one.name, says })));
@@ -281,7 +236,8 @@ export async function removals(
             .filter((other) => !removing.some((one) => one.plugin === other.plugin))
             .map(recordOf);
         const wanted = removal(recordOf(record), others);
-        const taken = wanted.filter(await heldOf(context, machine, record.way, wanted));
+        const { present } = await inventoryOf(context, machine, record.way);
+        const taken = wanted.filter(present);
         await simulated(context, machine, record, taken);
         const manifest = await manifestOf(context, handed.library, name);
         const app = manifest?.app;

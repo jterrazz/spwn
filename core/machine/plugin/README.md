@@ -242,15 +242,31 @@ A later install reads its current declaration. Check separate file marks.
 
 ### What can survive a failed install?
 
-After authorization and any initial list refresh, the engine can write
-several `begun` records before the package steps. A failed write can
-leave some in place. At [settlement](internal/application/settling.ts)
-it asks what remains. It can forget a package record if none of its
-names appear present. For names still present it can save the last
-version requested by a completed step, or keep the previous version.
-That is no independent check of the installed bytes.
+For APT, formulae and casks, the [plan](internal/application/planning.ts)
+separates three questions. Did the owner already have this package?
+Is it fully installed now? Does the current method require it? The
+record keeps names and additions across attempts. The current manifest
+supplies requirements. A version alone answers none of these questions.
 
-An install retried with a record can retain earlier package claims.
+| Inventory or event                                               | Record and next action                                                                          |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Listing fails, throws or gives unusable status                   | Refuse before starting records or installing. A failed settlement read leaves records in place. |
+| Package appears while waiting for authorization                  | Recheck before writing records. Refuse a stale ownership claim.                                 |
+| Present beforehand, even unpacked or with residual configuration | Repair if needed. Never add it to the removal list.                                             |
+| Absent before, started by Spwn, now unpacked or half configured  | Keep the addition and the begun flag. Retry the incomplete package.                             |
+| A later package appeared but its step never started              | Discard its tentative claim. Keep prior additions.                                              |
+| Required package missing after a later failure                   | Keep a partial install begun. Retry missing work even if its own commands succeeded.            |
+| Every current requirement complete                               | Clear begun. Historical names can remain for removal without blocking completion.               |
+| Guard killed                                                     | Skip the settlement read. Keep prior additions and new ones whose steps started.                |
+| Removal leaves additions                                         | Keep the record. A removal cannot complete an unfinished install.                               |
+| Removal leaves no additions                                      | Forget the record. Leave the owner's packages alone.                                            |
+
+[Settlement](internal/application/settling.ts) checks APT status against
+`install ok installed`. It keeps versions requested by successful steps
+for installed names. It cannot verify the installed bytes. Listing and
+installation are separate calls, so avoid running a second manager
+while applying a plan.
+
 A script record names the URL or command and has no added packages.
 It can stay begun on failure. A successful removal can forget it
 without reversing the script's writes.
@@ -267,8 +283,7 @@ error. Inspect the machine before retrying. An install can repeat steps.
 
 - [Removal](specs/plugin/install/) considers names marked as added, still
   detected and unclaimed by another remaining record. The [initial check](internal/application/held.ts)
-  excludes names it sees before installation. It can miss an existing item.
-  For example, a failed `dpkg-query` can count as absence.
+  excludes packages already present. A failed inventory stops removal.
 - [Simulation](internal/application/simulated.ts) can refuse an APT removal
   that names extra packages. Removing one formula asks `brew uses --installed`
   first. A listed dependent blocks it. A build-only dependency can escape

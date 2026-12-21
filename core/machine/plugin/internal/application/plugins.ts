@@ -23,7 +23,8 @@ import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
-import { movedTo, put, reversioned, settled } from './settling.ts';
+import { reversioned, settled } from './settling.ts';
+import { movedTo, starting, written } from './starting.ts';
 import { systemOf } from './system.ts';
 import { updatedAll } from './updating.ts';
 
@@ -146,11 +147,11 @@ export class Plugins {
         const acts = refreshed(plan.acts);
         seenOf(input.seen, machine.name(), acts.map(doneOf));
         asked(context, plan.acts);
+        const start = starting(context, this.#handed, machine, plan);
         const carried = await run(context, this.#handed, machine, {
             acts,
-            begun: async () => {
-                await put(context, this.#handed, plan.records);
-            },
+            before: start.before,
+            begun: start.begun,
             ready: async () => {
                 await still(context, machine, plan.acts);
             },
@@ -158,7 +159,7 @@ export class Plugins {
         return await settled(context, this.#handed, machine, {
             acts,
             carried,
-            records: plan.records,
+            records: start.records,
             progress: plan.progress,
             removal: false,
         });
@@ -280,8 +281,9 @@ export class Plugins {
         const carried = await run(context, this.#handed, machine, {
             acts: carrying,
             begun: async () => {
-                started.push(await movedTo(context, machine, moving));
-                await put(context, this.#handed, started);
+                const record = await movedTo(context, machine, moving);
+                await written(context, this.#handed, record);
+                started.push(record);
             },
             ready: async () => {
                 await still(context, machine, acts);

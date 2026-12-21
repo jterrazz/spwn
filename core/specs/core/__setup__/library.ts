@@ -92,6 +92,7 @@ const known: readonly (readonly [RegExp, Ran])[] = [
     ],
     [/^rm -rf -- \/tmp\/spwn-apt\.proof$/u, said('')],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
+    [/^dpkg-query .*Status/u, said('')],
     [/^dpkg-query /u, said('', 1)],
 ];
 

@@ -8,7 +8,7 @@ import type { Bench } from '../__setup__/bench.ts';
 const context = background();
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Status}\n`].join('');
+const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\n`].join('');
 
 const rooted =
     "kind: plugin\nsummary: 'A script run as root.'\napp:\n    sudo: true\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n";
@@ -57,7 +57,7 @@ describe('begun', () => {
             expect(failed).not.toBe(0);
             expect([partial?.begun, partial?.names, partial?.added]).toStrictEqual([
                 true,
-                ['tool', 'git'],
+                ['tool', 'tool-data', 'git'],
                 ['tool'],
             ]);
             expect(root.ran).toStrictEqual([
@@ -372,7 +372,7 @@ describe('begun', () => {
         // Given - a record of plain, which dpkg-query knows of with no status
         const { dev, root, shelf } = bench();
         shelf.lay('plain on dev', laid('plain'));
-        dev.answer('', 0, 'dpkg-query', '--show', format, 'plain');
+        dev.answer('', 0, 'dpkg-query', '--show', format);
 
         // When - plain is removed
         const told = await dev.command(...removal('plain'));

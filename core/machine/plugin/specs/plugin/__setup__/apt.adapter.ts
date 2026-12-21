@@ -1,7 +1,7 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Status}\n`].join('');
+const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\n`].join('');
 
 // value: the packages a machine of the world holds, as `apt:<name>`, and the version its archive holds a name at where
 // it is not 1.0.
@@ -21,16 +21,17 @@ function archived(state: Apt, argv: readonly string[]): Ran | undefined {
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'apt-get' && args[0] === 'install') {
-        for (const one of args.slice(3)) {
+        for (const one of args.slice(3).filter((word) => !word.startsWith('-'))) {
             state.held.add(`apt:${one.split('=')[0] ?? one}`);
         }
         return { exit: 0, output: '' };
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
-        const name = args[2] ?? '';
-        return state.held.has(`apt:${name}`)
-            ? { exit: 0, output: 'install ok installed\n' }
-            : { exit: 1, output: '' };
+        const output = [...state.held]
+            .filter((one) => one.startsWith('apt:'))
+            .map((one) => `${one.slice(4)}\tinstall ok installed\n`)
+            .join('');
+        return { exit: 0, output };
     }
     return archived(state, argv);
 }

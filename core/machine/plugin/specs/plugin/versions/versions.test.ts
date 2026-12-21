@@ -79,6 +79,43 @@ describe('versions', () => {
         ]);
     });
 
+    test('an entirely unstarted plugin can still own its first real install', async () => {
+        // Given - the first step fails before any package of the second plugin is reached
+        const dev = holding(
+            'linux',
+            {
+                '@fleet/first': tool.replace('[tool, tool-data]', '[first]'),
+                '@fleet/tool': tool,
+            },
+            [],
+        );
+        const key = dev.part.keys?.find((one) => one.name === 'plugins');
+        const prepare = async () =>
+            await key?.prepare?.(context, dev, '["@fleet/first","@fleet/tool"]', []);
+        const first = await prepare();
+        dev.fails.add('apt-get install -y -qq first');
+        const failed = await first?.carry?.(
+            given(context),
+            async (ran, step) => await dev.run(ran, ...step.run()),
+        );
+
+        // When - a second run can reach both plugins
+        dev.fails.clear();
+        const retry = await prepare();
+        const result = await retry?.carry?.(
+            given(context),
+            async (ran, step) => await dev.run(ran, ...step.run()),
+        );
+        const record = await recordOf(dev.shelf, context, '@fleet/tool');
+
+        // Then - neither unstarted package was mistaken for one the owner had
+        expect([failed?.[1] instanceof Error, result?.[1], record?.added]).toStrictEqual([
+            true,
+            undefined,
+            ['tool', 'tool-data'],
+        ]);
+    });
+
     test('a retry keeps the package installed before a failure and finishes the other one', async () => {
         // Given - apt fails on the second of two packages
         const dev = world();

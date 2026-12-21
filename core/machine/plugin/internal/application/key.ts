@@ -2,7 +2,6 @@ import type { AsRoot, Carried as Done, Prepared } from '../../../../extension/ke
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import { recordUnwritten } from '../../contract/modes.ts';
 import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
@@ -12,9 +11,10 @@ import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { lists, refreshed } from './refreshed.ts';
 import type { Policies } from './resolving.ts';
-import { asked, carry, finished, onMac } from './running.ts';
+import { asked, carry, onMac } from './running.ts';
 import type { Carried } from './running.ts';
-import { cut, settle } from './settling.ts';
+import { settled } from './settling.ts';
+import { starting } from './starting.ts';
 import type { Beside } from './whole.ts';
 
 // value: what the Machinefile asks of a key of this brick: the document it wants, none when the file no longer holds
@@ -39,29 +39,6 @@ type Plan = {
     readonly removing: readonly Install[];
 };
 
-// value: each manager asked again for every package the plan named, at the version it named, then every record the
-// plan begins written: the failure that refuses the carry before any other step, or none.
-async function begin(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    plan: { readonly acts: readonly Act[]; readonly begun: readonly Install[] },
-): Promise<Error | undefined> {
-    try {
-        await still(context, machine, plan.acts);
-        for (const record of plan.begun) {
-            try {
-                await handed.records.put(context, record);
-            } catch (error) {
-                throw recordUnwritten.because(record.plugin, error);
-            }
-        }
-        return undefined;
-    } catch (error) {
-        return errorOf(error);
-    }
-}
-
 // invariant: the plan carried as an install and a removal carry theirs: the guards first, a plugin changed since its
 // install refused with no word given (`consented`) among them, then the refresh of apt's
 // lists that a plan asking apt shows first, then each manager asked again for every package the plan named, at the
@@ -83,48 +60,39 @@ async function carriedOut(
     const mac = await onMac(context, handed, machine, acts);
     const given = { handed, mac, machine, root: plan.root };
     const refreshing = await carry(context, given, refresh);
-    const refused =
-        refreshing.failed ??
-        (await begin(context, handed, machine, { acts: rest, begun: plan.begun }));
-    if (refused !== undefined) {
-        return [done(refreshing), refused];
+    if (refreshing.failed !== undefined) {
+        return [done(refreshing), refreshing.failed];
     }
-    const installed = await carry(context, given, rest);
-    const ran = [...done(refreshing), ...done(installed)];
-    if (installed.unsupervised) {
-        await cut(context, handed, {
-            acts: rest,
-            ran: installed.changed.steps.length,
-            records: plan.begun,
-            progress: plan.progress,
-        });
-        return [ran, installed.failed];
-    }
-    let { failed } = installed;
-    await settle(context, handed, machine, {
-        finished: finished(rest, installed.changed),
-        ran: installed.ran,
-        progress: plan.progress,
+    const start = starting(context, handed, machine, {
+        acts: rest,
         records: plan.begun,
-        removal: false,
-    }).catch((error: unknown) => {
-        failed ??= errorOf(error);
+        progress: plan.progress,
     });
-    if (failed !== undefined) {
-        return [ran, failed];
-    }
-    const took = await carry(context, given, plan.removes);
-    if (!took.unsupervised) {
-        await settle(context, handed, machine, {
-            finished: finished(plan.removes, took.changed),
-            ran: took.ran,
+    const ran = [...done(refreshing)];
+    try {
+        await still(context, machine, rest);
+        await start.begun();
+        const installed = await carry(context, { ...given, before: start.before }, rest);
+        ran.push(...done(installed));
+        await settled(context, handed, machine, {
+            acts: rest,
+            carried: installed,
+            records: start.records,
+            progress: plan.progress,
+            removal: false,
+        });
+        const took = await carry(context, given, plan.removes);
+        ran.push(...done(took));
+        await settled(context, handed, machine, {
+            acts: plan.removes,
+            carried: took,
             records: plan.removing,
             removal: true,
-        }).catch((error: unknown) => {
-            failed ??= errorOf(error);
         });
+        return [ran, undefined];
+    } catch (error) {
+        return [ran, errorOf(error)];
     }
-    return [[...ran, ...done(took)], took.failed ?? failed];
 }
 
 // value: every plugin the order of the plugins given reads, the ones they require included; none for none.

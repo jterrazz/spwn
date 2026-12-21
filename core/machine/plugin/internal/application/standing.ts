@@ -87,7 +87,7 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
         return holds;
     }
     try {
-        return asking.every(await heldOf(context, machine, by, asking));
+        return asking.every(await heldOf(context, machine, by));
     } catch {
         return false;
     }

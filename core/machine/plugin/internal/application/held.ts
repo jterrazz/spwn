@@ -1,90 +1,122 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
 import type { InstalledIf } from '../../../../plugin/manifest.ts';
-import { heldForbidden } from '../../contract/modes.ts';
+import { heldForbidden, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 
-// value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Status}\n`].join('');
+// invariant: a named lookup exits nonzero for both missing packages and errors. Only a
+// successful listing can prove absence. A version can survive an interrupted installation.
+const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\n`].join('');
 
-// value: what the manager recognizes before an install, including a package left unpacked or with residual
-// configuration, and what it confirms installed. Repairing an existing package never makes it ours to remove.
-type Inventory = {
+export type Inventory = {
     readonly installed: (name: string) => boolean;
     readonly known: (name: string) => boolean;
+    readonly present: (name: string) => boolean;
 };
 
-async function aptInventory(
-    context: Context,
-    machine: Machine,
-    names: readonly string[],
-): Promise<Inventory> {
-    const known = new Set<string>();
-    const installed = new Set<string>();
-    for (const name of new Set(names)) {
-        const ran = await machine
-            .run(context, 'dpkg-query', '--show', format, name)
-            .catch(() => undefined);
-        if (ran?.exit === 0) {
-            const status = ran.output.trim();
-            if (status !== '' && !status.endsWith(' not-installed')) {
-                known.add(name);
-            }
-            if (status === 'install ok installed') {
-                installed.add(name);
-            }
+const status =
+    /^(?:unknown|install|hold|deinstall|purge) (?:ok|reinstreq) (?:not-installed|config-files|half-installed|unpacked|half-configured|triggers-awaited|triggers-pending|installed)$/u;
+
+function packages(output: string): Inventory {
+    const states = new Map<string, string>();
+    const multiple = new Set<string>();
+    for (const row of output.split('\n')) {
+        if (row === '') {
+            continue;
+        }
+        const [name = '', value = '', extra] = row.split('\t');
+        if (!/^[a-z0-9][a-z0-9+.-]*$/u.test(name) || !status.test(value) || extra !== undefined) {
+            throw stepFailed.of('dpkg-query returned an unreadable package status');
+        }
+        if (states.has(name)) {
+            multiple.add(name);
+        }
+        if (!value.endsWith(' not-installed')) {
+            states.set(name, value);
         }
     }
-    return { installed: (name) => installed.has(name), known: (name) => known.has(name) };
+    const state = (name: string): string | undefined => {
+        if (multiple.has(name)) {
+            throw stepFailed.of(`dpkg-query returned multiple architectures for ${name}`);
+        }
+        return states.get(name);
+    };
+    return {
+        installed: (name) => state(name) === 'install ok installed',
+        known: (name) => state(name) !== undefined,
+        present: (name) => state(name)?.endsWith(' config-files') === false,
+    };
+}
+
+async function listing(context: Context, machine: Machine, ...words: string[]): Promise<string> {
+    const ran = await machine.run(context, ...words).catch((error: unknown) => {
+        if (held(error) !== undefined) {
+            throw error;
+        }
+        throw stepFailed.because('cannot read package inventory', error);
+    });
+    if (ran.exit !== 0) {
+        throw stepFailed.of(`cannot read package inventory with ${words[0] ?? ''}`);
+    }
+    return ran.output;
 }
 
 export async function inventoryOf(
     context: Context,
     machine: Machine,
     given: string,
-    names: readonly string[],
 ): Promise<Inventory> {
     if (given === 'apt') {
-        return await aptInventory(context, machine, names);
+        return packages(await listing(context, machine, 'dpkg-query', '--show', format));
     }
     const installed = await listedBy(context, machine, given);
-    return { installed, known: installed };
+    return { installed, known: installed, present: installed };
+}
+
+// value: one snapshot per manager within a single phase, never reused after a prompt or a step.
+export function inventories(
+    context: Context,
+    machine: Machine,
+): (way: string) => Promise<Inventory> {
+    const snapshots = new Map<string, Promise<Inventory>>();
+    return async (manager) => {
+        const snapshot = snapshots.get(manager) ?? inventoryOf(context, machine, manager);
+        snapshots.set(manager, snapshot);
+        return await snapshot;
+    };
 }
 
 export async function heldOf(
     context: Context,
     machine: Machine,
     given: string,
-    names: readonly string[],
 ): Promise<(name: string) => boolean> {
-    const inventory = await inventoryOf(context, machine, given, names);
-    return inventory.installed;
+    const { installed } = await inventoryOf(context, machine, given);
+    return installed;
 }
 
-// value: which of the names given the machine holds, as the manager of a way confirms it now, each asked once in the
-// order given; none for a way that keeps no record. Homebrew holds a cask or a formula its list of that way names, every formula poured
-// for another among them. The App Store holds an app whose id `mas list` begins a line with. A list of Homebrew or of
-// the App Store that cannot be read rejects.
 async function listedBy(
     context: Context,
     machine: Machine,
     given: string,
 ): Promise<(name: string) => boolean> {
     if (given === 'cask' || given === 'brew') {
-        const listed = await machine.run(
+        const listed = await listing(
             context,
+            machine,
             'brew',
             'list',
             given === 'brew' ? '--formula' : '--cask',
         );
-        const kegs = listed.output.split(/\s+/u);
-        return (name) => kegs.includes(name);
+        const kegs = new Set(listed.split(/\s+/u));
+        return (name) => kegs.has(name);
     }
     if (given === 'mas') {
-        const listed = await machine.run(context, 'mas', 'list');
-        const ids = new Set(listed.output.split('\n').map((line) => line.trim().split(/\s+/u)[0]));
+        const listed = await listing(context, machine, 'mas', 'list');
+        const ids = new Set(listed.split('\n').map((line) => line.trim().split(/\s+/u)[0]));
         return (name) => ids.has(name);
     }
     return () => false;
@@ -165,15 +197,8 @@ export function forbids(one: Kept, steps: boolean): void {
     );
 }
 
-// value: whether the manager of a way holds every name it installs, as a settle asks it; a list that cannot be read
-// holds nothing.
 async function holdsAll(context: Context, machine: Machine, one: Method): Promise<boolean> {
-    try {
-        const held = await heldOf(context, machine, one.manager, one.names);
-        return one.names.every(held);
-    } catch {
-        return false;
-    }
+    return one.names.every(await heldOf(context, machine, one.manager));
 }
 
 // invariant: an item no record holds is held by a manager that keeps records (apt, Homebrew's formulae or casks) when
@@ -181,8 +206,7 @@ async function holdsAll(context: Context, machine: Machine, one: Method): Promis
 // every name its way installs, read once per plan as the user: installed by hand, the item stays there as a recorded
 // one does, and a policy never installs a second copy beside it (decided question 8: a preference never reinstalls a
 // machine). The manager the policy picks (`picked`) is not asked: if it holds the item, it is already the one that
-// keeps it, so a plan where the system's own manager wins asks nothing more of the machine. A list that cannot be read
-// holds nothing.
+// keeps it, so a plan where the system's own manager wins asks nothing more of the machine.
 export async function handHeld(
     context: Context,
     ways: readonly Method[],

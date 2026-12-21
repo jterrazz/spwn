@@ -284,10 +284,12 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
         }
         return done;
     }
-    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format.replace('Version', 'Status')) {
-        return state.held.includes(`apt:${args[2] ?? ''}`)
-            ? { exit: 0, output: 'install ok installed\n' }
-            : { exit: 1, output: '' };
+    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format.replace('Version', 'Package}\\t${Status')) {
+        const output = [...state.held]
+            .filter((one) => one.startsWith('apt:'))
+            .map((one) => `${one.slice(4)}\tinstall ok installed\n`)
+            .join('');
+        return { exit: 0, output };
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         return state.held.includes(`apt:${args[2] ?? ''}`)

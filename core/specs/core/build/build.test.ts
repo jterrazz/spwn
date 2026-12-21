@@ -25,11 +25,16 @@ function baking(rooted: string[]): Guests {
         ...guests,
         answers: (name, command) => {
             const held = rooted.some(
-                (line) => line.startsWith(`${name}: `) && line.includes('apt-get'),
+                (line) => line.startsWith(`${name}: `) && line.includes('apt-get install'),
             );
-            return command[0] === 'dpkg-query' && held
-                ? { errors: '', exit: 0, output: 'install ok installed\n' }
-                : guests.answers?.(name, command);
+            if (command[0] === 'dpkg-query' && held) {
+                const output =
+                    command[2]?.includes('Version') === true
+                        ? '1.0\n'
+                        : 'tool\tinstall ok installed\n';
+                return { errors: '', exit: 0, output };
+            }
+            return guests.answers?.(name, command);
         },
     };
 }

@@ -37,6 +37,7 @@ export type Carried = {
     readonly failed: Error | undefined;
     readonly unsupervised: boolean;
     readonly ran: readonly Act[];
+    readonly started: readonly Act[];
 };
 
 export function command(step: Step): Command {
@@ -122,18 +123,12 @@ export function doneOf(act: Act): Done {
     };
 }
 
-// invariant: a step of Homebrew, which installs no cask nor formula at a version, asks Homebrew again just before it
-// runs: a cask or a formula no longer held at the version the plan named refuses it, and nothing runs after it.
-async function stillHeld(context: Context, machine: Machine, act: Act): Promise<Error | undefined> {
-    if (!brewed(act.exact?.way ?? '')) {
-        return undefined;
-    }
-    try {
+async function verified(context: Context, machine: Machine, planned: Act): Promise<Act> {
+    const act = await checked(context, machine, planned);
+    if (planned.later === undefined && brewed(act.exact?.way ?? '')) {
         await still(context, machine, [act]);
-        return undefined;
-    } catch (error) {
-        return errorOf(error);
     }
+    return act;
 }
 
 // invariant: the steps run in order, an admin step through root alone and on a Mac a script confined, and the first
@@ -148,31 +143,31 @@ export async function carry(
         readonly machine: Machine;
         readonly mac: boolean;
         readonly root: AsRoot;
+        readonly before?: ((act: Act) => Promise<void>) | undefined;
     },
     acts: readonly Act[],
 ): Promise<Carried> {
     const steps: Done[] = [];
     const outputs: string[] = [];
     const ran: Act[] = [];
+    const started: Act[] = [];
     const answer = (failed: Error | undefined, killed = false): Carried => ({
         changed: { machine: given.machine.name(), steps },
         failed,
         outputs,
         ran,
+        started,
         unsupervised: killed,
     });
     for (const planned of acts) {
         let act: Act;
         try {
-            act = await checked(context, given.machine, planned);
+            act = await verified(context, given.machine, planned);
+            await given.before?.(act);
         } catch (error) {
             return answer(errorOf(error));
         }
-        const moved =
-            planned.later === undefined ? await stillHeld(context, given.machine, act) : undefined;
-        if (moved !== undefined) {
-            return answer(moved);
-        }
+        started.push(act);
         let done: Ran;
         try {
             done = await ranOf(context, given, act);
@@ -235,6 +230,7 @@ export async function run(
     machine: Machine,
     plan: Readonly<Record<'begun' | 'ready', () => Promise<void>>> & {
         readonly acts: readonly Act[];
+        readonly before?: (act: Act) => Promise<void>;
     },
 ): Promise<Carried> {
     const { acts, begun, ready } = plan;
@@ -266,12 +262,13 @@ export async function run(
         await rights?.end(context).catch(() => undefined);
         throw error;
     }
-    const later = await carry(context, given, rest);
+    const later = await carry(context, { ...given, before: plan.before }, rest);
     const did: Carried = {
         ...later,
         changed: { ...later.changed, steps: [...listed.changed.steps, ...later.changed.steps] },
         outputs: [...listed.outputs, ...later.outputs],
         ran: [...listed.ran, ...later.ran],
+        started: [...listed.started, ...later.started],
     };
     try {
         await rights?.end(context);
