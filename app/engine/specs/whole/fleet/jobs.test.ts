@@ -86,7 +86,7 @@ describe('jobs', () => {
                 const created = outcome(run('machines', 'create', 'dev', '--from', name));
                 const started = outcome(run('machines', 'start', 'dev'));
                 const checked = outcome(run('machinefile', 'validate', name, '--on', 'dev'));
-                const success = [0, ''];
+                const success = [0, ''] as const;
                 expect([validated, created, started, checked]).toStrictEqual([
                     success,
                     success,
