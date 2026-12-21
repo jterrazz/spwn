@@ -70,10 +70,11 @@ describe('planned', () => {
         engine.of('machinefile.list')[0]?.tell(LISTED);
         timer.pass(4000);
         const slow = last(reads);
-        if (slow?.kind !== 'waiting' || slow.retry === undefined) {
-            throw new Error('Missing retry for the plan');
+        if (slow?.kind !== 'read' || slow.refresh?.retry === undefined) {
+            throw new Error('Missing file or retry for the plan');
         }
-        slow.retry();
+        expect([slow.value.file, slow.value.plan]).toStrictEqual(['dev.yaml', undefined]);
+        slow.refresh.retry();
         engine.of('machinefile.plan')[1]?.tell(PLANNED);
         engine.of('machinefile.plan')[0]?.tell(line({ answer: { digest: 'old', steps: [] } }));
 

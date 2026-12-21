@@ -57,8 +57,10 @@ export function listening<T>(
         clear = undefined;
         if (read.kind === 'read') {
             last = read.at;
-        } else if (read.retry !== undefined) {
-            clear = delayed?.({ read, last });
+        }
+        const pending = read.kind === 'read' ? read.refresh : read;
+        if (pending?.retry !== undefined) {
+            clear = delayed?.({ read: pending, last });
         }
         heard(read, last);
     });
