@@ -11,6 +11,7 @@ export type Size = { readonly total: number; readonly used: number };
 // it started, which only a second reading turns into a rate.
 export type Reading = {
     readonly busy: number;
+    readonly cores: number;
     readonly disk: Size;
     readonly memory: Size;
     readonly received: number;

@@ -51,11 +51,25 @@ const transcript = Symbol('manager output');
 const limit = 16_384;
 
 class Transcript {
+    target?: string;
     text = '';
 }
 
 export function recording(context: Context): Context {
     return withValue(context, transcript, new Transcript());
+}
+
+// invariant: only a resolved machine can supply a name. Nested work cannot replace the original target.
+export function recordTarget(context: Context, name: string): void {
+    const held = value(context, transcript);
+    if (held instanceof Transcript) {
+        held.target ??= name;
+    }
+}
+
+export function recordedTarget(context: Context): string | undefined {
+    const held = value(context, transcript);
+    return held instanceof Transcript ? held.target : undefined;
 }
 
 export function managerOutput(

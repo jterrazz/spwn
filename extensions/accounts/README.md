@@ -32,6 +32,10 @@ can report an expired sign-in separately. A successful account read can still om
 the name if it fails the shape checks. An email address can reveal its
 first letter and domain.
 
+For npm, exit 1 alone leaves the state `unread`. The provider checks
+both output streams on failure. `ENEEDAUTH` means `signed-out` and
+`E401` means `expired`. The reply omits the diagnostic text.
+
 Sign-in is different. The provider's successful output can appear as the
 sign-in code. Treat it as private, check the provider's instructions and
 list the accounts again to confirm the result. A provider waiting for input

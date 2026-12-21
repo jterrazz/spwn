@@ -106,6 +106,7 @@ describe('stored', () => {
         const { answers, ended } = await askedOfBuilt('keep', lines);
 
         // Then - the journal holds the removal, and the engine ended well
+        expect(answers[1]).toContain('"sentence":"this Mac follows no shared source of that name"');
         expect([answers[1]?.includes('sources.remove'), ended]).toStrictEqual([true, 0]);
     }, 120_000);
 

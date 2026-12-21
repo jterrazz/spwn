@@ -1,5 +1,5 @@
 import { marshal } from '@spwn/core/kernel/call/json';
-import { recordedOutput } from '@spwn/core/kernel/confirmation/context';
+import { recordedOutput, recordedTarget } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
@@ -43,6 +43,8 @@ function encoded(line: Stored): string {
         call,
         outcome,
         failure,
+        sentence: line.sentence,
+        target: line.target,
         output,
         actor,
         rule,
@@ -56,6 +58,14 @@ function encoded(line: Stored): string {
     });
 }
 
+function sameReason(read: Stored, line: Stored): boolean {
+    return (
+        read.sentence === line.sentence &&
+        read.target === line.target &&
+        read.failure === line.failure
+    );
+}
+
 function readable(text: string, line: Stored): boolean {
     const [read, , refusals] = document.parse(lines.name, new TextEncoder().encode(text));
     return (
@@ -67,7 +77,7 @@ function readable(text: string, line: Stored): boolean {
         read.actor === line.actor &&
         read.rule === line.rule &&
         read.took === line.took &&
-        read.failure === line.failure
+        sameReason(read, line)
     );
 }
 
@@ -84,6 +94,25 @@ function written(line: Stored, raw: string): string {
     return screen(withOutput)[1] || !readable(withOutput, candidate)
         ? encoded({ ...line, output: withheldOutput })
         : withOutput;
+}
+
+function safe(value: string | undefined, limit: number): value is string {
+    return (
+        value !== undefined &&
+        value.length > 0 &&
+        value.length <= limit * 2 &&
+        Array.from(value).length <= limit &&
+        !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(value) &&
+        managerText(value) === value
+    );
+}
+
+function description(context: Context, line: Line) {
+    const target = recordedTarget(context);
+    return {
+        ...(safe(target, 64) ? { target } : {}),
+        ...(safe(line.sentence, 512) ? { sentence: line.sentence } : {}),
+    };
 }
 
 const omitted = 'Manager output omitted to fit this reply.';
@@ -146,6 +175,7 @@ export class Journal {
             outcome: line.outcome,
             ...(line.failure === undefined ? {} : { failure: line.failure }),
             ...(detail === undefined ? {} : { actor: detail.actor, took: String(detail.took) }),
+            ...description(context, line),
             ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
         };
         const text = written(stored, detail?.rule === undefined ? recordedOutput(context) : '');

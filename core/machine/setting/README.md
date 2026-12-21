@@ -30,6 +30,11 @@ explains the split between reading and acting. The saved choices and last inheri
 value per creation survive a [normal reset](../../engine/memory/README.md#what-does-reset-erase). A stopped machine may still be behind.
 Check [level specs](specs/setting/levels/) for that transition.
 
+One `settings.levels` read takes a snapshot of the declarations. It uses
+the same plugin manifests to list settings and check their visibility.
+It opens each machine's followed file at most once. The next read sees
+edits. A named read shares the same queue as a full read.
+
 Use `spwn settings set timezone utc --on dev` and
 `spwn settings show timezone --on dev --json` for a local guest.
 A direct removal such as `spwn settings unset timezone --on dev --yes`

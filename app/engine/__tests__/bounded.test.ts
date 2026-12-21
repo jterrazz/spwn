@@ -114,6 +114,38 @@ function hurried(most: number): System {
 }
 
 describe('bounded', () => {
+    test('a stalled read is cancelled and answers with a repair without waiting for shutdown', async () => {
+        // Given - a read that ignores cancellation, on a clock that shortens the wait
+        let signal: AbortSignal | undefined;
+        const stalled = read('stalled', deaf);
+        const one = engine({
+            calls: [
+                {
+                    ...stalled,
+                    invoke: async (context) => {
+                        ({ signal } = context);
+                        await never;
+                    },
+                },
+            ],
+            system: hurried(100),
+        });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '');
+        const answer = await Promise.race([
+            asked(one.process.socket(), '{"call":"specimen.stalled","input":{}}'),
+            late(),
+        ]);
+        const cancelled = signal?.aborted;
+        one.end();
+        await endedOr(running);
+
+        // Then - the caller has a failure and can retry
+        expect(answer).toContain('"code":"engine.read-timeout"');
+        expect(answer).toContain('"repair":"try the read again');
+        expect(cancelled).toBe(true);
+    });
+
     test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
         // Given - a wait that says when it was let go, work that ends, and work that never does
         const waits: boolean[] = [];

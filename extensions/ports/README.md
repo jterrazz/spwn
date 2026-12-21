@@ -49,6 +49,10 @@ listeners. The list treats recorded shares and declarations separately and
 does not verify that a declared service works. Reach is inferred from addresses,
 with a separate limit for a guest behind its Mac.
 
+On macOS, `program` lists the distinct command names that `lsof`
+reports for a port. ControlCenter on 5000 or 7000 carries the AirPlay
+label. A port with no reported command has no `program` field.
+
 The extension runs commands through the machine with a [30-second bound](internal/infrastructure/clock/clock.ts).
 It cannot grant itself admin rights or read home files. Real listener output
 and signed-in Serve and Funnel cases, including HTTP, remain

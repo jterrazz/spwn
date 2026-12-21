@@ -7,7 +7,8 @@ The question asked before a loss, and the word that answers it.
 - [Actions and answers](confirmation.ts) distinguish a plain yes, a typed name,
   a matching name and withheld consent.
 - [Context](context.ts) carries the answer for a run alongside cancellation and other
-  values scoped to that run.
+  values scoped to that run. The act's recording keeps the first resolved
+  machine name for the journal. It grants no permission.
 
 ## Never
 

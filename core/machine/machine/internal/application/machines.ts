@@ -1,4 +1,4 @@
-import { readingWithin } from '../../../../kernel/confirmation/context.ts';
+import { readingWithin, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { from, silent } from '../../../../kernel/failure/mode.ts';
@@ -155,6 +155,7 @@ export class Machines {
         const wanted = called(input.name);
         const fleet = await hosting(wanted, this.host.machines(context));
         const machine = acted(fleet, wanted);
+        recordTarget(context, machine.name);
         const started = start(machine);
         room(fleet, machine);
         await hosting(started.name, this.host.start(context, started.id));
@@ -228,6 +229,7 @@ export class Machines {
             unheld(await this.fleet(context, name), name, '');
         });
         const id = await hosting(name, this.host.create(claiming, order));
+        recordTarget(context, name);
         try {
             const made = await this.host.machines(context);
             return shown(find(made, id));
@@ -272,7 +274,11 @@ export class Machines {
             throw noMachine.of(wanted);
         }
         const fleet = await this.fleet(context, wanted);
-        return guests ? find(fleet, wanted) : acted(fleet, wanted);
+        const machine = guests ? find(fleet, wanted) : acted(fleet, wanted);
+        if (!guests) {
+            recordTarget(context, machine.name);
+        }
+        return machine;
     }
 
     private async fleet(context: Context, name: string): Promise<readonly Machine[]> {

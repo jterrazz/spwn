@@ -47,7 +47,7 @@ async function read(context: Context, machine: Machine): Promise<readonly Readin
         }
         const [state, who] = readState(
             ran.exit,
-            ran.output,
+            ran.exit === 0 ? ran.output : `${ran.output}\n${ran.errors ?? ''}`,
             markOf(one['signed-out']),
             markOf(one.expired),
         );

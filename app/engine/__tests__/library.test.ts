@@ -34,10 +34,16 @@ async function shippedAsk(
     home: string,
     call: string,
     input: Readonly<Record<string, string>>,
+    mac = false,
 ): Promise<readonly [string, readonly string[]]> {
     const shipping = { cwd: home, executable: join(home, 'spwn-next'), home, kernel, mac: false };
     const made = anew(shipping);
-    const core = await composing(shipping, made, made.world, Promise.resolve([]));
+    const core = await composing(
+        mac ? { ...shipping, mac, cwd: '/' } : shipping,
+        made,
+        made.world,
+        Promise.resolve([]),
+    );
     if (core instanceof FailureError) {
         throw core;
     }
@@ -119,6 +125,21 @@ function browserOf(page: Document): Browser {
 }
 
 describe('library', () => {
+    test('a Mac with no guests answers all levels and a named setting', async () => {
+        // Given - the embedded store and no guests
+        const home = realpathSync(mkdtempSync('/tmp/l'));
+        homes.push(home);
+        mkdirSync(join(home, '.local/share/spwn-next/vms'), { recursive: true, mode: 0o700 });
+        const [named] = await shippedAsk(home, 'settings.levels', { name: 'timezone' }, true);
+        const [all] = await shippedAsk(home, 'settings.levels', {}, true);
+
+        // Then - both reads reach the built-in declaration
+        expect(named).toContain('"name":"timezone"');
+        expect(named).toContain('"machine":"This Mac"');
+        expect(all).toContain('"name":"timezone"');
+        expect(all).toContain('"machine":"This Mac"');
+    });
+
     test('the Library is a page of the Machine space read in the document pattern, its files opened under it', () => {
         // Given - the Library's page as the program lists it
         const page = libraryPage;

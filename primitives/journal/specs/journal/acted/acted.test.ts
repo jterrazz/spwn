@@ -1,9 +1,14 @@
+import { recording, recordTarget } from '@spwn/core/kernel/confirmation/context';
+
 import { clocked, context, refusedAct } from '../__setup__/acts.ts';
 
 async function first(): Promise<void> {
     const { journal, shelf } = clocked();
     await journal.keep(context, 'machine.start', undefined);
-    await journal.keep(context, 'machine.start', undefined, { actor: 'you', took: 0 });
+    const act = recording(context);
+    recordTarget(act, 'dev');
+    recordTarget(act, 'nested');
+    await journal.keep(act, 'machine.start', undefined, { actor: 'you', took: 0 });
     await journal.keep(context, 'needs.fix', refusedAct.of('private'), {
         actor: 'need-fix',
         took: 5,
@@ -20,7 +25,7 @@ async function first(): Promise<void> {
         damaged: [],
         lines: [
             before,
-            { ...before, actor: 'you', took: 0 },
+            { ...before, actor: 'you', took: 0, target: 'dev' },
             {
                 ...before,
                 call: 'needs.fix',
@@ -28,6 +33,7 @@ async function first(): Promise<void> {
                 took: 5,
                 outcome: 'refused',
                 failure: refusedAct.code,
+                sentence: refusedAct.when,
             },
             { ...before, call: 'machines.cleanup', actor: 'upkeep', rule: 'old-benches', took: 70 },
         ],

@@ -71,6 +71,7 @@ describe('recreated', () => {
             place,
             '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
         );
+        const journal = await call(place, '{"call":"journal.show","input":{}}');
         freshDisk(state);
         const forgottenThen = valuesOf(place);
         const again = await started(place);
@@ -87,6 +88,7 @@ describe('recreated', () => {
         const ended = await endedWithin(engine);
 
         // Then - the first `dev` kept its values until deleted, the new one holds none, and its plan sets the identity
+        expect(journal).toMatch(/"call":"machines.delete"[^}]*"target":"dev"/u);
         expect([
             made,
             [added.exit, followed.exit, planned.exit, applied.exit, set.exit],

@@ -14,8 +14,7 @@ In this build, the journal can miss acts when recording fails. Pruning aims to k
 
 - Chooses which calls count as acts. The engine supplies them.
   The CLI does not append to a separate journal.
-- Uses the request, its arguments or a failure message as metadata.
-- Records a target machine id in the current line format.
+- Copies raw arguments, failure subjects or underlying errors into metadata.
 - Treats external manager output as safe to display without screening it.
 
 ## What does a line tell me?
@@ -23,7 +22,8 @@ In this build, the journal can miss acts when recording fails. Pruning aims to k
 | Field                   | Meaning                                                |
 | ----------------------- | ------------------------------------------------------ |
 | `at`, `call`, `outcome` | When the act happened, which call ran and how it ended |
-| `failure`               | A failure code when available                          |
+| `failure`, `sentence`   | Failure code and declared reason when available        |
+| `target`                | Resolved machine name when available                   |
 | `actor`, `rule`, `took` | Additional context when recorded                       |
 | `output`                | Optional screened and bounded manager output           |
 
@@ -34,8 +34,10 @@ secret pattern. A request still awaiting confirmation gets no row.
 New engine lines can name `you`, `upkeep` or `need-fix`. Elapsed
 milliseconds are decimal text in storage and an integer on the wire.
 Rule entries use a closed list of IDs and omit manager output. Older
-lines can lack these fields. No line in this format identifies a target
-machine by ID.
+lines can lack these fields, `target` and `sentence`. An unresolved
+selector gives no target. A resolved name describes the machine at
+the time of the act and can be reused. The sentence comes from the
+failure declaration. Sensitive or unsafe text is omitted.
 
 A missing line does not prove that nothing ran. The
 [engine can return an answer even if recording fails](../../app/engine/README.md#which-actions-reach-the-journal).
