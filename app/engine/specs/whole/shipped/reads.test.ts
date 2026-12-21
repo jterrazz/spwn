@@ -16,6 +16,9 @@ async function mac(diagnostic = '') {
             if (command.program === 'npm' && command.args?.[0] === 'whoami') {
                 return { exit: 1, output: '', errors: diagnostic };
             }
+            if (command.program === 'gh' && command.args?.[0] === 'api') {
+                return { exit: 1, output: '', errors: 'HTTP 401: private diagnostic' };
+            }
             return { exit: 127, output: '', errors: '' };
         },
     });
@@ -56,9 +59,13 @@ describe('reads', () => {
             // Then - the provider state crosses the fleet boundary without its diagnostic
             expect(read).toMatchObject({
                 machine: 'This Mac',
-                signins: [{ provider: 'gh' }, { provider: 'npm', state, who: '' }],
+                signins: [
+                    { provider: 'gh', state: 'expired', who: '' },
+                    { provider: 'npm', state, who: '' },
+                ],
             });
             expect(JSON.stringify(read)).not.toContain(code);
+            expect(JSON.stringify(read)).not.toContain('HTTP 401');
             expect(JSON.stringify(read)).not.toContain('private diagnostic');
         } finally {
             await forget();
