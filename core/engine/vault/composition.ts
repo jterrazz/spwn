@@ -34,6 +34,9 @@ export type {
     SignIns,
 } from './internal/application/gateway/gateway.ts';
 
+export { githubSignIn, hidden } from './internal/infrastructure/entry/entry.ts';
+export type { FieldDoor, Handoff } from './internal/infrastructure/entry/entry.ts';
+
 export { absent, accepted, declined } from './internal/application/gateway/gateway.ts';
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.

@@ -7,6 +7,7 @@ import type { Value } from '../../../../../kernel/secret/value.ts';
 // never one that holds nothing. Forget takes away every item of the program's service together, those the book names
 // and any other, says how many, and reaches no item of another service.
 export type Keychain = {
+    readonly available?: () => boolean;
     readonly drop: (context: Context, item: string) => Promise<void>;
     readonly forget: (context: Context) => Promise<number>;
     readonly keep: (context: Context, item: string, value: Value) => Promise<void>;
@@ -16,11 +17,13 @@ export type Keychain = {
 // value: the field this Mac shows its owner to type a value in, hidden as it is typed; the reason says the secret by
 // its name. A value never comes from a call's input, so it is in no argument, no frame and no log.
 export type Field = {
+    readonly available: () => boolean;
     readonly typed: (context: Context, reason: string) => Promise<Value>;
 };
 
 // value: this Mac's own sign-in to a service, as the service's own tool keeps it, read with nothing asked.
 export type SignIns = {
+    readonly available: (service: string) => boolean;
     readonly token: (context: Context, service: string) => Promise<Value>;
 };
 
