@@ -283,10 +283,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: async (context) => await fleet.names(context).catch(noneUnplaced),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
-        run: async (context, name, command) => {
-            const ran = await said(name, ranOn(context, name, command));
-            return { exit: ran.exit, output: ran.output };
-        },
+        run: async (context, name, command) => await said(name, ranOn(context, name, command)),
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),

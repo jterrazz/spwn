@@ -1,0 +1,67 @@
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { cleared, short } from '../../../__tests__/__setup__/ground.ts';
+import { found } from '../../../__tests__/__setup__/lasting.ts';
+import { shipped } from '../../../__tests__/__setup__/shipped.ts';
+
+afterEach(cleared);
+
+async function mac(diagnostic = '') {
+    const home = short();
+    mkdirSync(join(home, '.local/share/spwn-next/vms'), { recursive: true, mode: 0o700 });
+    return await shipped(home, {
+        run: async (_context, command) => {
+            if (command.program === 'npm' && command.args?.[0] === 'whoami') {
+                return { exit: 1, output: '', errors: diagnostic };
+            }
+            return { exit: 127, output: '', errors: '' };
+        },
+    });
+}
+
+describe('reads', () => {
+    test('a Mac with no guests answers a named setting queued behind all levels', async () => {
+        // Given - one engine and its embedded store
+        const { core, forget } = await mac();
+        try {
+            const levels = found(core.calls, 'settings.levels');
+            const full = levels.invoke(background(), '{}');
+            const timezone = levels.invoke(background(), '{"name":"timezone"}');
+            const [all, named] = await Promise.all([full, timezone]);
+
+            // Then - only the second answer is restricted to timezone
+            const row = { name: 'timezone', machines: [{ machine: 'This Mac' }] };
+            expect(named).toMatchObject({ settings: [row] });
+            expect(JSON.stringify(named)).not.toContain('"name":"hostname"');
+            expect(JSON.stringify(all)).toContain('"name":"timezone"');
+            expect(JSON.stringify(all)).toContain('"machine":"This Mac"');
+            expect(JSON.stringify(all)).toContain('"name":"hostname"');
+        } finally {
+            await forget();
+        }
+    });
+
+    test.each([
+        ['ENEEDAUTH', 'signed-out'],
+        ['E401', 'expired'],
+        ['ECONNREFUSED', 'unread'],
+    ])('accounts.list reads npm %s from the program runner', async (code, state) => {
+        // Given - npm wrote only to stderr on This Mac
+        const { core, forget } = await mac(`npm error code ${code}\nprivate diagnostic`);
+        try {
+            const read = await found(core.calls, 'accounts.list').invoke(background(), '{}');
+
+            // Then - the provider state crosses the fleet boundary without its diagnostic
+            expect(read).toMatchObject({
+                machine: 'This Mac',
+                signins: [{ provider: 'gh' }, { provider: 'npm', state, who: '' }],
+            });
+            expect(JSON.stringify(read)).not.toContain(code);
+            expect(JSON.stringify(read)).not.toContain('private diagnostic');
+        } finally {
+            await forget();
+        }
+    });
+});
