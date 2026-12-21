@@ -90,11 +90,8 @@ export class Tart implements Technology {
             throw unlocked.of(`${name}: no proof of its lockdown`);
         }
         const args = await this.#consoles.ran(context, name, run.shares);
-        await this.#start(
-            context,
-            name,
-            this.#runs.command([...args, '--net-bridged', run.onto, name]),
-        );
+        const command = this.#runs.command([...args, '--net-bridged', run.onto, name]);
+        await this.#start(context, name, command);
     }
 
     // value: how a guest's run ended, once it did: what it said is kept as the hypervisor's own lines of its console.

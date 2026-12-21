@@ -272,9 +272,7 @@ export class Hypervisor implements Contract {
             found: (name) => {
                 this.#booted.found(name);
             },
-            stop: async (asked, name) => {
-                await this.stop(asked, name);
-            },
+            stop: this.stop.bind(this),
         });
 
     async #next(context: Context, name: string): Promise<number> {
