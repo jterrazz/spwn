@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 
+import { servedOf } from '../../../../app/desktop/src/application/fleet/read.ts';
 import { engineFleet } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
 import type {
     Timer,
@@ -77,12 +78,20 @@ function windowOf(place: Place, calls: string[]) {
     };
     const fleet = engineFleet({ timer, transport, visibility });
     const stops = [transport('engine.notices', {}, ignore), fleet.engine(ignore)];
-    const documents = { listed: 0 };
+    const documents = [0, 0, 0];
+    const charts = { opened: false };
     for (let i = 0; i < 3; i += 1) {
         stops.push(
             fleet.devices((read) => {
-                if (read.kind === 'read') {
-                    documents.listed += 1;
+                if (read.kind === 'read' && !read.kept) {
+                    documents[i] = (documents[i] ?? 0) + 1;
+                    if (!charts.opened) {
+                        charts.opened = true;
+                        stops.push(
+                            fleet.usage('dev', 'cpu', '1h')(ignore),
+                            fleet.usage('dev', 'memory', '1h')(ignore),
+                        );
+                    }
                 }
             }),
             fleet.operations(ignore),
@@ -94,7 +103,7 @@ function windowOf(place: Place, calls: string[]) {
                 stop();
             }
         },
-        listed: () => documents.listed,
+        listed: () => [...documents],
         show: (value: boolean) => {
             visible = value;
             for (const listener of listeners) {
@@ -140,8 +149,72 @@ async function minute(
         `${JSON.stringify({ visible, seconds, core, childCore, bytes, children, calls })}\n`,
     );
     return visible
-        ? calls.length <= 6 && calls.length >= 2 && children >= 1 && children <= 7
+        ? calls.length <= 6 &&
+              calls.length >= 2 &&
+              calls.includes('activity.show') &&
+              children >= 1 &&
+              children <= 7
         : calls.length === 0 && children <= 2;
+}
+
+async function freshness(place: Place): Promise<void> {
+    const calls: string[] = [];
+    const fleet = engineFleet({ timer, transport: socketOf(place, calls) });
+    let name = '';
+    let power = '';
+    const close = fleet.devices((read) => {
+        if (read.kind === 'read' && !read.kept) {
+            const here = read.value.find((one) => one.local);
+            const guest = servedOf(here?.machines)?.find((one) => one.id === 'dev');
+            name = guest?.name ?? '';
+            power = guest?.power ?? '';
+        }
+    });
+    try {
+        if (!(await soon(() => name === 'dev' && power === 'stopped'))) {
+            throw new Error('missing stopped guest');
+        }
+        await Bun.sleep(33_000);
+        const edited = await call(
+            place,
+            '{"call":"machines.edit","input":{"machine":"dev","name":"Renamed"}}',
+        );
+        if (!edited.startsWith('{"answer"')) {
+            throw new Error('the other client could not rename the guest');
+        }
+        const start = performance.now();
+        const renamed = await soon(() => name === 'Renamed');
+        const client = performance.now() - start;
+        if (renamed) {
+            await Bun.sleep(33_000);
+        }
+        const mark = join(place.machines, 'vms', 'dev', 'running');
+        writeFileSync(mark, '');
+        const began = performance.now();
+        const running = await soon(() => power === 'running');
+        const tart = performance.now() - began;
+        rmSync(mark);
+        const ended = performance.now();
+        const stopped = await soon(() => power === 'stopped');
+        const stop = performance.now() - ended;
+        const watches = calls.filter((one) => one === 'machines.watch').length;
+        process.stdout.write(
+            `${JSON.stringify({ client, renamed, tart, running, stop, stopped, watches })}\n`,
+        );
+        if (
+            !renamed ||
+            client > 1500 ||
+            !running ||
+            tart > 5000 ||
+            !stopped ||
+            stop > 5000 ||
+            watches !== 1
+        ) {
+            throw new Error('the quiet watch missed a fleet change');
+        }
+    } finally {
+        close();
+    }
 }
 
 async function idle(): Promise<void> {
@@ -162,6 +235,15 @@ async function idle(): Promise<void> {
     if (!made.startsWith('{"answer"')) {
         throw new Error('the engine did not create its stopped guest');
     }
+    if (process.argv.includes('--fresh')) {
+        try {
+            await freshness(place);
+        } finally {
+            await engine.stdin.end();
+            await engine.exited;
+        }
+        return;
+    }
     const file = join(place.data, 'tart/tart.app/Contents/MacOS/tart');
     truncateSync(file, 73 * 1024 * 1024);
     writeFileSync(
@@ -181,7 +263,12 @@ async function idle(): Promise<void> {
     const visible = await minute(engine.pid, runs, calls, true);
     window.close();
     await engine.stdin.end();
-    if ((await engine.exited) !== 0 || !hidden || !visible || first < 3 || resumed < first + 3) {
+    if (
+        (await engine.exited) !== 0 ||
+        !hidden ||
+        !visible ||
+        first.some((n, i) => n === 0 || (resumed[i] ?? 0) <= n)
+    ) {
         throw new Error('the idle budget or a fleet read failed');
     }
 }

@@ -1,6 +1,7 @@
 import type { Device, Machine } from '../../../../application/fleet/model.ts';
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { brokenAfter, UNSERVED } from '../../../../application/fleet/read.ts';
+import { shared } from '../visible.ts';
 import { retryAfter } from '../watched.ts';
 import type { Link } from '../watched.ts';
 import { everyOf, heardAt, isObject, textOf, whenAvailable } from './asked.ts';
@@ -119,7 +120,7 @@ function tell(held: Held, read: Read<readonly Device[]>): void {
 }
 
 function draw(held: Held): void {
-    if (held.fleet !== undefined) {
+    if (held.fleet !== undefined && held.broken === 0) {
         tell(held, {
             at: heardAt(held.link),
             kept: false,
@@ -245,4 +246,32 @@ export function devicesFollowed(link: Link): Follow<readonly Device[]> {
             }
         };
     };
+}
+
+// invariant: keep the current page mounted while the resumed watch revalidates the target, even on a failed reply.
+export function observed(
+    link: Link,
+    known: { devices: readonly Device[] | undefined; pending: boolean },
+): Follow<readonly Device[]> {
+    let last: Read<readonly Device[]> | undefined;
+    const follow = devicesFollowed(link);
+    const remember: Follow<readonly Device[]> = (heard) =>
+        follow((read) => {
+            const next =
+                last?.kind === 'read' &&
+                (read.kind === 'waiting' || (last.kept && read.kind === 'unread'))
+                    ? { ...last, kept: true }
+                    : read;
+            last = next;
+            known.pending = next.kind === 'read' && next.kept;
+            if (next.kind === 'read') {
+                known.devices = next.value;
+            }
+            heard(next);
+        });
+    return shared(remember, link.visibility, () => {
+        last = undefined;
+        known.devices = undefined;
+        known.pending = false;
+    });
 }

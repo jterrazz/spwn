@@ -83,7 +83,7 @@ export function beaten(
     const beats = beatsOf(bricks.held);
     return {
         beats,
-        calls: watching(listed(world, bricks), beats),
+        calls: watching(listed(world, bricks), beats, bricks.held.wake),
         logSources: bricks.held.parts.map((part) => part.name),
     };
 }

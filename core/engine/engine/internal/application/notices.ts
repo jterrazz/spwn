@@ -14,9 +14,14 @@ import type { Notice } from '../../contract/notices.ts';
 // still looks.
 export const long = 30_000;
 
-// value: how often, in milliseconds, a watch of the notices reads the needs again, beside the reading after each act
-// that ended.
-export const every = 300_000;
+type After = (ms: number, done: () => void) => () => void;
+
+function after(ms: number, done: () => void): () => void {
+    const timer = setTimeout(done, ms);
+    return () => {
+        clearTimeout(timer);
+    };
+}
 
 // value: the most bytes of a need's words a notice carries.
 const said = 240;
@@ -103,15 +108,18 @@ type Reader = {
 export class Notices {
     readonly #needs: ((context: Context) => Promise<readonly Need[]>) | undefined;
     readonly #every: number;
+    readonly #after: After;
     readonly #watching = new Set<Watch>();
     #reader: Reader | undefined;
 
     constructor(given: {
         readonly every?: number;
+        readonly after?: After;
         readonly needs?: (context: Context) => Promise<readonly Need[]>;
     }) {
         this.#needs = given.needs;
-        this.#every = given.every ?? every;
+        this.#every = given.every ?? 300_000;
+        this.#after = given.after ?? after;
     }
 
     // value: what the engine hands the notices of every act that ended: the name of its call, how long it ran in
@@ -163,9 +171,7 @@ export class Notices {
         }
     }
 
-    // invariant: the needs are read by one reader for every watch, so as many windows as watch cost one reading per
-    // tick and per act that ended. It runs while one watch at least is open, and reads at once as it starts and as a
-    // watch opens, which is that watch's first reading.
+    // invariant: all watches share one needs reader, woken when a watch opens or an act finishes.
     #open(): Watch {
         const opened: Watch = { told: [], wake: undefined };
         this.#watching.add(opened);
@@ -173,7 +179,7 @@ export class Notices {
             return opened;
         }
         if (this.#reader === undefined) {
-            const [context, cancel] = withReading();
+            const [context, cancel] = withCancel(background());
             const reader: Reader = {
                 again: false,
                 cancel,
@@ -189,8 +195,7 @@ export class Notices {
         return opened;
     }
 
-    // invariant: the last watch to close stops the reader, cancels the reading it is in, and waits for its end, so no
-    // reading outlives every watch.
+    // invariant: the final watch cancels and joins its reader even when a read never answers.
     async #close(closed: Watch): Promise<void> {
         this.#watching.delete(closed);
         const reader = this.#reader;
@@ -213,9 +218,9 @@ export class Notices {
             await this.#reading(context, needs);
             if (!reader.again && !reader.stopped) {
                 await new Promise<void>((resolve) => {
-                    const timer = setTimeout(resolve, this.#every);
+                    const cancel = this.#after(this.#every, resolve);
                     reader.wake = () => {
-                        clearTimeout(timer);
+                        cancel();
                         resolve();
                     };
                 });
@@ -291,9 +296,4 @@ async function cancellable<T>(context: Context, reading: Promise<T>): Promise<T>
     } finally {
         context.signal.removeEventListener('abort', stop);
     }
-}
-
-// value: the context the one reader reads the needs in, which no watch's end cancels.
-function withReading(): readonly [Context, () => void] {
-    return withCancel(background());
 }

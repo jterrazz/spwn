@@ -5,9 +5,7 @@ import type { Reach } from './reach.ts';
 // value: the bytes of a descriptor read whole, and their sum.
 type Whole = { readonly bytes: Uint8Array; readonly sum: string };
 
-// invariant: the bytes of a descriptor are read from where its last read left, at most `most`, one chunk at a time,
-// each chunk summed as it comes: no sum of a whole file is made in one step, so a large file never holds the engine's
-// one thread longer than a chunk takes.
+// invariant: bounded chunks let the engine yield between reads without a second copy of the file.
 export async function chunks(
     reach: Reach,
     fd: number,

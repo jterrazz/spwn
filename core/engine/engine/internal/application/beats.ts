@@ -108,9 +108,7 @@ export class Beats {
         }
     }
 
-    // invariant: one list of the machines is asked at a time, every tick sharing it, and cut once a tick comes
-    // `listBound` after it was asked: the names it had are kept, and asked again `idleEvery` later. A tick waits for the
-    // list only while no list ever answered; any other beats the names it has.
+    // invariant: ticks share discovery and wait only for the first list. A stalled refresh keeps the last names.
     async #named(
         context: Context,
         at: number,

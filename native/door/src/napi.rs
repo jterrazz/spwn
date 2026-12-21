@@ -339,6 +339,11 @@ unsafe extern "C" fn fchdir(env: Env, info: Info) -> Value {
     call.nothing(call.descriptor(0).and_then(verbs::fchdir))
 }
 
+unsafe extern "C" fn writer(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from))
+}
+
 unsafe extern "C" fn getsid(env: Env, info: Info) -> Value {
     let call = Call::of(env, info);
     call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from))
@@ -462,7 +467,7 @@ unsafe extern "C" fn presence_ask(env: Env, info: Info) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 25] = [
+const VERBS: [(&CStr, Verb); 26] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -473,6 +478,7 @@ const VERBS: [(&CStr, Verb); 25] = [
     (c"readlinkat", readlinkat),
     (c"readdir", readdir),
     (c"flock", flock),
+    (c"writer", writer),
     (c"fchdir", fchdir),
     (c"getsid", getsid),
     (c"getpgid", getpgid),

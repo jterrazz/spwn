@@ -34,6 +34,8 @@ export type Fleet = Partial<Reached> & {
     // value: whether the machine a word names is a build guest, which no call by name reaches; none says none is.
     readonly building?: (context: Context, machine: string) => Promise<boolean>;
     readonly calls?: readonly Handler[];
+    readonly looking?: (context: Context) => Context;
+    readonly wake?: () => void;
     // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
     // record the engine keeps about it is keyed by (plan amendment 206); none keys each by the word.
     readonly creation?: (context: Context, machine: string) => Promise<string>;

@@ -50,6 +50,64 @@ describe('visible', () => {
         ).toStrictEqual([6, 6]);
     });
 
+    test('hidden and refreshing devices cannot accept actions', async () => {
+        // Given - an action that was available before suspension
+        const { fleet, engine, show } = windowed();
+        const reads = heard(fleet.devices);
+        const call = { name: 'machines.start', inputs: { name: 'm2' } };
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        const before = fleet.built(call.name, call);
+        show(false);
+        const hidden = fleet.built(call.name, call);
+        show(true);
+
+        // Then - no preview or confirmed action while the old target is all we have
+        expect([before, hidden, fleet.built(call.name, call)]).toStrictEqual([true, false, false]);
+        expect(last(reads)).toMatchObject({ kind: 'read', kept: true });
+        await expect(fleet.preview?.('m2', 'apps', false)).rejects.toThrow('Select a change');
+        const result = await fleet.run(call, { kind: 'yes' });
+        expect(result.kind).toBe('refused');
+        expect(engine.of('machines.start')).toHaveLength(0);
+    });
+
+    test('a broken reply after suspension cannot revalidate a missing machine', () => {
+        // Given - the previous watch answers late, then the new one breaks
+        const { fleet, engine, show } = windowed();
+        const reads = heard(fleet.devices);
+        const call = { name: 'machines.start', inputs: { name: 'm2' } };
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        show(false);
+        show(true);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        engine.of('machines.watch')[1]?.tell(ABSENT);
+
+        // Then - keep the target unavailable through the failure and the new empty list
+        expect(last(reads)).toMatchObject({ kind: 'read', kept: true });
+        expect(fleet.built(call.name, call)).toBe(false);
+        show(false);
+        show(true);
+        engine
+            .of('machines.watch')
+            .at(-1)
+            ?.tell(line({ each: { machines: [] } }));
+        expect(fleet.built(call.name, call)).toBe(false);
+    });
+
+    test('late detail and pairing answers cannot revalidate a broken watch', () => {
+        // Given - the watch breaks while the additional reads are outstanding
+        const { fleet, engine } = windowed();
+        const reads = heard(fleet.devices);
+        const watch = engine.of('machines.watch')[0];
+        watch?.tell(line({ each: FLEET }));
+        watch?.tell(ABSENT);
+        engine.of('machines.show')[0]?.tell(line({ answer: { cpus: 2 } }));
+        engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
+
+        // Then - only the next watch can enable actions
+        expect(last(reads)).toMatchObject({ kind: 'read', kept: true });
+        expect(fleet.built('machines.start')).toBe(false);
+    });
+
     test('an act wakes a quiet watch immediately', () => {
         // Given - one healthy fleet watch
         const { engine, fleet, acts } = windowed();

@@ -3,10 +3,12 @@ import { describe, expect, test } from 'vitest';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Answer } from '../../../../../../application/fleet/gateway.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import type { TabModule } from '../../../shell/modules.ts';
+import { module as file } from '../../../tabs/machinefile/tab.tsx';
 import { module } from '../page.tsx';
-import { fleetOf, NOW, STAND_INS } from './fixture.tsx';
+import { delayed, fleetOf, NOW, STAND_INS } from './fixture.tsx';
 
 function at(hash: string): void {
     globalThis.history.replaceState(null, '', hash);
@@ -31,6 +33,9 @@ const focusedTab = (): null | string =>
     document.activeElement instanceof HTMLElement
         ? (document.activeElement.dataset.tab ?? null)
         : null;
+
+const box = (): HTMLInputElement | null =>
+    document.querySelector<HTMLInputElement>('input[type=checkbox]');
 
 describe('page', () => {
     test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
@@ -189,5 +194,53 @@ describe('page', () => {
                 'Node is updated to 24.11.1; xcodes 1.6 is installed. ripgrep, installed by hand, stays.',
             ],
         ]);
+    });
+
+    test('the Keep choice survives a delayed fleet refresh and limits the removal review', async () => {
+        // Given - the mounted Machinefile tab and a two-group plan
+        globalThis.history.replaceState(null, '', '#/machine/m1/machinefile');
+        const { answer, engine, fleet, show } = delayed();
+        const states: boolean[][] = [];
+        const capture = (choice: HTMLInputElement | null): void => {
+            states.push([
+                choice === box(),
+                choice?.checked === true,
+                choice?.closest('[inert]') !== null,
+            ]);
+        };
+        const result = await component.render(
+            <Overlaying>
+                <Composed
+                    clock={() => 0}
+                    find={() => undefined}
+                    fleet={fleet}
+                    pages={[module]}
+                    tabs={[file]}
+                />
+            </Overlaying>,
+            async (visitor) => {
+                await visitor.see(content('Keep apps'));
+                const choice = box();
+                choice?.click();
+                show(false);
+                show(true);
+                await visitor.see(content('Refreshing machines…'));
+
+                capture(choice);
+                answer();
+                await visitor.gone(content('Refreshing machines…'));
+                capture(choice);
+                await visitor.click(button('Include removals…'));
+            },
+        );
+        // Then - the checked box stays mounted and disabled only until the new list arrives
+        expect(states).toStrictEqual([
+            [true, true, true],
+            [true, true, false],
+        ]);
+        expect(engine.of('machinefile.apply').map((one) => one.input)).toStrictEqual([
+            { machine: 'm1', only: 'settings', remove: 'true' },
+        ]);
+        expect(result.errors.text).toBe('');
     });
 });

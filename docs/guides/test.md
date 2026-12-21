@@ -199,11 +199,19 @@ Run `bun specs/shipped/weight/__setup__/idle.ts` from the root on Linux
 with procfs and 100 clock ticks per second. It starts the source engine
 in a disposable home with one stopped guest and a 73 MiB emulated Tart.
 Three readers follow devices and operations alongside the status and notice
-watches. After settling, each state gets a minute. Hidden allows no new
+watches and two Activity charts for the same machine. Each devices reader
+must receive a fresh list on both visits. After settling, each state gets a minute. Hidden allows no new
 window calls and at most two Tart launches. Visible allows six calls and
 seven launches. CPU is reported as a percentage of one core, separately
 for the engine and its children. The test drives the desktop adapter
 directly. It excludes WebKit, the native panel and real guest workloads.
+The [notice reader test](../../core/engine/engine/internal/application/__tests__/notices.test.ts)
+advances a simulated clock across two five-minute intervals.
+
+Run `bun specs/shipped/weight/__setup__/idle.ts --fresh` to check a quiet
+watch after backoff. A second client renames a guest. After another quiet
+period the test changes the emulated Tart state directly and checks that
+the same watch reports the start within five seconds and then the stop.
 
 ### What can reach a real system?
 

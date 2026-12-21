@@ -1,5 +1,12 @@
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
+import {
+    clock,
+    FLEET,
+    holding,
+    line,
+} from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import type { TabModule } from '../../../shell/modules.ts';
@@ -51,3 +58,52 @@ export const STAND_INS: readonly TabModule[] = [
         Tab: Body,
     })),
 ];
+
+export function delayed() {
+    const engine = holding();
+    const listeners = new Set<(shown: boolean) => void>();
+    let visible = true;
+    const show = (next: boolean): void => {
+        visible = next;
+        for (const change of listeners) {
+            change(visible);
+        }
+    };
+    const steps = ['apps', 'settings'].map((key) => ({ key, does: key }));
+    const answer = (): void => {
+        engine
+            .of('machines.watch')
+            .at(-1)
+            ?.tell(line({ each: FLEET }));
+    };
+    const fleet = engineFleet({
+        timer: clock(),
+        transport: (call, input, tell, word) => {
+            const close = engine.transport(call, input, tell, word);
+            if (call === 'machines.watch' && engine.of(call).length === 1) {
+                answer();
+            }
+            if (call === 'machinefile.list') {
+                tell(
+                    line({
+                        answer: { files: [{ file: 'dev', matches: false, source: 'project' }] },
+                    }),
+                );
+            }
+            if (call === 'machinefile.plan') {
+                tell(line({ answer: { digest: 'unchanged', steps } }));
+            }
+            return close;
+        },
+        visibility: {
+            current: () => visible,
+            listen: (change) => {
+                listeners.add(change);
+                return () => {
+                    listeners.delete(change);
+                };
+            },
+        },
+    });
+    return { answer, engine, fleet, show };
+}

@@ -1,3 +1,4 @@
+import { isPlanning } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import { page as pageOf } from '../../../navigation/contract/navigation.ts';
 import type { Beats } from './beats.ts';
@@ -17,11 +18,31 @@ function asked(raw: string): { readonly page: string; readonly scope: string } {
     }
 }
 
-// invariant: every read of a page tells the beats which machine a window watches, before it is answered; the read
-// itself is answered as it was.
-export function watching(program: readonly Handler[], beats: Beats): readonly Handler[] {
+// invariant: a page read tells the beats which machine is visible before the page is answered.
+export function watching(
+    program: readonly Handler[],
+    beats: Beats,
+    wake?: () => void,
+): readonly Handler[] {
     return program.map((handler): Handler => {
-        if (handler.meta().name !== pageOf.name) {
+        const meta = handler.meta();
+
+        // invariant: even a failed act may have changed the fleet. A plan or a read never wakes it.
+        if (wake !== undefined && (meta.acts || meta.confirms || meta.plans)) {
+            return {
+                invoke: async (context, raw, each) => {
+                    try {
+                        return await handler.invoke(context, raw, each);
+                    } finally {
+                        if (!isPlanning(context)) {
+                            wake();
+                        }
+                    }
+                },
+                meta: () => meta,
+            };
+        }
+        if (meta.name !== pageOf.name) {
             return handler;
         }
         return {

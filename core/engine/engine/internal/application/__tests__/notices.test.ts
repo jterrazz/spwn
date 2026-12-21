@@ -1,6 +1,6 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Need } from '../../../../findings/contract/findings.ts';
-import { every, Notices } from '../notices.ts';
+import { Notices } from '../notices.ts';
 
 // value: a wait of two seconds, far past what a watch takes to end.
 async function waited(): Promise<string> {
@@ -27,11 +27,52 @@ function opened(notices: Notices): () => Promise<void> {
     };
 }
 
+async function settled(): Promise<void> {
+    await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+    });
+}
+
 describe('notices', () => {
-    test('background catch-up asks for needs at most once in five quiet minutes', () => {
-        // Given - the interval used without an act
-        // Then - one catch-up read per five minutes
-        expect(every).toBe(300_000);
+    test('a watched reader catches up once per five quiet minutes and stops on close', async () => {
+        // Given - the production reader with its default delay
+        let now = 0;
+        let due = Infinity;
+        let wake: (() => void) | undefined;
+        const reads: number[] = [];
+        const notices = new Notices({
+            after: (ms, done) => {
+                due = now + ms;
+                wake = done;
+                return () => {
+                    due = Infinity;
+                };
+            },
+            needs: async () => {
+                reads.push(now);
+                return await Promise.resolve([]);
+            },
+        });
+        const advance = async (ms: number): Promise<void> => {
+            now += ms;
+            if (now >= due) {
+                due = Infinity;
+                wake?.();
+            }
+            await settled();
+        };
+        const close = opened(notices);
+        await settled();
+        await advance(299_999);
+        await advance(1);
+        await advance(300_000);
+        await close();
+        const cancelled = due;
+        await advance(300_000);
+
+        // Then - never before the deadline, once on each interval, and no further timer after close
+        expect(reads).toStrictEqual([0, 300_000, 600_000]);
+        expect(cancelled).toBe(Infinity);
     });
 
     test('once every watch is closed, no reader reads the needs again, however many watches opened', async () => {

@@ -28,4 +28,27 @@ describe('idle', () => {
         expect(reader).toContain("'spwn-window-visible'");
         expect(reader).toContain("'visibilitychange'");
     });
+
+    test('window readiness always starts observation and delivers the initial state', () => {
+        // Given - the native host and both sides of the bridge
+        const host = readFileSync(
+            new URL('native/macos/menubar/sources/panel/Host.swift', desktop),
+            'utf8',
+        );
+        const window = readFileSync(new URL('native/src/window.rs', desktop), 'utf8');
+        const panel = readFileSync(
+            new URL('native/macos/menubar/sources/panel/Bridge.swift', desktop),
+            'utf8',
+        );
+        const bridge = readFileSync(new URL('native/src/menubar.rs', desktop), 'utf8');
+
+        // Then - even when already visible the bridge reaches the initial report
+        const ready = window.split('pub fn window_ready(')[1]?.split('\n}')[0];
+        expect(ready).toMatch(
+            /\}\s+#\[cfg\(target_os = "macos"\)\]\s+crate::menubar::observe\(&window\);/u,
+        );
+        expect(bridge).toContain('spwn_window_observe(pointer)');
+        expect(panel).toContain('Host.shared?.observe(');
+        expect(host.split('func observe(')[1]?.split('\n    }')[0]).toContain('report()');
+    });
 });

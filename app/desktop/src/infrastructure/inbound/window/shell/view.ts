@@ -31,6 +31,7 @@ export type TreeDevice = {
 export type Running = { readonly label: string; readonly target: string };
 
 export type ShellView = {
+    readonly refreshing?: true;
     readonly devices: readonly TreeDevice[];
     // value: `absent` is the line of an engine nobody answers, which the sidebar says in its sentence under the ghost.
     readonly engine: { readonly absent?: Absent; readonly pose: Pose; readonly said: string };

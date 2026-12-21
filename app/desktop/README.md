@@ -55,7 +55,9 @@ The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
 ### When does the window ask again?
 
 The window suspends its watches when hidden, covered, minimized, closed
-or locked. It asks again on return. An action already sent can still finish.
+or locked. On return the page stays open with its last readings and Keep
+choices. **Refreshing machines…** means the window is waiting for a fresh
+fleet before it accepts actions. An action already sent can still finish.
 Readers share the fleet, operations and engine watches. The status check
 backs off from ten seconds to a minute. CPU and memory charts for one
 machine and span share an Activity read and refresh once a minute.

@@ -51,7 +51,8 @@ export function reachedOf(fleet: () => Fleet): Reached & {
             const { creation } = fleet();
             return creation === undefined ? machine : await creation(context, machine);
         },
-        locate: async (context, machine) => {
+        locate: async (given, machine) => {
+            const context = fleet().looking?.(given) ?? given;
             const found = await locateBuilding(context, machine);
             if (await (fleet().building?.(context, found) ?? Promise.resolve(false))) {
                 throw noMachine.of(machine);
@@ -77,7 +78,8 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
     const port = given.spaces?.root?.(reached.made);
     const opening =
         (part: Extension, locate: Reached['locate']): Open =>
-        async (context, word) => {
+        async (asked, word) => {
+            const context = settled.fleet.looking?.(asked) ?? asked;
             const machine = await locate(context, word);
             return handle({
                 creation: await reached.creation(context, machine),

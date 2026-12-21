@@ -228,32 +228,31 @@ type ListedFleet = Fleet &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
-function imageCalls(given: Parameters<typeof ownImages>[0]) {
-    const { builds, clock, open, recipes, shelf } = given;
-    return ownImages({ builds, clock, open, recipes, shelf });
-}
-
-function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
-    const open = opener(tartOf(grounds));
-    const owned = own({
+function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
+    return own({
         clock: reach.now,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
         locks: locks(reach.shelf),
-        machinefiles: fleeted.builds.by?.instances,
+        machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
-        pressure: fleeted.builds.upkeep.pressure(grounds.system, grounds.home.path),
+        pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
-        ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
+        ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
         warn: reach.tell,
     });
+}
+
+function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
+    const open = opener(tartOf(grounds));
+    const owned = ownOn(grounds, reach, fleeted, open);
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
     const imageGrounds = {
@@ -274,9 +273,11 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
+        looking: owned.looking,
+        wake: owned.wake,
         address: async (context, name) => await leaseOf(open, context, name),
         building: async (context, id) => id !== thisMac && (await fleet.building(context, id)),
-        calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
+        calls: [...fleet.calls, ...ownImages(imageGrounds), ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,

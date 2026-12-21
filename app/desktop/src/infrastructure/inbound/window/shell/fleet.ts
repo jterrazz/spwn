@@ -163,6 +163,7 @@ export function shellOf(heard: Heard, now: number): ShellView {
     const around: Around = { failing: failingOf(heard.health), heard, now, running };
     const line = valueOf(heard.engine) ?? { state: 'connecting' };
     return {
+        ...(heard.devices.kind === 'read' && heard.devices.kept ? { refreshing: true } : {}),
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),
         engine: {
             ...(line.state === 'absent' ? { absent: line } : {}),

@@ -31,10 +31,7 @@ import sheet from './shell.css?inline';
 // value: where a route no page draws sends the owner: the Command post.
 const COMMAND_POST = `#/${path(HOME)}`;
 
-// invariant: every sheet of the window is hoisted to the head, none drawn in the page column. A sheet follows the ones
-// invariant: of the levels before its own: the shell's, then the pages', then the tabs', then the overlays', which the
-// invariant: window draws after this shell. The page levels are opened here, empty, so that a page reached later is
-// invariant: still placed before the tabs and the overlays, whichever page was drawn first.
+// invariant: hoist sheets into the head in level order, including pages that open later.
 const LEVELS = ['default', 'medium', 'page', 'tab'] as const;
 
 type Shown = {
@@ -167,8 +164,13 @@ function Column({
                 open={open}
                 view={shown.view}
             />
-            <div className="pg" ref={page}>
-                <div className="in">
+            {shown.view.refreshing ? (
+                <div className="t3" role="status" style={{ padding: 'var(--sp2) var(--gutter)' }}>
+                    Refreshing machines…
+                </div>
+            ) : null}
+            <div aria-busy={shown.view.refreshing} className="pg" ref={page}>
+                <div className="in" inert={shown.view.refreshing}>
                     {drawn === undefined ? (
                         <p className="nowhere">
                             No such place. <a href={COMMAND_POST}>Go to the Command post</a>
