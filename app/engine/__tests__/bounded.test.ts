@@ -146,6 +146,37 @@ describe('bounded', () => {
         expect(cancelled).toBe(true);
     });
 
+    test('a watch can keep answering without starting a read timer', async () => {
+        // Given - a watch and an immediate deadline for ordinary reads
+        const seen: unknown[] = [];
+        const waits: number[] = [];
+        const [watching] = guarded(new One(), background(), {
+            calls: [
+                watch('changes', async (_context, each) => {
+                    each({ count: 1 });
+                    await Promise.resolve();
+                    each({ count: 2 });
+                }),
+            ],
+            read: {
+                grace: 0,
+                wait: async (ms) => {
+                    waits.push(ms);
+                    await Promise.resolve();
+                },
+            },
+            log: kept(),
+            now: () => 0,
+        });
+        await watching?.invoke(background(), '{}', (document) => {
+            seen.push(document);
+        });
+
+        // Then - the watch reaches its own end
+        expect(seen).toStrictEqual([{ count: 1 }, { count: 2 }]);
+        expect(waits).toStrictEqual([]);
+    });
+
     test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
         // Given - a wait that says when it was let go, work that ends, and work that never does
         const waits: boolean[] = [];

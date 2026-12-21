@@ -150,14 +150,13 @@ describe('entry', () => {
             mkdirSync(join(root, 'images'));
             writeFileSync(join(root, 'images/new.yaml'), 'kind: image\nsummary: New.\n');
 
+            const updated = await library.names(context, 'image');
+
             // Then - only the immutable store is reused
             expect(names).toStrictEqual(
                 kinds.map((kind) => [kind === 'image' ? '@spwn/base' : '@spwn/lint']),
             );
-            await expect(library.names(context, 'image')).resolves.toStrictEqual([
-                'new',
-                '@spwn/base',
-            ]);
+            expect(updated).toStrictEqual(['new', '@spwn/base']);
             expect(roots).toBe(1);
         } finally {
             rmSync(root, { force: true, recursive: true });
