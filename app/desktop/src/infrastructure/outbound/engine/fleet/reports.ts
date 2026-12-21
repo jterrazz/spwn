@@ -1,3 +1,4 @@
+import type { BackgroundJob } from '../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Link } from '../watched.ts';
 import { askedOnce, everyOf, isObject, textOf } from './asked.ts';
@@ -48,4 +49,38 @@ export function journalOf(link: Link): Fleet['journal'] {
                   })
                 : undefined,
     });
+}
+
+export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
+    const visible = everyOf(isObject(answer) ? answer.automations : undefined, (one) => {
+        const name = textOf(one, 'label');
+        const group = textOf(one, 'group');
+        const run = textOf(one, 'run');
+        if (name === undefined || group === undefined || run === undefined) {
+            return;
+        }
+        return {
+            name,
+            state:
+                group === 'failing'
+                    ? 'Last run failed'
+                    : group === 'orphan'
+                      ? 'Program missing'
+                      : run,
+        };
+    });
+    const folded = everyOf(isObject(answer) ? answer.folded : undefined, (one) => {
+        const name = textOf(one, 'group');
+        const count =
+            isObject(one) &&
+            typeof one.jobs === 'number' &&
+            Number.isSafeInteger(one.jobs) &&
+            one.jobs >= 0
+                ? one.jobs
+                : undefined;
+        return name !== undefined && count !== undefined
+            ? { name, state: String(count) }
+            : undefined;
+    });
+    return visible && folded ? [...visible, ...folded] : undefined;
 }
