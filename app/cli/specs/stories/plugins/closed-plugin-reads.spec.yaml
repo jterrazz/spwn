@@ -1,0 +1,44 @@
+description: the closed app cannot inspect plugins or change them even with consent
+
+runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{path}}/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
+    - command: plugins list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: plugins show git
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: plugins install git --confirm git
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: plugins update git
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: plugins remove git --confirm git
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: plugins move git --to personal
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open

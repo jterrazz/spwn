@@ -1,0 +1,28 @@
+description: reset requires its exact word and the empty machine store is still readable
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: reset
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its word typed after --confirm, to do what follows: reset: what the program remembers and fills again by itself
+            repair: read what it does, then run it again with --confirm and the word its usage writes after it
+    - command: reset --confirm clear
+      exit: 2
+      stdout: ''
+      stderr: |
+          the name typed after --confirm is not the one the command acts on, so nothing ran: clear
+            repair: type after --confirm the very name the command acts on
+    - command: memory dump --store machine.machines --json
+      exit: 0
+      stdout: |
+          {"data":{"rows":[]},"citation":null,"machine":null}
+      stderr: ''
+    - command: memory dump --store missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          the memory keeps no store of that name: missing
+            repair: print the whole memory to read the name of each store

@@ -1,0 +1,17 @@
+description: the device key needs the Secure Enclave and an unpaired Mac cannot be notified
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: devices key
+      exit: 1
+      stdout: ''
+      stderr: |
+          no device key seals the book here, since this build reaches no Secure Enclave: this Mac
+            repair: pair the device from a build of Spwn that holds this Mac's device key
+    - command: machines wake absent --tell --no-packet
+      exit: 2
+      stdout: ''
+      stderr: |
+          no Mac is paired under that name, so Spwn knows nowhere to reach: absent
+            repair: list the paired Macs with `devices list`, then run it again with one of their names

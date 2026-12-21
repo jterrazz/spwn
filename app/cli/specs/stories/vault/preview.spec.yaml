@@ -1,0 +1,33 @@
+description: previewing an addition leaves no secret for a grant or removal plan
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: vault add sample --plan
+      exit: 0
+      stdout: |
+          steps
+          ask for the value of sample in a field this Mac shows
+          keep it in this Mac's keychain
+          write sample in the book of the vault
+          writes
+          none
+      stderr: ''
+    - command: vault grant sample --to dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the vault keeps no secret of that name: sample
+            repair: run `spwn-next vault list` to read the name of each secret
+    - command: vault revoke sample --from dev --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the vault keeps no secret of that name: sample
+            repair: run `spwn-next vault list` to read the name of each secret
+    - command: vault remove sample --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the vault keeps no secret of that name: sample
+            repair: run `spwn-next vault list` to read the name of each secret

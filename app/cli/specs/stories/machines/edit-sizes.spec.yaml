@@ -1,0 +1,29 @@
+description: a running machine keeps its name and refuses a smaller disk or unreadable size
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines edit dev --name dev
+      exit: 0
+      stdout: |
+          name	dev
+          state	running
+      stderr: ''
+    - command: machines edit dev --disk 8G
+      exit: 2
+      stdout: ''
+      stderr: |
+          the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows: dev: 8G asked, 50G at least
+            repair: ask for a disk at least as large as the one named
+    - command: machines edit dev --memory tiny
+      exit: 2
+      stdout: ''
+      stderr: |
+          a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes: tiny
+            repair: write it like `8G` or `256G`
+    - command: machines edit dev --name lab --cpus 2 --memory 4096 --disk 40
+      exit: 2
+      stdout: ''
+      stderr: |
+          a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes: 40
+            repair: write it like `8G` or `256G`

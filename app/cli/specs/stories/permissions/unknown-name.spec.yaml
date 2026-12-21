@@ -1,0 +1,11 @@
+description: a request for an unknown permission points back to the permission list
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: permissions ask missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          the program asks this Mac for no permission of that name: missing
+            repair: run `permissions list` to read the names

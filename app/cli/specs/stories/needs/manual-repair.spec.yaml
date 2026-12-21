@@ -1,0 +1,19 @@
+description: a disk warning has a manual repair and no automatic fix to preview
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: needs list --all
+      exit: 0
+      stdout: |
+          needs
+          5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
+          counts
+          dev	1
+      stderr: ''
+    - command: needs fix 5816e308 --plan
+      exit: 2
+      stdout: ''
+      stderr: |
+          the need has no call that fixes it: its repair is said in words: 5816e308: check that the machine is running
+            repair: do what the need's repair says, then list what needs you again

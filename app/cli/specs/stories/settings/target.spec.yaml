@@ -1,0 +1,17 @@
+description: a fleet setting cannot target dev alone and the timezone remains unset
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: settings set timezone Europe/Paris --on dev --all
+      exit: 2
+      stdout: ''
+      stderr: |
+          the setting or target cannot take this level: timezone
+            repair: choose a public setting and use --all alone or --with-machines on a device
+    - command: settings show timezone --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the setting was never set on this machine: timezone
+            repair: set it first with `settings set`

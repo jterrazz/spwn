@@ -1,0 +1,17 @@
+description: the selected folder must stay inside the repository and a refusal leaves no source
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: sources add local https://example.invalid/team.git --folder ../outside
+      exit: 2
+      stdout: ''
+      stderr: |
+          a file breaks the layout of the Library or names a file no source holds, as each line above says: ../outside: the folder is a path inside the repository
+            repair: change each file by hand as its line says: the Library never rewrites a file of yours
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          none
+      stderr: ''
