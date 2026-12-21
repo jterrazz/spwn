@@ -1,4 +1,4 @@
-import { entriesOf, writesUnknown } from '@spwn/core/extension';
+import { entriesOf, thisMac, writesUnknown } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
 import { kind, provider } from '../../contract/provider.ts';
@@ -47,7 +47,7 @@ async function read(context: Context, machine: Machine): Promise<readonly Readin
         }
         const [state, who] = readState(
             ran.exit,
-            ran.output,
+            ran.exit === 0 ? ran.output : `${ran.output}\n${ran.errors ?? ''}`,
             markOf(one['signed-out']),
             markOf(one.expired),
         );
@@ -163,10 +163,11 @@ export async function plan(
 
 export async function expired(context: Context, machine: Machine): Promise<readonly Finding[]> {
     const readings = await read(context, machine);
+    const target = machine.name() === thisMac ? `'${thisMac}'` : machine.name();
     return readings
         .filter((one) => one.state === expiredState)
         .map((one) => ({
-            repair: `run \`accounts sign-in ${machine.name()} ${one.provider.name}\``,
+            repair: `run \`accounts sign-in ${one.provider.name} --on ${target}\``,
             says: `the sign-in to ${one.provider.label} has expired`,
         }));
 }

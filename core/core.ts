@@ -275,7 +275,10 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
         address: async (context, name) => await leaseOf(open, context, name),
-        building: async (context, id) => id !== thisMac && (await fleet.building(context, id)),
+        resolve: async (context, name) =>
+            grounds.mac === true && name === thisMac
+                ? { id: thisMac, name: thisMac }
+                : await said(name, fleet.resolve(context, name)),
         calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
@@ -283,10 +286,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: async (context) => await fleet.names(context).catch(noneUnplaced),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
-        run: async (context, name, command) => {
-            const ran = await said(name, ranOn(context, name, command));
-            return { exit: ran.exit, output: ran.output };
-        },
+        run: async (context, name, command) => await said(name, ranOn(context, name, command)),
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),
