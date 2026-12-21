@@ -1,0 +1,337 @@
+- does: 'Repeated commands and dependencies'
+  proves:
+      - 'provides twice'
+      - 'requires twice'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      provides: [clock, clock]
+      requires: [git, git]
+  says:
+      - '4:19: `provides` holds `clock` twice'
+      - '5:17: `requires` holds `git` twice'
+- does: 'Invalid command and Library names'
+  proves:
+      - 'provides does-not-fit'
+      - 'requires does-not-fit'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      provides: [Clock]
+      requires: [Bad]
+  says:
+      - '4:12: `provides[0]` is not lowercase letters, digits and dashes'
+      - '5:12: `requires[0]` is not a Library name, bare or `@<source>/<name>`'
+- does: 'Permissions need a list'
+  proves:
+      - 'permissions wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      permissions: accessibility
+  says:
+      - '4:14: `permissions` is text, where a list is expected'
+- does: 'Empty lists with a working app'
+  proves:
+      - 'permissions empty'
+      - 'settings empty'
+      - 'skills empty'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      permissions: []
+      settings: []
+      skills: []
+- does: 'Capture the screen and read files'
+  proves:
+      - 'permissions word.screen-recording'
+      - 'permissions word.full-disk-access'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      permissions: [screen-recording, full-disk-access]
+- does: 'An app needs a mapping'
+  proves:
+      - 'app wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: clock
+  says:
+      - '3:6: `app` is text, where a map of keys is expected'
+- does: 'Bundle and update policy need text and sudo needs a boolean'
+  proves:
+      - 'app.bundle wrong-type'
+      - 'app.updates wrong-type'
+      - 'app.sudo wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {bundle: [], updates: [], sudo: always, install: {brew: clock}}
+  says:
+      - '3:15: `app.bundle` is a list, where text is expected'
+      - '3:28: `app.updates` is a list, where a word is expected'
+      - '3:38: `app.sudo` is text, where `true` or `false` is expected'
+- does: 'An unknown update policy'
+  proves:
+      - 'app.updates no-word'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {updates: weekly, install: {brew: clock}}
+  says:
+      - '3:16: `app.updates` is `weekly`, and it is one of `self`'
+- does: 'A command probe needs text'
+  proves:
+      - 'app.installed-if.command wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {installed-if: {command: []}}
+  says:
+      - '3:31: `app.installed-if.command` is a list, where text is expected'
+- does: 'An empty path cannot identify an installation'
+  proves:
+      - 'app.installed-if.path empty-text'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {installed-if: {path: ''}}
+  says:
+      - '3:28: `app.installed-if.path` is empty'
+- does: 'A pinned runtime produces a versioned install step'
+  proves:
+      - 'app effect'
+      - 'app.install effect'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {mise: node}}
+- does: 'Settings and skills need lists'
+  proves:
+      - 'settings wrong-type'
+      - 'skills wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: clock
+      skills: time
+  says:
+      - '4:11: `settings` is text, where a list is expected'
+      - '5:9: `skills` is text, where a list is expected'
+- does: 'Settings and skills reject extra keys'
+  proves:
+      - 'settings unknown-key'
+      - 'skills unknown-key'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: clock, summary: Clock, extra: true}]
+      skills: [{name: time, summary: Time, extra: true}]
+  says:
+      - '4:42: `settings[0].extra` is no key of a setting'
+      - '5:38: `skills[0].extra` is no key of a skill'
+- does: 'Malformed settings and skills'
+  proves:
+      - 'settings.name wrong-type'
+      - 'settings.summary wrong-type'
+      - 'settings.values wrong-type'
+      - 'settings.effect wrong-type'
+      - 'skills.name wrong-type'
+      - 'skills.summary wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: [], summary: [], values: local, effect: always}]
+      skills: [{name: [], summary: []}]
+  says:
+      - '4:19: `settings[0].name` is a list, where text is expected'
+      - '4:32: `settings[0].summary` is a list, where text is expected'
+      - '4:44: `settings[0].values` is text, where a list is expected'
+      - '4:59: `settings[0].effect` is text, where `true` or `false` is expected'
+      - '5:17: `skills[0].name` is a list, where text is expected'
+      - '5:30: `skills[0].summary` is a list, where text is expected'
+- does: 'Invalid names and missing summaries'
+  proves:
+      - 'settings.name does-not-fit'
+      - 'settings.summary missing'
+      - 'skills.name does-not-fit'
+      - 'skills.summary missing'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: Clock}]
+      skills: [{name: Time}]
+  says:
+      - '4:12: `settings[0]` has no `summary`'
+      - '4:19: its setting "Clock" is not named in lowercase letters, digits and dashes'
+      - '5:10: `skills[0]` has no `summary`'
+      - '5:17: its skill "Time" is not named in lowercase letters, digits and dashes'
+- does: 'Empty summaries and a missing skill name'
+  proves:
+      - 'settings.summary empty-text'
+      - 'skills.name missing'
+      - 'skills.summary empty-text'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: clock, summary: ''}]
+      skills: [{summary: ''}]
+  says:
+      - '4:35: `settings[0].summary` is empty'
+      - '5:10: `skills[0]` has no `name`'
+      - '5:20: `skills[0].summary` is empty'
+- does: 'An open setting has no enumerated values'
+  proves:
+      - 'settings.values absent'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: zone, summary: Zone}]
+- does: 'A setting with an empty list of values'
+  proves:
+      - 'settings.values empty'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: zone, summary: Zone, values: []}]
+- does: 'Repeated and empty choices'
+  proves:
+      - 'settings.values twice'
+      - 'settings.values empty-text'
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {brew: clock}}
+      settings: [{name: zone, summary: Zone, values: [local, local, '']}]
+  says:
+      - '4:56: `settings[0].values` holds `local` twice'
+      - '4:63: `settings[0].values[2]` is empty'
+- does: 'Git signing can be set and undone'
+  proves:
+      - 'settings.effect accepted'
+      - 'settings effect'
+  given: |
+      kind: plugin
+      summary: A clock.
+      settings: [{name: git-signing, summary: Sign commits, values: ['on', 'off'], effect: true}]
+- does: 'A service needs a mapping'
+  proves:
+      - 'service wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: clock
+  says:
+      - '4:10: `service` is text, where a map of keys is expected'
+- does: 'Unknown service and cookie keys'
+  proves:
+      - 'service unknown-key'
+      - 'service.cookies unknown-key'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [clock], extra: true, cookies: {domains: [example.org], extra: true}}
+  says:
+      - '4:27: `service.extra` is no key of a service; the nearest is `entry`'
+      - '4:74: `service.cookies.extra` is no key of cookies'
+- does: 'Entry and cookies have different shapes'
+  proves:
+      - 'service.entry wrong-type'
+      - 'service.cookies wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: clock, cookies: []}
+  says:
+      - '4:18: `service.entry` is text, where a list is expected'
+      - '4:34: `service.cookies` is a list, where a map of keys is expected'
+- does: 'Missing command and domains'
+  proves:
+      - 'service.entry missing'
+      - 'service.cookies.domains missing'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {cookies: {}}
+  says:
+      - '4:10: `service` has no `entry`'
+      - '4:20: `service.cookies` has no `domains`'
+- does: 'No command or domain in the lists'
+  proves:
+      - 'service.entry too-few'
+      - 'service.cookies.domains too-few'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [], cookies: {domains: []}}
+  says:
+      - '4:18: its service has no entry: the command the host starts it with'
+      - '4:41: the cookies of its service name no domain'
+- does: 'Empty command, domain and cookie name'
+  proves:
+      - 'service.entry empty-text'
+      - 'service.cookies.domains empty-text'
+      - 'service.cookies.names empty-text'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [''], cookies: {domains: [''], names: ['']}}
+  says:
+      - '4:19: `service.entry[0]` is empty'
+      - '4:44: `service.cookies.domains[0]` is empty'
+      - '4:57: `service.cookies.names[0]` is empty'
+- does: 'Cookie domains and names need lists'
+  proves:
+      - 'service.cookies.domains wrong-type'
+      - 'service.cookies.names wrong-type'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [clock], cookies: {domains: example.org, names: session}}
+  says:
+      - '4:46: `service.cookies.domains` is text, where a list is expected'
+      - '4:66: `service.cookies.names` is text, where a list is expected'
+- does: 'A service without cookies'
+  proves:
+      - 'service.cookies absent'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [clock]}
+- does: 'A service without a cookie name filter'
+  proves:
+      - 'service.cookies.names absent'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [clock], cookies: {domains: [example.org]}}
+- does: 'A service with an empty cookie name list'
+  proves:
+      - 'service.cookies.names empty'
+  given: |
+      kind: plugin
+      summary: A clock.
+      provides: [clock]
+      service: {entry: [clock], cookies: {domains: [example.org], names: []}}
