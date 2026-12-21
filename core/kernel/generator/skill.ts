@@ -49,7 +49,9 @@ function errorLines(meta: Meta): string {
     return lines;
 }
 
-function section(program: string, meta: Meta): string {
+type SkillCall = Meta & { readonly confirmationHelp?: string; readonly note?: string };
+
+function section(program: string, meta: SkillCall): string {
     let text = `\n## ${brick(meta)} ${verb(meta)}\n\n${meta.summary}\n\n\`\`\`sh\n${program} ${meta.example}\n\`\`\`\n\n`;
     text += `Usage: \`${usage(program, meta)}\`\n`;
     if (meta.inputs.length > 0 || meta.confirms || meta.plans) {
@@ -60,7 +62,7 @@ function section(program: string, meta: Meta): string {
         text +=
             '- `--plan`: say the steps it would take and the files it would write, and change nothing.\n';
     }
-    text += confirmLine(meta);
+    text += meta.confirmationHelp ?? confirmLine(meta);
     if (meta.watch) {
         text +=
             '\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n';
@@ -77,7 +79,7 @@ export function skill(
     program: string,
     name: string,
     purpose: string,
-    calls: readonly (Meta & { readonly note?: string })[],
+    calls: readonly SkillCall[],
 ): string {
     let text = `---\nname: ${name}\ndescription: ${purpose}\n---\n\n# ${name}\n\n${purpose}\n\n`;
     text +=

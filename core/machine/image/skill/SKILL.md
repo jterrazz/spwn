@@ -63,15 +63,15 @@ When it fails:
 
 ## images build
 
-Build the image a Machinefile declares, from the base its `vm.image.from` pins by digest; bare, every image built before whose guest is gone or whose Machinefile changed. Asks nothing.
+Build from one or more Machinefiles with a digest pinned in `vm.image.from`. Can replace a stopped image without confirmation.
 
 ```sh
-spwn-next images build machines/development-linux.yaml
+spwn-next images build @spwn/ubuntu-24.04
 ```
 
 Usage: `spwn-next images build <machinefile...> [--json]`
 
-- `<machinefile...>`: the Machinefiles to build the images of, by their Library names or their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out
+- `<machinefile...>`: Library names or paths under machines/ relative to the engine starting directory, separated by spaces. The desktop starts the engine at /
 
 When it fails:
 
