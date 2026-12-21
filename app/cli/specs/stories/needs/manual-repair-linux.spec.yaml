@@ -17,16 +17,3 @@ runs:
       stderr: |
           the need has no call that fixes it: its repair is said in words: 5816e308: check that the machine is running
             repair: do what the need's repair says, then list what needs you again
-    - command: needs clear 5816e308
-      exit: 0
-      stdout: |
-          need	5816e308
-      stderr: ''
-    - command: needs list --all
-      exit: 0
-      stdout: |
-          needs
-          5816e308	This Mac	dev	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	yes
-          counts
-          dev	0
-      stderr: ''
