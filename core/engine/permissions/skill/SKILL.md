@@ -7,7 +7,7 @@ description: The consents macOS gives Spwn on the Mac it runs on, each read trut
 
 The consents macOS gives Spwn on the Mac it runs on, each read truthfully and asked for.
 
-Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## permissions list
 
