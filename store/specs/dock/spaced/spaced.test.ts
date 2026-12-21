@@ -1,100 +1,13 @@
 import { restartOf } from '@spwn/core/plugin';
-import {
-    chmodSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { effect } from '../../../plugins/dock/effect.ts';
 import { refusal } from '../../__setup__/said.ts';
-
-// value: a `defaults` of the proofs for the Dock alone: its domain one file under the home, a line `pa` while it holds
-// `persistent-apps`, then a line `pa:` for each item, a line `autohide:1` or `autohide:0` while it holds `autohide`,
-// and any other default a line of its own.
-const defaults = [
-    '#!/bin/sh',
-    's="$HOME/.fake-dock"; touch "$s"',
-    'case $1 in',
-    '  export) cp "$s" "$3" ;;',
-    '  import) cp "$3" "$s" ;;',
-    `  read-type) grep -q '^autohide:' "$s" || exit 1; echo 'Type is boolean' ;;`,
-    `  read) grep '^autohide:' "$s" | cut -c10- ;;`,
-    `  write) case $3:$4 in autohide:*) if [ "$5" = true ]; then v=1; else v=0; fi; { grep -v '^autohide:' "$s" || :; echo "autohide:$v"; } > "$s.n"; mv "$s.n" "$s" ;; *:-array) { grep -v '^pa' "$s" || :; echo pa; } > "$s.n"; mv "$s.n" "$s" ;; *:-array-add) printf 'pa:%s\\n' "$5" >> "$s" ;; esac ;;`,
-    `  delete) case $3 in autohide) { grep -v '^autohide:' "$s" || :; } > "$s.n" ;; *) { grep -v '^pa' "$s" || :; } > "$s.n" ;; esac; mv "$s.n" "$s" ;;`,
-    'esac',
-].join('\n');
-
-// value: a `plutil` of the proofs, reading that file as macOS's reads a property list: `persistent-apps` whole, or
-// one field of one item, and `persistent-apps` replaced whole.
-const plutil = [
-    '#!/bin/sh',
-    'case $1 in',
-    '  -extract) key=$2 out=$5 in=$6',
-    '    case $key in',
-    `      persistent-apps) grep -qx pa "$in" || exit 1; grep '^pa' "$in" > "$out" ;;`,
-    `      *) i=\${key#persistent-apps.}; i=\${i%%.*}; f=\${key#persistent-apps.$i.}`,
-    `        l=$(grep '^pa:' "$in" | sed -n "$((i + 1))p"); [ -n "$l" ] || exit 1`,
-    `        case $f in tile-type) n=tile-type ;; *) n=_CFURLString ;; esac`,
-    `        v=$(printf '%s' "$l" | sed -n "s|.*<key>$n</key><string>\\([^<]*\\)</string>.*|\\1|p"); [ -n "$v" ] || exit 1`,
-    `        printf '%s\\n' "$v" ;;`,
-    '    esac ;;',
-    `  -replace) { grep -v '^pa' "$5" || :; printf '%s\\n' "$4"; } > "$5.n"; mv "$5.n" "$5" ;;`,
-    'esac',
-].join('\n');
-
-function tile(path: string): string {
-    return `pa:<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>${path}</string><key>_CFURLStringType</key><integer>0</integer></dict></dict><key>tile-type</key><string>file-tile</string></dict>`;
-}
-
-const roots: string[] = [];
-
-// value: a fake Mac: a home whose Dock holds Safari and a default of his, its apps in `~/Applications`.
-function mac(): string {
-    const made = mkdtempSync(join(tmpdir(), 'dock-spaced-'));
-    const at = realpathSync(made);
-    roots.push(at);
-    mkdirSync(join(at, '.bin'));
-    for (const [name, text] of [
-        ['defaults', defaults],
-        ['plutil', plutil],
-    ] as const) {
-        writeFileSync(join(at, '.bin', name), `${text}\n`);
-        chmodSync(join(at, '.bin', name), 0o755);
-    }
-    for (const app of ['Zed', 'Terminal']) {
-        mkdirSync(join(at, 'Applications', `${app}.app`), { recursive: true });
-    }
-    const safari = tile('/Applications/Safari.app');
-    writeFileSync(join(at, '.fake-dock'), `autohide:1\npa\n${safari}\n`);
-    return at;
-}
-
-function run(at: string, words: readonly string[]): number {
-    return Bun.spawnSync([...words], {
-        cwd: at,
-        env: { HOME: at, PATH: `${at}/.bin:/usr/bin:/bin` },
-        stderr: 'pipe',
-        stdout: 'pipe',
-    }).exitCode;
-}
-
-function dockOf(at: string): string {
-    return readFileSync(join(at, '.fake-dock'), 'utf8');
-}
+import { cleanup, dockOf, mac, run, tile } from '../__setup__/mac.ts';
 
 describe('spaced', () => {
-    afterEach(() => {
-        for (const root of roots.splice(0)) {
-            rmSync(root, { force: true, recursive: true });
-        }
-    });
+    afterEach(cleanup);
 
     test('the Dock is written in order, a gap by its own map, then restarted by a step of its own', () => {
         // Given - a Dock of apps and gaps, as a Machinefile's `settings: dock: apps:` hands it, keys sorted
@@ -140,6 +53,7 @@ describe('spaced', () => {
             '.config/dock-spwn/persistent-apps.sum',
             '.config/dock-spwn/autohide.before',
             '.config/dock-spwn/autohide.sum',
+            '.config/dock-spwn/pending',
         ]);
     });
 
@@ -173,6 +87,78 @@ describe('spaced', () => {
             "item 1 of `apps` is neither an app's name nor `{ spacer: full }` or `{ spacer: small }`",
         ]);
     });
+
+    test.each(['export', 'extract', 'empty', 'count'])(
+        'a failed %s leaves every pin and no backup',
+        (failure) => {
+            // Given - a pinned app and an unreadable Dock
+            const at = mac();
+            const before = dockOf(at);
+            writeFileSync(join(at, `fail-${failure}`), '');
+            const [write] = effect().set?.(JSON.stringify({ apps: [], autohide: false })) ?? [];
+
+            // When - the step would clear the list
+            const exit = run(at, write?.run() ?? []);
+
+            // Then - it refuses before changing either preference or keeping a partial backup
+            expect(exit).not.toBe(0);
+            expect(dockOf(at)).toBe(before);
+            expect(readdirSync(join(at, '.config/dock-spwn'))).toStrictEqual([]);
+        },
+    );
+
+    test.each(['export', 'count'])(
+        'a failed %s on a later write or undo keeps the backup',
+        (failure) => {
+            // Given - a Dock already replaced with an empty list
+            const at = mac();
+            const before = dockOf(at);
+            const [clear] = effect().set?.(JSON.stringify({ apps: [] })) ?? [];
+            const [replace] = effect().set?.(JSON.stringify({ apps: ['Zed'] })) ?? [];
+            const undo = effect().undo[0]?.run() ?? [];
+            expect(run(at, clear?.run() ?? [])).toBe(0);
+            const marker = join(at, `fail-${failure}`);
+            writeFileSync(marker, '');
+
+            // When - a second replacement and an undo both fail to read it
+            const again = run(at, replace?.run() ?? []);
+            const refused = run(at, undo);
+
+            // Then - nothing changed and a later undo can still restore every pin
+            expect(again).not.toBe(0);
+            expect(refused).not.toBe(0);
+            expect(dockOf(at)).toBe('autohide:1\npa\n');
+            rmSync(marker);
+            expect([run(at, undo), dockOf(at)]).toStrictEqual([0, before]);
+        },
+    );
+
+    test.each([
+        ['empty', ''],
+        ['ordered', `${tile('/Applications/Notes.app')}\n${tile('/Applications/Safari.app')}\n`],
+    ] as const)(
+        'the first list is saved whole across replacements and restored on undo (%s)',
+        (_kind, pins) => {
+            // Given - an empty array or two ordered pins beside another preference
+            const at = mac();
+            const before = `autohide:1\npa\n${pins}`;
+            writeFileSync(join(at, '.fake-dock'), before);
+            const [write] = effect().set?.(JSON.stringify({ apps: ['Zed'] })) ?? [];
+            const [clear] = effect().set?.(JSON.stringify({ apps: [] })) ?? [];
+
+            // When - Spwn replaces the pins twice
+            expect([run(at, write?.run() ?? []), run(at, clear?.run() ?? [])]).toStrictEqual([
+                0, 0,
+            ]);
+
+            // Then - the backup is the original array, including an empty one, and undo restores it exactly
+            const saved = join(at, '.config/dock-spwn/persistent-apps.plist');
+            expect(readFileSync(saved, 'utf8')).toBe(`pa\n${pins}`);
+            expect(dockOf(at)).toBe('autohide:1\npa\n');
+            expect(run(at, effect().undo[0]?.run() ?? [])).toBe(0);
+            expect(dockOf(at)).toBe(before);
+        },
+    );
 
     test('the undo gives the Dock back, then restarts it', () => {
         // Given - the steps that take the Dock back
