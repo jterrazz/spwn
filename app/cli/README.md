@@ -120,8 +120,12 @@ unnamed. Read the answer or `error` from stdout and check the
 [exit status](../../docs/reference/commands.md#what-can-a-script-rely-on).
 A [header adapter](infrastructure/outbound/terminal/header.ts) can announce
 the chosen machine on stderr. The executable supplies none. Help, opening notices
-and completion scripts are plain text. [Guest sessions](application/command/reach.ts)
-can return SSH's own exit status.
+and completion scripts are plain text.
+
+For [guest sessions](application/command/reach.ts), `--json` can format a
+Spwn refusal before launch. Once SSH starts, even noninteractive
+`machines exec` passes through SSH's stdout, stderr and exit status.
+Expect no Spwn JSON wrapper around the command's output.
 
 Text refusals normally show a sentence, a subject and a repair when available.
 Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.

@@ -11,7 +11,7 @@ Every command takes `--json` to answer a document; a failure carries its code, i
 
 ## devices list
 
-List the devices this Mac lets in, each by the name this Mac gave it and its key's fingerprint.
+List paired devices by name and key fingerprint and outbound SSH routes to linked Macs.
 
 ```sh
 spwn-next devices list

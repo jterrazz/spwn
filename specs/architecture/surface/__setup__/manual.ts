@@ -52,7 +52,9 @@ function configurationPage(): string {
             `\`${key.name}\``,
             key.kind,
             key.secret ? 'Hidden' : `\`${key.default}\``,
-            key.summary,
+            section.name === 'storage' && key.name === 'images'
+                ? 'Host folder to measure. Relative paths start in the engine working directory. This setting does not move Tart disks. Zero can miss all managed images.'
+                : key.summary,
         ]);
         text += `\n## ${section.name}\n\n${section.summary}\n\n`;
         text += table(['Key', 'Type', 'Default', 'Meaning'], rows);

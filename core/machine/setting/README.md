@@ -32,6 +32,8 @@ Check [level specs](specs/setting/levels/) for that transition.
 
 Use `spwn settings set timezone utc --on dev` and
 `spwn settings show timezone --on dev --json` for a local guest.
+Like `hostname`, `timezone` only saves a choice, including on This Mac.
+Reading it back verifies the saved value. The system clock stays unchanged.
 A direct removal such as `spwn settings unset timezone --on dev --yes`
 requires bare `--yes`. Releasing an override or
 shared choice can also require the digest below.
@@ -85,7 +87,8 @@ can read structured values. A Machinefile list or map requires code
 and arrives as JSON with sorted object keys. A store edit cannot add
 an executable effect to an installed build.
 
-This Mac requires an effect that opts in with `thisMac`. Dock and the
+An executable effect must opt in with `thisMac` to run on This Mac.
+Plain values need no such opt-in. Dock and the
 admin effects opt in. The shipped Git and authorized-key effects do
 not. They can give `settings.not-here-yet` on This Mac. There is no
 option here to manage another user's sign-in access.

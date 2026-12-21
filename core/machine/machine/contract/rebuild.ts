@@ -25,5 +25,6 @@ export const rebuild: Confirms<typeof machineInput, Machine> = {
     mark: 'confirm',
     name: 'machines.rebuild',
     names: 'machine',
-    summary: 'Rebuild is not available yet. It needs identity-bound hypervisor ports.',
+    summary:
+        'Rebuild is unavailable even with --confirm. It needs identity-bound hypervisor ports.',
 };

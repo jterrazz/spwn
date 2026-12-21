@@ -13,7 +13,7 @@ export const updateInput = {
 
 export const buildInput = {
     machinefile: {
-        help: 'the Machinefiles to build the images of, by their Library names or their paths in the project, separated by spaces; every image built before whose guest is gone or whose Machinefile changed when left out',
+        help: 'Library names or paths under machines/ relative to the engine starting directory, separated by spaces. The desktop starts the engine at /',
         how: 'words',
     },
 } as const;

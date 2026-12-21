@@ -26,14 +26,14 @@ reads one. A Library entry can appear before it has ever been built.
 | `images update`                       | Check only the pinned images this Mac already holds.                                                                           |
 | `images update ubuntu-24.04`          | Build the Library image if absent or its resolved recipe changed. A different local recipe under the same name can block this. |
 | `images build @spwn/ubuntu-24.04`     | Build from the named Library file, even if current.                                                                            |
-| `images build machines/dev.yaml`      | Build `dev` from a project file.                                                                                               |
+| `images build machines/dev.yaml`      | Build `dev` only with the engine started in the intended project.                                                              |
 | `images delete macos --confirm macos` | Remove this Mac's image. Type the image name again. Machines made from it keep their disks.                                    |
 
 **Build and update can replace a stopped image without asking.** The
 old image can be gone before the new one succeeds. Inspect the recipe
 and check that the guest at that name still belongs to Spwn.
 
-Give `images build` at least one file. Despite the help text, the
+Give `images build` at least one file. The
 [command parser](../../kernel/command/words.ts) requires the
 [argument](contract/inputs.ts). The engine's empty-input path checks
 previous builds for a missing guest or a changed digest of the resolved
@@ -41,7 +41,16 @@ file. Bare CLI arguments do not select that path.
 
 ## What does a build need?
 
-Supply Library names or clean project paths under `machines/`. The
+With the installed app, use `spwn images build @spwn/ubuntu-24.04` for
+the Library recipe. **Check the source before building.** A build can
+replace a stopped image without confirmation.
+
+The CLI passes project paths unchanged. Only use `machines/dev.yaml` if
+the engine started in the intended project. The desktop starts it at
+`/`, so the engine looks for `/machines/dev.yaml` even if your shell is
+elsewhere. Changing directories cannot select another project. The
+engine accepts only clean relative paths under `machines/` and refuses
+absolute paths. The
 [reader](../machinefile/internal/infrastructure/files/files.ts) resolves
 the chain. The build splits its input on whitespace. Avoid spaces in
 a path. All named recipes are read before any build starts. Different
