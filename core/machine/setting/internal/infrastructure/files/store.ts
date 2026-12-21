@@ -155,14 +155,23 @@ export class Store implements Shelf, Values {
         }
         return entries;
     }
-    readonly names = async (): Promise<readonly string[]> => {
+    async snapshot(): Promise<Shelf> {
         const entries = await this.#entries();
-        return entries.map((entry) => entry.name);
-    };
+        return {
+            names: async () => await Promise.resolve(entries.map((entry) => entry.name)),
+            setting: async (name) => {
+                const found = entries.find((entry) => entry.name === name);
+                return await Promise.resolve(
+                    found === undefined
+                        ? ([{ name: '', values: [] }, false] as const)
+                        : ([found, true] as const),
+                );
+            },
+        };
+    }
     readonly setting = async (name: string): Promise<readonly [Declared, boolean]> => {
-        const entries = await this.#entries();
-        const found = entries.find((entry) => entry.name === name);
-        return found === undefined ? [{ name: '', values: [] }, false] : [found, true];
+        const shelf = await this.snapshot();
+        return await shelf.setting(name);
     };
 
     readonly set = async (machine: string, name: string, value: string): Promise<void> => {

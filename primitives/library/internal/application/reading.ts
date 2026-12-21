@@ -121,7 +121,7 @@ export async function textOf(
     }
 }
 
-async function entriesOf(
+export async function entriesOf(
     context: Context,
     tree: Filesystem,
     sources: Sources,
