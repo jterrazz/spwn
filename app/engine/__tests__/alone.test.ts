@@ -2,8 +2,8 @@ import { compose } from '@spwn/core/engine/engine';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { alone, unheld } from '../alone.ts';
 import { cleared, short } from './__setup__/ground.ts';
@@ -49,6 +49,59 @@ async function bundledRepair(): Promise<void> {
 }
 
 describe('alone', () => {
+    test.each([true, false])('closed CLI uninstall with existing state %s', async (started) => {
+        // Given - the installer layout, before or after a first launch
+        const home = short();
+        const app = join(home, 'Applications', 'Spwn Next.app');
+        const cli = join(app, 'Contents/Resources/bin/spwn');
+        const link = join(home, '.local/bin/spwn-next');
+        const state = join(home, '.local/state/spwn-next');
+        mkdirSync(dirname(cli), { recursive: true });
+        mkdirSync(dirname(link), { recursive: true });
+        writeFileSync(cli, 'command');
+        symlinkSync(cli, link);
+        if (started) {
+            mkdirSync(state, { mode: 0o700, recursive: true });
+        }
+        const calls = await alone({ cwd: home, executable: link, home, kernel, mac: true });
+        const program = new Program({ calls, name: 'spwn-next' });
+        const words = ['engine', 'uninstall'];
+
+        // When - the owner reads the plan, then confirms
+        const [planned, plan] = await program.told(background(), [...words, '--plan']);
+        const before = [existsSync(link), existsSync(state)];
+        const [exit, said] = await program.told(background(), [...words, '--confirm', 'uninstall']);
+
+        // Then - both paths were named before removal and neither is left behind
+        expect([planned, before, exit]).toStrictEqual([0, [true, started], 0]);
+        expect(plan).toContain(JSON.stringify(link));
+        expect(plan).toContain(JSON.stringify(app));
+        expect(said).toContain(JSON.stringify(link));
+        expect(said).toContain(JSON.stringify(app));
+        expect(lstatSync(link, { throwIfNoEntry: false })).toBeUndefined();
+        expect(lstatSync(app, { throwIfNoEntry: false })).toBeUndefined();
+    });
+
+    test('a CLI inside a different bundle never offers that bundle for removal', async () => {
+        // Given - another app has a command with the same name
+        const home = short();
+        const other = join(home, 'Applications', 'Other.app');
+        const executable = join(other, 'Contents/Resources/bin/spwn');
+        mkdirSync(dirname(executable), { recursive: true });
+        writeFileSync(executable, 'other');
+        mkdirSync(join(home, '.local/state/spwn-next'), { mode: 0o700, recursive: true });
+
+        // When - the CLI prepares its uninstall plan
+        const calls = await alone({ cwd: home, executable, home, kernel, mac: true });
+        const program = new Program({ calls, name: 'spwn-next' });
+        const [exit, plan] = await program.told(background(), ['engine', 'uninstall', '--plan']);
+
+        // Then - no bundle or command link is a target
+        expect(exit).toBe(0);
+        expect(plan).not.toContain(other);
+        expect(plan).not.toContain('.local/bin/spwn-next');
+    });
+
     test('the doctor links the command from the running copy of the app', bundledRepair);
 
     test(
