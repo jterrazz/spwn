@@ -341,9 +341,9 @@ describe('nextEngine', () => {
         expect(on.asked.map((each) => each.hung)).toStrictEqual([true, true]);
     });
 
-    // invariant: poll status every ten seconds and the tree once a minute or after an action.
+    // invariant: first recheck status after ten seconds and the tree once a minute or after an action.
     test(
-        'the line is asked again every 10 s, the tree every minute and at once after an act answered',
+        'the first line recheck is after 10 s, the tree every minute and at once after an act answered',
         refreshSchedule,
     );
 });

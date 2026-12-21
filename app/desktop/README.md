@@ -46,10 +46,20 @@ even outside the Guide. An unread permission tells you nothing about access.
 
 A missing engine reading stays unmeasured. Do not fill it from a fixture.
 If the engine cannot start, the [window](src/composition/refused.ts) checks
-the shell's reason every two seconds while waiting. Only certain refusals
+the shell's reason after two seconds. After three such waits it doubles
+the interval up to one minute. Only certain refusals
 offer [memory recovery](native/README.md#when-can-i-set-the-memory-aside).
 The startup and quit questions need their own tests beyond the demo.
 The [Linux entry](src/linux.ts) is an outline. No Linux desktop ships.
+
+### When does the window ask again?
+
+The window suspends its watches when hidden, covered, minimized, closed
+or locked. It asks again on return. An action already sent can still finish.
+Readers share the fleet, operations and engine watches. The status check
+backs off from ten seconds to a minute. CPU and memory charts for one
+machine and span share an Activity read and refresh once a minute.
+The engine keeps collecting history independently of the window.
 
 ## How do I check an action?
 

@@ -68,8 +68,10 @@ with no guest, shown as `not-made`. Ordinary commands exclude build
 guests. A guest with no matching record stays outside this fleet. A
 record under a reused id alone cannot establish disk identity.
 
-- `spwn machines watch --json` returns the fleet, then polls with a one-second
-  wait and emits changes. It can miss intermediate states.
+- `spwn machines watch --json` returns the fleet, then emits changes.
+  The wait starts at one second, doubles after unchanged reads up to 30
+  seconds and resets on change. The desktop reopens the watch after its
+  own actions. External changes can lag and intermediate states can be missed.
 - `machines show dev --json` can omit CPU and memory if sizing fails.
   Its [pages](contract/documents.ts) carry id, title, icon, order,
   pattern, call and optional code. The engine supplies the list.

@@ -1,6 +1,6 @@
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Need } from '../../../../findings/contract/findings.ts';
-import { Notices } from '../notices.ts';
+import { every, Notices } from '../notices.ts';
 
 // value: a wait of two seconds, far past what a watch takes to end.
 async function waited(): Promise<string> {
@@ -28,6 +28,12 @@ function opened(notices: Notices): () => Promise<void> {
 }
 
 describe('notices', () => {
+    test('background catch-up asks for needs at most once in five quiet minutes', () => {
+        // Given - the interval used without an act
+        // Then - one catch-up read per five minutes
+        expect(every).toBe(300_000);
+    });
+
     test('once every watch is closed, no reader reads the needs again, however many watches opened', async () => {
         // Given - notices that read the needs every 5 ms, counting each reading
         let reads = 0;

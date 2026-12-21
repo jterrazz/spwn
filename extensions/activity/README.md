@@ -18,7 +18,9 @@ See how hard a machine works, now and over the last hours.
 
 The [call](contract/activity.ts) accepts `6m`, `1h` and `24h`.
 The [job](internal/application/work.ts) receives its time from the engine and
-samples through the machine handle. The page reads that bounded history alone.
+samples through the machine handle. Overlapping requests for one machine
+share a single meter read and history write. The page reads that bounded
+history alone.
 It measures back from the newest sample. Check its time before treating it as
 current. The [history](contract/activity.ts) holds 1,440 samples. The default
 interval is 60 seconds. A slower or missed sample changes the time covered.

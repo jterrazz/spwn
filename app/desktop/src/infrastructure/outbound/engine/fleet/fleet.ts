@@ -6,18 +6,20 @@ import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { nextEngine } from '../engine.ts';
 import { imagesOf } from '../images.ts';
 import { fedOf } from '../operations.ts';
+import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { devicesFollowed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
-import { accountsOf, awakeOf, networkOf, seriesOf, servingOf, storageOf } from './exposed.ts';
+import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
+import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
 import { wiredOf } from './wired.ts';
 
@@ -205,13 +207,7 @@ function exposed(
             what: 'servers',
         }),
         storage: of({ call: 'storage.show', read: storageOf, what: 'a disk' }),
-        usage: (machine, metric, span) =>
-            exposedOf(link, known, machine, {
-                call: 'activity.show',
-                input: { span },
-                read: (answer) => seriesOf(answer, metric),
-                what: 'an activity',
-            }),
+        usage: usageOf(link, known),
     };
 }
 
@@ -234,11 +230,14 @@ export function engineFleet(link: Link): Fleet {
         built: (name: string, call?: Call) =>
             call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
-        devices: remembered(devicesFollowed(link), known),
-        engine: (heard) =>
-            nextEngine(link.transport, link.timer, APP).follow((line) => {
-                heard({ at: heardAt(link), kept: false, kind: 'read', value: line });
-            }),
+        devices: shared(remembered(devicesFollowed(link), known), link.visibility),
+        engine: shared(
+            (heard) =>
+                nextEngine(link.transport, link.timer, APP).follow((line) => {
+                    heard({ at: heardAt(link), kept: false, kind: 'read', value: line });
+                }),
+            link.visibility,
+        ),
         extensions: askedOnce(link, {
             call: 'extensions.list',
             read: extensionsOf,
@@ -255,7 +254,7 @@ export function engineFleet(link: Link): Fleet {
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
-        operations: operationsFollowed(link),
+        operations: shared(operationsFollowed(link), link.visibility),
         permissions: askedOnce(link, {
             call: 'permissions.list',
             read: permissionsOf,

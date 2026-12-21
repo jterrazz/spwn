@@ -1,6 +1,6 @@
 import type { Fed, Operation } from '../../../application/operations/state.ts';
 import { operationOf } from './operation.ts';
-import { FIRST_BREAK, heardOnce, NEXT_BREAK } from './watched.ts';
+import { heardOnce, retryAfter } from './watched.ts';
 import type { Heard, Link } from './watched.ts';
 
 // value: the calls of the feed of the operations (LONG-ACTIONS section 3.5): the list, then the watch of every change.
@@ -47,13 +47,8 @@ function watchedOf(heard: Heard): 'broke' | Operation | undefined {
     }
 }
 
-/**
- * The one feed of the operations the window holds for its whole life (LONG-ACTIONS section 4): it starts from
- * `operations.list`, told as `listed`, then holds `operations.watch`, each operation it tells told as `changed`. A
- * break, nobody answering, the call lost or ended, is opened again after `FIRST_BREAK`, and after `NEXT_BREAK` on a
- * break that follows a break with no answer between them, from the list again, so a reload or a restart of the engine
- * is drawn from what the engine holds. What it returns stops it and hangs up what it asks.
- */
+// invariant: recovery starts from the list. Only a watch document resets the backoff, so a watch that
+// invariant: fails immediately after each successful list cannot reconnect in a tight loop.
 export function fedOf({ timer, transport }: Link, heard: (fed: Fed) => void): () => void {
     let [stopped, broken] = [false, 0];
     let listing: () => void = nothing;
@@ -64,7 +59,7 @@ export function fedOf({ timer, transport }: Link, heard: (fed: Fed) => void): ()
         watching();
         if (!stopped) {
             broken += 1;
-            wait = timer.after(broken === 1 ? FIRST_BREAK : NEXT_BREAK, open);
+            wait = timer.after(retryAfter(broken), open);
         }
     }
     function watch(): void {
@@ -90,7 +85,6 @@ export function fedOf({ timer, transport }: Link, heard: (fed: Fed) => void): ()
                 broke();
                 return;
             }
-            broken = 0;
             heard({ kind: 'listed', operations: listed });
             watch();
         });

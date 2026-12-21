@@ -265,8 +265,18 @@ mod mac {
             asking: extern "C" fn(*const c_char, *const c_char, u64),
             doing: extern "C" fn(u32),
         );
+        fn spwn_window_observe(window: *mut std::ffi::c_void);
         fn spwn_menubar_heard(token: u64, kind: u32, text: *const c_char);
         fn spwn_menubar_quit(quit: bool) -> bool;
+    }
+
+    pub fn observe(window: &tauri::WebviewWindow) {
+        let main = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(pointer) = main.ns_window() {
+                unsafe { spwn_window_observe(pointer) };
+            }
+        });
     }
 
     static SOURCE: OnceLock<Source> = OnceLock::new();
@@ -311,6 +321,9 @@ mod mac {
         let Some(app) = APP.get() else { return };
         match gesture {
             0 => crate::window::reopened(app),
+            2 | 3 => {
+                let _ = tauri::Emitter::emit(app, "spwn-window-visible", gesture == 2);
+            }
             1 => {
                 let app = app.clone();
                 thread::spawn(move || {
@@ -347,7 +360,7 @@ mod mac {
 }
 
 #[cfg(target_os = "macos")]
-pub use mac::start;
+pub use mac::{observe, start};
 
 #[cfg(test)]
 #[path = "menubar_test.rs"]

@@ -253,7 +253,7 @@ export class Machines {
     }
 
     // invariant: each read completes before the next host tick. A failed read ends the watch at that tick.
-    async watch(context: Context, answer: () => Promise<void>): Promise<void> {
+    async watch(context: Context, answer: () => Promise<boolean>): Promise<void> {
         try {
             await answer();
             await this.host.watch(context, answer);

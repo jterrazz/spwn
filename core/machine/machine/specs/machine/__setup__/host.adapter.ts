@@ -146,7 +146,7 @@ export class Host implements Port {
         );
     }
 
-    async watch(context: Context, changed: () => Promise<void>): Promise<void> {
+    async watch(context: Context, changed: () => Promise<boolean>): Promise<void> {
         for (const change of this.changes) {
             if (context.signal.aborted) {
                 return;

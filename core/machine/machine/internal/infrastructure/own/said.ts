@@ -81,9 +81,14 @@ export async function paused(context: Context, ms: number): Promise<boolean> {
 const every = 1000;
 
 // value: a watch of the fleet: changed is called each time it may have changed, until the context ends.
-export async function watched(context: Context, changed: () => Promise<void>): Promise<void> {
-    while (await paused(context, every)) {
-        await changed();
+export async function watched(
+    context: Context,
+    changed: () => Promise<boolean>,
+    pause = paused,
+): Promise<void> {
+    let wait = every;
+    while (await pause(context, wait)) {
+        wait = (await changed()) ? every : Math.min(30_000, wait * 2);
     }
 }
 

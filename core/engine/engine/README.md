@@ -133,8 +133,12 @@ excludes time in the queue. Only inputs covered by confirmation trigger
 these end notices. At 30 seconds or longer the notice can name the call,
 duration, outcome and failure code. It omits input, answer and error text.
 
+[Beats](internal/application/beats.ts) refresh machine names once a minute
+or earlier when a page names an unknown machine. A stalled list still has
+a ten-second deadline. Scheduled samples continue when the window is hidden.
+
 [Notices](internal/application/notices.ts) check needs when watched,
-after such acts and on a 30-second timer. The first successful read per
+after such acts and every five minutes. The first successful read per
 watch sets a silent baseline. Later reads report newly present IDs. A read
 failure keeps the previous set. The machine and need text can appear in
 macOS notifications. Screening and a 240-byte cut plus an ellipsis can

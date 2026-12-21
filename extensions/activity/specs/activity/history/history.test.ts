@@ -46,6 +46,28 @@ const beats = [
 describe('history', () => {
     afterEach(settled);
 
+    test('concurrent beats share one sample per machine', async () => {
+        // Given - two requests arrive before the first history read answers
+        const dev = newMachine('dev', configured);
+        const lab = newMachine('lab', configured);
+        let reads = 0;
+        const work = new Work({
+            read: async () => {
+                reads += 1;
+                return await Promise.resolve(reading(20));
+            },
+        });
+        await Promise.all(
+            [dev, dev, lab].map(async (machine) => {
+                await work.sample(background(), machine, at(0));
+            }),
+        );
+
+        // Then - each machine took one reading and kept one sample
+        const history = await read(background(), dev, { span: null });
+        expect([reads, history.samples.length]).toStrictEqual([2, 1]);
+    });
+
     test('testTheSamplerTheCheckAndTheBriefReadTheSameHistory: the sampler follows the seconds its configuration names, the history keeps no more than it declares, and the check and the line read what it kept', async () => {
         // Given - a history that keeps four, a sampler that waits ten seconds, and a meter held in memory
         const meter = new Map<string, Reading>();

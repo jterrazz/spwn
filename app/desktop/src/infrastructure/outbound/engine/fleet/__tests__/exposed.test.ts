@@ -261,7 +261,7 @@ describe('exposed', () => {
         const cpu = heard(fleet.usage('m1', 'cpu', '6m'));
         engine.of('activity.show')[0]?.tell(line({ answer }));
         const memory = heard(fleet.usage('m1', 'memory', '6m'));
-        engine.of('activity.show')[1]?.tell(line({ answer }));
+        expect(engine.of('activity.show')).toHaveLength(1);
 
         // Then - asked by its span; the gap named, never a zero; the scale the processors' whole or its peak
         expect(engine.of('activity.show')[0]?.input).toStrictEqual({ machine: 'm1', span: '6m' });

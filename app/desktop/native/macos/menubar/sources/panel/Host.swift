@@ -2,17 +2,16 @@ import AppKit
 import SwiftUI
 
 // value: how the panel asks the process: one call, its input as a JSON object, and the token its end is handed back
-// value: under; and the two gestures the process carries out itself, the window opened and Spwn quit.
+// value: under; and the gestures the process carries out itself, the window opened and Spwn quit.
 public typealias Asking = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, UInt64) -> Void
 public typealias Doing = @convention(c) (UInt32) -> Void
 
 public enum Gesture {
     public static let window: UInt32 = 0
     public static let quit: UInt32 = 1
+    static let visible: UInt32 = 2
+    static let hidden: UInt32 = 3
 }
-
-// value: how often the item reads the engine while nothing else asks it to, so a need that appears reaches its mark.
-let cadence: TimeInterval = 30
 
 // value: the panel's place under its item: 5 pt under the bar, 8 pt inside the screen at least.
 let hanging: CGFloat = 5
@@ -77,7 +76,48 @@ final class Host: NSObject {
     var next: UInt64 = 0
     var outside: Any?
     var keys: Any?
-    var timer: Timer?
+    weak var window: NSWindow?
+    var locked = false
+
+    func observe(_ main: NSWindow) {
+        if window == nil {
+            window = main
+            let center = NotificationCenter.default
+            for event in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
+                          NSWindow.didDeminiaturizeNotification, NSWindow.willCloseNotification] {
+                center.addObserver(self, selector: #selector(changed(_:)), name: event, object: main)
+            }
+            for event in [NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+                center.addObserver(self, selector: #selector(changed(_:)), name: event, object: nil)
+            }
+            for event in ["com.apple.screenIsLocked", "com.apple.screenIsUnlocked"] {
+                DistributedNotificationCenter.default().addObserver(
+                    self, selector: #selector(changed(_:)), name: Notification.Name(event),
+                    object: nil, suspensionBehavior: .deliverImmediately
+                )
+            }
+        }
+        report()
+    }
+
+    @objc func changed(_ note: Notification) {
+        switch note.name.rawValue {
+        case "com.apple.screenIsLocked": locked = true
+        case "com.apple.screenIsUnlocked": locked = false
+        default: break
+        }
+        if note.name == NSWindow.willCloseNotification {
+            doing(Gesture.hidden)
+        } else {
+            report()
+        }
+    }
+
+    func report() {
+        let visible = !locked && !NSApp.isHidden && window?.isVisible == true
+            && window?.isMiniaturized == false && window?.occlusionState.contains(.visible) == true
+        doing(visible ? Gesture.visible : Gesture.hidden)
+    }
 
     static func start(name: String, unfolded: [String], open: Bool, asking: Asking, doing: Doing) {
         guard shared == nil else { return }
@@ -87,9 +127,6 @@ final class Host: NSObject {
             Quitting.ask(on: type) { doing(Gesture.quit) }
         }
         host.refresh()
-        host.timer = Timer.scheduledTimer(withTimeInterval: cadence, repeats: true) { _ in
-            MainActor.assumeIsolated { Host.shared?.refresh() }
-        }
         if open {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                 MainActor.assumeIsolated { Host.shared?.show() }

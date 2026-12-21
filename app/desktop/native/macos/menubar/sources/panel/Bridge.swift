@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 // invariant: the doors of the panel to the process it lives in, and the only ones. The process starts it once, on
 // invariant: its main thread, with the name of the app, the machines a story unfolds, whether it opens at once, and
@@ -33,5 +33,12 @@ public func spwnMenubarHeard(_ token: UInt64, _ kind: UInt32, _ text: UnsafePoin
     let heard = Heard.of(kind: kind, text: String(cString: text))
     DispatchQueue.main.async {
         MainActor.assumeIsolated { Host.shared?.heard(token, heard) }
+    }
+}
+
+@_cdecl("spwn_window_observe")
+public func spwnWindowObserve(_ pointer: UnsafeMutableRawPointer) {
+    MainActor.assumeIsolated {
+        Host.shared?.observe(Unmanaged<NSWindow>.fromOpaque(pointer).takeUnretainedValue())
     }
 }

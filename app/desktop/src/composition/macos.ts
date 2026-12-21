@@ -1,5 +1,6 @@
 import { working } from '../application/gateway/work.ts';
 import { asked, macosShell, measured } from '../infrastructure/outbound/shell/macos.ts';
+import { windowVisibility } from '../infrastructure/outbound/shell/visibility.ts';
 import { desktopOn, failed } from './compose.ts';
 import type { Fixture } from './compose.ts';
 import { launched } from './launch.ts';
@@ -30,12 +31,15 @@ export async function desktop(fixture: Fixture | undefined): Promise<() => Promi
     // invariant: the page drawn in the native window fills it edge to edge: the window is macOS's own, so the page
     // invariant: draws no frame, no edge and no lights of its own; a page shown in a browser keeps the demo's frame.
     globalThis.document.documentElement.classList.add('window-native');
+    const visibility = await windowVisibility(globalThis.document);
     const close = desktopOn(shell, work, launch, {
+        visibility,
         ...(fixture === undefined ? {} : { fixture }),
         ...(unplaced === undefined ? {} : { unplaced }),
     }).open(globalThis.document);
     return async () => {
         close();
+        visibility.close();
         await work.settled();
     };
 }

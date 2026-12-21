@@ -65,6 +65,7 @@ public func spwnNoticesPost(_ title: UnsafePointer<CChar>, _ body: UnsafePointer
     let title = String(cString: title)
     let body = String(cString: body)
     DispatchQueue.main.async {
+        Host.shared?.refresh()
         Notices.post(title: title, body: body)
     }
 }

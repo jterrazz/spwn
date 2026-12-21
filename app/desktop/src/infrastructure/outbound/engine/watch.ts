@@ -1,11 +1,10 @@
-import { FIRST_BREAK, NEXT_BREAK, parsed } from './watched.ts';
+import { parsed, retryAfter } from './watched.ts';
 import type { Acts, Heard, Link, Told } from './watched.ts';
 
 // value: how long a watch waits before it asks again what it answered.
 export const EVERY = 2000;
 
-// value: how long the window waits before it asks the engine's line again, its status and its verdict, once they were
-// value: answered: a change of the engine is seen within it, and a break is asked again within a second or two.
+// value: the first wait for status and verdict. Successful reads double the delay up to one minute.
 export const LINE_EVERY = 10_000;
 
 // value: how long the window waits before it asks the tree again, once it was answered: the tree reads This Mac, `gh
@@ -40,11 +39,12 @@ function readOf(heard: Heard): undefined | { readonly broke: boolean; readonly t
     return line === undefined ? undefined : { broke: line.kind === 'lost', told: line };
 }
 
-// invariant: an answer resets the retry delay. A broken connection waits FIRST_BREAK once, then NEXT_BREAK.
-// Stopping cancels both the timer and the active call.
+// invariant: an answer resets the retry delay. Broken connections back off separately.
+// invariant: stopping cancels both the timer and the active call.
 export function watched(link: Link, asked: Asked, told: (told: Told) => void): () => void {
     let stopped = false;
     let broken = 0;
+    let delay = asked.every ?? EVERY;
     let flying = false;
     let hang: () => void = nothing;
     let wait: () => void = nothing;
@@ -62,8 +62,8 @@ export function watched(link: Link, asked: Asked, told: (told: Told) => void): (
             if (stopped) {
                 return;
             }
-            const after = broken === 0 ? (asked.every ?? EVERY) : FIRST_BREAK;
-            wait = link.timer.after(broken > 1 ? NEXT_BREAK : after, open);
+            wait = link.timer.after(broken === 0 ? delay : retryAfter(broken), open);
+            delay = broken === 0 ? Math.min(TREE_EVERY, delay * 2) : (asked.every ?? EVERY);
         });
     }
     open();

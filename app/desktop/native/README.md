@@ -128,7 +128,8 @@ The panel keeps the engine's ordering and tones and offers a fix only for
 a need read on this Mac that carries one. It never displays the underlying call.
 An unreadable reply is foreign and cannot establish that the engine stopped.
 
-The panel refreshes on launch, on opening, after actions and every 30 seconds.
+The panel refreshes on launch, on opening, after actions and on incoming
+engine notices. Its mark can stay out of date until the next such event.
 [Overlapping reads](macos/menubar/sources/panel/Flights.swift) of one kind
 share the outstanding request. The last answer can remain visible with its
 age. An action during a read schedules another read when that one ends.

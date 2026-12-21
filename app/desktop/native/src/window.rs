@@ -92,6 +92,8 @@ pub fn window_ready(window: WebviewWindow, shown: State<'_, Shown>) {
     if shown.claim() {
         reveal(&window);
     }
+    #[cfg(target_os = "macos")]
+    crate::menubar::observe(&window);
 }
 
 // value: the height a launch that asks for a width alone is given.

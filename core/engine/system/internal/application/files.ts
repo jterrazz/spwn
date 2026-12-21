@@ -15,7 +15,7 @@ import { clean, kept } from '../domain/name.ts';
 import { discarded } from './discard.ts';
 import { fileIdentity, folderIdentity, holdFile } from './identity.ts';
 import { moved } from './move.ts';
-import { held, land, ownFolder, readFile, still } from './named.ts';
+import { digestFile, held, land, ownFolder, readFile, still } from './named.ts';
 import { Reach } from './reach.ts';
 import type { Spot } from './reach.ts';
 import { tightened } from './tighten.ts';
@@ -52,6 +52,9 @@ export class Files implements Door {
     constructor(kernel: Kernel, door: Verbs, root: number) {
         this.#reach = new Reach(kernel, door, root);
     }
+
+    readonly digest = async (_context: Context, name: string, most: number): Promise<string> =>
+        await digestFile(this.#reach, name, most);
 
     async read(_context: Context, name: string, most: number): Promise<Read> {
         return await readFile(this.#reach, name, most);

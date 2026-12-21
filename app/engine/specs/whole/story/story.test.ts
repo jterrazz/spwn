@@ -179,8 +179,20 @@ describe('story', () => {
 
         // When - the story is told, each step by the command line
         const answered = story.map((step) => said(step, told(place.home, step.args, adds)));
+        const activity = '{"call":"activity.show","input":{"machine":"dev","span":"1h"}}';
+        const before = await call(place, activity);
         await engine.stdin.end();
         const ended = await endedWithin(engine);
+
+        const reopened = opened(place.home, adds, project);
+        const ready = await soon(async () => await answers(place.socket));
+        const after = await call(place, activity);
+        await reopened.stdin.end();
+        const closed = await endedWithin(reopened);
+
+        // Then - the graph survives the process, with each point still present
+        expect(before.match(/"busy":200/gu)).toHaveLength(3);
+        expect([ready, after, closed]).toStrictEqual([true, before, 0]);
 
         // Then - each step answered as the oracle's story does, the engine ended cleanly, and no `tart` of its PATH ran
         expect([opening, made, answered, ended, existsSync(ran)]).toStrictEqual([

@@ -1,7 +1,7 @@
 import type { Device, Machine } from '../../../../application/fleet/model.ts';
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { brokenAfter, UNSERVED } from '../../../../application/fleet/read.ts';
-import { FIRST_BREAK, NEXT_BREAK } from '../watched.ts';
+import { retryAfter } from '../watched.ts';
 import type { Link } from '../watched.ts';
 import { everyOf, heardAt, isObject, textOf, whenAvailable } from './asked.ts';
 import type { Listed, Shown } from './listed.ts';
@@ -105,7 +105,6 @@ type Held = {
     paired: readonly string[];
     linked: readonly string[];
     stopPair: () => void;
-    refused: boolean;
     readonly shown: Map<string, Shown>;
     stopped: boolean;
     wait: () => void;
@@ -150,7 +149,7 @@ function show(held: Held, machines: readonly Listed[]): void {
 
 function open(held: Held): void {
     let ended = false;
-    held.watching = held.link.transport('machines.watch', {}, (line) => {
+    const hang = held.link.transport('machines.watch', {}, (line) => {
         const read = held.stopped || ended ? undefined : watchedOf(line);
         if (read === undefined) {
             return;
@@ -160,24 +159,21 @@ function open(held: Held): void {
             held.watching();
             held.broken += 1;
             tell(held, brokenAfter(held.last, read.broke));
-            held.refused = 'refused' in read;
-            const after = held.refused
-                ? REFUSED_BREAK
-                : held.broken === 1
-                  ? FIRST_BREAK
-                  : NEXT_BREAK;
+            const after = 'refused' in read ? REFUSED_BREAK : retryAfter(held.broken);
             held.wait = held.link.timer.after(after, () => {
-                held.refused = false;
                 open(held);
             });
             return;
         }
         held.broken = 0;
-        held.refused = false;
         held.fleet = read.fleet;
         draw(held);
         show(held, read.fleet);
     });
+    held.watching = () => {
+        ended = true;
+        hang();
+    };
 }
 
 function pair(held: Held): void {
@@ -202,20 +198,16 @@ function pair(held: Held): void {
     );
 }
 
-// value: a watch the engine refused, asked again at once since an act of the window was answered: its break cut.
+// invariant: an act can change a quiet fleet or repair a refused watch. Never wait out the backoff after one.
 function reopened(held: Held): void {
-    if (held.refused && !held.stopped) {
-        held.refused = false;
+    if (!held.stopped) {
+        held.watching();
         held.wait();
         open(held);
     }
 }
 
-// invariant: the devices follow machines.watch for the window's whole life, reopened after FIRST_BREAK, then
-// invariant: NEXT_BREAK while it breaks with no document between, and after REFUSED_BREAK once the engine refused it,
-// invariant: or at once when an act the window ran is answered then; a machine is completed by machines.show once, and
-// invariant: again when its state changes; devices.list is asked once. A watch that breaks after it told keeps its
-// invariant: devices, said kept.
+// invariant: a broken watch keeps the devices it last reported. Only a state change asks for detail again.
 export function devicesFollowed(link: Link): Follow<readonly Device[]> {
     return (heard) => {
         const held: Held = {
@@ -229,7 +221,6 @@ export function devicesFollowed(link: Link): Follow<readonly Device[]> {
             paired: [],
             linked: [],
             stopPair: () => undefined,
-            refused: false,
             shown: new Map(),
             stopped: false,
             wait: () => undefined,

@@ -42,7 +42,7 @@ export type Host = {
     readonly rename: (context: Context, id: string, name: string) => Promise<void>;
     // invariant: changed is called each time the fleet may have changed, and awaited; the watch ends when the
     // context is done or the host has nothing more to say.
-    readonly watch: (context: Context, changed: () => Promise<void>) => Promise<void>;
+    readonly watch: (context: Context, changed: () => Promise<boolean>) => Promise<void>;
     // invariant: a command that ran and failed is an answer, with its exit status; a throw is a command that could not
     // run.
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;

@@ -16,7 +16,7 @@ export const long = 30_000;
 
 // value: how often, in milliseconds, a watch of the notices reads the needs again, beside the reading after each act
 // that ended.
-export const every = 30_000;
+export const every = 300_000;
 
 // value: the most bytes of a need's words a notice carries.
 const said = 240;

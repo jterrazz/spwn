@@ -195,6 +195,16 @@ also loads it from a compiled program.
   programs. Inspect `.artifacts/weight/`. A missing measurement or an exceeded
   budget fails the check. Compare measurements on the same kind of guest.
 
+Run `bun specs/shipped/weight/__setup__/idle.ts` from the root on Linux
+with procfs and 100 clock ticks per second. It starts the source engine
+in a disposable home with one stopped guest and a 73 MiB emulated Tart.
+Three readers follow devices and operations alongside the status and notice
+watches. After settling, each state gets a minute. Hidden allows no new
+window calls and at most two Tart launches. Visible allows six calls and
+seven launches. CPU is reported as a percentage of one core, separately
+for the engine and its children. The test drives the desktop adapter
+directly. It excludes WebKit, the native panel and real guest workloads.
+
 ### What can reach a real system?
 
 Run guest tests only on the designated disposable guests. A PATH double

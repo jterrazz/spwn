@@ -1,5 +1,6 @@
 import type { Follow, Read } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
+import { whileVisible } from '../visible.ts';
 import { heardOnce, NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 
@@ -52,22 +53,29 @@ export function whenAvailable(
 ): () => void {
     let wait: (() => void) | undefined;
     let hang: (() => void) | undefined;
+    let finished = false;
+    let delay = NEXT_BREAK;
     const ask = (): void => {
-        if (ready?.() === false) {
+        if (finished || ready?.() === false) {
             return;
         }
         hang = heardOnce(link.transport, asked, (told) => {
             if (told.kind === 'absent') {
-                wait = link.timer.after(NEXT_BREAK, ask);
+                wait = link.timer.after(delay, ask);
+                delay = Math.min(60_000, delay * 2);
+            } else {
+                finished = true;
             }
             heard(told);
         });
     };
-    ask();
-    return () => {
-        wait?.();
-        hang?.();
-    };
+    return whileVisible(link.visibility, () => {
+        ask();
+        return () => {
+            wait?.();
+            hang?.();
+        };
+    });
 }
 
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {

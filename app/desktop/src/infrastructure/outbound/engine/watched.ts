@@ -1,3 +1,5 @@
+import type { Visibility } from './visible.ts';
+
 /**
  * What the process of the desktop tells of one call asked of the engine of this tree: a `line` the engine wrote, as
  * it wrote it; `absent`, nobody answers at its socket; `lost`, the engine stopped answering in the middle of the call;
@@ -50,10 +52,13 @@ export type Timer = {
     readonly now?: () => Date;
 };
 
-// value: how long a watch the engine broke on waits before it is opened again: the first time, and on each break
-// value: after it, until the engine answers again.
-export const FIRST_BREAK = 1000;
+// value: the first wait after a broken connection and the first retry of a one-shot read.
+const FIRST_BREAK = 1000;
 export const NEXT_BREAK = 2000;
+
+export function retryAfter(breaks: number): number {
+    return Math.min(60_000, FIRST_BREAK * 2 ** (breaks - 1));
+}
 
 const SAID = 'the engine wrote a line this desktop cannot read';
 
@@ -88,7 +93,12 @@ export function actsOf(): Acts {
 }
 
 /** What a watch asks through: the transport of its calls, the clock it waits on, and the acts its window runs. */
-export type Link = { readonly acts?: Acts; readonly timer: Timer; readonly transport: Transport };
+export type Link = {
+    readonly visibility?: Visibility;
+    readonly acts?: Acts;
+    readonly timer: Timer;
+    readonly transport: Transport;
+};
 
 // value: what is hung up and stopped before the first call is asked: nothing.
 const nothing = (): undefined => undefined;
