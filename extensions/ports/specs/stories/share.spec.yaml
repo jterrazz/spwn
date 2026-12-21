@@ -1,0 +1,23 @@
+description: sharing needs a valid port and public access needs confirmation
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: ports share 8000 --to public --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its word typed after --confirm, to do what follows: public: port 8000 of the machine, reached by anyone on the internet once shared
+            repair: read what it does, then run it again with --confirm and the word its usage writes after it
+    - command: ports share 22 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the port is the machine's ssh, 22, or a port of the system, below 1024, which Spwn never shares: dev: 22
+            repair: serve the program on a port from 1024 up, then share that one
+    - command: ports share 65536 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the port is not a number from 1 to 65535: 65536
+            repair: name the port by its number, such as 3000

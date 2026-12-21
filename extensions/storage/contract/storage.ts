@@ -71,9 +71,9 @@ export const configuration = defineConfiguration({
 
 export const notLeft = new Mode({
     code: 'storage.not-misplaced',
-    repair: 'set where the tool keeps its folder in its own settings first, then run it again',
+    repair: 'only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home',
     type: notFound,
-    when: 'the plugin left no folder in the home that its tool now keeps elsewhere',
+    when: 'Spwn found no folder it can move for this plugin',
 });
 
 export const unsaid = new Mode({
@@ -106,9 +106,9 @@ export const noData = new Mode({
 
 export const linked = new Mode({
     code: 'storage.linked',
-    repair: 'remove the link yourself, then run it again',
+    repair: 'check that the machine is reachable and the path is readable and contains no links before retrying',
     type: refused,
-    when: 'a folder the erase or the move takes, or one on its way, is a link, which may lead out of the home, so nothing changed',
+    when: 'Spwn could not verify that the folder and its parents are free of links, so nothing changed',
 });
 
 export const homeless = new Mode({

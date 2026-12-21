@@ -1,0 +1,35 @@
+description: a guest distinguishes missing declarations and shares from invalid routes and audiences
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
+
+runs:
+    - command: ports undeclare 8080 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          no declaration names that port of the machine: dev: 8080
+            repair: nothing to do: `ports list --on <machine>` says what is declared
+    - command: ports unshare 8080 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn does not share that port of the machine: dev: 8080
+            repair: nothing to do: `ports list --on <machine>` says what is shared
+    - command: ports share 8080 --to nowhere --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the audience is none of local, private and public: nowhere
+            repair: name one of local, private or public after --to
+    - command: ports declare 8080 --via nowhere --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the route is none of cloudflare-tunnel, tailscale-funnel and lan: nowhere
+            repair: name one of cloudflare-tunnel, tailscale-funnel or lan after --via
+    - command: ports https maybe --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the word is neither on nor off: maybe
+            repair: say on for https:// links, or off for plain http://
