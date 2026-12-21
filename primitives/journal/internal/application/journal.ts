@@ -3,7 +3,12 @@ import { recordedOutput, recordedTarget } from '@spwn/core/kernel/confirmation/c
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Book } from '@spwn/core/kernel/record/record';
 import { unfit } from '@spwn/core/kernel/record/record';
-import { managerText, screen, withheldOutput } from '@spwn/core/kernel/secret/screen';
+import {
+    managerText,
+    screen,
+    sensitiveMetadata,
+    withheldOutput,
+} from '@spwn/core/kernel/secret/screen';
 
 import { document, lines, unread } from '../../contract/journal.ts';
 import type { Detail, Line, ShowInput, Shown, Stored } from '../../contract/journal.ts';
@@ -17,8 +22,12 @@ const ranks = 1_000_000;
 
 // value: the time a line holds, read back: its fraction cut to the milliseconds a date holds.
 function shown(line: Stored): Line {
-    const { took, ...rest } = line;
-    return took === undefined ? rest : { ...rest, took: Number(took) };
+    const { took, target, sentence, ...rest } = line;
+    return {
+        ...rest,
+        ...description(target, sentence),
+        ...(took === undefined ? {} : { took: Number(took) }),
+    };
 }
 
 function endedAt(line: Stored): number {
@@ -103,15 +112,14 @@ function safe(value: string | undefined, limit: number): value is string {
         value.length <= limit * 2 &&
         Array.from(value).length <= limit &&
         !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(value) &&
-        managerText(value) === value
+        !sensitiveMetadata(value)
     );
 }
 
-function description(context: Context, line: Line) {
-    const target = recordedTarget(context);
+function description(target: string | undefined, sentence: string | undefined) {
     return {
         ...(safe(target, 64) ? { target } : {}),
-        ...(safe(line.sentence, 512) ? { sentence: line.sentence } : {}),
+        ...(safe(sentence, 512) ? { sentence } : {}),
     };
 }
 
@@ -175,7 +183,7 @@ export class Journal {
             outcome: line.outcome,
             ...(line.failure === undefined ? {} : { failure: line.failure }),
             ...(detail === undefined ? {} : { actor: detail.actor, took: String(detail.took) }),
-            ...description(context, line),
+            ...description(recordedTarget(context), line.sentence),
             ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
         };
         const text = written(stored, detail?.rule === undefined ? recordedOutput(context) : '');

@@ -4,6 +4,24 @@ import { store } from '../../../composition.ts';
 import { brokeAct, clocked, context, refusedAct } from '../__setup__/acts.ts';
 
 describe('handed', () => {
+    test('a stored line cannot reintroduce a concealed credential when read back', async () => {
+        // Given - a row written outside the current journal writer
+        const { journal, shelf } = clocked();
+        const line = { at: '2026-11-30T12:00:00Z', call: 'machines.delete', outcome: 'failed' };
+        const raw = JSON.stringify({
+            kind: 'journal-line',
+            ...line,
+            sentence: 'Auth\u00A0orization: Bearer short-demo',
+            target: '?to ken=short-demo',
+        });
+        await shelf.put(context, store.name, 'one', new TextEncoder().encode(raw));
+
+        // Then - the act survives without either unsafe field
+        const read = journal.calls.find((one) => one.meta().name === 'journal.show');
+        const answer = await read?.invoke(context, '{}');
+        expect(answer).toStrictEqual({ lines: [line], damaged: [] });
+    });
+
     test('a sensitive or misleading target is omitted without losing the act', async () => {
         // Given - targets that are unsafe to repeat
         const { journal, shelf } = clocked();
