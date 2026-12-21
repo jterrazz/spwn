@@ -72,9 +72,6 @@ async function shippedIn(): Promise<readonly string[]> {
 function generatedPages(): void {
     const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
     const pages = skillPages();
-    const machines = emitSkill(skillText('core/machine/machine/skill/SKILL.md'), metas);
-    expect(machines).toContain('Accepted for compatibility only. Rebuild always refuses.');
-    expect(machines).toContain('SSH passes through its streams and exit status');
     const library = emitSkill(skillText('primitives/library/skill/SKILL.md'), metas);
     expect(library).toContain('dirty: not counted');
     expect(library).toContain('at the commit its HEAD named when it was added');
@@ -188,6 +185,16 @@ describe('declared', () => {
         'the page each brick gives an agent says its calls as the program declares them, as generated',
         generatedPages,
     );
+
+    test('machine help distinguishes a closed command and a session from ordinary calls', () => {
+        // Given - the calls declared by this build
+        const metas = new Map(declared(kernel).map((call) => [call.meta().name, call.meta()]));
+
+        // Then - confirmation cannot open rebuild and JSON cannot wrap SSH output
+        const machines = emitSkill(skillText('core/machine/machine/skill/SKILL.md'), metas);
+        expect(machines).toContain('Accepted for compatibility only. Rebuild always refuses.');
+        expect(machines).toContain('SSH passes through its streams and exit status');
+    });
 
     test('the window recognizes the failure codes the program declares', refusals);
 
