@@ -3,9 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-12-16
 
-The owner accepted this decision on 2026-12-19.
-
-> Accepter — sans remarque
+The owner accepted this decision without comment on 2026-12-19.
 
 ## Context
 
