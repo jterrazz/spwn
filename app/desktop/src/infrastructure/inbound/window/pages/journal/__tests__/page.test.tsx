@@ -8,6 +8,7 @@ import {
     valueOf,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
+import { description } from '../../../parts/recorded.tsx';
 import { rulesTile } from '../../overview/post.ts';
 import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
@@ -100,6 +101,22 @@ async function filtered({ result, words }: { result: string; words: string[] }) 
 }
 
 describe('page', () => {
+    test('a refused call can be invalid without a permission problem', () => {
+        // Given - the engine records an invalid file as refused
+        const entry = historyOf().find((one) => one.result === 'refused');
+        if (entry === undefined) {
+            throw new Error('No refusal');
+        }
+        // Then - keep the reason without guessing at permissions
+        expect(
+            description({
+                ...entry,
+                who: 'machines.create',
+                sentence: 'Its Machinefile is not valid.',
+            }),
+        ).toBe('Could not create a machine. Its Machinefile is not valid.');
+    });
+
     test('only the last night in retained history groups, filters and counts', bounded);
 
     test.each([

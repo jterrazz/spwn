@@ -129,7 +129,7 @@ function calls(at: number) {
         at: new Date(at - (i < 3 ? 1 : i < 8 ? 2 : 4) * 86_400_000 - i * 360_000).toISOString(),
         actor: 'you',
         took: i === 2 ? 0 : 2600,
-        ...(i < 2 ? { outcome: 'failed', failure: refusals.badMachinefile } : { outcome: 'done' }),
+        ...(i < 2 ? { outcome: 'refused', failure: refusals.badMachinefile } : { outcome: 'done' }),
     }));
 }
 

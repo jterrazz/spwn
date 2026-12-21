@@ -22,8 +22,11 @@ export function description(entry: JournalEntry): string {
         return `${past} ${object}`;
     }
     const reason = entry.sentence;
-    const failure = entry.result === 'refused' ? 'Permission denied to ' : 'Could not ';
-    return `${failure + verb} ${object}${reason === undefined ? '' : `. ${reason}`}`;
+    const action = `Could not ${verb} ${object}`;
+    if (reason === undefined || reason === '') {
+        return action;
+    }
+    return `${action}. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}${/[.!?]$/u.test(reason) ? '' : '.'}`;
 }
 
 export function Recorded({

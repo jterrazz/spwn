@@ -34,6 +34,9 @@ describe('realFleet', () => {
         expect(value(fleet.library).filter((one) => one.kind === 'plugin')).toHaveLength(114);
         expect(servedOf(activity)?.bars).toHaveLength(60);
         expect(servedOf(network)?.ports).toHaveLength(33);
-        expect(servedOf(value(fleet.journal))?.[0]?.who).toBe('machines.create');
+        expect(servedOf(value(fleet.journal))?.[0]).toMatchObject({
+            who: 'machines.create',
+            result: 'refused',
+        });
     });
 });

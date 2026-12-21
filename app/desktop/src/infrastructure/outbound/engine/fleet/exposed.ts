@@ -63,8 +63,7 @@ function portOf(value: unknown): Port | undefined {
         : { port, program: textOf(value, 'program') ?? UNSERVED, reach, what: UNSERVED };
 }
 
-// invariant: a reach the window has no word for makes the document unreadable, never a guess; the program that holds
-// invariant: a port, what it is, and how one signs in are served by no call.
+// invariant: an unknown reach makes the document unreadable. The listening program is optional.
 export function networkOf(answer: unknown): Network | undefined {
     const ports = everyOf(listOf(answer, 'listening'), portOf);
     return ports === undefined ? undefined : { ports, signIn: UNSERVED };
@@ -161,8 +160,7 @@ const BARS = 60;
 
 const BYTES = 1024 ** 3;
 
-// value: one sample's measure of a metric: how busy its processors are in percent, or its memory used in GB; none for
-// value: a sample that could not be read.
+// value: one minute of load as a share of capacity, or memory used in GB. Missing samples stay gaps.
 function measureOf(sample: unknown, metric: Metric): number | undefined {
     if (metric === 'cpu') {
         return numberOf(sample, 'busy');
