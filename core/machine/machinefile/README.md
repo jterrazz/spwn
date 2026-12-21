@@ -117,7 +117,10 @@ the list, its order or the total number of rows with work changes the
 selection input to the digest. Execution keeps the plan order.
 
 If you want none of the keys, skip apply. A manual selection leaves
-omitted rows out of this record update and leaves the file intact.
+the previous applied values of omitted keys in the record and leaves the
+file intact. An edit to an omitted key can leave the digest unchanged
+when the selected steps, ordered picks, total row count and source pins
+stay the same. That apply still runs only the selected keys.
 Edit that file for a lasting exclusion. Unknown phases give
 `machinefile.bad-phase`.
 

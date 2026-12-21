@@ -33,6 +33,8 @@ describe('backup', () => {
     test.each([
         [winter, 'UTC', '2026-12-16T10:25:08+0000', '2026-12-16T10:25:08.000Z'],
         [winter, 'Europe/Paris', '2026-12-16T10:25:08+0100', '2026-12-16T09:25:08.000Z'],
+        [winter, 'America/New_York', '2026-12-16T10:25:08-0500', '2026-12-16T15:25:08.000Z'],
+        [summer, 'America/New_York', '2026-07-08T13:00:00-0400', '2026-07-08T17:00:00.000Z'],
         [summer, 'Europe/Paris', '2026-07-08T13:00:00+0200', '2026-07-08T11:00:00.000Z'],
     ])('%s on a Mac in %s keeps its instant across process zones', backup);
 });
