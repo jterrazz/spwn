@@ -31,6 +31,7 @@ import type {
 } from '../../contract/vault.ts';
 import { Book, fromDocument, held, item, kind, named } from '../domain/book.ts';
 import { unnamed } from './carried.ts';
+import { entered, supportedInput } from './entry.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
 import { bookKey, rfc3339, rowOf, written } from './store.ts';
@@ -91,6 +92,7 @@ export class Vault {
         if (book.holds(input.name)) {
             throw duplicate.of(input.name);
         }
+        supportedInput(this.#given, context, input);
         return chosen;
     }
 
@@ -110,29 +112,20 @@ export class Vault {
         };
     }
 
-    async #value(context: Context, input: AddInput): Promise<Value> {
-        return input['from-sign-in'] === ''
-            ? await this.#given.field.typed(
-                  context,
-                  `the value of ${input.name}, kept in this Mac's vault`,
-              )
-            : await this.#given.signIns.token(context, input['from-sign-in']);
-    }
-
     // invariant: a value is never an input of the call: it is typed at this Mac in the field it shows, or read from this
     // Mac's own sign-in, then kept in the keychain before the book names it, so the book never names a secret it does not
     // hold.
     async add(context: Context, input: AddInput): Promise<Row> {
         return await this.#alone(async () => {
             const chosen = await this.#adding(context, input);
-            const value = await this.#value(context, input);
+            const value = await entered(this.#given, context, input);
             if (value.empty()) {
                 throw blank.of(input.name);
             }
             try {
                 await this.#given.keychain.keep(context, item(input.name), value);
-            } catch (error) {
-                throw noKeychain.because(input.name, error);
+            } catch {
+                throw noKeychain.of(input.name);
             }
             const book = await this.#read(context);
             const entry: Entry = {
