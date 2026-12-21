@@ -94,6 +94,11 @@ function applies(): readonly Outcome[] {
             `confirmation.needed: the machine is changed by the plan ${seen} of Machinefile, and by nothing else`,
         ),
         no(
+            'machinefile.preview-too-large',
+            'apply --on dev large.yaml --remove --confirm dev',
+            'machinefile.preview-too-large',
+        ),
+        no(
             'machinefile.unseen, no yes',
             'apply --on dev Machinefile',
             `machinefile.unseen: ${seen}, the plan of Machinefile on dev: greeting: say hello to dev (say hello)`,

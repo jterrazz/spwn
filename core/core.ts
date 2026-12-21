@@ -63,7 +63,7 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, pinned } from './machine/image/composition.ts';
-export { libraryName } from './machine/machinefile/contract/machinefile.ts';
+export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
@@ -187,9 +187,9 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const ported = port(given.made);
-            const { library, journal } = besides(given);
+            const { images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
-            builds.recipes = { images: besides(given).images, read: resolved(project, library) };
+            builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
             const { part: plugins, standing: items } = plugin({
@@ -211,9 +211,9 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
-            const judges = judging(reads.checked);
-            const files = machinefile({ judges, keys, library, project, root: ported });
-            builds.by = forFleet({ keys, library, open: given.open(files), project, root: ported });
+            const source = { keys, library, project, root: ported };
+            const files = machinefile({ ...source, judges: judging(reads.checked) });
+            builds.by = forFleet({ ...source, folder: grounds.folder, open: given.open(files) });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checked];

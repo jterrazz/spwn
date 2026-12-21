@@ -13,8 +13,9 @@ export const updateInput = {
 
 export const buildInput = {
     machinefile: {
-        help: 'Library names or paths under machines/ relative to the engine starting directory, separated by spaces. The desktop starts the engine at /',
+        help: 'Library names or clean paths under machines/ relative to the current CLI directory, separated by spaces',
         how: 'words',
+        path: true,
     },
 } as const;
 

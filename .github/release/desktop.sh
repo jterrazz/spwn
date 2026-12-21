@@ -23,6 +23,16 @@ for channel in next release; do
     if [[ $SIGNED == true ]]; then
         bash .github/release/sign-macos.sh verify "$app" "$SPWN_LEAF"
     fi
+    expected=dev
+    if [[ $GITHUB_REF == refs/tags/v* ]]; then
+        expected=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+        test "$expected" = "${GITHUB_REF#refs/tags/v}"
+    fi
+    actual=$("$cli" --version --json | jq -er '.data.version')
+    if [[ $actual != "$expected" ]]; then
+        echo "$SPWN_APP CLI reports $actual, expected $expected" >&2
+        exit 1
+    fi
     "$cli" --version
 done
 cp "$cli" "$dist/spwn-darwin-arm64"

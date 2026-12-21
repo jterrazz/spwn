@@ -107,6 +107,7 @@ publishes:
                 machinefile.step-failed,
                 machinefile.follows-another,
                 machinefile.follows-none,
+                machinefile.preview-too-large,
                 machinefile.unseen,
                 machinefile.plan-changed,
                 machinefile.root-refused,

@@ -109,10 +109,9 @@ To review that work, ask for a removal **without** `--seen`.
 spwn machinefile apply --on dev --remove --confirm dev
 ```
 
-**Check for missing steps before approving.** The engine cuts the subject of
-`machinefile.unseen` after 4,096 characters. An ellipsis can hide removals
-even in `--json` and the window. The digest still covers them.
-If the preview is cut short, stop. Narrow the work with `--only` and
+For removals, the engine refuses to issue or accept a digest if the preview
+would exceed 4,096 characters. This also applies to JSON and the window.
+On `machinefile.preview-too-large`, narrow the work with `--only` and
 request a complete preview with a fresh digest. Read every addition and
 removal before repeating the same options with `--seen` and that digest.
 `--yes` cannot replace the machine's name here.
