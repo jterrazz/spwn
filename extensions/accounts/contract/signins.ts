@@ -47,7 +47,7 @@ export const alreadySignedIn = new Mode({
 
 export const notSignedIn = new Mode({
     code: 'accounts.not-signed-in',
-    repair: 'nothing to do: `accounts list <machine>` shows it signed out',
+    repair: 'nothing to do: `accounts list --on <machine>` shows it signed out',
     type: refused,
     when: 'nobody is signed in to this provider on the machine',
 });
@@ -62,7 +62,7 @@ export const machineFailed = new Mode({
 export const list = {
     answers: signIns,
     errors: [machineFailed],
-    example: 'accounts list dev',
+    example: 'accounts list --on dev',
     inputs: {},
     mark: 'reads',
     name: 'accounts.list',
@@ -72,7 +72,7 @@ export const list = {
 export const signIn = {
     answers: started,
     errors: [noProvider, alreadySignedIn, machineFailed],
-    example: 'accounts sign-in dev gh',
+    example: 'accounts sign-in gh --on dev',
     inputs: serviceInput,
     mark: 'acts',
     name: 'accounts.sign-in',
