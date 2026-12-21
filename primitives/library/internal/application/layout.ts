@@ -5,7 +5,7 @@ import type { Filesystem, Listed } from '../../contract/ports.ts';
 import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind } from '../domain/kind.ts';
 import { besideManifest, fileOf, foldered, judged, manifestOf } from '../domain/layout.ts';
-import type { Entry, Fault } from '../domain/layout.ts';
+import type { Entry, Fault, ListedEntry } from '../domain/layout.ts';
 import { isBase } from '../domain/name.ts';
 
 function words(error: unknown): string {
@@ -26,7 +26,7 @@ function folderFault(): string {
 }
 
 // value: what a read of a source gathers: the entries that lie where the layout puts them, and every fault.
-type Gathered = { readonly entries: Entry[]; readonly faults: Fault[] };
+type Gathered = { readonly entries: ListedEntry[]; readonly faults: Fault[] };
 
 async function stands(context: Context, tree: Filesystem, path: string): Promise<boolean> {
     try {
@@ -51,10 +51,11 @@ async function readEntry(
         into.faults.push({ file: at, says: `it cannot be read: ${words(error)}` });
         return;
     }
-    for (const says of judged(entry.kind, raw)) {
+    const { faults, summary } = judged(entry.kind, raw);
+    for (const says of faults) {
         into.faults.push({ file: at, says });
     }
-    into.entries.push(entry);
+    into.entries.push({ ...entry, summary });
 }
 
 // value: the words of the refusal of a folder that is no entry, by the kind it lies in.
@@ -165,7 +166,7 @@ function loose(name: string): boolean {
 export async function read(
     context: Context,
     tree: Filesystem,
-): Promise<readonly [readonly Entry[], readonly Fault[]]> {
+): Promise<readonly [readonly ListedEntry[], readonly Fault[]]> {
     let roots: readonly Listed[];
     try {
         roots = await listed(context, tree, '.');

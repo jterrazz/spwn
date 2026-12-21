@@ -3,7 +3,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { damaged } from '../../../../kernel/record/record.ts';
 import type { Book as Stored } from '../../../../kernel/record/record.ts';
-import type { BookDocument, Entry, Row } from '../../contract/device.ts';
+import type { BookDocument, Entry, Hardware, Row } from '../../contract/device.ts';
 import { noKey, rolledBack } from '../../contract/modes.ts';
 import { Book, fromDocument, maxGeneration, sealed } from '../domain/book.ts';
 import type { Head } from '../domain/book.ts';
@@ -16,6 +16,7 @@ import type { Anchor, Clock, Key, Presence } from './gateway/gateway.ts';
 // families of the calls the program answers, each a channel a device may be paired for, and the name this Mac's first
 // run kept, '' while none is.
 export type Given = {
+    readonly hardware: ((context: Context) => Promise<Hardware>) | undefined;
     readonly routes: ReturnType<typeof routes>;
     readonly anchor: Anchor;
     readonly book: Stored<BookDocument>;

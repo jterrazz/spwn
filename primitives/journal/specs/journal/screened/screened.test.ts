@@ -43,6 +43,7 @@ async function multiline(): Promise<void> {
         call: 'machine.start',
         outcome: 'failed',
         failure: 'machine.start-failed',
+        sentence: 'it did not start',
         output: 'Manager output withheld for safety.',
     });
     expect(JSON.parse(shown)).toStrictEqual({
@@ -53,6 +54,7 @@ async function multiline(): Promise<void> {
                 call: 'machine.start',
                 outcome: 'failed',
                 failure: 'machine.start-failed',
+                sentence: 'it did not start',
                 output: 'Manager output withheld for safety.',
             },
         ],

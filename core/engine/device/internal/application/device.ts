@@ -98,6 +98,7 @@ export class Devices {
         const { own, trusted } = await this.#trust.trusted(context);
         if (input.device === '') {
             return {
+                ...(await this.#given.hardware?.(context).catch(() => ({}))),
                 name: await this.#given.named(context),
                 this: true,
                 fingerprint: own,
