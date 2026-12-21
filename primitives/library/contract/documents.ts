@@ -12,6 +12,9 @@ export type File = {
     readonly accounts?: Readonly<Record<string, string>>;
 };
 
+const tags = wire.list(wire.text());
+const accounts = wire.map(wire.text());
+
 export const file = wire.document('File', {
     name: wire.text(),
     summary: wire.text(),
@@ -19,8 +22,8 @@ export const file = wire.document('File', {
     proof: wire.sometimes(wire.words('preview', 'proven')),
     sector: wire.sometimes(wire.text()),
     system: wire.sometimes(wire.words('linux', 'macos')),
-    tags: wire.sometimes(wire.list(wire.text())),
-    accounts: wire.sometimes(wire.map(wire.text())),
+    tags: wire.sometimes(tags),
+    accounts: wire.sometimes(accounts),
 });
 
 export type Kind = { readonly files: readonly File[]; readonly kind: string };

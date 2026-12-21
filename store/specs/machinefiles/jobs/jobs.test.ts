@@ -3,23 +3,29 @@ import { join } from 'node:path';
 
 const folder = join(import.meta.dirname, '../../../machinefiles');
 const jobs = [
-    ['developer', 'developer-skills', 'github-auth', 'compiler-ready'],
-    ['customer-support', 'support-skills', 'browser-ready', 'clock-synced'],
-    ['bookkeeper', 'bookkeeper-skills', 'spreadsheet-ready', 'ocr-ready'],
-    ['data-analyst', 'analyst-skills', 'duckdb-answers', 'jupyter-kernel'],
+    [
+        'developer',
+        'developer-skills',
+        { 'github-auth': 'signed-in', 'compiler-ready': 'ok', 'docker-daemon': 'answers' },
+    ],
+    ['customer-support', 'support-skills', { 'browser-ready': 'ok', 'clock-synced': 'on' }],
+    [
+        'bookkeeper',
+        'bookkeeper-skills',
+        { 'spreadsheet-ready': 'ok', 'ocr-ready': 'ok', 'browser-ready': 'ok' },
+    ],
+    ['data-analyst', 'analyst-skills', { 'duckdb-answers': 'ok', 'jupyter-kernel': 'python3' }],
     [
         'video-editor',
         'hyperframes',
-        'hyperframes-doctor',
-        'hyperframes-telemetry',
-        'hyperframes-renders',
+        { 'hyperframes-doctor': 'ok', 'hyperframes-telemetry': 'off', 'hyperframes-renders': 'ok' },
     ],
 ] as const;
 
 describe('jobs', () => {
     test.each(jobs)(
         '%s names its tools and checks without requesting a login',
-        (name, trade, ...expected) => {
+        (name, trade, expected) => {
             // Given - the Machinefile and the account names the person needs to connect
             const file = readFileSync(join(folder, `${name}.yaml`), 'utf8');
             const card = readFileSync(join(folder, name, 'job.yaml'), 'utf8');
@@ -38,7 +44,7 @@ describe('jobs', () => {
                 checks: {
                     'disk-used': 'under-80',
                     'claude-auth': 'signed-in',
-                    ...Object.fromEntries(expected.map((check) => [check, expect.any(String)])),
+                    ...expected,
                 },
             });
             expect(file).not.toMatch(/^(?:accounts|signins|vm):/mu);

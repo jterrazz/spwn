@@ -12,7 +12,10 @@ const prints: ReadonlyMap<string, readonly string[]> = new Map([
     ['cat work/kernel.txt', ['python3 answered 42']],
     ['chromium --version', ['Chromium 145.0.7632.0']],
     ['claude auth status', ['{"loggedIn": true}', '{"loggedIn": false}']],
-    ['docker version --format server={{.Server.Version}}', ['server=28.2.2']],
+    [
+        'docker version --format {{if and .Server .Server.Version}}server-answered{{else}}server-offline{{end}}',
+        ['server-answered', 'server-offline'],
+    ],
     [
         'ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of default=noprint_wrappers=1 work/preview.mp4',
         ['nb_read_frames=96'],

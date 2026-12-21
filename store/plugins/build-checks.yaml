@@ -12,7 +12,14 @@ checks:
       fix: 'Apply the job again to install the compiler.'
     - name: docker-daemon
       summary: 'Whether Docker returns a server version for this user.'
-      read: [docker, version, --format, 'server={{.Server.Version}}']
+      read:
+          [
+              docker,
+              version,
+              --format,
+              '{{if and .Server .Server.Version}}server-answered{{else}}server-offline{{end}}',
+          ]
       values:
-          answers: 'server='
+          answers: server-answered
+          unavailable: server-offline
       fix: 'Check that Docker is running and that you have permission to use it.'

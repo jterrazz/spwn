@@ -6,11 +6,23 @@ import { call } from '../__setup__/life.ts';
 import { doesOf, openedOver, outcome, said } from './__setup__/fleet.ts';
 
 const jobs = [
-    ['bookkeeper', 'Finance', 'calc', 'libreoffice-calc'],
-    ['customer-support', 'Support', 'headset', 'agent-browser'],
-    ['data-analyst', 'Research', 'chart', 'jupyterlab'],
-    ['developer', 'Dev', 'code', 'build-essential'],
-    ['video-editor', 'Video', 'film', 'hyperframes'],
+    [
+        'bookkeeper',
+        'Finance',
+        'calc',
+        'libreoffice-calc',
+        ['Accounting', 'Receipts', 'Spreadsheets'],
+    ],
+    [
+        'customer-support',
+        'Support',
+        'headset',
+        'agent-browser',
+        ['Help desk', 'Browser', 'Writing'],
+    ],
+    ['data-analyst', 'Research', 'chart', 'jupyterlab', ['Data', 'Python', 'Notebooks']],
+    ['developer', 'Dev', 'code', 'build-essential', ['GitHub', 'Docker', 'Linux']],
+    ['video-editor', 'Video', 'film', 'hyperframes', ['HyperFrames', 'FFmpeg', 'Captions']],
 ] as const;
 
 afterAll(async () => {
@@ -28,6 +40,7 @@ describe('jobs', () => {
             );
 
             // Then - every job has its own sentence and sector and none claims a verified VM
+            const sentence: unknown = expect.stringMatching(/^.+\.$/u);
             expect(JSON.parse(listed)).toMatchObject({
                 answer: {
                     sources: [
@@ -36,10 +49,10 @@ describe('jobs', () => {
                             kinds: [
                                 {
                                     kind: 'machinefile',
-                                    files: jobs.map(([name, sector, icon]) => ({
+                                    files: jobs.map(([name, sector, icon, , tags]) => ({
                                         name: `@spwn/${name}`,
-                                        summary: expect.stringMatching(/^.+\.$/u),
-                                        tags: expect.arrayContaining([sector]),
+                                        summary: sentence,
+                                        tags: [sector, ...tags],
                                         sector,
                                         icon,
                                         accounts: { claude: 'vault:claude-token' },
@@ -69,15 +82,16 @@ describe('jobs', () => {
             const name = `@spwn/${job}`;
             try {
                 const run = (...args: readonly string[]) => said(place, args);
-                expect(outcome(run('library', 'validate', name))).toStrictEqual([0, '']);
-                expect(outcome(run('machines', 'create', 'dev', '--from', name))).toStrictEqual([
-                    0,
-                    '',
-                ]);
-                expect(outcome(run('machines', 'start', 'dev'))).toStrictEqual([0, '']);
-                expect(outcome(run('machinefile', 'validate', name, '--on', 'dev'))).toStrictEqual([
-                    0,
-                    '',
+                const validated = outcome(run('library', 'validate', name));
+                const created = outcome(run('machines', 'create', 'dev', '--from', name));
+                const started = outcome(run('machines', 'start', 'dev'));
+                const checked = outcome(run('machinefile', 'validate', name, '--on', 'dev'));
+                const success = [0, ''];
+                expect([validated, created, started, checked]).toStrictEqual([
+                    success,
+                    success,
+                    success,
+                    success,
                 ]);
                 const planned = run('machinefile', 'plan', '--on', 'dev', '--json');
 
