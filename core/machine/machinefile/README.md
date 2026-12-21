@@ -120,9 +120,10 @@ Include any missing row named in the notices and plan again. Changing
 the list, its order or the total number of rows with work changes the
 selection input to the digest. Execution keeps the plan order.
 
-If you want none of the keys, skip apply. A manual selection leaves
-the previous applied values of omitted keys in the record and leaves the
-file intact. An edit to an omitted key can leave the digest unchanged
+If you want none of the keys, skip apply. A manual selection leaves the
+file intact. Omitted keys keep their previous applied values only when
+the machine's latest apply record names the same file.
+An edit to an omitted key can leave the digest unchanged
 when the selected steps, ordered picks, total row count and source pins
 stay the same. That apply still runs only the selected keys.
 Edit that file for a lasting exclusion. Unknown phases give
