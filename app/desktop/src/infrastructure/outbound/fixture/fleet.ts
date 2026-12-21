@@ -17,6 +17,7 @@ import type { Timer } from '../engine/watched.ts';
 import { operationsOf, ran } from './acts.ts';
 import { accountsOf, awakeOf, networkOf, passwordsOf, serversOf, storageOf } from './exposed.ts';
 import { needsOf } from './needs.ts';
+import { realFleet } from './real.ts';
 import { seriesOf } from './series.ts';
 import { FIXED_NOW, fresh, instantsAt } from './state.ts';
 import type { Mutable } from './state.ts';
@@ -165,6 +166,7 @@ function usageOf({ cached, devices, state }: Held, machine: string, metric: Metr
 // engine and is never composed into a release.
 export function fixtureFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
+    if (variant === 'real') return realFleet(options.timer);
     const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
     const at = instantsAt(now());
     const state: Mutable = fresh(variant === 'calm');

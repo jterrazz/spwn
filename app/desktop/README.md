@@ -32,7 +32,8 @@ Only demo mode swaps in the development entry for the app.
 [Spwn Next Dev](specs/bench/build-dev.sh) uses the Next channel and a separate
 bundle id. The [build](native/build.rs) rejects the release channel with `dev`.
 The development entry uses the fixture unless asked for `--source engine`.
-Use `--variant calm`, `--variant unserved` or the default `drawn` for fixtures.
+Use `--variant real` for one simulated Mac with no guests or Machinefile,
+`--variant calm`, `--variant unserved` or the default `drawn` for fixtures.
 `--page <route>` goes straight to that route and skips the Guide for this launch.
 
 Otherwise the window opens on the saved route or, if none was saved, the

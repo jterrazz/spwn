@@ -204,7 +204,7 @@ async function shell(page: Document): Promise<void> {
             },
             now: () => new Date(),
         },
-        variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
+        variant: ASKED.has('real') ? 'real' : ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
     });
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);

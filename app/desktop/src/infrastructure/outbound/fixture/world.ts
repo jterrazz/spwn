@@ -22,7 +22,7 @@ import type { Instants, Mutable } from './state.ts';
 
 // value: how the fixture answers: `drawn`, every value of the demo; `unserved`, shaped as the engine answers, every
 // value: field no engine call serves unserved; `calm`, the fleet when nothing is wrong (Command post `?calm=1`).
-export type Variant = 'calm' | 'drawn' | 'unserved';
+export type Variant = 'calm' | 'drawn' | 'real' | 'unserved';
 
 const known = <T>(value: null | T | undefined, why = 'unmeasured'): Served<T> =>
     value ?? { unserved: why };
