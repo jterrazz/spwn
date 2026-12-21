@@ -41,6 +41,8 @@ The nearest `checks` entry for each name wins across a chain. The key
 plans no steps. A read can run a program as the user without a separate
 plan or prompt. It does not request root.
 
+### Which tool results count?
+
 A plugin can name its own command only under `@spwn/<name>`. It cannot
 replace a [built-in reader](internal/application/reads/registry.ts).
 A command can name a clean executable path under `~/`. The reader
@@ -53,6 +55,8 @@ When the declared values contain JSON objects or arrays, the reader
 requires a successful exit and compares the complete parsed result.
 Object field order and whitespace may vary. Extra output is unreadable.
 Other declarations match the first declared text found in the output.
+
+### Which Mac supplies the evidence?
 
 Effective settings for `never-sleeps` and `restart-after-power-cut`
 request read-only power checks. A mismatch suggests where to correct
