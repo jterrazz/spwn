@@ -26,6 +26,9 @@ const settings = `.config/${leaf}`;
 const keychained = `keychain: ${service}`;
 const sshBlock = '~/.ssh/config: the block of spwn ssh';
 
+// value: the offline CLI can name its bundle before opening the home, even before first launch.
+export type Apps = (() => Promise<Files>) | Files;
+
 // value: what an uninstall is handed: whether an engine answers, the home by its path and the door on it, the folder
 // of the apps by its path and the door on it, the app's name there and the path of the program inside it, the vault's
 // forgetting of the program's items in the keychain, and the taking back of its block from the owner's ssh
@@ -34,7 +37,7 @@ const sshBlock = '~/.ssh/config: the block of spwn ssh';
 export type Install = {
     readonly answers: () => boolean;
     readonly app: string;
-    readonly apps: Files | undefined;
+    readonly apps: Apps | undefined;
     readonly appsParent: Files | undefined;
     readonly at: string;
     readonly homeParent: (() => Promise<Files>) | undefined;
@@ -222,7 +225,8 @@ export async function uninstall(context: Context, install: Install): Promise<Uni
     await local(context, install, taken);
     if (install.apps !== undefined) {
         const said = `${install.at}/${install.app}`;
-        await discard(context, { files: install.apps, folder: install.app, said }, taken);
+        const files = typeof install.apps === 'function' ? await install.apps() : install.apps;
+        await discard(context, { files, folder: install.app, said }, taken);
     }
     await unled(context, install, taken);
     await forgotten(context, install, taken);
