@@ -113,12 +113,11 @@ export class Machines {
             ...wanted,
             disk: disk(machine.name, machine.system ?? '', machine.disk ?? 0, wanted.disk),
         };
-        const resizes = sizes(size) || input.name === '';
-        if (resizes && machine.state === 'running') {
-            throw resizeRunning.of(machine.name);
-        }
         let edited = machine;
-        if (resizes) {
+        if (sizes(size) || input.name === '') {
+            if (machine.state === 'running') {
+                throw resizeRunning.of(machine.name);
+            }
             try {
                 await hosting(machine.name, this.host.resize(context, machine.id, size));
             } catch (error) {

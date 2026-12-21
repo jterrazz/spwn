@@ -11,7 +11,7 @@ runs:
     - command: images build missing.yaml --json
       exit: 2
       stdout: |
-          {"error":{"code":"image.no-recipe","type":"refused","subject":"missing.yaml","when":"Spwn could not read an image recipe from this Machinefile","repair":"check the path under `machines/` and set `vm.image.from` to a base image pinned by digest","cause":"machinefile.unreadable: missing.yaml: a Machinefile of the project is read by a clean path below its folder machines/, and this one is not"}}
+          {"error":{"code":"image.no-recipe","type":"refused","subject":"missing.yaml","when":"Spwn could not read an image recipe from this Machinefile","repair":"check the path under `machines/` and set `vm.image.from` to a base image pinned by digest","cause":"machinefile.unreadable: missing.yaml"}}
       stderr: ''
     - command: images build machines/lab.yaml --json
       exit: 2
