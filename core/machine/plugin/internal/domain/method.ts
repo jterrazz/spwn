@@ -7,6 +7,7 @@ import type {
     Script,
     Scripted,
 } from '../../../../plugin/manifest.ts';
+import { changeOf } from './lined.ts';
 import { providerOf, providers } from './providers/registry.ts';
 
 // value: what the plan reads of the machine to choose a manager: its system, the families it belongs to, and the
@@ -33,7 +34,7 @@ export type Method = {
 };
 
 function scripted(entry: Scripted): Method {
-    const { family, os, run, shell, sudo, url } = entry;
+    const { family, from, os, run, shell, sudo, url } = entry;
     return {
         family,
         installedIf: entry['installed-if'],
@@ -42,6 +43,7 @@ function scripted(entry: Scripted): Method {
         os,
         ...(sudo === undefined ? {} : { sudo }),
         script: {
+            ...(from === undefined ? {} : { from }),
             ...(run === undefined ? {} : { run }),
             ...(url === undefined ? {} : { url }),
             ...(shell === undefined ? {} : { shell }),
@@ -140,14 +142,19 @@ export function shellOf(method: Method): 'bash' | 'sh' {
     return (method.script?.run ?? '') === '' ? (method.script?.shell ?? 'sh') : 'sh';
 }
 
-// value: what the step of a script says: a fetched one names its address and the sum of the plugin that names it,
-// both known before anything is fetched, so a plan and its install say it alike (plan amendment 150 (c)), and the
-// shell it runs by when it is not `sh`, a word of what the owner consents to (plan amendment 203 (a)).
+// invariant: the direct plan digest covers the displayed steps. Include the whole
+// source sum even for an inline installer whose command is absent from the title.
 export function scriptedStep(name: string, method: Method, source: string): string {
-    const url = method.script?.url ?? '';
+    const { from, run, url } = method.script ?? {};
+    if (from !== undefined && run !== undefined) {
+        return [
+            `run the install script of ${name} from ${from}, of the plugin ${source}:`,
+            ...changeOf('', run),
+        ].join('\n');
+    }
     const shell = shellOf(method);
     const by = shell === 'sh' ? '' : ` and run by ${shell}`;
-    return (method.script?.run ?? '') === '' && url !== ''
-        ? `run the install script of ${name}, fetched from ${url} as the install runs${by}, of the plugin ${source}`
-        : `run the install script of ${name}`;
+    return url === undefined
+        ? `run the install script of ${name}:\ninline command from plugin ${source}`
+        : `run the install script of ${name}, fetched from ${url} as the install runs${by}, of the plugin ${source}`;
 }

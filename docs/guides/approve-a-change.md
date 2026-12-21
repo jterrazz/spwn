@@ -29,6 +29,12 @@ For a direct `plugins install`, type the plugin name again with `--confirm`.
 The optional `--seen` checks the machine name and ordered steps shown by
 `plugins plan`. Omitting it allows the current plan to run after confirmation.
 
+For [installer files](../../core/plugin/README.md#how-do-i-add-an-installer-file),
+review the path, plugin digest and lines shown in the plan. A missing file
+blocks planning. A changed file invalidates the previous `--seen`. The
+approved shell command uses the contents read for the plan. Anything it
+downloads can still change.
+
 **A script URL can serve different bytes under the same direct plugin digest.**
 `plugins plan` checks no downloaded body. Machinefile planning can fetch
 the script and include it in the command arguments. Keep plans private.

@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { source } from '../../../internal/application/source.ts';
 import { mise } from '../../../internal/domain/providers/mise.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
@@ -251,11 +252,12 @@ describe('mise', () => {
         },
     );
 
-    // invariant: an item that names a script and mise is installed by its script wherever no file pins it
-    // to mise, mise on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise
-    // resolves (R5).
     test.each([
-        ['names it alone', '["@fleet/runtime"]', 'run the install script of @fleet/runtime'],
+        [
+            'names it alone',
+            '["@fleet/runtime"]',
+            `run the install script of @fleet/runtime:\ninline command from plugin ${source(new TextEncoder().encode(runtime), [])}`,
+        ],
         [
             'pins it to mise',
             '[{"name":"@fleet/runtime","via":"mise"}]',

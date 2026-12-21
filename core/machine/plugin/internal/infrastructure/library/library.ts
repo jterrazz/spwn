@@ -6,6 +6,7 @@ import { unfit } from '../../../contract/modes.ts';
 import type { Library } from '../../application/gateway/gateway.ts';
 import { source } from '../../application/source.ts';
 import { textOf } from '../../domain/filed.ts';
+import { withInstallers } from '../../domain/installers.ts';
 import { itemManifest, itemOf } from '../../domain/item.ts';
 import { packDocument } from '../../domain/pack.ts';
 import { unreached } from '../../domain/places.ts';
@@ -54,6 +55,30 @@ async function taken(
         }
     }
     return [held, said];
+}
+
+// invariant: the engine looks in the built-in store first for bare names.
+// Refuse a collision so a missing local installer cannot pick up the store's script.
+async function installers(
+    context: Context,
+    kept: Kept | undefined,
+    name: string,
+    manifest: Manifest,
+): Promise<ReadonlyMap<string, Uint8Array>> {
+    const scripts = new Map<string, Uint8Array>();
+    for (const { from } of manifest.app?.install?.script ?? []) {
+        if (from === undefined || scripts.has(from)) {
+            continue;
+        }
+        if (!name.includes('/') && (await kept?.(context, `@spwn/${name}`, from)) !== undefined) {
+            throw unfit.of(`${name}: installer ${quoted(from)} also exists in @spwn/${name}`);
+        }
+        const bytes = await kept?.(context, name, from).catch(() => undefined);
+        if (bytes !== undefined) {
+            scripts.set(from, bytes.slice());
+        }
+    }
+    return scripts;
 }
 
 // value: the manifest with the servers its `mcpServers` file gives, and that file's bytes, which the plugin's digest
@@ -150,7 +175,13 @@ export function files(
                 throw unfit.of(`${name}: ${unread.join('; ')}`);
             }
             const whole: Manifest = held.length === 0 ? given : { ...given, contents: held };
-            return [whole, true, source(raw, file === undefined ? held : [...held, file])];
+            const scripts = await installers(context, kept, name, whole);
+            const inputs = file === undefined ? held : [...held, file];
+            return [
+                withInstallers(name, whole, scripts),
+                true,
+                source(raw, [...inputs, ...scripts.values()]),
+            ];
         },
         plugins: async (context) => (names === undefined ? [] : await names(context)),
     };

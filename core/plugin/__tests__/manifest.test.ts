@@ -15,6 +15,34 @@ function described(shape: Shape): string[] {
 }
 
 describe('manifest', () => {
+    test('an installer can name a single file by trigger inside the plugin', () => {
+        // Given - the same script with different sources
+        const file = 'tool.yaml';
+        const read = (source: string) =>
+            document.parse(
+                file,
+                `kind: plugin
+summary: Tool
+app:
+    install:
+        script:
+            - installed-if: { command: tool }
+              ${source}
+`,
+            );
+
+        // Then - only the install trigger is allowed and it cannot also name another source
+        expect(read('from: scripts/install.sh')[2].sentences()).toStrictEqual([]);
+        const invalid = [
+            'from: ../scripts/install.sh',
+            'from: /scripts/install.sh',
+            'from: scripts/uninstall.sh',
+            'from: scripts/install.sh\n              run: other',
+            'from: scripts/install.sh\n              url: https://example.org',
+        ];
+        expect(invalid.filter((source) => read(source)[2].length === 0)).toStrictEqual([]);
+    });
+
     // invariant: a manifest is shelved only when it is read whole, and each refusal says where and what, in these words:
     // the twenty cases the manifest had before it was described keep their sentences word for word, but the number it
     // no longer carries.

@@ -6,11 +6,13 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { compose } from '../../../composition.ts';
+import { source } from '../../../internal/application/source.ts';
 import {
     bench,
     escalates,
     installing,
     laid,
+    plugins,
     recordOf,
     removal,
     Shelf,
@@ -19,11 +21,10 @@ import {
 import type { Bench } from '../__setup__/bench.ts';
 import { homeless } from '../__setup__/home.adapter.ts';
 
+const scriptSum = source(new TextEncoder().encode(plugins.get('script')), []);
 const context = background();
 const encoder = new TextEncoder();
 
-// value: whether a failure says, along its chain, that the guard of an admin step was killed, as the Machinefile
-// reads it to stop its whole plan.
 function unsupervised(error: unknown): boolean {
     for (let at: unknown = error; held(at) !== undefined; at = held(at)?.unwrap()) {
         if (held(at)?.mode.code === 'system.root-unsupervised') {
@@ -327,7 +328,7 @@ describe('guards', () => {
             dev.ran.includes('/bin/sh -c install-it'),
             [...rows.keys()],
         ]).toStrictEqual([
-            'plugins.unknown-writes: script: run the install script of script: it runs a script, whose writes are not declared',
+            `plugins.unknown-writes: script: run the install script of script:\ninline command from plugin ${scriptSum}: it runs a script, whose writes are not declared`,
             false,
             [],
         ]);

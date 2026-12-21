@@ -97,11 +97,11 @@ to find the expected behavior on [fake systems](../../packages/test/systems/READ
 The first applicable runner handles the document. An effect claim without
 a runner fails.
 
-| Case                                                                        | What the proof checks                                                                                                                                                                                         |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Checks](../../core/machine/overview/specs/overview/__setup__/checked.ts)   | A known command and its possible outputs map to the declared values.                                                                                                                                          |
-| [Defaults](../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts)   | The plan writes the right keys, types and values and restarts the known readers.                                                                                                                              |
-| [Other plugins](../../core/machine/plugin/specs/plugin/__setup__/pinned.ts) | A setting with an effect goes to the [set and undo proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts). Otherwise an install step must ask for the pinned version on a supported system. |
+| Case                                                                        | What the proof checks                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Checks](../../core/machine/overview/specs/overview/__setup__/checked.ts)   | A known command and its possible outputs map to the declared values.                                                                                                                                                                        |
+| [Defaults](../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts)   | The plan writes the right keys, types and values and restarts the known readers.                                                                                                                                                            |
+| [Other plugins](../../core/machine/plugin/specs/plugin/__setup__/pinned.ts) | A setting with an effect goes to the [set and undo proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts). A file installer must run the fixture bytes. Other apps must ask for the pinned version on a supported system. |
 
 For a setting that accepts arbitrary text, `proves` exercises values supplied
 by its own case. A pack has no effect runner.

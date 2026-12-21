@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { source } from '../../../internal/application/source.ts';
 import {
     address,
     aMac,
@@ -9,6 +10,7 @@ import {
     confine,
     fetchedPlugin,
     installing,
+    plugins,
     recordOf,
     requiring,
     serve,
@@ -16,6 +18,7 @@ import {
 } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
+const scriptSum = source(new TextEncoder().encode(plugins.get('script')), []);
 const context = background();
 
 const fetching = [
@@ -109,7 +112,11 @@ describe('fetched', () => {
             machine.ran.some((line) => line.startsWith('/usr/bin/sandbox-exec')),
         ]).toStrictEqual([0, '', true, false]);
         expect([unconfined, bare.ran.some((line) => line.includes('install-it'))]).toStrictEqual([
-            [2, '', 'plugins.escalates: script: run the install script of script'],
+            [
+                2,
+                '',
+                `plugins.escalates: script: run the install script of script:\ninline command from plugin ${scriptSum}`,
+            ],
             false,
         ]);
     });
