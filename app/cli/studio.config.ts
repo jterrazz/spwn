@@ -10,12 +10,12 @@ import { EVERY_STORY, ROOT } from './specs/__setup__/built.ts';
 // write the list again.
 // invariant: a Linux fleet omits This Mac and its live checks. A Linux story must never ask a Mac about itself.
 const linux = process.platform === 'linux';
-const story = linux ? '*.spec.yaml' : '!(*.linux).spec.yaml';
+const story = linux ? '*.spec.yaml' : '!(*-linux).spec.yaml';
 const stories = existsSync(EVERY_STORY)
     ? [`specs/stories/**/${story}`, `../../extensions/*/specs/stories/**/${story}`]
     : readFileSync(resolve(ROOT, 'specs/port/stories-passing.txt'), 'utf8')
           .split('\n')
-          .filter((line) => line !== '' && (linux || !line.endsWith('.linux.spec.yaml')))
+          .filter((line) => line !== '' && (linux || !line.endsWith('-linux.spec.yaml')))
           .map((path) => `../../${path}`);
 
 export default defineConfig({
