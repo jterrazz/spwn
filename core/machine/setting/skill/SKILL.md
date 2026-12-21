@@ -49,7 +49,7 @@ When it fails:
 - `setting.bad-level` (refused, exit 2): the setting or target cannot take this level. Repair: choose a public setting and use --all alone or --with-machines on a device.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `setting.level-unwatched` (refused, exit 2): a level change or a paired settings set requires a watched run. Repair: run the change while watching its result.
-- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: choose a value and run `settings set <name> <value> --on <machine>`.
+- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`.
 - `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check the failed step on the machine, correct the problem and retry the setting.
 - `settings.admin-step` (refused, exit 2): the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run. Repair: set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you.
 - `settings.not-here-yet` (refused, exit 2): a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac. Repair: set it on a machine of the fleet.
@@ -110,7 +110,7 @@ Usage: `spwn-next settings show <name> [--on <machine>] [--json]`
 When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: run `settings levels --on <machine>` to check the available setting names.
-- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: choose a value and run `settings set <name> <value> --on <machine>`.
+- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`.
 - `settings.store-failed` (failed, exit 1): the settings could not be read or written. Repair: check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
@@ -135,7 +135,7 @@ Usage: `spwn-next settings unset <name> [--on <machine>] [--all] [--with-machine
 When it fails:
 
 - `settings.unknown-setting` (not-found, exit 2): no plugin of the store holds this setting. Repair: run `settings levels --on <machine>` to check the available setting names.
-- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: choose a value and run `settings set <name> <value> --on <machine>`.
+- `settings.not-set` (not-found, exit 2): the setting was never set on this machine. Repair: check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`.
 - `settings.not-applied` (failed, exit 1): a step of the setting did not succeed on the machine, and the value was not kept. Repair: check the failed step on the machine, correct the problem and retry the setting.
 - `settings.not-here-yet` (refused, exit 2): a setting that changes files would change this Mac's, and only a setting of macOS's own, the Dock's or an admin one, changes This Mac. Repair: set it on a machine of the fleet.
 - `settings.admin-step` (refused, exit 2): the setting's steps are admin steps, which run only through a Machinefile's plan that names them; nothing was run. Repair: set it under `settings:` of the machine's Machinefile and apply it by day, which names each admin step before the one authorization it asks of you.

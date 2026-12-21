@@ -19,7 +19,7 @@ export const badValue = new Mode({
 
 export const notSet = new Mode({
     code: 'settings.not-set',
-    repair: 'choose a value and run `settings set <name> <value> --on <machine>`',
+    repair: 'check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`',
     type: notFound,
     when: 'the setting was never set on this machine',
 });
