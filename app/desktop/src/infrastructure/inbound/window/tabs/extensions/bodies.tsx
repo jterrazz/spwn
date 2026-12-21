@@ -14,7 +14,7 @@ import { gb, hm } from '../../../../../application/fleet/said.ts';
 import { latest, loadState } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { Reading } from '../../parts/number.tsx';
-import { usePage, useRead } from '../../shell/context.tsx';
+import { usePage, useReading } from '../../shell/context.tsx';
 import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import { powerOf, Unserved } from './here.tsx';
@@ -253,7 +253,7 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
 
 function Current({ id }: { readonly id: string }): null | ReactElement {
     const { fleet } = usePage();
-    const read = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
+    const { read } = useReading(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
     const cpu = read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
     const value = latest(cpu);
     if (value === undefined) {

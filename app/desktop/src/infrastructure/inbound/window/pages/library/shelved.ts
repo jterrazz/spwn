@@ -1,6 +1,7 @@
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
+import { identity } from './title.ts';
 
 // value: the tags the owner features, each a sector of the Library (K1 A): a chip of the filter bar and a shelf.
 export const SECTORS: readonly string[] = [
@@ -48,7 +49,9 @@ export function matching(filter: Filter): (entry: LibraryEntry) => boolean {
             (filter.sector === '' || sectorOf(entry) === filter.sector) &&
             (filter.tag === '' || tags.includes(filter.tag)) &&
             (words === '' ||
-                `${entry.name} ${entry.sentence} ${tags.join(' ')}`.toLowerCase().includes(words))
+                `${entry.name} ${identity(entry).title} ${entry.sentence} ${tags.join(' ')}`
+                    .toLowerCase()
+                    .includes(words))
         );
     };
 }

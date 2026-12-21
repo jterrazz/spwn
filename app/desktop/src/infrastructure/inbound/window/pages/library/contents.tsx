@@ -7,7 +7,7 @@ import { Icon } from '../../parts/icons.tsx';
 import { systemName } from './declared.ts';
 import type { Opened } from './opened.ts';
 import { followersOf } from './placed.ts';
-import { identity } from './title.ts';
+import { headingOf, identity } from './title.ts';
 
 export function Requirements({ entry }: { readonly entry: LibraryEntry }): ReactElement {
     const accounts = servedOf(entry.accounts);
@@ -38,7 +38,7 @@ function Facts({ entry, open }: Opened): ReactElement {
             <div className="entry-mark">
                 <Icon name={identity(entry).icon} />
             </div>
-            {identity(entry).title === entry.name ? null : <h2>{identity(entry).title}</h2>}
+            {identity(entry).title === headingOf(entry) ? null : <h2>{identity(entry).title}</h2>}
             <p className="t2">{entry.sentence}</p>
             <Requirements entry={entry} />
             {tags.length ? (

@@ -35,3 +35,11 @@ export function identity(entry: LibraryEntry) {
         icon: iconNamed(icon ?? known?.[1], entry.kind),
     };
 }
+
+export function headingOf(entry: LibraryEntry): string {
+    return entry.kind === 'machinefile' &&
+        entry.source === 'project' &&
+        servedOf(entry.shipped) === undefined
+        ? identity(entry).title
+        : entry.name;
+}

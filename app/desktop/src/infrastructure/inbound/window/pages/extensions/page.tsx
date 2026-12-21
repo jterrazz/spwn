@@ -106,11 +106,11 @@ function Answers({
     const { open, tabs } = usePage();
     const id = tabOf(extension.id);
     const Body = bodyOf(id);
-    const module = tabs.find((tab) => tab.id === id);
+    const registered = tabs.find((tab) => tab.id === id);
     const spots = spotsOf(held.devices ?? []).filter(
         (spot) =>
             (spot.isDevice || servedOf(extension.deviceOnly) !== true) &&
-            (module?.applies({ id: spot.id, device: spot.isDevice }) ?? true),
+            (registered?.applies({ id: spot.id, device: spot.isDevice }) ?? true),
     );
     if (!spots.length) {
         return <p className="empty">No matching machines.</p>;

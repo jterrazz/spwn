@@ -6,7 +6,7 @@ import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { fixture } from '../../../tabs/extensions/__tests__/demo.ts';
 import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
 import { module } from '../page.tsx';
-import { ordered } from '../shelved.ts';
+import { filterOf, matching, ordered } from '../shelved.ts';
 
 const { Page } = module;
 const answers =
@@ -43,6 +43,31 @@ const answers =
         ],
     }) ?? [];
 describe('contents', () => {
+    test('search finds a job by its displayed name', () => {
+        // Given - the words from the customer support card
+        const hits = answers.filter(matching(filterOf({ q: 'customer support' })));
+        // Then - the exact Machinefile is the one offered
+        expect(hits.map((one) => one.id)).toStrictEqual(['@spwn/customer-support']);
+    });
+
+    test('a project Machinefile leads with its job name and keeps the file name', async () => {
+        // Given - the webdev file from the project
+        const route = { page: 'machinefile', id: 'webdev' } as const;
+        const result = await component.render(
+            drawn(
+                <Overlaying seen={[]}>
+                    <Page route={route} />
+                </Overlaying>,
+                fixture('real'),
+                heard(),
+                route,
+            ),
+        );
+        // Then - one prominent job title with its exact file alongside
+        expect(result.html.text).toMatch(/<h1[^>]*>Web developer<\/h1>/u);
+        expect(result.content.text).toContain('webdev');
+    });
+
     test('reads optional service names and proof independently', () => {
         // Given - a job with a service and a legacy file
         const files = ordered(answers);

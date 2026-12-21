@@ -439,8 +439,8 @@
     padding: 6px 10px;
 }
 .collection .shh {
-    font: var(--f-title);
-    color: var(--t1);
+    font: var(--f-body);
+    color: var(--t2);
 }
 @container pg (max-width:650px) {
     .entry-details {

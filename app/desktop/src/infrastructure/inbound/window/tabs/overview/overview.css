@@ -181,6 +181,9 @@
     min-height: 0;
     border-right-width: 3px;
 }
+.wg[aria-label='Load'] .fig small {
+    margin-left: 8px;
+}
 .wg .st,
 .wg .mt {
     overflow-wrap: anywhere;

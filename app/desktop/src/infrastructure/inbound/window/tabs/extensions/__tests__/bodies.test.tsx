@@ -1,0 +1,68 @@
+import { component, heading } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { module } from '../../../pages/extensions/page.tsx';
+import { hosted } from '../../../pages/journal/__tests__/hosted.tsx';
+import { fixture } from './demo.ts';
+
+describe('bodies', () => {
+    test('the current figure and its chart share one retry on a silent read', async () => {
+        // Given - the Activity request has a single retry from the reader
+        const fleet = fixture('real');
+        const result = await component.render(
+            hosted(module, '#/extensions/activity', {
+                fleet: {
+                    ...fleet,
+                    usage: () => (receive) => {
+                        receive({ kind: 'waiting', retry: () => undefined });
+                        return () => undefined;
+                    },
+                },
+            }),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+        // Then - one way to refresh, with no stale or guessed load
+        expect(result.content.text.match(/Try again/gu)).toHaveLength(1);
+        expect(result.content.text).not.toContain('Overloaded');
+    });
+
+    test('an installed tab without a reader identifies the machine and has no invented answer', async () => {
+        // Given - the only declared tab is a new extension
+        const fleet = fixture('real');
+        const result = await component.render(
+            hosted(module, '#/extensions/reports', {
+                fleet: {
+                    ...fleet,
+                    extensions: (receive) => {
+                        receive({
+                            kind: 'read',
+                            at: 10,
+                            kept: false,
+                            value: [
+                                {
+                                    id: 'reports',
+                                    name: 'Reports',
+                                    icon: 'file',
+                                    deviceOnly: UNSERVED,
+                                    levels: UNSERVED,
+                                    summary: 'Activity reports',
+                                    tab: true,
+                                },
+                            ],
+                        });
+                        return () => undefined;
+                    },
+                },
+            }),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+        // Then - a named tab and an explicit missing reading
+        expect(result.content.text).toContain('Open Reports on Mac Mini');
+        expect(result.content.text).toContain('No reading available.');
+    });
+});

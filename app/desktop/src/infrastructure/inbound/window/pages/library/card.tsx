@@ -52,7 +52,9 @@ function Marks({
         <div className="ah">
             <Tile entry={entry} />
             <span className="sp" />
-            {servedOf(entry.shipped) === undefined && servedOf(entry.proof) === undefined ? (
+            {servedOf(entry.shipped) === undefined &&
+            servedOf(entry.proof) === undefined &&
+            titleOf(entry) !== identity(entry).title ? (
                 <span className="pn">{titleOf(entry)}</span>
             ) : null}
             {servedOf(entry.proof) === 'preview' ? (
