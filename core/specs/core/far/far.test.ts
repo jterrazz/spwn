@@ -183,7 +183,7 @@ describe('far', () => {
             }
         }
         const builds = [];
-        for (const path of paths) {
+        for (const path of [...paths, 'project:%2Ftmp/machines/dev.yaml']) {
             builds.push(
                 await far('images.build', { machinefile: `kit ${path}` }),
                 await far('images.build', { machinefile: path }),

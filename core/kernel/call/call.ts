@@ -183,6 +183,7 @@ function composed<I extends Inputs>(
         meta: {
             ...meta,
             follows: how.follows,
+            ...('confirmationHelp' in d ? { confirmationHelp: d.confirmationHelp } : {}),
             ...(confirm === undefined
                 ? {}
                 : { shows: () => confirm(input(d, decoded(meta, '{}'))).shows === true }),

@@ -64,6 +64,7 @@ export type Confirms<I extends Inputs, Out> = Lasting &
     Stated<I, Out> &
     Worded & {
         readonly confirm: Destroys<I>;
+        readonly confirmationHelp?: string;
         readonly mark: 'confirm';
         readonly yesFor?: readonly string[];
     };
