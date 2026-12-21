@@ -2,16 +2,15 @@ import { Chart, Section } from '@spwn/components/graphite';
 import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Metric, Span } from '../../../../../application/fleet/model.ts';
-import { isUnserved } from '../../../../../application/fleet/read.ts';
+import type { Metric, Series, Span } from '../../../../../application/fleet/model.ts';
+import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { threshold } from '../../parts/activity.ts';
 import { useRetry } from '../../parts/wait.tsx';
-import { useRead } from '../../shell/context.tsx';
+import { useReading } from '../../shell/context.tsx';
 import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { valueOf } from './source.tsx';
-import type { Held } from './source.tsx';
 
 const SPANS: readonly (readonly [Span, string])[] = [
     ['6m', '6 min'],
@@ -26,27 +25,16 @@ function axisName(load: boolean, cpu: boolean): string {
 }
 
 function UsageChart({
-    fleet,
-    machine,
+    served,
     metric,
     load = false,
     span,
 }: {
-    readonly fleet: Held['fleet'];
-    readonly machine: string;
+    readonly served: Series;
     readonly metric: Metric;
     readonly load?: boolean;
     readonly span: Span;
-}): null | ReactElement {
-    const follow = useMemo(
-        () => fleet.usage(machine, metric, span),
-        [fleet, machine, metric, span],
-    );
-    const series = valueOf(useRead(follow));
-    const served = series === undefined || isUnserved(series) ? undefined : series;
-    if (served === undefined) {
-        return null;
-    }
+}): ReactElement {
     const said = SPANS.find((one) => one[0] === span)?.[1] ?? span;
     const cpu = metric === 'cpu';
     const gaps = new Set(served.gaps);
@@ -105,8 +93,13 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         () => fleet.usage(here.spot.id, 'cpu', span),
         [fleet, here.spot.id, span],
     );
+    const ram = useMemo(
+        () => fleet.usage(here.spot.id, 'memory', span),
+        [fleet, here.spot.id, span],
+    );
     const [probed, slow] = useRetry(probe);
     const first = valueOf(probed);
+    const memory = servedOf(valueOf(useReading(ram).read));
     const power = powerOf(here);
     if (power !== 'on') {
         return (
@@ -130,28 +123,25 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     if (first.bars.length === 0) {
         return <Unserved sentence={`No sample of ${here.spot.name} is kept yet.`} />;
     }
+    const load = here.extension.id === 'activity';
     return (
         <>
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
-                    here.extension.id === 'activity'
+                    load
                         ? 'Above 100% means more work than this machine can handle at once.'
                         : undefined
                 }
                 pad
-                title={here.extension.id === 'activity' ? 'Load' : 'CPU'}
+                title={load ? 'Load' : 'CPU'}
             >
-                <UsageChart
-                    fleet={fleet}
-                    load={here.extension.id === 'activity'}
-                    machine={here.spot.id}
-                    metric="cpu"
-                    span={span}
-                />
+                <UsageChart load={load} metric="cpu" served={first} span={span} />
             </Section>
             <Section pad title="Memory">
-                <UsageChart fleet={fleet} machine={here.spot.id} metric="memory" span={span} />
+                {memory === undefined ? null : (
+                    <UsageChart metric="memory" served={memory} span={span} />
+                )}
             </Section>
         </>
     );

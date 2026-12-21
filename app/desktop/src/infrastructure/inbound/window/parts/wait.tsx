@@ -11,7 +11,9 @@ import type { Delay, Delayed } from '../shell/context.tsx';
 export function useRetry<T>(follow: Follow<T>): [Read<T>, null | ReactElement] {
     const { clock } = usePage();
     const { read, last } = useReading(follow);
-    return [read, read.kind === 'read' ? null : notice(read, last, clock())];
+    // invariant: the shell dates a retained fleet. A current list can still lack its plan.
+    const pending = read.kind === 'read' ? (read.kept ? undefined : read.refresh) : read;
+    return [read, pending === undefined ? null : notice(pending, last, clock())];
 }
 
 function notice(read: Pending, last: number | undefined, now: number): null | ReactElement {
