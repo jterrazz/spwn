@@ -12,6 +12,7 @@ needs:
     - core/kernel/step
     - core/machine/overview
 handed:
+    - folder
     - judges
     - keys
     - library

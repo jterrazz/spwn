@@ -186,7 +186,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const ported = port(given.made);
+            const root = port(given.made);
             const { images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
@@ -198,7 +198,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 declared,
                 escalates,
                 home: { open: grounds.folder, path: grounds.home.path },
-                root: ported,
+                root,
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
@@ -211,9 +211,10 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(installing === undefined ? [] : [keyOf(installing)]),
             ];
-            const source = { keys, library, project, root: ported };
-            const files = machinefile({ ...source, judges: judging(reads.checked) });
-            builds.by = forFleet({ ...source, folder: grounds.folder, open: given.open(files) });
+            const judges = judging(reads.checked);
+            const files = machinefile({ judges, keys, library, project, root });
+            const { folder } = grounds;
+            builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
