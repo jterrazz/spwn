@@ -29,7 +29,7 @@ export type Journey = {
 
 export const JourneyGiven = createContext<Journey | null>(null);
 
-function latest(view:View){
+function latest(view: View) {
     const jobs = new Map<string, Creation>();
     for (const operation of view.operations) {
         if (!operation.spawn || !operation.target) {
@@ -42,8 +42,8 @@ function latest(view:View){
     }
     return jobs;
 }
-function creations(view:View,submitted:readonly Creation[]){
-    const jobs=latest(view);
+function creations(view: View, submitted: readonly Creation[]) {
+    const jobs = latest(view);
     for (const job of submitted) {
         const { target, id } = job.operation;
         const observed = jobs.get(target)?.operation;
@@ -223,11 +223,23 @@ function JourneyPage({
     if (route.page !== 'machine' || route.tab !== 'overview') {
         return children;
     }
-    return <GuestPage id={route.machine} journey={journey} key={route.machine}>{children}</GuestPage>;
+    return (
+        <GuestPage id={route.machine} journey={journey} key={route.machine}>
+            {children}
+        </GuestPage>
+    );
 }
-function GuestPage({children,id,journey}:{readonly children:ReactNode;readonly id:string;readonly journey:Journey}):ReactNode{
-    const {view,jobs}=journey;
-    const { machine, device } = placed(view,id);
+function GuestPage({
+    children,
+    id,
+    journey,
+}: {
+    readonly children: ReactNode;
+    readonly id: string;
+    readonly journey: Journey;
+}): ReactNode {
+    const { view, jobs } = journey;
+    const { machine, device } = placed(view, id);
     const job = jobs.find((one) => one.operation.target === id);
     if (device && !device.local) {
         return children;

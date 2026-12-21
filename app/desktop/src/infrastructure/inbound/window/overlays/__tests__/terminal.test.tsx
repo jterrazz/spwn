@@ -7,9 +7,10 @@ import { fleetOf } from './world.ts';
 
 describe('terminal', () => {
     test.each([
+        ['macbook-pro', ''],
         ['mac-mini', 'This Mac'],
         ['development-linux', 'development-linux'],
-    ])('the header reaches %s through the shell', async (id, target) => {
+    ])('the header checks %s before reaching the shell', async (id, target) => {
         // Given - a known local place and a stand-in for the native shell
         const opened: string[] = [];
         globalThis.history.replaceState(null, '', `#/machine/${id}/overview`);
@@ -40,6 +41,6 @@ describe('terminal', () => {
         );
 
         // Then - only the canonical local target leaves
-        expect(opened).toStrictEqual([target]);
+        expect(opened).toStrictEqual(target ? [target] : []);
     });
 });

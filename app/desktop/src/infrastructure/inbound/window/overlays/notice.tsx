@@ -1,5 +1,3 @@
-import type {Spawn} from './spawning.ts';
-import {spawnLabel} from './spawning.ts';
 import type { ReactElement, RefObject } from 'react';
 
 import type { LibraryEntry } from '../../../../application/fleet/model.ts';
@@ -7,6 +5,8 @@ import { servedOf } from '../../../../application/fleet/read.ts';
 import { Icon } from '../parts/icons.tsx';
 import { iconOf } from './listing.tsx';
 import { Over } from './over.tsx';
+import type { Spawn } from './spawning.ts';
+import { spawnLabel } from './spawning.ts';
 
 // value: the sheet when there is nothing left to create.
 export function Notice({

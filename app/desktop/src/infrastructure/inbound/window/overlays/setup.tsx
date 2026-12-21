@@ -66,19 +66,19 @@ export function Setup({
     );
 }
 
-function Next({
-    machine,
-    journey,
-    run,
-}: {
+type NextProps = {
     readonly machine: Machine;
     readonly journey: Journey;
     readonly run: ReturnType<typeof useStep>['run'];
-}): ReactElement {
+};
+
+function Next({ machine, journey, run }: NextProps): ReactElement {
     const { id, power } = machine;
     const { view, shown } = journey;
     const file = view.machinefiles?.[id];
-    if(power==='stopped'){return <Start id={id} run={run}/>;}
+    if (power === 'stopped') {
+        return <Start id={id} run={run} />;
+    }
     if (power !== 'running') {
         return <p>Waiting for the machine to start or stop.</p>;
     }
@@ -174,19 +174,25 @@ export function Disks({ view }: { readonly view: View }): ReactNode {
     );
 }
 
-function Start({id,run}:{readonly id:string;readonly run:ReturnType<typeof useStep>['run']}):ReactElement{
-        return (
-            <div className="row">
-                <span>Start the machine to review changes, apply them and run checks.</span>
-                <button
-                    className="btn"
-                    type="button"
-                    onClick={() => {
-                        run({ name: 'machines.start', inputs: { name: id } });
-                    }}
-                >
-                    Start machine
-                </button>
-            </div>
-        );
-    }
+function Start({
+    id,
+    run,
+}: {
+    readonly id: string;
+    readonly run: ReturnType<typeof useStep>['run'];
+}): ReactElement {
+    return (
+        <div className="row">
+            <span>Start the machine to review changes, apply them and run checks.</span>
+            <button
+                className="btn"
+                onClick={() => {
+                    run({ name: 'machines.start', inputs: { name: id } });
+                }}
+                type="button"
+            >
+                Start machine
+            </button>
+        </div>
+    );
+}

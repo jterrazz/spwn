@@ -269,4 +269,3 @@ export function checked(call: Call, view: View): Said {
         verb: 'Check again',
     });
 }
-

@@ -9,7 +9,8 @@ import { gb } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
 import {
-    cancelling,checked,
+    cancelling,
+    checked,
     deviceName,
     drawn,
     guestRule,

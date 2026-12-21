@@ -7,7 +7,6 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
-
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { spawnOf } from './held.ts';
@@ -16,7 +15,7 @@ import { Foot, Head, Notice } from './notice.tsx';
 import { Over } from './over.tsx';
 import { Resources } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
-import { fitOf, freeOn, planOf, spawnable, spawnCall,  weighed } from './spawning.ts';
+import { fitOf, freeOn, planOf, spawnable, spawnCall, weighed } from './spawning.ts';
 
 export type Spawning = {
     readonly defaults?: Fleet['defaults'];
@@ -29,7 +28,6 @@ export type Spawning = {
     readonly spawn: Spawn;
     readonly view: View;
 };
-
 
 // value: picking another Machinefile clears the name, and moves to the device it fits on when it does not fit here.
 function picked(view: View, spawn: Spawn, device: Device, machinefile: string): Spawn {
@@ -190,7 +188,7 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
     );
 }
 
-type ReadyProps={
+type ReadyProps = {
     readonly close: () => void;
     readonly command: Command;
     readonly device: Device;
@@ -200,8 +198,8 @@ type ReadyProps={
     readonly root: RefObject<HTMLDivElement | null>;
     readonly sheet: Spawning;
 };
-function Ready(props:ReadyProps):ReactElement{
-    const {close,command,device,entry,going,reason,root,sheet}=props;
+function Ready(props: ReadyProps): ReactElement {
+    const { close, command, device, entry, going, reason, root, sheet } = props;
     const { change, copy, view, spawn } = sheet;
     const closed = reason !== undefined;
     const go = (): void => {

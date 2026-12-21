@@ -90,15 +90,10 @@ function devicesOf(
     ];
 }
 
-// value: how long a watch the engine refused waits before it is asked again, in milliseconds: a refusal, such as a Mac
-// value: with no hypervisor installed, is no failure of the moment, so it is never asked again every few seconds, and a
-// value: repair made since outside the window is still seen within the minute; one made by an act of the window is
-// value: seen at its answer.
+// value: a refused watch waits up to a minute for a repair elsewhere. A local act wakes it immediately.
 export const REFUSED_BREAK = 60_000;
 
-// value: what a devices follow holds for its whole life: who it tells, what it last told, the fleet and the paired
-// value: devices last read, each machine's detail and the state it was asked at, whether it waits out a refusal, and
-// value: how to stop what it asked.
+// value: each shared watch owns its fleet, per-machine details, refusal timer and subscriptions.
 type Held = {
     readonly asked: Map<string, Listed>;
     broken: number;
@@ -185,10 +180,13 @@ function open(held: Held): void {
             }
             held.broken = 0;
             held.fleet = read.fleet;
-            for(const id of held.asked.keys()){
-                if(!read.fleet.some(one=>one.id===id)){held.asked.delete(id);held.shown.delete(id);}
+            for (const id of held.asked.keys()) {
+                if (!read.fleet.some((one) => one.id === id)) {
+                    held.asked.delete(id);
+                    held.shown.delete(id);
+                }
             }
-            show(held,read.fleet);
+            show(held, read.fleet);
             draw(held);
         },
         {

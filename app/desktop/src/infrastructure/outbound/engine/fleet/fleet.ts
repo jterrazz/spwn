@@ -11,11 +11,11 @@ import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
-import {defaultsOf} from './defaults.ts';
+import { defaultsOf } from './defaults.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
-import {leftoversOf} from './leftovers.ts';
+import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -182,7 +182,7 @@ function exposed(
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
 export function engineFleet(link: Link): Fleet {
     const known = { devices: undefined, pending: false };
-    const devices=observed(link,known);
+    const devices = observed(link, known);
     const ready = (): boolean => !known.pending && link.visibility?.current() !== false;
     const { local } = targetsOf(known);
     return {
@@ -198,8 +198,9 @@ export function engineFleet(link: Link): Fleet {
             ready() &&
             (call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined),
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
-        defaults:file=>defaultsOf(link,file),
-        devices,leftovers:leftoversOf(devices),
+        defaults: (file) => defaultsOf(link, file),
+        devices,
+        leftovers: leftoversOf(devices),
         engine: (heard) =>
             nextEngine(link.transport, link.timer, APP).follow((line) => {
                 heard({ at: heardAt(link), kept: false, kind: 'read', value: line });
@@ -225,11 +226,11 @@ export function engineFleet(link: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer,progress) => {
+        run: async (call, answer, progress) => {
             if (!ready()) {
                 return { kind: 'refused', said: 'Wait for the machines to refresh.' };
             }
-            const ran = await run(link,known,call,{answer,progress});
+            const ran = await run(link, known, call, { answer, progress });
             link.acts?.answered();
             return ran;
         },

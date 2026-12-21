@@ -176,12 +176,12 @@ function Global({
     );
 }
 
-type GuestProps={
+type GuestProps = {
     readonly id: string;
     readonly rulesFor: NonNullable<Fleet['rulesFor']>;
     readonly act: ReturnType<typeof useAct>;
 };
-function Guest({id,rulesFor,act}:GuestProps): ReactElement {
+function Guest({ id, rulesFor, act }: GuestProps): ReactElement {
     const follow = useMemo(() => rulesFor(id), [id, rulesFor]);
     const read = useRead(follow);
     const rules = read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;

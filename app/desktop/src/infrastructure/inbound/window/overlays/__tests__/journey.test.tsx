@@ -68,7 +68,7 @@ describe('journey', () => {
                 create?.tell(line({ operation: claim }));
 
                 // Then - the response is still open while navigation works
-                ({hash}=globalThis.location);
+                ({ hash } = globalThis.location);
                 hung = create?.hung();
                 await visitor.gone(dialog('web'));
                 await visitor.see(content('Creating Lab'));
