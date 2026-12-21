@@ -5,6 +5,14 @@ import { describe, expect, test } from 'vitest';
 import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { working } from '../../../../../application/gateway/work.ts';
 import type { Work } from '../../../../../application/gateway/work.ts';
+import {
+    clock as fakeClock,
+    holding,
+    line,
+    FLEET as listed,
+} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { Composed } from '../composed.tsx';
 import { usePage, useRead } from '../context.tsx';
 import type { PageModule } from '../modules.ts';
@@ -66,6 +74,48 @@ function composed(
 }
 
 describe('context', () => {
+    test('a stalled revalidation keeps the page mounted with an active retry outside it', async () => {
+        // Given - the shell and page share a watch that goes silent after an action
+        globalThis.history.replaceState(null, '', '#/machines');
+        const timer = fakeClock();
+        const engine = holding();
+        const acts = actsOf();
+        const fleet = engineFleet({ timer, transport: engine.transport, acts });
+        const watches = () => engine.of('machines.watch');
+        const states: boolean[] = [];
+        const result = await component.render(
+            <Composed
+                clock={() => 7}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[{ Page: Reading, routes: ['machines'] }]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                await visitor.see(heading('0 devices at 7 on machines in no app'));
+                watches()[0]?.tell(line({ each: listed }));
+                await visitor.see(heading('1 devices at 7 on machines in no app'));
+                const page = document.querySelector('main h1');
+                acts.answered();
+                timer.pass(30_000);
+                await visitor.see(button('Try again'));
+                states.push(page?.closest('[inert]') !== null, fleet.built('machines.start'));
+                await visitor.click(button('Try again'));
+                watches()[2]?.tell(line({ each: listed }));
+                await visitor.gone(content('Refreshing machines…'));
+                states.push(
+                    page === document.querySelector('main h1'),
+                    page?.closest('[inert]') === null,
+                );
+            },
+        );
+        // Then - one fresh watch and the same page, re-enabled only after the new reply
+        expect(states).toStrictEqual([true, false, true, true]);
+        expect(watches()).toHaveLength(3);
+        expect(watches()[1]?.hung()).toBe(true);
+        expect(result.errors.text).toBe('');
+    });
+
     test('a page reads the fleet, the clock, its route and the shell of the app through the one page context', async () => {
         // Given - the window composed on the fixture and on the shell of the app, on Machines
         globalThis.history.replaceState(null, '', '#/machines');

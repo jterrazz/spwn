@@ -1,3 +1,4 @@
+import type { Pending } from '../../../application/fleet/read.ts';
 import type { Image, ImagesRead } from '../../../application/gateway/engine.ts';
 import { whenAvailable } from './fleet/asked.ts';
 import type { Link, Told } from './watched.ts';
@@ -42,9 +43,14 @@ function imagesIn(told: Told): readonly Image[] | undefined {
 }
 
 /** The images the engine knows, the store's included, asked once per read by `images.list`, a read with no word. */
-export function imagesOf(link: Link): ImagesRead {
+export function imagesOf(link: Link, report?: (read: Pending) => void): ImagesRead {
     return (heard) =>
-        whenAvailable(link, { call: 'images.list', input: {}, word: {} }, (told) => {
-            heard(imagesIn(told));
-        });
+        whenAvailable(
+            link,
+            { call: 'images.list', input: {}, word: {} },
+            (told) => {
+                heard(imagesIn(told));
+            },
+            { report },
+        );
 }

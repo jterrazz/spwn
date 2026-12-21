@@ -22,11 +22,12 @@ export function description(entry: JournalEntry): string {
         'an action',
         'on',
     ];
-    const object = !entry.where
-        ? subject
-        : preposition === undefined
-          ? entry.where
-          : `${subject} ${preposition} ${entry.where}`;
+    const object =
+        entry.where === ''
+            ? subject
+            : preposition === undefined
+              ? entry.where
+              : `${subject} ${preposition} ${entry.where}`;
     if (entry.result === 'done') {
         return `${past} ${object}`;
     }

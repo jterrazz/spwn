@@ -18,6 +18,12 @@ import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
 import { fixture, flat, hosted, NOW } from './hosted.tsx';
 
+const sentences = () =>
+    Array.from(
+        document.querySelectorAll('main .recorded summary span:first-of-type'),
+        (one) => one.textContent,
+    );
+
 function historyOf() {
     const { engine, fleet } = told();
     const reads = heard(fleet.journal);
@@ -108,14 +114,17 @@ describe('page', () => {
     test('a guest opens by ID and finds its recorded actions by name in both views', async () => {
         // Given - the engine records the name Dev for the guest at dev
         const machines = [{ id: 'dev', name: 'Dev', state: 'running' }];
-        const lines = ['machines.create', 'machinefile.apply', 'plugins.remove', 'machines.stop'].map(
-            (call, i) => ({
-                at: new Date(NOW - i * 1000).toISOString(),
-                call,
-                outcome: 'done',
-                ...(i === 3 ? {} : { target: 'Dev' }),
-            }),
-        );
+        const lines = [
+            'machines.create',
+            'machinefile.apply',
+            'plugins.remove',
+            'machines.stop',
+        ].map((call, i) => ({
+            at: new Date(NOW - i * 1000).toISOString(),
+            call,
+            outcome: 'done',
+            ...(i === 3 ? {} : { target: 'Dev' }),
+        }));
         const fleet = engineFleet({
             timer: clock(),
             transport: (call, _, tell) => {
@@ -129,7 +138,8 @@ describe('page', () => {
             },
         });
         globalThis.history.replaceState(null, '', '#/machine/dev/overview');
-        const overview = await component.render(
+        const views: (null | string)[][] = [];
+        const result = await component.render(
             <Composed
                 clock={() => NOW}
                 find={() => undefined}
@@ -139,21 +149,22 @@ describe('page', () => {
             />,
             async (visitor) => {
                 await visitor.see(button('All in Journal'));
-                const before = document.querySelector('main')?.textContent;
+                views.push(sentences());
                 await visitor.click(button('All in Journal'));
                 await visitor.see(heading('Journal'));
-                // Then - the same three sentences in each view, without the untargeted older line
-                for (const text of [before, document.querySelector('main')?.textContent]) {
-                    expect(text).toContain('Created Dev');
-                    expect(text).toContain('Applied a Machinefile on Dev');
-                    expect(text).toContain('Removed a plugin from Dev');
-                    expect(text).not.toContain('Stopped a machine');
-                }
+                views.push(sentences());
                 await visitor.click(button('Clear'));
                 await visitor.see(content('Stopped a machine'));
             },
         );
-        expect(overview.errors.text).toBe('');
+        // Then - matching sentences in both views, with the older line available after clearing
+        const actions = [
+            'Created Dev',
+            'Applied a Machinefile on Dev',
+            'Removed a plugin from Dev',
+        ];
+        expect(views).toStrictEqual([actions, actions]);
+        expect(result.errors.text).toBe('');
     });
 
     test('a refused call can be invalid without a permission problem', () => {

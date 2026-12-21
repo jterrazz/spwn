@@ -1,7 +1,6 @@
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Call, Device, Leftover } from '../../../../application/fleet/model.ts';
+import type { Call } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
 import { once } from '../watched.ts';
 import type { Link } from '../watched.ts';
 import { shownOf } from './listed.ts';
@@ -9,18 +8,9 @@ import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
 
 // invariant: the inventory uses the same watch and machine details as the fleet. Unknown identities have no removal action.
-export function remembered(
-    follow: Follow<readonly Device[]>,
-    known: Known,
-): Pick<Fleet, 'devices' | 'leftovers'> {
-    type Inventory = Read<Served<readonly Leftover[]>>;
-    const listeners = new Set<(read: Inventory) => void>();
-    let latest: Inventory = { kind: 'waiting' };
-    return {
-        devices: (heard) =>
-            follow((read) => {
-                if (read.kind === 'read') {
-                    known.devices = read.value;
+export function leftoversOf(devices:Fleet['devices']):Fleet['leftovers']{
+    return heard=>devices(read=>{
+        if(read.kind!=='read'){heard(read);return;}
                     const value = read.value.flatMap((device) =>
                         device.local
                             ? (servedOf(device.machines) ?? []).flatMap((machine) => {
@@ -39,23 +29,9 @@ export function remembered(
                               })
                             : [],
                     );
-                    latest = { ...read, value };
-                } else if (read.kind === 'unread') {
-                    latest = read;
-                }
-                for (const tell of listeners) {
-                    tell(latest);
-                }
-                heard(read);
-            }),
-        leftovers: (heard) => {
-            listeners.add(heard);
-            heard(latest);
-            return () => {
-                listeners.delete(heard);
-            };
-        },
-    };
+
+        heard({...read,value});
+    });
 }
 
 export async function objection(
