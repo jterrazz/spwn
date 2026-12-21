@@ -27,3 +27,6 @@ export function sparkOf(series: Series, load: boolean) {
         ];
     });
 }
+
+export const barStyle = (height: number) =>
+    height === 0 ? { visibility: 'hidden' as const } : { height: `${String(height)}%` };

@@ -1,6 +1,7 @@
 import { Dot, HealthCount } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
+import { barStyle } from '../../parts/activity.ts';
 import { StateWord } from '../../parts/state.tsx';
 import { pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
@@ -93,11 +94,7 @@ function CpuPart({ cpu }: { readonly cpu: Cpu | undefined }): ReactElement {
                     <i
                         className={bar.high ? 'hi' : undefined}
                         key={at}
-                        style={
-                            bar.height === 0
-                                ? { visibility: 'hidden' }
-                                : { height: `${String(bar.height)}%` }
-                        }
+                        style={barStyle(bar.height)}
                     />
                 ))}
             </div>

@@ -18,6 +18,12 @@ import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
 import { fixture, flat, hosted, NOW } from './hosted.tsx';
 
+const sentences = () =>
+    Array.from(
+        document.querySelectorAll('main .recorded summary span:first-of-type'),
+        (one) => one.textContent,
+    );
+
 function historyOf() {
     const { engine, fleet } = told();
     const reads = heard(fleet.journal);
@@ -132,12 +138,7 @@ describe('page', () => {
             },
         });
         globalThis.history.replaceState(null, '', '#/machine/dev/overview');
-        const sentences = () =>
-            Array.from(
-                document.querySelectorAll('main .recorded summary span:first-of-type'),
-                (one) => one.textContent,
-            );
-        const views: (string | null)[][] = [];
+        const views: (null | string)[][] = [];
         const result = await component.render(
             <Composed
                 clock={() => NOW}
