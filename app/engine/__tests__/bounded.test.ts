@@ -80,6 +80,8 @@ async function endedOr(running: Promise<unknown>): Promise<unknown> {
     return await Promise.race([running, late()]);
 }
 
+const unexpectedTimer = async () => await Promise.reject(new Error('unexpected timer'));
+
 const stuck = (name: string): Handler =>
     act(name, async () => {
         await never;
@@ -149,10 +151,9 @@ describe('bounded', () => {
             await Promise.resolve();
             each({ count: 2 });
         });
-        const wait = async () => await Promise.reject(new Error('unexpected timer'));
         const [watching] = guarded(new One(), background(), {
             calls: [changes],
-            read: { grace: 0, wait },
+            read: { grace: 0, wait: unexpectedTimer },
             log: kept(),
             now: () => 0,
         });
