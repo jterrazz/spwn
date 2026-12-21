@@ -22,6 +22,7 @@ import type {
     MachineInput,
     NameInput,
 } from '../../contract/inputs.ts';
+import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, running } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
@@ -132,7 +133,7 @@ export class Machines {
     // invariant: a restart is a stop by the machine's own shutdown, then a start, with the start's rule of room; a
     // machine that does not run is only started.
     async restart(context: Context, input: MachineInput): Promise<Shown> {
-        const machine = await this.machine(context, input.machine);
+        const machine = await this.target(context, restart.name, input.machine);
         await this.stop(context, machine.id);
         return await this.start(context, { name: machine.id });
     }
@@ -141,21 +142,23 @@ export class Machines {
     // names the ones that run, which stay; a machine named that is kept refuses the whole cleanup before anything is
     // deleted, and the first refusal of the host ends it.
     async cleanup(context: Context, input: CleanupInput): Promise<Cleaned> {
-        const only = input.machine === '' ? undefined : await this.machine(context, input.machine);
-        const cleanup = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
+        const only =
+            input.machine === ''
+                ? undefined
+                : await this.target(context, cleanup.name, input.machine);
+        const selected = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
         const deleted: string[] = [];
-        for (const name of cleanup.deleted) {
+        for (const name of selected.deleted) {
             await hosting(name, this.host.delete(context, name));
             deleted.push(name);
         }
-        return { deleted, running: cleanup.running };
+        return { deleted, running: selected.running };
     }
 
     async start(context: Context, input: NameInput): Promise<Shown> {
         const wanted = called(input.name);
         const fleet = await hosting(wanted, this.host.machines(context));
         const machine = acted(fleet, wanted);
-        recordTarget(context, machine.name);
         const started = start(machine);
         room(fleet, machine);
         await hosting(started.name, this.host.start(context, started.id));
@@ -202,7 +205,7 @@ export class Machines {
 
     // value: the call `machines.stop`: the machine stopped, or left as it is when it does not run.
     async halt(context: Context, input: MachineInput): Promise<Shown> {
-        const machine = await this.machine(context, input.machine);
+        const machine = await this.target(context, stop.name, input.machine);
         await this.stop(context, machine.id);
         return shown({ id: machine.id, name: machine.name, state: 'stopped' });
     }
@@ -229,10 +232,11 @@ export class Machines {
             unheld(await this.fleet(context, name), name, '');
         });
         const id = await hosting(name, this.host.create(claiming, order));
-        recordTarget(context, name);
         try {
             const made = await this.host.machines(context);
-            return shown(find(made, id));
+            const created = find(made, id);
+            recordTarget(context, create.name, created.name);
+            return shown(created);
         } catch (error) {
             throw hostFailed.because(name, error);
         }
@@ -248,7 +252,7 @@ export class Machines {
     }
 
     async delete(context: Context, input: NameInput): Promise<Deleted> {
-        const machine = await this.machine(context, input.name);
+        const machine = await this.target(context, remove.name, input.name);
         await hosting(machine.name, this.host.delete(context, machine.id));
         await this.reaching.spell(context).catch(() => undefined);
         return { id: machine.id, name: machine.name };
@@ -274,10 +278,12 @@ export class Machines {
             throw noMachine.of(wanted);
         }
         const fleet = await this.fleet(context, wanted);
-        const machine = guests ? find(fleet, wanted) : acted(fleet, wanted);
-        if (!guests) {
-            recordTarget(context, machine.name);
-        }
+        return guests ? find(fleet, wanted) : acted(fleet, wanted);
+    }
+
+    private async target(context: Context, call: string, name: string): Promise<Machine> {
+        const machine = await this.machine(context, name);
+        recordTarget(context, call, machine.name);
         return machine;
     }
 

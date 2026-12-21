@@ -51,41 +51,30 @@ const transcript = Symbol('manager output');
 const limit = 16_384;
 
 class Transcript {
-    resolved?: { readonly id: string; readonly name: string };
-    target?: string;
+    readonly call: string | undefined;
+    target?: null | string;
     text = '';
-}
 
-export function recording(context: Context): Context {
-    return withValue(context, transcript, new Transcript());
-}
-
-// invariant: a lookup alone is not an act. Only the handle that opens successfully can use this name.
-export function resolvedMachine(context: Context, id: string, name: string): void {
-    const held = value(context, transcript);
-    if (held instanceof Transcript && held.target === undefined) {
-        held.resolved = { id, name };
+    constructor(call: string | undefined) {
+        this.call = call;
     }
 }
 
-export function recordGuestTarget(context: Context, id: string): void {
-    const held = value(context, transcript);
-    if (held instanceof Transcript && held.resolved?.id === id) {
-        recordTarget(context, held.resolved.name);
-    }
+export function recording(context: Context, call?: string): Context {
+    return withValue(context, transcript, new Transcript(call));
 }
 
-// invariant: only a resolved machine can supply a name. Nested work cannot replace the original target.
-export function recordTarget(context: Context, name: string): void {
+// invariant: only the journaled act may name its target. Conflicting names leave it permanently absent.
+export function recordTarget(context: Context, call: string, name: string): void {
     const held = value(context, transcript);
-    if (held instanceof Transcript) {
-        held.target ??= name;
+    if (held instanceof Transcript && held.call === call) {
+        held.target = held.target === undefined || held.target === name ? name : null;
     }
 }
 
 export function recordedTarget(context: Context): string | undefined {
     const held = value(context, transcript);
-    return held instanceof Transcript ? held.target : undefined;
+    return held instanceof Transcript ? (held.target ?? undefined) : undefined;
 }
 
 export function managerOutput(

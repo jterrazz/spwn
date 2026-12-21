@@ -106,11 +106,14 @@ An earlier conflicting request has priority. A timed-out or cancelled waiter
 leaves the queue. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
 
-Ordinary reads have a [30-second deadline](bounded.ts). On expiry the
+Ordinary reads have a [30-second deadline](bounded.ts). The
+[dispatcher](guarded.ts) checks the call declaration. For example,
+[`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
+is marked `reads`, so its plan can time out. Handlers with `meta.plans`
+set, watches, follows and actions have no such deadline. On expiry the
 engine signals cancellation and returns `engine.read-timeout` with a
 repair. This timer needs the event loop to run. A handler that ignores
-cancellation can keep working. Watches, follows and actions have no such
-deadline.
+cancellation can keep working.
 
 ## What ends a run?
 

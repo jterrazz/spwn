@@ -34,11 +34,12 @@ secret pattern. A request still awaiting confirmation gets no row.
 New engine lines can name `you`, `upkeep` or `need-fix`. Elapsed
 milliseconds are decimal text in storage and an integer on the wire.
 Rule entries use a closed list of IDs and omit manager output. Older
-lines can lack these fields, `target` and `sentence`. An unresolved
-selector gives no target. Guest actions record the display name at the
-time of the act, even when selected by id. Names can be reused. The
-sentence comes from the failure declaration. The journal screens both
-fields before storage and again on read. It checks for credentials even
+lines can lack these fields, `target` and `sentence`. Only a single machine
+named by the act can supply a target. Lookups during a fleet scan, such
+as the checks for `needs.fix`, supply none. Guest actions can record the
+display name at the time of the act, even when selected by id. Names
+can be reused. The sentence comes from the failure declaration. The
+journal screens both fields before storage and again on read. It checks for credentials even
 when spaces split a header or query key. It omits unsafe fields and
 keeps the act. Avoid putting private text in machine names.
 

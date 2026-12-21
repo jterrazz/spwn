@@ -30,5 +30,5 @@ export async function shipped(home: string, mac?: Runner) {
     if (typeof folder === 'string') {
         throw new TypeError(folder);
     }
-    return { core, forget: await core.remember(folder, opened.uid) };
+    return { core, keep: made.keep, forget: await core.remember(folder, opened.uid) };
 }

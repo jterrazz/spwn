@@ -1,10 +1,13 @@
+import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { from } from '@spwn/core/kernel/failure/mode';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, short } from '../../../__tests__/__setup__/ground.ts';
 import { found } from '../../../__tests__/__setup__/lasting.ts';
 import { shipped } from '../../../__tests__/__setup__/shipped.ts';
+import { guarded, One } from '../../../guarded.ts';
 
 afterEach(cleared);
 
@@ -41,6 +44,44 @@ describe('reads', () => {
             expect(JSON.stringify(all)).toContain('"name":"timezone"');
             expect(JSON.stringify(all)).toContain('"machine":"This Mac"');
             expect(JSON.stringify(all)).toContain('"name":"hostname"');
+        } finally {
+            await forget();
+        }
+    });
+
+    test('an implicit host and a setting shared with its guests have no journal target', async () => {
+        // Given - the same shipped host handles both calls and stores their refusals
+        const { core, forget, keep } = await mac();
+        try {
+            const context = given(background());
+            const calls = guarded(new One(), context, {
+                calls: core.calls,
+                keep,
+                log: { write: () => undefined },
+                now: () => 0,
+            });
+            const unset = found(calls, 'settings.unset');
+            const refusals = [];
+            for (const input of [
+                { name: 'absent' },
+                { name: 'absent', machine: 'This Mac', 'with-machines': 'true' },
+            ]) {
+                const refusal = await unset
+                    .invoke(context, JSON.stringify(input))
+                    .catch((error: unknown) => from(error).mode.code);
+                refusals.push(refusal);
+            }
+
+            // Then - neither resolved host is the single machine named for the act
+            expect(refusals).toStrictEqual([
+                'settings.unknown-setting',
+                'settings.unknown-setting',
+            ]);
+            const answer = await found(calls, 'journal.show').invoke(context, '{}');
+            expect(answer).toMatchObject({
+                lines: [{ call: 'settings.unset' }, { call: 'settings.unset' }],
+            });
+            expect(JSON.stringify(answer)).not.toContain('"target"');
         } finally {
             await forget();
         }

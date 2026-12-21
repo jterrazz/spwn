@@ -26,8 +26,8 @@ describe('handed', () => {
         // Given - targets that are unsafe to repeat
         const { journal, shelf } = clocked();
         for (const target of ['a\nb', 'x'.repeat(65), 'a\u202Eb', `ghp_${'a'.repeat(40)}`]) {
-            const act = recording(context);
-            recordTarget(act, target);
+            const act = recording(context, 'machines.delete');
+            recordTarget(act, 'machines.delete', target);
             await journal.keep(act, 'machines.delete', refusedAct.of('private'), {
                 actor: 'you',
                 took: 1,

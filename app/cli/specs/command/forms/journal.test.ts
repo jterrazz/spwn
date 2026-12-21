@@ -33,12 +33,12 @@ const metadata = {
 const notice = 'Manager output withheld for safety.';
 
 async function roundTrip(output: string, description?: string) {
-    const context = recording(background());
+    const context = recording(background(), metadata.call);
     const shelf = inProcess();
     const journal = compose(shelf, time);
     managerOutput(context, { output });
     if (description !== undefined) {
-        recordTarget(context, description);
+        recordTarget(context, metadata.call, description);
     }
     const { code, repair, type, when } = failure;
     const reason = new Mode({ code, repair, type, when: description ?? when });
