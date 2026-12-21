@@ -280,10 +280,17 @@ impl Call {
     }
 }
 
-unsafe extern "C" fn peercred(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from))
+// invariant: these verbs take one descriptor or process id and return a number or errno.
+macro_rules! numeric_verbs {
+    ($($name:ident),+) => {$(
+        unsafe extern "C" fn $name(env: Env, info: Info) -> Value {
+            let call = Call::of(env, info);
+            call.number(call.descriptor(0).and_then(verbs::$name).map(f64::from))
+        }
+    )+};
 }
+
+numeric_verbs!(peercred, writer, getsid, getpgid, dup);
 
 unsafe extern "C" fn openat(env: Env, info: Info) -> Value {
     let call = Call::of(env, info);
@@ -337,26 +344,6 @@ unsafe extern "C" fn flock(env: Env, info: Info) -> Value {
 unsafe extern "C" fn fchdir(env: Env, info: Info) -> Value {
     let call = Call::of(env, info);
     call.nothing(call.descriptor(0).and_then(verbs::fchdir))
-}
-
-unsafe extern "C" fn writer(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.number(call.descriptor(0).and_then(verbs::writer).map(f64::from))
-}
-
-unsafe extern "C" fn getsid(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from))
-}
-
-unsafe extern "C" fn getpgid(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from))
-}
-
-unsafe extern "C" fn dup(env: Env, info: Info) -> Value {
-    let call = Call::of(env, info);
-    call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from))
 }
 
 unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {

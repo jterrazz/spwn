@@ -255,20 +255,18 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const owned = ownOn(grounds, reach, fleeted, open);
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const imageGrounds = {
-        builds: {
-            ...(fleeted.builds.by === undefined ? {} : { bake: fleeted.builds.by.bake }),
-            mark: owned.mark,
-            seal: hereAlone(owned.seal),
-            unmark: owned.unmark,
-        },
-        clock: reach.now,
-        open,
-        recipes: fleeted.builds.recipes,
-        shelf: reach.shelf,
+    const { now: clock, shelf } = reach;
+    const { by, recipes } = fleeted.builds;
+    const builds = {
+        ...(by === undefined ? {} : { bake: by.bake }),
+        mark: owned.mark,
+        seal: hereAlone(owned.seal),
+        unmark: owned.unmark,
     };
+    const imageCalls = ownImages({ builds, clock, open, recipes, shelf });
+    const disks = reclaimable({ builds, clock, open, recipes, shelf });
     const creation = creationOf(reach.shelf);
-    fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
+    fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
@@ -277,7 +275,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         wake: owned.wake,
         address: async (context, name) => await leaseOf(open, context, name),
         building: async (context, id) => id !== thisMac && (await fleet.building(context, id)),
-        calls: [...fleet.calls, ...ownImages(imageGrounds), ...macCalls(macs)],
+        calls: [...fleet.calls, ...imageCalls, ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
