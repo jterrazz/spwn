@@ -34,17 +34,26 @@ export const echo = 4096;
 
 // invariant: the subject a failure echoes is told cut to `echo` characters, on a whole character, with an ellipsis
 // after, so a name of a megabyte never makes a refusal of a megabyte.
-export function echoed(value: string): string {
+function echoEnd(value: string): number {
     let cut = 0;
     let count = 0;
     for (const point of value) {
         if (count === echo) {
-            return `${value.slice(0, cut)}…`;
+            return cut;
         }
         cut += point.length;
         count += 1;
     }
-    return value;
+    return cut;
+}
+
+export function fitsEcho(value: string): boolean {
+    return echoEnd(value) === value.length;
+}
+
+export function echoed(value: string): string {
+    const cut = echoEnd(value);
+    return cut === value.length ? value : `${value.slice(0, cut)}…`;
 }
 
 // invariant: every word of a failure crosses a contract screened: its subject, held screened, and the words of its
