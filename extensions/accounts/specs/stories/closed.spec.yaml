@@ -1,0 +1,15 @@
+description: a closed engine gives the command to open Spwn Next
+
+runs:
+    - command: accounts list --on dev
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: accounts sign-in gh --on dev
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
