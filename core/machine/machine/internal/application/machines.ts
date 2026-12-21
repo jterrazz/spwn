@@ -213,11 +213,7 @@ export class Machines {
 
     // invariant: preview and creation check the same inputs. Only the claim reserves a name.
     async order(context: Context, input: CreateInput): Promise<Order> {
-        return await asking(
-            input,
-            this.unshared,
-            async (name) => await this.fleet(context, name),
-        );
+        return await asking(input, this.unshared, async (name) => await this.fleet(context, name));
     }
 
     async create(context: Context, input: CreateInput): Promise<Shown> {

@@ -75,17 +75,20 @@ describe('instance', () => {
         // When - a CPU count is zero or fractional and memory lacks its unit
         const reasons = ['{"cpus":0}', '{"cpus":1.5}', '{"memory":"4"}'].map((raw) => {
             const failure = held(size?.accepts?.(raw));
-            return [failure?.mode.code, failure?.repair.includes('positive whole number'), failure?.repair.includes('8G')];
+            return [
+                failure?.mode.code,
+                failure?.repair.includes('positive whole number'),
+                failure?.repair.includes('8G'),
+            ];
         });
 
         // Then - each repair describes only the invalid quantity
         expect(reasons).toStrictEqual([
-            ['machine.bad-size',true,false],
-            ['machine.bad-size',true,false],
-            ['machine.bad-size',false,true],
+            ['machine.bad-size', true, false],
+            ['machine.bad-size', true, false],
+            ['machine.bad-size', false, true],
         ]);
     });
-
 
     // invariant: a machine made `--from` a Machinefile is an instance of it (ADR-029, I1): the file's image and size are
     // its defaults (K7), and it follows the file once made, nothing applied.

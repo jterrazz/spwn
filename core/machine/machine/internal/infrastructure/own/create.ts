@@ -10,7 +10,7 @@ import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts'
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { holding } from '../../domain/name.ts';
-import { available } from './available.ts';
+import { available, capacityOf } from './available.ts';
 import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { unread, written } from './record.ts';
@@ -177,7 +177,7 @@ async function sourced(
     opened: Hypervisor,
     asked: Asked,
 ): Promise<Guest> {
-    const { image, name, size } = asked.order;
+    const { image } = asked.order;
     try {
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
@@ -186,17 +186,7 @@ async function sourced(
                 ? noImage.of(image)
                 : noImage.because(image, asked.failed);
         }
-        const locked = await host.locks?.(
-            context,
-            image,
-            opened.nativeGuests === false ? undefined : 'create',
-        );
-        const requested =
-            disk(name, locked === true ? 'macos' : '', source.disk, size.disk) || source.disk;
-        const reason = await host.pressure?.(context, requested);
-        if (reason !== undefined && reason !== '') {
-            throw lowSpace.of(reason);
-        }
+        await capacityOf(context, host, asked.order, { opened, source });
         return source;
     } catch (error) {
         throw await forget(context, host, asked.claim, error);

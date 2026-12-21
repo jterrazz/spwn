@@ -31,9 +31,19 @@ describe('first', () => {
                 ?.invoke(background(), '{"name":"dev","image":"ubuntu"}');
 
             if (!fresh) {
-                host.shelf.plant(store.name,'dev',written({
-                    host_key: hostKey, id:'dev', image:'ubuntu', made:made.toJSON(), name:'dev', network:'nat', system:'linux',
-                }));
+                host.shelf.plant(
+                    store.name,
+                    'dev',
+                    written({
+                        host_key: hostKey,
+                        id: 'dev',
+                        image: 'ubuntu',
+                        made: made.toJSON(),
+                        name: 'dev',
+                        network: 'nat',
+                        system: 'linux',
+                    }),
+                );
             }
 
             // When - the next engine can no longer supply that key

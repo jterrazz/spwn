@@ -164,7 +164,7 @@ export class Host {
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
         await pinBehind(context, this, at);
-        await keyBehind(context, this, at, {system:systemOf(kept),steps});
+        await keyBehind(context, this, at, { system: systemOf(kept), steps });
     }
 
     async pin(context: Context, guest: string, said: Said): Promise<string> {
@@ -182,9 +182,7 @@ export class Host {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
         const opened = await this.open(context);
-        if (opened.nativeGuests !== false) {
-            await prepared(context, this, order.image);
-        }
+        await prepared(context, this, opened, order.image);
         return await created(context, this, opened, order);
     }
 

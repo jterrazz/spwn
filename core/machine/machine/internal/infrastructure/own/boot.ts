@@ -203,7 +203,7 @@ export async function keyBehind(
     context: Context,
     host: Booting,
     at: At,
-    login: {readonly system: string; readonly steps: readonly Admin[] | undefined},
+    login: { readonly system: string; readonly steps: readonly Admin[] | undefined },
 ): Promise<void> {
     const { keys } = host;
     let failed: unknown;
@@ -211,7 +211,7 @@ export async function keyBehind(
         if (!keys || !host.root) {
             throw unkeyed;
         }
-        const steps = login.steps ?? await keys.install(context, login.system);
+        const steps = login.steps ?? (await keys.install(context, login.system));
         await rooted(context, host, at, steps);
         return;
     } catch (error) {
@@ -229,15 +229,23 @@ export async function keyBehind(
 
 // invariant: resolve a usable public key before claiming the name or asking for a clone.
 // The installation steps run only inside the guest, after its host key has been pinned.
-export async function prepared(context: Context, host: Booting, image: string): Promise<readonly Admin[] | undefined> {
-    if (host.locks === undefined) {
+export async function prepared(
+    context: Context,
+    host: Booting,
+    opened: At['opened'],
+    image: string,
+): Promise<readonly Admin[] | undefined> {
+    if (opened.nativeGuests === false || host.locks === undefined) {
         return;
     }
     try {
         if (!host.keys || !host.root) {
             throw new Error('device key installation is unavailable');
         }
-        return await host.keys.install(context, (await host.locks(context, image)) ? 'macos' : 'linux');
+        return await host.keys.install(
+            context,
+            (await host.locks(context, image)) ? 'macos' : 'linux',
+        );
     } catch (error) {
         throw hostFailed.because(`${image}: a device key is required for a locked login`, error);
     }
@@ -246,8 +254,8 @@ export async function prepared(context: Context, host: Booting, image: string): 
 // invariant: an existing pin marks an earlier login. For a first native boot, resolve the device key
 // before dispatch so a missing key cannot leave a new pin that looks like an earlier login.
 export async function firstKey(context: Context, host: Booting, at: At, kept: Record) {
-    if (at.opened.nativeGuests === false || kept.host_key) {
-        return undefined;
+    if ((kept.host_key ?? '') !== '') {
+        return;
     }
-    return await prepared(context, host, kept.image);
+    return await prepared(context, host, at.opened, kept.image);
 }

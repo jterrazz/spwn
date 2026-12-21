@@ -66,7 +66,7 @@ When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
-- `machine.bad-size` (refused, exit 2): the CPU count, memory size or disk size is invalid. Repair: use a positive whole number for CPUs, like 2, and a size like `8G` for memory or `256G` for disk.
+- `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.low-space` (refused, exit 2): the new disk would leave less than 15% free on the host or its capacity is unreadable. Repair: check the host disk and free space before creating this machine.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.bad-mount` (refused, exit 2): a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name. Repair: name a folder inside your home by its path from it, like `code/app`.
@@ -199,7 +199,7 @@ When it fails:
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
-- `machine.bad-size` (refused, exit 2): the CPU count, memory size or disk size is invalid. Repair: use a positive whole number for CPUs, like 2, and a size like `8G` for memory or `256G` for disk.
+- `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.taken` (refused, exit 2): another machine is already known by that name or that id, case aside. Repair: name the machine another way, or delete the one there first.
 - `machine.running` (refused, exit 2): the machine runs, and a running machine is not deleted: what it holds would be lost. Repair: stop it with `machines stop <machine>`, then delete it.
@@ -386,7 +386,7 @@ Usage: `spwn-next machines wake <mac> [--tell] [--no-packet] [--json]`
 
 When it fails:
 
-- `machine.bad-wake` (refused, exit 2): --no-packet sends nothing, so without --tell the command would do nothing at all. Repair: use --tell only with a provider that can detect the return, or omit --no-packet with a wake provider.
+- `machine.bad-wake` (refused, exit 2): --no-packet sends nothing, so without --tell the command would do nothing at all. Repair: add --tell to be told when the Mac answers again, or drop --no-packet to wake it.
 - `machine.no-mac` (refused, exit 2): no Mac is paired under that name, so Spwn knows nowhere to reach. Repair: list the paired Macs with `devices list`, then run it again with one of their names.
 - `machine.unaddressed` (refused, exit 2): the pairing cannot provide the requested wake, return notification or preboot login. Repair: use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: check that `machines list` answers, then run it again.

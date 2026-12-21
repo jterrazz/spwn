@@ -1,11 +1,11 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { lowSpace, noMachine } from '../../../contract/modes.ts';
+import { noMachine } from '../../../contract/modes.ts';
 import { configFile, deviceFile, includedFile, knownFile } from '../../application/ssh.ts';
-import { disk, imageNamed, macOS } from '../../domain/machine.ts';
+import { imageNamed } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { nat } from '../../domain/network.ts';
-import { available } from './available.ts';
+import { available, capacityOf } from './available.ts';
 import type { Host } from './host.ts';
 import { networkFor } from './locked.ts';
 import { verified } from './record.ts';
@@ -72,24 +72,13 @@ export async function previewCreate(host: Host, context: Context, order: Order) 
     const steps: string[] = [];
     const writes = [`machine.machines/${id}`, `vms/vms/${id}`];
     let capacity = order.size.disk;
-    const check = opened.nativeGuests === false ? undefined : 'create';
     if (source) {
-        const locked = await host.locks?.(
-            context,
-            order.image,
-            check,
-        );
-        capacity =
-            disk(order.name, locked === true ? macOS : '', source.disk, capacity) || source.disk;
-        const reason = await host.pressure?.(context, capacity);
-        if (reason) {
-            throw lowSpace.of(reason);
-        }
+        capacity = await capacityOf(context, host, order, { opened, source });
     } else {
         steps.push(`Obtain ${order.image} and check its login policy and disk size`);
         writes.push(`vms/vms/${order.image}`, `machine.images/${order.image}`);
     }
-    if (host.locks && check) {
+    if (host.locks && opened.nativeGuests !== false) {
         steps.unshift('Require this Mac’s device key before claiming the name');
     }
     steps.push(
