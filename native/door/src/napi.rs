@@ -280,6 +280,17 @@ impl Call {
     }
 }
 
+unsafe extern "C" fn peercred(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from))
+}
+
+unsafe extern "C" fn openat(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    let opened = (|| verbs::openat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?, call.bits(3)?))();
+    call.number(opened.map(f64::from))
+}
+
 macro_rules! verb {
     ($name:ident, $call:ident, $body:expr) => {
         unsafe extern "C" fn $name(env: Env, info: Info) -> Value {
@@ -289,11 +300,6 @@ macro_rules! verb {
     };
 }
 
-verb!(peercred, call, call.number(call.descriptor(0).and_then(verbs::peercred).map(f64::from)));
-verb!(openat, call, {
-    let opened = (|| verbs::openat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?, call.bits(3)?))();
-    call.number(opened.map(f64::from))
-});
 verb!(fstatat, call, call.stat((|| verbs::fstatat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?))()));
 verb!(mkdirat, call, call.nothing((|| verbs::mkdirat(call.descriptor(0)?, &call.text(1)?, call.bits(2)?))()));
 verb!(unlinkat, call, call.nothing((|| verbs::unlinkat(call.descriptor(0)?, &call.text(1)?, call.flags(2)?))()));
@@ -307,11 +313,32 @@ verb!(readlinkat, call, {
 });
 verb!(readdir, call, call.names(call.descriptor(0).and_then(verbs::readdir)));
 verb!(flock, call, call.nothing((|| verbs::flock(call.descriptor(0)?, call.flags(1)?))()));
-verb!(fchdir, call, call.nothing(call.descriptor(0).and_then(verbs::fchdir)));
-verb!(getsid, call, call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from)));
-verb!(getpgid, call, call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from)));
-verb!(dup, call, call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from)));
-verb!(symlinkat, call, call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
+
+unsafe extern "C" fn fchdir(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing(call.descriptor(0).and_then(verbs::fchdir))
+}
+
+unsafe extern "C" fn getsid(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::getsid).map(f64::from))
+}
+
+unsafe extern "C" fn getpgid(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::getpgid).map(f64::from))
+}
+
+unsafe extern "C" fn dup(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.number(call.descriptor(0).and_then(verbs::dup).map(f64::from))
+}
+
+unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
+    let call = Call::of(env, info);
+    call.nothing((|| verbs::symlinkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))())
+}
+
 verb!(linkat, call, call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
 verb!(getpwuid, call, call.account(verbs::getpwuid()));
 verb!(keychain_find, call, call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))()));
@@ -418,7 +445,7 @@ unsafe fn prompt(call: Call, field: bool) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 27] = [
+const VERBS: [(&CStr, Verb); 25] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -444,6 +471,9 @@ const VERBS: [(&CStr, Verb); 27] = [
     (c"enclavePublic", enclave_public),
     (c"enclaveSign", enclave_sign),
     (c"presenceAsk", presence_ask),
+];
+
+const INPUTS: [(&CStr, Verb); 2] = [
     (c"vaultField", vault_field),
     (c"vaultFieldAvailable", field_available),
 ];
@@ -500,7 +530,7 @@ fn numbers() -> [(&'static CStr, f64); 42] {
 // with nothing to load, never with a door that misses one.
 #[no_mangle]
 pub unsafe extern "C" fn napi_register_module_v1(env: Env, exports: Value) -> Value {
-    for (name, verb) in VERBS {
+    for (name, verb) in VERBS.into_iter().chain(INPUTS) {
         let mut made = ptr::null_mut();
         if napi_create_function(env, name.as_ptr(), name.to_bytes().len(), verb, ptr::null_mut(), &mut made) != 0
             || napi_set_named_property(env, exports, name.as_ptr(), made) != 0
