@@ -51,12 +51,28 @@ const transcript = Symbol('manager output');
 const limit = 16_384;
 
 class Transcript {
+    resolved?: { readonly id: string; readonly name: string };
     target?: string;
     text = '';
 }
 
 export function recording(context: Context): Context {
     return withValue(context, transcript, new Transcript());
+}
+
+// invariant: a lookup alone is not an act. Only the handle that opens successfully can use this name.
+export function resolvedMachine(context: Context, id: string, name: string): void {
+    const held = value(context, transcript);
+    if (held instanceof Transcript && held.target === undefined) {
+        held.resolved = { id, name };
+    }
+}
+
+export function recordGuestTarget(context: Context, id: string): void {
+    const held = value(context, transcript);
+    if (held instanceof Transcript && held.resolved?.id === id) {
+        recordTarget(context, held.resolved.name);
+    }
 }
 
 // invariant: only a resolved machine can supply a name. Nested work cannot replace the original target.

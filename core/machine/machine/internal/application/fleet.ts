@@ -1,5 +1,6 @@
 import { bind, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
+import { resolvedMachine } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
@@ -219,10 +220,7 @@ function fleetOf(
             bind(executing, async (context, input) => await exec(machines, context, input)),
             bind(copy, async (context, input) => await copier.copy(context, input)),
         ],
-        find: async (context, name) => {
-            const found = await machines.machine(context, name, true);
-            return found.id;
-        },
+        find: async (context, name) => await idOf(machines, context, name),
         guests,
         keep: async (context, name, through, program) =>
             await new Keeper({ guests: through, machines, made, program }).keep(context, name),
@@ -249,6 +247,14 @@ export function over(host: Host, pages: readonly Page[], given: Given): Fleet {
 // value: the fleet whose start keeps what a proof hands; the proofs alone import it.
 export function kept(host: Host, pages: readonly Page[], given: Given, keep: Keep): Fleet {
     return fleetOf(host, pages, given, keep);
+}
+
+async function idOf(machines: Machines, context: Context, name: string): Promise<string> {
+    const found = await machines.machine(context, name, true);
+    if (found.build !== true) {
+        resolvedMachine(context, found.id, found.name);
+    }
+    return found.id;
 }
 
 async function isBuild(machines: Machines, context: Context, name: string): Promise<boolean> {

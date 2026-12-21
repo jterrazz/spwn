@@ -126,9 +126,9 @@ describe('recreated', () => {
     // made again under the same name lists no plugin, follows no file it inherited, and plans every step again (plan
     // amendment 206, MF day M1); while it stood, every row the memory kept about it named its creation.
     test('a machine deleted and made again under its name inherits nothing: plugins list empty, follow answers no previous file, the first plan carries every step', async () => {
-        // Given - `dev` applied @fleet/linux-dev through the program
+        // Given - `Dev`, selected by its id `dev`, applied @fleet/linux-dev through the program
         const { engine, place, state } = await openedOver('linux');
-        const made = await started(place);
+        const made = await started(place, 'Dev');
         const clone = cloned(homed());
         const added = said(place, ['sources', 'add', 'fleet', '--clone', clone]);
         const followed = said(place, [
@@ -159,9 +159,10 @@ describe('recreated', () => {
             place,
             '{"call":"machines.delete","input":{"name":"dev"},"confirmed":true,"typed":"dev"}',
         );
+        const journal = await call(place, '{"call":"journal.show","input":{}}');
         freshDisk(state);
         const forgotten = said(place, ['memory', 'dump', '--json']);
-        const again = await started(place);
+        const again = await started(place, 'Dev');
         const relisted = said(place, ['plugins', 'list', '--on', 'dev', '--json']);
         const refollowed = said(place, [
             'machinefile',
@@ -176,6 +177,8 @@ describe('recreated', () => {
         const ended = await endedWithin(engine);
 
         // Then - rows about the first `dev` named its creation and went with it; the new one inherited nothing
+        expect(journal).toMatch(/"call":"machinefile.apply"[^}]*"target":"Dev"/u);
+        expect(journal).toMatch(/"call":"machines.delete"[^}]*"target":"Dev"/u);
         expect([
             made,
             [added.exit, followed.exit, planned.exit, applied.exit, listed.exit, dumped.exit],

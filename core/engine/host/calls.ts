@@ -13,7 +13,7 @@ import {
     needed,
     typedOf,
 } from '../../kernel/confirmation/confirmation.ts';
-import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
+import { recordGuestTarget, recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { noMachine, unreachable } from './modes.ts';
@@ -209,11 +209,11 @@ async function reaching(
         readonly call: string;
         readonly here: Here | undefined;
         readonly open: Open;
-        readonly typed: string;
         readonly written: string;
     },
 ): Promise<readonly [Context, Machine]> {
-    const { here, open, typed, written } = asked;
+    const { here, open, written } = asked;
+    const typed = typedOf(context);
     const onThisMac = async (): Promise<Context> =>
         typed === '' ? context : await namedHere(context, here, typed);
     if (written === thisMac) {
@@ -260,15 +260,15 @@ function onMachine(
             if (open === undefined) {
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
             }
-            const [asked, opened] = await reaching(context, {
-                call: own.name,
-                here,
-                open,
-                typed: typedOf(context),
-                written,
-            });
+            const request = { call: own.name, here, open, written };
+            const [asked, opened] = await reaching(context, request);
             try {
-                recordTarget(asked, opened.name());
+                const id = opened.name();
+                if (id === thisMac) {
+                    recordTarget(asked, thisMac);
+                } else {
+                    recordGuestTarget(asked, id);
+                }
                 const on = heldOf(raw, machine).length === 0 ? asked : targeting(asked);
                 return await bound(scoped(e, opened)).invoke(on, rest, each);
             } catch (error) {
