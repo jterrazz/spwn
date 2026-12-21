@@ -4,7 +4,7 @@ import type { Home } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { noMachine, scoped } from '../../../host/host.ts';
+import { scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Resolved } from './configuration.ts';
 import type { Histories } from './gateway/histories.ts';
@@ -29,18 +29,23 @@ export type Opening = {
 // machines; each part's handle reads them as they are then.
 export type Settled = { configuration?: Resolved; declared: Declared; fleet: Fleet; here?: Here };
 
+type Resolve = (context: Context, word: string) => Promise<{ id: string; name?: string }>;
+
 // value: the machines a part meets: the space's, read when asked (it is composed after the switches); one it says
 // nothing of Spwn did not make.
-// `locate` is the one lookup of a machine by a word typed, and it refuses a build guest as no machine, so no caller by
-// name reaches one; `locateBuilding` alone reaches it, and only the engine's own opener asks it (LA-L9E).
-// The creation of This Mac is its own, and a fleet that says none keys a machine by its word.
+// invariant: a fleet with build guests resolves public names separately. Only the internal opener reaches
+// a build guest. The public handle's id and display name come from one resolution.
 export function reachedOf(fleet: () => Fleet): Reached & {
     readonly creation: (context: Context, machine: string) => Promise<string>;
-    readonly locateBuilding: Reached['locate'];
+    readonly locateBuilding: Resolve;
+    readonly resolve: Resolve;
     readonly made: Made;
 } {
-    const locateBuilding: Reached['locate'] = async (context, machine) =>
-        await (fleet().locate ?? noFleet.locate)(context, machine);
+    const locateBuilding: Resolve = async (context, machine) => ({
+        id: await (fleet().locate ?? noFleet.locate)(context, machine),
+    });
+    const resolve: Resolve = async (context, machine) =>
+        await (fleet().resolve ?? locateBuilding)(context, machine);
     return {
         address: async (context, machine) =>
             await (fleet().address ?? noFleet.address)(context, machine),
@@ -52,12 +57,10 @@ export function reachedOf(fleet: () => Fleet): Reached & {
             return creation === undefined ? machine : await creation(context, machine);
         },
         locate: async (context, machine) => {
-            const found = await locateBuilding(context, machine);
-            if (await (fleet().building?.(context, found) ?? Promise.resolve(false))) {
-                throw noMachine.of(machine);
-            }
-            return found;
+            const found = await resolve(context, machine);
+            return found.id;
         },
+        resolve,
         locateBuilding,
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
@@ -76,10 +79,10 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
     const known = knownOver(() => settled.fleet, given.shelf);
     const port = given.spaces?.root?.(reached.made);
     const opening =
-        (part: Extension, locate: Reached['locate']): Open =>
+        (part: Extension, locate: Resolve): Open =>
         async (context, word) => {
-            const machine = await locate(context, word);
-            return handle({
+            const { id: machine, name } = await locate(context, word);
+            const opened = handle({
                 creation: await reached.creation(context, machine),
                 facts: await known.seen(context, machine, part.adapters !== undefined),
                 fleet: reached,
@@ -92,8 +95,9 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 switches,
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
+            return name === undefined ? opened : { ...opened, display: name };
         };
-    const named = (part: Extension): Open => opening(part, reached.locate);
+    const named = (part: Extension): Open => opening(part, reached.resolve);
     const handed = (part: Extension): Open => opening(part, reached.locateBuilding);
     return {
         known,

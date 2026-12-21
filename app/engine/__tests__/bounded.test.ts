@@ -80,6 +80,8 @@ async function endedOr(running: Promise<unknown>): Promise<unknown> {
     return await Promise.race([running, late()]);
 }
 
+const unexpectedTimer = async () => await Promise.reject(new Error('unexpected timer'));
+
 const stuck = (name: string): Handler =>
     act(name, async () => {
         await never;
@@ -114,6 +116,55 @@ function hurried(most: number): System {
 }
 
 describe('bounded', () => {
+    test('a stalled read is cancelled and answers with a repair without waiting for shutdown', async () => {
+        // Given - a read that ignores cancellation, on a clock that shortens the wait
+        let signal: AbortSignal | undefined;
+        const stalled: Handler = {
+            ...read('stalled', deaf),
+            invoke: async (context) => {
+                ({ signal } = context);
+                await never;
+            },
+        };
+        const one = engine({ calls: [stalled], system: hurried(100) });
+        const running = one.process.run(background());
+        await begun(one.process.socket(), '');
+        const answer = await Promise.race([
+            asked(one.process.socket(), '{"call":"specimen.stalled","input":{}}'),
+            late(),
+        ]);
+        const cancelled = signal?.aborted;
+        one.end();
+        await endedOr(running);
+
+        // Then - the caller has a failure and can retry
+        expect(answer).toContain('"code":"engine.read-timeout"');
+        expect(answer).toContain('"repair":"try the read again');
+        expect(cancelled).toBe(true);
+    });
+
+    test('a watch can keep answering without starting a read timer', async () => {
+        // Given - a watch and an immediate deadline for ordinary reads
+        const seen: unknown[] = [];
+        const changes = watch('changes', async (_context, each) => {
+            each({ count: 1 });
+            await Promise.resolve();
+            each({ count: 2 });
+        });
+        const [watching] = guarded(new One(), background(), {
+            calls: [changes],
+            read: { grace: 0, wait: unexpectedTimer },
+            log: kept(),
+            now: () => 0,
+        });
+        await watching?.invoke(background(), '{}', (document) => {
+            seen.push(document);
+        });
+
+        // Then - the watch reaches its own end
+        expect(seen).toStrictEqual([{ count: 1 }, { count: 2 }]);
+    });
+
     test('work is waited for to its end with no bound, and no longer than the grace with one, whose wait is let go once the work ended', async () => {
         // Given - a wait that says when it was let go, work that ends, and work that never does
         const waits: boolean[] = [];

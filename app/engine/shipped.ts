@@ -148,6 +148,7 @@ export function anew(given: Shipping) {
             clock: { now: () => new Date(kernel.clock.now()) },
             effects,
             faces,
+            mac,
             home: homed,
             programs: system.programs,
             started: { pid: kernel.self.pid, since, socket: join(place.state, socket) },

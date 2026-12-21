@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { Library } from '../../../internal/infrastructure/library/library.ts';
 import { fleet } from './__setup__/fleet.ts';
 
 async function hidden(): Promise<void> {
@@ -30,6 +31,31 @@ async function visible(): Promise<void> {
     expect([result[0], landed]).toStrictEqual([0, ['open', true]]);
 }
 describe('visibility', () => {
+    test('levels reads every plugin once and checks again on the next request', async () => {
+        // Given - two settings in one editable manifest
+        let reads = 0;
+        let name = 'timezone';
+        const declarations = new Library({
+            plugins: async () => await Promise.resolve(['system']),
+            plugin: async () => {
+                reads += 1;
+                const text = `kind: plugin\nsummary: System.\nsettings:\n  - {name: ${name}, summary: Clock., values: []}\n  - {name: hostname, summary: Host., values: []}\n`;
+                return await Promise.resolve([new TextEncoder().encode(text), true] as const);
+            },
+        });
+        const { mac, opened } = fleet('dev', undefined, declarations);
+        const first = await mac.command('settings', 'levels');
+        name = 'zone';
+        const second = await mac.command('settings', 'levels');
+
+        // Then - changes are visible without repeating the scan for each name
+        expect(first[1]).toContain('"name":"timezone"');
+        expect(second[1]).toContain('"name":"zone"');
+        expect(second[1]).not.toContain('"name":"timezone"');
+        expect(reads).toBe(2);
+        expect(opened).toStrictEqual(['This Mac', 'dev', 'lab', 'This Mac', 'dev', 'lab']);
+    });
+
     test('an accepting effect cannot publish its hidden declaration', hidden);
 
     test('a public effect needs no declaration', visible);
