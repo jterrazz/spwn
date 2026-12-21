@@ -3,12 +3,23 @@ import { wire } from '../../../kernel/schema/schema.ts';
 import { badWake, hostFailed, noMac, unaddressed } from './modes.ts';
 
 // value: a paired Mac, by the name this Mac's book gave it.
-const macInput = { mac: { help: 'a paired Mac at preboot with a known address. The separate preboot host key is accepted on first use. Current pairings supply no address', how: 'argument' } } as const;
+const macInput = {
+    mac: {
+        help: 'a paired Mac at preboot with a known address. The separate preboot host key is accepted on first use. Current pairings supply no address',
+        how: 'argument',
+    },
+} as const;
 
 // value: a wake of a paired Mac: whether to be told once it answers again, and whether to send no packet at all.
 const wakeInput = {
-    mac: { help: 'a paired Mac with a wake address and sender. Current pairings supply neither', how: 'argument' },
-    tell: { help: 'notify once if the engine answers again. Current pairings cannot detect a return', how: 'switch' },
+    mac: {
+        help: 'a paired Mac with a wake address and sender. Current pairings supply neither',
+        how: 'argument',
+    },
+    tell: {
+        help: 'notify once if the engine answers again. Current pairings cannot detect a return',
+        how: 'switch',
+    },
     'no-packet': {
         help: 'send nothing. Requires --tell and a provider that can detect the return',
         how: 'switch',

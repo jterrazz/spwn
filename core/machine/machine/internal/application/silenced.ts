@@ -50,13 +50,9 @@ export function silenced(host: Host, clock: () => Date = (): Date => new Date())
 function running(host: Host, silences: Silences, probing: Map<string, symbol>): Host['run'] {
     return async (context, id, command, system) => {
         const reading = readingWithin(context) !== undefined;
-        const waiting = silences.waiting(id);
-        if (reading && waiting !== undefined) {
-            throw silent.of(since(id, waiting.since));
-        }
         const once = reading && system === macOS;
-        if (once && probing.has(id)) {
-            throw silent.of(`${id}: already checking the login for this boot`);
+        if (reading) {
+            ready(silences, id, once && probing.has(id));
         }
         const probe = Symbol(id);
         if (once) {
@@ -82,4 +78,14 @@ function running(host: Host, silences: Silences, probing: Map<string, symbol>): 
             }
         }
     };
+}
+
+function ready(silences: Silences, id: string, pending: boolean): void {
+    const waiting = silences.waiting(id);
+    if (waiting !== undefined) {
+        throw silent.of(since(id, waiting.since));
+    }
+    if (pending) {
+        throw silent.of(`${id}: already checking the login for this boot`);
+    }
 }

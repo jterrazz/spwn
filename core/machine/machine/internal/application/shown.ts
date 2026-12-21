@@ -17,8 +17,10 @@ import {
     unpinned,
     unreached,
 } from '../../contract/modes.ts';
+import { sized } from '../domain/defaults.ts';
 import { mounts } from '../domain/machine.ts';
-import type { Machine, Size } from '../domain/machine.ts';
+import type { Machine, Order, Size } from '../domain/machine.ts';
+import { idFor, named, unheld } from '../domain/name.ts';
 import { networked } from '../domain/network.ts';
 import type { Networking } from '../domain/network.ts';
 
@@ -93,4 +95,24 @@ export function ordered(page: Page): Page {
 // value: whether a size asks anything of the host.
 export function sizes(size: Size): boolean {
     return size.cpus !== 0 || size.memory !== 0 || size.disk !== 0;
+}
+
+export async function orderedFor(
+    input: CreateInput,
+    unshared: readonly string[],
+    list: (name: string) => Promise<readonly Machine[]>,
+): Promise<Order> {
+    const name = named(input.name);
+    const size = sized(input.cpus, input.memory, input.disk);
+    const wanted = asking(input, unshared);
+    const fleet = await list(name);
+    unheld(fleet, name, '');
+    return {
+        ephemeral: input.ephemeral === 'true',
+        id: idFor(fleet, [], name),
+        image: input.image,
+        ...wanted,
+        name,
+        size,
+    };
 }

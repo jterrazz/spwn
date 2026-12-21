@@ -29,7 +29,6 @@ import type { Guests } from './gateway/guest.ts';
 import type { Host, Machinefiles } from './gateway/host.ts';
 import { instance, resolved } from './instance.ts';
 import { Machines } from './machines.ts';
-import { measured } from './measured.ts';
 import { creation, starting } from './plans.ts';
 import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
@@ -142,15 +141,6 @@ function booting(machines: Machines): Handler {
     );
 }
 
-function cleaning(machines: Machines): Handler {
-    const { host } = machines;
-    return bind(
-        cleanup,
-        async (context, input) =>
-            await measured(context, host, async (asked) => await machines.cleanup(asked, input)),
-    );
-}
-
 function editing(machines: Machines, thisMac: Given['thisMac']): Handler {
     return bind(edit, async (context, input) => {
         await notThisMac(context, thisMac, input.name);
@@ -245,7 +235,7 @@ function fleetOf(
             bind(remove, async (context, input) => await machines.delete(context, input)),
             editing(machines, given.thisMac),
             bind(restart, async (context, input) => await machines.restart(context, input)),
-            cleaning(machines),
+            bind(cleanup, async (context, input) => await machines.cleanup(context, input)),
             watching(),
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),

@@ -1,6 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { Machines } from '../../../internal/application/machines.ts';
-import { measured as observed } from '../../../internal/application/measured.ts';
 import { unshared } from '../../../internal/domain/machine.ts';
 import { Host } from '../__setup__/host.adapter.ts';
 
@@ -34,12 +33,7 @@ function cleanup(after: number | undefined, fail: boolean) {
     return {
         calls,
         host,
-        run: async () =>
-            await observed(
-                context,
-                measured,
-                async (asked) => await machines.cleanup(asked, { machine: '' }),
-            ),
+        run: async () => await machines.cleanup(context, { machine: '' }),
     };
 }
 

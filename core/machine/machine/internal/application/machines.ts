@@ -28,13 +28,13 @@ import { acted } from '../domain/acted.ts';
 import { sized } from '../domain/defaults.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Machine, Order } from '../domain/machine.ts';
-import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
+import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
-import { removed } from './measured.ts';
+import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, shown, sizes } from './shown.ts';
+import { hosting, ordered, orderedFor, shown, sizes } from './shown.ts';
 
 export class Machines {
     readonly host: Host;
@@ -149,13 +149,7 @@ export class Machines {
                 ? undefined
                 : await this.target(context, cleanup.name, input.machine);
         const selected = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
-        const deleted: string[] = [];
-        for (const name of selected.deleted) {
-            await hosting(name, this.host.delete(context, name));
-            deleted.push(name);
-            removed(context, name);
-        }
-        return { deleted, running: selected.running };
+        return await measured(context, this.host, selected);
     }
 
     async starting(context: Context, input: NameInput): Promise<Machine> {
@@ -218,24 +212,13 @@ export class Machines {
         return shown({ id: machine.id, name: machine.name, state: 'stopped' });
     }
 
-    // invariant: a machine is made under the name typed, which no machine holds by its fold, and under the id derived
-    // from it, skipping every id and folded name held; the host skips its own guests and records too. Only the make's
-    // claim holds the names, and reads the fleet again under them, so two makes never both find one name free and a
-    // make never holds them while its image is fetched (plan amendment 174).
+    // invariant: preview and creation check the same inputs. Only the claim reserves a name.
     async order(context: Context, input: CreateInput): Promise<Order> {
-        const name = named(input.name);
-        const size = sized(input.cpus, input.memory, input.disk);
-        const wanted = asking(input, this.unshared);
-        const fleet = await this.fleet(context, name);
-        unheld(fleet, name, '');
-        return {
-            ephemeral: input.ephemeral === 'true',
-            id: idFor(fleet, [], name),
-            image: input.image,
-            ...wanted,
-            name,
-            size,
-        };
+        return await orderedFor(
+            input,
+            this.unshared,
+            async (name) => await this.fleet(context, name),
+        );
     }
 
     async create(context: Context, input: CreateInput): Promise<Shown> {

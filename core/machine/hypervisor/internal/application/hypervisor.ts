@@ -12,7 +12,6 @@ import type {
     Size,
     Sized,
     Start,
-    Stopped,
 } from '../../contract/hypervisor.ts';
 import { unaddressed, unguarded, unlocked, unpinned, unstopped } from '../../contract/modes.ts';
 import { meaningful } from '../domain/console.ts';
@@ -22,7 +21,7 @@ import { pinned, shared } from '../domain/source.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
-import { boots, interfaceOf, unread, withoutCancel } from './opened.ts';
+import { boots, checked, interfaceOf, withoutCancel } from './opened.ts';
 import { bootBuild, halt, made, running } from './operations.ts';
 
 // value: seconds to wait for an address.
@@ -69,6 +68,16 @@ export class Hypervisor implements Contract {
         if (lockdown === undefined) {
             throw unguarded.of(name);
         }
+        await this.#guarded(context, name, asked, lockdown);
+    }
+
+    async #guarded(
+        context: Context,
+        name: string,
+        asked: Start,
+        lockdown: Lockdown,
+    ): Promise<void> {
+        const { network, shares } = asked;
         const onto = network === behind ? '' : await interfaceOf(this.technology, context, name);
         if (onto !== '') {
             await this.#booted.alone(context, this.technology, { name, onto });
@@ -82,21 +91,29 @@ export class Hypervisor implements Contract {
         await boots(name, this.technology.boot(context, name, []));
         progress.step(`verify lockdown ${name}`);
         const proof = await this.#locked(context, name, run, lockdown);
-        if (onto !== '' || shares.length > 0) {
-            progress.step(`stop private boot ${name}`);
-            await halt(this.technology, context, name);
-            context.signal.throwIfAborted();
-            if (onto === '') {
-                progress.step(`boot with shares ${name}`);
+        if (onto !== '') {
+            this.#proofs.set(name, proof);
+        }
+        try {
+            if (onto !== '' || shares.length > 0) {
+                progress.step(`stop private boot ${name}`);
+                await halt(this.technology, context, name);
                 context.signal.throwIfAborted();
-                await boots(name, this.technology.boot(context, name, shares));
-            } else {
-                const boot = await beforeBoot(context, this.technology, { name, onto });
-                progress.step(`bridge ${name} on ${onto}`);
-                context.signal.throwIfAborted();
-                this.#proofs.set(name, proof);
-                await this.#onNetwork(context, name, { onto, run, shares });
-                await this.#booted.made(context, this.technology, name, boot);
+                if (onto === '') {
+                    progress.step(`boot with shares ${name}`);
+                    context.signal.throwIfAborted();
+                    await boots(name, this.technology.boot(context, name, shares));
+                } else {
+                    const boot = await beforeBoot(context, this.technology, { name, onto });
+                    progress.step(`bridge ${name} on ${onto}`);
+                    context.signal.throwIfAborted();
+                    await this.#onNetwork(context, name, { onto, run, shares });
+                    await this.#booted.made(context, this.technology, name, boot);
+                }
+            }
+        } finally {
+            if (this.#proofs.get(name) === proof) {
+                this.#proofs.delete(name);
             }
         }
         await release?.();
@@ -247,28 +264,16 @@ export class Hypervisor implements Contract {
         return why;
     }
 
-    async opened(
-        context: Context,
-        onNetwork: readonly string[],
-        lockdown: Lockdown | undefined,
-    ): Promise<readonly Stopped[]> {
-        const guests = await this.technology.guests(context);
-        const stopped: Stopped[] = [];
-        for (const guest of guests) {
-            if (!guest.running || !onNetwork.includes(guest.name)) {
-                continue;
-            }
-            await this.technology.pending?.(context, guest.name, false);
-            this.#booted.found(guest.name);
-            const why = await unread(this.technology, context, guest.name, lockdown);
-            if (why === '') {
-                continue;
-            }
-            await this.stop(withoutCancel(context), guest.name);
-            stopped.push({ cause: why, name: guest.name });
-        }
-        return stopped;
-    }
+    readonly opened: Contract['opened'] = async (context, onNetwork, lockdown) =>
+        await checked(context, onNetwork, lockdown, {
+            technology: this.technology,
+            found: (name) => {
+                this.#booted.found(name);
+            },
+            stop: async (asked, name) => {
+                await this.stop(asked, name);
+            },
+        });
 
     async #next(context: Context, name: string): Promise<number> {
         await this.#drop(context, name);

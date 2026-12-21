@@ -17,6 +17,13 @@ export type Machinefiles = {
 
 // value: what runs the machines of this host, whatever the technology. Every machine is asked for by its id.
 export type Host = {
+    readonly retain?: (context: Context, id: string) => Promise<void>;
+    // invariant: the fleet is answered in the order of the ids.
+    readonly machines: (context: Context) => Promise<readonly Machine[]>;
+    // invariant: it returns once the machine is running.
+    readonly start: (context: Context, id: string) => Promise<void>;
+    // invariant: it returns once the machine is stopped, its disk kept.
+    readonly stop: (context: Context, id: string) => Promise<void>;
     readonly previewCreate?: (
         context: Context,
         order: Order,
@@ -25,13 +32,6 @@ export type Host = {
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;
-    readonly retain?: (context: Context, id: string) => Promise<void>;
-    // invariant: the fleet is answered in the order of the ids.
-    readonly machines: (context: Context) => Promise<readonly Machine[]>;
-    // invariant: it returns once the machine is running.
-    readonly start: (context: Context, id: string) => Promise<void>;
-    // invariant: it returns once the machine is stopped, its disk kept.
-    readonly stop: (context: Context, id: string) => Promise<void>;
     // invariant: it returns, with the id the machine was made under, once the machine is made from the image under
     // the order's name, stopped, of the size ordered and kept or a throwaway as ordered: under the order's id, or the
     // first of `<id>-2`, `<id>-3`… when what runs the machines holds it. An image that is not there is
