@@ -38,11 +38,12 @@ It makes no claim, downloads nothing and follows no file. An installed
 Tart is required to read its guests. The actual operation checks again
 because the inventory may have changed.
 
-The engine requires a usable device key before claiming a new guest.
+On a Mac the engine requires a usable device key before claiming a guest.
 It checks the image policy before cloning. A completed Linux build locks
 the base password before saving the image. Supported macOS images use
 the first-boot checks below. An unrecognized image cannot supply that
-assurance and creation is refused.
+assurance and creation is refused. Guests with an existing pin keep their login
+policy. The Linux simulator has no native Tart guests or Mac device identity.
 
 A failed file read can stop creation. After creation Spwn asks the new
 machine to follow the file. If that last step fails, the machine can already exist.

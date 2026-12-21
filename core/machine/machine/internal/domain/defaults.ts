@@ -1,5 +1,5 @@
 import { badSize, noImage } from '../../contract/modes.ts';
-import { gigabytes, megabytes } from './machine.ts';
+import { gigabytes, InvalidQuantityError, megabytes } from './machine.ts';
 import type { Size } from './machine.ts';
 
 // value: the keys of a Machinefile a machine made from it reads once, at its create (ADR-029, K7): the image it is
@@ -49,7 +49,7 @@ function atoi(raw: string): number | undefined {
 export function sized(cpus: string, memory: string, given: string): Size {
     const processors = cpus === '' ? 0 : atoi(cpus);
     if (processors === undefined || (cpus !== '' && processors < 1)) {
-        throw badSize.of(cpus);
+        throw new InvalidQuantityError(cpus, 'cpus');
     }
     return { cpus: processors, disk: gigabytes(given), memory: megabytes(memory) };
 }
@@ -74,10 +74,13 @@ export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
         if (value === undefined) {
             return '';
         }
-        if (key === 'cpus' && typeof value === 'number' && Number.isInteger(value)) {
+        if (key === 'cpus') {
+            if (typeof value !== 'number' || !Number.isInteger(value)) {
+                throw new InvalidQuantityError(`size.cpus: ${JSON.stringify(value)}`, 'cpus');
+            }
             return value.toString();
         }
-        if (key !== 'cpus' && typeof value === 'string' && value !== '') {
+        if (typeof value === 'string' && value !== '') {
             return value;
         }
         throw badSize.of(`size.${key}: ${JSON.stringify(value)}`);

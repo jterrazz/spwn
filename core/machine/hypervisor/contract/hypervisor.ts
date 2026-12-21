@@ -121,6 +121,8 @@ export type Start = {
 // invariant: the first act of an engine, before it serves: a guest that runs and is asked onto the network is read
 // again by its lockdown, and stopped when it is not read locked down; no guest is booted by it.
 export type Hypervisor = {
+    // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
+    readonly nativeGuests?: boolean;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;

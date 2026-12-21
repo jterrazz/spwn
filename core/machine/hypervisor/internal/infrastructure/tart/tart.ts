@@ -43,6 +43,7 @@ export class Tart implements Technology {
     readonly #names = new Names();
 
     poll = 100;
+    readonly nativeGuests: boolean;
     readonly space = async (context: Context) => await this.#runs.space(context);
     readonly pending: NonNullable<Technology['pending']> = async (context, name, privateRun) =>
         await reserve(context, this.#consoles.files, name, privateRun);
@@ -55,6 +56,7 @@ export class Tart implements Technology {
 
     constructor(runs: Runs, data: string) {
         this.#data = data;
+        this.nativeGuests = runs.hosting.on === 'darwin';
         this.#runs = runs;
         this.#consoles = new Consoles(data);
     }

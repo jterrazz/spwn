@@ -25,7 +25,7 @@ import { networked } from '../domain/network.ts';
 import type { Networking } from '../domain/network.ts';
 
 // invariant: a create's folders, then its network, are read before anything is asked of the host.
-export function asking(
+function connections(
     input: Pick<CreateInput, 'mount' | 'network'>,
     unshared: readonly string[],
 ): { readonly mounts: readonly string[]; readonly network: Networking } {
@@ -97,14 +97,16 @@ export function sizes(size: Size): boolean {
     return size.cpus !== 0 || size.memory !== 0 || size.disk !== 0;
 }
 
-export async function orderedFor(
+export { sized };
+
+export async function asking(
     input: CreateInput,
     unshared: readonly string[],
     list: (name: string) => Promise<readonly Machine[]>,
 ): Promise<Order> {
     const name = named(input.name);
     const size = sized(input.cpus, input.memory, input.disk);
-    const wanted = asking(input, unshared);
+    const wanted = connections(input, unshared);
     const fleet = await list(name);
     unheld(fleet, name, '');
     return {

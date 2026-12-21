@@ -1,5 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { keys } from '../../../composition.ts';
 import type { CreateInput } from '../../../contract/inputs.ts';
 import type { Machinefiles } from '../../../internal/application/gateway/host.ts';
@@ -67,6 +68,25 @@ const linuxDev = {
 };
 
 describe('instance', () => {
+    test('a CPU count keeps the size code and gives no storage advice', () => {
+        // Given - the same key reads counts and storage sizes
+        const size = keys().find((key) => key.name === 'size');
+
+        // When - a CPU count is zero or fractional and memory lacks its unit
+        const reasons = ['{"cpus":0}', '{"cpus":1.5}', '{"memory":"4"}'].map((raw) => {
+            const failure = held(size?.accepts?.(raw));
+            return [failure?.mode.code, failure?.repair.includes('positive whole number'), failure?.repair.includes('8G')];
+        });
+
+        // Then - each repair describes only the invalid quantity
+        expect(reasons).toStrictEqual([
+            ['machine.bad-size',true,false],
+            ['machine.bad-size',true,false],
+            ['machine.bad-size',false,true],
+        ]);
+    });
+
+
     // invariant: a machine made `--from` a Machinefile is an instance of it (ADR-029, I1): the file's image and size are
     // its defaults (K7), and it follows the file once made, nothing applied.
     test("a create --from takes the file's image and size, then follows the file", async () => {

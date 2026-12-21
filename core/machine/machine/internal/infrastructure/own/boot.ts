@@ -3,7 +3,7 @@ import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, GuestRun, RootPort } from '../../../../../engine/system/contract/root.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import { hostFailed,unpinned, unreached } from '../../../contract/modes.ts';
+import { hostFailed, unpinned, unreached } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
 import { answered, hostKey, printed, sealed, unkeyed, unprinted } from './lockdown.ts';
 import type { Keys } from './lockdown.ts';
@@ -197,13 +197,13 @@ export async function sealedFor(
 
 // invariant: a machine never locked down is given this Mac's device key for its user `admin` at each of its boots, over
 // the hypervisor's channel and as root through the one port of root, once its host key is pinned and before anything
-// dials it, so a dial signing with that key is let in, whatever its system. Only a host without a login policy may skip an unavailable key.
+// dials it, so a dial signing with that key is let in, whatever its system. Earlier records keep their previous behavior.
 // A missing required key or a step that fails stops the machine, and the start answers `machine.unreached`.
 export async function keyBehind(
     context: Context,
     host: Booting,
     at: At,
-    system: string,
+    login: {readonly system: string; readonly steps: readonly Admin[] | undefined},
 ): Promise<void> {
     const { keys } = host;
     let failed: unknown;
@@ -211,10 +211,11 @@ export async function keyBehind(
         if (!keys || !host.root) {
             throw unkeyed;
         }
-        await rooted(context, host, at, await keys.install(context, system));
+        const steps = login.steps ?? await keys.install(context, login.system);
+        await rooted(context, host, at, steps);
         return;
     } catch (error) {
-        if (!host.locks && (error === unkeyed || carries(error, unkeyed))) {
+        if (!login.steps && (error === unkeyed || carries(error, unkeyed))) {
             return;
         }
         failed = error;
@@ -228,7 +229,7 @@ export async function keyBehind(
 
 // invariant: resolve a usable public key before claiming the name or asking for a clone.
 // The installation steps run only inside the guest, after its host key has been pinned.
-export async function prepared(context: Context, host: Booting, image: string): Promise<void> {
+export async function prepared(context: Context, host: Booting, image: string): Promise<readonly Admin[] | undefined> {
     if (host.locks === undefined) {
         return;
     }
@@ -236,8 +237,17 @@ export async function prepared(context: Context, host: Booting, image: string): 
         if (!host.keys || !host.root) {
             throw new Error('device key installation is unavailable');
         }
-        await host.keys.install(context, (await host.locks(context, image)) ? 'macos' : 'linux');
+        return await host.keys.install(context, (await host.locks(context, image)) ? 'macos' : 'linux');
     } catch (error) {
         throw hostFailed.because(`${image}: a device key is required for a locked login`, error);
     }
+}
+
+// invariant: an existing pin marks an earlier login. For a first native boot, resolve the device key
+// before dispatch so a missing key cannot leave a new pin that looks like an earlier login.
+export async function firstKey(context: Context, host: Booting, at: At, kept: Record) {
+    if (at.opened.nativeGuests === false || kept.host_key) {
+        return undefined;
+    }
+    return await prepared(context, host, kept.image);
 }

@@ -1,8 +1,10 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../kernel/failure/failure.ts';
 import type { Machine as Shown } from '../../contract/documents.ts';
 import type { CreateInput } from '../../contract/inputs.ts';
 import { badMachinefile, hostFailed, unfollowed } from '../../contract/modes.ts';
 import { defaultsOf, overridden } from '../domain/defaults.ts';
+import { InvalidQuantityError } from '../domain/machine.ts';
 import type { Machinefiles } from './gateway/host.ts';
 import type { Machines } from './machines.ts';
 
@@ -45,6 +47,10 @@ export async function resolved(
         throw hostFailed.because(file, new Error('this build reads no Machinefile for a create'));
     }
     const declared = await machinefiles.resolved(context, file).catch((error: unknown) => {
+        const reason = held(error)?.unwrap();
+        if (reason instanceof InvalidQuantityError) {
+            throw reason;
+        }
         throw badMachinefile.because(file, error);
     });
     const defaults = defaultsOf(declared);

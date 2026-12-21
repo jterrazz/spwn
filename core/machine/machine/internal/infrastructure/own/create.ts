@@ -186,7 +186,11 @@ async function sourced(
                 ? noImage.of(image)
                 : noImage.because(image, asked.failed);
         }
-        const locked = await host.locks?.(context, image, 'create');
+        const locked = await host.locks?.(
+            context,
+            image,
+            opened.nativeGuests === false ? undefined : 'create',
+        );
         const requested =
             disk(name, locked === true ? 'macos' : '', source.disk, size.disk) || source.disk;
         const reason = await host.pressure?.(context, requested);

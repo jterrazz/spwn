@@ -36,7 +36,10 @@ export class Silences {
         const times = (was?.times ?? 0) + 1;
         const wait = backoff[Math.min(times, backoff.length) - 1] ?? 0;
         const silence = {
-            next: untilBoot ? Number.POSITIVE_INFINITY : now.getTime() + wait,
+            next:
+                untilBoot || was?.next === Number.POSITIVE_INFINITY
+                    ? Number.POSITIVE_INFINITY
+                    : now.getTime() + wait,
             since: was?.since ?? now,
             times,
         };

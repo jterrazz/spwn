@@ -80,10 +80,17 @@ export const noImage = new Mode({
 
 export const badSize = new Mode({
     code: 'machine.bad-size',
-    repair: 'use a positive whole number for CPUs, like 2, and a size like `8G` for memory or `256G` for disk',
+    repair: 'write it like `8G` or `256G`',
     type: refused,
-    when: 'the CPU count, memory size or disk size is invalid',
+    when: 'a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes',
 });
+
+class CpuCount extends Mode {
+    override readonly repair = 'use a positive whole number of CPUs, for example `--cpus 2`';
+    override readonly when = 'the CPU count must be a positive whole number';
+}
+
+export const badCount = new CpuCount(badSize);
 
 export const lowSpace = new Mode({
     code: 'machine.low-space',
@@ -213,7 +220,7 @@ export const unaddressed = new Mode({
 
 export const badWake = new Mode({
     code: 'machine.bad-wake',
-    repair: 'use --tell only with a provider that can detect the return, or omit --no-packet with a wake provider',
+    repair: 'add --tell to be told when the Mac answers again, or drop --no-packet to wake it',
     type: refused,
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
 });

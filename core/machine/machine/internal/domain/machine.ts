@@ -1,6 +1,8 @@
+import { FailureError } from '../../../../kernel/failure/failure.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import {
     alreadyRunning,
+    badCount,
     badLines,
     badMount,
     badSize,
@@ -98,6 +100,15 @@ export function mounts(raw: string, keptFolders: readonly string[]): readonly st
 // value: the smallest disk a machine running macOS is given, in gigabytes, whatever its image says.
 export const macDisk = 256;
 
+// value: a bad quantity keeps the same refusal through a Machinefile's key validation.
+// Structural errors in the file still identify the key and the file that contains it.
+export class InvalidQuantityError extends FailureError {
+    constructor(raw: string, field: 'cpus' | 'storage' = 'storage') {
+        super(field === 'cpus' ? badCount : badSize, raw);
+        this.name = 'InvalidQuantityError';
+    }
+}
+
 const sized = /^(?<count>[1-9][0-9]{0,5})(?<unit>[MGT])$/u;
 
 const unit: Readonly<Record<string, number>> = { G: 1024, M: 1, T: 1024 * 1024 };
@@ -109,7 +120,7 @@ export function megabytes(raw: string): number {
     }
     const read = sized.exec(raw)?.groups;
     if (read === undefined) {
-        throw badSize.of(raw);
+        throw new InvalidQuantityError(raw);
     }
     return Number(read.count) * (unit[read.unit ?? ''] ?? 0);
 }
@@ -117,14 +128,9 @@ export function megabytes(raw: string): number {
 // invariant: a disk is a whole number of gigabytes, so a size of a disk under one gigabyte, or not a whole one, is
 // refused.
 export function gigabytes(raw: string): number {
-    let read = 0;
-    try {
-        read = megabytes(raw);
-    } catch {
-        throw badSize.of(raw);
-    }
+    const read = megabytes(raw);
     if (read % 1024 !== 0) {
-        throw badSize.of(raw);
+        throw new InvalidQuantityError(raw);
     }
     return read / 1024;
 }

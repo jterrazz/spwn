@@ -15,19 +15,19 @@ import { deletable, find, imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
 import { Benches } from './benches.ts';
-import { keyBehind, listened, pin, pinBehind,prepared, sealedFor } from './boot.ts';
+import { firstKey, keyBehind, listened, pin, pinBehind, prepared, sealedFor } from './boot.ts';
 import { created, marked, unclaimed } from './create.ts';
+import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
-import { forgettable } from './forget.ts';
+import { forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { lockedStart, networkFor } from './locked.ts';
-import { checked, previewCreate, previewStart } from './draft.ts';
 import { document, listed, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
-import { shares,still } from './shares.ts';
+import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
 import { unseen, Window } from './window.ts';
@@ -90,12 +90,7 @@ export class Host {
     }
 
     async retain(context: Context, id: string): Promise<void> {
-        await this.book.amend(context, id, (kept) => {
-            if (!kept) {
-                throw noMachine.of(id);
-            }
-            return written({ ...kept, ephemeral: false });
-        });
+        await retain(context, this.book, id);
     }
 
     async pinned(context: Context, name: string): Promise<string> {
@@ -140,16 +135,16 @@ export class Host {
         return listed(guests, records);
     }
 
-    async bootOf(context:Context,name:string){
-        const kept=await checked(context,this,name);
-        const locked=await lockedFor(context,name,kept.image,this.locks);
-        const shared=await shares(context,this,kept.mounts??[]);
-        return {kept,locked,shared};
+    async bootOf(context: Context, name: string) {
+        const kept = await checked(context, this, name);
+        const locked = await lockedFor(context, name, kept.image, this.locks);
+        const shared = await shares(context, this, kept.mounts ?? []);
+        return { kept, locked, shared };
     }
 
     // invariant: a pending disk left by an earlier build cannot start or publish a first pin.
     async start(context: Context, name: string): Promise<void> {
-        const { kept, locked, shared } = await this.bootOf(context,name);
+        const { kept, locked, shared } = await this.bootOf(context, name);
         const opened = await this.open(context);
         const at = { name, opened };
         this.onNetwork.closed(name);
@@ -160,6 +155,7 @@ export class Host {
             await lockedStart(context, this, at, { kept, shared });
             return;
         }
+        const steps = await firstKey(context, this, at, kept);
         await opened.start(context, name, {
             lockdown: undefined,
             network: 'behind',
@@ -168,7 +164,7 @@ export class Host {
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
         await pinBehind(context, this, at);
-        await keyBehind(context, this, at, systemOf(kept));
+        await keyBehind(context, this, at, {system:systemOf(kept),steps});
     }
 
     async pin(context: Context, guest: string, said: Said): Promise<string> {
@@ -185,8 +181,10 @@ export class Host {
     async create(context: Context, order: Order): Promise<string> {
         imageNamed(order.image);
         await networkFor(context, order, this.locks);
-        await prepared(context, this, order.image);
         const opened = await this.open(context);
+        if (opened.nativeGuests !== false) {
+            await prepared(context, this, order.image);
+        }
         return await created(context, this, opened, order);
     }
 
@@ -197,8 +195,8 @@ export class Host {
         });
     }
 
-    readonly previewStart = previewStart.bind(undefined,this);
-    readonly previewCreate = previewCreate.bind(undefined,this);
+    readonly previewStart = previewStart.bind(undefined, this);
+    readonly previewCreate = previewCreate.bind(undefined, this);
 
     async space(context: Context) {
         const opened = await this.open(context);

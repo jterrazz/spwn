@@ -34,12 +34,14 @@ type Bridging = { readonly onto: string; readonly run: number; readonly shares: 
 // value: the guests of this Mac as the engine runs them; the proofs of lockdown it read stay in its memory alone.
 export class Hypervisor implements Contract {
     readonly technology: Technology;
+    readonly nativeGuests: boolean;
     readonly #runs = new Map<string, number>();
     readonly #proofs = new Map<string, Proof>();
     readonly #booted = new Booted();
 
     constructor(technology: Technology) {
         this.technology = technology;
+        this.nativeGuests = technology.nativeGuests !== false;
     }
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>

@@ -58,6 +58,23 @@ describe('silent', () => {
         expect([calls, host.ran.length]).toStrictEqual([1, 2]);
     });
 
+    test('a failed action cannot renew background probes at the login window', async () => {
+        // Given - the only background probe this boot has already failed
+        const { fleet, host, move } = laid('macos');
+        host.silent.add('dev');
+        const first = await read(fleet, 'dev');
+
+        // When - an explicit action fails and the longest timed retry expires
+        const failed = await fleet
+            .run(background(), 'dev', ['true'])
+            .catch((error: unknown) => held(error)?.mode.code);
+        move(120_000);
+        const later = await read(fleet, 'dev');
+
+        // Then - only that action was dispatched after the first reading
+        expect([failed, later, host.ran.length]).toStrictEqual(['machine.host-failed', first, 2]);
+    });
+
     test('a silent login window gets one background probe per boot and an action is never blocked', async () => {
         // Given - a Mac guest that cannot answer at the login window
         const { host, move, fleet } = laid('macos');

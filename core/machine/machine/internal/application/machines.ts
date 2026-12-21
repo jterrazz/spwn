@@ -25,7 +25,6 @@ import type {
 import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
 import { hostFailed, noMachine, running } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
-import { sized } from '../domain/defaults.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
@@ -34,7 +33,7 @@ import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { hosting, ordered, orderedFor, shown, sizes } from './shown.ts';
+import { asking, hosting, ordered, shown, sized, sizes } from './shown.ts';
 
 export class Machines {
     readonly host: Host;
@@ -214,7 +213,7 @@ export class Machines {
 
     // invariant: preview and creation check the same inputs. Only the claim reserves a name.
     async order(context: Context, input: CreateInput): Promise<Order> {
-        return await orderedFor(
+        return await asking(
             input,
             this.unshared,
             async (name) => await this.fleet(context, name),

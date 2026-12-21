@@ -55,6 +55,8 @@ export type Bridged = {
 //   place of any kept before; none forgets it. A boot that could not be kept is a failure.
 // - `kept`: the boot kept of the guest; none when none was kept, or what is kept is no boot.
 export type Technology = {
+    // value: only native Tart guests use this Mac’s device identity. A Linux host runs no native Tart guests.
+    readonly nativeGuests?: boolean;
     readonly space?: (
         context: Context,
     ) => Promise<undefined | { readonly device: string; readonly free: number }>;

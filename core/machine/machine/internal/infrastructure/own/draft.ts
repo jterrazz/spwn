@@ -21,7 +21,7 @@ export async function checked(context: Context, host: Host, name: string) {
 }
 
 export async function previewStart(host: Host, context: Context, name: string): Promise<Plan> {
-    const { kept, locked, shared } = await host.bootOf(context,name);
+    const { kept, locked, shared } = await host.bootOf(context, name);
     const bridge = locked && kept.network !== nat;
     const steps = [`Boot ${kept.name} (${name}) behind this Mac`, `Verify the host key of ${name}`];
     const writes = [
@@ -72,19 +72,24 @@ export async function previewCreate(host: Host, context: Context, order: Order) 
     const steps: string[] = [];
     const writes = [`machine.machines/${id}`, `vms/vms/${id}`];
     let capacity = order.size.disk;
+    const check = opened.nativeGuests === false ? undefined : 'create';
     if (source) {
-        const locked = await host.locks?.(context, order.image, 'create');
+        const locked = await host.locks?.(
+            context,
+            order.image,
+            check,
+        );
         capacity =
             disk(order.name, locked === true ? macOS : '', source.disk, capacity) || source.disk;
         const reason = await host.pressure?.(context, capacity);
-        if (reason !== undefined && reason !== '') {
+        if (reason) {
             throw lowSpace.of(reason);
         }
     } else {
         steps.push(`Obtain ${order.image} and check its login policy and disk size`);
         writes.push(`vms/vms/${order.image}`, `machine.images/${order.image}`);
     }
-    if (host.locks) {
+    if (host.locks && check) {
         steps.unshift('Require this Mac’s device key before claiming the name');
     }
     steps.push(
