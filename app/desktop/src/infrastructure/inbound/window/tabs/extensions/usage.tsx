@@ -6,6 +6,7 @@ import type { Metric, Span } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { threshold } from '../../parts/activity.ts';
+import { useRetry } from '../../parts/wait.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -104,7 +105,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         () => fleet.usage(here.spot.id, 'cpu', span),
         [fleet, here.spot.id, span],
     );
-    const probed = useRead(probe);
+    const [probed, slow] = useRetry(probe);
     const first = valueOf(probed);
     const power = powerOf(here);
     if (power !== 'on') {
@@ -113,6 +114,9 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
                 sentence={`It is ${power === 'stopped' ? 'stopped' : 'unreachable'}: nothing to measure.`}
             />
         );
+    }
+    if (slow !== null) {
+        return slow;
     }
     if (probed.kind === 'unread') {
         return <Unread said={probed.said} />;

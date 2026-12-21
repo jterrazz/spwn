@@ -62,6 +62,10 @@ export type Timer = {
 export const FIRST_BREAK = 1000;
 export const NEXT_BREAK = 2000;
 
+export function retryAfter(breaks: number): number {
+    return Math.min(60_000, FIRST_BREAK * 2 ** (breaks - 1));
+}
+
 const SAID = 'the engine wrote a line this desktop cannot read';
 
 /**

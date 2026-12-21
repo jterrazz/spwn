@@ -9,10 +9,10 @@ export function useActivity(id: string) {
     const { fleet } = usePage();
     const cpu = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
     const memory = useRead(useMemo(() => fleet.usage(id, 'memory', '1h'), [fleet, id]));
-    const used = memory.kind === 'read' ? servedOf(memory.value) : undefined;
+    const used = memory.kind === 'read' && !memory.kept ? servedOf(memory.value) : undefined;
     const amount = latest(used);
     return {
-        cpu: cpu.kind === 'read' ? servedOf(cpu.value) : undefined,
+        cpu: cpu.kind === 'read' && !cpu.kept ? servedOf(cpu.value) : undefined,
         memory: used,
         free: used && amount !== undefined && amount <= used.max ? used.max - amount : undefined,
     };

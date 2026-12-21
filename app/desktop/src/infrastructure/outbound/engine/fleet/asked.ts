@@ -1,5 +1,7 @@
-import type { Follow, Read } from '../../../../application/fleet/read.ts';
+import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
+import { bounded } from '../deadline.ts';
 import { why } from '../unread.ts';
+import { whileVisible } from '../visible.ts';
 import { heardOnce, NEXT_BREAK } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
 
@@ -43,53 +45,82 @@ export type Asked<T> = {
     readonly at?: (answer: unknown) => number;
 };
 
-// invariant: retry only while the engine is absent. Once reached, even a refusal ends the read.
+// invariant: only an absent engine schedules a retry. Each attempt rechecks its target.
 export function whenAvailable(
     link: Link,
     asked: Parameters<typeof heardOnce>[1],
     heard: (told: Told) => void,
-    ready?: () => boolean,
+    {
+        report,
+        ready,
+    }: {
+        readonly report?: ((read: Pending) => void) | undefined;
+        readonly ready?: () => boolean;
+    } = {},
 ): () => void {
-    let wait: (() => void) | undefined;
-    let hang: (() => void) | undefined;
-    const ask = (): void => {
-        if (ready?.() === false) {
-            return;
-        }
-        hang = heardOnce(link.transport, asked, (told) => {
-            if (told.kind === 'absent') {
-                wait = link.timer.after(NEXT_BREAK, ask);
+    let finished = false;
+    let delay = NEXT_BREAK;
+    return whileVisible(link.visibility, () => {
+        let wait: (() => void) | undefined;
+        let hang: (() => void) | undefined;
+        function ask(): void {
+            if (finished) {
+                return;
             }
-            heard(told);
-        });
-    };
-    ask();
-    return () => {
-        wait?.();
-        hang?.();
-    };
+            hang = bounded<Told | undefined>(
+                link.timer,
+                (answer) => {
+                    if (ready?.() === false) {
+                        answer(undefined);
+                        return () => undefined;
+                    }
+                    return heardOnce(link.transport, asked, answer);
+                },
+                (told) => {
+                    if (told?.kind === 'absent') {
+                        wait = link.timer.after(delay, ask);
+                        delay = Math.min(60_000, delay * 2);
+                    } else {
+                        finished = true;
+                    }
+                    if (told !== undefined) {
+                        heard(told);
+                    }
+                },
+                { report },
+            );
+        }
+        ask();
+        return () => {
+            wait?.();
+            hang?.();
+        };
+    });
 }
 
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
     const { call, input = {}, read, what } = asked;
-    return (heard) => {
-        heard({ kind: 'waiting' });
-        return whenAvailable(link, { call, input, word: {} }, (told) => {
-            const value = told.kind === 'answer' ? read(told.answer) : undefined;
-            const said: Read<T> =
-                value === undefined
-                    ? { kind: 'unread', said: unreadOf(told, what) }
-                    : {
-                          at:
-                              (told.kind === 'answer' ? asked.at?.(told.answer) : undefined) ??
-                              heardAt(link),
-                          kept: false,
-                          kind: 'read',
-                          value,
-                      };
-            heard(said);
-        });
-    };
+    return (heard) =>
+        whenAvailable(
+            link,
+            { call, input, word: {} },
+            (told) => {
+                const value = told.kind === 'answer' ? read(told.answer) : undefined;
+                const said: Read<T> =
+                    value === undefined
+                        ? { kind: 'unread', said: unreadOf(told, what) }
+                        : {
+                              at:
+                                  (told.kind === 'answer' ? asked.at?.(told.answer) : undefined) ??
+                                  heardAt(link),
+                              kept: false,
+                              kind: 'read',
+                              value,
+                          };
+                heard(said);
+            },
+            { report: heard },
+        );
 }
 
 // value: a read no engine call serves: answered at once with the value the source gives for it, asking nothing.
