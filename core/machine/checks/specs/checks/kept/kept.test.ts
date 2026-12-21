@@ -115,7 +115,7 @@ describe('kept', () => {
             const fleet = await kit.list();
             const verdict = fleet.machines[0]?.verdict;
             const summary = await kit.summary();
-            expect(summary).toStrictEqual(verdict);
+            expect(verdict).toStrictEqual(summary);
             return verdict?.says;
         };
         const none = await says();
