@@ -27,6 +27,11 @@ as the owner's source. When launched at `/` with a suitable
 [data folder](../../app/engine/shipped.ts), it uses `library/` under
 that folder instead.
 
+Library and image listings share the built-in store's validated entries
+and summaries within one Library instance, including while the first
+read is in progress. The embedded files change only with the build.
+Each listing reads the owner's and shared sources afresh.
+
 Use [names](internal/domain/name.ts) up to 63 characters long. Begin
 with a lowercase letter or digit and use lowercase letters, digits,
 dots and dashes. Never include `..`. Source names start with a

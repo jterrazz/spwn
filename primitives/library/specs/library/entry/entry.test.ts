@@ -121,6 +121,48 @@ function laid(above: string, marker: string): string {
 }
 
 describe('entry', () => {
+    test('six readers share the shipped index across kinds and see changes in the project', async () => {
+        // Given - two shipped kinds and an initially empty project
+        const root = mkdtempSync(join(tmpdir(), 'entries-'));
+        const tree = new Mapped({
+            'plugins/lint.yaml': 'kind: plugin\nsummary: Lint.\n',
+            'images/base.yaml': 'kind: image\nsummary: Base.\n',
+        });
+        let roots = 0;
+        const library = compose({
+            ...given(root),
+            shipped: {
+                read: tree.read,
+                stat: tree.stat,
+                list: async (ctx, folder) => {
+                    if (folder === '.') {
+                        roots += 1;
+                    }
+                    return await tree.list(ctx, folder);
+                },
+            },
+        });
+        try {
+            const kinds = ['image', 'plugin', 'image', 'plugin', 'image', 'plugin'];
+            const names = await Promise.all(
+                kinds.map(async (kind) => await library.names(context, kind)),
+            );
+            mkdirSync(join(root, 'images'));
+            writeFileSync(join(root, 'images/new.yaml'), 'kind: image\nsummary: New.\n');
+
+            const updated = await library.names(context, 'image');
+
+            // Then - only the immutable store is reused
+            expect(names).toStrictEqual(
+                kinds.map((kind) => [kind === 'image' ? '@spwn/base' : '@spwn/lint']),
+            );
+            expect(updated).toStrictEqual(['new', '@spwn/base']);
+            expect(roots).toBe(1);
+        } finally {
+            rmSync(root, { force: true, recursive: true });
+        }
+    });
+
     // invariant: an entry is read whole, its file and the folder beside it, each file as its bytes through the door, and
     // a link among them fails the whole read; nothing of an entry ever runs, whatever it holds (row 309 of the Machine
     // cut: the read of an entry whole, and the refusal of a link, proved on a kind the Library keeps).

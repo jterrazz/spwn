@@ -8,6 +8,8 @@ import { named } from './name.ts';
 // folder (ADR-028), its manifest inside it, `plugins/<base>/plugin.yaml` (`inside`).
 export type Entry = { readonly base: string; readonly kind: Kind; readonly inside?: boolean };
 
+export type ListedEntry = Entry & { readonly summary: string };
+
 export function fileOf(entry: Entry): string {
     return entry.inside === true
         ? `${entry.kind.folder}/${entry.base}/${manifestOf(entry.kind)}`
@@ -60,12 +62,15 @@ function words(error: unknown): string {
 
 // invariant: a file says its kind at its head, the one of its folder, with no `name:` and no `format:`, and every name
 // it gives is a name of the Library.
-export function judged(kind: Kind, raw: Uint8Array): readonly string[] {
+export function judged(
+    kind: Kind,
+    raw: Uint8Array,
+): { faults: readonly string[]; summary: string } {
     let document: ReadonlyMap<string, Plain>;
     try {
         document = documentOf(raw);
     } catch (error) {
-        return [`it is no YAML: ${words(error)}`];
+        return { faults: [`it is no YAML: ${words(error)}`], summary: '' };
     }
     const says: string[] = [];
     const kept = document.get('kind');
@@ -87,7 +92,7 @@ export function judged(kind: Kind, raw: Uint8Array): readonly string[] {
             '`format` is no key of a file of the Library: a file says its kind and no number, so remove the line',
         );
     }
-    for (const reference of references(raw)) {
+    for (const reference of namesOf(document)) {
         try {
             named(reference);
         } catch {
@@ -96,7 +101,8 @@ export function judged(kind: Kind, raw: Uint8Array): readonly string[] {
             );
         }
     }
-    return says;
+    const value = document.get('summary');
+    return { faults: says, summary: typeof value === 'string' ? value : '' };
 }
 
 // value: every name a file gives another, in the order its keys are listed, each as it is written.
@@ -107,6 +113,10 @@ export function references(raw: Uint8Array): readonly string[] {
     } catch {
         return [];
     }
+    return namesOf(document);
+}
+
+function namesOf(document: ReadonlyMap<string, Plain>): readonly string[] {
     const names: string[] = [];
     for (const key of naming) {
         const value = document.get(key);

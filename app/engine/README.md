@@ -106,6 +106,15 @@ An earlier conflicting request has priority. A timed-out or cancelled waiter
 leaves the queue. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
 
+Ordinary reads have a [30-second deadline](bounded.ts). The
+[dispatcher](guarded.ts) checks the call declaration. For example,
+[`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
+is marked `reads`, so its plan can time out. Handlers with `meta.plans`
+set, watches, follows and actions have no such deadline. On expiry the
+engine signals cancellation and returns `engine.read-timeout` with a
+repair. This timer needs the event loop to run. A handler that ignores
+cancellation can keep working.
+
 ## What ends a run?
 
 Closing the child's stdin, `SIGTERM` or `SIGINT` starts shutdown. Watches
@@ -155,7 +164,8 @@ input covered by the call's confirmation can trigger a long-action notice.
 `needs.fix` uses actor `need-fix` and other dispatch entries use `you`.
 Rules [record their own runs](../../core/engine/rules/internal/application/actions.ts).
 
-Those entries name `upkeep`, the rule and its duration. Older rows can
+Those entries name `upkeep`, the rule and its duration. An act can
+record a resolved machine name and the declared reason for a failure. Older rows can
 lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
 runs after the turn is released. The engine normally waits up to five seconds
 for it. A failure or timeout leaves the action's result unchanged. Check the

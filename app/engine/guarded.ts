@@ -1,8 +1,8 @@
-import { busy, interrupted } from '@spwn/core/engine/engine/contract';
+import { busy, interrupted, readTimeout } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
-import { withMaintenance } from '@spwn/core/kernel/confirmation/context';
+import { withCancel, withMaintenance } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
@@ -36,6 +36,7 @@ export type Guards = Acts &
         readonly operations?: Operations | undefined;
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
+        readonly read?: Bound | undefined;
         readonly turn?: Bound | undefined;
     };
 
@@ -212,10 +213,21 @@ function reads(meta: Meta): boolean {
     return !meta.acts && !meta.confirms && !meta.plans;
 }
 
-function beside(handler: Handler, one: One): Handler {
+function beside(handler: Handler, one: One, bound: Bound | undefined): Handler {
     return {
         invoke: async (context, input, each) =>
-            await one.beside(async () => await handler.invoke(context, input, each)),
+            await one.beside(async () => {
+                if (bound === undefined) {
+                    return await handler.invoke(context, input, each);
+                }
+                const [asking, cancel] = withCancel(context);
+                const work = handler.invoke(asking, input, each);
+                if (!(await within(work, bound))) {
+                    cancel();
+                    throw readTimeout.of(`${handler.meta().name} after ${String(bound.grace)} ms`);
+                }
+                return await work;
+            }),
         meta: () => handler.meta(),
     };
 }
@@ -258,7 +270,7 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
                 ? logging(watched(handler, watching), asked)
                 : logging(
                       reads(meta)
-                          ? beside(acting, one)
+                          ? beside(acting, one, asked.read)
                           : acted(acting, one, { ...asked, fetches }, watching),
                       asked,
                   );
