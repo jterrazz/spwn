@@ -20,14 +20,19 @@ const every = 256;
 // value: how many ranks one instant holds: the width of the rank in a key.
 const ranks = 1_000_000;
 
-// value: the time a line holds, read back: its fraction cut to the milliseconds a date holds.
+const targetLimit = 64;
+const sentenceLimit = 512;
+
+// invariant: remove unsafe fields from the copy without reordering the fields the command prints.
 function shown(line: Stored): Line {
-    const { took, target, sentence, ...rest } = line;
-    return {
-        ...rest,
-        ...description(target, sentence),
-        ...(took === undefined ? {} : { took: Number(took) }),
-    };
+    const { took, ...rest } = line;
+    if (!safe(rest.target, targetLimit)) {
+        delete rest.target;
+    }
+    if (!safe(rest.sentence, sentenceLimit)) {
+        delete rest.sentence;
+    }
+    return took === undefined ? rest : { ...rest, took: Number(took) };
 }
 
 function endedAt(line: Stored): number {
@@ -118,8 +123,8 @@ function safe(value: string | undefined, limit: number): value is string {
 
 function description(target: string | undefined, sentence: string | undefined) {
     return {
-        ...(safe(target, 64) ? { target } : {}),
-        ...(safe(sentence, 512) ? { sentence } : {}),
+        ...(safe(target, targetLimit) ? { target } : {}),
+        ...(safe(sentence, sentenceLimit) ? { sentence } : {}),
     };
 }
 
