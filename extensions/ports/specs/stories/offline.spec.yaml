@@ -1,0 +1,11 @@
+description: the guest cannot read its own table of shares
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/offline/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 1
+      stdout: ''
+      stderr: |
+          what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed: dev: `tailscale serve status --json` answered exit 1
+            repair: check that the machine is running, then run it again

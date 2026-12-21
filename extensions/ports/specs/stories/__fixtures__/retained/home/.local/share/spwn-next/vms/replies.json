@@ -1,0 +1,68 @@
+[
+  {
+    "argv": [
+      "tailscale",
+      "status"
+    ],
+    "exit": 0,
+    "output": "100.64.0.10 dev ada@ linux -\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{}\n",
+    "until": "shared"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{\"Web\":{\"dev.example:8001\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8001\"}}}}}\n",
+    "after": "shared"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--bg",
+      "--https",
+      "8000",
+      "http://127.0.0.1:8000"
+    ],
+    "exit": 1,
+    "output": "permission denied\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--bg",
+      "--https",
+      "8001",
+      "http://127.0.0.1:8001"
+    ],
+    "exit": 0,
+    "output": "https://dev.example:8001/\n",
+    "becomes": "shared"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "--https",
+      "8001",
+      "off"
+    ],
+    "exit": 1,
+    "output": "permission denied\n"
+  }
+]

@@ -18,7 +18,9 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 // replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes. A
 // TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
-const OWN_TART = `import { existsSync, readdirSync, rmSync } from 'node:fs';
+// invariant: only a guest with replies.json answers exec. Match arguments as data, identifying a door script by
+// invariant: a full line and all its arguments. The guest runs no command, even when its answer changes its state.
+const OWN_TART = `import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const home = process.env['TART_HOME'] ?? '';
 const args = process.argv.slice(2);
@@ -31,6 +33,19 @@ const last = args[args.length - 1] ?? '';
 if (args[0] === 'list') {
     const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')).toSorted() : [];
     process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: existsSync(join(at(name), 'running')), Disk: 50 })).join(',') + ']' + nl);
+} else if (args[0] === 'exec' && args[1] === 'dev' && existsSync(join(at('dev'), 'running')) && existsSync(join(home, 'replies.json'))) {
+    const replies = JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8'));
+    const marker = join(at('dev'), 'state');
+    const state = existsSync(marker) ? readFileSync(marker, 'utf8') : '';
+    const words = args.slice(2);
+    const door = words[0] === '/bin/sh' && words[1] === '-c' && words[3] === 'spwn-door';
+    const reply = replies.find(({ argv, after, until }) =>
+        (!after || after === state) && until !== state && argv.length === words.length &&
+        argv.every((word, i) => door && i === 2 ? words[i].split(nl).includes(word) : word === words[i]));
+    if (!reply) { refuse('the guest has no answer for ' + words.join(' '), 64); }
+    if (reply.becomes) { writeFileSync(marker, reply.becomes); }
+    if (reply.output) { process.stdout.write(reply.output); }
+    process.exitCode = reply.exit;
 } else if (args[0] === 'stop') {
     if (!existsSync(at(last))) { refuse('the virtual machine "' + last + '" does not exist', 1); }
     rmSync(join(at(last), 'running'), { force: true });
