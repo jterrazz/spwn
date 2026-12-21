@@ -64,12 +64,13 @@ export const running = new Mode({
     when: 'the machine runs, and a running machine is not deleted: what it holds would be lost',
 });
 
-export const resizeRunning = new Mode({
-    code: 'machine.resize-running',
-    repair: 'save your work, run `machines stop <machine> --yes`, then retry the edit',
-    type: refused,
-    when: 'the machine must be stopped before you can resize it',
-});
+class ResizeRunning extends Mode {
+    override readonly repair =
+        'save your work, run `machines stop <machine> --yes`, then retry the edit';
+    override readonly when = 'the machine must be stopped before you can resize it';
+}
+
+export const resizeRunning = new ResizeRunning(running);
 
 export const taken = new Mode({
     code: 'machine.taken',
@@ -108,7 +109,7 @@ export const smallDisk = new Mode({
 
 export const kept = new Mode({
     code: 'machine.kept',
-    repair: 'delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways',
+    repair: 'leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`',
     type: refused,
     when: 'the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone',
 });
@@ -150,7 +151,7 @@ export const crowded = new Mode({
 
 export const unpinned = new Mode({
     code: 'machine.unpinned',
-    repair: 'check the machine’s host key with its owner before trying to connect again',
+    repair: 'if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `machines start <machine>` so Spwn can read the key through Tart',
     type: refused,
     when: 'Spwn could not verify the identity of this machine, so it refused the connection',
 });
@@ -206,7 +207,7 @@ export const elsewhere = new Mode({
 
 export const noMac = new Mode({
     code: 'machine.no-mac',
-    repair: 'list the paired Macs with `devices list`, then run it again with one of their names',
+    repair: 'check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action',
     type: refused,
     when: 'no Mac is paired under that name, so Spwn knows nowhere to reach',
 });
@@ -220,7 +221,7 @@ export const unaddressed = new Mode({
 
 export const badWake = new Mode({
     code: 'machine.bad-wake',
-    repair: 'add --tell to be told when the Mac answers again, or drop --no-packet to wake it',
+    repair: 'wake the Mac locally or use another wake service you already have. This build cannot send a wake packet or notify you when the Mac answers',
     type: refused,
     when: '--no-packet sends nothing, so without --tell the command would do nothing at all',
 });

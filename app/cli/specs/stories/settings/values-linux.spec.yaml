@@ -6,7 +6,7 @@ runs:
     - command: settings show ghost --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"settings.unknown-setting","type":"not-found","subject":"ghost","when":"no plugin of the store holds this setting","repair":"check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds"}}
+          {"error":{"code":"settings.unknown-setting","type":"not-found","subject":"ghost","when":"no plugin of the store holds this setting","repair":"run `settings levels --on <machine>` to check the available setting names"}}
       stderr: ''
     - command: settings set timezone Wrong --on dev --json
       exit: 2
@@ -16,5 +16,15 @@ runs:
     - command: settings show timezone --on dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"set it first with `settings set`"}}
+          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"choose a value and run `settings set <name> <value> --on <machine>`"}}
+      stderr: ''
+    - command: settings set timezone utc --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","name":"timezone","value":"utc","effect":"kept"},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: settings show timezone --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","name":"timezone","value":"utc"},"citation":null,"machine":"dev"}
       stderr: ''

@@ -31,7 +31,7 @@ export const unpinned = new Mode({
 
 export const buildFailed = new Mode({
     code: 'image.build-failed',
-    repair: 'read the cause, then build again',
+    repair: 'inspect any leftover guest or image in the hypervisor and resolve the reported cause before rebuilding',
     type: failed,
     when: 'a build step failed and an image, build guest or record may remain for manual recovery',
 });

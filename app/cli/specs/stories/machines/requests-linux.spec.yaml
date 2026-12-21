@@ -16,10 +16,10 @@ runs:
     - command: machines wake mini --no-packet --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.bad-wake","type":"refused","subject":"mini","when":"--no-packet sends nothing, so without --tell the command would do nothing at all","repair":"add --tell to be told when the Mac answers again, or drop --no-packet to wake it"}}
+          {"error":{"code":"machine.bad-wake","type":"refused","subject":"mini","when":"--no-packet sends nothing, so without --tell the command would do nothing at all","repair":"wake the Mac locally or use another wake service you already have. This build cannot send a wake packet or notify you when the Mac answers"}}
       stderr: ''
     - command: machines wake ghost --tell --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.no-mac","type":"refused","subject":"ghost","when":"no Mac is paired under that name, so Spwn knows nowhere to reach","repair":"list the paired Macs with `devices list`, then run it again with one of their names"}}
+          {"error":{"code":"machine.no-mac","type":"refused","subject":"ghost","when":"no Mac is paired under that name, so Spwn knows nowhere to reach","repair":"check the pairing name with `devices list`. Wake or unlock the Mac locally because this build cannot reach paired Macs for either action"}}
       stderr: ''

@@ -98,7 +98,7 @@ async function machinesOf(): Promise<readonly [Extension, ReadonlyMap<string, Ma
 }
 
 // invariant: the example of set and show is typed as their usage reads it, and runs as it is written; the repairs
-// point to the plugin declaration for an unknown setting and to the saved values for a store failure.
+// point to the available names for an unknown setting and to the saved values for a store failure.
 async function settingsExample(): Promise<void> {
     const [, machines] = await machinesOf();
     const dev = machines.get('dev');
@@ -121,7 +121,7 @@ async function settingsExample(): Promise<void> {
     ]);
     expect(ran).toStrictEqual([0, 0]);
     expect([unknownSetting.repair, failedStore.repair]).toStrictEqual([
-        'check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds',
+        'run `settings levels --on <machine>` to check the available setting names',
         'check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem',
     ]);
 }

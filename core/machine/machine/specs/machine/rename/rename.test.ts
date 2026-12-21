@@ -4,7 +4,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
-import { badName, resizeRunning, taken, thisMacName } from '../../../contract/modes.ts';
+import { badName, running, taken, thisMacName } from '../../../contract/modes.ts';
 import type { Host } from '../../../internal/infrastructure/own/host.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { image } from '../__setup__/gateway.ts';
@@ -215,7 +215,7 @@ describe('rename', () => {
 
         // Then - each refusal in its mode; the ids stay, the names change, dev is 60G
         expect([refused, renamed, fleet.map((one) => [one.id, one.name, one.disk])]).toStrictEqual([
-            [thisMacName.code, taken.code, taken.code, resizeRunning.code],
+            [thisMacName.code, taken.code, taken.code, running.code],
             [
                 '{"id":"dev","name":"Build Box","state":"stopped","disk":60}',
                 '{"id":"lab","name":"Lab Été","state":"running"}',

@@ -6,5 +6,5 @@ runs:
     - command: plugins plan git --on dev --json
       exit: 1
       stdout: |
-          {"error":{"code":"plugins.step-failed","type":"failed","subject":"@spwn/git: apt's archive could not be read as the user: mktemp -d (exit 64)","when":"a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now","repair":"read what the step answered, repair it on the machine, then run it again"}}
+          {"error":{"code":"plugins.step-failed","type":"failed","subject":"@spwn/git: apt's archive could not be read as the user: mktemp -d (exit 64)","when":"a command failed during planning or installation. Check the machine for partial changes","repair":"check the failed command and its permissions on the machine, fix the reported problem and review the plan again before retrying"}}
       stderr: ''

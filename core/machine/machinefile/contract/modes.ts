@@ -24,14 +24,14 @@ export const unreadable = new Mode({
 
 export const unknownKey = new Mode({
     code: 'machinefile.unknown-key',
-    repair: 'a plugin goes under `plugins:`, by a name `library list` shows; any other key is one `extensions list` names: remove the key, or use a build that holds its owner',
+    repair: 'run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`',
     type: refused,
     when: 'nothing in this build owns that key, so the whole file is refused and nothing was planned',
 });
 
 export const keyRefused = new Mode({
     code: 'machinefile.key-refused',
-    repair: 'check the reported reason, correct the value and run `machinefile validate <file>`',
+    repair: 'correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`',
     type: refused,
     when: 'the owner of the key did not accept what the file declares under it',
 });
@@ -52,14 +52,14 @@ export const stepFailed = new Mode({
 
 export const badExtends = new Mode({
     code: 'machinefile.bad-extends',
-    repair: 'break the cycle, keep the chain within 8 levels and 32 files, or resolve the conflicting key in the child file',
+    repair: 'break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent',
     type: refused,
     when: 'the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values',
 });
 
 export const noKey = new Mode({
     code: 'machinefile.no-key',
-    repair: 'run `spwn machinefile explain` with no key to read every key the file declares',
+    repair: 'omit the key from `spwn machinefile explain`, keeping the same --file and --on options, to see all declared keys',
     type: notFound,
     when: 'the file, and the files it extends, declare nothing under that key',
 });
@@ -122,7 +122,7 @@ export const rootUnsupervised = new Mode({
 
 export const followsAnother = new Mode({
     code: 'machinefile.follows-another',
-    repair: 'apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`',
+    repair: 'use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`',
     type: refused,
     when: 'the machine follows another file, and only the file it follows is applied to it',
 });
@@ -150,7 +150,7 @@ export const unseen = new Mode({
 
 export const planChanged = new Mode({
     code: 'machinefile.plan-changed',
-    repair: 'read the plan again with `spwn machinefile plan`, then apply it with the digest it answers',
+    repair: 'review a fresh preview on the same machine with the same options. For a normal apply, run `spwn machinefile plan --on <machine>` and use the new digest with --seen if you approve',
     type: refused,
     when: 'the plan is no longer the one you read: the file or the machine changed since, so nothing ran',
 });

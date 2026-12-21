@@ -5,7 +5,7 @@ import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const unknownSetting = new Mode({
     code: 'settings.unknown-setting',
-    repair: 'check the name: `library list` names each plugin, and `library show <plugin>` the settings it holds',
+    repair: 'run `settings levels --on <machine>` to check the available setting names',
     type: notFound,
     when: 'no plugin of the store holds this setting',
 });
@@ -19,7 +19,7 @@ export const badValue = new Mode({
 
 export const notSet = new Mode({
     code: 'settings.not-set',
-    repair: 'set it first with `settings set`',
+    repair: 'choose a value and run `settings set <name> <value> --on <machine>`',
     type: notFound,
     when: 'the setting was never set on this machine',
 });

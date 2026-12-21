@@ -314,7 +314,6 @@ failure navigation.unlisted
 failure navigation.unsound
 failure permissions.already-granted
 failure permissions.not-opened
-failure plugins.escalates
 failure plugins.no-way
 failure plugins.record-unreadable
 failure plugins.record-unwritten

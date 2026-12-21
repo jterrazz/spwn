@@ -63,6 +63,7 @@ app/cli/specs/stories/plugins/archive-linux.spec.yaml
 app/cli/specs/stories/plugins/cycle-linux.spec.yaml
 app/cli/specs/stories/plugins/empty-linux.spec.yaml
 app/cli/specs/stories/plugins/import-unknown-machine.spec.yaml
+app/cli/specs/stories/plugins/inline-linux.spec.yaml
 app/cli/specs/stories/plugins/unavailable-linux.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml
 app/cli/specs/stories/preferences/folder.spec.yaml

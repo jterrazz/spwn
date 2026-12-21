@@ -6,7 +6,7 @@ runs:
     - command: machines edit dev --cpus 3 --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.resize-running","type":"refused","subject":"dev","when":"the machine must be stopped before you can resize it","repair":"save your work, run `machines stop <machine> --yes`, then retry the edit"}}
+          {"error":{"code":"machine.running","type":"refused","subject":"dev","when":"the machine must be stopped before you can resize it","repair":"save your work, run `machines stop <machine> --yes`, then retry the edit"}}
       stderr: ''
     - command: machines delete dev --confirm dev --json
       exit: 2
@@ -26,7 +26,7 @@ runs:
     - command: machines cleanup dev --yes --json
       exit: 2
       stdout: |
-          {"error":{"code":"machine.kept","type":"refused","subject":"dev","when":"the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone","repair":"delete it by its name with `machines delete <machine> --confirm <machine>`, or name only throwaways"}}
+          {"error":{"code":"machine.kept","type":"refused","subject":"dev","when":"the machine named is kept, not a throwaway, and a cleanup deletes throwaways alone","repair":"leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`"}}
       stderr: ''
     - command: machines list --json
       exit: 0

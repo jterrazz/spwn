@@ -57,7 +57,7 @@ When it fails:
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: read the cause, then build again.
+- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: inspect any leftover guest or image in the hypervisor and resolve the reported cause before rebuilding.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 
@@ -77,7 +77,7 @@ When it fails:
 
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: read the cause, then build again.
+- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: inspect any leftover guest or image in the hypervisor and resolve the reported cause before rebuilding.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 

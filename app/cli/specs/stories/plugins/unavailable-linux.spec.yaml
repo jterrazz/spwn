@@ -16,5 +16,5 @@ runs:
     - command: plugins remove ghost --on dev --confirm ghost --json
       exit: 2
       stdout: |
-          {"error":{"code":"plugins.not-installed","type":"not-found","subject":"ghost","when":"the machine holds no record of an install of that plugin","repair":"run `spwn plugins list` to read what the machine carries"}}
+          {"error":{"code":"plugins.not-installed","type":"not-found","subject":"ghost","when":"the machine holds no record of an install of that plugin","repair":"run `spwn plugins list --on <machine>` to see which installations Spwn recorded there"}}
       stderr: ''

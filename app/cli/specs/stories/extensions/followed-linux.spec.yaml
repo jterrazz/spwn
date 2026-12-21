@@ -11,7 +11,7 @@ runs:
     - command: extensions off storage -m dev --json
       exit: 2
       stdout: |
-          {"error":{"code":"engine.declared","type":"refused","subject":"$PROJECT/ext.yaml: storage: off","when":"the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead","repair":"write the line in the file it follows, then apply it with `spwn machinefile apply`"}}
+          {"error":{"code":"engine.declared","type":"refused","subject":"$PROJECT/ext.yaml: storage: off","when":"the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead","repair":"edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`"}}
       stderr: ''
     - command: machinefile follow --on dev bad.yaml --json
       exit: 0
