@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 
 import type { Machine } from '../../../../extension/machine.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
+import { fitsEcho } from '../../../../kernel/failure/failure.ts';
 import { changed, present } from '../../contract/documents.ts';
 import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
-import { planChanged, unseen } from '../../contract/modes.ts';
+import { planChanged, previewTooLarge, unseen } from '../../contract/modes.ts';
 import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
 import type { Pin } from './chain.ts';
 import type { Selection } from './picking.ts';
@@ -71,6 +72,7 @@ export type Read = {
 export function seenOf(
     machine: Machine,
     read: Pick<Read, 'file' | 'keys'> & {
+        readonly remove?: boolean;
         readonly pins: readonly Pin[];
         readonly selection?: Selection;
     },
@@ -85,10 +87,16 @@ export function seenOf(
         what,
         read.pins,
     );
-    if (seen === null && (what === 'plan' || every.length > 0)) {
-        throw unseen.of(
+    if (read.remove === true || (seen === null && (what === 'plan' || every.length > 0))) {
+        const preview = unseen.of(
             `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
         );
+        if (read.remove === true && !fitsEcho(preview.subject)) {
+            throw previewTooLarge.of('');
+        }
+        if (seen === null) {
+            throw preview;
+        }
     }
     if (seen !== null && seen !== named) {
         throw planChanged.of(seen);

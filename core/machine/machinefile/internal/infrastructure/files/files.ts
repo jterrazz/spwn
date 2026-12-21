@@ -1,4 +1,4 @@
-import { basename, dirname, isAbsolute } from 'node:path';
+import { basename, dirname, isAbsolute, resolve } from 'node:path';
 
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
@@ -7,7 +7,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { plain } from '../../../../../kernel/schema/schema.ts';
 import type { Plain } from '../../../../../kernel/schema/schema.ts';
-import { libraryName } from '../../../contract/machinefile.ts';
+import { libraryName, projectPrefix } from '../../../contract/machinefile.ts';
 import { unreadable } from '../../../contract/modes.ts';
 import type { Files } from '../../application/gateway/files.ts';
 
@@ -105,6 +105,31 @@ function confined(path: string): boolean {
         steps[0] === machines &&
         steps.every((step) => step !== '' && step !== '.' && step !== '..')
     );
+}
+
+// invariant: only the initial recipe can select a project. Every parent goes through imaging
+// under that same door, so an extends cannot supply another root.
+export async function recipeFile(
+    project: Door,
+    folder: ((root: string) => Promise<Door>) | undefined,
+    file: string,
+): Promise<readonly [Door, string]> {
+    if (!file.startsWith(projectPrefix)) {
+        return [project, file];
+    }
+    const slash = file.indexOf('/');
+    const path = file.slice(slash + 1);
+    const root = decodeURIComponent(file.slice(projectPrefix.length, slash));
+    if (
+        !folder ||
+        !isAbsolute(root) ||
+        root.includes('\0') ||
+        resolve(root) !== root ||
+        !confined(pathOf(path))
+    ) {
+        throw unreadable.of(file);
+    }
+    return [await folder(root), path];
 }
 
 // value: a word of a file of the Library as text, its JSON read: none when the file does not say it.

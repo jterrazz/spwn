@@ -29,7 +29,7 @@ import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ownersOf } from './internal/application/planning.ts';
 import { rowed } from './internal/application/rowed.ts';
-import { imaging, projectOf, sourced } from './internal/infrastructure/files/files.ts';
+import { imaging, projectOf, recipeFile, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
 
@@ -181,15 +181,19 @@ export function compose(
 export function resolved(
     project: Door,
     library: Library | undefined,
+    folder?: (root: string) => Promise<Door>,
 ): (context: Context, file: string) => Promise<ReadonlyMap<string, string>> {
-    const files = imaging(sourced(projectOf(project), library));
-    const machinefiles = new Machinefiles(files, [], undefined);
-    return async (context, file) => await machinefiles.resolved(context, file);
+    return async (context, file) => {
+        const [door, path] = await recipeFile(project, folder, file);
+        const files = imaging(sourced(projectOf(door), library));
+        return await new Machinefiles(files, [], undefined).resolved(context, path);
+    };
 }
 
 // value: what an image build hands the brick: the files of the project and the Library that name a file, the keys and
 // the port of root of an apply, and `open`, which answers the handle of this brick on a machine.
 export type Bake = {
+    readonly folder?: (root: string) => Promise<Door>;
     readonly project: Door;
     readonly library: Library | undefined;
     readonly keys: readonly Key[];
@@ -202,11 +206,12 @@ export type Bake = {
 export function baked(
     given: Bake,
 ): (context: Context, machine: string, file: string) => Promise<void> {
-    const files = imaging(sourced(projectOf(given.project), given.library));
-    const machinefiles = new Machinefiles(files, given.keys, given.root);
     return async (context, machine, file) => {
+        const [door, path] = await recipeFile(given.project, given.folder, file);
+        const files = imaging(sourced(projectOf(door), given.library));
+        const machinefiles = new Machinefiles(files, given.keys, given.root);
         const opened = await given.open(context, machine);
-        await machinefiles.bake(context, opened, file);
+        await machinefiles.bake(context, opened, path);
     };
 }
 

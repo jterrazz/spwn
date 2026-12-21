@@ -1,12 +1,16 @@
+import { imageFiles } from '@spwn/core';
 import { isAbsolute, join, resolve } from 'node:path';
 
-// invariant: only Machinefile calls accept Library names in place of local paths.
+// invariant: an image recipe keeps its project separate from the path the engine must check.
 export function placing(
     folder: string,
     home: string | undefined,
     library: (word: string) => boolean,
 ): (word: string, call: string) => string {
     return (word, call) => {
+        if (call === 'images.build') {
+            return imageFiles(folder, word);
+        }
         if (
             word === '' ||
             isAbsolute(word) ||

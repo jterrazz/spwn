@@ -15,6 +15,9 @@ function inputLines(meta: Meta): string {
 }
 
 function confirmLine(meta: Meta): string {
+    if (meta.confirmationHelp !== undefined) {
+        return `- \`--confirm\`: ${meta.confirmationHelp}\n`;
+    }
     if (meta.yesFor !== undefined) {
         return `- \`--yes\`: required only for \`${meta.yesFor.join('` or `')}\`. Read the warning and ${ask}.\n`;
     }
@@ -49,7 +52,7 @@ function errorLines(meta: Meta): string {
     return lines;
 }
 
-type SkillCall = Meta & { readonly confirmationHelp?: string; readonly note?: string };
+type SkillCall = Meta & { readonly note?: string };
 
 function section(program: string, meta: SkillCall): string {
     let text = `\n## ${brick(meta)} ${verb(meta)}\n\n${meta.summary}\n\n\`\`\`sh\n${program} ${meta.example}\n\`\`\`\n\n`;
@@ -62,7 +65,7 @@ function section(program: string, meta: SkillCall): string {
         text +=
             '- `--plan`: say the steps it would take and the files it would write, and change nothing.\n';
     }
-    text += meta.confirmationHelp ?? confirmLine(meta);
+    text += confirmLine(meta);
     if (meta.watch) {
         text +=
             '\nIt keeps answering, the whole document again each time it changes, until it is interrupted.\n';
@@ -83,7 +86,7 @@ export function skill(
 ): string {
     let text = `---\nname: ${name}\ndescription: ${purpose}\n---\n\n# ${name}\n\n${purpose}\n\n`;
     text +=
-        'Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.\n';
+        'Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.\n';
     for (const meta of calls) {
         text += section(program, meta);
         const { note } = meta;

@@ -165,6 +165,9 @@ BAKED = --define 'SPWN_CHANNEL="$(CHANNEL)"'
 # value: the commit and its day a program is built from, said by its --version; both are the commit's, so a build
 # made again from it is the same.
 BUILT = --define 'SPWN_BUILD="$(shell git rev-parse --short=10 HEAD 2>/dev/null) $(shell git log -1 --format=%cs 2>/dev/null)"'
+ifneq ($(filter refs/tags/v%,$(value GITHUB_REF)),)
+BUILT += --define "SPWN_VERSION=\"$${GITHUB_REF\#refs/tags/v}\""
+endif
 CHANNELED = case "$(CHANNEL)" in next) ;; release) if grep -q . $(OWED) 2>/dev/null; then echo "refused: a release is built once no file names a channel outside the table, and $(OWED) lists $$(grep -c . $(OWED))" >&2; exit 2; fi;; *) echo "refused: CHANNEL is release or next, not $(CHANNEL)" >&2; exit 2;; esac
 
 channeled: ## Refuse a word of no channel, and a release while a file still names a channel outside the table

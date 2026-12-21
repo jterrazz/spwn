@@ -81,6 +81,7 @@ const files = {
     'loose.yaml': 'admin: loose\ngreeting: hello\n',
     Machinefile: 'greeting: hello\n',
     'quiet.yaml': "greeting: ''\n",
+    'large.yaml': `greeting: ${'large-'.repeat(400)}\n`,
     'loud.yaml': 'greeting: shout\n',
     'broken.yaml': 'greeting: [\n',
     'stranger.yaml': 'greeting: hello\nmoat: deep\n',
