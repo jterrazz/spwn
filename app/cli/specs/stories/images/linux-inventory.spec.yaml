@@ -1,13 +1,13 @@
-description: an absent image recipe cannot change the image inventory
+description: a missing library recipe leaves the image inventory unchanged
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
 runs:
-    - command: images build absent.yaml
+    - command: images build absent
       exit: 2
       stdout: ''
       stderr: |
-          the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's: absent.yaml: the folder of the project does not give the file: absent.yaml: a Machinefile of the project is read by a clean path below its folder machines/, and this one is not
+          the Machinefile makes no image: it cannot be read, it says no `vm.image.from` or a word of `vm` a build does not read, or its name is no image's: absent: the project holds no file of that name: absent
             repair: name a Machinefile whose `vm.image.from` names the base its image starts from
     - command: images list
       exit: 0

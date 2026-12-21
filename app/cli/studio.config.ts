@@ -1,19 +1,10 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 
-import { EVERY_STORY, ROOT } from './specs/__setup__/built.ts';
+import { EVERY_STORY, selected } from './specs/__setup__/built.ts';
 
-// invariant: the stories run on the TypeScript program, each story file `specs/port/stories-passing.txt` lists, so a
-// story the port does not tell yet is owed by that list and never run red; `make port-stories` runs every story to
-// write the list again.
-const stories = existsSync(EVERY_STORY)
-    ? ['specs/stories/**/*.spec.yaml', '../../extensions/*/specs/stories/**/*.spec.yaml']
-    : readFileSync(resolve(ROOT, 'specs/port/stories-passing.txt'), 'utf8')
-          .split('\n')
-          .filter((line) => line !== '')
-          .map((path) => `../../${path}`);
+const stories = selected(existsSync(EVERY_STORY), process.platform);
 
 export default defineConfig({
     kind: 'cli',
