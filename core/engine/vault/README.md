@@ -18,10 +18,18 @@ The secrets this Mac keeps, and the grant of a name to a machine, never of a val
 
 Vault calls are local. Delivery rejects a request from a link and checks the
 local machine and its grant again before opening a value. The value is never
-a CLI argument. The [shipped engine](../engine/composition.ts) supplies neither
-a field for entering it nor a reader for an existing sign-in. A `vault add`
-plan can describe those steps, but the [missing adapters](internal/infrastructure/absent/absent.ts)
-refuse them with `vault.no-field` or `vault.no-sign-in`.
+a CLI argument. An add plan checks the input and storage
+capabilities without prompting or requesting a value. A build without
+the requested input refuses both plan and use with `vault.no-field` or
+`vault.no-sign-in`. A build without a store refuses with `vault.no-keychain`.
+
+The [input adapters](internal/infrastructure/entry/entry.ts) accept a
+secure field on the local console or an explicit `github` handoff from
+a local provider. The provider must offer a separate availability check
+and transfer a private byte buffer. Neither path runs a command. An
+empty submission is refused. Cancellation and unavailable input keep
+nothing. The [engine](../engine/composition.ts) must supply each adapter
+before the corresponding input can be used.
 
 The [book](internal/application/store.ts) in `vault.book` and its dump
 hold names, kinds, addition times and grants. They contain no vault
