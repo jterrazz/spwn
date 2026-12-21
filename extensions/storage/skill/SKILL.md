@@ -7,7 +7,7 @@ description: See what a machine keeps, free what it can rebuild, and erase or mo
 
 See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.
 
-Every command takes `--json` to answer a document; a failure carries its code, its exit status and its repair.
+Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
 ## storage show
 
