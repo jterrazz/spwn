@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { working } from '../../../../application/gateway/work.ts';
 import { windowVisibility } from '../visibility.ts';
 
 describe('visibility', () => {
@@ -7,7 +8,8 @@ describe('visibility', () => {
         // Given - the document is ready first and the window is still off screen
         const page = Object.assign(new EventTarget(), { hidden: false });
         const observed = new Set<(value: boolean) => void>();
-        const visibility = await windowVisibility(page, async (report) => {
+        const work = working(() => undefined);
+        const visibility = await windowVisibility(page, work, async (report) => {
             observed.add(report);
             return await Promise.resolve(() => {
                 observed.delete(report);
@@ -61,7 +63,8 @@ describe('visibility', () => {
             },
         });
         const events: ((shown: boolean, current?: () => Promise<boolean>) => void)[] = [];
-        const visibility = await windowVisibility(page, async (report) => {
+        const work = working(() => undefined);
+        const visibility = await windowVisibility(page, work, async (report) => {
             events.push(report);
             return await Promise.resolve(() => undefined);
         });
@@ -73,15 +76,13 @@ describe('visibility', () => {
         events[0]?.(true, async () => await reveal.promise);
         events[0]?.(false);
         reveal.resolve(true);
-        await reveal.promise;
-        await Promise.resolve();
+        await work.settled();
 
         // Then - keep motion and feeds suspended until a current reveal, even across a burst of old events
         expect(changes).toStrictEqual([]);
         expect(classes.has('window-paused')).toBe(true);
         events[0]?.(true, async () => await Promise.resolve(false));
-        await Promise.resolve();
-        await Promise.resolve();
+        await work.settled();
         events[0]?.(true);
         events[0]?.(true);
         expect(classes.has('window-paused')).toBe(false);

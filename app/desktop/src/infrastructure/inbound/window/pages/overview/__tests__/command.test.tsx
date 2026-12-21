@@ -2,6 +2,7 @@ import { button, component, content, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
+import { working } from '../../../../../../application/gateway/work.ts';
 import { windowVisibility } from '../../../../../outbound/shell/visibility.ts';
 import { inOrder } from '../command.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
@@ -28,7 +29,8 @@ describe('command', () => {
     test('pauses Command post motion while the native window is covered', async () => {
         // Given - the mounted page, still visible to the document during occlusion
         const reports = new Set<(shown: boolean) => void>();
-        const visibility = await windowVisibility(document, async (report) => {
+        const work = working(() => undefined);
+        const visibility = await windowVisibility(document, work, async (report) => {
             reports.add(report);
             return await Promise.resolve(() => {
                 reports.delete(report);

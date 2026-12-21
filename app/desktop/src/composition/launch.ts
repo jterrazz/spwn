@@ -112,17 +112,18 @@ export function guidedAt(launch: Launch, held: string | undefined): boolean {
 export function stepsOn(reached: {
     readonly acts?: Acts;
     readonly after?: Timer['after'];
+    readonly timer?: Timer;
     readonly shell: Shell;
     readonly transport?: Transport;
     readonly work: Work;
 }): Framed {
-    const { shell } = reached;
+    const { shell, timer = windowTimer } = reached;
     const transport = reached.transport ?? tauriTransport(reached.work);
     return framed(
-        nextEngine(transport, windowTimer, shell.app, reached.acts),
+        nextEngine(transport, timer, shell.app, reached.acts),
         shell,
         hypervisorOf(transport),
-        permittedBy(shell, reached.work, reached.after ?? windowTimer.after, tellerOf(transport)),
+        permittedBy(shell, reached.work, reached.after ?? timer.after, tellerOf(transport)),
     );
 }
 

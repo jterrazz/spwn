@@ -62,25 +62,35 @@ export function tauriTransport(work: Work): Transport {
     };
 }
 
-const waiting = new Set<ReturnType<typeof setTimeout>>();
-let ticks = 0;
-
-export function timerCounts(): readonly number[] {
-    return [waiting.size, ticks];
-}
-
+/** The clock of the window. */
 export const windowTimer: Timer = {
     after: (ms, then) => {
-        const timer = setTimeout(() => {
-            waiting.delete(timer);
-            ticks += 1;
-            then();
-        }, ms);
-        waiting.add(timer);
+        const waiting = setTimeout(then, ms);
         return () => {
-            waiting.delete(timer);
-            clearTimeout(timer);
+            clearTimeout(waiting);
         };
     },
     now: () => new Date(),
 };
+
+// invariant: each desktop counts only its own pending timers and completed ticks.
+export function countedTimer(clock: Timer): Timer & { readonly counts: () => readonly number[] } {
+    let ticks = 0;
+    const pending = new Set<() => void>();
+    return {
+        ...clock,
+        counts: () => [pending.size, ticks],
+        after: (ms, then) => {
+            const cancel = clock.after(ms, () => {
+                pending.delete(cancel);
+                ticks += 1;
+                then();
+            });
+            pending.add(cancel);
+            return () => {
+                pending.delete(cancel);
+                cancel();
+            };
+        },
+    };
+}

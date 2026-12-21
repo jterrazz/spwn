@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { ABSENT, clock, FLEET, heard, holding, last, line } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
+import { countedTimer } from '../tauri.ts';
 import { actsOf } from '../watched.ts';
 
 function windowed() {
@@ -30,6 +31,24 @@ function windowed() {
 }
 
 describe('visible', () => {
+    test('a window probe counts its own timers and never counts a cancelled tick', () => {
+        // Given - two windows use the same clock, the first cancels one pending read
+        const base = clock();
+        const first = countedTimer(base);
+        const second = countedTimer(base);
+        const cancel = first.after(10, () => undefined);
+        first.after(20, () => undefined);
+        second.after(30, () => undefined);
+        const pending = first.counts();
+        cancel();
+        base.pass(20);
+
+        // Then - each pending count and tick belongs to the window that scheduled it
+        expect(pending).toStrictEqual([2, 0]);
+        expect(first.counts()).toStrictEqual([0, 1]);
+        expect(second.counts()).toStrictEqual([1, 0]);
+    });
+
     test('unavailable feeds back off even while the window stays visible', () => {
         // Given - the socket stays unavailable for a minute
         const { engine, fleet, timer } = windowed();

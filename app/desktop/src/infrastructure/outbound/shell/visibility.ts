@@ -1,8 +1,10 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
-import { timerCounts } from '../engine/tauri.ts';
+import type { Work } from '../../../application/gateway/work.ts';
+import { countedTimer, windowTimer } from '../engine/tauri.ts';
 import type { Visibility } from '../engine/visible.ts';
+import type { Timer } from '../engine/watched.ts';
 
 type Page = EventTarget & {
     readonly hidden: boolean;
@@ -11,10 +13,11 @@ type Page = EventTarget & {
     };
 };
 type Current = () => Promise<boolean>;
-type Report = (shown: boolean, current?: Current, probe?: () => void) => void;
+type Probe = (counts: readonly number[]) => Promise<void>;
+type Report = (shown: boolean, current?: Current, probe?: Probe) => void;
 
 // invariant: probe only on a visibility event, never on a timer. No page contents leave the webview.
-async function measured(seen: number): Promise<void> {
+async function measured(seen: number, counts: readonly number[]): Promise<void> {
     const animations = document.getAnimations();
     const stats = [
         Number(document.hidden),
@@ -22,7 +25,7 @@ async function measured(seen: number): Promise<void> {
         animations.filter((animation) => animation.playState === 'running').length,
         animations.filter((animation) => animation.playState === 'paused').length,
         document.querySelectorAll('canvas').length,
-        ...timerCounts(),
+        ...counts,
     ];
     try {
         await invoke('window_ready', { seen, stats });
@@ -37,11 +40,7 @@ async function native(report: Report): Promise<() => void> {
         report(
             shown,
             async () => await invoke<boolean>('window_ready', { seen, stats: null }),
-            probing
-                ? () => {
-                      void measured(seen);
-                  }
-                : undefined,
+            probing ? async (counts) => await measured(seen, counts) : undefined,
         );
     });
 }
@@ -65,13 +64,15 @@ function motion(page: Page, visible: boolean): void {
 // invariant: install the listener before window_ready asks AppKit for its initial state.
 export async function windowVisibility(
     page: Page,
+    work: Work,
     observe: (report: Report) => Promise<() => void> = native,
-): Promise<Visibility & { readonly close: () => void }> {
+): Promise<Visibility & { readonly close: () => void; readonly timer: Timer }> {
+    const timer = countedTimer(windowTimer);
     const listeners = new Set<(value: boolean) => void>();
     let onScreen = false;
     let visible = false;
     let serial = 0;
-    let probe: (() => void) | undefined;
+    let probe: Probe | undefined;
     motion(page, false);
     const update = (): void => {
         const next = onScreen && !page.hidden;
@@ -82,19 +83,25 @@ export async function windowVisibility(
                 listener(visible);
             }
         }
-        probe?.();
+        const sample = probe;
+        if (sample !== undefined) {
+            work.begin(async () => await sample(timer.counts()));
+        }
     };
     let confirm: Current | undefined;
     const refresh = (): void => {
         serial += 1;
         const latest = serial;
-        if (onScreen && !page.hidden && confirm !== undefined) {
+        const current = confirm;
+        if (onScreen && !page.hidden && current !== undefined) {
             // invariant: queued document and AppKit reveals need the current native state before resuming.
-            void checked(confirm, (fresh) => {
-                if (latest === serial) {
-                    onScreen = fresh;
-                    update();
-                }
+            work.begin(async () => {
+                await checked(current, (fresh) => {
+                    if (latest === serial) {
+                        onScreen = fresh;
+                        update();
+                    }
+                });
             });
         } else {
             update();
@@ -108,6 +115,7 @@ export async function windowVisibility(
     });
     page.addEventListener('visibilitychange', refresh);
     return {
+        timer,
         current: () => visible,
         listen: (listener) => {
             listeners.add(listener);

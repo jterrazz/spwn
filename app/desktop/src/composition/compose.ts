@@ -15,7 +15,7 @@ import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/t
 import { shared, whileVisible } from '../infrastructure/outbound/engine/visible.ts';
 import type { Visibility } from '../infrastructure/outbound/engine/visible.ts';
 import { actsOf } from '../infrastructure/outbound/engine/watched.ts';
-import type { Acts, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { guiding } from './guide.ts';
 import { guidedAt, keeping, openedAt, stepsOn } from './launch.ts';
@@ -75,6 +75,7 @@ function Drawn({
 export type Reached = {
     readonly acts?: Acts;
     readonly visibility?: Visibility;
+    readonly timer?: Timer;
     readonly shell: Shell;
     readonly transport?: Transport;
     readonly unplaced?: string;
@@ -88,17 +89,17 @@ export function fleetOf(launch: Launch, fixture: Fixture | undefined, reached: R
     if (launch.source === 'fixture' && fixture !== undefined) {
         return fixture(launch.variant);
     }
-    const { acts, shell, unplaced, work } = reached;
+    const { acts, shell, timer = windowTimer, unplaced, work } = reached;
     const transport = reached.transport ?? tauriTransport(work);
     const fleet = refusedOn(
         engineFleet({
             ...(reached.visibility === undefined ? {} : { visibility: reached.visibility }),
             ...(acts === undefined ? {} : { acts }),
-            timer: windowTimer,
+            timer,
             transport,
         }),
         {
-            later: windowTimer.after,
+            later: timer.after,
             shell,
             ...(unplaced === undefined ? {} : { unplaced }),
             work,
@@ -174,14 +175,16 @@ export function desktopOn(
     launch: Launch,
     handed: {
         readonly visibility?: Visibility;
+        readonly timer?: Timer;
         readonly fixture?: Fixture;
         readonly unplaced?: string;
     } = {},
 ): Desktop {
-    const { fixture, unplaced, visibility } = handed;
+    const { fixture, timer = windowTimer, unplaced, visibility } = handed;
     const acts = actsOf();
     const fleet = fleetOf(launch, fixture, {
         acts,
+        timer,
         ...(visibility === undefined ? {} : { visibility }),
         shell,
         ...(unplaced === undefined ? {} : { unplaced }),
@@ -190,10 +193,11 @@ export function desktopOn(
     const steps = stepsOn({
         acts,
         shell,
+        timer,
         work,
         after: (ms, then) => {
             const cancel = whileVisible(visibility, () =>
-                windowTimer.after(ms, () => {
+                timer.after(ms, () => {
                     cancel?.();
                     then();
                 }),
