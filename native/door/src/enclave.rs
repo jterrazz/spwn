@@ -61,36 +61,11 @@ mod acts {
     use core::ffi::c_char;
     use core::ptr::{null, null_mut};
 
-    type Ref = *const c_void;
-
-    #[repr(C)]
-    struct Opaque {
-        _opaque: [u8; 0],
-    }
-
+    use crate::cf::*;
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
-        static kCFTypeDictionaryKeyCallBacks: Opaque;
-        static kCFTypeDictionaryValueCallBacks: Opaque;
-        static kCFBooleanFalse: Ref;
-        fn CFDictionaryCreate(
-            allocator: Ref,
-            keys: *const Ref,
-            values: *const Ref,
-            count: isize,
-            keyed: *const Opaque,
-            valued: *const Opaque,
-        ) -> Ref;
-        fn CFDictionaryGetValue(dictionary: Ref, key: Ref) -> Ref;
-        fn CFDataCreate(allocator: Ref, bytes: *const u8, length: isize) -> Ref;
-        fn CFDataGetBytePtr(data: Ref) -> *const u8;
-        fn CFDataGetLength(data: Ref) -> isize;
-        fn CFDataGetTypeID() -> usize;
-        fn CFGetTypeID(any: Ref) -> usize;
         fn CFNumberCreate(allocator: Ref, kind: isize, value: *const c_void) -> Ref;
-        fn CFStringCreateWithBytes(allocator: Ref, bytes: *const u8, length: isize, encoding: u32, external: u8) -> Ref;
         fn CFErrorGetCode(error: Ref) -> isize;
-        fn CFRelease(any: Ref);
     }
 
     #[link(name = "Security", kind = "framework")]
@@ -129,9 +104,8 @@ mod acts {
         fn dispatch_time(when: u64, delta: i64) -> u64;
     }
 
-    // value: kCFStringEncodingUTF8, kCFNumberSInt32Type, errSecVerifyFailed negated, and the point of a P-256 key as
+    // value: kCFNumberSInt32Type, errSecVerifyFailed negated, and the point of a P-256 key as
     // the framework hands it: 0x04, then its two coordinates.
-    const UTF8: u32 = 0x0800_0100;
     const SINT32: isize = 3;
     const VERIFY: c_int = 67808;
     const POINT: usize = 65;
@@ -144,23 +118,6 @@ mod acts {
     // the program reads as a message, named by the channel's id the build hands it.
     const PROOF: &[u8] =
         concat!(env!("SPWN_ID"), " door: this wrapping is a key of this Mac's enclave").as_bytes();
-
-    struct Held(Ref);
-
-    impl Drop for Held {
-        fn drop(&mut self) {
-            if !self.0.is_null() {
-                unsafe { CFRelease(self.0) };
-            }
-        }
-    }
-
-    fn held(made: Ref) -> Answer<Held> {
-        if made.is_null() {
-            return Err(PARAM);
-        }
-        Ok(Held(made))
-    }
 
     // invariant: what the framework refuses is answered by its own number above zero, whatever its sign, and a refusal
     // that says nothing is still one.
@@ -178,40 +135,6 @@ mod acts {
             return refused(error);
         }
         Ok(Held(key))
-    }
-
-    fn text(written: &str) -> Answer<Held> {
-        held(unsafe { CFStringCreateWithBytes(null(), written.as_ptr(), written.len() as isize, UTF8, 0) })
-    }
-
-    fn data(bytes: &[u8]) -> Answer<Held> {
-        held(unsafe { CFDataCreate(null(), bytes.as_ptr(), bytes.len() as isize) })
-    }
-
-    fn bytes(of: &Held) -> Answer<Vec<u8>> {
-        if unsafe { CFGetTypeID(of.0) != CFDataGetTypeID() } {
-            return Err(PARAM);
-        }
-        let (length, start) = unsafe { (CFDataGetLength(of.0) as usize, CFDataGetBytePtr(of.0)) };
-        if length == 0 || start.is_null() {
-            return Ok(Vec::new());
-        }
-        Ok(unsafe { core::slice::from_raw_parts(start, length) }.to_vec())
-    }
-
-    fn dictionary(pairs: &[(Ref, Ref)]) -> Answer<Held> {
-        let keys: Vec<Ref> = pairs.iter().map(|pair| pair.0).collect();
-        let values: Vec<Ref> = pairs.iter().map(|pair| pair.1).collect();
-        held(unsafe {
-            CFDictionaryCreate(
-                null(),
-                keys.as_ptr(),
-                values.as_ptr(),
-                pairs.len() as isize,
-                &raw const kCFTypeDictionaryKeyCallBacks,
-                &raw const kCFTypeDictionaryValueCallBacks,
-            )
-        })
     }
 
     // invariant: a key is made in the Secure Enclave and nowhere else, a P-256 key that is kept in no keychain: the

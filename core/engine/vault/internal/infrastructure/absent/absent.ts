@@ -14,6 +14,7 @@ import type {
 // it: it keeps no value, so it keeps no secret, and gives none. The real adapters are the acceptance cases of
 // `specs/acceptance/vault/`, each waiting in `specs/acceptance/pending.txt`.
 export const keychain: KeychainDoor = {
+    available: () => false,
     drop: async (_context: Context, _item: string): Promise<void> => {
         await Promise.reject(noKeychain.of('this Mac'));
     },
@@ -27,11 +28,13 @@ export const keychain: KeychainDoor = {
 };
 
 export const field: FieldDoor = {
+    available: () => false,
     typed: async (_context: Context, _reason: string): Promise<Value> =>
         await Promise.reject(noField.of('this Mac')),
 };
 
 export const signIns: SignInsDoor = {
+    available: () => false,
     token: async (_context: Context, service: string): Promise<Value> =>
         await Promise.reject(noSignIn.of(service)),
 };
