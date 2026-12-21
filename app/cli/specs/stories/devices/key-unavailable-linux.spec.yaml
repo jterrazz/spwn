@@ -15,3 +15,9 @@ runs:
       stderr: |
           no Mac is paired under that name, so Spwn knows nowhere to reach: absent
             repair: list the paired Macs with `devices list`, then run it again with one of their names
+    - command: machines wake absent --no-packet
+      exit: 2
+      stdout: ''
+      stderr: |
+          --no-packet sends nothing, so without --tell the command would do nothing at all: absent
+            repair: add --tell to be told when the Mac answers again, or drop --no-packet to wake it

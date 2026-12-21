@@ -103,6 +103,7 @@ publishes:
                 library.bad-name,
                 library.reserved,
                 library.bad-address,
+                library.bad-folder,
                 library.signed-address,
                 library.taken,
                 library.unreachable,

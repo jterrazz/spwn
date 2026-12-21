@@ -155,6 +155,11 @@ export const planChanged = new Mode({
     when: 'the plan is no longer the one you read: the file or the machine changed since, so nothing ran',
 });
 
+export const updateChanged = new Mode({
+    ...planChanged,
+    repair: 'run `spwn machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes',
+});
+
 export const noRow = new Mode({
     code: 'machinefile.no-row',
     repair: 'list each key with steps in the plan at most once in --only',

@@ -22,4 +22,10 @@ runs:
       stdout: ''
       stderr: |
           the plan is no longer the one you read: the file or the machine changed since, so nothing ran: 56f8546ff48a3ae7
+            repair: run `spwn-next machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes
+    - command: machinefile apply --on dev --seen stale --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: stale
             repair: read the plan again with `spwn-next machinefile plan`, then apply it with the digest it answers

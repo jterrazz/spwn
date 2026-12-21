@@ -1,6 +1,6 @@
-description: ephemeral is a bare switch and both creation requests need a local image
+description: a bare ephemeral switch and an override of a zero processor count still need an image
 
-fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/processors/]
 
 runs:
     - command: machines create demo --image ubuntu --ephemeral=false
@@ -15,7 +15,7 @@ runs:
       stderr: |
           this Mac has no image of that name to make the machine from: ubuntu
             repair: name an image of this Mac
-    - command: machines create demo --image ubuntu --memory 8G --cpus 2 --disk 80G
+    - command: machines create demo --from small.yaml --cpus 2
       exit: 2
       stdout: ''
       stderr: |

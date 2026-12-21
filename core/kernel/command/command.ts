@@ -5,42 +5,18 @@ import type { Context } from '../confirmation/context.ts';
 import { exit, exitOK } from '../failure/failure.ts';
 import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
+import { nearest } from '../schema/wording.ts';
 import { badUsage, unknown } from './modes.ts';
 import { placedWords } from './placed.ts';
 import type { Place } from './placed.ts';
 import { help, index, on, typedOf, usage } from './usage.ts';
 import { worded } from './word.ts';
-import { input, last, parse } from './words.ts';
-import type { Flags } from './words.ts';
+import { input, machinery, parse } from './words.ts';
+import type { Machinery } from './words.ts';
 
 // value: one answer of a command: the document a call answered, under the name of that call; or the words of the
 // machinery itself, the help of a command or the list of every command, which no call answers.
 export type Answer = { readonly call: string; readonly document: unknown; readonly words: string };
-
-// value: the flags of the machinery, taken out of what a command reads: its help, its yes, its plan, and the text typed
-// after `--confirm` when it was typed.
-type Machinery = {
-    readonly help: boolean;
-    readonly named: boolean;
-    readonly plan: boolean;
-    readonly typed: string;
-    readonly yes: boolean;
-};
-
-function machinery(flags: Flags): Machinery {
-    const confirmed = flags.get('confirm');
-    const said = {
-        help: flags.has('help'),
-        named: confirmed !== undefined,
-        plan: flags.has('plan'),
-        typed: last(confirmed ?? []),
-        yes: flags.has('yes'),
-    };
-    for (const name of ['help', 'yes', 'plan', 'confirm']) {
-        flags.delete(name);
-    }
-    return said;
-}
 
 // value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
 const own = 'engine';
@@ -104,7 +80,7 @@ export class Program {
         }
         const [handler, reached] = this.lookup(typed);
         if (handler === undefined) {
-            throw unknown.of(said.join(' '));
+            throw this.unknown(typed);
         }
         const meta = handler.meta();
         const [raw, document] = input(
@@ -221,7 +197,7 @@ export class Program {
         }
         const [handler] = this.lookup(typed);
         if (handler === undefined) {
-            throw unknown.of(typed.join(' '));
+            throw this.unknown(typed);
         }
         return help(this.name, handler.meta(), this.typed(handler.meta()));
     }
@@ -257,6 +233,12 @@ export class Program {
             return [];
         }
         return this.shown().filter((handler) => brick(handler.meta()) === word);
+    }
+
+    private unknown(typed: readonly string[]): Error {
+        const name = typed.join(' ');
+        const near = nearest(name, this.shown().map((handler) => this.typed(handler.meta())));
+        return unknown.of(name, near === '' ? undefined : `\`${near}\``);
     }
 
     private find(name: string): Handler | undefined {

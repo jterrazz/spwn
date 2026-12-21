@@ -1,5 +1,6 @@
 option overview --all
 option reset --plan
+option needs fix --plan
 option devices pair --plan
 option devices forget --plan
 option library show --text
@@ -12,6 +13,7 @@ option sources update --plan
 option machines list --watch
 option machines list --local
 option machines create --plan
+option machines create --ephemeral
 option machines create --for
 option machines create --no-start
 option machines start --plan
@@ -24,12 +26,14 @@ option machines delete --plan
 option machines cleanup --plan
 refusal machines ssh not-open
 option machines cp --plan
+option machines cp --overwrite
 option machines logs --follow
 refusal machines unlock not-open
 option machinefile apply --plan
 option machinefile update --plan
 option machinefile unfollow --plan
 option plugins list --all-machines
+option plugins list --all
 refusal plugins list one-machine-or-all
 option plugins install --plan
 option plugins update --plan

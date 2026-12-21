@@ -1,10 +1,22 @@
 import { test } from '@jterrazz/test/config';
 import { defineConfig } from '@jterrazz/typescript/config';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-import { EVERY_STORY, selected } from './specs/__setup__/built.ts';
+import { EVERY_STORY, ROOT } from './specs/__setup__/built.ts';
 
-const stories = selected(existsSync(EVERY_STORY), process.platform);
+// invariant: the stories run on the TypeScript program, each story file `specs/port/stories-passing.txt` lists, so a
+// story the port does not tell yet is owed by that list and never run red; `make port-stories` runs every story to
+// write the list again.
+// invariant: a Linux fleet omits This Mac and its live checks. A Linux story must never ask a Mac about itself.
+const linux = process.platform === 'linux';
+const story = linux ? '*.spec.yaml' : '!(*-linux).spec.yaml';
+const stories = existsSync(EVERY_STORY)
+    ? [`specs/stories/**/${story}`, `../../extensions/*/specs/stories/**/${story}`]
+    : readFileSync(resolve(ROOT, 'specs/port/stories-passing.txt'), 'utf8')
+          .split('\n')
+          .filter((line) => line !== '' && (linux || !line.endsWith('-linux.spec.yaml')))
+          .map((path) => `../../${path}`);
 
 export default defineConfig({
     kind: 'cli',

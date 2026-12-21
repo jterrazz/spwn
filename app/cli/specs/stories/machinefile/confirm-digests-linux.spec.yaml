@@ -21,3 +21,9 @@ runs:
       stderr: |
           nothing ran: the call waits for your yes to what it does: the machine is changed by the update 95920ce2be086e8d of $PROJECT/first.yaml, and by nothing else; the file is not written
             repair: read what it does, then run it again with --yes
+    - command: machinefile apply absent.yaml --on dev --phase dusk
+      exit: 2
+      stdout: ''
+      stderr: |
+          the phase named is no part of a machine's life: dusk
+            repair: name image, boot or apply, or leave --phase out for apply
