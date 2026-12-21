@@ -106,21 +106,53 @@ returns -4. The engine must discard a late answer to a cancelled call.
 
 ## What does the keychain keep?
 
-Only generic passwords under the [build channel's service](../../core/kernel/configuration/channels.ts)
-in the named keychain are in scope. Use an absolute path without `.` or
-`..` components or a final symlink. This check does not validate every
-ancestor. An item needs an account of 1–255 bytes without NUL. The
-service-wide forget operation needs no account.
+Both stores keep generic passwords under the [build channel's service](../../core/kernel/configuration/channels.ts).
+An item needs an account of 1–255 bytes without NUL. The service-wide
+forget operation needs no account. A read copies the value to a JavaScript
+buffer and overwrites the temporary Rust bytes. The buffer still contains
+the value. The binding returns negative error codes on failure.
+
+### Protected storage
+
+The [protected adapter](../../core/engine/vault/composition.ts) selects
+`protected:<SPWN_ID>` through the same keychain verbs. This selector
+must match the compiled channel exactly. The addon asks for the macOS
+data protection keychain with one access group. It has no file fallback.
+
+To enable it, build the door with `SPWN_VAULT_TEAM` set to the ten
+uppercase letters or digits of the signing team. Provision the engine
+for this channel. The [native check](src/keychain.rs) requires a
+[Developer ID Application signature](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)
+for that team and identifier `<SPWN_ID>.engine`.
+It checks three engine entitlements.
+
+| Entitlement                           | Required value                        |
+| ------------------------------------- | ------------------------------------- |
+| `com.apple.developer.team-identifier` | `TEAM`                                |
+| `com.apple.application-identifier`    | `TEAM.<SPWN_ID>.engine`               |
+| `keychain-access-groups`              | An array containing only that app id. |
+
+`keychainProtected()` returns 1 for a matching process. It cannot
+guarantee keychain access. Each operation repeats the identity check.
+`keychainContains(item)` checks for the account without returning
+data. It returns 1 for a match or -25300 for absence. The store
+creates device-only items accessible while unlocked. It refuses to
+overwrite an item. Queries disable authentication UI. Owner approval
+is a separate step in the vault. Forget counts matching attributes
+then deletes by service and group. Concurrent changes can affect
+the count. The group does not include file items.
+
+### File storage
+
+Use an absolute path without `.` or `..` components or a final symlink.
+This check does not validate every ancestor.
 
 [Keychain operations](src/keychain.rs) serialize access, disable
 interaction for the operation and attempt to restore the previous
-setting. They request failure instead of prompting. The binding returns
-negative error codes. A locked keychain can return `errSecAuthFailed`.
+setting. They request failure instead of prompting. A locked keychain can return `errSecAuthFailed`.
 The same status with an unlocked keychain becomes `errSecNoAccessForItem`.
 A different build signature can affect access.
 
-- A read copies the value to a JavaScript buffer and overwrites the
-  temporary Rust bytes. The buffer still contains the value.
 - Keeping a nonempty value updates the account or adds it with that
   account as label. Deleting one account leaves the rest alone.
 - Forget searches first and deletes matching items individually. It

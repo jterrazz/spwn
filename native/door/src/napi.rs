@@ -21,64 +21,25 @@ type Safe = *mut c_void;
 extern "C" {
     fn napi_create_array_with_length(env: Env, length: usize, result: *mut Value) -> c_int;
     fn napi_create_bigint_uint64(env: Env, value: u64, result: *mut Value) -> c_int;
-    fn napi_create_buffer_copy(
-        env: Env,
-        length: usize,
-        data: *const c_void,
-        copied: *mut *mut c_void,
-        result: *mut Value,
-    ) -> c_int;
+    fn napi_create_buffer_copy(env: Env, length: usize, data: *const c_void, copied: *mut *mut c_void,
+        result: *mut Value) -> c_int;
     fn napi_create_double(env: Env, value: f64, result: *mut Value) -> c_int;
-    fn napi_create_function(
-        env: Env,
-        name: *const c_char,
-        length: usize,
-        verb: Verb,
-        data: *mut c_void,
-        result: *mut Value,
-    ) -> c_int;
+    fn napi_create_function(env: Env, name: *const c_char, length: usize, verb: Verb, data: *mut c_void,
+        result: *mut Value) -> c_int;
     fn napi_create_object(env: Env, result: *mut Value) -> c_int;
     fn napi_create_string_utf8(env: Env, text: *const c_char, length: usize, result: *mut Value) -> c_int;
-    fn napi_get_cb_info(
-        env: Env,
-        info: Info,
-        count: *mut usize,
-        values: *mut Value,
-        this: *mut Value,
-        data: *mut *mut c_void,
-    ) -> c_int;
-    fn napi_get_typedarray_info(
-        env: Env,
-        value: Value,
-        kind: *mut c_int,
-        length: *mut usize,
-        data: *mut *mut c_void,
-        buffer: *mut Value,
-        offset: *mut usize,
-    ) -> c_int;
+    fn napi_get_cb_info(env: Env, info: Info, count: *mut usize, values: *mut Value, this: *mut Value,
+        data: *mut *mut c_void) -> c_int;
+    fn napi_get_typedarray_info(env: Env, value: Value, kind: *mut c_int, length: *mut usize,
+        data: *mut *mut c_void, buffer: *mut Value, offset: *mut usize) -> c_int;
     fn napi_get_value_double(env: Env, value: Value, result: *mut f64) -> c_int;
-    fn napi_get_value_string_utf16(
-        env: Env,
-        value: Value,
-        text: *mut u16,
-        size: usize,
-        result: *mut usize,
-    ) -> c_int;
+    fn napi_get_value_string_utf16(env: Env, value: Value, text: *mut u16, size: usize, result: *mut usize) -> c_int;
     fn napi_call_threadsafe_function(safe: Safe, data: *mut c_void, blocking: c_int) -> c_int;
     fn napi_create_promise(env: Env, deferred: *mut Deferred, promise: *mut Value) -> c_int;
-    fn napi_create_threadsafe_function(
-        env: Env,
-        function: Value,
-        resource: Value,
-        name: Value,
-        queued: usize,
-        threads: usize,
-        ended: *mut c_void,
-        ending: *mut c_void,
-        context: *mut c_void,
+    fn napi_create_threadsafe_function(env: Env, function: Value, resource: Value, name: Value, queued: usize,
+        threads: usize, ended: *mut c_void, ending: *mut c_void, context: *mut c_void,
         call: unsafe extern "C" fn(Env, Value, *mut c_void, *mut c_void),
-        result: *mut Safe,
-    ) -> c_int;
+        result: *mut Safe) -> c_int;
     fn napi_release_threadsafe_function(safe: Safe, mode: c_int) -> c_int;
     fn napi_resolve_deferred(env: Env, deferred: Deferred, value: Value) -> c_int;
     fn napi_set_element(env: Env, object: Value, index: u32, value: Value) -> c_int;
@@ -341,6 +302,8 @@ unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
 
 verb!(linkat, call, call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
 verb!(getpwuid, call, call.account(verbs::getpwuid()));
+verb!(keychain_protected, call, call.number(keychain::protected().map(f64::from)));
+verb!(keychain_contains, call, call.number(call.word(0).and_then(|item| keychain::contains(&item)).map(f64::from)));
 verb!(keychain_find, call, call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))()));
 verb!(keychain_keep, call, call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?))()));
 verb!(keychain_delete, call, call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))()));
@@ -473,57 +436,28 @@ const VERBS: [(&CStr, Verb); 25] = [
     (c"presenceAsk", presence_ask),
 ];
 
-const INPUTS: [(&CStr, Verb); 2] = [
+const INPUTS: [(&CStr, Verb); 4] = [
+    (c"keychainProtected", keychain_protected),
+    (c"keychainContains", keychain_contains),
     (c"vaultField", vault_field),
     (c"vaultFieldAvailable", field_available),
 ];
 
 // value: every number the program names a flag, a kind of file or a refusal by, as this system numbers it.
 fn numbers() -> [(&'static CStr, f64); 42] {
-    [
-        (c"O_RDONLY", f64::from(libc::O_RDONLY)),
-        (c"O_WRONLY", f64::from(libc::O_WRONLY)),
-        (c"O_RDWR", f64::from(libc::O_RDWR)),
-        (c"O_APPEND", f64::from(libc::O_APPEND)),
-        (c"O_CREAT", f64::from(libc::O_CREAT)),
-        (c"O_EXCL", f64::from(libc::O_EXCL)),
-        (c"O_NOFOLLOW", f64::from(libc::O_NOFOLLOW)),
-        (c"O_DIRECTORY", f64::from(libc::O_DIRECTORY)),
-        (c"O_NONBLOCK", f64::from(libc::O_NONBLOCK)),
-        (c"AT_SYMLINK_NOFOLLOW", f64::from(libc::AT_SYMLINK_NOFOLLOW)),
-        (c"AT_REMOVEDIR", f64::from(libc::AT_REMOVEDIR)),
-        (c"LOCK_SH", f64::from(libc::LOCK_SH)),
-        (c"LOCK_EX", f64::from(libc::LOCK_EX)),
-        (c"LOCK_NB", f64::from(libc::LOCK_NB)),
-        (c"LOCK_UN", f64::from(libc::LOCK_UN)),
-        (c"RENAME_EXCLUSIVE", f64::from(verbs::RENAME_EXCLUSIVE)),
-        (c"RENAME_SWAP", f64::from(verbs::RENAME_SWAP)),
-        (c"S_IFMT", f64::from(libc::S_IFMT)),
-        (c"S_IFREG", f64::from(libc::S_IFREG)),
-        (c"S_IFDIR", f64::from(libc::S_IFDIR)),
-        (c"S_IFLNK", f64::from(libc::S_IFLNK)),
-        (c"S_IFSOCK", f64::from(libc::S_IFSOCK)),
-        (c"EACCES", f64::from(libc::EACCES)),
-        (c"EBADF", f64::from(libc::EBADF)),
-        (c"EEXIST", f64::from(libc::EEXIST)),
-        (c"EILSEQ", f64::from(libc::EILSEQ)),
-        (c"EINVAL", f64::from(libc::EINVAL)),
-        (c"EIO", f64::from(libc::EIO)),
-        (c"EISDIR", f64::from(libc::EISDIR)),
-        (c"ELOOP", f64::from(libc::ELOOP)),
-        (c"EMLINK", f64::from(libc::EMLINK)),
-        (c"ENAMETOOLONG", f64::from(libc::ENAMETOOLONG)),
-        (c"ENOENT", f64::from(libc::ENOENT)),
-        (c"ENOTCONN", f64::from(libc::ENOTCONN)),
-        (c"ENOTDIR", f64::from(libc::ENOTDIR)),
-        (c"ENOTEMPTY", f64::from(libc::ENOTEMPTY)),
-        (c"ENOTSOCK", f64::from(libc::ENOTSOCK)),
-        (c"EOPNOTSUPP", f64::from(libc::EOPNOTSUPP)),
-        (c"EPERM", f64::from(libc::EPERM)),
-        (c"ESRCH", f64::from(libc::ESRCH)),
-        (c"EWOULDBLOCK", f64::from(libc::EWOULDBLOCK)),
-        (c"EXDEV", f64::from(libc::EXDEV)),
-    ]
+    macro_rules! constants {
+        ($($flag:ident),+ ; $($more:ident),+) => {
+            [$((CStr::from_bytes_with_nul(concat!(stringify!($flag), "\0").as_bytes()).unwrap(), f64::from(libc::$flag)),)+
+                (c"RENAME_EXCLUSIVE", f64::from(verbs::RENAME_EXCLUSIVE)),
+                (c"RENAME_SWAP", f64::from(verbs::RENAME_SWAP)),
+                $((CStr::from_bytes_with_nul(concat!(stringify!($more), "\0").as_bytes()).unwrap(), f64::from(libc::$more)),)+]
+        };
+    }
+    constants!(O_RDONLY, O_WRONLY, O_RDWR, O_APPEND, O_CREAT, O_EXCL, O_NOFOLLOW, O_DIRECTORY, O_NONBLOCK,
+        AT_SYMLINK_NOFOLLOW, AT_REMOVEDIR, LOCK_SH, LOCK_EX, LOCK_NB, LOCK_UN; S_IFMT, S_IFREG,
+        S_IFDIR, S_IFLNK, S_IFSOCK, EACCES, EBADF, EEXIST, EILSEQ, EINVAL, EIO, EISDIR, ELOOP,
+        EMLINK, ENAMETOOLONG, ENOENT, ENOTCONN, ENOTDIR, ENOTEMPTY, ENOTSOCK, EOPNOTSUPP, EPERM,
+        ESRCH, EWOULDBLOCK, EXDEV)
 }
 
 // invariant: the door is handed whole or not at all: a verb or a number that cannot be laid on it leaves the program

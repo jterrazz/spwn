@@ -36,6 +36,7 @@ extern "C" {
     pub fn CFDataGetBytePtr(data: Ref) -> *const u8;
     pub fn CFDataGetLength(data: Ref) -> isize;
     pub fn CFDataGetTypeID() -> usize;
+    pub fn CFEqual(a: Ref, b: Ref) -> u8;
     pub fn CFGetTypeID(any: Ref) -> usize;
     pub fn CFRelease(any: Ref);
     pub fn CFStringCreateWithBytes(allocator: Ref, bytes: *const u8, length: isize, encoding: u32, external: u8) -> Ref;

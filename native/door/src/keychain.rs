@@ -3,16 +3,28 @@ use core::ffi::c_int;
 
 use crate::verbs::Answer;
 
-// value: the statuses of the Security framework the door answers by itself, each as a refusal: a keychain act is
-// answered by the status negated, so the program reads the framework's own number, below zero.
 pub const PARAM: c_int = 50;
+const PROTECTED: &str = concat!("protected:", env!("SPWN_ID"));
+#[cfg(any(test, target_os = "macos"))]
+const ENGINE: &str = concat!(env!("SPWN_ID"), ".engine");
+#[cfg(any(test, target_os = "macos"))]
+const MISSING_ENTITLEMENT: c_int = 34018;
 
-// invariant: a keychain is named by a whole path, with no `.` or `..` in it and no link at its end, and an item by a
-// name of its own: no act reaches the keychains a search list names, or a file another name points to, and no item is
-// matched by anything but its account under the one service.
+#[cfg(any(test, target_os = "macos"))]
+pub fn requirement(team: &str) -> Answer<alloc::string::String> {
+    if team.len() != 10 || !team.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()) {
+        return Err(MISSING_ENTITLEMENT);
+    }
+    Ok(["anchor apple generic and identifier \"", ENGINE,
+        "\" and certificate leaf[subject.OU] = \"", team, "\"",
+        " and certificate 1[field.1.2.840.113635.100.6.2.6] exists",
+        " and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"].concat())
+}
+
+// invariant: a protected selection is channel specific and never a filesystem path.
 fn sound(path: &str, item: Option<&str>) -> Answer<()> {
     let dotted = path.split('/').any(|step| step == "." || step == "..");
-    if !path.starts_with('/') || path.contains('\0') || dotted || linked(path) {
+    if path != PROTECTED && (!path.starts_with('/') || path.contains('\0') || dotted || linked(path)) {
         return Err(PARAM);
     }
     match item {
@@ -32,8 +44,9 @@ fn linked(path: &str) -> bool {
 mod acts {
     use super::*;
 
-    // value: errSecUnimplemented negated: a system with no keychain answers it to every act that is sound.
     pub const UNIMPLEMENTED: c_int = 4;
+    pub fn protected() -> Answer<u32> { Err(UNIMPLEMENTED) }
+    pub fn contains(_item: &str) -> Answer<u32> { Err(UNIMPLEMENTED) }
 
     pub fn find(path: &str, item: &str) -> Answer<Vec<u8>> {
         sound(path, Some(item))?;
@@ -68,6 +81,16 @@ mod acts {
 
     #[link(name = "Security", kind = "framework")]
     extern "C" {
+        fn SecCodeCopySelf(flags: u32, code: *mut Ref) -> i32;
+        fn SecRequirementCreateWithString(rule: Ref, flags: u32, requirement: *mut Ref) -> i32;
+        fn SecCodeCheckValidity(code: Ref, flags: u32, requirement: Ref) -> i32;
+        fn SecTaskCreateFromSelf(allocator: Ref) -> Ref;
+        fn SecTaskCopyValueForEntitlement(task: Ref, key: Ref, error: *mut Ref) -> Ref;
+        static kSecAttrAccessGroup: Ref;
+        static kSecAttrAccessible: Ref;
+        static kSecAttrAccessibleWhenUnlockedThisDeviceOnly: Ref;
+        static kSecUseDataProtectionKeychain: Ref;
+        static kSecReturnAttributes: Ref;
         static kSecAttrAccount: Ref;
         static kSecAttrLabel: Ref;
         static kSecAttrService: Ref;
@@ -93,19 +116,53 @@ mod acts {
         fn SecKeychainSetUserInteractionAllowed(allowed: u8) -> i32;
     }
 
-    // value: the one service the door reaches in a keychain: its channel's own, the id the build hands it, matched
-    // whole. No act takes another, a class other than a generic password, or any attribute but the account of an item.
     const SERVICE: &str = env!("SPWN_ID");
-
-    // value: errSecItemNotFound, errSecDecode and errSecAuthFailed negated; and
-    // errSecNoAccessForItem negated, which the door answers for an item whose access does not name this program.
     const NOT_FOUND: c_int = 25300;
     const DECODE: c_int = 26275;
     const AUTH_FAILED: c_int = 25293;
     pub const NO_ACCESS: c_int = 25243;
 
-    // invariant: a status of the framework is answered above zero whatever its sign, so the program reads every one as a
-    // refusal, never as a count.
+    // invariant: only the provisioned engine may select its own device-local group.
+    unsafe fn group() -> Answer<Held> {
+        let team = option_env!("SPWN_VAULT_TEAM").ok_or(MISSING_ENTITLEMENT)?;
+        let rule = text(&requirement(team)?)?;
+        let (mut me, mut requirement) = (null(), null());
+        status(SecCodeCopySelf(0, &mut me))?;
+        let me = held(me)?;
+        status(SecRequirementCreateWithString(rule.0, 0, &mut requirement))?;
+        let requirement = held(requirement)?;
+        status(SecCodeCheckValidity(me.0, 0, requirement.0))?;
+        let task = held(SecTaskCreateFromSelf(null()))?;
+        let entitlement = |name| held(SecTaskCopyValueForEntitlement(task.0, text(name)?.0, null_mut()));
+        let group = text(&[team, ".", ENGINE].concat())?;
+        let groups = entitlement("keychain-access-groups")?;
+        if CFGetTypeID(groups.0) != CFArrayGetTypeID() || CFArrayGetCount(groups.0) != 1
+            || CFEqual(CFArrayGetValueAtIndex(groups.0, 0), group.0) == 0
+            || CFEqual(entitlement("com.apple.application-identifier")?.0, group.0) == 0
+            || CFEqual(entitlement("com.apple.developer.team-identifier")?.0, text(team)?.0) == 0 {
+            return Err(MISSING_ENTITLEMENT);
+        }
+        Ok(group)
+    }
+
+    pub fn protected() -> Answer<u32> { unsafe { group().map(|_| 1) } }
+
+    unsafe fn scoped(item: Option<&str>, more: &[(Ref, Ref)]) -> Answer<Held> {
+        sound(PROTECTED, item)?;
+        let (service, access, account) = (text(SERVICE)?, group()?, item.map(text).transpose()?);
+        let mut pairs = vec![(kSecAttrService, service.0), (kSecAttrAccessGroup, access.0),
+            (kSecUseDataProtectionKeychain, kCFBooleanTrue)];
+        if let Some(name) = &account { pairs.push((kSecAttrAccount, name.0)); }
+        pairs.extend_from_slice(more);
+        unprompted(&pairs)
+    }
+
+    pub fn contains(item: &str) -> Answer<u32> {
+        let query = unsafe { scoped(Some(item), &[])? };
+        status(unsafe { SecItemCopyMatching(query.0, null_mut()) })?;
+        Ok(1)
+    }
+
     fn status(told: i32) -> Answer<()> {
         match told {
             0 => Ok(()),
@@ -113,9 +170,6 @@ mod acts {
         }
     }
 
-    // invariant: the keychain is the file at the path and no other, opened by it, and asked its status before any act,
-    // so a path at which no keychain stands answers the framework's refusal, never an item that is not found; the
-    // status says whether it is unlocked (kSecUnlockStateStatus).
     fn opened(path: &str) -> Answer<(Held, bool)> {
         let named = CString::new(path).map_err(|_| PARAM)?;
         let mut keychain = null();
@@ -134,11 +188,7 @@ mod acts {
         dictionary(&all)
     }
 
-    // invariant: no act draws a prompt. In a session with a screen, a keychain file that is locked makes securityd ask
-    // SecurityAgent to unlock it on an add, whatever kSecUseAuthenticationUIFail says (macOS 26.6.2, T1-ENGINE-2B's
-    // proof), so the framework's user interaction is turned off for the act, then set back as it was: a keychain
-    // locked answers errSecAuthFailed at once, never a dialog that waits on a person. The interaction is the process's,
-    // so one act at a time holds it, and it is set back when the act ends, however it ends.
+    // invariant: a locked file can still prompt on add. Serialize the process-wide override and restore it.
     pub fn unasked<T>(act: impl FnOnce() -> Answer<T>) -> Answer<T> {
         while ASKING.compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed).is_err() {
             core::hint::spin_loop();
@@ -163,6 +213,10 @@ mod acts {
     // invariant: every act is asked of a generic password under the one service, in the one keychain named, with the
     // framework told to fail rather than ask a person.
     fn asked<T>(path: &str, item: Option<&str>, more: &[(Ref, Ref)], act: impl FnOnce(Ref, Ref) -> Answer<T>) -> Answer<T> {
+        if path == PROTECTED {
+            let query = unsafe { scoped(item, more)? };
+            return act(query.0, null());
+        }
         sound(path, item)?;
         unasked(|| queried(path, item, more, act))
     }
@@ -200,13 +254,17 @@ mod acts {
         })
     }
 
-    // invariant: a value is kept by changing the item of its account when there is one, else by adding it, labelled
-    // by its account, to the one keychain named.
+    // invariant: a protected item is create-only. Only the file adapter can update an existing item.
     pub fn keep(path: &str, item: &str, value: &[u8]) -> Answer<()> {
         if value.is_empty() {
             return Err(PARAM);
         }
         let data = data(value)?;
+        if path == PROTECTED {
+            let query = unsafe { scoped(Some(item), &[(kSecValueData, data.0),
+                (kSecAttrAccessible, kSecAttrAccessibleWhenUnlockedThisDeviceOnly)])? };
+            return status(unsafe { SecItemAdd(query.0, null_mut()) });
+        }
         asked(path, Some(item), &[], |query, keychain| {
             let changed = dictionary(&[(unsafe { kSecValueData }, data.0)])?;
             match unsafe { SecItemUpdate(query, changed.0) } {
@@ -232,10 +290,10 @@ mod acts {
         asked(path, Some(item), &[], |query, _| status(unsafe { SecItemDelete(query) }))
     }
 
-    // invariant: every item of the one service is found first, then deleted one at a time by the item the search
-    // answered, so the count is of items deleted and nothing the search did not answer is reached.
+    // invariant: forget is confined to the service and either its protected group or its selected file.
     pub fn forget(path: &str) -> Answer<u32> {
-        let all = unsafe { [(kSecReturnRef, kCFBooleanTrue), (kSecMatchLimit, kSecMatchLimitAll)] };
+        let attributes = unsafe { if path == PROTECTED { kSecReturnAttributes } else { kSecReturnRef } };
+        let all = unsafe { [(attributes, kCFBooleanTrue), (kSecMatchLimit, kSecMatchLimitAll)] };
         asked(path, None, &all, |query, _| {
             let mut found = null();
             match unsafe { SecItemCopyMatching(query, &mut found) } {
@@ -244,6 +302,11 @@ mod acts {
             }
             let found = Held(found);
             typed(&found, unsafe { CFArrayGetTypeID() })?;
+            if path == PROTECTED {
+                let query = unsafe { scoped(None, &[])? };
+                status(unsafe { SecItemDelete(query.0) })?;
+                return Ok(unsafe { CFArrayGetCount(found.0) } as u32);
+            }
             let mut deleted = 0;
             for at in 0..unsafe { CFArrayGetCount(found.0) } {
                 let item = unsafe { CFArrayGetValueAtIndex(found.0, at) };
@@ -257,7 +320,7 @@ mod acts {
 
 }
 
-pub use acts::{delete, find, forget, keep};
+pub use acts::{contains, delete, find, forget, keep, protected};
 #[cfg(all(test, not(target_os = "macos")))]
 pub use acts::UNIMPLEMENTED;
 #[cfg(all(test, target_os = "macos"))]

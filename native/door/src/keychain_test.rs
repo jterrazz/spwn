@@ -1,6 +1,18 @@
 use crate::keychain::{self, PARAM};
 
 #[test]
+fn protected_identity_requires_developer_id_application_for_the_channel_and_team() {
+    for bad in ["", "TESTTEAM0", "testteam01", "TESTTEAM0\""] {
+        assert_eq!(keychain::requirement(bad).err(), Some(34018));
+    }
+    let rule = keychain::requirement("TESTTEAM01").expect("synthetic signing team");
+    assert!(rule.contains(concat!("anchor apple generic and identifier \"", env!("SPWN_ID"), ".engine\"")));
+    assert!(rule.contains("and certificate leaf[subject.OU] = \"TESTTEAM01\""));
+    assert!(rule.contains("and certificate 1[field.1.2.840.113635.100.6.2.6]"));
+    assert!(rule.contains("and certificate leaf[field.1.2.840.113635.100.6.1.13]"));
+}
+
+#[test]
 fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
     let refused = [
         keychain::find("relative/proof.keychain-db", "vault.a").err(),
@@ -273,4 +285,20 @@ mod mac {
         assert!(answered.iter().flatten().all(|told| told.is_some_and(|why| why != NOT_FOUND)), "{answered:?}");
         assert!(!plain.is_empty() && fs::read(&plain).expect("the plain file stays") == b"no keychain");
     }
+}
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn protected_selection_never_falls_back_to_a_file_or_another_channel() {
+    let own = concat!("protected:", env!("SPWN_ID"));
+    let item = "vault.example";
+    let missing = Some(keychain::UNIMPLEMENTED);
+    assert_eq!(keychain::protected().err(), missing);
+    assert_eq!(keychain::contains(item).err(), missing);
+    assert_eq!(keychain::keep(own, item, b"example").err(), missing);
+    assert_eq!(keychain::find(own, item).err(), missing);
+    assert_eq!(keychain::delete(own, item).err(), missing);
+    assert_eq!(keychain::forget(own).err(), missing);
+    assert_eq!(keychain::find("protected:other", item).err(), Some(PARAM));
+    assert_eq!(keychain::delete(own, "").err(), Some(PARAM));
 }
