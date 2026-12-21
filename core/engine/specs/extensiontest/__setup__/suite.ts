@@ -6,7 +6,7 @@
 // alone.
 export { given } from '../../../../kernel/confirmation/confirmation.ts';
 export { background } from '../../../../kernel/confirmation/context.ts';
-export { manifest, reads, scoped } from '../../../host/host.ts';
+export { calls, manifest, reads, scoped } from '../../../host/host.ts';
 export { conformances } from './conforms.ts';
 export { newMachine } from './machine.adapter.ts';
 export type { Machine, System } from './machine.adapter.ts';
