@@ -89,9 +89,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await shown(page, 'main .spark', 1);
         // Then - one verdict, no redundant empty tile and both charts
         await expect(main.locator('.stile').count()).resolves.toBe(0);
-        await expect(visible(main)).resolves.toContain(
-            'Choose what Spwn does on its own',
-        );
+        await expect(visible(main)).resolves.toContain('Choose what Spwn does on its own');
         await expect(main.locator('.spark').count()).resolves.toBe(2);
         await page.context().close();
     });

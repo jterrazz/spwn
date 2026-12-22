@@ -24,22 +24,25 @@ describe('placed', () => {
             { target: 'm1', typed: 'm1' },
             'm1 is a server',
         ],
-    ] as const)('%o is asked with its word, and says what changed', async (call, input, word, said) => {
-        // Given - an engine whose fleet was told
-        const { engine, fleet } = told();
+    ] as const)(
+        '%o is asked with its word, and says what changed',
+        async (call, input, word, said) => {
+            // Given - an engine whose fleet was told
+            const { engine, fleet } = told();
 
-        // When - the act is run with its word, and the engine answers
-        const ran = fleet.run(
-            call,
-            'typed' in word ? { kind: 'typed', name: word.typed } : { kind: 'yes' },
-        );
-        const [asked] = engine.of(call.name);
-        asked?.tell(line({ answer: {} }));
+            // When - the act is run with its word, and the engine answers
+            const ran = fleet.run(
+                call,
+                'typed' in word ? { kind: 'typed', name: word.typed } : { kind: 'yes' },
+            );
+            const [asked] = engine.of(call.name);
+            asked?.tell(line({ answer: {} }));
 
-        // Then - its input and word, then its sentence
-        expect([asked?.input, asked?.word]).toStrictEqual([input, word]);
-        await expect(ran).resolves.toStrictEqual({ kind: 'done', said });
-    });
+            // Then - its input and word, then its sentence
+            expect([asked?.input, asked?.word]).toStrictEqual([input, word]);
+            await expect(ran).resolves.toStrictEqual({ kind: 'done', said });
+        },
+    );
 
     test.each([
         { inputs: { device: 'macbook-pro', for: '4h' }, name: 'awake.keep' },
