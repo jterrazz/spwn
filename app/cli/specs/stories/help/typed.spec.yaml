@@ -46,6 +46,7 @@ runs:
             extensions off: Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
             extensions list: List the extensions this build holds, and what each one adds.
             extensions show: Show one extension of this build, and what it adds.
+            extensions state: Say which extensions are on for one machine, and whether a file, your switch or the default decided it.
             rules list: List the rules, their latest runs and the upkeep hour.
             rules enable: Turn on a rule by id.
             rules disable: Turn off a rule by id.

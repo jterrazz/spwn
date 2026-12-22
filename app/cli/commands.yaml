@@ -55,6 +55,7 @@ commands:
       }
     - { name: extensions list, group: spwn, bare: true }
     - { name: extensions show, group: spwn }
+    - { name: extensions state, group: spwn }
     - { name: extensions on, group: spwn }
     - { name: extensions off, group: spwn }
     - { name: needs list, group: spwn, bare: true }
