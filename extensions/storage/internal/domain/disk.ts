@@ -70,11 +70,11 @@ export const unread: Sized = -2;
 export const slow: Sized = -3;
 
 // value: a size as a person reads it before the folder goes; one that is not known is said so.
-export function sizeSaid(size: Sized): string {
-    if (size === slow) {
+export function sizeSaid(measured: Sized): string {
+    if (measured === slow) {
         return 'its size took too long to measure';
     }
-    return size < 0 ? 'its size could not be measured' : `${String(size)} MB`;
+    return measured < 0 ? 'its size could not be measured' : `${String(measured)} MB`;
 }
 
 const sized = /^\d+\t/mu;
