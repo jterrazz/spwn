@@ -49,7 +49,7 @@ Make a machine from an image of this Mac, stopped, kept unless it is a throwaway
 spwn-next machines create 'Dev Linux' --image base-ubuntu --disk 100G
 ```
 
-Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--plan] [--json]`
+Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ephemeral] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--mount <mount>] [--network <network>] [--preview <preview>] [--press <press>] [--plan] [--json]`
 
 - `<name>`: the name of the new machine, as you write it; its id is made from it
 - `--from`: the Machinefile it is an instance of, by its Library name or a path of the project: its image and size are the defaults, and the machine follows it once made
@@ -60,6 +60,8 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--disk`: disk, like 256G, never under the image's; the Machinefile's, else the image's, when left out
 - `--mount`: folders of your home it shares at each start, by their path from it, apart by commas, like code/app,notes; never the home whole, a link, nor a folder of keys or of Spwn
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
+- `--preview`: with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own
+- `--press`: with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other
 - `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
@@ -76,6 +78,8 @@ When it fails:
 - `machine.no-key` (refused, exit 2): this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started. Repair: open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.bad-machinefile` (refused, exit 2): the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made. Repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again.
+- `machine.preview-unread` (refused, exit 2): this engine showed no such preview of that file as it stands now, so nothing was made. Repair: read it again with `machinefile preview <file>`, then create with the digest it answers.
+- `machine.press-needed` (refused, exit 2): a create with --preview was given no word of its own, or one already used, so nothing was made. Repair: give `--press` a word no other create was given: one word ties one machine to its preview.
 - `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
 
