@@ -3,6 +3,9 @@ import type { Read } from './read.ts';
 // value: the narrow no-break space between a number and its unit.
 export const NB = ' ';
 
+// value: a share as every page writes it.
+export const percent = (value: number): string => `${String(Math.round(value))}%`;
+
 export function plural(count: number, word: string, many?: string): string {
     return `${count} ${count === 1 ? word : (many ?? `${word}s`)}`;
 }

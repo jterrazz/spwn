@@ -73,6 +73,8 @@ export type Ran =
           readonly unfollowed?: true;
           // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
           readonly stale?: true;
+          // value: refused before it was sent, on a list not read again: the same act may pass once it is.
+          readonly old?: true;
           readonly kind: 'refused';
           readonly said: string;
       };
