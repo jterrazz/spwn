@@ -21,8 +21,8 @@ const name = string(nonEmpty());
 
 const recorded = string(
     pattern(
-        '^(apt|brew|cask|script)$',
-        'the key of a manager that keeps a record: apt, brew, cask or script',
+        '^(apt|brew|cask|script|uv)$',
+        'the key of a manager that keeps a record: apt, brew, cask, script or uv',
     ),
 );
 
@@ -128,12 +128,11 @@ export const installDocument = new Document({
 });
 
 // value: what is known of one app a plugin installs, on one machine, which the overview judges into a row: whether the
-// file the machine follows names it; the manager Spwn's record holds it by, the name it holds it by and the version
-// read after its install, none for an app Spwn did not install; whether it is seen on the machine with no record; the
-// manager an app with no record is held by, as its script, its list or its globals say, else the one the file picks
-// for it, and the name it is asked by (`picks`); for an app kept by another manager than the file now picks, recorded
-// or not, the one it picks (`moves`); whether its plugin changed since its install; whether its install
-// is still begun; whether it is a manager Spwn installed that the machine lacks now (`gone`); and, for a recorded app its manager names a newer version of, that version (`latest`).
+// file the machine follows names it; the manager, name and version Spwn's record holds it by (`kept`); whether it is
+// seen with no record; the manager and name an app with no record is held by, or the file picks (`picks`); the manager
+// the file now picks for an app kept by another (`moves`); whether its plugin changed since its install; whether its
+// install is still begun; whether it is a manager Spwn installed that the machine lacks now (`gone`); and the newer
+// version its manager names (`latest`).
 export type Standing = {
     readonly plugin: string;
     readonly named: boolean;
@@ -158,7 +157,6 @@ export type Carried = {
 };
 
 const texts = wire.list(wire.text());
-
 const carried = wire.document('Carried', {
     plugin: wire.text(),
     way: wire.text(),
@@ -167,11 +165,14 @@ const carried = wire.document('Carried', {
     begun: wire.sometimes(wire.bool()),
 });
 
-export type Carries = { readonly machine: string; readonly plugins: readonly Carried[] };
+export type Carries = Pick<Changed, 'machine' | 'notices'> & {
+    readonly plugins: readonly Carried[];
+};
 
 export const carries = wire.document('Carries', {
     machine: wire.text(),
     plugins: wire.list(carried),
+    notices: wire.sometimes(texts),
 });
 
 // value: one plugin of the Library on a machine: whether it is installed, by which way, the method chosen for the
@@ -228,8 +229,8 @@ export const changed = wire.document('Changed', {
 
 // value: the steps an install would carry on a machine, in their order, each as a step that ran says it: the refresh of
 // a manager's lists first when it asks one, and each version as its manager's lists stand; nothing of it ran. Its
-// digest names these steps on this machine alone, and an install handed it back runs them or nothing. What it says of a
-// plugin with no step, each sentence naming its plugin, is shown beside them (`notices`) and never digested.
+// digest names these steps on this machine alone, and an install handed it back runs them or nothing. What it says
+// beside them (`notices`) is never digested.
 export type Planned = {
     readonly machine: string;
     readonly digest: string;
@@ -276,9 +277,8 @@ const unsorted = wire.document('PluginUnsorted', {
     version: wire.sometimes(wire.text()),
 });
 
-// value: what an import read and wrote: the machine it read, the managers that answered what they hold and those the
-// machine lacks, the plugins of the Library it holds, the packages to sort, the folder it wrote in, from `~/`, and the
-// two files it wrote there, the only ones.
+// value: what an import read and wrote: the machine, the managers that answered and those it lacks, the plugins of the
+// Library it holds, the packages to sort, the folder it wrote in, from `~/`, and the only two files it wrote there.
 export type Imported = {
     readonly machine: string;
     readonly managers: readonly string[];
