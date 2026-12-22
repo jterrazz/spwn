@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-12-19
 
+**Status note (2026-12-22):** parked by the owner on 2026-12-19. This build checks a disk identity in some places, such as [image cleanup](../../core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. The full contract below is not built, and machine rebuild stays closed.
+
 ## Context
 
 A guest can take a name between a clone and a later identity read, between two boots, during a stop retry or before cleanup. Two guests cloned from one image can also share an SSH host key. Neither a name nor a successful pinned dial proves which disk a caller holds.
