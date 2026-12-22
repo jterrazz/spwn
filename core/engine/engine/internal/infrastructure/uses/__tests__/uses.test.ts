@@ -64,13 +64,13 @@ function folder(refusing: string): {
     ] as const) {
         writeFileSync(join(kept, terminal), `${choice}\n`, { mode: 0o600 });
     }
-    const door = async (held: string): Promise<readonly [string, Files]> => {
+    const door = async (refused: string): Promise<readonly [string, Files]> => {
         const told = await createSystem(kernel).opened(state, home);
         if ('refused' in told) {
             throw new Error(told.refused);
         }
         const files = await told.local.files(home);
-        return [home, holding(files, held)];
+        return [home, holding(files, refused)];
     };
     const chosen = new Folder({ home: async () => await door(refusing), state });
     return { chosen, free: new Folder({ home: async () => await door(''), state }), kept };

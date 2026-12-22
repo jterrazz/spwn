@@ -32,7 +32,7 @@ export function standard(numbered: Numbering['numbered']): Standard {
 // nothing of it is held; it never becomes the terminal of a process that has none.
 export function shown(numbered: Numbering['numbered'], bytes: Uint8Array): Answer<undefined> {
     try {
-        const fd = openSync('/dev/tty', constants.O_WRONLY | constants.O_NOCTTY);
+        const fd = openSync('/dev/tty', constants.O_WRONLY + constants.O_NOCTTY);
         try {
             writeSync(fd, bytes);
         } finally {
