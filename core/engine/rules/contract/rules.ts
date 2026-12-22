@@ -115,7 +115,7 @@ export const strange = new Mode({
     code: 'rules.machine-not-ours',
     type: failed,
     when: 'a different machine now has the name of a throwaway Spwn made, so the nightly clean-up left it alone',
-    repair: 'keep that other machine, rename it or delete it with Tart: Spwn never touches it, and has no command that forgets the throwaway alone',
+    repair: 'keep that other machine, rename it or delete it with Tart: the clean-up never touches it, and Spwn has no command that forgets the throwaway alone',
 });
 export function named(id: string): (typeof catalogue)[number] {
     const found = catalogue.find((one) => one.id === id);
