@@ -233,4 +233,24 @@ describe('root', () => {
         expect(path?.message).toContain('is no bare name');
         expect(undone?.message).toContain('the program sudo reaches root by itself');
     });
+
+    // invariant: what an address among the words of a step hides is in no failure, as it is in no question.
+    test('a step that fails says its address without what it hides', async () => {
+        // Given - a plan whose step is handed an address with a token, and fails
+        const token = ['planted', 'token', '71'].join('-');
+        const address = `https://user:${token}@example.com/a.pkg?key=${token}`;
+        const steps: AdminPlan = {
+            does: [writes('fetch a package', ['fetch', address]).asRoot()],
+            name: 'warm',
+        };
+        const declared = plan(declaring(steps), 'warm') ?? steps;
+        const rooted = await root(background(), portOf([], { failing: ['fetch'] }), declared);
+
+        // When - it runs
+        const stopped = await failureOf(rooted.run(background()));
+
+        // Then - the host and the path are said, and the token is not
+        expect(stopped).toContain('example.com/a.pkg');
+        expect(stopped).not.toContain(token);
+    });
 });

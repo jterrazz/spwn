@@ -163,4 +163,6 @@ export type Provider = {
     readonly later?: ((pkg: string, plugin: string, checked: string) => Step) | undefined;
     readonly update?: ((asked: Exact) => Step) | undefined;
     readonly remove?: ((pkgs: readonly string[], plugin: string) => readonly Step[]) | undefined;
+    // value: the step that takes a name out of Spwn's own file of the manager and leaves its copy on the machine.
+    readonly release?: ((pkg: string, plugin: string) => Step) | undefined;
 };

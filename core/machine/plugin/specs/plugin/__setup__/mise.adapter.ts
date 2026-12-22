@@ -107,14 +107,26 @@ export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | u
 // value: how the step that updates a tool finds the version it replaces in what mise prints, a field and its value a line.
 const tidying = String.raw`grep -qF "\"version\": \"$v\""`;
 
+// value: the other versions of a tool taken out with no version named, which mise removes with it.
+function prunedWhole(held: Set<string>, tool: string, body: string): void {
+    const others = [...held].filter((one) => one.startsWith(`mise-other:${tool}@`));
+    for (const one of body.endsWith(' "$t@$v"') ? [] : others) {
+        held.delete(one);
+    }
+}
+
 // value: what Spwn's steps that update and remove a tool do, as mise 2026.12.14 does in a real Ubuntu: the version its
-// file pinned goes, unless another file asks for it (`mise-asks:<tool>@<version>`), and stays then with no line of Spwn's.
+// file pinned goes, unless another file asks for it (`mise-asks:<tool>@<version>`) or the step says to keep it, and stays
+// then with no line of Spwn's. A tool taken out with no version named loses every version no file asks for.
 function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     const [body = '', , tool = '', version] = argv.slice(2);
     const old = [...held].findLast((one) => one.startsWith(`mise:${tool}@`));
-    const removes = body.includes(' unuse --path ');
+    const removes = / unuse (?:--no-prune )?--path /u.test(body);
     if (old === undefined && removes) {
-        return { exit: 1, output: '' };
+        return { exit: Number(!body.includes('|| { exit 0; }')), output: '' };
+    }
+    if (removes) {
+        prunedWhole(held, tool, body);
     }
     const next = removes ? undefined : `mise:${tool}@${version ?? ''}`;
     if (old !== undefined && old !== next) {
@@ -130,9 +142,12 @@ function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     return { exit: 0, output: '' };
 }
 
-// value: whether the version a step moves away from stays: another file asks for it, or the step never tidies it.
+// value: whether the version a step moves away from stays: another file asks for it, or the step never tidies it. A tool
+// tidied with no version named has two, the old and the new, and mise then refuses and removes none.
 function stays(held: ReadonlySet<string>, spec: string, body: string): boolean {
-    const tidies = body.includes(' unuse --path ') || body.includes(tidying);
+    const tidies =
+        body.includes(' unuse --path ') ||
+        (body.includes(tidying) && body.includes(' uninstall "$t@$v"'));
     return !tidies || held.has(`mise-asks:${spec}`);
 }
 
