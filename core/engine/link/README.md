@@ -94,6 +94,9 @@ cannot be read, the first difference can be missing from the explanation.
   enforces the channel grant and can also refuse with `device.here-only`.
   Only a valid frame naming a known local-only call counts as an
   [attempt](../findings/README.md).
+- Cancelling a call closes the connection. Nothing tells the far Mac to stop,
+  so work it began goes on. A call that left without an answer fails with
+  `link.unanswered`, never as a refusal. Look at the far Mac before asking again.
 - A remote refusal can return its words as `link.answered`. An answer that
   [fails decoding](internal/application/peer.ts) disables its channel and
   dependants until the next hello. A guard can close the link. Extra fields

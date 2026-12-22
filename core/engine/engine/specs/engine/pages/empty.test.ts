@@ -11,6 +11,7 @@ import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../../../host/host.ts';
 import { over } from '../../../composition.ts';
+import { awake } from '../__setup__/opened.ts';
 
 const followsItsMac = new Mode({
     code: 'lamp.follows-its-mac',
@@ -93,6 +94,7 @@ async function read(page: string, emptyWhen: readonly Mode[] = [followsItsMac]):
         },
         lamp(emptyWhen),
     );
+    await awake(core);
     const handler = core.calls.find((one) => one.meta().name === 'pages.read');
     return marshal(await handler?.invoke(background(), JSON.stringify({ page })));
 }

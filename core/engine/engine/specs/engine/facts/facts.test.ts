@@ -12,6 +12,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { over } from '../../../composition.ts';
 import { notHere } from '../../../contract/facts.ts';
 import { asked, askedOfAMac, factsOf, Known, store } from '../../../internal/application/facts.ts';
+import { awake } from '../__setup__/opened.ts';
 
 // value: what a work was refused with, empty when it was not.
 async function refusedOf(work: () => Promise<void>): Promise<string> {
@@ -344,6 +345,7 @@ describe('facts', () => {
             placedOn('macs', 'macos'),
             placedOn('debians', 'debian'),
         );
+        await awake(core);
 
         // When - each call is asked of `dev`
         const told = [];

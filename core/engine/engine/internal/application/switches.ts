@@ -1,4 +1,5 @@
 import { Key } from '../../../../extension/key.ts';
+import type { Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { declare, kept as keeping, open } from '../../../../kernel/record/record.ts';
 import type { Book, Carry, Shelf } from '../../../../kernel/record/record.ts';
@@ -157,18 +158,49 @@ export class Switches {
     // and nothing is written; any other is written as for a machine that follows no file.
     turn(on: boolean): (context: Context, input: Turned) => Promise<Switched> {
         return async (context, input) => {
-            if (!this.#given.names.includes(input.extension)) {
-                throw noExtension.of(input.extension);
-            }
-            if (input.machine === '') {
-                throw unnamed.of('');
-            }
-            const machine = await this.#given.locate(context, input.machine);
+            const machine = await this.#aimed(context, input);
             const [file, written] = await this.#write(context, machine, input.extension, on);
             if (!written) {
                 throw declaredMode.of(`${file}: ${input.extension}: ${word(on)}`);
             }
             return { extension: input.extension, machine, on };
+        };
+    }
+
+    // value: the machine a switch is asked for, by its id, or the refusal of an extension or a machine not named.
+    async #aimed(context: Context, input: Turned): Promise<string> {
+        if (!this.#given.names.includes(input.extension)) {
+            throw noExtension.of(input.extension);
+        }
+        if (input.machine === '') {
+            throw unnamed.of('');
+        }
+        return await this.#given.locate(context, input.machine);
+    }
+
+    // invariant: the plan of a switch reads what the switch would read and writes nothing: it is refused where the
+    // switch would be, and says the one machine reached, what stops or comes back there, or that nothing would change.
+    foretold(on: boolean): (context: Context, input: Turned) => Promise<Plan> {
+        return async (context, input) => {
+            const machine = await this.#aimed(context, input);
+            const [file, declared] = await this.#declared(context, machine);
+            if (declared.has(input.extension)) {
+                throw declaredMode.of(`${file}: ${input.extension}: ${word(on)}`);
+            }
+            const writes = [`the switch of ${input.extension} on ${machine}: ${word(on)}`];
+            if ((await this.turnedOn(context, machine, input.extension)) === on) {
+                return {
+                    steps: [`${input.extension} is already ${word(on)} on ${machine}`],
+                    writes,
+                };
+            }
+            const steps = on
+                ? [`its pages, calls, jobs and checks come back on ${machine}`]
+                : [
+                      `its pages, calls, jobs and checks stop on ${machine}, and on no other machine`,
+                      'it lets go of what it keeps alive there; nothing it holds is deleted',
+                  ];
+            return { steps, writes };
         };
     }
 

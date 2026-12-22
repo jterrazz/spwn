@@ -45,6 +45,7 @@ import { readOn, reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { extensionStores } from './internal/application/switches.ts';
+import { telling } from './internal/application/telling.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
 import { keeping, remembering } from './internal/infrastructure/books/remembering.ts';
 import { hardwareOf } from './internal/infrastructure/devices/hardware.ts';
@@ -131,15 +132,14 @@ export type World = {
 // answers nothing before the link is joined. `open` is what the parts set right on This Mac as the engine opens, before
 // it takes a call; `beats`, the engine's own beat of its jobs, which the process that holds the engine ticks.
 export type Core = Pick<ReturnType<typeof beaten>, 'beats'> &
-    ReturnType<typeof remembering> & {
+    ReturnType<typeof remembering> &
+    ReturnType<typeof telling> & {
         // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
         // each once and in the order of their names: the acts a face may let through to the engine.
         readonly acts: readonly string[];
         readonly agent: (context: Context, connection: Connection) => Promise<void>;
         readonly calls: readonly Handler[];
         readonly logSources: readonly string[];
-        // value: each ended act, timed in milliseconds, handed to the engine to judge which notices to send.
-        readonly ended: (name: string, took: number, error: unknown) => void;
         // value: what every part lets go once the engine takes no more calls.
         readonly end: (context: Context) => Promise<void>;
         readonly link: (
@@ -223,9 +223,9 @@ export function over(
         acts: actsOf(held.parts, spaces?.lists),
         ...program,
         end: held.ends,
-        ended: bricks.notices.ended,
         open: held.opens,
         ...remembering(remembered),
+        ...telling(bricks.notices, needs),
     };
 }
 
