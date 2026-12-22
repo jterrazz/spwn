@@ -43,7 +43,7 @@ function journalRecovery(): void {
     });
 }
 
-describe('fleet', () => {
+describe('engineFleet', () => {
     test('a journal read before launch recovers once and carries manager output', journalRecovery);
 
     test('the reads no engine call serves answer unserved at once, and ask nothing', () => {

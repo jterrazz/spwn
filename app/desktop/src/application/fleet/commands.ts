@@ -33,6 +33,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'machines.stop',
     'needs.fix',
     'operations.cancel',
+    'rules.choose',
     'rules.disable',
     'rules.enable',
     'settings.refresh',
@@ -96,10 +97,11 @@ function creating(call: Call): string {
         call.inputs.image !== undefined || call.inputs.from !== undefined
             ? `${option(call, 'image')}${option(call, 'from')}`
             : `${option(call, 'machinefile', 'from')}${option(call, 'on')}`;
+    const sizes = ['cpus', 'memory', 'disk'].map((key) => option(call, key)).join('');
     const names = many(call.inputs.names ?? call.inputs.name);
     return names.length === 0
         ? `machines create${from}`
-        : each(names.map((name) => `machines create ${name}${from}`));
+        : each(names.map((name) => `machines create ${shell(name)}${from}${sizes}`));
 }
 
 export function followWords(file: string, machine: string): string {
@@ -128,6 +130,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'machines.start': (call) => `machines start ${one(call, 'name')}`,
     'machines.stop': (call) => each(many(call.inputs.names).map((name) => `machines stop ${name}`)),
     'operations.cancel': (call) => `operations cancel ${one(call, 'id')}`,
+    'rules.choose': (call) =>
+        `rules choose ${shell(one(call, 'rule'))}${option(call, 'machine')}${option(call, 'choice')} --yes`,
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
     'rules.enable': (call) =>
         `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
@@ -221,7 +225,7 @@ export const PAST: Readonly<Record<string, string>> = {
     'devices.reach': 'Reached',
     'images.update': 'Updated the system image on',
     'machinefile.apply': 'Applied its Machinefile to',
-    'machinefile.follow': 'Applied a new Machinefile to',
+    'machinefile.follow': 'Now following the Machinefile on',
     'machines.create': 'Spawned',
     'machines.delete': 'Deleted',
     'machines.keep': 'Kept',

@@ -99,17 +99,29 @@ the core and runtime environment reads in its process adapter.
 Use [window stories](specs/website/window/) for presentation and
 [the VM checks](../../docs/guides/test.md#what-needs-a-macos-vm) for the native host.
 
+## What does Spawn it approve?
+
+For a verified built-in job, [setup](src/application/fleet/setup.ts) creates
+the computer, starts it, checks the current plan against the named tools
+and runs checks after installation. Automatic installation covers direct
+versioned uv and Bun steps for those tools. Extra steps such as pack
+dependencies need review. Use **Details** for **Create only** and size
+overrides. If the file cannot be verified, the sheet offers creation alone.
+After an interruption, **Continue** walks the steps that remain and asks
+before each one. Declining one stops the rest.
+
 ## Which limits should I expect in the window?
 
-| Control       | Limit on the engine source                                                                                                                                                                                                                                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health        | Reads `checks.list`. **Check now** and a device's **Try now** send no approval. [Linking](../../core/engine/device/README.md) records an outbound SSH route. Pairing concerns admission.                                                                                                                                     |
-| Rules         | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears beside the switch and again at confirmation. Cancel has focus. Only **Turn on** sends consent.                                                           |
-| Journal       | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
-| Extensions    | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
-| Machinefile   | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips targets the whole file, and removal needs one local target and its typed name. |
-| Settings      | **Open at login** waits for a successful read. Only the login item has a stored preference.                                                                                                                                                                                                                                  |
-| Open terminal | The [window](src/infrastructure/inbound/window/overlays/overlaid.tsx) announces that it is unavailable even though the native host has an adapter.                                                                                                                                                                           |
+| Control        | Limit on the engine source                                                                                                                                                                                                                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health         | Reads `checks.list`. **Check now** and a device's **Try now** send no approval. [Linking](../../core/engine/device/README.md) records an outbound SSH route. Pairing concerns admission.                                                                                                                                     |
+| Rules          | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears beside the switch and again at confirmation. Cancel has focus. Only **Turn on** sends consent.                                                           |
+| Journal        | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
+| Extensions     | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
+| Machinefile    | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips targets the whole file, and removal needs one local target and its typed name. |
+| Settings       | **Open at login** waits for a successful read. Only the login item has a stored preference.                                                                                                                                                                                                                                  |
+| Open terminal  | [Open terminal](src/infrastructure/inbound/window/overlays/terminal.tsx) opens This Mac or a running local guest by ID through the native shell. A remote target or a stopped guest cannot open a terminal here.                                                                                                             |
+| Leftover disks | [Machines](src/infrastructure/inbound/window/overlays/setup.tsx) lists stopped temporary guests on this Mac. Capacity can exceed the space freed. Removing a verified disk also deletes the guest. Type its ID to confirm. Spwn checks its origin, creation and size again before deletion.                                  |
 
 If the removal preview exceeds 4,096 characters, the engine refuses it.
 The [window](src/infrastructure/outbound/engine/fleet/choices.ts) receives
@@ -117,6 +129,6 @@ no digest to approve. Select fewer keys and request a
 [complete preview with a fresh digest](../../docs/guides/approve-a-change.md#include-removals).
 
 The window cannot measure historical disk usage, extension policies, Library
-sectors and tags, leftover disks or detailed start and stop steps from these
+sectors and tags on older engines, detached disks or detailed start and stop steps from these
 reads. A device's space savings remain unavailable. Missing measurements
 do not establish that the amounts are zero.

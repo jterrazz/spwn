@@ -31,6 +31,19 @@ switch. Disabling **any** rule requires confirmation.
 | `security`                 | Upkeep uses DNF security updates or explicitly security-only unattended APT with the rights already available.                                      |
 | `old-benches` and `images` | Host cleanup needs a complete inventory and a second check immediately before deletion.                                                             |
 
+### Setting a rule for one machine
+
+Use Rules in the desktop to select a local guest. Its difference reports,
+security updates and vault restrictions follow the fleet until you choose
+On or Off for that guest. Inherit restores the fleet setting. For example,
+`rules choose security --machine dev --choice off --yes` skips security
+updates for dev. Read its choices with `rules list --machine dev`.
+The engine keeps each override with that creation and forgets it on deletion.
+
+Disk admission, automatic bench deletion and automatic image deletion run
+on the host. A guest cannot opt into them through inheritance. A host cleanup
+you explicitly enabled can still affect that guest.
+
 **Disk identities can be reused.** A replacement disk can match a previous record.
 Leave automatic deletion off if anything else creates machines here.
 [Check the switches and consent](../../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own)

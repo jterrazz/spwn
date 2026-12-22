@@ -32,7 +32,6 @@ const BASE: Spawn = {
     request: undefined,
     machinefile: 'webdev',
     name: '',
-    who: 'you',
 };
 
 function remaining(): void {
@@ -48,9 +47,11 @@ function remaining(): void {
 describe('spawning', () => {
     test('a numbered batch preserves the failed and unattempted names across retries', remaining);
 
-    test('the files a device follows are not offered to spawn', () => {
+    test('a host entry stays out, while a shared file remains reusable', () => {
         // Given - the fleet of the demo
-        // Then - no Machinefile a device itself follows is listed
+        const devices = view.devices.map((device) => ({ ...device, machinefile: 'webdev' }));
+        // Then - a host can follow a shared file without claiming it
+        expect(spawnable({ ...view, devices }).map((one) => one.id)).toContain('webdev');
         expect(spawnable(view).map((one) => one.id)).not.toContain('host');
     });
 
@@ -62,7 +63,7 @@ describe('spawning', () => {
         expect(freshName(view, entry)).toMatch(/-1$/u);
     });
 
-    test('a name typed keeps lowercase letters, digits and single dashes', () => {
+    test('a proposed name keeps lowercase letters, digits and single dashes', () => {
         // Given - the fleet of the demo
         // Then - it holds
         expect(normalName('My  Bench__2')).toBe('my-bench-2');
@@ -119,7 +120,7 @@ describe('spawning', () => {
         expect(fitOf(view, entryOf('webdev'))).toStrictEqual({ device: 'macbook-pro', fits: true });
     });
 
-    test('the plan says a dash for what the Library does not serve', () => {
+    test('the plan promises only a stopped machine', () => {
         // Given - the Library as the engine serves it
         const served = aroundIn(fleetOf('unserved')).view;
         const entry = spawnable(served)[0];
@@ -127,7 +128,7 @@ describe('spawning', () => {
         // Then - no figure is guessed
         expect(
             entry === undefined ? [] : planOf(entry, 'Mac mini', 1).map((line) => line.title),
-        ).toStrictEqual(['Creates a machine, —, on Mac mini', 'Installs —', 'Checks start']);
+        ).toStrictEqual(['Creates a stopped machine on Mac mini', 'After creation']);
     });
 
     test('a spawn with nothing to spawn from says why in words', () => {
