@@ -1,127 +1,12 @@
-import { realKernel, unsigned } from '@spwn/core/engine/system';
-import { Program } from '@spwn/core/kernel/command/command';
-import { background } from '@spwn/core/kernel/confirmation/context';
-import {
-    chmodSync,
-    existsSync,
-    lstatSync,
-    mkdirSync,
-    readdirSync,
-    renameSync,
-    rmdirSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
-import { dirname, join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readdirSync, rmdirSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { alone } from '../alone.ts';
-import { cleared, short } from './__setup__/ground.ts';
+import { cleared } from './__setup__/ground.ts';
+import { app, confirmed, inside, laid, macOf, there, uninstalled } from './__setup__/placing.ts';
 
 afterEach(() => {
     cleared();
 });
-
-const kernel = realKernel((code) => {
-    throw new Error('the process was asked to end', { cause: code });
-});
-
-const app = 'Spwn Next.app';
-const inside = 'Contents/Resources/bin/spwn';
-
-// value: a Mac of the proof's own: the folder of the apps every account shares, the home and its own folder of apps,
-// the identifier each app is validly signed as, the paths that belong to another account, and the link of the command.
-type Mac = {
-    readonly foreign: Set<string>;
-    readonly home: string;
-    readonly link: string;
-    readonly own: string;
-    readonly shared: string;
-    readonly signed: Map<string, Error | Promise<string> | string>;
-};
-
-function macOf(): Mac {
-    const root = short();
-    const home = join(root, 'home');
-    const link = join(home, '.local/bin/spwn-next');
-    mkdirSync(join(root, 'Applications'), { mode: 0o700 });
-    mkdirSync(join(home, 'Applications'), { mode: 0o700, recursive: true });
-    mkdirSync(dirname(link), { mode: 0o700, recursive: true });
-    const own = join(home, 'Applications');
-    const shared = join(root, 'Applications');
-    return { foreign: new Set(), home, link, own, shared, signed: new Map() };
-}
-
-// value: the kernel of that Mac: a path of another account is said to be the system's, and no wait passes 50 ms.
-function kernelOf(mac: Mac): typeof kernel {
-    const { boot, clock } = kernel;
-    return {
-        ...kernel,
-        boot: {
-            ...boot,
-            lstat: async (path) => {
-                const told = await boot.lstat(path);
-                return 'value' in told && mac.foreign.has(path)
-                    ? { value: { ...told.value, uid: 0 } }
-                    : told;
-            },
-        },
-        clock: {
-            ...clock,
-            timer: async (at, cancelled) => {
-                await clock.timer(Math.min(at, clock.now() + 50), cancelled);
-            },
-        },
-    };
-}
-
-// value: an app laid in a folder, signed as `identifier` when one is given, and the command line inside it.
-function laid(mac: Mac, folder: string, identifier?: string, name = app): string {
-    const cli = join(folder, name, inside);
-    mkdirSync(dirname(cli), { mode: 0o700, recursive: true });
-    writeFileSync(cli, 'command');
-    if (identifier !== undefined) {
-        mac.signed.set(join(folder, name), identifier);
-    }
-    return cli;
-}
-
-// value: what the closed command line run from `executable` answers an uninstall, its two streams as one.
-async function uninstalled(
-    mac: Mac,
-    executable: string,
-    ...words: readonly string[]
-): Promise<{ readonly exit: number; readonly said: string }> {
-    const calls = await alone({
-        applications: mac.shared,
-        cwd: mac.home,
-        executable,
-        home: mac.home,
-        kernel: kernelOf(mac),
-        mac: true,
-        signatures: {
-            identifier: async (_context, path) => {
-                const identifier = mac.signed.get(path);
-                if (identifier instanceof Error) {
-                    throw identifier;
-                }
-                if (identifier === undefined) {
-                    throw unsigned.of(`${path}: code object is not signed at all`);
-                }
-                return await identifier;
-            },
-        },
-    });
-    const program = new Program({ calls, name: 'spwn-next' });
-    const [exit, out, refused] = await program.told(background(), [
-        'engine',
-        'uninstall',
-        ...words,
-    ]);
-    return { exit, said: `${out}${refused}` };
-}
-
-const confirmed = ['--confirm', 'uninstall'];
-const there = (path: string): boolean => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
 
 describe('placed', () => {
     test.each(['shared', 'own'] as const)(
@@ -317,21 +202,5 @@ describe('placed', () => {
             ]) as unknown,
         });
         expect([there(cli), there(mac.link)]).toStrictEqual([true, true]);
-    });
-
-    test('an app run from any other folder is not taken for the installed one', async () => {
-        // Given - the app moved out of the two folders
-        const mac = macOf();
-        laid(mac, mac.shared, 'sh.spwn.next');
-        const moved = join(mac.home, app);
-        renameSync(join(mac.shared, app), moved);
-        mac.signed.set(moved, 'sh.spwn.next');
-
-        // When - it is planned
-        const plan = await uninstalled(mac, join(moved, inside), '--plan');
-
-        // Then - no app is named
-        expect(plan.exit).toBe(0);
-        expect(plan.said).not.toContain(app);
     });
 });

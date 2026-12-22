@@ -57,13 +57,45 @@ async function exec(machine: string, command: readonly string[], app: string): P
     }
 }
 
+// invariant: a sign-in is two names and never a command. Done says that Terminal opened, and nothing of who signed in.
+async function signIn(machine: string, service: string, app: string): Promise<Opened> {
+    try {
+        await invoke('reach_sign_in', { machine, service });
+        return { state: 'done' };
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error, app) };
+    }
+}
+
+// invariant: the process opens a Terminal each time it is asked. While one sign-in of a machine to a service has no
+// invariant: answer, asking for it again joins it, wherever it is asked from; once answered it can be asked anew.
+export function held(open: Required<Shell>['signIn']): Required<Shell>['signIn'] {
+    const opening = new Map<string, Promise<Opened>>();
+    return async (machine, service) => {
+        const key = JSON.stringify([machine, service]);
+        const known = opening.get(key);
+        if (known !== undefined) {
+            return await known;
+        }
+        const asked = open(machine, service);
+        opening.set(key, asked);
+        try {
+            return await asked;
+        } finally {
+            opening.delete(key);
+        }
+    };
+}
+
 /**
  * A machine reached through the bundle's own command line, by the process of the app named `app`: `terminal` opens
- * Terminal on it, and `exec` runs one command there.
+ * Terminal on it, and `exec` runs one command there, and `signIn` opens Terminal on the sign-in of a service there.
  */
-export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'terminal'>> {
+export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'signIn' | 'terminal'>> {
+    const signingIn = held(async (machine, service) => await signIn(machine, service, app));
     return {
         exec: async (machine, command) => await exec(machine, command, app),
+        signIn: signingIn,
         terminal: async (machine) => await terminal(machine, app),
     };
 }
