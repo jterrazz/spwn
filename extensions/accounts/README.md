@@ -64,6 +64,7 @@ for, never that it opened or succeeded. Read the account again to know.
   The command line adds `--attended` itself. Leave it out.
 - It is offered on machines Spwn runs, never on This Mac.
 - A machine that is off, holds no Claude or is already signed in opens nothing.
+- `accounts list` says `terminal: true` on its row only when it is signed out or expired.
 - When `ssh` ends without reaching the machine, the last line says so.
 
 GitHub and npm keep the call above. A plugin's check can name an entry under

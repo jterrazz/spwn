@@ -103,3 +103,8 @@ export function unreadWhy(command: readonly string[], exit: number): string {
     }
     return `\`${command.join(' ')}\` answered exit ${String(exit)}, which its entry reads as neither signed in nor out`;
 }
+
+// value: whether nobody is signed in, so a sign-in has something to do.
+export function isOut(state: State): boolean {
+    return state === signedOut || state === expired;
+}

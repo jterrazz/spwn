@@ -136,6 +136,21 @@ describe('terminal', () => {
         expect(dev.ran).toStrictEqual([status.join(' ')]);
     });
 
+    test('a row says a terminal can serve it only when it is signed out or expired', async () => {
+        // Given - Claude signed out, signed in, and unread
+        const machines = [guest(signedOut, 1), guest(signedIn, 0), guest('cannot start', 1)];
+
+        // When - each is listed
+        const said: boolean[] = [];
+        for (const dev of machines) {
+            const [, out] = await dev.command('accounts', 'list', '--on', 'dev');
+            said.push(out.includes('"terminal":true'));
+        }
+
+        // Then - the one a sign-in would open alone says so
+        expect(said).toStrictEqual([true, false, false]);
+    });
+
     test('an apply never signs in for a person, and the look for expired sign-ins never starts it', async () => {
         // Given - a machine Spwn runs, signed out of Claude
         const dev = guest(signedOut, 1);

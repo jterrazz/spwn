@@ -1,7 +1,8 @@
 import { failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
-// value: one sign-in a machine is offered, who is signed in to it, when it is unread, why, and `terminal` when a person
-// answers it at a terminal of the machine, as its entry says; the field is absent for any other.
+// value: one sign-in a machine is offered, who is signed in to it, when it is unread, why, and `terminal` when a
+// person can sign it in now at a terminal of the machine: its entry says so, and it is signed out or expired; the field
+// is absent for any other.
 export const account = wire.document('', {
     provider: wire.text(),
     label: wire.text(),

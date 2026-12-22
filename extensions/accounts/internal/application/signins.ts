@@ -11,6 +11,7 @@ import {
 } from '../../contract/signins.ts';
 import {
     expired as expiredState,
+    isOut,
     read as readState,
     signedIn,
     signedOut,
@@ -18,8 +19,8 @@ import {
     unreadWhy,
     unsaid,
 } from '../domain/signin.ts';
-import { unanswered } from './unanswered.ts';
 import type { Mark, State } from '../domain/signin.ts';
+import { unanswered } from './unanswered.ts';
 
 async function providersOf(context: Context, machine: Machine) {
     return await entriesOf(provider, context, machine, kind);
@@ -158,7 +159,7 @@ export async function list(
             state: one.state,
             who: one.who,
             ...(one.state === unread ? { why: one.why } : {}),
-            ...(one.provider.terminal === true ? { terminal: true } : {}),
+            ...(one.provider.terminal === true && isOut(one.state) ? { terminal: true } : {}),
         })),
         at,
     };
