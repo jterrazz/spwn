@@ -1,6 +1,4 @@
 import type { Files } from '../../__setup__/files.ts';
-import { tells } from '../../__setup__/stories.ts';
-import { notOpenSentence } from '../../__setup__/told.ts';
 import { droppedStories, storiesDropped } from './debts.ts';
 import { lines } from './port.ts';
 
@@ -8,13 +6,10 @@ const passing = 'specs/port/stories-passing.txt';
 const story = /^(?:app\/cli|extensions\/[^/]+)\/specs\/stories\/.*\.spec\.yaml$/u;
 
 // value: the story files that count nowhere: neither passing nor dropped by a decision. One whose every run says Spwn is
-// not open is no gap of its own: what it alone types is a line of its list's closed cases.
+// not open counts as any other: it tells no command of the port (`standsFor`), and it still has to run.
 export function unselected(files: Files, tracked: readonly string[]): readonly string[] {
     const counted = new Set([...lines(files.read(passing) ?? ''), ...storiesDropped(files)]);
-    const sentence = notOpenSentence(files.read('app/cli/messages.yaml') ?? '');
-    return tracked
-        .filter((file) => story.test(file) && !counted.has(file))
-        .filter((file) => tells(file, files.read(file) ?? '', sentence));
+    return tracked.filter((file) => story.test(file) && !counted.has(file));
 }
 
 // value: the folders that hold stories: the command line's, and each extension's own.

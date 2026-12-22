@@ -6,7 +6,6 @@ import {
     listed,
     passingFiles,
     read,
-    tells,
 } from '../../__setup__/stories.ts';
 
 const root = '/work/spwn';
@@ -91,43 +90,23 @@ describe('stories', () => {
         );
     });
 
-    test('a story file passes when each of its stories passed and it tells more than not-open', () => {
-        // Given - the report, and a file that tells nothing but not-open
+    test('a story file passes when each of its stories passed', () => {
+        // Given - the report, and one whose two files passed
         const found = read(report(), root);
         if (typeof found === 'string') {
             throw new TypeError(found);
         }
+        const passed = {
+            passing: 2,
+            stories: [
+                { file: 'b.spec.yaml', reason: '', title: 'b' },
+                { file: 'a.spec.yaml', reason: '', title: 'a' },
+            ],
+        };
 
-        // Then - the file of a failed story is out, and the file that tells nothing is out when it passes
-        expect(passingFiles(found, () => true)).toStrictEqual([]);
-        expect(
-            passingFiles(
-                {
-                    passing: 2,
-                    stories: [
-                        { file: 'b.spec.yaml', reason: '', title: 'b' },
-                        { file: 'a.spec.yaml', reason: '', title: 'a' },
-                        { file: 'closed.spec.yaml', reason: '', title: 'closed' },
-                    ],
-                },
-                (file) => file !== 'closed.spec.yaml',
-            ),
-        ).toStrictEqual(['a.spec.yaml', 'b.spec.yaml']);
-    });
-
-    test('a story whose every run answers not-open tells nothing, and one with a run that answers other tells', () => {
-        // Given - the sentence of the message, and three stories as the command line writes them
-        const sentence = /Spwn is not open/u;
-        const closed =
-            'runs:\n  - command: status\n    exit: 3\n    stdout: ""\n    stderr: |\n      Spwn is not open\n        repair: open it: spwn-next open\n';
-        const mixed = `${closed}  - command: bare\n    exit: 0\n    stdout: |\n      spwn is the command line\n`;
-
-        // Then - the closed one counts for nothing, the mixed one tells, and a story with no run tells nothing
-        expect([
-            tells('app/cli/specs/stories/status/not-open.spec.yaml', closed, sentence),
-            tells('app/cli/specs/stories/bare/configuration.spec.yaml', mixed, sentence),
-            tells('app/cli/specs/stories/none.spec.yaml', 'description: x\n', sentence),
-        ]).toStrictEqual([false, true, false]);
+        // Then - the file of a failed story is out, and the files that passed are sorted
+        expect(passingFiles(found)).toStrictEqual([]);
+        expect(passingFiles(passed)).toStrictEqual(['a.spec.yaml', 'b.spec.yaml']);
     });
 
     test('the committed list is the run: a story listed that fails and a story passing that is not listed are each named', () => {

@@ -8,9 +8,7 @@ import {
     listed,
     passingFiles,
     read,
-    tells,
 } from '../../__setup__/stories.ts';
-import { notOpenSentence } from '../../__setup__/told.ts';
 
 const [report, list, root] = process.argv.slice(2);
 
@@ -39,16 +37,8 @@ async function refusal(): Promise<string | undefined> {
     process.stdout.write(
         `${String(told.passing)} of ${String(told.stories.length)} stories pass on the TypeScript program, ${String(split.told.length)} story files dropped by a decision\n`,
     );
-    const sentence = notOpenSentence(await text(join(root, 'app/cli/messages.yaml')));
-    const counted = new Map<string, boolean>();
-    for (const file of new Set(told.stories.map((one) => one.file))) {
-        const story = await text(join(root, file));
-        counted.set(file, tells(file, story, sentence));
-    }
-    const passing = passingFiles(told, (file) => counted.get(file) === true);
-    process.stdout.write(
-        `${String(passing.length)} story files pass and tell more than not-open: ${list} holds them\n`,
-    );
+    const passing = passingFiles(told);
+    process.stdout.write(`${String(passing.length)} story files pass: ${list} holds them\n`);
     const differences = [...split.stale, ...differs(listed(await text(list)), passing)];
     return differences.length === 0
         ? undefined

@@ -1,8 +1,3 @@
-import { dirname } from 'node:path';
-
-import { filesOf } from './files.ts';
-import { answersNotOpen, runsOf } from './told.ts';
-
 // value: one story of the command line as the runner reported it: the story file from the repository's root, its title
 // (empty for a file that failed before any story ran), and the first line of why it failed (empty for a story that
 // passed).
@@ -79,23 +74,13 @@ export function lines(report: Report): readonly string[] {
     });
 }
 
-// invariant: a story counts when at least one of its runs answers something but `not-open`: a story whose every run
-// prints "Spwn is not open" passes on any program that says so, and tells nothing of the port. The runs are read as the
-// ratchet reads them (`runsOf`), from the story's own text.
-export function tells(story: string, text: string, sentence: RegExp): boolean {
-    return runsOf(filesOf({ [story]: text }), dirname(story)).some(
-        (run) => !answersNotOpen(run, sentence),
-    );
-}
-
-// value: the story files that pass: each story of the file passed and the file ran at least one, and the file tells
-// something other than `not-open`, sorted.
-export function passingFiles(report: Report, counts: (file: string) => boolean): readonly string[] {
+// value: the story files that pass: each story of the file passed and the file ran at least one, sorted.
+export function passingFiles(report: Report): readonly string[] {
     const files = [...new Set(report.stories.map((one) => one.file))];
     return files
         .filter((file) => {
             const own = report.stories.filter((one) => one.file === file);
-            return own.every((one) => one.title !== '' && one.reason === '') && counts(file);
+            return own.every((one) => one.title !== '' && one.reason === '');
         })
         .toSorted();
 }
