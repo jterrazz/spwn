@@ -4,6 +4,7 @@ import { blank } from '../../../internal/application/blank.ts';
 import { foreseeHeld, probing } from '../../../internal/application/foreseeing.ts';
 import { installedOn } from '../../../internal/application/held.ts';
 import { readsOf } from '../../../internal/application/reads.ts';
+import { systemOf } from '../../../internal/application/system.ts';
 
 const linux = {
     arch: 'arm64',
@@ -13,6 +14,8 @@ const linux = {
     system: 'linux',
     version: '24.04',
 } as const;
+
+const UNTIMED = undefined;
 
 const signs: readonly InstalledIf[] = [
     { path: '~/here' },
@@ -70,6 +73,19 @@ describe('blank', () => {
             { exit: 0, output: 'named-by-the-machine\n' },
             ['command'],
         ]);
+    });
+
+    // invariant: a Mac not made yet has no Homebrew, and says so in the words a real one does: read as a Homebrew that
+    // cannot run, it refused every preview of a Mac.
+    test('a Mac that does not exist is read as one with no Homebrew, and nothing is left unanswered', async () => {
+        // Given - a Mac that does not exist
+        const { machine, unanswered } = blank({ ...linux, distro: '', like: [], system: 'macos' });
+
+        // When - its managers are read
+        const system = await systemOf(background(), machine, UNTIMED);
+
+        // Then - it has none, and every question was one it knows
+        expect([system.ways, unanswered()]).toStrictEqual([[], []]);
     });
 
     test('a grouped probe of a kind the blank guest was not taught is left unanswered, never guessed', async () => {
