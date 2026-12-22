@@ -95,7 +95,7 @@ describe('killed', () => {
         );
         const deleted = await call(
             place,
-            `{"call":"images.delete","input":{"image":"${name}"},"confirmed":true,"typed":"${name}"}`,
+            `{"call":"images.delete","input":{"image":"${name}","unproved":"${name}"},"confirmed":true,"typed":"${name}"}`,
         );
 
         // Then - nothing touched it, both answers name it, and its delete stopped it first
@@ -120,23 +120,37 @@ describe('killed', () => {
         ]);
     }, 60_000);
 
-    test('images delete stops a build guest that is still up, then removes it', async () => {
-        // Given - a guest left up that the next engine does not settle
+    test('images delete leaves a build guest it cannot prove, and names it', async () => {
+        // Given - a guest left up that the next engine cannot prove, with no image made
         const { bench, place, runs, up } = await killed();
         rmSync(join(bench, '.spwn-guest'));
         await reopened(place);
 
-        // When - the image is deleted by its own name
-        const deleted = await call(
+        // When - the image is deleted by its own name, then that guest by its own, the doubt answered
+        const refused = await call(
             place,
             '{"call":"images.delete","input":{"image":"ubuntu-24.04"},"confirmed":true,"typed":"ubuntu-24.04"}',
         );
+        const kept = [ends(runs), existsSync(join(bench, 'running'))];
+        const deleted = await call(
+            place,
+            `{"call":"images.delete","input":{"image":"${name}","unproved":"${name}"},"confirmed":true,"typed":"${name}"}`,
+        );
 
-        // Then - its guest was stopped before it was deleted, and nothing is left
-        expect([up, deleted, ends(runs), existsSync(bench)]).toStrictEqual([
+        // Then - nothing touched the guest until its own name was typed for it, as the refusal says
+        expect([
+            up,
+            codeOf(refused),
+            refused.includes(`--confirm ${name} --unproved ${name}`),
+            kept,
+            deleted,
+            existsSync(bench),
+        ]).toStrictEqual([
             true,
-            '{"answer":{"name":"ubuntu-24.04"}}',
-            [`stop --timeout 30 ${name}`, `delete ${name}`],
+            'image.build-left',
+            true,
+            [[], true],
+            `{"answer":{"name":"${name}"}}`,
             false,
         ]);
     }, 60_000);

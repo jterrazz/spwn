@@ -87,3 +87,6 @@ export const initOf: Plans<typeof initInput, Setup> = {
     summary:
         "Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.",
 };
+
+// value: the refusal a face with a person answers by asking the name of this Mac.
+export const naming = { call: initOf.name, input: 'name', refused: unnamed };

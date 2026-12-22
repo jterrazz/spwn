@@ -12,6 +12,7 @@ import type { Plan } from '../../contract/documents.ts';
 import { keyRefused, noTarget } from '../../contract/modes.ts';
 import { chosen } from '../../contract/preview.ts';
 import type {
+    Change,
     Coverage,
     CoveredInput,
     Preview,
@@ -19,7 +20,7 @@ import type {
     Target,
     Unknown,
 } from '../../contract/preview.ts';
-import { moved, uncovered, unreadOf, unsaid } from '../domain/covering.ts';
+import { changedOf, moved, uncovered, unreadOf, unsaid } from '../domain/covering.ts';
 import type { Held } from '../domain/covering.ts';
 import { phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
@@ -56,8 +57,22 @@ function stepsOf(keys: readonly Keyed[], witness: Witness): readonly Held[] {
     return summed(steps).map((sum, index) => {
         const step = steps[index]?.step;
         const asked = step === undefined ? undefined : witness.asked(step);
-        return asked === undefined ? sum : { ...sum, asked };
+        const plugin = step === undefined ? undefined : witness.owner(step);
+        return {
+            ...sum,
+            ...(asked === undefined ? {} : { asked }),
+            ...(plugin === undefined ? {} : { plugin }),
+        };
     });
+}
+
+// invariant: covered is no difference at all, and each sentence is the one of its change, so the three never disagree.
+function told(changes: readonly Change[]): Pick<Coverage, 'changes' | 'covered' | 'differences'> {
+    return {
+        changes,
+        covered: changes.length === 0,
+        differences: changes.map((one) => one.says),
+    };
 }
 
 // value: what a preview needs beside its files and keys, and the memory its presses live in.
@@ -83,15 +98,22 @@ export class Foreseeing {
         return read;
     }
 
-    // invariant: whether a create may be tied to a preview: this engine showed it, of that file, and read again now it
-    // is the same to the byte. Reading it again shows nothing, so no digest nobody read is ever one that was shown.
-    async stands(context: Context, file: string, digest: string): Promise<boolean> {
+    // invariant: why a create may not be tied to a preview: this engine did not show it, of that file, or read again now
+    // it is another; or it covers no plan. Reading it again shows nothing, so no digest nobody read is one that was shown.
+    async untied(
+        context: Context,
+        file: string,
+        digest: string,
+    ): Promise<'uncoverable' | 'unread' | undefined> {
         const kept = this.#seer.presses.shown(digest);
         if (kept?.file !== file) {
-            return false;
+            return 'unread';
         }
         const [read] = await this.#read(context, kept.input);
-        return read.digest === digest;
+        if (read.digest !== digest) {
+            return 'unread';
+        }
+        return read.coverable ? undefined : 'uncoverable';
     }
 
     async #read(
@@ -125,7 +147,7 @@ export class Foreseeing {
                 version: says(each.version),
             })),
         }));
-        const told = {
+        const read = {
             file,
             target,
             sources: witness.sources(),
@@ -135,14 +157,14 @@ export class Foreseeing {
             unknown: [...unspoken(target, plugins), ...unknown],
             ...noticesOf(keys),
         };
-        const coverable = unreadOf(told.unknown).length === 0;
+        const coverable = unreadOf(read.unknown).length === 0;
         const steps = stepsOf(keys, witness);
         const digest = createHash('sha256')
-            .update(marshal({ ...told, held: steps }))
+            .update(marshal({ ...read, held: steps }))
             .digest('hex');
-        const { notices = [], sources } = told;
-        const kept = { file, input, notices, sources, steps, target, unknown: told.unknown };
-        return [{ ...told, coverable, digest }, kept];
+        const { notices = [], sources } = read;
+        const kept = { file, input, notices, sources, steps, target, unknown: read.unknown };
+        return [{ ...read, coverable, digest }, kept];
     }
 
     // invariant: the plan answered is the one `machinefile plan` answers, read by the same functions, so its digest is
@@ -162,33 +184,23 @@ export class Foreseeing {
         const seen = this.#seer.presses.shown(preview);
         const pressed = await this.#pressed(context, machine, { file, preview, word });
         if (seen === undefined) {
-            const differences = [
-                'this engine showed no preview of that digest: read the preview again',
-                ...pressed,
-            ];
-            return {
-                machine: machine.name(),
-                preview,
-                covered: false,
-                differences,
-                absent: [],
-                plan,
-            };
+            const says = 'this engine showed no preview of that digest: read the preview again';
+            const changes = [...changedOf('press', machine.name(), says), ...pressed];
+            return { ...told(changes), machine: machine.name(), preview, absent: [], plan };
         }
         const { absent, strange } = uncovered(
             seen.steps,
             stepsOf(keys, witness),
             this.#seer.unchosen,
         );
-        const differences = [
+        const changes = [
             ...pressed,
             ...elsewhere(seen, file, facts),
             ...moved(seen.sources, witness.sources()),
             ...strange,
             ...unsaid(seen, plan.notices ?? []),
         ];
-        const covered = differences.length === 0;
-        return { machine: machine.name(), preview, covered, differences, absent, plan };
+        return { ...told(changes), machine: machine.name(), preview, absent, plan };
     }
 
     async #foreseen(
@@ -200,7 +212,7 @@ export class Foreseeing {
         const unknown: Unknown[] = [];
         for (;;) {
             const { machine, unanswered } = this.#seer.blank(facts);
-            const told = (): readonly Unknown[] => [
+            const said = (): readonly Unknown[] => [
                 ...unknown,
                 ...unanswered().map((one) => ({ key: '', ...one })),
             ];
@@ -212,7 +224,7 @@ export class Foreseeing {
                     record: async () => await Promise.resolve(new Map<string, string>()),
                     recorded: undefined,
                 });
-                return { keys, unknown: told() };
+                return { keys, unknown: said() };
             } catch (error) {
                 const failure = held(error);
                 const key = failure?.subject ?? '';
@@ -254,14 +266,16 @@ export class Foreseeing {
         context: Context,
         machine: Machine,
         of: Pick<Press, 'file' | 'preview' | 'word'>,
-    ): Promise<readonly string[]> {
+    ): Promise<readonly Change[]> {
         const name = machine.name();
         const { creation, now, presses } = this.#seer;
         const press = presses.of(name);
         if (press === undefined || press.creation !== (await creation(context, name))) {
-            return [
+            return changedOf(
+                'press',
+                name,
                 `${name} is not a machine this engine just created with a preview and left as it was made`,
-            ];
+            );
         }
         const followed = await lastFollowed(context, machine);
         const applied = await machine.history(context, applies);
@@ -278,6 +292,6 @@ export class Foreseeing {
             ...(applied.length + slept.length === 0
                 ? []
                 : [`something was already applied to ${name}`]),
-        ];
+        ].flatMap((says) => changedOf('press', name, says));
     }
 }

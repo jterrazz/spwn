@@ -81,9 +81,10 @@ export async function built(): Promise<readonly Extension[]> {
         const loaded: unknown = await import(join(extensions, name, 'extension.ts'));
         const exported: unknown =
             typeof loaded === 'object' && loaded !== null ? Reflect.get(loaded, name) : undefined;
-        if (isValue(exported)) {
-            values.push(exported());
+        if (!isValue(exported)) {
+            throw new TypeError(`extensions/${name}/extension.ts exports no \`${name}\``);
         }
+        values.push(exported());
     }
     return values;
 }

@@ -46,6 +46,21 @@ export async function judge(
     });
 }
 
+// value: the identity a guest was given once its image was named, kept with the record read before it.
+export async function identified(
+    context: Context,
+    book: Records,
+    kept: ImageRecord,
+    guest: string,
+): Promise<void> {
+    await book.amend(context, kept.name, (one) => {
+        if (!still(one, kept.name, kept)) {
+            throw changed();
+        }
+        return written({ ...one, guest });
+    });
+}
+
 // invariant: revoke permission durably before any guest removal, even when the record must survive a failure.
 export async function withdraw(
     context: Context,

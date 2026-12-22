@@ -15,13 +15,14 @@ function askedBy(act: Act): Asked | undefined {
 
 // invariant: what a plan resolved is told to the witness of its context and to nobody else, and changes nothing of the
 // plan: every plugin in the order it installs, with the sum of what the Library gave of it, and the name each step asks
-// its manager for, by the very step the plan carries.
+// its manager for and the plugin it is of, by the very step the plan carries.
 export function noted(context: Context, chosen: readonly Chosen[], acts: readonly Act[]): void {
     const witness = witnessOf(context);
     if (witness === undefined) {
         return;
     }
     for (const act of acts) {
+        witness.owned(act.step, act.plugin);
         const asked = askedBy(act);
         if (asked !== undefined) {
             witness.step(act.step, asked);

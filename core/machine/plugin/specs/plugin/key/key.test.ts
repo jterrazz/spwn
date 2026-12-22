@@ -292,7 +292,7 @@ describe('key', () => {
             prepared?.steps.map((step) => [step.run().join(' '), step.root()]),
             root.machines,
             root.ran,
-            dev.ran.filter((line) => line.startsWith('apt-get ')),
+            dev.ran.filter((line) => line.includes('apt-get ')),
         ]).toStrictEqual([
             [
                 ['apt-get update -qq', true],

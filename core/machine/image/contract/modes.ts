@@ -17,9 +17,16 @@ export const running = new Mode({
 
 export const occupied = new Mode({
     code: 'image.occupied',
-    repair: 'run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks',
+    repair: 'read what `spwn images list` says of that name, then ask again; the machines made from an image keep their own disks',
     type: refused,
-    when: 'something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own',
+    when: 'something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced',
+});
+
+export const unproved = new Mode({
+    code: 'image.unproved',
+    repair: 'rename that guest with Tart first, to keep it',
+    type: refused,
+    when: 'Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that',
 });
 
 export const noRoom = new Mode({
@@ -59,7 +66,7 @@ export const buildFailed = new Mode({
 
 export const buildLeft = new Mode({
     code: 'image.build-left',
-    repair: 'if nothing of yours is in that guest, run `spwn images delete <guest> --confirm <guest>`, which removes it alone, then ask again; the images and the machines stay',
+    repair: 'read what `spwn images list` says of that guest',
     type: refused,
     when: 'a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed',
 });

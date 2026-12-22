@@ -69,6 +69,8 @@ export class Host {
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
     // value: whether Spwn fetched or built the image of that name.
     knows: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    // value: what follows a machine by its name outside the memory, told each rename, and each machine made, from no name.
+    follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
@@ -267,8 +269,10 @@ export class Host {
         await sealedFor(context, this, { name, opened: await this.open(context) }, system);
     }
 
+    // invariant: a rename written is done: what could not follow it is refused by the old name at its next use.
     async rename(context: Context, id: string, name: string): Promise<void> {
-        await renamed(context, this.book, id, name);
+        const before = await renamed(context, this.book, id, name);
+        await this.follow?.(context, before, name).catch(() => undefined);
     }
 
     async made(context: Context, name: string): Promise<boolean> {
