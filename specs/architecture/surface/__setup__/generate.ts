@@ -5,20 +5,18 @@ import { apis, emit, marked, root } from './emit.ts';
 import { generatedManual } from './manual.ts';
 import { markModule } from './mark.ts';
 
-// invariant: both surfaces are emitted before either is written, so a face that cannot be emitted writes neither.
-const emitted = apis.map((api) => ({
-    path: join(root, api.folder, 'api.txt'),
-    surface: emit(api),
-}));
-for (const one of emitted) {
-    writeFileSync(one.path, one.surface);
-}
-// invariant: the mark is written from the surface just emitted, which declares it a text: one run settles both.
-const surface = emitted.find((one) => one.path === join(root, marked.folder, 'api.txt'))?.surface;
+// invariant: every file is made before one is written, so a surface that cannot be emitted, or a page whose proofs
+// did not hold, leaves them all as they were. The mark and the pages are made from the surfaces just emitted.
+const surfaces = Object.fromEntries(apis.map((api) => [`${api.folder}/api.txt`, emit(api)]));
+const surface = surfaces[`${marked.folder}/api.txt`];
 if (surface === undefined) {
     throw new Error(`${marked.folder}: no surface is emitted for the API the mark is of`);
 }
-writeFileSync(join(root, marked.file), markModule(surface));
-for (const one of generatedManual()) {
-    writeFileSync(join(root, one.path), one.text);
+const made = {
+    ...surfaces,
+    [marked.file]: markModule(surface),
+    ...Object.fromEntries(generatedManual(surfaces).map(({ path, text }) => [path, text])),
+};
+for (const [path, text] of Object.entries(made)) {
+    writeFileSync(join(root, path), text);
 }

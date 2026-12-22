@@ -190,6 +190,15 @@ export const rootUnsupervised = new Mode({
     when: 'the guard of an admin step was killed. Some work may still run as root. Further steps and final verification were stopped',
 });
 
+// value: apt's lists are still coming to a machine, about 40 MB the first time: no failure of the plan, which is asked
+// again, by itself when a person waits at a terminal.
+export const listDownloading = new Mode({
+    code: 'plugins.list-downloading',
+    repair: 'ask again: the download goes on by itself, and the next try joins it',
+    type: failed,
+    when: "Ubuntu's package list is not there yet",
+});
+
 export const stepFailed = new Mode({
     code: 'plugins.step-failed',
     repair: 'check the failed command and its permissions on the machine, fix the reported problem and review the plan again before retrying',

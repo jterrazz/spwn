@@ -6,6 +6,7 @@ import { digestOf, planning, seeing } from '../__setup__/asked.ts';
 import {
     address,
     aMac,
+    archiveRead,
     bench,
     confine,
     fetchedPlugin,
@@ -39,7 +40,11 @@ async function installedFirst(): Promise<Bench> {
 
 // value: whether a line the machine ran is a script by its shell, never the read of the path a script creates.
 function shellRan(line: string): boolean {
-    return line.startsWith('/bin/sh ') && !line.startsWith('/bin/sh -c test -e ');
+    return (
+        line.startsWith('/bin/sh ') &&
+        !line.startsWith('/bin/sh -c test -e ') &&
+        line !== archiveRead.update
+    );
 }
 
 describe('fetched', () => {
