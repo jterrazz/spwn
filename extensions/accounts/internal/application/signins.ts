@@ -16,6 +16,7 @@ import {
     signedOut,
     unread,
     unreadWhy,
+    unsaid,
 } from '../domain/signin.ts';
 import type { Mark, State } from '../domain/signin.ts';
 
@@ -62,12 +63,19 @@ async function readOne(context: Context, machine: Machine, one: Provider): Promi
     } catch (error) {
         throw machineFailed.because(machine.name(), error);
     }
-    const [state, who] = readState(
+    const inside = one['signed-in'];
+    const [state, who] = unsaid(
         ran.exit,
-        ran.exit === 0 ? ran.output : `${ran.output}\n${ran.errors ?? ''}`,
-        markOf(one['signed-out']),
-        one.expired === undefined ? undefined : markOf(one.expired),
-    );
+        ran.output,
+        inside === undefined ? undefined : markOf(inside),
+    )
+        ? [unread, '']
+        : readState(
+              ran.exit,
+              ran.exit === 0 ? ran.output : `${ran.output}\n${ran.errors ?? ''}`,
+              markOf(one['signed-out']),
+              one.expired === undefined ? undefined : markOf(one.expired),
+          );
     const why = state === unread ? unreadWhy(one.who, ran.exit) : '';
     return { provider: one, state, who, why };
 }

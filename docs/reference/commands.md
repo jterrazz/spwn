@@ -243,13 +243,13 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## settings
 
-| Command                 | Call               | Link eligibility | Takes            | Options                                                            |
-| ----------------------- | ------------------ | ---------------- | ---------------- | ------------------------------------------------------------------ |
-| `spwn settings levels`  | `settings.levels`  | Yes              | `[<name>]`       | `--on <machine>`                                                   |
-| `spwn settings refresh` | `settings.refresh` | Yes              | `<name>`         | `--on <machine>`                                                   |
-| `spwn settings set`     | `settings.set`     | Yes              | `<name> <value>` | `--on <machine>` `--all` `--with-machines`                         |
-| `spwn settings show`    | `settings.show`    | Yes              | `<name>`         | `--on <machine>`                                                   |
-| `spwn settings unset`   | `settings.unset`   | Yes              | `<name>`         | `--on <machine>` `--all` `--with-machines` `--seen <seen>` `--yes` |
+| Command                 | Call               | Link eligibility | Takes            | Options                                                                     |
+| ----------------------- | ------------------ | ---------------- | ---------------- | --------------------------------------------------------------------------- |
+| `spwn settings levels`  | `settings.levels`  | Yes              | `[<name>]`       | `--on <machine>`                                                            |
+| `spwn settings refresh` | `settings.refresh` | Yes              | `<name>`         | `--on <machine>` `--plan`                                                   |
+| `spwn settings set`     | `settings.set`     | Yes              | `<name> <value>` | `--on <machine>` `--all` `--with-machines` `--plan`                         |
+| `spwn settings show`    | `settings.show`    | Yes              | `<name>`         | `--on <machine>`                                                            |
+| `spwn settings unset`   | `settings.unset`   | Yes              | `<name>`         | `--on <machine>` `--all` `--with-machines` `--seen <seen>` `--plan` `--yes` |
 
 ## sources
 

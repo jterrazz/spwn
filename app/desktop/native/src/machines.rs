@@ -314,9 +314,12 @@ fn sentence(read: &Value, at: &str) -> Option<String> {
 pub fn signable(line: &str, machine: &str, service: &str) -> Result<(), String> {
     let read: Value = serde_json::from_str(line).unwrap_or_default();
     if read.get("failure").is_some() {
-        return Err(sentence(&read, "/failure/says")
-            .or_else(|| sentence(&read, "/failure/when"))
-            .unwrap_or_else(|| format!("the sign-ins of {machine} could not be read")));
+        let when = sentence(&read, "/failure/when")
+            .unwrap_or_else(|| format!("the sign-ins of {machine} could not be read"));
+        return Err(match sentence(&read, "/failure/subject") {
+            Some(subject) => format!("{when}: {subject}"),
+            None => when,
+        });
     }
     let found = read
         .pointer("/answer/signins")

@@ -1,5 +1,8 @@
+import { realKernel } from '@spwn/core/engine/system';
+import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { unpinned } from '@spwn/core/machine/machine/contract/modes';
+import { declared, standing } from '@spwn/engine/declared';
 import { describe, expect, test } from 'vitest';
 
 import { Run } from '../../../application/command/run.ts';
@@ -8,6 +11,17 @@ import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { drawn, sayings } from '../__setup__/run.ts';
 import { Person } from '../__setup__/seat.adapter.ts';
 
+// value: the calls the program declares, and the refusal of a sign-in that a person being there answers.
+const program = new Program({
+    calls: declared(
+        realKernel((code) => {
+            throw new Error(`the process was asked to end with ${String(code)}`);
+        }),
+    ),
+    name: 'spwn-next',
+});
+const [question] = standing;
+
 const typed = ['accounts', 'sign-in', 'lamp', '--on', 'build'] as const;
 const session = ['lamp', 'login', "it's; $(id)"] as const;
 
@@ -15,14 +29,17 @@ const session = ['lamp', 'login', "it's; $(id)"] as const;
 const opens = { code: '', label: 'Lamp', machine: 'build', provider: 'lamp', session };
 const answersCode = { code: '1A2B', machine: 'build', provider: 'lamp' };
 
-// value: an engine that answers a sign-in so, then reaches `build`, or refuses it as unpinned; every words it was
-// asked.
+// value: an engine that refuses a sign-in nobody is said to be there for, unless it answers a code, answers it so
+// otherwise, then reaches `build`, or refuses it as unpinned; every words it was asked.
 function engine(asked: string[][], document: unknown, reaches = true): Engine {
     return {
         ask: async (_context, words, each) => {
             asked.push([...words]);
             await Promise.resolve();
             if (words[0] === 'accounts') {
+                if (document === opens && !words.includes('--attended')) {
+                    throw question.refused.of('lamp');
+                }
                 each({ call: 'accounts.sign-in', document, words: '' });
                 return;
             }
@@ -64,11 +81,11 @@ async function signIn(
         drawn: out,
         engine: engine(asked, given.document ?? opens, given.reaches),
         name: 'spwn-next',
-        named: (words) =>
-            words[0] === 'accounts' && words[1] === 'sign-in'
-                ? ['accounts.sign-in', true]
-                : ['', false],
+        inputs: (name) =>
+            program.calls.find((call) => call.meta().name === name)?.meta().inputs ?? [],
+        named: (words) => program.named(words),
         needsTerminal: said['needs-terminal'],
+        questions: standing,
         seat: person,
         ssh: '/usr/bin/ssh',
     });
@@ -81,8 +98,9 @@ describe('signing', () => {
         // Given - a person at the terminal, and a service that asks its questions there
         const ended = await signIn({ here: true }, ...typed);
 
-        // Then - the engine is told a person is there, then reaches the machine as `machines exec` does
+        // Then - the engine refuses, is asked again with a person there, then reaches the machine as `machines exec` does
         expect(ended.asked).toStrictEqual([
+            [...typed],
             [...typed, '--attended'],
             ['machines', 'exec', 'build', '--', ...session],
         ]);
@@ -98,7 +116,7 @@ describe('signing', () => {
         // Then - what is said before and after never says it signed in, and the exit is the service's
         expect(ended.told).toStrictEqual([
             'Signing build in to Lamp. Answer it here: nothing of what is said is kept.',
-            'Lamp closed its sign-in. To know how it ended, go back to the window or run: accounts list --service lamp --on build',
+            'The sign-in to Lamp is over. To know how it ended, go back to the window or run: spwn-next accounts list --service lamp --on build',
         ]);
         expect([ended.exit, ended.out, ended.err]).toStrictEqual([7, '', '']);
     });
@@ -109,8 +127,14 @@ describe('signing', () => {
         const lying = await signIn({ here: false }, ...typed, '--attended');
         const data = await signIn({ here: true }, ...typed, '--attended', '--json');
 
-        // Then - the engine is never told a person is there, and a session it answers all the same is not opened
-        expect([script.asked, script.ran, script.told]).toStrictEqual([[[...typed]], [], []]);
+        // Then - the engine's refusal stands, nobody is said to be there and nothing opens
+        expect([script.exit, script.asked, script.ran, script.told]).toStrictEqual([
+            2,
+            [[...typed]],
+            [],
+            [],
+        ]);
+        expect(script.err).toContain('no person was at one to answer');
 
         // Then - words that say a person is there are refused before the engine is asked
         expect(

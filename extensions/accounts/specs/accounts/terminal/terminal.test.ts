@@ -46,14 +46,15 @@ describe('terminal', () => {
     });
 
     test('a machine already signed in, without the tool or unreadable opens nothing', async () => {
-        // Given - a machine that needs no sign-in, one that cannot hold one, and one whose Claude says something else
+        // Given - a machine that needs no sign-in, one that cannot hold one, and two whose Claude does not say who is signed in
         const signed = guest(signedIn, 0);
         const bare = guest('', 127);
         const broken = guest('cannot start', 1);
+        const mute = guest('', 0);
 
         // When - a person asks each
         const answers: unknown[] = [];
-        for (const dev of [signed, bare, broken]) {
+        for (const dev of [signed, bare, broken, mute]) {
             answers.push(await dev.command(...asked, '--attended'));
         }
 
@@ -69,6 +70,11 @@ describe('terminal', () => {
                 1,
                 '',
                 'accounts.machine-failed: dev: `claude auth status` answered exit 1, which its entry reads as neither signed in nor out',
+            ],
+            [
+                1,
+                '',
+                'accounts.machine-failed: dev: `claude auth status` answered exit 0, which its entry reads as neither signed in nor out',
             ],
         ]);
     });

@@ -45,9 +45,9 @@ export const blank = new Mode({
 
 export const noField = new Mode({
     code: 'vault.no-field',
-    repair: 'add it from a build of Spwn that shows the field at this Mac',
+    repair: 'add it again at this Mac, or from a build of Spwn that shows the field',
     type: failed,
-    when: 'this Mac could not show the field a value is typed in, so nothing was kept',
+    when: 'the field a value is typed in closed, or this Mac could not show it, so nothing was kept',
 });
 
 export const noSignIn = new Mode({
@@ -68,7 +68,7 @@ export const noKeychain = new Mode({
 // answers at once, Spwn asks it nothing more and draws no prompt, and nothing of it changed (PLAN-TS amendment 84).
 export const keychainLocked = new Mode({
     code: 'keychain.locked',
-    repair: 'unlock it in Keychain Access, then ask again',
+    repair: 'unlock it in Keychain Access, then run again',
     type: failed,
     when: "this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed",
 });

@@ -87,6 +87,11 @@ export function read(
     return [unread, ''];
 }
 
+// invariant: where an entry marks how its program says signed in, an exit 0 without those words says nothing.
+export function unsaid(exit: number, printed: string, inside: Mark | undefined): boolean {
+    return exit === 0 && inside !== undefined && !marks(inside, exit, printed);
+}
+
 // value: the exit a shell gives a command it finds no program for.
 const noProgram = 127;
 
