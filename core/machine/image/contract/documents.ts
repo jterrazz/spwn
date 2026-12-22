@@ -29,6 +29,9 @@ export type Image = {
     readonly source: string;
     readonly state: string;
     readonly system: string;
+    // value: the mark of the doubt about the guest of that name, the one the refusal of its delete or of its update carries:
+    // sent back as `seen` with the name typed, it counts for that very guest alone.
+    readonly doubt?: string;
     readonly unproved?: Doubt;
     readonly way?: Way;
 };
@@ -41,8 +44,12 @@ export const image = wire.document('Image', {
     fetched: wire.sometimes(wire.text()),
     repair: wire.sometimes(wire.text()),
     unproved: wire.sometimes(wire.words('unkept', 'unread')),
+    doubt: wire.sometimes(wire.text()),
     way: wire.sometimes(way),
 });
+
+// value: why nothing can tell whose the guest under a name is, and the mark a person is asked about it by; both or none.
+export type Doubted = Pick<Image, 'doubt' | 'unproved'>;
 
 export type Images = { readonly images: readonly Image[] };
 

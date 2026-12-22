@@ -260,6 +260,27 @@ describe('guests', () => {
         },
     );
 
+    test.each(names)('the mark the row of %s shows is the one its question takes', async (name) => {
+        // Given - a doubtful image, read by its row, by itself, then asked about by a delete and a replacement
+        const { ask, images, technology } = await ground(name, 'unkept');
+        const { images: rows } = await images.list(context, {});
+        const row = rows.find((one) => one.name === name)?.doubt ?? '';
+        const one = await images.show(context, { image: name });
+        const remove = async (on: Context) => await images.delete(on, { image: name });
+        const asked = [await shownBy(remove(context)), await shownBy(ask(context))];
+
+        // When - its name is typed once with that mark
+        const said = await ended(remove(typedAs(shownAs(context, row), name)));
+
+        // Then - all four are the same mark, and the image goes in one call
+        expect([one.doubt, ...asked]).toStrictEqual([row, row, row]);
+        expect([row === '', said, await listed(technology)]).toStrictEqual([
+            false,
+            '',
+            ['neighbor'],
+        ]);
+    });
+
     test.each(names)('a call for %s that nobody attends never answers a doubt', async (name) => {
         // Given - an image nothing can prove, and the words a script or a paired device sends with nobody there
         const { ask, images, technology } = await ground(name, 'unkept');

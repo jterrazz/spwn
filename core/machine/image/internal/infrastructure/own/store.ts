@@ -17,7 +17,7 @@ import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.t
 import type { ImageRecord } from './record.ts';
 import { adopted, replaces, settle, swap } from './replacing.ts';
 import { attempt, joined, uncancelled } from './undo.ts';
-import { judged } from './verdict.ts';
+import { doubtedOf, judged } from './verdict.ts';
 
 // value: what a build needs beyond the hypervisor, handed by the one file that names the bricks: the record that says
 // Spwn made a guest, written on this Mac before the build guest is made and taken back once it is gone, which makes
@@ -103,7 +103,7 @@ export class Images {
         context: Context,
         opened: Hypervisor,
         kept: ImageRecord,
-    ): Promise<Pick<Held, 'unproved'>> {
+    ): Promise<Doubted> {
         const one = await judged(context, opened, kept.name, { record: kept, recorded: true });
         const lost = one.is === 'absent' && kept.guest === undefined;
         const foreign = lost || (one.is === 'strange' && one.other);
@@ -111,7 +111,7 @@ export class Images {
         if (kept.fetched !== '' && sure && foreign !== (kept.foreign === true)) {
             await judge(context, this.#book, kept.name, { foreign, kept });
         }
-        return one.is === 'doubtful' ? { unproved: one.why } : {};
+        return doubtedOf(one);
     }
 
     // invariant: a copy made beside an image is named as one underway until its swap ended, so nothing says it left.

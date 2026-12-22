@@ -1,16 +1,16 @@
-import type { Doubt, Way } from '../../contract/documents.ts';
+import type { Doubted, Way } from '../../contract/documents.ts';
 import { buildGuestOf, nextGuestOf } from './image.ts';
 
 // value: the way out of what an interrupted build or update left: the act, the one to take after it when there is one,
 // and why nothing can tell whose the guest it deletes is.
 type Out = {
-    readonly doubt?: Doubt | undefined;
+    readonly doubted?: Doubted;
     readonly next?: undefined | Way;
     readonly way: Way;
 };
 
 // value: a way out as a row serves it: its sentence, the act it says, and the doubt a face asks about first.
-export type Written = { readonly repair: string; readonly unproved?: Doubt; readonly way?: Way };
+export type Written = Doubted & { readonly repair: string; readonly way?: Way };
 
 // value: the name and the Machinefile an image is made again by.
 export function making(act: 'again' | 'finish', image: string, machinefile = ''): Way {
@@ -36,10 +36,10 @@ function after(next?: Way): string {
     return next ? `Then run \`${command(next)}\`.` : 'Your images and machines stay.';
 }
 
-function sentence({ doubt, next, way }: Out): string {
+function sentence({ doubted, next, way }: Out): string {
     const run = `\`${command(way)}\``;
     if (way.act === 'delete') {
-        return doubt === undefined
+        return doubted?.unproved === undefined
             ? `Run ${run}. It removes that guest alone. ${after(next)}`
             : `If nothing of yours is in ${way.image}, run ${run} at a terminal, and type its name when it asks. It removes that guest alone. ${after(next)}`;
     }
@@ -50,8 +50,7 @@ function sentence({ doubt, next, way }: Out): string {
 
 // invariant: the sentence is written from the act itself, so the two never name different things.
 export function wayOut(out: Out): Written {
-    const { doubt, way } = out;
-    return { repair: sentence(out), way, ...(doubt === undefined ? {} : { unproved: doubt }) };
+    return { repair: sentence(out), way: out.way, ...out.doubted };
 }
 
 // invariant: a guest that is not Spwn's has no act: only its owner removes it, with its own tool.

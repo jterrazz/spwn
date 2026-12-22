@@ -1,4 +1,4 @@
-description: an interrupted fetch never locks a name
+description: an interrupted fetch never locks a name for good, and a guest nothing proves waits for a person
 
 fixture: [../__fixtures__/open/, ./__fixtures__/leftovers/]
 

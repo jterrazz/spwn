@@ -2,7 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/known.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Doubt, Way } from '../../../contract/documents.ts';
+import type { Doubt, Doubted, Way } from '../../../contract/documents.ts';
 import { buildLeft, occupied, unproved } from '../../../contract/modes.ts';
 import { deleteOf, notOurs, wayOut } from '../../domain/way.ts';
 import type { Written } from '../../domain/way.ts';
@@ -102,6 +102,11 @@ const doubts: Readonly<Record<Doubt, string>> = {
 
 const byHand = 'renaming that guest, or deleting it yourself, with Tart';
 
+// value: what a row says of a guest nothing can tell, by the mark its refusal then carries; nothing of any other.
+export function doubtedOf(one: Verdict): Doubted {
+    return one.is === 'doubtful' ? { doubt: one.seen, unproved: one.why } : {};
+}
+
 // value: the refusal of a doubtful guest until a person types its name for that very guest. It holds no command, so a
 // script has none to copy.
 export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }): Error {
@@ -152,5 +157,5 @@ export function outOf(guest: string, one: Verdict, next?: Way): Written {
     const way = { act: 'delete', image: guest } as const;
     return one.is === 'strange'
         ? notOurs(guest, next)
-        : wayOut({ doubt: one.is === 'doubtful' ? one.why : undefined, next, way });
+        : wayOut({ doubted: doubtedOf(one), next, way });
 }

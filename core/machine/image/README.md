@@ -78,7 +78,8 @@ between is asked about again. A person at the terminal of a paired Mac can
 answer too. A script and the nightly clean-up get the refusal, with no
 command to copy. To keep the guest, rename it with Tart first.
 
-`images list` says the doubt in `unproved`: `unkept` when no identity was
+`images list` holds in `doubt` the mark of that guest, sent back as `seen` with
+the name typed, and says the doubt in `unproved`: `unkept` when no identity was
 kept, `unread` when it could not be compared. An update answered this way
 gives the guest an identity, so it is asked once.
 

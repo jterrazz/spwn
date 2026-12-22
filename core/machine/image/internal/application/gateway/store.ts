@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Doubt, Way } from '../../../contract/documents.ts';
+import type { Doubted, Way } from '../../../contract/documents.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 
 // value: where the images of this Mac are held, whatever the technology.
@@ -36,13 +36,12 @@ export type Store = {
     // value: what interrupted builds and updates left, each under the name its way out takes, with the source it was made
     // from; none for one that runs.
     readonly left: (context: Context) => Promise<
-        readonly {
+        readonly (Doubted & {
             readonly name: string;
             readonly repair: string;
             readonly source: string;
-            readonly unproved?: Doubt;
             readonly way?: Way;
-        }[]
+        })[]
     >;
     // invariant: while it runs, the copy made beside an image is one underway, never one left.
     readonly copying: <T>(name: string, act: () => Promise<T>) => Promise<T>;
