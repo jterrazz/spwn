@@ -25,8 +25,8 @@ import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
-import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { saidLeft } from './saying.ts';
+import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { rightful } from './sharing.ts';
 import { present } from './standing.ts';
@@ -150,13 +150,13 @@ export class Plugins {
     // invariant: a digest mismatch precedes authorization and every record write. An install given no digest asks a
     // person nothing about the copies of old records.
     async #seen(context: Context, machine: Machine, input: InstallInput) {
-        const read = await this.#installing(context, machine, input.plugin);
-        const { needed, acts: planned } = read.planned;
+        const planning = await this.#installing(context, machine, input.plugin);
+        const { needed, acts: planned } = planning.planned;
         const acts = refreshed(planned);
         const waiting = input.seen === null ? [] : needed;
-        const asking = await confirming(context, machine, read.records, waiting);
+        const asking = await confirming(context, machine, planning.records, waiting);
         seenOf(input.seen, machine.name(), [...asking.acts, ...acts]);
-        return { ...read, acts, asking };
+        return { ...planning, acts, asking };
     }
 
     async install(context: Context, machine: Machine, input: InstallInput): Promise<Changed> {

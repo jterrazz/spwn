@@ -130,6 +130,10 @@ export async function updatedAll(
             all.push(...(await updated(context, { ...at, lists }, record)));
         }
         const { acts, left } = await sifted(all);
-        return { acts, besides: await saidBeside(context, { ...at, lists, update: true }, acts), left };
+        return {
+            acts,
+            besides: await saidBeside(context, { ...at, lists, update: true }, acts),
+            left,
+        };
     });
 }

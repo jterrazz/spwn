@@ -137,24 +137,27 @@ describe('foretold', () => {
     test.each([
         { act: 'install', words: installing('@team/tool') },
         { act: 'update', words: updating('@team/tool') },
-    ])('an $act names the copy of a person it replaces, in its plan and in its answer', async ({ act, words }) => {
-        // Given - a machine whose apt would replace a package Spwn did not install
-        const dev = moving();
-        if (act === 'update') {
-            await dev.command(...installing('@team/tool'));
-            dev.archive.set('tool', '2.0');
-        }
+    ])(
+        'an $act names the copy of a person it replaces, in its plan and in its answer',
+        async ({ act, words }) => {
+            // Given - a machine whose apt would replace a package Spwn did not install
+            const dev = moving();
+            if (act === 'update') {
+                await dev.command(...installing('@team/tool'));
+                dev.archive.set('tool', '2.0');
+            }
 
-        // When - the act is asked for its plan, then runs
-        const plan = await dev.command(...planOf(words));
-        const done = await dev.command(...words);
+            // When - the act is asked for its plan, then runs
+            const plan = await dev.command(...planOf(words));
+            const done = await dev.command(...words);
 
-        // Then - both name the package, with both versions
-        const says = `apt can also replace libtool 1.0 with 2.0: what this ${act} brings needs it, and Spwn did not install it`;
-        expect([plan[0], done[0]]).toStrictEqual([0, 0]);
-        expect(strict(plan[1], foretold).steps.at(-1)).toBe(says);
-        expect(strict(done[1], changed).notices).toStrictEqual([says]);
-    });
+            // Then - both name the package, with both versions
+            const says = `apt can also replace libtool 1.0 with 2.0: what this ${act} brings needs it, and Spwn did not install it`;
+            expect([plan[0], done[0]]).toStrictEqual([0, 0]);
+            expect(strict(plan[1], foretold).steps.at(-1)).toBe(says);
+            expect(strict(done[1], changed).notices).toStrictEqual([says]);
+        },
+    );
 
     test('a plan asked with the word of its install given still runs nothing', async () => {
         // Given - a machine that holds neither plugin
@@ -164,11 +167,12 @@ describe('foretold', () => {
         // When - the plan is asked bare, then with the word the install waits for
         const bare = await dev.command(...planOf(words));
         const worded = await dev.command(...words, '--plan');
+        const record = await recordOf(dev.shelf, context, '@team/tool');
 
         // Then - one plan for both, no step ran and no record was written
         expect([worded[0], worded[1]]).toStrictEqual([0, bare[1]]);
         expect(dev.ran.filter(changes)).toStrictEqual([]);
-        await expect(recordOf(dev.shelf, context, '@team/tool')).resolves.toBeUndefined();
+        expect(record).toBeUndefined();
     });
 
     test('a step of the user that reaches root by itself is refused by the plan as by the install', async () => {

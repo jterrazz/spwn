@@ -149,6 +149,13 @@ export async function renewedBeside(
     }
 }
 
+// value: the sentence of the copies a manager would replace that Spwn did not install, each with both its versions.
+function replacing(way: string, foreign: readonly string[], update: boolean): string {
+    const it = foreign.length > 1 ? 'them' : 'it';
+    const brings = update ? 'update' : 'install';
+    return `${managerOf(way)} can also replace ${foreign.join(', ')}: what this ${brings} brings needs ${it}, and Spwn did not install ${it}`;
+}
+
 // invariant: a copy Spwn did not install can still be replaced, when what a step brings needs it: a person reads its
 // name, and both versions, before they say yes. An install
 // asks for all of its names at once, so its sentence is about the whole plan.
@@ -158,7 +165,6 @@ export async function saidBeside(
     acts: readonly Act[],
 ): Promise<readonly Notice[]> {
     const { update } = at;
-    const brings = update ? 'update' : 'install';
     const notices: Notice[] = [];
     const named = acts.flatMap(({ exact, plugin }) =>
         exact === undefined ? [] : [{ exact, plugin }],
@@ -179,11 +185,7 @@ export async function saidBeside(
             }
         }
         if (foreign.length > 0) {
-            const it = foreign.length > 1 ? 'them' : 'it';
-            notices.push({
-                plugin: update ? plugin : '',
-                says: `${managerOf(way)} can also replace ${foreign.join(', ')}: what this ${brings} brings needs ${it}, and Spwn did not install ${it}`,
-            });
+            notices.push({ plugin: update ? plugin : '', says: replacing(way, foreign, update) });
         }
     }
     return notices;
