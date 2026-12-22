@@ -62,6 +62,10 @@ export type Read<T> =
           readonly refresh?: Pending;
       };
 
+// value: what a read says when this engine knows no call for it.
+export const OLDER_SAID =
+    'This Spwn is older and does not give this. Install the latest Spwn to see it.';
+
 // invariant: an engine is said older only when it does not know the call, never when a read failed or has not come.
 export const isOlder = (read: Read<unknown>): boolean =>
     read.kind === 'unread' && read.older === true;

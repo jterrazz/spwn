@@ -1,3 +1,4 @@
+import { OLDER_SAID } from '../../../../application/fleet/read.ts';
 import type { Follow, Pending } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
 import { watched as whenAvailable } from '../watch.ts';
@@ -16,7 +17,7 @@ export function unreadOf(told: Told, what: string): string {
 export const OLDER: Pending = {
     kind: 'unread',
     older: true,
-    said: 'This Spwn is older and does not give this. Install the latest Spwn to see it.',
+    said: OLDER_SAID,
 };
 
 export function isObject(value: unknown): value is Readonly<Record<string, unknown>> {

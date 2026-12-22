@@ -12,6 +12,7 @@ import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
+import { useLacking } from '../../parts/older.tsx';
 import { Refusal } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
@@ -21,7 +22,7 @@ import { Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
 import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
-import { Rooms, useLacking } from './rooms.tsx';
+import { Rooms } from './rooms.tsx';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 

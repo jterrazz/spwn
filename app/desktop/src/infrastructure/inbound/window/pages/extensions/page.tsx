@@ -10,12 +10,11 @@ import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
-import { bodyOf } from '../../tabs/extensions/bodies.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
-import { resolvedAt, spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
+import { spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
 import type { Spot, TreeRow } from '../../tabs/extensions/levels.ts';
-import type { Held } from '../../tabs/extensions/source.tsx';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
+import { Answers } from './answers.tsx';
 import { Choices } from './choices.tsx';
 import { useMachineIcons } from './icons.ts';
 
@@ -96,64 +95,6 @@ function Cards({
                     <span className="vh-only">{sentenceOf(one)}</span>
                 </button>
             ))}
-        </div>
-    );
-}
-
-function Answers({
-    held,
-    icons,
-    extension,
-}: {
-    readonly held: Held;
-    readonly icons: ReadonlyMap<string, IconName>;
-    readonly extension: Extension;
-}): ReactElement {
-    const { open, tabs } = usePage();
-    const id = tabOf(extension.id);
-    const Body = bodyOf(id);
-    const registered = tabs.find((tab) => tab.id === id);
-    const spots = spotsOf(held.devices ?? []).filter(
-        (spot) =>
-            (spot.isDevice || servedOf(extension.deviceOnly) !== true) &&
-            (registered?.applies({ id: spot.id, device: spot.isDevice }) ?? true),
-    );
-    if (!spots.length) {
-        return <p className="empty">No matching machines.</p>;
-    }
-    return (
-        <div className="answers">
-            {spots.map((spot) => {
-                const resolved = resolvedAt(extension, spot);
-                const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
-                return (
-                    <article className="answer" key={spot.id}>
-                        {extension.tab ? (
-                            <button
-                                aria-label={`Open ${extension.name} on ${spot.name}`}
-                                className="open-place"
-                                onClick={() => {
-                                    open({ page: 'machine', machine: spot.id, tab: id });
-                                }}
-                                type="button"
-                            >
-                                <Icon name={icons.get(spot.id) ?? 'host'} />
-                                {spot.name}
-                                <Icon name="chev" />
-                            </button>
-                        ) : (
-                            <b>{spot.name}</b>
-                        )}
-                        {unset ? (
-                            <span className="t3">Not set here</span>
-                        ) : Body ? (
-                            <Body here={{ held, spot, extension, resolved, within: true }} />
-                        ) : (
-                            <p className="t2">{resolved?.value ?? 'No reading available.'}</p>
-                        )}
-                    </article>
-                );
-            })}
         </div>
     );
 }

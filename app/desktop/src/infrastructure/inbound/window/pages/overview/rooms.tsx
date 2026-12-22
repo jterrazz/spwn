@@ -1,5 +1,5 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Device, Operation, Series } from '../../../../../application/fleet/model.ts';
@@ -128,17 +128,6 @@ function RoomCard({
             ) : null}
         </div>
     );
-}
-
-// value: the devices whose free memory this Spwn is too old to give, for the page to say so once.
-export function useLacking() {
-    const [ids, setIds] = useState<readonly string[]>([]);
-    const lacking = useCallback((id: string, is: boolean) => {
-        setIds((was) =>
-            was.includes(id) === is ? was : is ? [...was, id] : was.filter((one) => one !== id),
-        );
-    }, []);
-    return { some: ids.length > 0, lacking };
 }
 
 export function Rooms({
