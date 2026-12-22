@@ -1,0 +1,153 @@
+import { newMachine } from '@spwn/core/engine/extensiontest';
+import type { Machine } from '@spwn/core/engine/extensiontest';
+import { settled } from '@spwn/test/double';
+import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { storage } from '../../../extension.ts';
+import { laid, mac, npmHome, npmNow, npmSettled, sums } from '../__setup__/homes.ts';
+import {
+    cachesHome,
+    holding,
+    npmFolder,
+    released,
+    shellOf,
+    unlocked,
+    xcodeFolder,
+} from '../__setup__/shell.adapter.ts';
+
+const rest = 'Keep everything else in the home, and stop nothing';
+
+function on(home: string, name = 'dev'): Machine {
+    return newMachine(name, storage(), 'linux').on(shellOf(home)).homed(home);
+}
+
+async function planned(machine: Machine, ...words: readonly string[]): Promise<unknown> {
+    const [exit, said, refused] = await machine.command('storage', ...words, '--plan');
+    return exit === 0 ? JSON.parse(said) : refused;
+}
+
+afterEach(async () => {
+    await released();
+    unlocked();
+});
+
+describe('foretold', () => {
+    afterEach(settled);
+
+    test('a free says each folder it empties with its size, changes nothing, and then empties those alone', async () => {
+        // Given - a home that keeps the three caches
+        const home = cachesHome();
+        const before = sums(home);
+
+        // When - its free is planned, then done
+        const plan = await planned(on(home), 'free', '--on', 'dev');
+        const after = sums(home);
+        await on(home).command('storage', 'free', '--on', 'dev', '--yes');
+
+        // Then - the plan names the three and touched nothing, and the three alone went
+        const paths = [xcodeFolder, npmFolder, '.cache'].map((folder) => join(home, folder));
+        expect(plan).toStrictEqual({
+            steps: [...paths.map((path) => `Empty ${path} on dev: 1 MB`), rest],
+            writes: paths,
+        });
+        expect(after).toStrictEqual(before);
+        expect(paths.map((path) => existsSync(path))).toStrictEqual([false, false, false]);
+        expect(Object.keys(sums(home))).toHaveLength(3);
+    });
+
+    test('a free says the folder it would leave, the one that is not there and the one a program is using', async () => {
+        // Given - a home with no derived data, a link at npm's cache and a program in .cache
+        const home = cachesHome();
+        rmSync(join(home, 'Library/Developer/Xcode/DerivedData'), { recursive: true });
+        renameSync(join(home, npmFolder), join(home, 'moved'));
+        symlinkSync(join(home, 'moved'), join(home, npmFolder));
+        holding(join(home, '.cache/tool/a'));
+
+        // When - its free is planned
+        const plan = await planned(on(home), 'free', '--on', 'dev');
+
+        // Then - each is said, and .cache alone is named as what changes
+        expect(plan).toStrictEqual({
+            steps: [
+                `Find nothing to empty at ${home}/${xcodeFolder} on dev`,
+                `Leave ${home}/${npmFolder} on dev: a link stands there, so the free fails`,
+                `Empty ${home}/.cache on dev: 1 MB; sleep is using it`,
+                rest,
+            ],
+            writes: [`${home}/.cache`],
+        });
+    });
+
+    test('a free of This Mac that names no folder is refused by its plan too, with nothing looked at', async () => {
+        // Given - This Mac
+        const here = on(cachesHome(), mac);
+
+        // When - a free with no folder is planned
+        const refused = await planned(here, 'free');
+
+        // Then - it is refused as the free is, and nothing ran
+        expect(refused).toContain('storage.home-cache');
+        expect(here.ran).toStrictEqual([]);
+    });
+
+    test('an erase and a move say what goes, how much and where, and change nothing', async () => {
+        // Given - a home whose npm folder its settings moved
+        const home = laid(npmSettled(npmHome));
+        const before = sums(home);
+
+        // When - its erase, its move and the erase of a plugin that kept nothing are planned
+        const plans = [
+            await planned(on(home), 'erase', 'npm', '--on', 'dev'),
+            await planned(on(home), 'move', 'npm', '--on', 'dev'),
+            await planned(on(home), 'erase', 'bun', '--on', 'dev'),
+        ];
+
+        // Then - each says its folders, and every file is as it was
+        expect(plans).toStrictEqual([
+            { steps: ['Delete .npm in the home of dev: 1 MB', rest], writes: ['.npm'] },
+            {
+                steps: [
+                    `Copy .npm to ${npmNow} in the home of dev: 1 MB`,
+                    `Check each file at ${npmNow}, then delete .npm`,
+                    rest,
+                ],
+                writes: [npmNow, '.npm'],
+            },
+            { steps: ['Find nothing of bun in the home of dev', rest], writes: [] },
+        ]);
+        expect(sums(home)).toStrictEqual(before);
+    });
+
+    test('a size nothing measured is said so, never as nothing', async () => {
+        // Given - a machine whose commands answer nothing, with a home that holds npm's folder
+        const home = laid(npmHome);
+        const mute = newMachine('dev', storage(), 'linux').homed(home);
+
+        // When - its erase is planned
+        const plan = await planned(mute, 'erase', 'npm', '--on', 'dev');
+
+        // Then - the folder is named with no size
+        expect(plan).toStrictEqual({
+            steps: ['Delete .npm in the home of dev: its size could not be measured', rest],
+            writes: ['.npm'],
+        });
+    });
+
+    test('a move whose place was taken since its plan is refused, and its plan is then refused too', async () => {
+        // Given - a move that was planned, and a folder made since at the place it goes to
+        const home = laid(npmSettled(npmHome));
+        await planned(on(home), 'move', 'npm', '--on', 'dev');
+        mkdirSync(join(home, npmNow), { recursive: true });
+        const before = sums(home);
+
+        // When - it is done, then planned again
+        const done = await on(home).command('storage', 'move', 'npm', '--on', 'dev', '--confirm', 'npm');
+        const again = await planned(on(home), 'move', 'npm', '--on', 'dev');
+
+        // Then - both are refused by the same words, and every file is as it was
+        expect([done[0], done[2]]).toStrictEqual([1, again]);
+        expect(again).toContain('storage.held');
+        expect(sums(home)).toStrictEqual(before);
+    });
+});

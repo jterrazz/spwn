@@ -69,6 +69,14 @@ export const absent: Sized = -1;
 export const unread: Sized = -2;
 export const slow: Sized = -3;
 
+// value: a size as a person reads it before the folder goes; one that is not known is said so.
+export function sizeSaid(size: Sized): string {
+    if (size === slow) {
+        return 'its size took too long to measure';
+    }
+    return size < 0 ? 'its size could not be measured' : `${String(size)} MB`;
+}
+
 const sized = /^\d+\t/mu;
 
 // invariant: megabytes are whole, and a file that takes any space counts for one.
