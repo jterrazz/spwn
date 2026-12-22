@@ -147,8 +147,7 @@ async function objection(
     target: Guest,
 ): Promise<Setup | undefined> {
     return (
-        (await unreadAgain(fleet)) ??
-        ((await valid(fleet, approval, target)) ? undefined : review)
+        (await unreadAgain(fleet)) ?? ((await valid(fleet, approval, target)) ? undefined : review)
     );
 }
 

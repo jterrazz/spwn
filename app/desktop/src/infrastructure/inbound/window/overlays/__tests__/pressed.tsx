@@ -5,7 +5,7 @@ import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { workstation } from './oneclick.ts';
 
-type Station = ReturnType<typeof workstation>;
+type Simulated = ReturnType<typeof workstation>;
 
 export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 
@@ -23,11 +23,11 @@ async function rested(visitor: Visitor, fault: string): Promise<void> {
 // value: the sheet opened from the Library, its press, then what the page of the guest shows.
 export async function spawn(
     fault: string,
-    then?: (visitor: Visitor, station: Station) => Promise<void>,
+    then?: (visitor: Visitor, simulated: Simulated) => Promise<void>,
     seed?: number,
 ) {
-    const station = workstation(fault, seed);
-    const { fleet, engine } = station;
+    const simulated = workstation(fault, seed);
+    const { fleet, engine } = simulated;
     globalThis.history.replaceState(null, '', '#/library/gallery');
     let header = '';
     let sheet = '';
@@ -55,7 +55,7 @@ export async function spawn(
             } else {
                 await visitor.click(button('Spawn it', { exact: false }));
             }
-            await (then ? then(visitor, station) : rested(visitor, fault));
+            await (then ? then(visitor, simulated) : rested(visitor, fault));
             line = document
                 .querySelector('main [role=progressbar]')
                 ?.getAttribute('aria-valuetext');

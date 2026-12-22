@@ -5,31 +5,37 @@ import { checking } from '../next.ts';
 import { spawn } from './pressed.tsx';
 
 describe('progress', () => {
-    test.each([1, 2, 4, 6, 9])('one press reaches Ready however late answers come (%i)', async (seed) => {
-        // Given - an engine in another process, its lists read again after every act
-        const { engine, header } = await spawn('', undefined, seed);
+    test.each([1, 2, 4, 6, 9])(
+        'one press reaches Ready however late answers come (%i)',
+        async (seed) => {
+            // Given - an engine in another process, its lists read again after every act
+            const { engine, header } = await spawn('', undefined, seed);
 
-        // Then - the whole list ran once
-        const ran = ['machines.create', 'machines.start', 'machinefile.apply', 'checks.run'];
-        expect(ran.map((call) => engine.of(call).length)).toStrictEqual([1, 1, 1, 1]);
-        expect(header).toContain('Ready · Installed ruff');
-    });
+            // Then - the whole list ran once
+            const ran = ['machines.create', 'machines.start', 'machinefile.apply', 'checks.run'];
+            expect(ran.map((call) => engine.of(call).length)).toStrictEqual([1, 1, 1, 1]);
+            expect(header).toContain('Ready · Installed ruff');
+        },
+    );
 
-    test.each([1, 4, 9])('its Continue asks for the plan after its own start (%i)', async (seed) => {
-        // Given - a setup resumed on a stopped computer
-        const { engine } = await spawn(
-            'relaunch',
-            async (visitor) => {
-                await visitor.click(button('Continue'));
-                await visitor.click(button('Start', { exact: false }));
-                await visitor.see(button('Apply 1 step', { exact: false }));
-            },
-            seed,
-        );
+    test.each([1, 4, 9])(
+        'its Continue asks for the plan after its own start (%i)',
+        async (seed) => {
+            // Given - a setup resumed on a stopped computer
+            const { engine } = await spawn(
+                'relaunch',
+                async (visitor) => {
+                    await visitor.click(button('Continue'));
+                    await visitor.click(button('Start', { exact: false }));
+                    await visitor.see(button('Apply 1 step', { exact: false }));
+                },
+                seed,
+            );
 
-        // Then - nothing ran before the answer
-        expect(engine.of('machinefile.apply')).toHaveLength(0);
-    });
+            // Then - nothing ran before the answer
+            expect(engine.of('machinefile.apply')).toHaveLength(0);
+        },
+    );
 
     test('an answer given while another act has the list read again waits for it', async () => {
         // Given - a question on screen, and another act answered beside it
@@ -54,7 +60,9 @@ describe('progress', () => {
         });
 
         // Then - no act on the old list
-        expect(header).toContain('Paused · Spwn could not read the list of computers againContinue');
+        expect(header).toContain(
+            'Paused · Spwn could not read the list of computers againContinue',
+        );
         expect(engine.of('machinefile.apply')).toHaveLength(0);
         expect(engine.of('checks.run')).toHaveLength(0);
     });

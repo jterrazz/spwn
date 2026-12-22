@@ -35,7 +35,10 @@ describe('parts', () => {
 
     test('a notice is part of what the plan holds', () => {
         // Given - a plan with a sentence and no step
-        const parts = partsOf({ steps: [], notices: [{ key: 'network', says: 'Port 80 is open' }] });
+        const parts = partsOf({
+            steps: [],
+            notices: [{ key: 'network', says: 'Port 80 is open' }],
+        });
 
         // Then - it is said too
         expect(parts).toStrictEqual([{ says: 'Port 80 is open' }]);

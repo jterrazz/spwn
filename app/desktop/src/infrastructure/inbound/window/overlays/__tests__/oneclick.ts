@@ -11,7 +11,8 @@ const step = {
     does: 'install ruff (1.0) with uv for @spwn/ruff',
     run: 'uv tool install ruff==1.0',
 };
-const script = 'run the install script of @spwn/ruff, fetched from https://ruff.example as the install runs, of the plugin sha256:1';
+const script =
+    'run the install script of @spwn/ruff, fetched from https://ruff.example as the install runs, of the plugin sha256:1';
 const status = { open: true, pid: 70, since: '2026-12-01T10:00:00Z' };
 const claim = {
     id: 'creating',
@@ -34,7 +35,9 @@ function planOf(id: string, fault: string) {
         ...(fault === 'source' ? { file: '@other/developer' } : {}),
         ...(fault === 'admin' ? { machine: 'This Mac', steps: [{ ...step, root: true }] } : {}),
         ...(fault === 'root' ? { steps: [{ ...step, root: true }] } : {}),
-        ...(fault === 'extra' ? { steps: [step, { key: 'network', does: 'open port 8080', run: 'ufw allow 8080' }] } : {}),
+        ...(fault === 'extra'
+            ? { steps: [step, { key: 'network', does: 'open port 8080', run: 'ufw allow 8080' }] }
+            : {}),
         ...(fault === 'command' ? { steps: [{ ...step, run: 'uv tool install other' }] } : {}),
         ...(fault === 'unnamed'
             ? { steps: [{ ...step, does: 'install ruff (1.0) with uv for @spwn/other' }] }
@@ -151,7 +154,8 @@ function pairOf(fault: string) {
             id: `creating-${String(index)}`,
             target: { kind: 'machine', name: name.toLowerCase() },
         }));
-    const machines = () => names.map((name) => ({ name, id: name.toLowerCase(), state: 'stopped' }));
+    const machines = () =>
+        names.map((name) => ({ name, id: name.toLowerCase(), state: 'stopped' }));
     const reads: Record<string, (input: object) => unknown> = {
         'operations.list': () => ({
             operations: made().map((one) => ({ ...one, state: 'done', ended: 3 })),

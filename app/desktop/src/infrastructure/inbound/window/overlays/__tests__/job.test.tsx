@@ -147,7 +147,9 @@ describe('job', () => {
         const { header } = await spawn(why);
 
         // Then - the sentence says what
-        expect(header).toContain(`Paused · The plan goes beyond what you approved: ${name}Continue`);
+        expect(header).toContain(
+            `Paused · The plan goes beyond what you approved: ${name}Continue`,
+        );
     });
 
     test.each(['script', 'root', 'command'])(

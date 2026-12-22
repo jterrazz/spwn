@@ -18,9 +18,7 @@ function unshown({ says, plugin, version }: Part, job: Job): string | undefined 
 
 // value: what a plan holds that the sheet did not show, each named once; none when every step is for a tool it named.
 export function surprises({ holds }: Preview, job: Job): string | undefined {
-    const names = [
-        ...new Set((holds?.parts ?? []).flatMap((part) => unshown(part, job) ?? [])),
-    ];
+    const names = [...new Set((holds?.parts ?? []).flatMap((part) => unshown(part, job) ?? []))];
     if (names.length === 0) {
         return undefined;
     }

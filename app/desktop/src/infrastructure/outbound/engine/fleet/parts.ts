@@ -23,7 +23,9 @@ function partOf(step: unknown): Part {
     if (!isObject(step) || step.key !== 'plugins' || step.removes === true) {
         return { says };
     }
-    const plugin = INSTALLS.map((one) => one.exec(does)?.groups?.plugin).find((one) => one !== undefined);
+    const plugin = INSTALLS.map((one) => one.exec(does)?.groups?.plugin).find(
+        (one) => one !== undefined,
+    );
     const version = VERSION.exec(does)?.groups?.version;
     return {
         says,
@@ -41,6 +43,8 @@ export function partsOf(answer: unknown): readonly Part[] {
     const notices: readonly unknown[] = Array.isArray(answer.notices) ? answer.notices : [];
     return [
         ...steps.map((step) => partOf(step)),
-        ...notices.map((one) => ({ says: headOf(textOf(one, 'says') ?? 'a notice without a sentence') })),
+        ...notices.map((one) => ({
+            says: headOf(textOf(one, 'says') ?? 'a notice without a sentence'),
+        })),
     ];
 }

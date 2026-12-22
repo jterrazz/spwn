@@ -5,12 +5,16 @@ import { later } from './later.ts';
 
 export function libraryEngine(name: string) {
     const engine = holding();
+    const second = Promise.withResolvers<undefined>();
     const files = [{ name, summary: 'Web' }];
     const sources = [{ source: 'yours', kinds: [{ kind: 'machinefile', files }] }];
     const fleet = engineFleet({
         acts: actsOf(),
         timer: clock(),
         transport: later((call, input, tell, word) => {
+            if (call === 'machines.create' && engine.of(call).length === 1) {
+                second.resolve(undefined);
+            }
             if (call === 'machines.watch') {
                 tell(line({ each: { machines: [] } }));
             } else if (call === 'devices.list') {
@@ -21,5 +25,5 @@ export function libraryEngine(name: string) {
             return engine.transport(call, input, tell, word);
         }),
     });
-    return { engine, fleet };
+    return { engine, fleet, second: second.promise };
 }
