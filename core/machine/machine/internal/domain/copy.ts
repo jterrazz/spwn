@@ -1,3 +1,4 @@
+import { mounts } from '../../../../kernel/step/mounts.ts';
 import { badPath } from '../../contract/modes.ts';
 import { identified } from './name.ts';
 import { clean, isAbsolute } from './paths.ts';
@@ -124,8 +125,10 @@ exec dd if="$p" bs=524288 skip="$2" count=1 2>/dev/null`;
 // which fails when anything took the name, and a file is made by the shell's own noclobber, closing the race. With
 // replace, what came lands whole in a folder of its own beside the name first; then a file over a file is one rename,
 // and anything else there is renamed aside, what came renamed in, and only then is the old one taken away, put back
-// when the second rename fails. It prints where it landed, by its path from the user's home when it is below it.
-export const writer = `${placed}[ -d "$p" ] && p=\${p%/}/$2
+// when the second rename fails. A folder there with something mounted in it is never taken away, and what could not be
+// put back is kept and said. It prints where it landed, by its path from the user's home when it is below it.
+export const writer = `${placed}${mounts}
+[ -d "$p" ] && p=\${p%/}/$2
 said() { case $p in "$HOME"/*) printf %s "\${p#"$HOME"/}" ;; *) printf %s "$p" ;; esac; }
 there() { [ -e "$p" ] || [ -L "$p" ]; }
 if [ "$3" = keep ] && there; then said; exit 21; fi
@@ -151,8 +154,13 @@ fi
 if [ "$4" = file ] && [ -f "$p" ] && [ ! -L "$p" ]; then
   mv -f -- "$t/new" "$p" || exit 1
 elif there; then
+  free() { [ -L "$1" ] || [ ! -d "$1" ] || mounted "$1"; }
+  in="something is mounted in $p, or what is mounted there could not be read: unmount it, then copy again"
+  free "$p" || { echo "$in" >&2; exit 1; }
+  back() { { ! there && mv -- "$t/old" "$p"; } || { trap - EXIT; echo "what was at $p is now $t/old" >&2; }; exit 1; }
   mv -- "$p" "$t/old" || exit 1
-  if ! mv -- "$t/new" "$p"; then mv -- "$t/old" "$p"; exit 1; fi
+  mv -- "$t/new" "$p" || back
+  free "$t/old" || { echo "$in" >&2; mv -- "$p" "$t/new"; back; }
 else
   mv -- "$t/new" "$p" || exit 1
 fi

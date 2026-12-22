@@ -1,3 +1,4 @@
+import { mounts } from '../../../../kernel/step/mounts.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Skill, Source } from '../../../../plugin/manifest.ts';
@@ -58,11 +59,18 @@ export function placeOf(agent: Agent, skill: Skill): string {
 
 const sh = '/bin/sh';
 
+// invariant: a folder of a skill goes only while nothing is mounted in it, for its removal would reach what is.
+const unmounted = [
+    mounts,
+    `free() { mounted "$1" || { echo "something is mounted in ~/$2, or what is mounted there could not be read: unmount it, then run it again" >&2; exit 1; }; }`,
+];
+
 // invariant: a skill is the folder of one commit, fetched by its full id and checked to be that commit, so its files
 // are the very bytes the id names; it holds a `SKILL.md` whose `name:` is the skill's. It lands whole by a rename in its
 // parent folder, over a folder only when that one holds Spwn's mark, so a skill of the owner's is never written over.
 const placing = [
     'set -eu',
+    ...unmounted,
     'url=$1 commit=$2 path=$3 name=$4 dest="$HOME/$5" plugin=$6 sum=$7',
     'parent=$(dirname "$dest")',
     'mkdir -p "$parent"',
@@ -79,16 +87,17 @@ const placing = [
     'test -f "$tmp/$path/SKILL.md"',
     `grep -Eq "^name:[[:space:]]*[\\"']?$name[\\"']?[[:space:]]*$" "$tmp/$path/SKILL.md"`,
     `printf '%s %s %s %s %s\\n' "$url" "$path" "$commit" "$plugin" "$sum" > "$tmp/$path/${skillMark}"`,
-    `if [ -e "$dest" ]; then test -f "$dest/${skillMark}"; rm -rf "$dest"; fi`,
+    `if [ -e "$dest" ]; then test -f "$dest/${skillMark}"; free "$dest" "$5"; rm -rf "$dest"; fi`,
     'mv "$tmp/$path" "$dest"',
 ].join('\n');
 
 // invariant: a skill is taken back only where its folder holds Spwn's mark and that mark, read when the step runs,
 // names the plugin it is taken back for: a skill another plugin placed there since the plan was read stays.
 const unplacing = [
+    ...unmounted,
     'd="$HOME/$1" p=$2 o=',
     `if [ -f "$d/${skillMark}" ]; then read -r _u _f _c o _s < "$d/${skillMark}" || :; fi`,
-    'if [ -n "$p" ] && [ "$o" = "$p" ]; then rm -rf "$d"; fi',
+    'if [ -n "$p" ] && [ "$o" = "$p" ]; then free "$d" "$1"; rm -rf "$d"; fi',
 ].join('\n');
 
 export function placesSkill(owner: Owner, agent: Agent, skill: Skill, from: Source): Step {

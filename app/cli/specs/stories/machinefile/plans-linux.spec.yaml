@@ -1,0 +1,42 @@
+description: an apply and an update of a file say their steps and what they write, and change nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/]
+
+runs:
+    - command: machinefile apply hello.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          plugins: run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello (it runs a script, whose writes are not declared)
+          Run these steps alone with --seen {{any}}
+          writes
+          none
+    - command: machinefile update hello.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+    - command: machinefile apply empty.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+    - command: machinefile update empty.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+    - command: plugins list --on dev --all
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none

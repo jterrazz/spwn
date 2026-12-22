@@ -16,16 +16,15 @@ export const unplanned: Readonly<Record<string, string>> = {
     'engine.use':
         'it names the machine of later commands for one terminal; the next command says the machine it acts on, and `use -` goes back',
     'images.build': 'owed: the image it makes, the base it starts from and the files it reads',
-    'images.delete': 'owed: the image it deletes, its size and the machines made from it',
+    'images.delete':
+        'its sentence says all it takes: the image, or what an interrupted build or update left under that name; the machines made from it keep their disks',
     'images.update': 'owed: the images it fetches or builds, and those already at their digest',
     'library.copy':
         'it writes one new file of the person, whose path it answers, and refuses a name already taken',
     'library.new':
         'it writes one new file of the person, whose path it answers, and refuses a name already taken',
-    'machinefile.apply': 'owed: `machinefile plan` shows it, and `--plan` is to answer the same',
     'machinefile.unfollow':
         'it forgets the name of one file and removes nothing: its sentence says the machine and that nothing goes',
-    'machinefile.update': 'owed: the items it moves, each with its two versions',
     'machines.exec': 'it runs the very words the person wrote, whose effect Spwn cannot know',
     'machines.keep': 'one switch: the machine it names is no throwaway any more',
     'machines.rebuild': 'it is refused whatever it is asked, and changes nothing',
@@ -36,10 +35,6 @@ export const unplanned: Readonly<Record<string, string>> = {
     'permissions.tell': 'the window asks it, and no person: it keeps what macOS said',
     'plugins.import':
         'it writes a draft in a folder the person names, applies nothing, and refuses a folder that holds one',
-    'plugins.install': 'owed: `plugins plan` shows it, and `--plan` is to answer the same',
-    'plugins.move': 'owed: the copy it removes and the one it installs',
-    'plugins.remove': 'owed: the steps that take each plugin away, and the files that stay',
-    'plugins.update': 'owed: the plugins it moves, each with its two versions',
     'ports.declare':
         'it lists a route something else opened, opens none, and `undeclare` takes it back',
     'ports.undeclare': 'it takes one line off a list and closes nothing',
