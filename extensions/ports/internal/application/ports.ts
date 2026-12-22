@@ -81,7 +81,8 @@ export class Ports {
     // taken back first by the scheme it was served in, then served by the new one: when the network does not take it
     // back, it is still what it was and the switch stops there and says so. The scheme is kept before any share moves,
     // so a share made after a switch that stopped is served by it. A port the network gave to something else since is
-    // never taken from it: the switch is refused there.
+    // never taken from it: the switch is refused before the scheme or any share changes,
+    // and one taken while it moves the others stops it there.
     async https(
         context: Context,
         machine: Machine,
@@ -90,6 +91,9 @@ export class Ports {
         const plain = plainOf(input.state);
         return await this.#alone(async () => {
             let table = await tableOf(context, machine);
+            for (const one of table.moving(plain)) {
+                await this.#untaken(context, machine, one);
+            }
             if (table.plain !== plain) {
                 table = table.served(plain);
                 await save(context, machine, table);
@@ -223,16 +227,22 @@ export class Ports {
         return this.#answer(machine, table);
     }
 
+    // invariant: asked of every link before the switch changes anything, and of each again just before it moves, so a
+    // port another program took during the switch is not taken from it either.
+    async #untaken(context: Context, machine: Machine, { entry, port }: Served): Promise<void> {
+        const serving = this.#networks.at(machine, entry) ?? machine;
+        if ((await this.#runner.found(context, serving, entry)) === 'other') {
+            throw taken.of(`${machine.name()}: ${String(port)}`);
+        }
+    }
+
     async #moved(
         context: Context,
         machine: Machine,
         moving: { readonly one: Served; readonly plain: boolean; readonly table: Table },
     ): Promise<Table> {
         const { one, plain, table } = moving;
-        const serving = this.#networks.at(machine, one.entry) ?? machine;
-        if ((await this.#runner.found(context, serving, one.entry)) === 'other') {
-            throw taken.of(`${machine.name()}: ${String(one.port)}`);
-        }
+        await this.#untaken(context, machine, one);
         const aimed = await this.#networks.aimedAgain(context, machine, one.entry);
         const at = await this.#networks.takenBack(context, machine, one.entry);
         if (at === undefined) {

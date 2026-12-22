@@ -47,6 +47,15 @@ function touched(machine: Machine, at: Machine, entry: Entry): readonly string[]
     return at === machine ? [network] : [tableAt(at), network];
 }
 
+// invariant: what a link taken away writes: the entry of the network only while it is Spwn's, for one that is gone or
+// that something else holds is never touched, and the table of the Mac that carried it.
+function closed(machine: Machine, { at, entry, found }: Standing): readonly string[] {
+    if (found === 'served') {
+        return touched(machine, at, entry);
+    }
+    return at === machine ? [] : [tableAt(at)];
+}
+
 function written(machine: Machine, ...entries: readonly (readonly string[])[]): readonly string[] {
     return [...new Set([tableAt(machine), ...entries.flat()])];
 }
@@ -111,15 +120,15 @@ export class Plans {
             current === undefined || before === undefined
                 ? []
                 : [closing(machine, current, before)];
-        const closed = before === undefined ? [] : touched(machine, before.at, before.entry);
+        const freed = before === undefined ? [] : closed(machine, before);
         if (to === audience.local) {
             const said = `Keep port ${String(shared)} to ${name} alone: Spwn opens no link to it`;
-            return { steps: [...steps, said], writes: written(machine, closed) };
+            return { steps: [...steps, said], writes: written(machine, freed) };
         }
         const entry = await this.#entry(context, machine, { asked, before, server });
         return {
             steps: [...steps, opening(machine, server, entry)],
-            writes: written(machine, closed, touched(machine, server, entry)),
+            writes: written(machine, freed, touched(machine, server, entry)),
         };
     }
 
@@ -138,7 +147,7 @@ export class Plans {
         }
         return {
             steps: [closing(machine, current, standing)],
-            writes: written(machine, touched(machine, standing.at, standing.entry)),
+            writes: written(machine, closed(machine, standing)),
         };
     }
 

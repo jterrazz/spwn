@@ -43,6 +43,13 @@ async function both(
     return [plan, await failure(share(p, box.handle, port, to))];
 }
 
+// value: the port of a share of box taken back outside Spwn, and given to another program.
+async function given(box: Flaky, port: string): Promise<void> {
+    await box.machine.run(context, 'tailscale', 'serve', '--https', port, 'off');
+    const other = ['tailscale', 'serve', '--bg', '--https', port, 'http://127.0.0.1:7000'];
+    await box.machine.run(context, ...other);
+}
+
 describe('plans', () => {
     test('a share foretold says who would reach the port and by which link, and opens nothing', async () => {
         // Given - a Mac signed in to a tailnet that serves nothing
@@ -261,25 +268,85 @@ describe('plans', () => {
         expect(stands).toStrictEqual(before);
     });
 
-    test('a switch never takes the port of a share the network gave to something else', async () => {
-        // Given - a Mac whose share of 3000 was taken back outside Spwn, its port given to another program
+    test('a switch never takes the port of a share the network gave to something else, and changes no other', async () => {
+        // Given - a Mac that shares 3000 and 4000, the port of 4000 given to another program outside Spwn
         const p = new Ports(unbounded);
         const box = signedIn();
         await share(p, box.handle, '3000', audience.private);
-        await box.machine.run(context, 'tailscale', 'serve', '--https', '3000', 'off');
-        const other = ['tailscale', 'serve', '--bg', '--https', '3000', 'http://127.0.0.1:7000'];
-        await box.machine.run(context, ...other);
+        await share(p, box.handle, '4000', audience.private);
+        await given(box, '4000');
+        const served = await tailnet(box.machine);
+        const table = [...(await box.handle.history(context, 'ports'))];
 
         // When - plain http is foretold, then asked
         const foretold = await failure(p.plans.https(context, box.handle, { state: 'off' }));
         const asked = await failure(p.https(context, box.handle, { state: 'off' }));
         const stands = await tailnet(box.machine);
+        const after = [...(await box.handle.history(context, 'ports'))];
 
-        // Then - both are refused, and the other program is served as it was
+        // Then - both are refused, the first link and the scheme are as they were, and so is the other program
         expect([foretold, asked]).toStrictEqual([
-            'ports.taken: box: 3000',
-            'ports.taken: box: 3000',
+            'ports.taken: box: 4000',
+            'ports.taken: box: 4000',
         ]);
+        expect(stands).toStrictEqual(served);
+        expect(stands).toContain('4000 http://127.0.0.1:7000');
+        expect(after).toStrictEqual(table);
+    });
+
+    test('a port another program takes while the switch moves the others is not taken from it', async () => {
+        // Given - a Mac that shares 3000 and 4000, and a program that takes 4000 once 3000 is served again
+        const p = new Ports(unbounded);
+        const box = signedIn();
+        await share(p, box.handle, '3000', audience.private);
+        await share(p, box.handle, '4000', audience.private);
+        const pending = ['4000'];
+        const handle: Machine = {
+            ...box.handle,
+            run: async (asking, ...command) => {
+                const ran = await box.handle.run(asking, ...command);
+                const port = command.includes('--bg') ? pending.pop() : undefined;
+                if (port !== undefined) {
+                    await given(box, port);
+                }
+                return ran;
+            },
+        };
+
+        // When - plain http is asked
+        const asked = await failure(p.https(context, handle, { state: 'off' }));
+        const stands = await tailnet(box.machine);
+
+        // Then - the first link moved, the switch stops at the second, and the other program is served as it was
+        expect(asked).toBe('ports.taken: box: 4000');
+        expect(stands).toStrictEqual([
+            '3000 http://127.0.0.1:3000 http',
+            '4000 http://127.0.0.1:7000',
+        ]);
+    });
+
+    test('a link another program holds since is forgotten, and its entry is not among the writes', async () => {
+        // Given - a Mac whose share of 3000 went outside Spwn, its port given to another program
+        const p = new Ports(unbounded);
+        const box = signedIn();
+        await share(p, box.handle, '3000', audience.private);
+        await given(box, '3000');
+
+        // When - its removal and a share with the machine alone are foretold, then the removal is made
+        const unshared = await p.plans.unshare(context, box.handle, { port: '3000' });
+        const local = await p.plans.share(context, box.handle, {
+            port: '3000',
+            to: audience.local,
+        });
+        await p.unshare(context, box.handle, { port: '3000' });
+        const stands = await tailnet(box.machine);
+
+        // Then - each writes the table alone, and the other program is served as it was
+        expect(unshared).toStrictEqual({
+            steps: ['Forget https://box.tail0.ts.net:3000/, which box no longer serves'],
+            writes: ['ports.ports/box'],
+        });
+        expect(local.writes).toStrictEqual(['ports.ports/box']);
         expect(stands).toStrictEqual(['3000 http://127.0.0.1:7000']);
     });
 });
