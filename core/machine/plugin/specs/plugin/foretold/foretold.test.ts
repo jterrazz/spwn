@@ -11,6 +11,10 @@ import { following, inWorld } from '../__setup__/store.ts';
 const context = background();
 
 const files = new Map([
+    [
+        '@team/rises',
+        "kind: plugin\nsummary: 'One.'\napp: { install: { script: [{ run: echo su, installed-if: { path: '~/.rises' } }] } }\n",
+    ],
     ['@team/tool', "kind: plugin\nsummary: 'One.'\napp: { install: { apt: [tool, tool-data] } }\n"],
     [
         '@team/set-up',
@@ -113,6 +117,36 @@ describe('foretold', () => {
         const { notices = [] } = strict(done[1], changed);
         expect([installed, plan[0], done[0], notices.length]).toStrictEqual([0, 0, 0, 1]);
         expect(strict(plan[1], foretold).steps).toStrictEqual(notices);
+    });
+
+    test('a plan asked with the word of its install given still runs nothing', async () => {
+        // Given - a machine that holds neither plugin
+        const dev = machine();
+        const words = installing('@team/set-up');
+
+        // When - the plan is asked bare, then with the word the install waits for
+        const bare = await dev.command(...planOf(words));
+        const worded = await dev.command(...words, '--plan');
+
+        // Then - one plan for both, no step ran and no record was written
+        expect([worded[0], worded[1]]).toStrictEqual([0, bare[1]]);
+        expect(dev.ran.filter(changes)).toStrictEqual([]);
+        expect(await recordOf(dev.shelf, context, '@team/tool')).toBeUndefined();
+    });
+
+    test('a step of the user that reaches root by itself is refused by the plan as by the install', async () => {
+        // Given - a plugin whose script names a program that becomes root
+        const dev = machine();
+        const words = installing('@team/rises');
+
+        // When - its install is asked for its plan, then runs
+        const plan = await dev.command(...planOf(words));
+        const done = await dev.command(...words);
+
+        // Then - both refuse in the same words, and nothing ran
+        expect(plan).toStrictEqual(done);
+        expect(plan[2]).toContain('plugins.escalates');
+        expect(dev.ran.filter((line) => line.includes('echo su'))).toStrictEqual([]);
     });
 
     test('an install asked for its plan with a digest that is another plan refuses as the install does', async () => {

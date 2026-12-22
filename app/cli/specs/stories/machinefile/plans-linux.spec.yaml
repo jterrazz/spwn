@@ -19,6 +19,22 @@ runs:
           writes
           {{any}}
       stderr: ''
+    - command: machinefile apply empty.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+      stderr: ''
+    - command: machinefile update empty.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+      stderr: ''
     - command: plugins list --on dev --all
       exit: 0
       stdout: |

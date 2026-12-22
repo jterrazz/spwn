@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
-import { plan as planOf } from '../../../contract/documents.ts';
+import { applied, plan as planOf } from '../../../contract/documents.ts';
 import { refusedOf, shownDigest } from '../__setup__/proofs.ts';
 import { following } from '../__setup__/updating.ts';
 
@@ -38,6 +38,29 @@ describe('foretold', () => {
             },
         ]);
         expect([dev.ran, held.asked, held.ran]).toStrictEqual([[], [], []]);
+    });
+
+    test.each([
+        { act: 'apply', text: 'words: [hello, there]\n' },
+        { act: 'update', text: 'apps: all\n' },
+    ])('$act runs the very steps its plan said, in their order', async ({ act, text }) => {
+        // Given - a machine that follows a file, and the digest its plan names
+        const { dev, held } = await following(text, undefined);
+        const asked = ['machinefile', act, '--on', 'dev'];
+        const [, plan] = await dev.command(...asked, '--plan');
+        const { steps } = strict(plan, foretold);
+        const digest = (steps.at(-1) ?? '').split(' ').at(-1) ?? '';
+        const before = dev.ran.length + held.ran.length;
+
+        // When - the act runs with that digest
+        const [exit, done] = await dev.command(...asked, '--seen', digest, '--yes');
+
+        // Then - each step it says it ran is the one foretold, and only the act ran any
+        const ran = strict(done, applied).steps.map((step) => `${step.key}: ${step.does}`);
+        expect([exit, before]).toStrictEqual([0, 0]);
+        expect(ran).toStrictEqual(steps.slice(0, -1).map((step) => step.replace(', as root', '')));
+        expect(ran).toHaveLength(2);
+        expect(dev.ran.length + held.ran.length).toBeGreaterThan(0);
     });
 
     test('an apply asked for its plan says the steps of the plan of its file, and a plan that changed is refused', async () => {
