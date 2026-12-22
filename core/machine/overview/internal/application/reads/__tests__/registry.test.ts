@@ -310,6 +310,7 @@ describe('registry', () => {
         expect(listed).toStrictEqual([
             '/bin/sh',
             '/usr/libexec/ApplicationFirewall/socketfilterfw',
+            'fdesetup',
             'launchctl',
             'plutil',
             'pmset',

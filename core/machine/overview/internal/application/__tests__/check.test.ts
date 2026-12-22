@@ -112,7 +112,8 @@ describe('check', () => {
             1,
             { ...head, fix: 'Turn FileVault on.', have: 'off', state: 'needs a look' },
         ],
-        ['', 127, { ...head, state: 'unknown', why: '`fdesetup status` did not say it' }],
+        ['FileVault is On.', 1, { ...head, state: 'unknown', why: 'fdesetup failed (exit 1)' }],
+        ['', 127, { ...head, state: 'unknown', why: 'fdesetup is absent' }],
     ])('testACheckThatNamesItsReadIsReadByTheTextOfItsValues: %j exit %i', (output, exit, row) => {
         // Given - what the machine answered the read
 

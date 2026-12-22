@@ -157,10 +157,11 @@ export class Inheritance {
             if (handle.name() !== machine) {
                 throw badLevel.of(name);
             }
+            const under = { reviewed: state.reviewed };
             await state.write(value, true, async () =>
                 value === undefined
-                    ? await settings.unset(context, handle, { name })
-                    : await settings.set(context, handle, { name, value }),
+                    ? await settings.unset(context, handle, { name }, under)
+                    : await settings.set(context, handle, { name, value }, under),
             );
             return { machine, status: 'set' };
         };

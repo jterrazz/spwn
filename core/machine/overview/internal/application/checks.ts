@@ -1,4 +1,5 @@
 import type { Finding } from '../../../../extension/concepts.ts';
+import { thisMac } from '../../../../extension/machine.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { strict } from '../../../../extension/strict.ts';
 import { byBytes } from '../../../../kernel/call/json.ts';
@@ -6,12 +7,15 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Check } from '../../../../plugin/manifest.ts';
+import { observedSettings } from '../../contract/manual.ts';
 import { check, item, needsALook, unknown, verdictOf } from '../../contract/rows.ts';
 import type { Judged, Row } from '../../contract/rows.ts';
 import { rowOf } from '../domain/item.ts';
 import { askedOf, firewall, givenBy, judge, refusalOf } from './check.ts';
 import type { Declared, Givers, Items, Shelf } from './gateway/checks.ts';
+import { disk, manual } from './reads/manual.ts';
 import type { Answered } from './reads/reading.ts';
+import { readTool } from './reads/tool.ts';
 
 // value: the key of a Machinefile this brick owns: the value each check is expected to read, by the check's name.
 export const checksKey = 'checks';
@@ -30,13 +34,16 @@ async function wantedOf(
     const wanted = new Map(
         Object.entries(checks).filter(([name]) => only === undefined || name === only),
     );
-    wanted.delete(firewall.name);
-    if (only === undefined || only === firewall.name) {
+    const names = observedSettings.filter((name) => only === undefined || name === only);
+    if (names.length > 0) {
         const [, settings] = await declared(context, machine, 'settings');
-        if (settings !== '' && settings !== 'null') {
-            const value = strict(settings, wire.map(wire.any()))[firewall.name];
+        const effective =
+            settings === '' || settings === 'null' ? {} : strict(settings, wire.map(wire.any()));
+        for (const name of names) {
+            wanted.delete(name);
+            const value = effective[name];
             if (typeof value === 'string') {
-                wanted.set(firewall.name, value);
+                wanted.set(name, value);
             }
         }
     }
@@ -46,6 +53,7 @@ async function wantedOf(
 // value: what the brick reads a machine through: what its file declares, the checks the Library's plugins give, what
 // the plugin brick knows of its apps, and the time; each left out reads nothing of its kind.
 export type Given = {
+    readonly host?: ((context: Context, machine: string) => Promise<Machine>) | undefined;
     readonly declared?: Declared | undefined;
     readonly shelf?: Shelf | undefined;
     readonly items?: Items | undefined;
@@ -58,6 +66,9 @@ async function answersOf(
     machine: Machine,
     given: Check,
 ): Promise<readonly Answered[]> {
+    if (given.read !== undefined) {
+        return [await readTool(context, machine, given.read)];
+    }
     const answers: Answered[] = [];
     for (const words of askedOf(given)?.asks ?? []) {
         answers.push(await machine.run(context, ...words));
@@ -68,6 +79,14 @@ async function answersOf(
 // value: why a read failed, in the words it failed with, screened of any secret a tool wrote into them.
 function said(thrown: unknown): string {
     return kept(thrown instanceof Error ? thrown.message : String(thrown));
+}
+
+function builtIn(name: string): Check | undefined {
+    return name === firewall.name ? firewall : manual.get(name);
+}
+
+function isHost(machine: Machine): boolean {
+    return machine.name() === thisMac && machine.facts().role === 'host' && !machine.guest();
 }
 
 export class Judging {
@@ -88,12 +107,20 @@ export class Judging {
         }
         const givers = await shelf.scan();
         for (const name of Object.keys(wanted).toSorted(byBytes)) {
-            const given = givenBy(name, givers(name));
+            const given = name === disk ? manual.get(name) : givenBy(name, givers(name));
             const refused = refusalOf(name, wanted[name] ?? '', given);
             if (refused !== '') {
                 throw new TypeError(refused);
             }
         }
+    }
+
+    async #target(context: Context, machine: Machine, name: string): Promise<Machine | undefined> {
+        if (name !== disk || isHost(machine)) {
+            return machine;
+        }
+        const host = await this.#given.host?.(context, machine.name());
+        return host !== undefined && isHost(host) ? host : undefined;
     }
 
     async #check(
@@ -104,16 +131,28 @@ export class Judging {
     ): Promise<Row> {
         const head = { item: name, kind: check, state: unknown, want };
         try {
-            const given =
-                name === firewall.name ? firewall : givenBy(name, (await scan)?.(name) ?? []);
+            const given = builtIn(name) ?? givenBy(name, (await scan)?.(name) ?? []);
             const refused = refusalOf(name, want, given);
             if (given === undefined || refused !== '') {
                 return { ...head, why: refused };
             }
-            const answers = await answersOf(context, machine, given);
+            const target = await this.#target(context, machine, name);
+            if (target === undefined) {
+                return {
+                    ...head,
+                    why: 'FileVault must be checked on the host. Connect the host to verify disk encryption.',
+                };
+            }
+            const answers = await answersOf(context, target, given);
             return judge(given, want, answers, this.#given.clock());
         } catch (error) {
-            return { ...head, why: `it could not be read: ${said(error)}` };
+            return {
+                ...head,
+                why:
+                    name === disk
+                        ? `FileVault could not be read on the host: ${said(error)}`
+                        : `it could not be read: ${said(error)}`,
+            };
         }
     }
 
@@ -127,7 +166,7 @@ export class Judging {
         const names = [...wanted.keys()].toSorted(byBytes);
         let scan: Promise<Givers> | undefined;
         for (const name of names) {
-            if (name !== firewall.name) {
+            if (builtIn(name) === undefined) {
                 scan ??= this.#given.shelf?.scan();
             }
             rows.push(await this.#check(context, machine, [name, wanted.get(name) ?? ''], scan));
