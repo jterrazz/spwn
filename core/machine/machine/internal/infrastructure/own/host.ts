@@ -40,7 +40,7 @@ import { is } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
-import { observing, sampled } from './watch.ts';
+import { observing, recorded, sampled } from './watch.ts';
 import { unseen, Window } from './window.ts';
 
 export type { Keys } from './lockdown.ts';
@@ -149,6 +149,10 @@ export class Host {
     // invariant: only recorded guests and incomplete makes are visible, in id order.
     async machines(context: Context): Promise<readonly Machine[]> {
         return await sampled(this, context);
+    }
+
+    async recorded(context: Context): Promise<readonly Machine[]> {
+        return await recorded(this, context);
     }
 
     async bootOf(context: Context, name: string) {

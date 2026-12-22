@@ -37,10 +37,12 @@ import type { Reaching } from './reaching.ts';
 import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import { unkept } from './unkept.ts';
 
-export type None = (error: unknown) => readonly never[];
+// value: why a host whose list was refused could read none of its machines, as each is then told; none when the refusal
+// itself is the answer.
+export type Unplaced = (error: unknown) => string | undefined;
 
-function refusing(error: unknown): never {
-    throw error;
+function listed(fleet: readonly Machine[]): readonly Shown[] {
+    return fleet.filter((one) => one.build !== true).map((one) => shown(one));
 }
 
 export class Machines {
@@ -53,23 +55,22 @@ export class Machines {
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
-    // value: the machines of a host that runs none of its own, from what refused its list; every other refusal is thrown.
-    readonly #none: None;
+    readonly #unplaced: Unplaced;
     readonly #names = new Names();
 
     constructor(given: {
         readonly host: Host;
         readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
-        readonly none?: None | undefined;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
+        readonly unplaced?: undefined | Unplaced;
         readonly unshared: readonly string[];
     }) {
         this.host = given.host;
         this.keep = given.keep;
-        this.#none = given.none ?? refusing;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
+        this.#unplaced = given.unplaced ?? (() => undefined);
         this.unshared = given.unshared;
     }
 
@@ -103,9 +104,19 @@ export class Machines {
         }
     }
 
+    // invariant: a host whose tart is not placed lists the machines its memory holds, each unread and saying why, so an
+    // empty list says it holds none; any other refusal is said.
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        const fleet: readonly Machine[] = await this.fleet(context, '').catch(this.#none);
-        return { machines: fleet.filter((one) => one.build !== true).map((one) => shown(one)) };
+        try {
+            return { machines: listed(await this.fleet(context, '')) };
+        } catch (error) {
+            const note = this.#unplaced(error);
+            if (note === undefined || this.host.recorded === undefined) {
+                throw error;
+            }
+            const known = listed(await this.host.recorded(context));
+            return { machines: known.map((one) => ({ ...one, note })) };
+        }
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {

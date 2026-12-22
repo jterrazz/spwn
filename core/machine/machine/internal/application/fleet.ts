@@ -29,7 +29,7 @@ import type { Guests } from './gateway/guest.ts';
 import type { Host, Machinefiles } from './gateway/host.ts';
 import { instance, resolved } from './instance.ts';
 import { Machines } from './machines.ts';
-import type { None } from './machines.ts';
+import type { Unplaced } from './machines.ts';
 import { creation, starting } from './plans.ts';
 import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
@@ -52,17 +52,16 @@ export type Given = {
     readonly made?: (context: Context, name: string) => Promise<boolean>;
     // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
     readonly machinefiles?: Machinefiles | undefined;
-    // value: the list of a host that runs no machine of its own, from what refused it.
-    readonly none?: None | undefined;
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
     // value: the name This Mac's first run gave it, and whether it gave one; none where no first run names This Mac.
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
+    readonly unplaced?: undefined | Unplaced;
 };
 
-// value: the state of a machine whose make wrote its record and never its guest: no part beats or checks it.
-const notMade = 'not-made';
+// value: the states of a machine whose guest was never made or cannot be read: no part beats or checks it.
+const absent: ReadonlySet<string> = new Set(['not-made', 'unread']);
 
 // value: the fleet as the engine holds it: the calls anyone asks, and what only the engine does for the parts it hosts
 // and itself: finding a machine, naming the machines that are there, a machine not made left out, running a command on one and stopping it; the
@@ -215,8 +214,8 @@ function fleetOf(
     const made = given.made ?? unmade;
     const machines: Machines = new Machines({
         host,
-        none: given.none,
         pages,
+        unplaced: given.unplaced,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
         ...withKeep(proved ?? keeping(given, () => machines)),
@@ -253,7 +252,7 @@ function fleetOf(
         made,
         names: async (context) => {
             const fleet = await machines.list(context, {});
-            return fleet.machines.filter((one) => one.state !== notMade).map((one) => one.id);
+            return fleet.machines.filter((one) => !absent.has(one.state)).map((one) => one.id);
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),

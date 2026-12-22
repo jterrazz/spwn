@@ -18,7 +18,7 @@ import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
 import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
-import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
+import { opener, showing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
@@ -243,7 +243,6 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         locks: locks(reach.shelf),
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
-        none: noneUnplaced,
         open,
         pages: reach.pages,
         pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
@@ -253,6 +252,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
+        unplaced,
         warn: reach.tell,
     });
 }

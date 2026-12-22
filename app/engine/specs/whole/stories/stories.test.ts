@@ -44,7 +44,7 @@ function rootRefused(place: Place): string {
 }
 
 function doorRefused(state: string, what: string): string {
-    return `${state}: refused: the door is loaded from a folder of this user's alone, and ${state} is ${what}`;
+    return `${state}: ${state} is ${what}: the engine works in a folder of yours alone, at mode 0700`;
 }
 
 // value: another program's folder of state, laid beside the engine's under the root of state of the place.
@@ -80,7 +80,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         'the folder of its state, a link to another program state',
         (place) => {
             symlinkSync(besideOf(place), place.state);
-            return doorRefused(place.state, 'a link');
+            return doorRefused(place.state, 'a link, or no folder');
         },
     ],
     [
@@ -88,7 +88,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         (place) => {
             besideOf(place);
             writeFileSync(place.state, 'mine\n', { mode: 0o600 });
-            return doorRefused(place.state, 'no folder');
+            return doorRefused(place.state, 'a link, or no folder');
         },
     ],
     [

@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { failed } from '../../../contract/errors.ts';
 import type { Described, Door, Kernel, Stat } from '../../../contract/kernel.ts';
 import type { Held, Identity } from '../../../contract/local.ts';
+import { fault, noFolder, unowned } from './alone.ts';
 import { locked, shared } from './locking.ts';
 import { within } from './within.ts';
 
@@ -110,15 +111,20 @@ async function walked(
     return undefined;
 }
 
+// value: what its owner or its mode says of a folder that does not open, none when they say nothing.
+async function closed(kernel: Kernel, state: string): Promise<string | undefined> {
+    const told = await kernel.boot.lstat(state);
+    return 'errno' in told ? undefined : fault(told.value, kernel.self.uid);
+}
+
 export async function opened(kernel: Kernel, state: string): Promise<number | string> {
-    const refused = (what: string): string =>
-        `${state} ${what}: the engine works in a folder of yours alone, at mode 0700`;
+    const refused = (what: string): string => unowned(state, what);
     const told = await kernel.boot.openFolder(state);
     if ('errno' in told) {
         const why = kernel.named(told.errno);
         return why === 'ELOOP' || why === 'ENOTDIR'
-            ? refused('is a link, or no folder')
-            : refused(`cannot be opened: ${why}`);
+            ? refused(noFolder)
+            : refused((await closed(kernel, state)) ?? `cannot be opened: ${why}`);
     }
     const fd = told.value;
     const stat = await kernel.boot.fstat(fd);
@@ -126,14 +132,10 @@ export async function opened(kernel: Kernel, state: string): Promise<number | st
         await kernel.boot.close(fd);
         return refused(`cannot be opened: ${kernel.named(stat.errno)}`);
     }
-    const mode = stat.value.mode % 0o1000;
-    if (stat.value.uid !== kernel.self.uid) {
+    const why = fault(stat.value, kernel.self.uid);
+    if (why !== undefined) {
         await kernel.boot.close(fd);
-        return refused(`is owned by user ${String(stat.value.uid)}`);
-    }
-    if (mode !== 0o700) {
-        await kernel.boot.close(fd);
-        return refused(`is open to others, mode ${mode.toString(8).padStart(4, '0')}`);
+        return refused(why);
     }
     return fd;
 }

@@ -11,15 +11,24 @@ export function asked(place: Place, ...args: readonly string[]): Said {
     return said(place, [...args, '--json']);
 }
 
+function part(read: unknown, name: string): unknown {
+    return typeof read === 'object' && read !== null ? Reflect.get(read, name) : undefined;
+}
+
+// value: what a command answered, none for one refused; and what the refusal of another is about.
+export function answer(ran: Said): unknown {
+    return part(JSON.parse(ran.stdout), 'data');
+}
+export function subject(ran: Said): unknown {
+    return part(part(JSON.parse(ran.stdout), 'error'), 'subject');
+}
+
 // value: how a command ended: its exit, the code of its refusal, and the code of the cause under it; no code for one
 // that did what it was asked.
 export function refusal(ran: Said): readonly [number, string, string] {
-    const read: unknown = JSON.parse(ran.stdout);
-    const error: unknown =
-        typeof read === 'object' && read !== null ? Reflect.get(read, 'error') : undefined;
+    const error = part(JSON.parse(ran.stdout), 'error');
     const field = (name: string): string => {
-        const value: unknown =
-            typeof error === 'object' && error !== null ? Reflect.get(error, name) : undefined;
+        const value = part(error, name);
         return typeof value === 'string' ? value : '';
     };
     return [ran.exit, field('code'), /^[a-z]+\.[a-z-]+(?=: )/u.exec(field('cause'))?.[0] ?? ''];

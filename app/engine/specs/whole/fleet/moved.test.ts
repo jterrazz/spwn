@@ -1,6 +1,6 @@
 import { endedWithin, unmade } from '../__setup__/homes.ts';
 import { digestOf, edited, openedOver, started } from './__setup__/fleet.ts';
-import { asked, done, followed, refusal } from './__setup__/repairs.ts';
+import { asked, done, followed, refusal, subject } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();
@@ -79,8 +79,12 @@ describe('moved', () => {
             [...reads, ...acts].map(() => moved),
         ]);
         expect(needs).not.toContain('not a document of keys');
-        expect(refusal(validated)).toStrictEqual([2, 'machinefile.invalid', '']);
-        expect(validated.stdout).toContain('until you take that commit: fleet');
+        expect([...refusal(validated), subject(validated)]).toStrictEqual([
+            2,
+            'machinefile.invalid',
+            '',
+            '@fleet/dev: the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit: fleet',
+        ]);
         expect([removed, taken, applied].map((ran) => refusal(ran))).toStrictEqual([
             done,
             done,

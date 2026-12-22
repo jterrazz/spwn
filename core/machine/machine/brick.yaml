@@ -23,7 +23,6 @@ handed:
     - locks
     - machinefiles
     - monotonic
-    - none
     - open
     - pages
     - paired
@@ -36,6 +35,7 @@ handed:
     - state
     - tell
     - thisMac
+    - unplaced
     - warn
 publishes:
     calls:

@@ -295,26 +295,29 @@ describe('locks', () => {
     );
 
     test.each(kernels(marked))(
-        '%s: a folder of state open to others, or a link, is not held',
+        '%s: a folder of state open to others, closed to its user, or a link, is not held',
         async (kernelName) => {
             const result = await integration.call(async (machines) => {
-                // Given - a folder of state the group may read, and one that is a link to a folder of its own
+                // Given - a folder of state the group may read, then one its own user may not open, and one that is a link to a folder of its own
                 const ground = await open(kernelName, machines);
                 const { home, state } = await homed(ground);
                 await trusted(ground, state, home);
                 await ground.chmod(state, 0o750);
                 const opened = await held(ground, state);
+                await ground.chmod(state, 0o000);
+                const closed = await held(ground, state);
                 await ground.chmod(state, 0o700);
                 const linked = `${home}/linked`;
                 await ground.symlink(state, linked);
                 const link = await held(ground, linked);
-                return { evidence: [opened, link], state, linked };
+                return { evidence: [opened, closed, link], state, linked };
             });
 
             // Then - each is refused, by what it is
             const { state, linked } = result.value;
             expect(result.value.evidence).toStrictEqual([
                 `${state} is open to others, mode 0750: the engine works in a folder of yours alone, at mode 0700`,
+                `${state} is at mode 0000: the engine works in a folder of yours alone, at mode 0700`,
                 `${linked} is a link, or no folder: the engine works in a folder of yours alone, at mode 0700`,
             ]);
         },
