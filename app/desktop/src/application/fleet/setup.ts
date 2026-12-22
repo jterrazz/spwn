@@ -1,3 +1,4 @@
+import type { Change } from './changed.ts';
 import type { Fleet, Guest, Job, Preview, Ran, SignIn } from './gateway.ts';
 import type { Operation } from './model.ts';
 import { reviewedPlans } from './reviewed.ts';
@@ -17,7 +18,7 @@ export type Setup = {
     readonly waits?: readonly SignIn[];
     readonly old?: true;
     readonly left?: true;
-    readonly differs?: readonly string[];
+    readonly differs?: readonly Change[];
 };
 
 export const awaiting = 'Running · Review the installation plan';

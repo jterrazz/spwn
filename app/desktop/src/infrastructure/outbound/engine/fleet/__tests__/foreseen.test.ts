@@ -93,6 +93,23 @@ describe('foreseen', () => {
         expect(odd.covered).toBe(false);
     });
 
+    test('a difference keeps its kind only beside the sentence it repeats', async () => {
+        // Given - one row in its place, one that repeats another sentence, and an engine with no rows
+        const row = { kind: 'source', key: '', about: '@spwn/setup', says: 'edited' };
+        const base = { machine: 'lab', preview: 'sha256:1', absent: [], plan, covered: false };
+        const differences = ['edited', 'moved'];
+        const told = await covered({ answer: { ...base, differences, changes: [row, row] } });
+        const older = await covered({ answer: { ...base, differences } });
+
+        // Then - no sentence is lost, and none is given a kind that is not its own
+        const bare = (says: string) => ({ kind: '', about: '', says });
+        expect(told.differences).toStrictEqual([
+            { kind: 'source', about: '@spwn/setup', says: 'edited' },
+            bare('moved'),
+        ]);
+        expect(older.differences).toStrictEqual(differences.map(bare));
+    });
+
     test.each([
         ['another computer', { machine: 'other', preview: 'sha256:1' }],
         ['another preview', { machine: 'lab', preview: 'sha256:2' }],

@@ -1,5 +1,6 @@
 {
     "badMachinefile": "machine.bad-machinefile",
+    "listDownloading": "plugins.list-downloading",
     "needed": "confirmation.needed",
     "readTimeout": "engine.read-timeout",
     "unseen": "machinefile.unseen"

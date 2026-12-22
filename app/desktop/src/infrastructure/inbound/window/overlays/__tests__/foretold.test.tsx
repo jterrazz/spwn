@@ -56,7 +56,7 @@ describe('foretold', () => {
 
         // Then - the owner is asked, with the engine's own sentence
         expect(page).toContain('Paused · The plan is not the one you saw');
-        expect(page).toContain('1 thing is not as you were shown.');
+        expect(page).toContain('would be set up another way. Nothing was installed.');
         expect(page).toContain(difference);
         expect(tree).toContain('Waits for you');
         expect(engine.of('machinefile.apply')).toHaveLength(0);

@@ -1,3 +1,4 @@
+import type { Change } from './changed.ts';
 import type { EngineLine } from '../gateway/engine.ts';
 import type {
     Account,
@@ -119,7 +120,7 @@ export type Job = {
 // value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
 export type Covered = {
     readonly covered: boolean;
-    readonly differences: readonly string[];
+    readonly differences: readonly Change[];
     readonly plan: Preview;
 };
 export type Progress = (operation: Operation, index: number) => void;

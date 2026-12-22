@@ -8,6 +8,12 @@ import type { Heard, Link, Told } from './watched.ts';
 // value: how long a read is waited for before it is unread.
 export const DEADLINE = 30_000;
 
+// value: what is said while Ubuntu's list of software comes to a new computer, how long that is waited for in all, and
+// value: the least time between two tries, each of which the engine holds for about fifteen seconds.
+const COMING = "Downloading Ubuntu's list of software.";
+const LONGEST = 30 * 60_000;
+const APART = 1000;
+
 type Stop = () => void;
 // value: the one stream that may stay silent for good: it tells changes, and there may be none.
 type Silent = 'operations.watch';
@@ -34,6 +40,7 @@ function notices(link: Link, asked: Request, options: Options) {
     const id = Symbol(call);
     const { waits } = link;
     let followed = false;
+    let coming = false;
     // invariant: the operation of an act speaks for it: once heard, the act says nothing of its own wait.
     function operated(operation: unknown) {
         if (act) {
@@ -66,7 +73,12 @@ function notices(link: Link, asked: Request, options: Options) {
             waits.dates.set(key, at ?? link.timer.now?.().getTime() ?? Date.now());
         }
     }
-    return { act, show, date, operated, begin: act ? undefined : options.report };
+    // invariant: a list still coming is one line with no button, kept from one try to the next.
+    function hold(on: boolean) {
+        coming = on;
+    }
+    const held = () => coming;
+    return { act, show, date, operated, hold, held, begin: act ? undefined : options.report };
 }
 
 // invariant: the two alarms own the slow and unread states. An act keeps its only outcome channel.
@@ -77,8 +89,13 @@ function alarms(
     expired: (said: string) => void,
 ) {
     const { act, show } = notice;
-    notice.begin?.({ kind: 'waiting' });
+    if (!notice.held()) {
+        notice.begin?.({ kind: 'waiting' });
+    }
     const slow = link.timer.after(4000, () => {
+        if (notice.held()) {
+            return;
+        }
         show(
             act
                 ? { kind: 'waiting', acting: 'Waiting for the engine to finish.' }
@@ -111,11 +128,40 @@ export function request<const Call extends string>(
 ): Stop {
     const notice = notices(link, asked, options);
     let stop: Stop = nothing;
+    const now = () => link.timer.now?.().getTime() ?? Date.now();
+    let first: number | undefined;
+    // invariant: a plan that waits for the list of software is asked again by itself, one try at a time, until it
+    // invariant: passes, fails for another reason, takes too long, or its reader leaves.
+    function again(told: Told, asked: number): boolean {
+        const comes = told.kind === 'failure' && told.failure.code === refusals.listDownloading;
+        if (!comes || notice.act || now() - (first ?? asked) >= LONGEST) {
+            return false;
+        }
+        const wait = APART - (now() - asked);
+        const ready = options.ready?.() !== false;
+        notice.hold(ready);
+        if (!ready) {
+            return true;
+        }
+        notice.show({ kind: 'waiting', acting: COMING });
+        if (wait <= 0) {
+            start();
+            return true;
+        }
+        const resting = link.timer.after(wait, start);
+        stop = () => {
+            resting();
+            notice.show();
+        };
+        return true;
+    }
     function start(): void {
         if (options.ready?.() === false) {
             return;
         }
         let waiting = options.quiet !== true;
+        const at = now();
+        first ??= at;
         let resume: Stop = nothing;
         const { open, close } = channel(link, asked, { ...options, operated: notice.operated });
         function retry() {
@@ -126,6 +172,7 @@ export function request<const Call extends string>(
             (options.attempt?.reopen ?? start)();
         }
         function expire(said: string) {
+            notice.hold(false);
             clear();
             close();
             if (options.resumeAfter !== undefined) {
@@ -153,6 +200,9 @@ export function request<const Call extends string>(
             notice.date(told);
             if (options.stream !== true || told.kind !== 'answer') {
                 stop();
+            }
+            if (again(told, at)) {
+                return;
             }
             answer(told);
         }, expire);
