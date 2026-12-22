@@ -1,0 +1,9 @@
+description: a folder takes a block of its own, as does each folder and each file in it
+fixture: ./__fixtures__/tree/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -skPx kept
+      exit: 0
+      stdout: |
+          16	kept

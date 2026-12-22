@@ -6,13 +6,17 @@ import { all } from './systems.ts';
 
 // value: what a real run finds where it stands, read before any program starts: whether its caller is the
 // administrator, whether a commit holds the package's bytes, the programs there, the words of the marker, the files an
-// earlier run left, the request and the system. What is not there is undefined.
+// earlier run left, the request, the system, and whether it can start the listeners a case asks for. `made` is the
+// container the run made for itself, which nothing of its host is in reach of: it needs no marker. What is not there is
+// undefined.
 
 export interface Standing {
     readonly administrator: boolean;
     readonly committed: boolean;
     readonly has: (program: string) => boolean;
     readonly left: readonly string[];
+    readonly listens: boolean;
+    readonly made: string | undefined;
     readonly marker: string | undefined;
     readonly request: string | undefined;
     readonly system: string | undefined;
@@ -32,7 +36,10 @@ export function requested(request: string | undefined): readonly string[] {
         .filter((line) => line !== '');
 }
 
-function unmarked({ marker, system }: Standing): string {
+function unmarked({ made, marker, system }: Standing): string {
+    if (made !== undefined) {
+        return '';
+    }
     if (marker === undefined) {
         return `marker: ${guestMarker} is not there: a real run is made on a throwaway guest alone`;
     }
@@ -62,7 +69,7 @@ function needsAdministrator(path: string, found: Case): boolean {
 }
 
 // value: why a case can not be run here, nothing when it can.
-function unfit(path: string, found: Case, { has, system }: Standing): string {
+function unfit(path: string, found: Case, { has, listens, system }: Standing): string {
     const program = programOf(path);
     if (needsAdministrator(path, found)) {
         return 'needs the administrator, whom a real run never asks for';
@@ -70,7 +77,7 @@ function unfit(path: string, found: Case, { has, system }: Standing): string {
     if (!all().some((each) => each.name === system && each.runs(program, found.kernel))) {
         return `is no case of ${system ?? 'an unknown system'}`;
     }
-    if (found.serve.length > 0) {
+    if (found.serve.some((entry) => !listens || !('listening' in entry))) {
         return 'starts from a service or a state this runner does not supply';
     }
     return has(program) ? '' : `needs the program ${program}, which is not installed`;

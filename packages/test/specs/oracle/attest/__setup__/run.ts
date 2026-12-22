@@ -14,7 +14,7 @@ import { packageData } from '../../../../case/own.ts';
 import type { Standing } from '../../../../double/src/asked.ts';
 import type { Ask, Marks } from '../../../../double/src/attest.ts';
 import { attesting } from '../../../../double/src/attesting.ts';
-import type { Home } from '../../../../double/src/attesting.ts';
+import type { Ground, Home } from '../../../../double/src/attesting.ts';
 import { guestMarker, guestNamed } from '../../../../double/src/bin.ts';
 
 // value: where a real run is asked for and answered: `ask.txt` holds a case a line, `rows.yaml` the rows of the cases
@@ -57,6 +57,8 @@ function standing(): Standing {
             said(['git', 'ls-files', '--others', '--exclude-standard', 'packages/test']) === '',
         has: (program) => Bun.which(program, { PATH: path }) !== null,
         left: answers.filter((file) => existsSync(join(folder, file))),
+        listens: false,
+        made: undefined,
         marker: text(guestMarker),
         request: text(join(folder, 'ask.txt')),
         system: systemHere(),
@@ -93,7 +95,7 @@ function asking(home: string, variables: readonly string[]): Ask {
     };
 }
 
-function homeOf(files: Readonly<Record<string, string>>, variables: readonly string[]): Home {
+function homeOf({ env, files }: Ground): Home {
     const home = mkdtempSync(join(tmpdir(), 'attest-'));
     chmodSync(home, 0o700);
     for (const [file, bytes] of Object.entries(files)) {
@@ -101,7 +103,7 @@ function homeOf(files: Readonly<Record<string, string>>, variables: readonly str
         writeFileSync(join(home, file), bytes);
     }
     return {
-        ask: asking(home, variables),
+        ask: asking(home, env),
         remove: () => {
             rmSync(home, { force: true, recursive: true });
         },

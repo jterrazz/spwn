@@ -61,8 +61,8 @@ that ordering. A real Tart listing can differ.
 
 1. Exercise the case on the model. Check the expected result and the state it leaves.
 2. Run the corresponding real proof in the intended environment.
-   `make systems-real` exercises one Git identity case in an Ubuntu container
-   on a marked Linux bench. It does not attest the other programs.
+   `make attest-linux` asks the real programs of a throwaway Ubuntu container
+   every case in its [list](../specs/oracle/attest/__setup__/ubuntu/cases.txt).
    `make kernel-cases` has its own guest restrictions. See [the targets](../../../Makefile).
 3. Check [the attestation reader](../double/src/attested.ts). A row identifies the
    path and content of a case for that system. A scenario needs every case that
@@ -86,12 +86,15 @@ authenticate the runner. A case stays pending until every applicable system
 has a matching row. If any case for a scenario on a
 system lacks a matching row, that scenario remains unattested there.
 
-The following runs cover `programs/git/cases/replace-all.spec.yaml`.
+Two commands make a real run.
 
-- [Linux](../specs/oracle/attest/git.guest.test.ts) uses `make systems-real`
-  with a fresh home and a real SSH server in a disposable Ubuntu 24.04
-  container. Read `.artifacts/attest/ubuntu-24.04.yaml` after a successful
-  run. See the [guest restrictions](../../../docs/guides/test.md#what-can-reach-a-real-system).
+- On any Linux with Docker, `make attest-linux` builds a pinned Ubuntu 24.04
+  image and starts [one container](../specs/oracle/attest/__setup__/container.ts)
+  with no network, nothing of the host mounted and an ordinary user. It needs
+  no marker. It starts the listeners a case asks for, and writes
+  `.artifacts/attest/ubuntu-24.04.yaml`. CI runs it on every pull request.
+  The container is removed when the run ends or is stopped. After a `kill -9`
+  it ends by itself within ten minutes.
 - On the designated marked guest, `make attest` runs the cases that
   `.artifacts/attest/ask.txt` names, one path a line. It writes `rows.yaml`
   for the cases that agree and `findings.txt` for the others.

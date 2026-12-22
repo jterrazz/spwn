@@ -13,6 +13,8 @@ const ready: Standing = {
     committed: true,
     has: () => true,
     left: [],
+    listens: false,
+    made: undefined,
     marker: 'tmp-bench3 throwaway guest, marked for T0-KIT by amendment 10, 2026-12-01\n',
     request: `${file}\n`,
     system: 'ubuntu-24.04',
@@ -23,7 +25,7 @@ function computer(): Host & { readonly asked: string[] } {
     const asked: string[] = [];
     return {
         asked,
-        home: (files) => {
+        home: ({ files }) => {
             asked.push(`home of ${String(Object.keys(files).length)}`);
             return {
                 ask: (program) => {
@@ -127,6 +129,22 @@ describe('asked', () => {
             [`case: ${mac} is no case of ubuntu-24.04`],
             [`case: ${file} needs the program true, which is not installed`],
             [`case: ${served} starts from a service or a state this runner does not supply`],
+        ]);
+    });
+
+    test('a container the run made for itself needs no marker, and may start the listeners of a case alone', () => {
+        // Given - a container, a case that starts from a listener, and one that starts from a state
+        const made = { listens: true, made: 'ubuntu:24.04', marker: undefined };
+        const listening = 'programs/ss/cases/listening.spec.yaml';
+        const given = 'programs/df/emulated/root-seeded-on-darwin.spec.yaml';
+
+        // Then - the first runs, and the state is still refused
+        expect([
+            refused({ ...made, request: listening }).some((one) => one.startsWith('case:')),
+            refused({ ...made, request: given, system: 'macos' }),
+        ]).toStrictEqual([
+            false,
+            [`case: ${given} starts from a service or a state this runner does not supply`],
         ]);
     });
 
