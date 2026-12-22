@@ -56,17 +56,17 @@
         "device03.y": 1052,
         "device03.w": 358,
         "device03.h": 206,
-        "device-free01.x": 291,
+        "device-free01.x": 242,
         "device-free01.y": 626,
-        "device-free01.w": 67,
+        "device-free01.w": 116,
         "device-free01.h": 16,
-        "device-free02.x": 291,
+        "device-free02.x": 242,
         "device-free02.y": 848,
-        "device-free02.w": 67,
+        "device-free02.w": 116,
         "device-free02.h": 16,
-        "device-free03.x": 298,
+        "device-free03.x": 249,
         "device-free03.y": 1070,
-        "device-free03.w": 60,
+        "device-free03.w": 109,
         "device-free03.h": 16,
         "device-graph01.x": 32,
         "device-graph01.y": 684,
@@ -225,5 +225,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "Machine Agent OS Command post Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Remote studio-infrastructure Command post Find or do… ⌘K Command post All 9 in order Last check 2 min ago Checks 61 / 61 pass Every check passes Rules 5 / 6 on Last night 5 actions, 1 retried Devices Devices Mac mini 19 GB free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB free Load 14% Memory 34% 325 GB free 1 Mac mini (old) 2 GB free Load 11% Memory 100% 325 GB free 1 Spawn Library Software developer Customer support Data analyst Bookkeeper Video editor Other…"
+    "text": "Machine Agent OS Command post Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Remote studio-infrastructure Command post Find or do… ⌘K Command post All 9 in order Last check 2 min ago Checks 61 / 61 pass Every check passes Rules 5 / 6 on Last night 5 actions, 1 retried Devices Mac mini 19 GB memory free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB memory free Load 14% Memory 34% 325 GB free 1 Mac mini (old) 2 GB memory free Load 11% Memory 100% 325 GB free 1 Spawn Library Software developer Customer support Data analyst Bookkeeper Video editor Other…"
 }

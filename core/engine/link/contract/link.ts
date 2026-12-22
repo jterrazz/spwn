@@ -64,6 +64,22 @@ export const answered = new Mode({
     when: 'the far Mac refused the call, and said why after the colon',
 });
 
+export const unbegun = new Mode({
+    code: 'link.unbegun',
+    repair: 'ask the call again when you want it',
+    type: refusedType,
+    when: 'the call was stopped before it left this Mac, so the far Mac was asked nothing',
+});
+
+// invariant: a call is said stopped only once the far Mac said it was running when the stop came, and that it ended
+// without its answer: what it had begun is not said undone.
+export const stopped = new Mode({
+    code: 'link.stopped',
+    repair: 'read why it ended after the colon, and look on the far Mac at what it had begun before asking it again',
+    type: refusedType,
+    when: 'the far Mac was told to stop the call, and the call ended there without finishing',
+});
+
 // invariant: a frame that left and was not answered is never said as refused: an act it asked may be done.
 export const unanswered = new Mode({
     code: 'link.unanswered',

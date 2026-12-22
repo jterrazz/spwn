@@ -6,11 +6,12 @@ import { bufferOf } from './ssh.ts';
 // one's own.
 export const channelType = 'link@spwn';
 
-// value: what a dialer asks the door on the channel: a challenge for its next hello, that hello, or one frame; and the
-// door's reply.
+// value: what a dialer asks the door on the channel: a challenge for its next hello, that hello, one frame, or the
+// frame that stops the one still answered; and the door's reply.
 export const askChallenge = 0x63;
 export const askGreet = 0x67;
 export const askSend = 0x73;
+export const askStop = 0x74;
 const replied = 0x72;
 
 // value: the most bytes one message of the channel holds; a far Mac that says more is cut off.

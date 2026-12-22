@@ -103,7 +103,7 @@ runs:
             awake keep: Keep a Mac from sleeping when idle, for a term from one minute to a day.
             awake off: End the keep-awake of a Mac now, so it sleeps as it is set to.
             automations list: List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.
-            automations remove: Remove a job of the machine's user: stop it, then delete its file.
+            automations remove: Remove a job of a guest Mac's user: stop it, then delete its file.
             ports list: List every listening port by who can reach it: needs you, public, private, this machine only.
             ports share: Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.
             ports unshare: Stop sharing a port, and do not share it again until asked.
@@ -113,10 +113,10 @@ runs:
             servers list: List the machines marked as servers: whether each answers, and whether its health check does.
             servers enable: Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.
             servers disable: Make a server an ordinary machine again: it keeps running, and nothing is deleted.
-            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
+            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.
             storage free: Free what a machine can rebuild, and answer what is free after.
-            storage erase: Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.
-            storage move: Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.
+            storage erase: Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.
+            storage move: Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.
             needs list: List what needs the owner on every machine that is there, ranked, and counted per machine; a need cleared at this Mac is listed with --all alone.
             needs show: Show one thing that needs the owner: where it was read, what it says and how it is fixed.
             needs fix: Fix one thing that needs the owner on this Mac, by the call it carries; a need read on another Mac is refused.

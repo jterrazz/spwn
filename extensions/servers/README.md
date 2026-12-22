@@ -19,6 +19,19 @@ To keep `dev`, run `spwn machines keep dev` and check its status.
 - Restarts a machine in response to a failed health check.
 - Stops the machine or deletes it when server mode is disabled.
 
+## Is a server running, answering or kept?
+
+These are three separate facts.
+
+| Fact                             | Where to read it     | What the server mark changes |
+| -------------------------------- | -------------------- | ---------------------------- |
+| The machine runs                 | `spwn machines list` | Nothing                      |
+| The machine and its check answer | `spwn servers list`  | The check is asked and shown |
+| Its disk is kept from upkeep     | `spwn machines keep` | Nothing                      |
+
+A throwaway marked as a server stays a throwaway: an upkeep rule can delete it
+once it is stopped, until `spwn machines keep` keeps it.
+
 ## Which switch wins?
 
 A followed Machinefile takes precedence over the saved switch. Under `extensions`,
