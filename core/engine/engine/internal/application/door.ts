@@ -129,7 +129,7 @@ const acts = {
         `[ "$(${find} . | ${wc} -l)" -eq "$(${find} . -xdev | ${wc} -l)" ] || exit 79`,
         `d="$(${dirname} -- "$f")/.$(${basename} -- "$f").erased.$$"`,
         `${mv} -- "$f" "$d" || exit 82`,
-        `if [ ! . -ef "$d" ]; then [ -e "$f" ] || [ -L "$f" ] || ${mv} -- "$d" "$f"; exit 81; fi`,
+        `if [ -L "$d" ] || [ ! . -ef "$d" ]; then [ -e "$f" ] || [ -L "$f" ] || ${mv} -- "$d" "$f"; exit 81; fi`,
         `cd / && ${rm} -rf -- "$d"`,
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],

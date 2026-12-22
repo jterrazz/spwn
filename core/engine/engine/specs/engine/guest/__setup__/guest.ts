@@ -48,11 +48,15 @@ export function homed(
     return { home: guestHome('dev', shell(home, ran, hostile)), ran };
 }
 
-// value: the same home, where another folder takes the name of the one an erase judged right before it is renamed away.
-export function swapped(home: string): Home {
+// value: the same home, where another folder, or a link back to it, takes the name of the one an erase judged right before it
+// is renamed away.
+export function swapped(
+    home: string,
+    other = '/bin/mkdir -- "$f"; echo other > "$f/b"',
+): Home {
     const run = shell(home, []);
     const renamed = '/bin/mv -- "$f" "$d"';
-    const swap = '/bin/mv -- "$f" "$f.first"; /bin/mkdir -- "$f"; echo other > "$f/b"';
+    const swap = `/bin/mv -- "$f" "$f.first"; ${other}`;
     return guestHome(
         'dev',
         async (context, command) =>

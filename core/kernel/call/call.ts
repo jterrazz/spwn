@@ -67,20 +67,15 @@ function declared(meta: Meta, thrown: unknown): unknown {
 }
 
 // invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
-// only to ask: a word given runs the call whatever it would have seen, and a call that gives a mark judges it itself.
-async function asked(
+// only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came. A
+// call that gives a mark judges it itself.
+async function asking(
     bound: Bound,
     context: Context,
-    raw: string,
     document: Document,
-): Promise<void> {
-    const waits = awaited(bound, context, raw, document);
-    if (waits === undefined) {
-        return;
-    }
-    const [mode, consequence] = waits;
-    const now = (await bound.sees?.(context, document)) ?? '';
-    throw question(mode, consequence, now);
+    [mode, consequence]: NonNullable<ReturnType<typeof awaited>>,
+): Promise<unknown> {
+    return question(mode, consequence, (await bound.sees?.(context, document)) ?? '');
 }
 
 async function invoked(
@@ -99,7 +94,10 @@ async function invoked(
             throw declared(meta, error);
         });
     }
-    await asked(bound, context, raw, document);
+    const waits = awaited(bound, context, raw, document);
+    if (waits !== undefined) {
+        throw await asking(bound, context, document, waits);
+    }
     return await bound.run(context, document, each ?? (() => undefined)).catch((error: unknown) => {
         throw declared(meta, error);
     });
