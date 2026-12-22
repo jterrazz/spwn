@@ -3,7 +3,7 @@ import type { Tone } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 import { useId } from 'react';
 
-import type { Permission } from '../../../../../application/fleet/model.ts';
+import type { Hypervisor, Permission } from '../../../../../application/fleet/model.ts';
 import { engineName } from '../../../../../application/fleet/rules.ts';
 import { named } from '../../../../../application/gateway/shell.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -12,7 +12,8 @@ import { ReadNote } from '../journal/note.tsx';
 import { FOUND, LABELS, LOCAL_NETWORK, PRESSES, useNetwork } from './network.ts';
 import type { Asking } from './network.ts';
 import { useNoSensor } from './sensor.ts';
-import { SWITCHES, useSwitches } from './switches.ts';
+import { GENERAL, NOTICES, useSwitches } from './switches.ts';
+import type { Row, Switched, Switches } from './switches.ts';
 
 import sheet from './settings.css?inline';
 
@@ -47,17 +48,27 @@ const NO_SENSOR: Seen = {
     word: 'No sensor',
 };
 
+// value: the trust the engine read in its own copy of the hypervisor, and what repairs a copy it would refuse to run
+// value: (core/machine/hypervisor, `tartUntrusted` and `tartMissing`).
+const REPAIR = 'Machines cannot run. Install Spwn again, then open it.';
+const TRUSTS: Readonly<Record<string, Seen>> = {
+    'not-placed': { does: REPAIR, tone: 'bad', word: 'Missing' },
+    trusted: { tone: 'ok', word: 'Trusted' },
+    untrusted: { does: REPAIR, tone: 'bad', word: 'Not trusted' },
+};
+const UNREAD: Seen = { tone: 'off', word: 'Not read' };
+
 function Switch({
-    at,
     detail,
     flip,
+    id: which,
     measured,
     on,
     title,
 }: {
-    readonly at: number;
-    readonly detail: string;
+    readonly detail?: string | undefined;
     readonly flip: () => void;
+    readonly id: Switched;
     readonly measured: boolean;
     readonly on: boolean;
     readonly title: string;
@@ -67,12 +78,12 @@ function Switch({
         <div className="setrow">
             <div className="tx">
                 <b id={id}>{title}</b>
-                <span>{detail}</span>
+                {detail === undefined ? null : <span>{detail}</span>}
             </div>
             <button
                 aria-labelledby={id}
                 className="swt"
-                data-testid={`switch-${at}`}
+                data-testid={`switch-${which}`}
                 onClick={flip}
                 role="switch"
                 type="button"
@@ -82,6 +93,32 @@ function Switch({
             />
         </div>
     );
+}
+
+function Rows({
+    app,
+    rows,
+    switches,
+}: {
+    readonly app: string;
+    readonly rows: readonly Row[];
+    readonly switches: Switches;
+}): ReactElement[] {
+    return rows.map(({ detail, id, title }) => (
+        <Switch
+            detail={detail === undefined ? undefined : named(detail, app)}
+            flip={() => {
+                if (switches.measured(id)) {
+                    switches.flip(id);
+                }
+            }}
+            id={id}
+            key={id}
+            measured={switches.measured(id)}
+            on={switches.on(id)}
+            title={title}
+        />
+    ));
 }
 
 // invariant: Local Network is said as the last ask of the app found it, which macOS says to no read: that macOS asks
@@ -161,11 +198,38 @@ function Permissions({ app }: { readonly app: string }): null | ReactElement {
     );
 }
 
+// invariant: the version of the hypervisor is the one its copy says, only where the engine would run that copy.
+function Hypervised({
+    app,
+    shown,
+}: {
+    readonly app: string;
+    readonly shown: Hypervisor;
+}): ReactElement {
+    const seen = TRUSTS[shown.trust] ?? UNREAD;
+    return (
+        <div className="setrow">
+            <div className="tx">
+                <b>{shown.name}</b>
+                {seen.does === undefined ? null : <span>{named(seen.does, app)}</span>}
+            </div>
+            {shown.version === undefined ? null : (
+                <span className="mono t2">{shown.version}</span>
+            )}
+            <span className="st">
+                <Dot tone={seen.tone} />
+                {seen.word}
+            </span>
+        </div>
+    );
+}
+
 // invariant: the version is the app's own, as its process says it, then the engine's with its own word; whether either
 // invariant: is up to date is no read, so the row never claims it.
 function Version({ app }: { readonly app: string }): ReactElement {
     const { fleet, shell } = usePage();
     const engine = useRead(fleet.engine);
+    const hypervisor = useRead(fleet.hypervisor);
     const line = engine.kind === 'read' ? engine.value : undefined;
     const version = line?.state === 'running' ? line.version : undefined;
     const word =
@@ -181,6 +245,7 @@ function Version({ app }: { readonly app: string }): ReactElement {
                 </div>
                 {version === undefined ? null : <span className="mono t2">{version}</span>}
             </div>
+            {hypervisor.kind === 'read' ? <Hypervised app={app} shown={hypervisor.value} /> : null}
         </Section>
     );
 }
@@ -196,21 +261,7 @@ function Page(): ReactElement {
             </style>
             <PageHead title="Settings" />
             <Section title={app}>
-                {SWITCHES.map(([title, detail], at) => (
-                    <Switch
-                        at={at}
-                        detail={named(detail, app)}
-                        flip={() => {
-                            if (switches.measured(at)) {
-                                switches.flip(at);
-                            }
-                        }}
-                        key={title}
-                        measured={switches.measured(at)}
-                        on={switches.on[at] === true}
-                        title={title}
-                    />
-                ))}
+                <Rows app={app} rows={GENERAL} switches={switches} />
                 <div className="setrow">
                     <span className="t2">
                         {named('Scheduled rules can run without asking again.', app)}
@@ -218,6 +269,9 @@ function Page(): ReactElement {
                 </div>
             </Section>
 
+            <Section title="Notices">
+                <Rows app={app} rows={NOTICES} switches={switches} />
+            </Section>
             <Permissions app={app} />
             <Version app={app} />
         </>

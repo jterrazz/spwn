@@ -187,7 +187,7 @@ function ImageRow({
                 <td className="num">
                     {size === undefined ? <span className="nil t3">—</span> : gb(size)}
                 </td>
-                <td>{used === undefined || used.length === 0 ? '—' : used.join(', ')}</td>
+                <td className="uses">{used === undefined || used.length === 0 ? '—' : used.join(', ')}</td>
                 <td className="n1">
                     {way === undefined ? null : (
                         <button
@@ -219,7 +219,7 @@ function Listed({
     return (
         <Section title="System images">
             <div className="tscroll">
-                <table className="tbl">
+                <table className="tbl imgs">
                     <thead>
                         <tr>
                             <th>Image</th>

@@ -1,20 +1,55 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
-import { Cancel, Sheet } from './sheet.tsx';
+import type { Begin } from '../../../../application/gateway/work.ts';
+import { Cancel, Refused, Sheet } from './sheet.tsx';
 
+// invariant: the link is asked only once the host its name leads to is read, so the question names the other Mac; a host
+// invariant: not read is said here and asks nothing.
 export function Pairing({
+    aimed,
+    begin,
     close,
     perform,
 }: {
+    readonly aimed: Fleet['aimed'];
+    readonly begin: Begin;
     readonly close: () => void;
     readonly perform: (call: Call) => void;
 }): ReactElement {
     const [name, setName] = useState('');
+    const [reading, setReading] = useState(false);
+    const [said, setSaid] = useState<string>();
+    const open = useRef(true);
+    useEffect(() => {
+        open.current = true;
+        return () => {
+            open.current = false;
+        };
+    }, []);
     const next = () => {
-        close();
-        perform({ name: 'devices.link', inputs: { name: name.trim() } });
+        const device = name.trim();
+        setReading(true);
+        setSaid(undefined);
+        begin(async () => {
+            const found = await aimed(device);
+            if (!open.current) {
+                return;
+            }
+            setReading(false);
+            if ('said' in found) {
+                setSaid(found.said);
+                return;
+            }
+            close();
+            perform({
+                name: 'devices.link',
+                inputs: { name: device },
+                windowHost: found.host,
+            });
+        });
     };
     return (
         <Sheet
@@ -25,7 +60,7 @@ export function Pairing({
                     <Cancel close={close} />
                     <button
                         className="btn pri"
-                        disabled={!name.trim()}
+                        disabled={reading || !name.trim()}
                         onClick={next}
                         type="button"
                     >
@@ -43,12 +78,15 @@ export function Pairing({
                 Device name{' '}
                 <input
                     className="inp"
+                    disabled={reading}
                     onChange={(event) => {
                         setName(event.target.value);
+                        setSaid(undefined);
                     }}
                     value={name}
                 />
             </label>
+            <Refused said={said} />
         </Sheet>
     );
 }

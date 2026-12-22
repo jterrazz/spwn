@@ -76,6 +76,7 @@ export type Band = 'now' | 'wait' | 'will';
 export type Call = {
     readonly reviewedDisk?: Disk;
     readonly windowDevice?: string;
+    readonly windowHost?: string;
     readonly windowService?: string;
     readonly unproved?: true;
     readonly ruleNeedsYes?: true;

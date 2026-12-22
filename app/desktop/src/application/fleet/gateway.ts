@@ -128,8 +128,11 @@ export type Covered = {
     readonly differences: readonly Change[];
     readonly plan: Preview;
 };
+// value: the host a device's name leads to, read before its link is asked, or why it was not read.
+export type Aimed = { readonly host: string } | { readonly said: string };
 export type Progress = (operation: Operation, index: number) => void;
 export type Fleet = {
+    readonly aimed: (name: string) => Promise<Aimed>;
     readonly job?: (file: string) => Promise<Job | undefined>;
     readonly verify?: (job: Job, guest: Guest, claim: Operation) => Promise<boolean>;
     readonly covered?: (

@@ -125,6 +125,9 @@ pub const HOLDS: [(&str, &[&str]); 28] = [
     ("upkeep.set", &["at"]),
 ];
 
+// value: the act the window reads the plan of before it asks its question, since this Mac alone knows the host it goes to.
+const FORETOLD: &str = "devices.link";
+
 // value: a plain yes for this Mac itself.
 fn local(word: &Word) -> bool {
     word.confirmed && word.typed.is_none() && word.target.as_deref() == Some("This Mac")
@@ -333,6 +336,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
     }
     let valid = match call {
+        FORETOLD if !word.confirmed => !word.carried() && holds(input, &["name"], &[]),
         "devices.forget" => word.names(input, "device"),
         "awake.keep" => local(word) && input["for"].as_str().is_some_and(|term| TERMS.contains(&term)),
         "awake.off" => local(word),
@@ -360,6 +364,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
 
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
 // came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
+// invariant: `FORETOLD` with no yes is asked for its plan, never run.
 pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
     let mut stream = match UnixStream::connect(path) {
         Ok(stream) => stream,
@@ -379,6 +384,9 @@ pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(He
     }
     if let Some(typed) = &word.typed {
         asked["typed"] = json!(typed);
+    }
+    if call == FORETOLD && !word.confirmed {
+        asked["planned"] = json!(true);
     }
     let mut written = asked.to_string();
     written.push('\n');

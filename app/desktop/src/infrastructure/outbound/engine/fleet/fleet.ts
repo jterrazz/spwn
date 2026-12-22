@@ -9,6 +9,7 @@ import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Acts, Link } from '../watched.ts';
 import { run } from './acted.ts';
+import { aimedAt } from './aimed.ts';
 import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
 import { choicesOf } from './choices.ts';
 import { observed } from './devices.ts';
@@ -200,6 +201,7 @@ export function engineFleet(source: Link): Fleet {
     const { local } = targetsOf(known);
     const left = lingering(link);
     return {
+        aimed: async (name) => await aimedAt(link, name),
         waiting: waits.waiting,
         ...exposed(link, known, left.acts),
         ...reports(link),

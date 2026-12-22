@@ -38,7 +38,7 @@ struct PanelView: View {
             }
             if !drawn.machines.isEmpty {
                 section("Machines")
-                ForEach(drawn.machines, id: \.name) { machine in
+                ForEach(drawn.machines, id: \.id) { machine in
                     self.machine(machine)
                 }
             }
@@ -132,6 +132,8 @@ struct PanelView: View {
                     Image(systemName: machine.unfolded ? "chevron.down" : "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .frame(width: 16)
+                        .opacity(machine.far ? 0 : 1)
+                        .accessibilityHidden(machine.far)
                     Text(machine.name).font(.system(size: 13))
                     Spacer(minLength: 8)
                     Text(machine.needs)
@@ -141,6 +143,7 @@ struct PanelView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .allowsHitTesting(!machine.far)
             ForEach(machine.lines, id: \.self) { line in
                 Text(line)
                     .font(.system(size: 11))
@@ -149,7 +152,8 @@ struct PanelView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, machine.under ? 32 : 16)
+        .padding(.trailing, 16)
         .padding(.vertical, 4)
     }
 

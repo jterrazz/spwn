@@ -44,12 +44,19 @@ public struct Row: Equatable {
     public let acts: [Act]
 }
 
-// value: one machine the engine counted, its needs in words, and the lines its pages say once it is unfolded.
+// value: one machine of the list: its needs in words, and the lines its pages say once it is unfolded. With more than one
+// value: Mac each machine is `under` its own; one of another Mac is read there, so it is `far` and never unfolds here.
 public struct Machine: Equatable {
+    public let mac: String
     public let name: String
     public let needs: String
     public let unfolded: Bool
     public let lines: [String]
+    public let under: Bool
+    public let far: Bool
+
+    // invariant: two Macs may each hold a machine of one name.
+    var id: String { "\(mac)/\(name)" }
 }
 
 // value: everything the panel draws, from what the engine answered alone: it ranks, colours and judges nothing.
@@ -173,18 +180,42 @@ public struct Drawn: Equatable {
         }
     }
 
+    // invariant: the engine counts the machines of this Mac alone; another Mac is known by the needs it reported, so it
+    // invariant: is listed with the machines those name and never said to need nothing.
     static func machines(_ needs: Read<Needs>, heard: [String: Heard], unfolded: [String], seen: Seen) -> [Machine] {
         guard case let .read(document) = needs else { return [] }
-        return document.counts.map { count in
+        let others = firsts(document.needs.map(\.from)).filter { $0 != thisMac }
+        let here = document.counts.map { count in
             let open = unfolded.contains(count.machine)
             let key = Call.key(Call.overview, machine: count.machine)
             return Machine(
+                mac: thisMac,
                 name: count.machine,
-                needs: count.needs == 0 ? "nothing needs you" : count.needs == 1 ? "1 need" : "\(count.needs) needs",
+                needs: count.needs == 0 ? "nothing needs you" : counted(count.needs),
                 unfolded: open,
-                lines: open ? lines(heard[key], reading: seen.flying[key] != nil) : []
+                lines: open ? lines(heard[key], reading: seen.flying[key] != nil) : [],
+                under: !others.isEmpty && count.machine != thisMac,
+                far: false
             )
         }
+        return here.filter { !$0.under } + here.filter(\.under) + others.flatMap { mac in
+            let of = document.needs.filter { $0.from == mac }.map(\.machine)
+            return ([mac] + firsts(of).filter { $0 != mac }).map { name in
+                let count = of.filter { $0 == name }.count
+                return Machine(
+                    mac: mac, name: name, needs: count == 0 ? "" : counted(count), unfolded: false, lines: [],
+                    under: name != mac, far: true
+                )
+            }
+        }
+    }
+
+    static func counted(_ needs: Int) -> String {
+        needs == 1 ? "1 need" : "\(needs) needs"
+    }
+
+    static func firsts(_ names: [String]) -> [String] {
+        names.enumerated().filter { names.firstIndex(of: $1) == $0 }.map(\.element)
     }
 
     static func lines(_ heard: Heard?, reading: Bool) -> [String] {
@@ -249,7 +280,9 @@ public struct Drawn: Equatable {
         if !machines.isEmpty {
             lines.append("machines:")
             for machine in machines {
-                lines.append("  \(machine.unfolded ? "v" : ">") \(machine.name) · \(machine.needs)")
+                let mark = machine.far ? "-" : machine.unfolded ? "v" : ">"
+                let needs = machine.needs.isEmpty ? "" : " · \(machine.needs)"
+                lines.append("  \(machine.under ? "  " : "")\(mark) \(machine.name)\(needs)")
                 lines.append(contentsOf: machine.lines.map { "    \($0)" })
             }
         }

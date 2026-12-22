@@ -190,7 +190,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         simple(text(call, 'name'), [
             `Link ${text(call, 'name')}?`,
             'Link',
-            'Spwn connects over SSH to device-target in preferences.yaml and saves the outbound route here.',
+            `Spwn connects over SSH to ${call.windowHost ?? 'device-target in preferences.yaml'} and remembers it here only if it answers. It lets no device into either Mac.`,
         ]),
     'devices.reach': (call, view) =>
         simple(call.windowDevice ?? text(call, 'device'), [
