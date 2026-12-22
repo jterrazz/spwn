@@ -1,7 +1,7 @@
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { confirmed, fleet, seen } from '../__setup__/fleet.ts';
 import { atHome } from '../__setup__/proofs.ts';
-import { confirmed, fleet, seen } from './__setup__/fleet.ts';
 
 async function equal(): Promise<void> {
     const { mac, dev, values } = fleet();

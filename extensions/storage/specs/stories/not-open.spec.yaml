@@ -3,10 +3,16 @@ description: with Spwn Next closed, an erase and a move say so and touch no file
 fixture: [./__fixtures__/npm-home/]
 
 runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{workdir}}/.home/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
     - command: storage erase --on 'This Mac' npm --confirm npm
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
       files:
           .home/.npm/_cacache/index:
               equals: |
@@ -14,7 +20,8 @@ runs:
     - command: storage move --on 'This Mac' npm --confirm npm
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
       files:
           .home/.npm/_cacache/index:
               equals: |

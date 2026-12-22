@@ -20,8 +20,8 @@ runs:
     - command: vault add deploy-token --kind password
       exit: 1
       stderr: |
-          this Mac could not show the field a value is typed in, so nothing was kept: this Mac
-            repair: add it from a build of Spwn that shows the field at this Mac
+          the field a value is typed in closed, or this Mac could not show it, so nothing was kept: this Mac
+            repair: add it again at this Mac, or from a build of Spwn that shows the field
     - command: vault add deploy-token --from-sign-in github
       exit: 1
       stderr: |

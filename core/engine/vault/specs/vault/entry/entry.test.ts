@@ -319,9 +319,11 @@ describe('entry', () => {
 
         // When - each is asked for a value, then once the console is gone
         const errors: string[] = [];
+        const said: (string | undefined)[] = [];
         for (let at = 0; at < 4; at += 1) {
             const result = await ask(vault.calls, here, add, { name });
             errors.push(code(result.error));
+            said.push(held(result.error)?.mode.when);
         }
         available = false;
         const gone = await ask(vault.calls, plan, add, { name });
@@ -334,6 +336,7 @@ describe('entry', () => {
             'vault.no-field',
             'vault.no-field',
         ]);
+        expect(said[2]).toMatch(/closed, or this Mac could not show it/u);
         expect([await shelf.all(here), keychain.items()]).toStrictEqual([[], []]);
     });
 });
