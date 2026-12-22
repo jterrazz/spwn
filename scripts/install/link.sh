@@ -19,15 +19,20 @@ case "${HOME:-}" in
     /*) ;;
     *) refused "HOME is no absolute path, so there is no home to link into" ;;
 esac
-name="$(basename "$1")"
+# value: the path of the app, without the slash that would follow a link, and never read as an option.
+app="$1"
+while [ "$app" != "${app%/}" ]; do app="${app%/}"; done
+case "$app" in -*) app="./$app" ;; esac
+name="$(basename "$app")"
 program="$SPWN_LEAF"
 [ "$name" = "$SPWN_APP.app" ] || refused "$name is not the app of this channel, $SPWN_APP.app"
-[ -d "$1" ] && [ ! -L "$1" ] || refused "$1 is no app"
-folder="$(cd "$(dirname "$1")" && pwd -P)"
-own="$(cd "$HOME/Applications" 2> /dev/null && pwd -P)" || own=
+[ -d "$app" ] && [ ! -L "$app" ] || refused "$app is no app"
+folder="$(cd "$(dirname "$app")" && pwd -P)"
+own=
+[ -L "$HOME/Applications" ] || own="$(cd "$HOME/Applications" 2> /dev/null && pwd -P)" || own=
 [ "$folder" = /Applications ] || [ "$folder" = "$own" ] || refused "$folder is not where apps are kept: drag $name into /Applications or ~/Applications first"
 target="$folder/$name/Contents/Resources/bin/spwn"
-[ -x "$target" ] || refused "$1 holds no command line"
+[ -x "$target" ] || refused "$app holds no command line"
 
 link="$HOME/.local/bin/$program"
 if [ -L "$link" ] && [ "$(readlink "$link")" = "$target" ]; then

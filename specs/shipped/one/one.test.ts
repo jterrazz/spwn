@@ -59,11 +59,12 @@ describe('one', () => {
             // Given - the words, asked of the entry that answers them today
             const today = ran(entries[role], channel, words);
 
-            // When - the one program is asked them
+            // When - the one program is asked them, and the role they name is read
             const one = ran('specs/shipped/one/__setup__/one.bin.ts', channel, words);
+            const given = await roleOf(words);
 
             // Then - it exits the same and says the same, on both streams
-            expect(await roleOf(words)).toBe(role);
+            expect(given).toBe(role);
             expect(one).toStrictEqual(today);
         },
         45_000,

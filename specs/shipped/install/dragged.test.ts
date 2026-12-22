@@ -5,6 +5,7 @@ import {
     lstatSync,
     mkdirSync,
     mkdtempSync,
+    readdirSync,
     readFileSync,
     readlinkSync,
     realpathSync,
@@ -84,6 +85,7 @@ function macOf(
 
 function ran(mac: Mac, script: string, ...words: readonly string[]) {
     const run = Bun.spawnSync(['/bin/sh', join(scripts, script), ...words], {
+        cwd: mac.root,
         env: { ...mac.env },
     });
     return { exit: run.exitCode, said: `${run.stdout.toString()}${run.stderr.toString()}` };
@@ -185,6 +187,44 @@ describe('dragged', () => {
         expect(exit).toBe(1);
         expect(said).toContain(says);
         expect(existsSync(join(mac.home, '.local'))).toBe(false);
+    });
+
+    test.each(['the app', 'the folder of the apps'])(
+        'the command is not linked to an image through a link at %s',
+        (linked) => {
+            // Given - the app still on its image, reached from the home by a link
+            const mac = macOf();
+            const volume = join(mac.root, 'Volumes/Spwn');
+            lay(join(volume, 'Spwn.app', inside), 'command');
+            const own = join(mac.home, 'Applications');
+            if (linked === 'the app') {
+                symlinkSync(join(volume, 'Spwn.app'), join(own, 'Spwn.app'));
+            } else {
+                rmSync(own, { recursive: true });
+                symlinkSync(volume, own);
+            }
+
+            // When - its command is linked, its path written with a slash at its end
+            const { exit } = ran(mac, 'link.sh', `${join(own, 'Spwn.app')}/`);
+
+            // Then - it is refused, and nothing is made in the home
+            expect([exit, existsSync(join(mac.home, '.local'))]).toStrictEqual([1, false]);
+        },
+    );
+
+    test('an image whose name begins with a dash is made where it is asked, and nothing is left beside it', () => {
+        // Given - the app built, in the folder the script is run from
+        const mac = macOf();
+        lay(join(mac.root, 'built/Spwn.app', inside), 'command');
+
+        // When - the image is asked by that name
+        const { exit } = ran(mac, 'image.sh', 'built/Spwn.app/', '-p.dmg');
+
+        // Then - it stands there, and nothing else was left
+        expect([exit, readdirSync(mac.root).toSorted()]).toStrictEqual([
+            0,
+            ['-p.dmg', 'bin', 'built', 'home'],
+        ]);
     });
 
     test.each([

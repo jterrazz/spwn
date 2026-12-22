@@ -13,8 +13,12 @@ refused() {
 [ -n "${SPWN_APP:-}" ] || refused "it takes the words of a channel: evaluate specs/shipped/__setup__/words.ts first"
 [ "$#" = 2 ] || refused "it is given two words: the app built, and the image to make"
 [ "$(uname -s)" = Darwin ] || refused "a disk image is made on macOS alone, and this is $(uname -s)"
-app="${1%/}"
+# value: the two paths, without the slash that would follow a link, and never read as an option.
+app="$1"
+while [ "$app" != "${app%/}" ]; do app="${app%/}"; done
 image="$2"
+case "$app" in -*) app="./$app" ;; esac
+case "$image" in -*) image="./$image" ;; esac
 name="$(basename "$app")"
 [ "$name" = "$SPWN_APP.app" ] || refused "$name is not the app of this channel, $SPWN_APP.app"
 case "$image" in
