@@ -49,6 +49,7 @@ import type { Declared } from './switches.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
+    readonly looking?: ((context: Context) => Context) | undefined;
     readonly wake?: (() => void) | undefined;
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;
@@ -211,7 +212,6 @@ export function composeParts(given: Holding): Parts {
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     return {
-        wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
             bindPlan(on, switches.turn(true), switches.foretold(true)),
@@ -258,8 +258,13 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
     return parts;
 }
 
-function ledOf({ settle: act, unled }: Settled['fleet']): Pick<Parts, 'settle' | 'unled'> {
-    return { settle: act, unled };
+function ledOf({
+    looking,
+    settle: act,
+    unled,
+    wake,
+}: Settled['fleet']): Pick<Parts, 'looking' | 'settle' | 'unled' | 'wake'> {
+    return { looking, settle: act, unled, wake };
 }
 
 function targets(

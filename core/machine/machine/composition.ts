@@ -26,7 +26,7 @@ import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
-import { looking } from './internal/infrastructure/own/watch.ts';
+import { afresh, looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
     return await Promise.resolve([]);
@@ -242,6 +242,7 @@ export function own(given: Owned): OwnFleet {
         benches: host.benches,
         looking,
         wake: host.changes.wake,
+        run: async (context, name, command) => await fleet.run(afresh(context), name, command),
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: host.seal.bind(host),
         spell: async (context) => {
