@@ -115,6 +115,7 @@ function exposed(
         <T>(asked: Exposed<T>) =>
         (place: string): Follow<Served<T>> =>
             exposedOf(link, known, place, asked);
+    const accounts = of({ call: 'accounts.list', read: accountsOf, what: 'accounts' });
     const awake = of({
         call: 'awake.show',
         read: (answer, _, at) => awakeOf(answer, at),
@@ -126,7 +127,7 @@ function exposed(
         what: 'servers',
     });
     return {
-        accounts: of({ call: 'accounts.list', read: accountsOf, what: 'accounts' }),
+        accounts: (place) => renewed(link, accounts(place)),
         automations: of({
             call: 'automations.list',
             input: { all: 'true' },

@@ -58,6 +58,54 @@ describe('watch', () => {
         ).toStrictEqual([3, 2, 1]);
     });
 
+    test('a list of devices that fails says why, and one press asks it alone again', () => {
+        // Given - this device read, and its list of the others refused
+        const { engine, devices } = bench();
+        const lists = () => engine.of('devices.list');
+        engine.of('machines.watch')[0]?.tell(watch);
+        lists()[0]?.tell(line({ failure: { code: 'device.broken', when: 'the list is locked' } }));
+        const failed = last(devices);
+        press(failed);
+        press(failed);
+        const asked = lists().length;
+        lists()[1]?.tell(lab);
+
+        // Then - the reason and its call are told, and the press brings the rows back
+        expect(failed).toMatchObject({
+            kind: 'read',
+            refresh: { call: 'devices.list', kind: 'unread', said: 'the list is locked' },
+        });
+        expect([asked, engine.of('machines.watch').length]).toStrictEqual([2, 1]);
+        expect(valueOf(last(devices))[1]?.id).toBe('linked:lab');
+        expect(last(devices)).not.toHaveProperty('refresh');
+    });
+
+    test('an act says nothing of its wait once its operation is heard', async () => {
+        // Given - an apply whose operation starts after the slow notice
+        const { timer, engine, fleet } = bench();
+        engine.of('machines.watch')[0]?.tell(watch);
+        engine.of('devices.list')[0]?.tell(empty);
+        engine.of('machines.show')[0]?.tell(detail);
+        const waits: unknown[] = [];
+        fleet.waiting?.((read) => {
+            waits.push(read);
+        });
+        const inputs = { machines: ['m1'], seen: ['0123456789abcdef'] };
+        const applied = fleet.run({ name: 'machinefile.apply', inputs }, { kind: 'yes' });
+        timer.pass(4000);
+        const slow = waits.at(-1);
+        engine.of('machinefile.apply')[0]?.tell(line({ operation: { id: '1' } }));
+        const heardIt = waits.at(-1);
+        timer.pass(600_000);
+        const long = waits.at(-1);
+        engine.of('machinefile.apply')[0]?.tell(line({ answer: {} }));
+
+        // Then - its progress speaks for it, and its outcome is still heard
+        expect(slow).toMatchObject({ acting: 'Waiting for the engine to finish.' });
+        expect([heardIt, long]).toStrictEqual([undefined, undefined]);
+        await expect(applied).resolves.toMatchObject({ kind: 'done' });
+    });
+
     test('a silent changed guest loses its old detail until machines.show recovers', () => {
         // Given - the same guest now has a different power state
         const { timer, engine, devices } = bench();

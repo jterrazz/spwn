@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
-import { Stale } from '../shell/stale.tsx';
+import { againOf, Stale } from '../shell/stale.tsx';
 
 function useWaiting(except?: readonly string[]): Pending | undefined {
     const { fleet } = usePage();
@@ -18,23 +18,39 @@ export function Waiting(): null | ReactElement {
     return notice(useWaiting(), clock());
 }
 
+// invariant: an act that waits and a read to ask again are two notices: no button that says to try again stands beside
+// invariant: the words of an act that must not be repeated.
 function notice(read: Pending | undefined, now: number): null | ReactElement {
     if (!read || (!read.retry && read.acting === undefined)) {
         return null;
     }
     return (
-        <div className="row waiting" role="status">
-            {read.acting}
-            {read.retry &&
-                (read.kind === 'waiting' ? 'This is taking longer than usual.' : read.said)}
-            {read.last === undefined ? null : ` Last read at ${stamp(read.last, now)}.`}
+        <>
+            {read.acting === undefined ? null : (
+                <div className="row waiting" role="status">
+                    {read.acting}
+                </div>
+            )}
             {read.retry ? (
-                <button className="btn sm" onClick={read.retry} type="button">
-                    Try again
-                </button>
+                <div className="row waiting" role="status">
+                    {wordsOf(read)}
+                    {read.last === undefined ? null : ` Last read at ${stamp(read.last, now)}.`}
+                    <button className="btn sm" onClick={read.retry} type="button">
+                        {againOf(read.acting)}
+                    </button>
+                </div>
             ) : null}
-        </div>
+        </>
     );
+}
+
+function wordsOf(read: Pending): string {
+    if (read.acting === undefined) {
+        return read.kind === 'waiting' ? 'This is taking longer than usual.' : read.said;
+    }
+    return read.kind === 'waiting'
+        ? 'This page is taking longer than usual to read.'
+        : `This page could not be read in full. ${read.said}`;
 }
 
 // value: the reads the devices are drawn from, whose one notice is the list's while it is stale.
@@ -53,7 +69,7 @@ function Refreshing({ read }: { readonly read: Read<unknown> }): ReactElement {
         acting === undefined ? undefined : { acting, kind: 'waiting' };
     return (
         <>
-            <Stale also={other?.retry} now={now} read={read} />
+            <Stale again={againOf(acting)} also={other?.retry} now={now} read={read} />
             {notice(state?.retry === undefined ? other : only, now)}
         </>
     );
