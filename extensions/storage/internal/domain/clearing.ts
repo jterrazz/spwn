@@ -41,7 +41,8 @@ const mounts = [
 // folder not there is said so; and it ends well only once the folder is gone, whatever the tool that removed it answered.
 const walk = [
     'LC_ALL=C; export LC_ALL',
-    `case "$1/" in (*/../*|*/./*) exit ${String(notNamed)};; (/*) ;; (*) exit ${String(notNamed)};; esac`,
+    `case "$1" in (/*) ;; (*) exit ${String(notNamed)};; esac`,
+    `case "$1/" in (*/../*|*/./*) exit ${String(notNamed)};; esac`,
     `case "$2" in (${rebuilt.map((folder) => `'${folder}'`).join('|')}) ;; (*) exit ${String(notNamed)};; esac`,
     'cd -- "$1" || exit 1',
     'at=$2',

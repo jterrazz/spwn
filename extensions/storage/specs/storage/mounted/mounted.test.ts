@@ -51,7 +51,7 @@ describe('mounted', () => {
 
         // Then - it says to empty it by hand, or to ask for less space in the file
         await expect(free(context, dev, { folder: '.cache' })).rejects.toMatchObject({
-            repair: 'empty by hand the folder with something mounted in it: Spwn never does. If a Machinefile asks for its space, lower `storage` there or remove it',
+            repair: 'try emptying by hand the folder with something mounted in it, which Spwn never does, and lowering `storage` in a Machinefile that asks for its space, or check each folder it names on the machine, then run it again',
         });
     });
 
@@ -95,12 +95,15 @@ describe('mounted', () => {
         ] as const;
 
         // When - each is run
-        const ends = words.map(([at, folder]) => shellOf(home).boot().run(clearing(at, folder)).exit);
+        const ends = words.map(
+            ([at, folder]) => shellOf(home).boot().run(clearing(at, folder)).exit,
+        );
 
         // Then - none ran, and every file is there
         expect(ends).toStrictEqual(words.map(() => 6));
-        expect([existsSync(join(home, '.cache/a')), existsSync(join(home, 'mine/a'))]).toStrictEqual(
-            [true, true],
-        );
+        expect([
+            existsSync(join(home, '.cache/a')),
+            existsSync(join(home, 'mine/a')),
+        ]).toStrictEqual([true, true]);
     });
 });
