@@ -46,7 +46,9 @@ export type Changes = Carried<typeof changes>;
 // invariant: a stopped machine is not done either: starting it applies nothing (ADR-041), so its choice waits for a
 // watched refresh as a failed one does.
 export function undoneBy({ machines = [] }: { readonly machines?: Changes }): readonly string[] {
-    return machines.filter((one) => one.status === 'failed' || one.status === 'stopped').map((one) => one.machine);
+    return machines
+        .filter((one) => one.status === 'failed' || one.status === 'stopped')
+        .map((one) => one.machine);
 }
 export const refreshAgain =
     '`settings refresh <name> --on <machine>` for each, once it runs and what its `code` says is solved';

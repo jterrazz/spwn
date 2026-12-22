@@ -1,11 +1,11 @@
-import { bindPlan } from '../call.ts';
-import { someUndone, undoneIn } from '../undone.ts';
+import { bindPlan } from '../../call/call.ts';
+import { someUndone, undoneIn } from '../../call/undone.ts';
 import { background } from '../../confirmation/context.ts';
 import { held } from '../../failure/failure.ts';
 import { wire } from '../../schema/schema.ts';
-import type { Answer } from '../../command/command.ts';
-import { Program } from '../../command/command.ts';
-import { toldLine } from '../../command/wire.ts';
+import type { Answer } from '../command.ts';
+import { Program } from '../command.ts';
+import { toldLine } from '../wire.ts';
 
 const turned = wire.document('Turned', { left: wire.list(wire.text()) });
 const inputs = { left: { help: 'the machines it leaves', how: 'argument' } } as const;
@@ -28,7 +28,7 @@ const turn = bindPlan(
 
 const program = new Program({ calls: [turn], name: 'demo' });
 
-describe('undone', () => {
+describe('answered', () => {
     test('machines not done are answered whole, then fail the command by one code that names them', async () => {
         // Given - a call for several machines that leaves lab and dev
         const heard: Answer[] = [];
@@ -42,8 +42,7 @@ describe('undone', () => {
             .then(() => undefined, held);
         const told = await Promise.all(
             [['lab dev'], ['none'], ['lab', '--plan']].map(
-                async (words) =>
-                    await program.told(background(), ['specimen', 'turn', ...words]),
+                async (words) => await program.told(background(), ['specimen', 'turn', ...words]),
             ),
         );
 

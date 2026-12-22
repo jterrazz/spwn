@@ -6,7 +6,7 @@ import { exit, exitOK } from '../failure/failure.ts';
 import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { nearest } from '../schema/wording.ts';
-import { answered } from './answered.ts';
+import { handOver } from './answered.ts';
 import type { Answer } from './answered.ts';
 import { badUsage, unknown } from './modes.ts';
 import { placedWords } from './placed.ts';
@@ -99,7 +99,7 @@ export class Program {
         if (asked.plan) {
             each({ call: meta.name, document: out, words: '' });
         } else if (!meta.watch && !meta.follows) {
-            answered(meta, out, each);
+            handOver(meta, out, each);
         }
     }
 

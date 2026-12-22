@@ -69,10 +69,39 @@ async function toldApart(): Promise<void> {
         ],
     });
     expect(refreshed[1]).toContain('"machine":"dev","status":"stopped"');
-    expect([exit, refused, refreshed[0]]).toStrictEqual([
+    expect([exit, refused, refreshed[0]]).toStrictEqual([1, 'call.some-not-done: dev, lab', 1]);
+}
+
+async function askedAgain(): Promise<void> {
+    const first = fleet();
+    first.stopped.add('dev');
+    await first.values.set('This Mac', 'timezone', 'paris');
+    failMarker(first, 'put', 'intent:timezone/lab');
+    const words = ['settings', 'set', 'timezone', 'utc', '--all'];
+    await first.mac.command(...words);
+    const [, plan] = await first.mac.command(...words, '--plan');
+    const [exit, answer, refused] = await first.mac.command(...words);
+    const waiting = [
+        await first.values.get('dev', 'timezone'),
+        await first.values.get('lab', 'timezone'),
+    ];
+    const body: unknown = JSON.parse(answer);
+    expect(body).toMatchObject({
+        machines: [
+            { machine: 'This Mac', status: 'unchanged' },
+            { machine: 'dev', status: 'stopped' },
+            { machine: 'lab', status: 'failed' },
+        ],
+    });
+    expect(plan).toContain('Leave dev, which is stopped, until');
+    expect(plan).toContain('Leave lab, which did not take');
+    expect([exit, refused, waiting]).toStrictEqual([
         1,
         'call.some-not-done: dev, lab',
-        1,
+        [
+            ['', false],
+            ['', false],
+        ],
     ]);
 }
 
@@ -136,7 +165,12 @@ describe('recovery', () => {
 
     test('a refused intent stops the machine write', beforeEffect);
 
-    test('a stopped machine and one that failed are told by two words, and both end the command 1', toldApart);
+    test(
+        'a stopped machine and one that failed are told by two words, and both end the command 1',
+        toldApart,
+    );
+
+    test('a choice asked again names the machines that still wait for it, and ends 1', askedAgain);
 
     test('the previous inherited value stays inherited when the effect fails', previous);
 

@@ -17,7 +17,7 @@ import {
     storeFailed,
     unknownSetting,
 } from './errors.ts';
-import { changes, undoneBy, refreshAgain, switches } from './levels.ts';
+import { changes, refreshAgain, switches, undoneBy } from './levels.ts';
 import type { Changes } from './levels.ts';
 
 export type Setting = { readonly machine: string; readonly name: string; readonly value: string };

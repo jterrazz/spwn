@@ -13,7 +13,7 @@ export type Answer = {
 };
 
 // invariant: an answer is handed over whole before the failure of the machines it did not do is thrown.
-export function answered(meta: Meta, document: unknown, each: (answer: Answer) => void): void {
+export function handOver(meta: Meta, document: unknown, each: (answer: Answer) => void): void {
     const undone = undoneOf(meta.undone, document);
     const answer = { call: meta.name, document, words: '' };
     if (undone === undefined) {
