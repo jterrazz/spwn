@@ -199,7 +199,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),
     'images.delete': (call, view) => imageDeleted(text(call, 'image'), view, call.unproved),
-    'images.update': (call) => imageUpdated(text(call, 'image'), call.unproved),
+    'images.update': (call, view) => imageUpdated(text(call, 'image'), view, call.unproved),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
     'machines.keep': (call) =>

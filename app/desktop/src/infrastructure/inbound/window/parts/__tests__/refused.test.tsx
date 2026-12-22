@@ -18,7 +18,7 @@ const yes: Ask = async () => {
 };
 
 // value: a fleet that refuses its first act, on an old list or for good, and does the next one.
-function refusing(ran: string[], old: boolean, fresh = true): Fleet {
+function refusing(ran: string[], old: boolean, fresh = true, said = 'It was refused.'): Fleet {
     return {
         ...fixture('drawn'),
         fresh: async () => {
@@ -29,7 +29,7 @@ function refusing(ran: string[], old: boolean, fresh = true): Fleet {
             ran.push(call.name);
             return await Promise.resolve(
                 ran.length === 1
-                    ? { kind: 'refused', said: 'It was refused.', ...(old ? { old } : {}) }
+                    ? { kind: 'refused', said, ...(old ? { old } : {}) }
                     : { kind: 'done', said: 'Done it' },
             );
         },
@@ -110,6 +110,27 @@ describe('refused', () => {
         // Then - its sentence alone
         expect(result.html.text).toContain('role="alert"');
         expect(result.content.text).not.toContain('Try again');
+    });
+
+    test('a refusal longer than the page is read whole', async () => {
+        // Given - a sentence no window holds on one line
+        const said = 'Nothing was done, and this says why. '.repeat(12);
+        let [right, edge] = [0, 0];
+        await component.render(
+            drawn(post, '#/overview', refusing([], false, true, said)),
+            async (visitor) => {
+                await visitor.click(button('Restart…'));
+                await visitor.see(
+                    content('Nothing was done, and this says why.', { exact: false }),
+                );
+                const told = document.querySelector('[role="alert"] .told > span:last-child');
+                right = told?.getBoundingClientRect().right ?? Infinity;
+                edge = document.querySelector('main')?.getBoundingClientRect().right ?? 0;
+            },
+        );
+
+        // Then - it stays within the page
+        expect(right).toBeLessThanOrEqual(edge);
     });
 
     test('a refusal said in the page is not said again in the corner of the window', async () => {

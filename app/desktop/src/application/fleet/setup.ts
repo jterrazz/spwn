@@ -248,11 +248,8 @@ export async function finishSetup(fleet: Engine, approval: Approval): Promise<Se
         undefined,
         () => undefined,
     );
-    return checkedSetup(
-        checks,
-        id,
-        (job.foreseen?.plugins ?? seen.plan?.installation?.tools)?.map((one) =>
-            one.name.replace('@spwn/', ''),
-        ),
-    );
+    const tools = job.foreseen?.plugins ?? seen.plan?.installation?.tools ?? [];
+    return checkedSetup(checks, id, {
+        installed: tools.map((one) => one.name.replace('@spwn/', '')),
+    });
 }

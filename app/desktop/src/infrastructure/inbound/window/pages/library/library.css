@@ -9,6 +9,15 @@
     padding-block: var(--sp2);
     white-space: normal;
 }
+.noted {
+    container: noted/inline-size;
+}
+.way .note {
+    position: sticky;
+    left: var(--sp4);
+    max-width: calc(100cqi - 2 * var(--sp4));
+    overflow-wrap: anywhere;
+}
 @container pg (min-width: 480px) and (max-width: 760px) {
     .tbl td.uses {
         padding-block: var(--sp2);
@@ -23,6 +32,69 @@
 }
 .way summary {
     cursor: pointer;
+}
+/* invariant: on a phone the name of an image stands beside its button, and nothing of the row is out of sight. */
+@media (max-width: 720px) {
+    .tbl.imgs thead {
+        display: none;
+    }
+    .tbl.imgs,
+    .tbl.imgs tbody {
+        display: block;
+    }
+    .tbl.imgs tr {
+        display: grid;
+        grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--sp1) 0;
+        min-height: var(--row2);
+        padding: var(--sp2) var(--sp4);
+        box-shadow: inset 0 1px var(--hair);
+    }
+    .tbl.imgs tr:first-child {
+        box-shadow: none;
+    }
+    .tbl.imgs td {
+        display: block;
+        width: auto;
+        height: auto;
+        min-width: 0;
+        padding: 0 var(--sp3) 0 0;
+        background: none;
+        box-shadow: none;
+    }
+    .tbl.imgs td.name {
+        grid-area: 1 / 1 / 2 / 5;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .tbl.imgs td:nth-child(2) {
+        grid-area: 2 / 1;
+    }
+    .tbl.imgs td:nth-child(3) {
+        grid-area: 2 / 2;
+    }
+    .tbl.imgs td.num {
+        grid-area: 2 / 3;
+    }
+    .tbl.imgs td:nth-child(5) {
+        grid-area: 2 / 4;
+    }
+    .tbl.imgs td.act {
+        grid-area: 1 / 5 / 3 / 6;
+        padding: 0;
+    }
+    .tbl.imgs td:is(:empty, [data-none]) {
+        display: none;
+    }
+    .tbl.imgs td[colspan] {
+        grid-column: 1 / -1;
+        padding: 0;
+    }
+    .way .note {
+        position: static;
+        max-width: none;
+    }
 }
 .pgrid,
 .shelves {
