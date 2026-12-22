@@ -148,15 +148,7 @@ describe('foretold', () => {
         const before = sums(home);
 
         // When - it is done, then planned again
-        const done = await here(home).command(
-            'storage',
-            'move',
-            'npm',
-            '--on',
-            'dev',
-            '--confirm',
-            'npm',
-        );
+        const done = await here(home).command('storage', 'move', 'npm', '--confirm', 'npm');
         const again = await planned(here(home), 'move', 'npm');
 
         // Then - both are refused by the same words, and every file is as it was
