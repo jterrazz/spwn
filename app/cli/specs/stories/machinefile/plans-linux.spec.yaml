@@ -1,0 +1,26 @@
+description: an apply and an update of a file say their steps and what they write, and change nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/]
+
+runs:
+    - command: machinefile apply hello.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: machinefile update hello.yaml --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: plugins list --on dev --all
+      exit: 0
+      stdout: |
+          {{any}}
+      stderr: ''

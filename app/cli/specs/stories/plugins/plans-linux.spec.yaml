@@ -1,0 +1,42 @@
+description: each command that changes the plugins of a machine says its steps and what it writes, and changes nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/]
+
+runs:
+    - command: plugins install hello --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: plugins update held --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: plugins remove held --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: plugins move held --to apt --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          {{any}}
+          writes
+          {{any}}
+      stderr: ''
+    - command: plugins list --on dev --all
+      exit: 0
+      stdout: |
+          {{any}}
+      stderr: ''
