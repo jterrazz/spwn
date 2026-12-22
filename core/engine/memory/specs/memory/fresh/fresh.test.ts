@@ -6,7 +6,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { declare, kept as keeps, refillable } from '../../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../../kernel/record/record.ts';
 import { Document, label, object, required, string } from '../../../../../kernel/schema/schema.ts';
-import { emptiedBy, keychainKept } from '../../../contract/memory.ts';
+import { emptiedBy, halfFresh, keychainKept, unsettled } from '../../../contract/memory.ts';
 import { Memory } from '../../../internal/application/memory.ts';
 
 const context = background();
@@ -177,10 +177,57 @@ describe('fresh', () => {
         const second = await memory.reset(context, { fresh: 'true' });
 
         // Then - the first left the items gone and the memory whole, the second emptied it and found no item left
-        expect(first).not.toBe('');
+        expect(first).toBe(halfFresh.code);
         expect(counted).toStrictEqual([0, 3]);
         expect(second.emptied).toStrictEqual(['probe.kept', 'probe.seen', 'probe.undeclared']);
         expect([items.asked, await shelf.all(context)]).toStrictEqual([2, []]);
+    });
+
+    test('a fresh start is refused, the keychain never asked, while a record says something is still to be taken back, and runs once it is', async () => {
+        // Given - a memory whose store of last words owes one thing, and two items in the keychain
+        const shelf = planted();
+        const items = new Items(2);
+        let owed: string | undefined = 'port 3000 is still shared';
+        const lasting = [{ owes: () => owed, store: seen.name }, { store: kept.name }];
+        const memory = new Memory([kept, seen], shelf, items.forget, lasting);
+
+        // When - it starts fresh, then again once nothing is owed
+        const refused = await memory.reset(context, { fresh: 'true' }).then(
+            () => undefined,
+            (error: unknown) => failure(error),
+        );
+        const rows = await shelf.all(context);
+        const between = [items.asked, items.count, rows.length];
+        owed = undefined;
+        await memory.reset(context, { fresh: 'true' });
+
+        // Then - refused by what is owed with every row and item there, then everything is emptied
+        expect([refused?.mode.code, refused?.subject]).toStrictEqual([
+            unsettled.code,
+            'port 3000 is still shared',
+        ]);
+        expect(between).toStrictEqual([0, 2, 3]);
+        expect([items.count, await shelf.all(context)]).toStrictEqual([0, []]);
+    });
+
+    test('an ordinary reset leaves the last word on what stands, and says only what it emptied', async () => {
+        // Given - a memory with a store of last words beside one filled again
+        const shelf = planted();
+        const again = declare('probe.again', refillable, described);
+        shelf.plant(again.name, 'a', encoder.encode('again'));
+        const memory = new Memory([kept, seen, again], shelf, undefined, [{ store: seen.name }]);
+
+        // When - it is reset
+        const reset = await memory.reset(context, { fresh: '' });
+        const left = await shelf.all(context);
+
+        // Then - the last word is there, and only the other store is said and emptied
+        expect(reset.emptied).toStrictEqual([again.name]);
+        expect(left.map((row) => row.store)).toStrictEqual([
+            kept.name,
+            seen.name,
+            'probe.undeclared',
+        ]);
     });
 
     test('the word of a fresh start says everything it takes, and that the disks and the preferences stay', () => {

@@ -74,7 +74,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'memory.reset': {
         detail: 'What the program fills again by itself is emptied.',
-        loses: 'What it mirrors and what it saw, until it reads them again; nothing only you can redo.',
+        loses: 'What it mirrors and what it saw, until it reads them again. What a machine follows, shares or holds stays.',
         title: 'Reset the memory?',
     },
     'plugins.install': {

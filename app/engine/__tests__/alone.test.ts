@@ -2,11 +2,15 @@ import { compose } from '@spwn/core/engine/engine';
 import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { Database } from 'bun:sqlite';
 import { existsSync, lstatSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { alone, unheld } from '../alone.ts';
-import { cleared, short } from './__setup__/ground.ts';
+import { declaredCore } from '../declared.ts';
+import { held as engineHeld } from '../modes.ts';
+import { cleared, heldAt, short } from './__setup__/ground.ts';
 
 afterEach(() => {
     cleared();
@@ -45,6 +49,14 @@ async function bundledRepair(): Promise<void> {
     expect(exit).toBe(0);
     expect(report).toContain(
         "link spwn-next into a folder on PATH with `ln -s '/Users/o/Applications/Spwn Next.app/Contents/Resources/bin/spwn' ~/.local/bin/spwn-next`, then run doctor again",
+    );
+}
+
+// value: what the closed dump of a home said: its answers, or the code it was refused by.
+async function dumpedIn(home: string, ...words: readonly string[]): Promise<unknown> {
+    return await answered(home, ['memory', 'dump', ...words]).then(
+        ([one]) => one,
+        (error: unknown) => (error instanceof FailureError ? error.mode.code : error),
     );
 }
 
@@ -113,7 +125,7 @@ describe('alone', () => {
     test('the doctor links the command from the running copy of the app', bundledRepair);
 
     test(
-        'the command line answers alone the doctor, the log, the status and the uninstall, and nothing else',
+        'the command line answers alone the doctor, the log, the memory, the status and the uninstall, and nothing else',
         standaloneCalls,
     );
 
@@ -190,6 +202,64 @@ describe('alone', () => {
             expect.stringContaining('opened, pid 8'),
         ]);
     });
+
+    test('the memory read with Spwn closed answers every row the engine kept, or one store of any part of the program, and leaves the home as it was', async () => {
+        // Given - a memory the engine of the whole program wrote, then closed
+        const home = short();
+        const state = join(home, '.local', 'state', 'spwn-next');
+        mkdirSync(state, { mode: 0o700, recursive: true });
+        const folder = await heldAt(home, state);
+        const lock = await folder.lock('engine.lock');
+        const shut = await declaredCore(kernel).remember(folder, kernel.self.uid);
+        await shut();
+        const db = new Database(join(state, 'memory.db'));
+        db.run('INSERT INTO row VALUES (?, ?, ?)', [
+            'setup.name',
+            'this-mac',
+            new TextEncoder().encode('{"kind":"setup-name","name":"studio"}'),
+        ]);
+        db.close();
+        const locked = await dumpedIn(home);
+        if ('release' in lock) {
+            await lock.release();
+        }
+        await folder.close();
+        const before = readdirSync(state).toSorted();
+
+        // When - it is dumped whole, by a store of a machine's part, by one that is empty, and by none there is
+        const row = {
+            document: '{"kind":"setup-name","name":"studio"}',
+            key: 'this-mac',
+            store: 'setup.name',
+        };
+        const read = [
+            await dumpedIn(home),
+            await dumpedIn(home, '--store', 'setup.name'),
+            await dumpedIn(home, '--store', 'machine.machines'),
+            await dumpedIn(home, '--store', 'missing'),
+        ];
+
+        // Then - refused while an engine holds it, answered once none does, and nothing is made beside it
+        expect(locked).toBe(engineHeld.code);
+        expect(read).toStrictEqual([
+            { rows: [row] },
+            { rows: [row] },
+            { rows: [] },
+            'memory.no-store',
+        ]);
+        expect(readdirSync(state).toSorted()).toStrictEqual(before);
+    });
+
+    test('the memory read where Spwn never ran answers no row and makes nothing', async () => {
+        // Given - a home with no folder of the program's state
+        const home = short();
+
+        // When - the memory is dumped
+        const read = await dumpedIn(home);
+
+        // Then - no row, and nothing in the home
+        expect([read, readdirSync(home)]).toStrictEqual([{ rows: [] }, []]);
+    });
 });
 
 async function standaloneCalls(): Promise<void> {
@@ -198,8 +268,8 @@ async function standaloneCalls(): Promise<void> {
     const calls = await aloneIn(home);
 
     expect([unheld, calls.map((call) => call.meta().name)]).toStrictEqual([
-        ['engine.doctor', 'engine.logs', 'engine.status', 'engine.uninstall'],
-        ['engine.doctor', 'engine.logs', 'engine.uninstall', 'engine.status'],
+        ['engine.doctor', 'engine.logs', 'memory.dump', 'engine.status', 'engine.uninstall'],
+        ['engine.doctor', 'engine.logs', 'engine.uninstall', 'memory.dump', 'engine.status'],
     ]);
 }
 

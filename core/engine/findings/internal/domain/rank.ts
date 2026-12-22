@@ -164,6 +164,19 @@ export function dropped(mac: string, count: number): Draft {
     };
 }
 
+// invariant: what the journal lost is said apart from the act, which ended as its own answer said: the words never ask
+// for it to be run again.
+export function unwritten(name: string, done: boolean, times: number): Draft {
+    return found(
+        thisMac,
+        'journal',
+        `${name} ${done ? 'finished' : 'ended with a failure'}${times === 1 ? '' : `, ${String(times)} times`}, but the journal may hold no line of it`,
+        done
+            ? 'do not run it again for this: look at what it changed, then clear this need'
+            : 'look at what it changed before you run it again, then clear this need',
+    );
+}
+
 // value: the check of what a device tried through the link.
 export const link = 'link';
 
