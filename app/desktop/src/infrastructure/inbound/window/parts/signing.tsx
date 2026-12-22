@@ -4,7 +4,13 @@ import type { ReactElement } from 'react';
 
 import type { SignIn } from '../../../../application/fleet/gateway.ts';
 import { usePage } from '../shell/context.tsx';
-import type { Again } from './signins.tsx';
+
+// value: the accounts read again: whether they are being read, and whether the last look was refused.
+export type Again = {
+    readonly busy: boolean;
+    readonly lost: boolean;
+    readonly run: () => void;
+};
 
 // value: where a sign-in is, as far as the window can know: Terminal opening, its owner in it, or back from it.
 type Phase = 'away' | 'back' | 'opening' | 'rest';
@@ -95,7 +101,7 @@ export function Signing({
         : saysOf(name, phase, why === undefined ? undefined : refusedAs(why), unknown);
     return (
         <>
-            <div>
+            <div className="tx">
                 <b>{name}</b>
                 <span role="status">{said}</span>
             </div>

@@ -1,43 +1,12 @@
 import { button, content } from '@jterrazz/test';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import type { Opened } from '../../../../../application/gateway/shell.ts';
-import { signedIn, unread } from './accounts.ts';
-import { spawn } from './pressed.tsx';
-import type { Visitor } from './pressed.tsx';
+import { signedIn, unread } from '../../overlays/__tests__/accounts.ts';
+import { spawn } from '../../overlays/__tests__/pressed.tsx';
+import type { Visitor } from '../../overlays/__tests__/pressed.tsx';
+import { mac } from './mac.ts';
 
 const LAB = 'lab-2';
-const DONE: Opened = { state: 'done' };
-
-// value: a Mac whose app opens a sign-in in Terminal, and whose window comes back in front when told.
-function mac(opened: Opened = DONE) {
-    const calls: string[] = [];
-    const heard = new Set<() => void>();
-    const shell = {
-        app: 'Spwn',
-        system: 'macos',
-        allow: () => undefined,
-        drawn: () => undefined,
-        focused: (back: () => void) => {
-            heard.add(back);
-            return () => {
-                heard.delete(back);
-            };
-        },
-        keep: () => undefined,
-        kept: () => undefined,
-        signIn: async (machine: string, service: string) => {
-            calls.push(`${service} on ${machine}`);
-            return await Promise.resolve(opened);
-        },
-    } as const;
-    const back = (): void => {
-        for (const one of heard) {
-            one();
-        }
-    };
-    return { back, calls, heard, shell };
-}
 
 const accounts = (): string => document.querySelector('.signins')?.textContent ?? '';
 
@@ -78,6 +47,27 @@ describe('signing', () => {
         expect(before).not.toContain('claude auth login');
         expect(here.calls).toStrictEqual([`claude on ${LAB}`]);
         expect(after).not.toContain('Signed in');
+    });
+
+    test('the button is held from the press until Terminal answers', async () => {
+        // Given - a Terminal that takes its time
+        const here = mac('slow');
+        const held: (boolean | undefined)[] = [];
+        const isHeld = () =>
+            document.querySelector<HTMLButtonElement>('.signins button')?.disabled;
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Opening Terminal.'));
+            held.push(isHeld());
+            document.querySelector<HTMLButtonElement>('.signins button')?.click();
+            here.answer({ state: 'refused', why: 'Terminal did not open' });
+            await visitor.see(content('Terminal did not open. Try again.'));
+            held.push(isHeld());
+        });
+
+        // Then - a second press asks nothing, and the button is let go with the answer
+        expect(here.calls).toHaveLength(1);
+        expect(held).toStrictEqual([true, false]);
     });
 
     test('the window back in front reads the check, and only the check says signed in', async () => {

@@ -67,14 +67,35 @@ async function signIn(machine: string, service: string, app: string): Promise<Op
     }
 }
 
+// invariant: the process opens a Terminal each time it is asked. While one sign-in of a machine to a service has no
+// invariant: answer, asking for it again joins it, wherever it is asked from; once answered it can be asked anew.
+export function held(open: Required<Shell>['signIn']): Required<Shell>['signIn'] {
+    const opening = new Map<string, Promise<Opened>>();
+    return async (machine, service) => {
+        const key = JSON.stringify([machine, service]);
+        const known = opening.get(key);
+        if (known !== undefined) {
+            return await known;
+        }
+        const asked = open(machine, service);
+        opening.set(key, asked);
+        try {
+            return await asked;
+        } finally {
+            opening.delete(key);
+        }
+    };
+}
+
 /**
  * A machine reached through the bundle's own command line, by the process of the app named `app`: `terminal` opens
  * Terminal on it, and `exec` runs one command there, and `signIn` opens Terminal on the sign-in of a service there.
  */
 export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'signIn' | 'terminal'>> {
+    const signingIn = held(async (machine, service) => await signIn(machine, service, app));
     return {
         exec: async (machine, command) => await exec(machine, command, app),
-        signIn: async (machine, service) => await signIn(machine, service, app),
+        signIn: signingIn,
         terminal: async (machine) => await terminal(machine, app),
     };
 }

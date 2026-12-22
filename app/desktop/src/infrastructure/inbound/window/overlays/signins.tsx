@@ -4,16 +4,12 @@ import type { ReactElement } from 'react';
 
 import type { SignIn } from '../../../../application/fleet/gateway.ts';
 import { Icon } from '../parts/icons.tsx';
+import { Signing } from '../parts/signing.tsx';
+import type { Again as Looked } from '../parts/signing.tsx';
 import { usePage } from '../shell/context.tsx';
-import { Signing } from './signing.tsx';
 
-// value: the checks read again: whether they were, and whether the last look was refused.
-export type Again = {
-    readonly busy: boolean;
-    readonly lost: boolean;
-    readonly run: () => void;
-    readonly tried: boolean;
-};
+// value: the checks read again, and whether they were once.
+export type Again = Looked & { readonly tried: boolean };
 
 // value: the one line a sign-in needs. It says it was copied only once the clipboard took it.
 function Line({ command }: { readonly command: string }): ReactElement {

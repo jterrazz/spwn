@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { machineOf } from '../machine.ts';
+import type { Opened } from '../../../../application/gateway/shell.ts';
+import { held, machineOf } from '../machine.ts';
 
 describe('machine', () => {
     // invariant: a reach of a machine that no process answers says so in the name of the app the shell was made for,
@@ -19,5 +20,29 @@ describe('machine', () => {
             { state: 'refused', why: 'Spwn Next did not answer: it may be closing' },
         ]);
         expect(signing).toStrictEqual(said[0]);
+    });
+
+    test('a sign-in asked again before it is answered opens one Terminal, and can be asked anew after', async () => {
+        // Given - a door that answers when told
+        const asked: string[] = [];
+        const answers: ((opened: Opened) => void)[] = [];
+        const open = held(async (machine, service) => {
+            asked.push(`${service} on ${machine}`);
+            return await new Promise<Opened>((answer) => {
+                answers.push(answer);
+            });
+        });
+        const both = Promise.all([open('dev', 'claude'), open('dev', 'claude')]);
+        const once = [...asked];
+        answers[0]?.({ state: 'refused', why: 'Terminal did not open' });
+        const said = await both;
+        const anew = open('dev', 'claude');
+        answers[1]?.({ state: 'done' });
+
+        // Then - both presses hear the one answer, and the next press is a new one
+        expect(once).toStrictEqual(['claude on dev']);
+        expect(said[1]).toStrictEqual(said[0]);
+        await expect(anew).resolves.toStrictEqual({ state: 'done' });
+        expect(asked).toHaveLength(2);
     });
 });

@@ -527,6 +527,16 @@
 .sign-state .t3 {
     margin-left: auto;
 }
+.sign-state .tx:has(> b) {
+    display: grid;
+    gap: 2px;
+}
+.sign-state .tx > b {
+    font: var(--f-title);
+}
+.sign-state .tx > span[role='status'] {
+    color: var(--t3);
+}
 .sign-mark,
 .awake-mark {
     display: grid;

@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
+import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
 import { Waiting } from '../../../parts/wait.tsx';
@@ -20,7 +21,13 @@ export function heard(): Heard {
 }
 
 // invariant: the fake answers with the name when asked to type it, otherwise with yes.
-export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Route): ReactElement {
+export function drawn(
+    children: ReactNode,
+    fleet: Fleet,
+    got: Heard,
+    route?: Route,
+    shell?: Shell,
+): ReactElement {
     const ask: Ask = async (act) => {
         got.asked.push(act);
         await Promise.resolve();
@@ -46,6 +53,7 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                 open: routed,
                 route: route ?? { page: 'extensions' },
                 tabs: [],
+                ...(shell === undefined ? {} : { shell }),
             }}
         >
             <Waiting />
