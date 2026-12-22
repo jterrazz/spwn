@@ -35,6 +35,7 @@ function sessionsOf(
         booted: async () => await Promise.resolve(booted),
         here: async () =>
             await Promise.resolve(here === undefined ? undefined : { ...here, booted }),
+        numbers: async () => await Promise.resolve(here),
     };
 }
 

@@ -1,7 +1,7 @@
 import type { Granting, Permissions, Reached } from '../../../application/gateway/shell.ts';
 import { request } from './deadline.ts';
+import type { Line } from './deadline.ts';
 import { windowTimer } from './tauri.ts';
-import type { Line } from './watched.ts';
 
 // value: each state the window reads of a permission, in the engine's word for it: one of its four, and `not-read`
 // value: for a sensor this Mac has not, which the engine has no word for.

@@ -8,6 +8,7 @@ const STATES = ['absent', 'fetching', 'here', 'interrupted', 'older'] as const;
 // value: a name of an image as the window says one: a single word of at most 128 characters, with no space.
 const NAME = /^\S{1,128}$/u;
 
+// invariant: whatever stands in `unproved` is a doubt: a word this window does not know never hides one.
 function imageIn(value: unknown): Image | undefined {
     const name = textOf(value, 'name');
     const system = textOf(value, 'system');
@@ -20,7 +21,16 @@ function imageIn(value: unknown): Image | undefined {
     ) {
         return undefined;
     }
-    return { name, state, system, size: UNSERVED, usedBy: UNSERVED };
+    const repair = textOf(value, 'repair');
+    return {
+        ...(repair === undefined ? {} : { repair }),
+        ...(isObject(value) && value.unproved !== undefined ? { unproved: true } : {}),
+        name,
+        state,
+        system,
+        size: UNSERVED,
+        usedBy: UNSERVED,
+    };
 }
 
 // invariant: one unreadable image makes the whole list unreadable.

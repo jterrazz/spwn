@@ -6,6 +6,14 @@ export type Request = {
     readonly call: string;
     readonly input: Readonly<Record<string, unknown>>;
     readonly word?: Word;
+    readonly stuck?: Stuck;
+};
+// value: an act that may wait for a person, for good: what is `said` of it once it lasts, and what is said once the
+// value: window has `left` it, which stops nothing; `away` is told then.
+type Stuck = {
+    readonly away?: (() => void) | undefined;
+    readonly left: string;
+    readonly said: string;
 };
 export type Waits = ReturnType<typeof waitsOf>;
 
@@ -65,14 +73,14 @@ export function waitsOf() {
             all.find((one) => typeof one.key === 'symbol') ??
             all.find((one) => one.read.retry) ??
             all[0];
-        const acting = all.find((one) => one.read.acting !== undefined)?.read.acting;
+        const act = all.find((one) => one.read.acting !== undefined)?.read;
         if (!first?.read.retry) {
             return first?.read;
         }
         const same = all.filter((one) => one.key === first.key);
         return {
             ...first.read,
-            ...(acting === undefined ? {} : { acting }),
+            ...(act && { acting: act.acting, leave: act.leave }),
             retry: () => {
                 for (const one of same) {
                     one.read.retry?.();

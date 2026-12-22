@@ -3,6 +3,7 @@ import { settled } from '@spwn/test/double';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { erase, free, homeless, move, usageOf } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
 import { cleared, laid, npmHome, npmNow, npmSettled } from '../__setup__/homes.ts';
 
@@ -93,5 +94,17 @@ describe('guest', () => {
         expect([erased[0], erased[2].startsWith('storage.no-home: dev')]).toStrictEqual([2, true]);
         expect([moved[0], moved[2].startsWith('storage.no-home: dev')]).toStrictEqual([2, true]);
         expect(dev.ran).toStrictEqual([]);
+    });
+
+    test('no refusal of storage sends the owner of a machine to This Mac', () => {
+        // Given - every refusal the calls of storage declare
+        const modes = [usageOf, free, erase, move].flatMap((call) => [...call.errors]);
+
+        // Then - none names This Mac as the way out, and a home not opened says to look at the machine itself
+        expect(modes.filter((mode) => mode.repair.includes('This Mac'))).toStrictEqual([]);
+        expect([homeless.repair, homeless.when]).toStrictEqual([
+            'check that the machine is running, then run it again',
+            'the home of the machine could not be opened, so nothing changed',
+        ]);
     });
 });
