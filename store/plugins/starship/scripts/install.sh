@@ -1,4 +1,12 @@
 set -eu
+tool="$HOME/.local/bin/starship"
+if [ -f "$tool" ] && [ -s "$tool" ] && [ -x "$tool" ]; then
+    exit 0
+fi
+if [ -e "$tool" ] || [ -L "$tool" ]; then
+    echo "starship: check the existing $tool before installing" >&2
+    exit 1
+fi
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 curl --proto '=https' --proto-redir '=https' -fsSL https://starship.rs/install.sh -o "$d/install.sh"

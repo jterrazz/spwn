@@ -166,13 +166,8 @@ describe('planned', () => {
         // Given - a local installer reviewed on a fresh machine
         const { dev, root, shelf } = bench();
         const path = 'script/scripts/install.sh';
-        root.library.set(
-            'script',
-            (root.library.get('script') ?? '').replace(
-                'run: install-it',
-                'from: scripts/install.sh',
-            ),
-        );
+        const inline = root.library.get('script') ?? '';
+        root.library.set('script', inline.replace('run: install-it', 'from: scripts/install.sh'));
         root.files.set(path, 'install-it\n');
         const shown = await dev.command(...planning('script'));
         const digest = digestOf(shown);
@@ -198,20 +193,38 @@ describe('planned', () => {
         );
     });
 
-    test('a legacy inline installer also rejects a changed command under the old digest', async () => {
-        // Given - a single-file plugin
-        const { dev, root } = bench();
-        const digest = digestOf(await dev.command(...planning('script')));
-        root.library.set(
-            'script',
-            (root.library.get('script') ?? '').replace('install-it', 'different'),
-        );
+    test.each(['inline', 'file'])(
+        'plugins install --seen refuses an edited %s script after plugins plan and runs neither command',
+        async (kind) => {
+            // Given - the plan for the original command, with both commands available to run
+            const { dev, root, shelf } = bench();
+            const inline = root.library.get('script') ?? '';
+            const from = inline.replace('run: install-it', 'from: scripts/install.sh');
+            function set(command: string): void {
+                const text = kind === 'file' ? from : inline.replace('install-it', command);
+                root.library.set('script', text);
+                if (kind === 'file') {
+                    root.files.set('script/scripts/install.sh', command);
+                }
+            }
+            set('install-it');
+            dev.answer('', 0, '/bin/sh', '-c', 'different');
+            const digest = digestOf(await dev.command(...planning('script')));
+            expect(digest).toHaveLength(16);
 
-        // Then - the old approval no longer applies
-        const result = await dev.command(...seeing(digest, 'script'));
-        expect(result).toStrictEqual([2, '', `plugins.plan-changed: ${digest}`]);
-        expect(dev.ran).not.toContain('/bin/sh -c different');
-    });
+            // When - only the installer text changes after review
+            set('different');
+            const result = await dev.command(...seeing(digest, 'script'));
+
+            // Then - no installer ran, no administrator was asked and no record was started
+            expect(result).toStrictEqual([2, '', `plugins.plan-changed: ${digest}`]);
+            expect([
+                dev.ran.filter((line) => /^\/bin\/sh -c (?:different|install-it)$/u.test(line)),
+                root.asked,
+                await recordOf(shelf, context, 'script'),
+            ]).toStrictEqual([[], [], undefined]);
+        },
+    );
 
     test('the administrator runs the exact reviewed bytes even if the file changes during authorization', async () => {
         // Given - a script that changes after the plan comparison

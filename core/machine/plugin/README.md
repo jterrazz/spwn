@@ -90,7 +90,9 @@ distinct plugin name or a qualified shared source.
 
 The plugin sum covers the raw manifest, placed files, MCP file and installer
 files in declaration order. Changing a script, even its last newline, changes
-that sum. An install using the old `--seen` stops before executing the step.
+that sum. When a script step displays the sum, the old `--seen` stops the
+install. A manager step can omit the sum. For Git on Linux, editing the
+unused macOS script can leave the APT plan and its digest unchanged.
 Missing scripts block the plan. The prepared step passes the reviewed text
 to `/bin/sh -c` without reopening the file. The script has unknown writes
 and needs consent. The usual [file marks](#how-does-spwn-recognize-its-changes)

@@ -110,6 +110,7 @@ export type System = 'bare macos' | 'linux' | 'macos';
 // Homebrew no longer hold, which fail a read of several names whole, the exit Bun reads its
 // global packages with, and whether it is a Mac that had no Homebrew.
 type Held = {
+    readonly scripts: Map<string, () => Ran>;
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
     readonly archive: Map<string, string>;
@@ -133,13 +134,21 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         args[0] === '-c' &&
         args.length === 2
     ) {
-        const installer = installedBy(args[1] ?? '');
-        if (installer !== undefined) {
-            state.held.add(installer);
-        }
-        return { exit: 0, output: '' };
+        return runInstaller(state, args[1] ?? '');
     }
     return undefined;
+}
+
+function runInstaller(state: Held, body: string): Ran {
+    const run = state.scripts.get(body);
+    if (run !== undefined) {
+        return run();
+    }
+    const installer = installedBy(body);
+    if (installer !== undefined) {
+        state.held.add(installer);
+    }
+    return { exit: 0, output: '' };
 }
 
 // value: what Homebrew answers on a Mac that had none: no program `brew` until its installer ran; then the casks and
@@ -253,6 +262,7 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 // its network serves are `packages`, each by its address. Every command no plan asks answers as a
 // program the machine lacks.
 export class World extends Machine {
+    readonly scripts = new Map<string, () => Ran>();
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();

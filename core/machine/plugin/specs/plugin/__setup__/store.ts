@@ -2,10 +2,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Extension } from '../../../../../extension/extension.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import type { Declared } from '../../../internal/application/followed.ts';
-import { confine, escalates, Shelf } from './bench.ts';
+import { confine, escalates, installing, recordOf, Shelf } from './bench.ts';
 import { rootOf } from './sudo.adapter.ts';
 import { World } from './world.adapter.ts';
 import type { System } from './world.adapter.ts';
@@ -35,7 +36,7 @@ function kept(library: Library, plugin: string, from: string): Uint8Array | unde
         return undefined;
     }
     if (name === undefined) {
-        const given = library.files?.get(from);
+        const given = library.files?.get(`${plugin}/${from}`) ?? library.files?.get(from);
         return given === undefined ? undefined : encoder.encode(given);
     }
     const path = join(folder, name, ...steps);
@@ -125,4 +126,60 @@ export async function planOf(
     ...named: readonly string[]
 ): ReturnType<World['command']> {
     return await machine.command('plugins', 'plan', '--on', 'dev', ...named);
+}
+
+type Conversion = {
+    readonly name: string;
+    readonly os: 'linux' | 'macos';
+    readonly previous: string;
+    readonly current: string;
+    readonly body: string;
+    readonly run: () => { exit: number; output: string };
+    readonly library?: ReadonlyMap<string, string>;
+    readonly files?: ReadonlyMap<string, string>;
+};
+
+function planData(raw: string): { digest?: unknown; steps?: unknown } {
+    const data: unknown = JSON.parse(raw);
+    return typeof data === 'object' && data !== null ? data : {};
+}
+
+// value: a machine that ran the previous manifest's installer, with what that manifest checks for now in place.
+async function converted(given: Conversion, beside: ReadonlyMap<string, string>) {
+    const { files = new Map<string, string>(), name, os, previous } = given;
+    const dev = inWorld(os === 'macos' ? 'bare macos' : os, { beside, files, store: true });
+    if (os === 'macos') {
+        dev.held.add('brew').add('path:/bin/zsh').add('path:/System/Library/Fonts');
+    }
+    const first = await dev.command(...installing(name));
+    const path = /installed-if: \{ path: (?<path>\S+) \}/u.exec(previous)?.groups?.path;
+    if (path !== undefined) {
+        dev.held.add(`path:${path}`);
+    }
+    return { dev, first, record: await recordOf(dev.shelf, background(), name) };
+}
+
+export async function convert(given: Conversion) {
+    const { body, current, library, name, previous, run } = given;
+    const beside = new Map(library).set(name, previous);
+    const { dev, first, record } = await converted(given, beside);
+    beside.set(name, current);
+    let count = 0;
+    dev.scripts.set(body, () => {
+        count += 1;
+        return run();
+    });
+    const plan = await planOf(dev, name);
+    const { digest } = planData(plan[1]);
+    const second = await dev.command(...installing(name), '--seen', String(digest));
+    const now = await recordOf(dev.shelf, background(), name);
+    const next = await planOf(dev, name);
+    return {
+        commands: [first, plan, second, next].map(([exit, , error]) => [exit, error]),
+        before: [record?.way, record?.begun],
+        after: [now?.names, now?.begun, now?.added],
+        changed: now?.source !== record?.source,
+        count,
+        steps: planData(next[1]).steps,
+    };
 }
