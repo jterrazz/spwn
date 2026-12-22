@@ -184,7 +184,7 @@ export const share = {
             how: 'flag',
         },
     },
-    mark: 'confirm',
+    mark: 'plans',
     name: 'ports.share',
     summary:
         "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.",
@@ -194,10 +194,10 @@ export const share = {
 
 export const https = {
     answers: portsDocument,
-    errors: [unknownScheme, noTailscale, stillShared, refused, unreadable],
+    errors: [unknownScheme, noTailscale, taken, stillShared, refused, unreadable],
     example: 'ports https off --on mini',
     inputs: { state: { help: 'on or off', how: 'argument' } },
-    mark: 'acts',
+    mark: 'plans',
     name: 'ports.https',
     summary:
         "Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.",
@@ -208,7 +208,7 @@ export const unshare = {
     errors: [notAPort, notShared, stillShared, unreadable],
     example: 'ports unshare 3000 --on build',
     inputs: portInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'ports.unshare',
     summary: 'Stop sharing a port, and do not share it again until asked.',
 } as const;

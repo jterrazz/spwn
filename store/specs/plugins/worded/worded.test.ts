@@ -12,8 +12,8 @@ function parsed(path: string): Readonly<Record<string, unknown>> {
 
 const shipped = parsed(join(import.meta.dirname, 'shipped.json'));
 
-// invariant: a machine records the sum of a whole file of the store, so one new word makes it refuse its night and
-// install the plugin again. A file a release shipped waits for a change of what it does before its words change. The
+// invariant: a machine records the sum of each whole file a plugin takes from the store, its install script too, so one
+// new word makes it refuse its night and install the plugin again. A file a release shipped waits for a change of what it does before its words change. The
 // release is read from the sums recorded of it, never from git: a checkout may hold no history, and an old tag of the
 // same name.
 describe('worded', () => {
@@ -27,7 +27,7 @@ describe('worded', () => {
 
         // Then - each is as it was shipped, or does something else
         const reworded = files.filter(({ path, sums }) =>
-            onlyReworded(sums, readFileSync(join(root, path), 'utf8')),
+            onlyReworded(sums, path, readFileSync(join(root, path), 'utf8')),
         );
         expect(files.length).toBeGreaterThan(80);
         expect(reworded.map(({ path }) => path)).toStrictEqual([]);
@@ -54,6 +54,22 @@ describe('worded', () => {
         const file = "summary: 'Before.'\nskills:\n    - { name: a, summary: 'B.', ref: c1 }\n";
 
         // Then - it is said changed by its words alone, or not
-        expect(onlyReworded(sumsOf(file), change(file))).toBe(alone);
+        expect(onlyReworded(sumsOf('a.yaml', file), 'a.yaml', change(file))).toBe(alone);
+    });
+
+    test.each([
+        ['a new comment', (file: string) => file.replace('# why', '# because'), true],
+        ['a comment and a blank line more', (file: string) => `${file}\n    # done\n`, true],
+        ['a new command', (file: string) => file.replace('chmod 700', 'chmod 755'), false],
+        ['another shell', (file: string) => file.replace('#!/bin/sh', '#!/bin/bash'), false],
+        ['a line of what it writes', (file: string) => file.replace('# told', '# said'), false],
+        ['nothing', (file: string) => file, false],
+    ])('a script changed by %s is told apart', (_, change, alone) => {
+        // Given - a script as it was shipped, which writes a file that holds a line like a comment
+        const file =
+            "#!/bin/sh\n# why\nset -eu\n    cat > it <<'END'\n# told\nEND\n# why\nchmod 700 it\n";
+
+        // Then - it is said changed by its words alone, or not
+        expect(onlyReworded(sumsOf('install.sh', file), 'install.sh', change(file))).toBe(alone);
     });
 });

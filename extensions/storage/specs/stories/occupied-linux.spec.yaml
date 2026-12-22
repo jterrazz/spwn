@@ -13,5 +13,5 @@ runs:
       exit: 1
       stdout: ''
       stderr: |
-          the folder could not be erased whole: .npm: a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed: dev: .npm
+          the folder could not be erased whole: .npm: something is mounted in the folder named, or what is mounted there could not be read, and an erase or a move never crosses a mount, so nothing changed: dev: .npm: something is mounted in it
             repair: check what holds it, then run it again

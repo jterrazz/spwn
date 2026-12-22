@@ -20,19 +20,13 @@ option machines cp --plan
 option machines cp --overwrite
 option machines logs --follow
 refusal machines unlock not-open
-option machinefile apply --plan
-option machinefile update --plan
 option machinefile unfollow --plan
 option plugins list --all-machines
 option plugins list --all
 refusal plugins list one-machine-or-all
-option plugins install --plan
-option plugins update --plan
 option plugins update --all-machines
 refusal plugins update one-machine-or-all
-option plugins remove --plan
 option plugins remove --yes
-option plugins move --plan
 command settings list
 option settings list --all-machines
 option settings list --all
@@ -40,10 +34,8 @@ refusal settings list not-open
 refusal settings list one-machine-or-all
 command settings diff
 refusal settings diff not-open
-option settings set --plan
 option settings set --all-machines
 refusal settings set needs-terminal
-option settings unset --plan
 option images update --plan
 option images build --plan
 option images delete --plan

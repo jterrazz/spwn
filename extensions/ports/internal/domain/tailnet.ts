@@ -3,6 +3,18 @@ import type { Entry } from './ports.ts';
 
 type Fields = Readonly<Record<string, unknown>>;
 
+// invariant: an entry is the one Spwn set only when it is served on the same port, to the same audience, by the
+// same scheme, and proxies to the same target: an entry that differs in any is someone else's, and Spwn never
+// takes it back.
+function serves(on: Entry, entry: Entry): boolean {
+    return (
+        on.served === entry.served &&
+        on.funnel === entry.funnel &&
+        (on.plain ?? false) === (entry.plain ?? false) &&
+        on.target === entry.target
+    );
+}
+
 // value: what the private network serves of one machine, as `tailscale serve status --json` reads it.
 export class Tailnet {
     readonly entries: readonly Entry[];
@@ -11,17 +23,13 @@ export class Tailnet {
         this.entries = entries;
     }
 
-    // invariant: an entry is the one Spwn set only when it is served on the same port, to the same audience, by the
-    // same scheme, and proxies to the same target: an entry that differs in any is someone else's, and Spwn never
-    // takes it back.
     has(entry: Entry): boolean {
-        return this.entries.some(
-            (on) =>
-                on.served === entry.served &&
-                on.funnel === entry.funnel &&
-                (on.plain ?? false) === (entry.plain ?? false) &&
-                on.target === entry.target,
-        );
+        return this.entries.some((on) => serves(on, entry));
+    }
+
+    // value: the network once it serves that entry no more.
+    without(entry: Entry): Tailnet {
+        return new Tailnet(this.entries.filter((on) => !serves(on, entry)));
     }
 
     // invariant: a port that serves anything, Spwn's, someone else's or stale, is given to no share.
