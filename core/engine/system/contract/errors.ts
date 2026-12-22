@@ -103,7 +103,7 @@ export const otherDisk = new Mode({
     code: 'system.other-disk',
     repair: 'unmount or move what is mounted there yourself, then run it again',
     type: refused,
-    when: 'a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed',
+    when: 'something is mounted in the folder named, or what is mounted there could not be read, and an erase or a move never crosses a mount, so nothing changed',
 });
 
 export const elsewhere = new Mode({

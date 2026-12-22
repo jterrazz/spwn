@@ -20,8 +20,8 @@ function alone(uid: number, stat: Described): boolean {
 }
 
 // value: what stands at each path, read with no link followed, until one is missing: a missing folder on the way
-// answers nothing, since nothing below it stands, and a missing last path ends the list; a path that cannot be read is
-// the sentence that refuses.
+// answers nothing, since nothing below it stands, and a missing last path ends the list, as a path under what is no
+// folder does, which the judge then names; any other path that cannot be read is the sentence that refuses.
 async function standing(
     kernel: Kernel,
     paths: readonly string[],
@@ -34,14 +34,16 @@ async function standing(
             read.push([at, told.value]);
         } else if (kernel.named(told.errno) === 'ENOENT') {
             return at === last ? read : undefined;
+        } else if (kernel.named(told.errno) === 'ENOTDIR' && read.length > 0) {
+            return read;
         } else {
-            return `refused: ${at} cannot be read: ${kernel.named(told.errno)}`;
+            return `${at} cannot be read: ${kernel.named(told.errno)}`;
         }
     }
     return read;
 }
 
-// value: the folders from the home down to the folder of the data, the home excluded; none when it is not under it.
+// value: the folders from the home down to the folder of the data, the home first; none when it is not under it.
 function below(data: string, home: string): readonly string[] | undefined {
     if (home === '' || !home.startsWith('/') || !data.startsWith(`${home}/`)) {
         return undefined;
@@ -50,7 +52,7 @@ function below(data: string, home: string): readonly string[] | undefined {
     for (let at = data; at !== home; at = dirname(at)) {
         steps.unshift(at);
     }
-    return steps;
+    return [home, ...steps];
 }
 
 // value: nothing when every folder from the home to the folder of the machines that stands is the engine's own, a
@@ -63,7 +65,7 @@ export async function looked(
     const { data, home, name } = where;
     const steps = below(data, home);
     if (steps === undefined) {
-        return `refused: the engine's data is held in its home, and ${data} is not under ${home}`;
+        return `the engine's data is held in its home, and ${data} is not under ${home}`;
     }
     const inside = `${data}/${name}`;
     const read = await standing(kernel, [...steps, inside], inside);
@@ -113,7 +115,7 @@ export async function housed(
         const { constants: numbers } = door;
         const made = await door.mkdirat(folder, name, 0o700);
         if ('errno' in made && made.errno !== numbers.EEXIST) {
-            return `refused: ${name} could not be made: ${kernel.named(made.errno)}`;
+            return `${name} could not be made: ${kernel.named(made.errno)}`;
         }
         const told = await door.openat(
             folder,
@@ -124,7 +126,7 @@ export async function housed(
         if ('errno' in told) {
             return told.errno === numbers.ELOOP || told.errno === numbers.ENOTDIR
                 ? linked(name)
-                : `refused: ${name} cannot be opened: ${kernel.named(told.errno)}`;
+                : `${name} cannot be opened: ${kernel.named(told.errno)}`;
         }
         const stat = await kernel.boot.fstat(told.value);
         await door.close(told.value);

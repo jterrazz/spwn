@@ -3,15 +3,17 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { managersOf, way } from '../domain/method.ts';
+import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
-import { standing } from './already.ts';
+import { fetchedFrom } from '../domain/steps.ts';
+import { takenUp, worded } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
+import { saidBeside } from './asides.ts';
 import type { Exact, Later } from './exact.ts';
-import { fetched } from './fetching.ts';
+import { bodyOf } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
@@ -23,7 +25,7 @@ import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
 import type { Policies } from './resolving.ts';
-import { alreadyHis, saidStays } from './saying.ts';
+import { saidStays } from './saying.ts';
 import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
@@ -34,6 +36,8 @@ export type Act = {
     readonly plugin: string;
     readonly step: Step;
     readonly fetched: boolean;
+    // value: the whole address its step fetches from, which no answer repeats.
+    readonly from?: string | undefined;
     readonly exact?: Exact;
     readonly fresh?: boolean;
     readonly taking?: {
@@ -54,10 +58,10 @@ export type Planned = {
     readonly records: readonly Install[];
     readonly needed: readonly string[];
     readonly notices: readonly Notice[];
+    // value: the notices of the copies of a person an install replaces or takes into use, which its answer says too.
+    readonly besides?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
-    // value: the notices of the copies of a person an install uses, which its answer says too.
-    readonly besides?: readonly Notice[] | undefined;
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -80,19 +84,6 @@ type Against = {
     readonly marks?: boolean;
 };
 
-async function bodyFor(
-    context: Context,
-    machine: Machine,
-    one: Apped,
-    against: Against,
-): Promise<string> {
-    const { script } = one.method;
-    if (way(one.method) !== 'script' || (script?.run ?? '') !== '') {
-        return '';
-    }
-    return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
-}
-
 // invariant: a tool the owner's own file pins, which plans no step and is said, is not Spwn's to record.
 function recorded(
     { at, record }: Readonly<Record<'at' | 'record', Install | undefined>>,
@@ -103,32 +94,9 @@ function recorded(
     return his ? undefined : record;
 }
 
-// value: the steps of a plugin with the words of what is there, as the inventory says it.
-function worded(
-    one: Apped,
-    acts: readonly Act[],
-    of: Pick<Parameters<typeof standing>[2], 'already' | 'fresh'> & { readonly changed?: string },
-): readonly Act[] {
-    const { already, changed, fresh } = of;
-    return acts.map((act) => ({
-        ...act,
-        ...(changed === undefined ? {} : { changed }),
-        ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin: one.name }) : {}),
-    }));
-}
-
-// value: a sentence for each version of a person the steps of a first install take into use.
-function takenUp(
-    one: Apped,
-    at: Install | undefined,
-    acts: readonly Act[],
-    loose: ((name: string, version: string) => boolean) | undefined,
-): readonly string[] {
-    return (at === undefined ? acts : []).flatMap(({ exact }) =>
-        exact !== undefined && loose?.(exact.name, exact.version) === true
-            ? [alreadyHis(one.name, exact)]
-            : [],
-    );
+// value: the sentences said of one plugin, or of the whole plan when it is named by nothing.
+function told(plugin: string, says: readonly string[]): readonly Notice[] {
+    return says.map((one) => ({ plugin, says: one }));
 }
 
 type PlannedOne = readonly [
@@ -177,18 +145,17 @@ async function plannedOne(
     if (method === undefined) {
         return [[], record, [...(await outranked(context, machine, one)), ...left], []];
     }
-    const body = await bodyFor(context, machine, one, {
-        ...against,
-        fetches: against.fetches && fetchable(context, changed),
-    });
+    const fetches = against.fetches && fetchable(context, changed);
+    const body = await bodyOf(context, machine, one, fetches);
     const marked = changed === undefined ? {} : { changed };
     const given = { ...against, body, ...marked };
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
-    const steps = worded(one, acts, { ...marked, already, fresh });
-    const besides = takenUp(one, at, acts, loose);
-    return [steps, recorded({ at, record }, acts, notices), [...notices, ...left], besides];
+    const words = { already, fresh, from: fetchedFrom(method), ...marked };
+    const besides = takenUp(one.name, at, acts, loose);
+    const kept = recorded({ at, record }, acts, notices);
+    return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
 }
 
 export async function installs(
@@ -201,6 +168,7 @@ export async function installs(
         readonly beside?: Beside | undefined;
     },
 ): Promise<Planned> {
+    const { policies, wanted } = given;
     const reads = readsOf(context, machine);
     return await reading(context, machine, async (archive) => {
         const acts: Act[] = [];
@@ -211,8 +179,8 @@ export async function installs(
         const brought = new Set<string>();
         const chosen = await read(context, handed, reads.machine, {
             requiring: true,
-            wanted: given.wanted,
-            policies: given.policies,
+            wanted,
+            policies,
         });
         const lists = foreseeing(reads, archive, { chosen, records: given.records });
         for (const one of chosen) {
@@ -228,26 +196,28 @@ export async function installs(
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
-                const theirs = yours.map((says) => ({ plugin: one.name, says }));
+                const theirs = told(one.name, yours);
                 besides.push(...theirs);
-                notices.push(...theirs, ...said.map((says) => ({ plugin: one.name, says })));
+                notices.push(...theirs, ...told(one.name, said));
                 for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {
                     brought.add(each);
                 }
             }
         }
         const agented = await agentActs(context, handed, reads.machine, {
-            accounts: given.policies?.accounts ?? [],
+            accounts: policies?.accounts ?? [],
             read: chosen,
             records: given.records,
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
+        const at = { handed, lists: archive, machine: reads.machine, update: false };
+        const replaced = await saidBeside(context, at, acts);
+        besides.push(...replaced);
+        notices.push(...replaced, ...agented.notices);
         acts.push(...agented.acts);
-        notices.push(...agented.notices);
-        const stale = await archive.stale();
-        notices.push(...stale.map((says) => ({ plugin: '', says })));
+        notices.push(...told('', await archive.stale()));
         noted(context, chosen, acts);
-        const needed = chosen.map((one) => one.name);
+        const needed = chosen.map(({ name }) => name);
         return { acts, besides, needed, notices, records, seen };
     });
 }

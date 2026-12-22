@@ -246,8 +246,8 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         const body = page.locator('body');
         await expect(visible(body)).resolves.not.toContain('Engine ready');
         await expect(visible(body)).resolves.toContain('Last read at');
-        await page.clock.fastForward(26_000);
-        await textOn(page, 'No response.');
+        await page.clock.fastForward(28_000);
+        await textOn(page, 'The engine did not answer for all of this page.');
         await page.getByRole('button', { name: 'Try again' }).click();
         await waitingFor(page, 'hidden');
         await textOn(page, 'Engine ready');
@@ -267,10 +267,10 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         // Then - one dated wait, a hard stop, and fresh readings after one retry
         await expect(main.locator('.chart').count()).resolves.toBe(0);
         await expect(visible(main)).resolves.toContain('Last read at');
-        await page.clock.fastForward(26_000);
+        await page.clock.fastForward(28_000);
         await textOn(page, 'No response.');
         await expect(main.locator('[aria-busy=true]').count()).resolves.toBe(0);
-        await main.getByRole('button', { name: 'Try again' }).click();
+        await main.getByRole('button', { name: 'Read again' }).click();
         await shown(page, 'main .chart', 1);
         await waitingFor(page, 'hidden');
         await page.context().close();
@@ -281,7 +281,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         const page = await preview(website, engine, 'machines', 'activity.refresh');
         await textOn(page, /113\s*%/u);
         await page.clock.fastForward(60_000);
-        await page.clock.fastForward(30_000);
+        await page.clock.fastForward(32_000);
 
         // Then - no stale values remain, and polling resumes
         await shown(page, 'main .bm.off', 1);

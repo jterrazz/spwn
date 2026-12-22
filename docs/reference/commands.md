@@ -23,11 +23,11 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## accounts
 
-| Command                               | Call                | Link eligibility | Takes       | Options                  |
-| ------------------------------------- | ------------------- | ---------------- | ----------- | ------------------------ |
-| `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>`         |
-| `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>`         |
-| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--yes` |
+| Command                               | Call                | Link eligibility | Takes       | Options                                |
+| ------------------------------------- | ------------------- | ---------------- | ----------- | -------------------------------------- |
+| `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>` `--service <service>` |
+| `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>` `--attended`          |
+| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--yes`               |
 
 ## activity
 
@@ -96,14 +96,14 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## extensions
 
-| Command                                   | Call               | Link eligibility | Takes           | Options                                                      |
-| ----------------------------------------- | ------------------ | ---------------- | --------------- | ------------------------------------------------------------ |
-| `spwn extensions list`, `spwn extensions` | `extensions.list`  | No               |                 |                                                              |
-| `spwn extensions off`                     | `extensions.off`   | No               | `<extension>`   | `--machine, -m <machine>` `--all` `--with-machines` `--plan` |
-| `spwn extensions on`                      | `extensions.on`    | No               | `<extension>`   | `--machine, -m <machine>` `--all` `--with-machines` `--plan` |
-| `spwn extensions show`                    | `extensions.show`  | No               | `<extension>`   |                                                              |
-| `spwn extensions state`                   | `extensions.state` | No               | `[<extension>]` | `--machine, -m <machine>`                                    |
-| `spwn extensions unset`                   | `extensions.unset` | No               | `<extension>`   | `--machine, -m <machine>` `--all` `--with-machines` `--plan` |
+| Command                                   | Call               | Link eligibility | Takes           | Options                                    |
+| ----------------------------------------- | ------------------ | ---------------- | --------------- | ------------------------------------------ |
+| `spwn extensions list`, `spwn extensions` | `extensions.list`  | No               |                 |                                            |
+| `spwn extensions off`                     | `extensions.off`   | No               | `<extension>`   | `--machine, -m <machine>` `--all` `--plan` |
+| `spwn extensions on`                      | `extensions.on`    | No               | `<extension>`   | `--machine, -m <machine>` `--all` `--plan` |
+| `spwn extensions show`                    | `extensions.show`  | No               | `<extension>`   |                                            |
+| `spwn extensions state`                   | `extensions.state` | No               | `[<extension>]` | `--machine, -m <machine>`                  |
+| `spwn extensions unset`                   | `extensions.unset` | No               | `<extension>`   | `--machine, -m <machine>` `--all` `--plan` |
 
 ## hypervisor
 
@@ -140,19 +140,19 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## machinefile
 
-| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                 |
-| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--yes` or `--remove --confirm <machine>` |
-| `spwn machinefile covered`                  | `machinefile.covered`  | No               | `<preview>`        | `--on <machine>` `--press <press>`                                                                                      |
-| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                              |
-| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                        |
-| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                          |
-| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                        |
-| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                      |
-| `spwn machinefile preview`                  | `machinefile.preview`  | No               | `<machinefile>`    | `--system <system>` `--release <release>` `--arch <arch>`                                                               |
-| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                |
-| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--yes`                                                                                |
-| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                        |
+| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                          |
+| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--plan` `--yes` or `--remove --confirm <machine>` |
+| `spwn machinefile covered`                  | `machinefile.covered`  | No               | `<preview>`        | `--on <machine>` `--press <press>`                                                                                               |
+| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                                       |
+| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                                 |
+| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                                   |
+| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                                 |
+| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                               |
+| `spwn machinefile preview`                  | `machinefile.preview`  | No               | `<machinefile>`    | `--system <system>` `--release <release>` `--arch <arch>`                                                                        |
+| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                         |
+| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--plan` `--yes`                                                                                |
+| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                                 |
 
 ## machines
 
@@ -195,27 +195,27 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## plugins
 
-| Command                             | Call              | Link eligibility | Takes           | Options                                                                              |
-| ----------------------------------- | ----------------- | ---------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `spwn plugins import`               | `plugins.import`  | No               | `<folder>`      | `--on <machine>`                                                                     |
-| `spwn plugins install`              | `plugins.install` | No               | `<plugin...>`   | `--on <machine>` `--seen <seen>` `--confirm <plugin>`                                |
-| `spwn plugins list`, `spwn plugins` | `plugins.list`    | No               |                 | `--on <machine>` `--all`                                                             |
-| `spwn plugins move`                 | `plugins.move`    | No               | `<plugin>`      | `--on <machine>` `--to <to>`                                                         |
-| `spwn plugins plan`                 | `plugins.plan`    | No               | `<plugin...>`   | `--on <machine>`                                                                     |
-| `spwn plugins remove`               | `plugins.remove`  | No               | `<plugin...>`   | `--on <machine>` `--confirm <plugin>`                                                |
-| `spwn plugins show`                 | `plugins.show`    | No               | `<plugin>`      | `--on <machine>`                                                                     |
-| `spwn plugins update`               | `plugins.update`  | No               | `[<plugin...>]` | `--on <machine>` `--manager <manager>` `--confirm <plugin>` or `--confirm <machine>` |
+| Command                             | Call              | Link eligibility | Takes           | Options                                                                                       |
+| ----------------------------------- | ----------------- | ---------------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `spwn plugins import`               | `plugins.import`  | No               | `<folder>`      | `--on <machine>`                                                                              |
+| `spwn plugins install`              | `plugins.install` | No               | `<plugin...>`   | `--on <machine>` `--seen <seen>` `--plan` `--confirm <plugin>`                                |
+| `spwn plugins list`, `spwn plugins` | `plugins.list`    | No               |                 | `--on <machine>` `--all`                                                                      |
+| `spwn plugins move`                 | `plugins.move`    | No               | `<plugin>`      | `--on <machine>` `--to <to>` `--plan`                                                         |
+| `spwn plugins plan`                 | `plugins.plan`    | No               | `<plugin...>`   | `--on <machine>`                                                                              |
+| `spwn plugins remove`               | `plugins.remove`  | No               | `<plugin...>`   | `--on <machine>` `--plan` `--confirm <plugin>`                                                |
+| `spwn plugins show`                 | `plugins.show`    | No               | `<plugin>`      | `--on <machine>`                                                                              |
+| `spwn plugins update`               | `plugins.update`  | No               | `[<plugin...>]` | `--on <machine>` `--manager <manager>` `--plan` `--confirm <plugin>` or `--confirm <machine>` |
 
 ## ports
 
-| Command                         | Call              | Link eligibility | Takes     | Options                                                           |
-| ------------------------------- | ----------------- | ---------------- | --------- | ----------------------------------------------------------------- |
-| `spwn ports declare`            | `ports.declare`   | Yes              | `<port>`  | `--on <machine>` `--via <via>` `--url <url>`                      |
-| `spwn ports https`              | `ports.https`     | Yes              | `<state>` | `--on <machine>`                                                  |
-| `spwn ports list`, `spwn ports` | `ports.list`      | Yes              |           | `--on <machine>` `--all`                                          |
-| `spwn ports share`              | `ports.share`     | Yes              | `<port>`  | `--on <machine>` `--to <to>` `--confirm public` for `--to public` |
-| `spwn ports undeclare`          | `ports.undeclare` | Yes              | `<port>`  | `--on <machine>`                                                  |
-| `spwn ports unshare`            | `ports.unshare`   | Yes              | `<port>`  | `--on <machine>`                                                  |
+| Command                         | Call              | Link eligibility | Takes     | Options                                                                    |
+| ------------------------------- | ----------------- | ---------------- | --------- | -------------------------------------------------------------------------- |
+| `spwn ports declare`            | `ports.declare`   | Yes              | `<port>`  | `--on <machine>` `--via <via>` `--url <url>`                               |
+| `spwn ports https`              | `ports.https`     | Yes              | `<state>` | `--on <machine>` `--plan`                                                  |
+| `spwn ports list`, `spwn ports` | `ports.list`      | Yes              |           | `--on <machine>` `--all`                                                   |
+| `spwn ports share`              | `ports.share`     | Yes              | `<port>`  | `--on <machine>` `--to <to>` `--plan` `--confirm public` for `--to public` |
+| `spwn ports undeclare`          | `ports.undeclare` | Yes              | `<port>`  | `--on <machine>`                                                           |
+| `spwn ports unshare`            | `ports.unshare`   | Yes              | `<port>`  | `--on <machine>` `--plan`                                                  |
 
 ## preferences
 
@@ -243,13 +243,13 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## settings
 
-| Command                 | Call               | Link eligibility | Takes            | Options                                                            |
-| ----------------------- | ------------------ | ---------------- | ---------------- | ------------------------------------------------------------------ |
-| `spwn settings levels`  | `settings.levels`  | Yes              | `[<name>]`       | `--on <machine>`                                                   |
-| `spwn settings refresh` | `settings.refresh` | Yes              | `<name>`         | `--on <machine>`                                                   |
-| `spwn settings set`     | `settings.set`     | Yes              | `<name> <value>` | `--on <machine>` `--all` `--with-machines`                         |
-| `spwn settings show`    | `settings.show`    | Yes              | `<name>`         | `--on <machine>`                                                   |
-| `spwn settings unset`   | `settings.unset`   | Yes              | `<name>`         | `--on <machine>` `--all` `--with-machines` `--seen <seen>` `--yes` |
+| Command                 | Call               | Link eligibility | Takes            | Options                                                                     |
+| ----------------------- | ------------------ | ---------------- | ---------------- | --------------------------------------------------------------------------- |
+| `spwn settings levels`  | `settings.levels`  | Yes              | `[<name>]`       | `--on <machine>`                                                            |
+| `spwn settings refresh` | `settings.refresh` | Yes              | `<name>`         | `--on <machine>` `--plan`                                                   |
+| `spwn settings set`     | `settings.set`     | Yes              | `<name> <value>` | `--on <machine>` `--all` `--with-machines` `--plan`                         |
+| `spwn settings show`    | `settings.show`    | Yes              | `<name>`         | `--on <machine>`                                                            |
+| `spwn settings unset`   | `settings.unset`   | Yes              | `<name>`         | `--on <machine>` `--all` `--with-machines` `--seen <seen>` `--plan` `--yes` |
 
 ## sources
 
@@ -296,6 +296,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | -------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`accounts.already-signed-in`](../../extensions/accounts/contract/signins.ts)          | 2    | the machine is signed in to this provider already                                                                                                                                                                                                                                                                   |
 | [`accounts.machine-failed`](../../extensions/accounts/contract/signins.ts)             | 1    | the provider's program did not answer on the machine as its entry says it does                                                                                                                                                                                                                                      |
+| [`accounts.needs-terminal`](../../extensions/accounts/contract/signins.ts)             | 2    | this service asks its questions at a terminal, and no person was at one to answer                                                                                                                                                                                                                                   |
 | [`accounts.no-provider`](../../extensions/accounts/contract/signins.ts)                | 2    | no entry of the store offers a sign-in under that name                                                                                                                                                                                                                                                              |
 | [`accounts.not-signed-in`](../../extensions/accounts/contract/signins.ts)              | 2    | nobody is signed in to this provider on the machine                                                                                                                                                                                                                                                                 |
 | [`activity.unknown-span`](../../extensions/activity/contract/activity.ts)              | 2    | the span asked is none of 6m, 1h and 24h                                                                                                                                                                                                                                                                            |
@@ -354,7 +355,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`device.unreached`](../../core/engine/device/contract/modes.ts)                       | 1    | the other engine did not answer over SSH                                                                                                                                                                                                                                                                            |
 | [`engine.bad-lines`](../../core/engine/engine/contract/life.ts)                        | 2    | Use a nonnegative safe integer for the log line count. Omission selects 50.                                                                                                                                                                                                                                         |
 | [`engine.bad-preferences`](../../core/engine/engine/contract/preferences.ts)           | 2    | the preferences file is not one line per preference, its name then its value                                                                                                                                                                                                                                        |
-| [`engine.bad-scope`](../../core/engine/engine/contract/switches.ts)                    | 2    | the choice names more than one reach, so which machines it is for cannot be told                                                                                                                                                                                                                                    |
+| [`engine.bad-scope`](../../core/engine/engine/contract/switches.ts)                    | 2    | the choice names one machine and every machine, so which it is for cannot be told                                                                                                                                                                                                                                   |
 | [`engine.bad-since`](../../core/engine/engine/contract/life.ts)                        | 2    | Use a positive integer with no leading zero followed by `m`, `h` or `d`.                                                                                                                                                                                                                                            |
 | [`engine.bad-switches`](../../core/engine/engine/contract/switches.ts)                 | 2    | what the key `extensions` holds is not each extension of this build by its name, `on` or `off`                                                                                                                                                                                                                      |
 | [`engine.busy`](../../core/engine/engine/contract/status.ts)                           | 2    | the engine takes no call now                                                                                                                                                                                                                                                                                        |
@@ -412,7 +413,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`hypervisor.self-assigned`](../../core/machine/hypervisor/contract/modes.ts)          | 1    | Only a link-local address is available. The guest has no network lease.                                                                                                                                                                                                                                             |
 | [`hypervisor.silent`](../../core/machine/hypervisor/contract/modes.ts)                 | 1    | The guest agent did not answer in time. Check for surviving work.                                                                                                                                                                                                                                                   |
 | [`hypervisor.taken`](../../core/machine/hypervisor/contract/modes.ts)                  | 2    | a guest of that name is there already, so none is made over it                                                                                                                                                                                                                                                      |
-| [`hypervisor.tart-missing`](../../core/machine/hypervisor/contract/modes.ts)           | 2    | the engine's own tart is not in its folder of data, so no machine of its own is run or listed                                                                                                                                                                                                                       |
+| [`hypervisor.tart-missing`](../../core/machine/hypervisor/contract/modes.ts)           | 2    | the engine's own tart is not in its folder of data, so no machine of its own is run or read                                                                                                                                                                                                                         |
 | [`hypervisor.tart-unplaced`](../../core/machine/hypervisor/contract/modes.ts)          | 1    | Download, the check of the archive against its pinned SHA-256, extraction or placement of Tart failed. Nothing was placed.                                                                                                                                                                                          |
 | [`hypervisor.tart-untrusted`](../../core/machine/hypervisor/contract/modes.ts)         | 2    | The Tart file failed a path, ownership, identity or recorded checksum check. Refuse this copy. The checksum does not authenticate its original download.                                                                                                                                                            |
 | [`hypervisor.unaddressed`](../../core/machine/hypervisor/contract/modes.ts)            | 1    | Spwn obtained no address for lockdown. Check that the guest stopped.                                                                                                                                                                                                                                                |
@@ -462,7 +463,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`link.refused`](../../core/engine/link/contract/link.ts)                              | 2    | the two Macs do not say hello the same way, or a channel of security differs between them, so nothing passes                                                                                                                                                                                                        |
 | [`link.replayed`](../../core/engine/link/contract/link.ts)                             | 2    | the frame was already received, or follows an earlier hello, so it is not answered again                                                                                                                                                                                                                            |
 | [`link.stopped`](../../core/engine/link/contract/link.ts)                              | 2    | the far Mac was told to stop the call, and the call ended there without finishing                                                                                                                                                                                                                                   |
-| [`link.unanswered`](../../core/engine/link/contract/link.ts)                           | 1    | the far Mac was sent the call, and the link ended before its answer came                                                                                                                                                                                                                                            |
+| [`link.unanswered`](../../core/engine/link/contract/link.ts)                           | 1    | the far Mac was sent the call, and did not say for sure what became of it                                                                                                                                                                                                                                           |
 | [`link.unbegun`](../../core/engine/link/contract/link.ts)                              | 2    | the call was stopped before it left this Mac, so the far Mac was asked nothing                                                                                                                                                                                                                                      |
 | [`link.undescribed`](../../core/engine/link/contract/link.ts)                          | 2    | the channel asked is not one this build describes, so there is no description of it to give                                                                                                                                                                                                                         |
 | [`link.unopened`](../../core/engine/link/contract/link.ts)                             | 2    | the device asked a call before it said hello, so nothing is answered                                                                                                                                                                                                                                                |

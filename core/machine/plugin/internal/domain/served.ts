@@ -1,3 +1,4 @@
+import { shownAddress, userPart } from '../../../../kernel/secret/address.ts';
 import type { Server } from '../../../../plugin/manifest.ts';
 import { controlled, fetchedSafely, quoted } from './written.ts';
 
@@ -8,7 +9,7 @@ export function unreachedServers(servers: readonly Server[]): readonly string[] 
         const said: string[] = [];
         if (server.url !== undefined && !fetchedSafely(server.url)) {
             said.push(
-                `its server ${server.name} is reached at ${quoted(server.url)}, which is no plain address of https: a server is reached over https alone, with no space, no control letter and no user or password before its host`,
+                `its server ${server.name} is reached at ${quoted(shownAddress(server.url))}${userPart(server.url)}, which is no plain address of https: a server is reached over https alone, with no space, no control letter and no user or password before its host`,
             );
         }
         if ((server.args ?? []).some(controlled)) {

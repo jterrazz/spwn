@@ -196,10 +196,14 @@ face core/extension/index.ts
     megabytesASec  core/extension/page.ts
     meter  core/kernel/page/cells.ts
     minutes  core/extension/page.ts
+    mountedIn  core/kernel/step/mounts.ts
+    mounts  core/kernel/step/mounts.ts
+    mountsUnread  core/kernel/step/mounts.ts
     nameGrammar  core/extension/command.ts
     named  core/kernel/page/cells.ts
     new  core/extension/page.ts
     notFound  core/kernel/failure/failure.ts
+    noted  core/extension/bind.ts
     notice  core/kernel/page/blocks.ts
     object  core/extension/page.ts
     ok  core/extension/page.ts
@@ -364,6 +368,7 @@ export declare function defineConfiguration<const F extends Fields>(definition: 
 export declare function defineKind<Document>(definition: KindDefinition<Document>): Kind;
 export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
 export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
+export declare function noted(context: Context, sentence: string): void;
 export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
@@ -1445,6 +1450,7 @@ export declare class FailureError extends Error {
     readonly subject: string;
     readonly repair: string;
     constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string);
+    adding(more: string): FailureError;
     error(): string;
     said(): string;
     unwrap(): unknown;
@@ -2063,6 +2069,13 @@ export type Shape = {
     readonly says: string;
     readonly words: readonly Meaning[];
 };
+
+file core/kernel/step/mounts.ts
+export declare const mountedIn = 4;
+    = 4
+export declare const mounts: string;
+export declare const mountsUnread = 5;
+    = 5
 
 file core/kernel/step/step.ts
 export declare class Step {

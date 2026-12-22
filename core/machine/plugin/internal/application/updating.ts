@@ -5,9 +5,9 @@ import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { installs, names, updates } from '../domain/steps.ts';
-import { saidBeside } from './alongside.ts';
 import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
+import { saidBeside } from './asides.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { lost } from './held.ts';
@@ -89,7 +89,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
             body,
             held: new Map(),
             source: one.source,
-        }).map((step) => ({ fetched: true, plugin: one.name, step }));
+        }).map((step) => ({ fetched: true, from: script.url, plugin: one.name, step }));
     }
     const has = (name: string) => record.names.some((own) => sameName(record.way, own, name));
     if (!names(one.method).every(has)) {
@@ -167,7 +167,7 @@ export async function updatedAll(
         async (lists) => {
             const [all, unheard, copies] = await each(context, { ...at, lists }, records);
             const { acts, left } = await sifted(all);
-            const beside = await saidBeside(context, { ...at, lists }, acts);
+            const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
             return { acts, besides: [...unheard, ...beside], left: [...copies, ...left] };
         },
         refreshingAnew,

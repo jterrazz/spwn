@@ -4,10 +4,13 @@ import { createSystem } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Extension } from '@spwn/core/extension';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { unread } from '@spwn/primitives/library';
 
 import { extensions } from './extensions.ts';
 import { program } from './program.ts';
 import { store } from './stored.ts';
+
+export { standing } from './extensions.ts';
 
 // value: a door of the grounds a declaration composes over, asked by its name: one that refuses, or a proof's recorder.
 export type Door = (name: string) => Promise<never>;
@@ -100,6 +103,7 @@ function declaring(
         state: '',
         stores: composed.stores,
         system,
+        unread,
     };
     return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...listed);
 }

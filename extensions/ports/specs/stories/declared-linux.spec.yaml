@@ -1,0 +1,50 @@
+description: a route its owner declares is listed with its address, short and whole
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/declared/]
+
+runs:
+    - command: ports declare 3000 --via lan --url https://example.com --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          3000	lan	https://example.com
+          owed
+          none
+          listening
+          none
+      stderr: ''
+    - command: ports list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          3000	lan	https://example.com
+          owed
+          none
+          listening
+          *	22	needs-you
+          at	{{any}}
+      stderr: ''
+    - command: ports list --all --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          3000	lan	https://example.com
+          owed
+          none
+          listening
+          *	22	needs-you
+          127.0.0.1	5432	local
+          at	{{any}}
+      stderr: ''

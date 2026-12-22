@@ -177,7 +177,8 @@ function questioned(run: Run, args: readonly string[], refusal: unknown) {
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
 // `init` on a Mac with no name asks its name. This is the one place of the program a question is asked from, and only for
 // words a person reads: with `--json`, which a program reads though it sits at a terminal, for a `--plan`, with no
-// person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
+// person here, nothing typed, or any other refusal, the refusal stands, and it names the option. A switch is asked
+// nothing: that a person is here to be asked is its answer, as a sign-in held at a terminal needs.
 export async function asked(
     run: Run,
     context: Context,
@@ -191,6 +192,9 @@ export async function asked(
     const input = questioned(run, args, refusal);
     if (input === undefined) {
         return undefined;
+    }
+    if (input.switch) {
+        return [...args, `--${input.name}`];
     }
     let typed = '';
     try {

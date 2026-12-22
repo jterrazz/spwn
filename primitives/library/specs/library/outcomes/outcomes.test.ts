@@ -170,6 +170,11 @@ function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
         pathed: clonedWorld(['local', '/work/local', 'f0']),
         signed: clonedWorld(['signed', '/work/signed', 'f0']),
         rehomed: clonedWorld(['fleet', '/work/fleet', 'f0'], ['strange', '/work/strange', 'f0']),
+        split: clonedWorld(
+            ['astray', '/work/strange', 'f0'],
+            ['fleet', '/work/fleet', 'f0'],
+            ['gone', '/work/none', 'f1'],
+        ),
         theirs: clonedWorld(['theirs', '/work/theirs', 'f1']),
         world: callsOf(yoursOf(mine, broken, false), followedOf([], false), reachable(), kept()),
     };
@@ -252,6 +257,7 @@ const lines = [
     `sources.update | library.unreadable | gone | sources update | 1 |  | library.unreadable: fleet: /work/none: lay it again with \`git clone ${fleet} /work/none\`: /work/none is no clone`,
     `sources.update | library.taken | rehomed | sources update strange | 2 |  | library.taken: strange: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}`,
     `sources.update | library.taken, one updated before it | rehomed | sources update | 2 |  | library.taken: fleet updated, strange not updated: library.taken: strange: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}`,
+    `sources.update | library.unreadable, one updated between two that are not | split | sources update | 1 |  | library.unreadable: fleet updated, astray, gone not updated: a source of that name is already followed at another address, and a source is never written over: astray: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}; the files of a source could not be read or written: gone: /work/none: lay it again with \`git clone ${fleet} /work/none\`: /work/none is no clone`,
     'sources.update | library.bad-address | pathed | sources update | 2 |  | library.bad-address: local: the origin of /work/local is no address over https or ssh',
     'sources.update | library.signed-address | signed | sources update | 2 |  | library.signed-address: signed: the origin of /work/signed carries a sign-in, which is never kept',
     'sources.update | done, a clone | moved | sources update fleet | 0 | {"sources":[{"name":"fleet","from":"f0","to":"f1","changed":["plugins/fmt.yaml"],"dirty":"not counted"}]} | ',

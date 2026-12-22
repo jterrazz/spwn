@@ -13,6 +13,7 @@ import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local, waited } from './local.ts';
 import { reached } from './reach.ts';
 import { interrupted, refuse, say } from './refused.ts';
+import { signing } from './signing.ts';
 import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
@@ -123,7 +124,7 @@ export class Run {
             out = this.composed.data;
             args = [...flags.filter((word) => word !== asData), ...words];
         }
-        for (const answered of [opened, use, local, reached]) {
+        for (const answered of [opened, use, local, reached, signing]) {
             const exit = await answered(this, context, out, args);
             if (exit !== undefined) {
                 return answered === local && context.signal.aborted ? interrupted : exit;
@@ -132,7 +133,11 @@ export class Run {
         return await this.asked(context, out, this.judged(this.composed.placed?.(args) ?? args));
     }
 
-    private async asked(context: Context, out: Output, args: readonly string[]): Promise<number> {
+    drawing(drawn: Output): Run {
+        return new Run({ ...this.composed, drawn });
+    }
+
+    async asked(context: Context, out: Output, args: readonly string[]): Promise<number> {
         const { alone, engine } = this.composed;
         let sent = args;
         let machine = '';
@@ -179,7 +184,7 @@ export class Run {
         return this.ended(context, out, error);
     }
 
-    private ended(context: Context, out: Output, error: unknown): number {
+    ended(context: Context, out: Output, error: unknown): number {
         if (context.signal.aborted) {
             return interrupted;
         }

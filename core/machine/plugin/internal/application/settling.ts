@@ -197,8 +197,17 @@ async function verify(
         : stepFailed.of(`${record.plugin}: missing ${absent.join(', ')}`);
 }
 
-function scriptRan(record: Install, changed: Changed): boolean {
-    return record.begun === true && changed.steps.some((step) => step.plugin === record.plugin);
+// invariant: a script that ran has its record written again, an update's too, so a record an older engine wrote with the
+// whole address of its script is replaced by the one read, which holds none of what that address hides.
+async function scripted(
+    context: Context,
+    handed: Handed,
+    record: Install,
+    changed: Changed,
+): Promise<void> {
+    if (changed.steps.some((step) => step.plugin === record.plugin)) {
+        await save(context, handed, record.begun === true ? { ...record, begun: false } : record);
+    }
 }
 
 type Removing = { readonly records: readonly Install[]; readonly notices: readonly Notice[] };
@@ -241,9 +250,7 @@ export async function settled(
     let failure = failed;
     for (const record of carried.records) {
         if (record.way === 'script') {
-            if (scriptRan(record, changed)) {
-                await save(context, at.handed, { ...record, begun: false });
-            }
+            await scripted(context, at.handed, record, changed);
         } else {
             const outcome = { failed: failed !== undefined, left: carried.left };
             const missing = await verify(context, at, record, outcome).catch((error: unknown) => {

@@ -132,7 +132,7 @@ yourself. An update of a clone takes its current HEAD. If its origin is no longe
 the one it was followed from, the update refuses with `library.taken`.
 Remove the source and add it again to follow the new one.
 
-`sources update` without a name visits all followed sources. If one fails, the ones before it stand, and the refusal names them. `sources remove <name> --yes`
+`sources update` without a name visits all followed sources. If one fails, the others are updated all the same, and the refusal names the ones updated and each one that was not, with why. `sources remove <name> --yes`
 forgets the source and reports references it found in the owner's
 entries. It does not delete the checkout or repair those references.
 

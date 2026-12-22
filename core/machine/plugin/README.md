@@ -128,6 +128,10 @@ and needs consent. The usual [file marks](#how-does-spwn-recognize-its-changes)
 cover declared placements only. They cannot protect a file from arbitrary shell
 commands. A legacy inline `run` still works and shows the plugin sum and its lines.
 
+A plan for one machine stops at the first step that fails: a later step can need
+it, and each was approved on what the ones before it leave. The failure ends with
+`not tried:` and the plugins after it that no step was run for.
+
 When an installer fails, the answer ends with the last lines it wrote to standard
 error, in text, under `cause` with `--json` and in the journal. They are screened,
 cut to five lines and 600 characters, and control characters are escaped. The shell's own trace of the script is left out, with the values it carries,

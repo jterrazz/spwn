@@ -1,5 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { fleet } from './__setup__/fleet.ts';
+import { fleet } from '../__setup__/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac, dev, stopped, values, memory } = fleet();
@@ -25,7 +25,7 @@ async function checkResult(): Promise<void> {
     expect(body).toMatchObject({
         machines: [
             { machine: 'This Mac', status: 'set' },
-            { machine: 'dev', status: 'not reached' },
+            { machine: 'dev', status: 'stopped' },
             { machine: 'lab', status: 'set' },
         ],
     });

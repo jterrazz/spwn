@@ -170,10 +170,19 @@ export class Way implements Transport {
         return await this.#ask(context, askSend, frame);
     }
 
-    // invariant: a stop does not wait for the ask it stops: it is written behind it, and its reply is the one after.
+    // invariant: a stop does not wait for the ask it stops: it is written behind it, and its reply is the one after. One
+    // whose context ends first closes the connection, since its reply would be read as the next ask's.
     async stop(context: Context, frame: Uint8Array): Promise<Uint8Array> {
-        this.#channel.write(write(askStop, frame));
-        return await this.#replied(context);
+        const cut = (): void => {
+            this.conn.end();
+        };
+        context.signal.addEventListener('abort', cut, { once: true });
+        try {
+            this.#channel.write(write(askStop, frame));
+            return await this.#replied(context);
+        } finally {
+            context.signal.removeEventListener('abort', cut);
+        }
     }
 
     close(): void {

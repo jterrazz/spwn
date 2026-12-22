@@ -143,8 +143,8 @@ export async function confirmed(
     };
 }
 
-// value: the answer of an install, with the act a person's word ran first, what it left, and what its plan said of the
-// copies of a person (`besides`): a plan can be skipped, and the answer is what remains.
+// value: the answer of an install, with the act a person's word ran first, what it left, and the copies of a person its
+// steps replaced or took into use (`besides`): a plan can be skipped, and the answer is what remains.
 export function withAgreed(
     changed: Changed,
     { besides = [], left, ran }: Agreed & Pick<Planned, 'besides'>,
