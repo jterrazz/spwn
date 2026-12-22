@@ -19,6 +19,10 @@ import { answering, homeOf, left, seatIn } from '../__setup__/device.ts';
 
 afterEach(left);
 
+// value: the end of this process, which no proof here asks of the kernel.
+const ending = (code: number): never => {
+    throw new Error(`the process was asked to end with ${String(code)}`);
+};
 const escape = '\u001B[';
 const place = '.config/spwn-next/preferences.yaml';
 
@@ -92,7 +96,7 @@ describe('attended', () => {
         const unset = homeOf();
         const chosen = homeOf();
         editing(chosen, 'exit 0');
-        const kernel = realKernel((code) => process.exit(code));
+        const kernel = realKernel(ending);
         const told = async (home: string) =>
             await editorUnset(kernel, home, kernel.self.uid)(background());
 

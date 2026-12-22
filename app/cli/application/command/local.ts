@@ -48,6 +48,17 @@ export async function answeredHere(
     return helped ? 'helped' : undefined;
 }
 
+// invariant: the editor that opens is said before it does while the person named none, with the file to name one in.
+async function opens(run: Run, context: Context): Promise<string> {
+    const { editor, header, unset } = run.composed;
+    const opening = (await editor?.(context)) ?? '';
+    const file = (await unset?.(context)) ?? '';
+    if (file !== '') {
+        header?.editing(opening, file);
+    }
+    return opening;
+}
+
 // invariant: `completion` and `preferences edit` are read by the words, flags and help of every command and ask no
 // engine, so both work with Spwn closed. `completion` prints its script on the standard output and writes no file; a
 // shell with no script is refused. `preferences edit` opens the owner's file in his editor, only with a person at this
@@ -62,15 +73,12 @@ export async function local(
     args: readonly string[],
 ): Promise<number | undefined> {
     const {
-        editor,
-        header,
         name = '',
         needsTerminal,
         preferences = '',
         prepare,
         seat,
         shells,
-        unset,
     } = run.composed;
     let script = '';
     let edited = 0;
@@ -89,12 +97,7 @@ export async function local(
                     throw homeless.of('');
                 }
                 await prepare?.(asking);
-                const opens = (await editor?.(asking)) ?? '';
-                const names = (await unset?.(asking)) ?? '';
-                if (names !== '') {
-                    header?.editing(opens, names);
-                }
-                const exit = (await seat?.edit(asking, opens, preferences)) ?? 0;
+                const exit = (await seat?.edit(asking, await opens(run, asking), preferences)) ?? 0;
                 edited = exit === 0 ? 0 : 1;
                 return {};
             }),
