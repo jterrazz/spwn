@@ -149,7 +149,7 @@ describe('attended', () => {
         engine.stop();
 
         // Then - the engine heard no name, then theirs, and its second refusal stands
-        expect(shown).toContain('the name other devices see');
+        expect(shown).toContain('the name of this Mac, as other devices will see it');
         expect([engine.names, exit]).toStrictEqual([['', 'macbook'], 2]);
     });
 
@@ -239,8 +239,10 @@ describe('attended', () => {
         // Then - each is the help's list
         expect(help).toContain('storage free');
         expect(help).not.toContain('memory dump');
-        expect(
-            [offered(bash, cased), offered(zsh, cased), matched],
-        ).toStrictEqual([help, help, help]);
+        expect([offered(bash, cased), offered(zsh, cased), matched]).toStrictEqual([
+            help,
+            help,
+            help,
+        ]);
     });
 });
