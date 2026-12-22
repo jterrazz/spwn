@@ -175,6 +175,7 @@ describe('signed', () => {
             await visitor.see(content('Checking whether you are signed in to Claude.'));
             here.back();
             here.back();
+            await visitor.see(content('Checking whether you are signed in to Claude.'));
             reads.push(times);
             answers.at(-1)?.();
             await third.promise;

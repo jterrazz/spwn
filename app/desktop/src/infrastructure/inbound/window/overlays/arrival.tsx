@@ -183,6 +183,34 @@ function Ready({
     );
 }
 
+// value: the accounts of a ready computer, the ones its own work needs first; nothing when it has none.
+function Accounts({
+    about,
+    again,
+    first,
+    machine,
+    setup: { signed = [], waits = [] },
+    terminal,
+}: Pick<Parameters<typeof SignIns>[0], 'again' | 'first' | 'machine' | 'terminal'> & {
+    readonly about: About | undefined;
+    readonly setup: Setup;
+}): null | ReactElement {
+    if (waits.length + signed.length === 0) {
+        return null;
+    }
+    return (
+        <SignIns
+            again={again}
+            first={first}
+            machine={machine}
+            needs={(about?.waits ?? []).map((key) => serviceOf(key))}
+            signed={signed}
+            terminal={terminal}
+            waits={waits}
+        />
+    );
+}
+
 // value: the first minute in a computer: alive, with its first act, what it can do and what waits for the owner.
 export function Arrival(props: Arrived): ReactElement {
     const { entry, file, library, machine, more, setup, step } = props;
@@ -197,7 +225,6 @@ export function Arrival(props: Arrived): ReactElement {
         step({ ...setup, left: true });
     };
     const lead = leadOf(about, trial, setup);
-    const { signed = [], waits = [] } = setup;
     return (
         <>
             <Computer
@@ -215,7 +242,7 @@ export function Arrival(props: Arrived): ReactElement {
                 mark={<Sign entry={entry} />}
                 says={
                     <Ready
-                        free={lead === 'sample' && waits.length > 0}
+                        free={lead === 'sample' && (setup.waits ?? []).length > 0}
                         sentence={about?.sample ?? entry?.sentence}
                     />
                 }
@@ -228,17 +255,14 @@ export function Arrival(props: Arrived): ReactElement {
                     <Can about={about} library={library} stage="ready" />
                 </div>
                 <div>
-                    {waits.length + signed.length === 0 ? null : (
-                        <SignIns
-                            again={again}
-                            first={lead === 'sign-in'}
-                            machine={machine.id}
-                            needs={(about?.waits ?? []).map((key) => serviceOf(key))}
-                            signed={signed}
-                            terminal={terminal}
-                            waits={waits}
-                        />
-                    )}
+                    <Accounts
+                        about={about}
+                        again={again}
+                        first={lead === 'sign-in'}
+                        machine={machine.id}
+                        setup={setup}
+                        terminal={terminal}
+                    />
                 </div>
             </div>
             <Rest installed={setup.installed ?? []} leave={leave} />
