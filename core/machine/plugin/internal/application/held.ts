@@ -67,20 +67,19 @@ export async function listing(
     return ran.output;
 }
 
-// value: the words that ask the shell whether it finds a program, which print `absent` where it does not. The status of
-// `command -v` alone says nothing sure: dash, the `/bin/sh` of Ubuntu, ends it 127, as a run that found no shell does,
-// and bash, a Mac's, ends it 1.
+// value: the words that make the shell print `absent` for a program it does not find.
 export function lookup(program: string): readonly string[] {
     return ['/bin/sh', '-c', 'command -v "$1" >/dev/null 2>&1 || echo absent', 'sh', program];
 }
 
-// invariant: a program is absent only when the shell ran whole and said the word, never by a status.
+// invariant: absence is the word of a shell that ran whole, never a status.
 export function saysAbsent(ran: Ran | undefined): boolean {
     return ran?.exit === 0 && ran.output.trim() === 'absent';
 }
 
 // invariant: a manager is said absent only by the shell, which finds no program of its name: never by a list that
-// failed, whose reason is not known.
+// failed, whose reason is not known, and never by the status of `command -v`: dash, the `sh` of Ubuntu, ends it 127, as
+// a run that found no shell ends, and bash, a Mac's, ends it 1.
 async function absent(context: Context, machine: Machine, manager: string): Promise<boolean> {
     const [program] = providerOf(manager)?.detect ?? [];
     return (

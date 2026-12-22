@@ -90,10 +90,8 @@ export async function systemOf(context: Context, machine: Machine, wait: Waiting
         return linux;
     }
     const listed = await probed(context, machine, ['brew', 'list', '--cask'], wait);
-    if (listed.exit === 127) {
-        if (saysAbsent(await probed(context, machine, lookup('brew'), wait))) {
-            return { families: [], os: 'macos', ways: [] };
-        }
+    if (listed.exit === 127 && saysAbsent(await probed(context, machine, lookup('brew'), wait))) {
+        return { families: [], os: 'macos', ways: [] };
     }
     if (listed.exit !== 0) {
         throw stepFailed.of('cannot read package inventory with brew');

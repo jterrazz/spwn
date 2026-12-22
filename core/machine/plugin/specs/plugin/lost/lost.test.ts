@@ -94,9 +94,10 @@ describe('lost', () => {
         // When - its night is planned and carried
         const key = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
         const night = withheld(background());
-        const plan = await (key === undefined ? undefined : updatesOf(key)?.(night, dev));
+        const moves = key === undefined ? undefined : updatesOf(key);
+        const plan = await moves?.(night, dev);
         const root = async () => await Promise.reject(new Error('the night asks no root'));
-        const [ran, failed] = (await plan?.carry(night, root)) ?? [];
+        const [ran, failed] = (await plan?.carry?.(night, root)) ?? [];
 
         // Then - no step, no failure, and nothing moved
         expect([plan?.steps, ran, failed]).toStrictEqual([[], [], undefined]);

@@ -85,11 +85,13 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
         return false;
     }
     const { globals } = provider;
-    return await heldUnlessAbsent(context, machine, by, async () =>
-        globals === undefined
-            ? asking.every(await heldOf(context, machine, by))
-            : (await globallyKept(context, machine, globals, asking)).holds,
-    );
+    return await heldUnlessAbsent(context, machine, by, async () => {
+        if (globals === undefined) {
+            return asking.every(await heldOf(context, machine, by));
+        }
+        const { holds } = await globallyKept(context, machine, globals, asking);
+        return holds;
+    });
 }
 
 // invariant: an app no record holds is seen on the machine as its plan sees it: by its script's or its app's
