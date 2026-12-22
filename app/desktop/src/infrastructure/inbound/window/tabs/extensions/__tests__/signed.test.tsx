@@ -100,17 +100,50 @@ describe('signed', () => {
         expect(said).toContain('Not signed in yet. Finish in Terminal, or sign in again.');
     });
 
-    test('an account nobody could read is offered a check, never a sign-in', async () => {
-        // Given - Claude unread
-        const { fleet } = read({ ...claude, said: 'Could not be read', unknown: true });
-        let said = '';
+    test.each([
+        ['with', claude],
+        ['without', { id: 'claude', name: 'Claude', said: '', signedIn: false }],
+    ] as const)(
+        'an account nobody could read, %s its Terminal mark, is offered a check, never a sign-in',
+        async (_, one) => {
+            // Given - Claude unread
+            const { fleet, times } = read({ ...one, said: 'Could not be read', unknown: true });
+            let said = '';
+            await component.render(tab(fleet, heard(), mac()), async (visitor) => {
+                await visitor.click(button('Check again'));
+                await visitor.see(button('Check again'));
+                said = row();
+            });
+
+            // Then - it is read again, and never said signed out
+            expect(times()).toBe(2);
+            expect(said).toContain('Spwn could not read whether you are signed in to Claude.');
+            expect(said).not.toMatch(/Sign in/u);
+        },
+    );
+
+    test('two accounts signed out are drawn in one shape, whichever way each one signs in', async () => {
+        // Given - Claude, which signs in at Terminal, beside GitHub, which does not
+        const github: Account = { id: 'gh', name: 'GitHub', said: 'Signed out', signedIn: false };
+        const fleet: Fleet = {
+            ...fixture('unserved'),
+            accounts: () => (told) => {
+                told({ at: 0, kept: false, kind: 'read', value: [claude, github] });
+                return () => undefined;
+            },
+        };
+        let shapes: readonly string[] = [];
         await component.render(tab(fleet, heard(), mac()), async (visitor) => {
-            await visitor.see(button('Check again'));
-            said = row();
+            await visitor.see(button('Sign in…'));
+            shapes = [...document.querySelectorAll('.sign-state')].map((one) =>
+                [...one.querySelectorAll('.tx, .tx > *, .t3, button')]
+                    .map((part) => `${part.tagName}.${part.className}`)
+                    .join(' '),
+            );
         });
 
-        // Then - it is not said signed out
-        expect(said).toContain('Spwn could not read whether you are signed in to Claude.');
-        expect(said).not.toContain('Sign in to Claude');
+        // Then - the name, what it says under it, then a button of the same size
+        expect(shapes).toHaveLength(2);
+        expect(shapes[1]).toBe(shapes[0]);
     });
 });

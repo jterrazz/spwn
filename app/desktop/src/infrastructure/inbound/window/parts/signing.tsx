@@ -19,12 +19,15 @@ type Phase = 'away' | 'back' | 'opening' | 'rest';
 const refusedAs = (why: string): string =>
     `${why.charAt(0).toUpperCase()}${why.slice(1)}${/[.!?]$/u.test(why) ? '' : '.'} Try again.`;
 
+export const unreadOf = (name: string): string =>
+    `Spwn could not read whether you are signed in to ${name}.`;
+
 function saysOf(name: string, phase: Phase, why: string | undefined, unknown: boolean): string {
     if (phase === 'opening') {
         return 'Opening Terminal.';
     }
     if (unknown) {
-        return `Spwn could not read whether you are signed in to ${name}.`;
+        return unreadOf(name);
     }
     if (phase === 'away') {
         return 'Waiting for you to finish in Terminal.';

@@ -538,7 +538,7 @@
 .sign-state .tx > b {
     font: var(--f-title);
 }
-.sign-state .tx > span[role='status'] {
+.sign-state .tx > b + span {
     color: var(--t3);
 }
 /* value: under its sentence, past the key, the dot and their two gaps. */

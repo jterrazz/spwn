@@ -1,35 +1,50 @@
-import { Dot, Section } from '@spwn/components/graphite';
+import { Button, Dot, Section } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { Account } from '../../../../../application/fleet/exposed.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { Signing } from '../../parts/signing.tsx';
+import { Signing, unreadOf } from '../../parts/signing.tsx';
 import type { Again } from '../../parts/signing.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Here } from './here.tsx';
 
-function Offered({ here, one }: { readonly here: Here; readonly one: Account }): ReactElement {
+// invariant: an account nobody could read is offered a check, never a sign-in.
+function Offered({
+    again,
+    here,
+    one,
+}: {
+    readonly again: Again;
+    readonly here: Here;
+    readonly one: Account;
+}): ReactElement {
+    if (one.signedIn) {
+        return (
+            <>
+                <div className="tx">
+                    <span className="val">{one.name}</span>
+                </div>
+                <span className="t3">{one.said}</span>
+            </>
+        );
+    }
+    const unknown = one.unknown === true;
+    const ask = (): void => {
+        here.held.run({
+            inputs: { account: one.id, on: here.spot.id },
+            name: 'accounts.sign-in',
+            windowService: one.name,
+        });
+    };
     return (
         <>
             <div className="tx">
-                <span className="val">{one.name}</span>
+                <b>{one.name}</b>
+                <span>{unknown ? unreadOf(one.name) : one.said}</span>
             </div>
-            <span className="t3">{one.said}</span>
-            {one.signedIn ? null : (
-                <button
-                    className="btn sm"
-                    onClick={() => {
-                        here.held.run({
-                            inputs: { account: one.id, on: here.spot.id },
-                            name: 'accounts.sign-in',
-                            windowService: one.name,
-                        });
-                    }}
-                    type="button"
-                >
-                    Sign in…
-                </button>
-            )}
+            <Button disabled={unknown && again.busy} press={unknown ? again.run : ask}>
+                {unknown ? 'Check again' : 'Sign in…'}
+            </Button>
         </>
     );
 }
@@ -67,7 +82,7 @@ export function SignedIn({
                             service={one.id}
                         />
                     ) : (
-                        <Offered here={here} one={one} />
+                        <Offered again={again} here={here} one={one} />
                     )}
                 </div>
             ))}
