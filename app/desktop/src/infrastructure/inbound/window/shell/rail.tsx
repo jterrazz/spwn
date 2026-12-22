@@ -1,23 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 
 const MINIMUM = 256;
 const MAXIMUM = 400;
 const STEP = 16;
-
-function useHidden() {
-    const [hidden, setHidden] = useState(document.hidden);
-    useEffect(() => {
-        const update = () => {
-            setHidden(document.hidden);
-        };
-        document.addEventListener('visibilitychange', update);
-        return () => {
-            document.removeEventListener('visibilitychange', update);
-        };
-    }, []);
-    return hidden;
-}
 
 function keyboard(
     folded: boolean,
@@ -66,7 +52,6 @@ function keyboard(
 }
 
 function useSize(small: boolean) {
-    const hidden = useHidden();
     const frame = useRef<HTMLDivElement>(null);
     const [limit, setLimit] = useState(MAXIMUM);
     useLayoutEffect(() => {
@@ -108,7 +93,6 @@ function useSize(small: boolean) {
     };
     const style: CSSProperties & { '--rail': string } = { '--rail': `${String(size)}px` };
     return {
-        hidden,
         frame,
         style,
         collapsed,
@@ -122,10 +106,8 @@ function useSize(small: boolean) {
     };
 }
 export function useRail(small: boolean) {
-    const { hidden, frame, style, collapsed, folded, fold, limit, size, key, start, move } =
-        useSize(small);
+    const { frame, style, collapsed, folded, fold, limit, size, key, start, move } = useSize(small);
     return {
-        hidden,
         frame,
         style,
         collapsed,

@@ -3,7 +3,6 @@ import type { Metric, Series, Span } from '../../../../application/fleet/model.t
 import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
-import { FRESH } from './aged.ts';
 
 // invariant: every chart and figure of activity is followed here. The history is read again each minute, and a chart in
 // invariant: place must not leave for the moment a refresh takes: a wait after an answer is told once it is slow enough
@@ -32,6 +31,15 @@ export function historyOf(
     };
 }
 
+// value: the wait between two reads of the history, a slow answer to one, and the longest interval taken at its word:
+// value: a machine asleep between samples spaces them by hours, which must never pass for a rate of sampling.
+const POLL = 60_000;
+const SLOW = 4000;
+const LONGEST = 600_000;
+
+// invariant: a figure is current until its next sample is late: an interval, a poll, then its slowest quiet answer.
+const lastsFor = (every = POLL) => Math.min(LONGEST, Math.max(POLL, every)) + POLL + SLOW;
+
 export function observed(read: Read<Served<Series>>, now: number): Series | undefined {
     if (read.kind !== 'read') {
         return undefined;
@@ -42,7 +50,7 @@ export function observed(read: Read<Served<Series>>, now: number): Series | unde
     }
     const { sample, disk: _disk, ...chart } = series;
     const at = sample?.at;
-    if (!read.kept && at !== undefined && now - at < FRESH && at <= now) {
+    if (!read.kept && at !== undefined && now - at < lastsFor(series.every) && at <= now) {
         return series;
     }
     return { ...chart, sample: { at, value: undefined } };

@@ -271,6 +271,7 @@ pub struct Engine {
     closing: AtomicBool,
     quitting: AtomicBool,
     watching: AtomicBool,
+    sleeping: AtomicBool,
     own: OnceLock<Option<Placed>>,
     last: Mutex<Option<Last>>,
 }
@@ -296,6 +297,16 @@ pub const AGAIN: [Duration; 5] = [
 ];
 
 impl Engine {
+    pub fn window_visible(&self, visible: bool) {
+        self.sleeping.store(!visible, Ordering::Relaxed);
+    }
+
+    // invariant: a sleeping window still detects a failed engine. Quit and forced shutdown keep their own deadlines.
+    fn watch_interval(&self) -> Duration {
+        if self.sleeping.load(Ordering::Relaxed) { Duration::from_secs(1) } else { POLL }
+    }
+
+
     // invariant: once the app is closing, no engine is held again, so none outlives its exit. Each start clears the
     // invariant: refusal kept before it: the one kept is the engine it replaces, its pid and its words, when that one
     // invariant: ended on its own, and none otherwise (plan amendment 146, the REFUSE read's LOW 3).
@@ -435,7 +446,7 @@ pub fn watched(
 ) {
     let mut waits = again.iter();
     loop {
-        thread::sleep(POLL);
+        thread::sleep(engine.watch_interval());
         if engine.closing.load(Ordering::SeqCst) {
             return;
         }

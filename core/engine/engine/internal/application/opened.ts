@@ -80,7 +80,8 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
     const port = given.spaces?.root?.(reached.made);
     const opening =
         (part: Extension, locate: Resolve): Open =>
-        async (context, word) => {
+        async (asked, word) => {
+            const context = settled.fleet.looking?.(asked) ?? asked;
             const { id: machine, name } = await locate(context, word);
             const opened = handle({
                 creation: await reached.creation(context, machine),

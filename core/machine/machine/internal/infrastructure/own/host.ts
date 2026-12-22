@@ -22,12 +22,13 @@ import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { lockedStart, networkFor } from './locked.ts';
-import { document, listed, store, systemOf, verified, written } from './record.ts';
+import { document, store, systemOf, verified, written } from './record.ts';
 import type { Record } from './record.ts';
-import { is, watched } from './said.ts';
+import { is } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
+import { observing, sampled } from './watch.ts';
 import { unseen, Window } from './window.ts';
 
 export type { Keys } from './lockdown.ts';
@@ -59,7 +60,9 @@ export class Host {
     reach: Reach | undefined;
     readonly shelf: Shelf;
     ssh: SSH | undefined;
-    readonly watch = watched;
+    readonly changes = observing(this);
+    readonly watchSignal = this.changes.signal;
+    readonly watch = this.changes.watch;
     readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
 
     constructor(given: {
@@ -133,10 +136,7 @@ export class Host {
 
     // invariant: only recorded guests and incomplete makes are visible, in id order.
     async machines(context: Context): Promise<readonly Machine[]> {
-        const opened = await this.open(context);
-        const guests = await opened.guests(context);
-        const [records] = await this.book.list(context);
-        return listed(guests, records);
+        return await sampled(this, context);
     }
 
     // invariant: a pending disk left by an earlier build cannot start or publish a first pin.

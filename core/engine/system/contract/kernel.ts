@@ -102,6 +102,7 @@ export type Door = {
     readonly dup: (fd: number) => Promise<Answer<number>>;
     readonly enclave: EnclaveDoor;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
+    readonly writer?: (fd: number) => Promise<Answer<number>>;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;
     readonly getpgid: (pid: number) => Promise<Answer<number>>;

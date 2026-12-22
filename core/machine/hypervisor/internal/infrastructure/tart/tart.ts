@@ -28,7 +28,7 @@ import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
 import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
-import { listed, sizeOf, systemOf } from './system.ts';
+import { listed, sizeOf, stampOf, systemOf } from './system.ts';
 
 // value: how many looks a boot takes before it is late, and how long a stop is given, in seconds.
 const looks = 300;
@@ -67,6 +67,10 @@ export class Tart implements Technology {
 
     readonly identity: NonNullable<Technology['identity']> = async (context, name, issue) =>
         await identity(context, this.#consoles.files, name, issue);
+    async stamp(context: Context, name: string): Promise<string | undefined> {
+        return await stampOf(context, this.#consoles.files, name);
+    }
+
     async guests(context: Context): Promise<readonly Guest[]> {
         const ran = await this.#runs.ask(context, '', ['list', '--format', 'json']);
         return listed(ran.output);

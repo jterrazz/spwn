@@ -224,6 +224,14 @@ function volumeOf(answer: unknown, samples: readonly unknown[]) {
         ? { disk: { total: size / BYTES, free: (size - used) / BYTES } }
         : {};
 }
+// value: the shortest of the last three waits between samples, so one sleep of the machine is not read as the interval.
+function spacingOf(samples: readonly unknown[]) {
+    const dates = samples.slice(-4).map((one) => Date.parse(textOf(one, 'at') ?? ''));
+    const waits = dates.slice(1).map((at, before) => at - (dates[before] ?? Number.NaN));
+    const known = waits.filter((wait) => wait > 0);
+    return known.length ? { every: Math.min(...known) } : {};
+}
+
 // invariant: a usage series as activity.show answers it (extensions/activity/contract/activity.ts, `Activity`): one
 // invariant: bar per sample of the span, the oldest first, a day of them told in sixty. A sample that could not be read
 // invariant: is a gap, named, whose bar holds the measure nearest before it, never a zero. The scale of the processors
@@ -251,5 +259,12 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
         value,
         ...(warnings.at(-1) === true ? { high: true } : {}),
     };
-    return { ...cores, ...disk, ...bucketed(raw, warnings), max, sample };
+    return {
+        ...cores,
+        ...disk,
+        ...spacingOf(samples),
+        ...bucketed(raw, warnings),
+        max,
+        sample,
+    };
 }

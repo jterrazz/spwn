@@ -142,6 +142,7 @@ export type Hypervisor = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly leased: (context: Context, name: string) => Promise<string>;
     readonly located: (context: Context, name: string) => Promise<string>;

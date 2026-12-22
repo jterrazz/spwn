@@ -33,6 +33,8 @@ export default defineConfig({
                     'the check `make memory-released` runs first in a release build: the stamp of the memory heads the ledger of releases',
                 'shipped/__setup__/check.ts':
                     'the check the Makefile runs on every program it builds to ship, with the metafile of its build',
+                'shipped/weight/__setup__/idle.ts':
+                    'the Linux idle budget for a window connected to the engine and its emulated Tart',
                 'shipped/weight/__setup__/weight.ts':
                     'the weight gate `make weight` and `make mac-weight` run on the programs built to ship, against budgets.txt',
             },

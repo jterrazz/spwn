@@ -175,7 +175,7 @@ function watchOver(machines: Machines): Fleet['watching'] {
             const tell = changedOnly(each);
             await machines.watch(context, async () => {
                 const guests = await machines.list(context, input);
-                tell(compose === undefined ? guests : await compose(context, guests));
+                return tell(compose === undefined ? guests : await compose(context, guests));
             });
         });
 }
