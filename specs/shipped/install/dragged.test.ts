@@ -212,6 +212,23 @@ describe('dragged', () => {
         },
     );
 
+    test('an app reached by a path that begins with a dash is linked as any other', () => {
+        // Given - the app dragged, and its folder reached from the working folder by a name that begins with a dash
+        const mac = macOf();
+        const own = join(mac.home, 'Applications');
+        lay(join(own, 'Spwn.app', inside), 'command');
+        symlinkSync(own, join(mac.root, '-apps'));
+
+        // When - its command is linked by that path
+        const { exit } = ran(mac, 'link.sh', '-apps/Spwn.app');
+
+        // Then - the link leads to the app where it is
+        expect([exit, readlinkSync(join(mac.home, '.local/bin/spwn'))]).toStrictEqual([
+            0,
+            join(own, 'Spwn.app', inside),
+        ]);
+    });
+
     test('an image whose name begins with a dash is made where it is asked, and nothing is left beside it', () => {
         // Given - the app built, in the folder the script is run from
         const mac = macOf();

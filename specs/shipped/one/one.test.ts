@@ -1,3 +1,4 @@
+import { guardAt } from '@spwn/test/guard';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,13 +13,33 @@ const entries: Readonly<Record<Role, string>> = {
     engine: 'app/engine/engine.bin.ts',
 };
 
+// invariant: an entry is started under what keeps it from the sudo of the computer that runs the proof, which the steps
+// of root ask by its path.
+function withoutSudo(home: string): readonly string[] {
+    const guard = guardAt(join(home, 'guard'));
+    return guard === undefined
+        ? [
+              '/usr/bin/sandbox-exec',
+              '-p',
+              '(version 1)(allow default)(deny process-exec (literal "/usr/bin/sudo"))',
+          ]
+        : [guard, '--alone'];
+}
+
 // value: what an entry run from its sources as a channel answers to words, in a home of its own named `~` in what it
 // says, with nothing on its input.
 function ran(entry: string, channel: string, words: readonly string[]) {
     const home = mkdtempSync(join(tmpdir(), 's.'));
     try {
         const run = Bun.spawnSync(
-            [process.execPath, '--define', `SPWN_CHANNEL="${channel}"`, entry, ...words],
+            [
+                ...withoutSudo(home),
+                process.execPath,
+                '--define',
+                `SPWN_CHANNEL="${channel}"`,
+                entry,
+                ...words,
+            ],
             {
                 cwd: tree,
                 env: { HOME: home, PATH: '/usr/bin:/bin', TMPDIR: home },
