@@ -1,0 +1,44 @@
+description: the closed app cannot inspect needs or request permissions
+
+runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{path}}/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
+    - command: needs list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: needs show absent
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: needs fix absent
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: needs clear absent
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: permissions list
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: permissions ask missing
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open

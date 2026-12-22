@@ -1,0 +1,14 @@
+description: uninstall waits for explicit consent even with the app closed
+
+runs:
+    - command: uninstall
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its word typed after --confirm, to do what follows: uninstall: the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under sh.spwn.next; the disks of your machines and your preferences stay
+            repair: read what it does, then run it again with --confirm and the word its usage writes after it
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{path}}/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''

@@ -1,0 +1,30 @@
+description: a move needs an installation record and removal checks consent before checking the record
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: plugins move missing --on dev --to brew
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine holds no record of an install of that plugin: missing
+            repair: run `spwn-next plugins list --on <machine>` to see which installations Spwn recorded there
+    - command: plugins remove missing --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: what missing installed is removed from the machine
+            repair: read what it does, then run it again with --confirm and that name
+    - command: plugins remove missing --on dev --confirm missing
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine holds no record of an install of that plugin: missing
+            repair: run `spwn-next plugins list --on <machine>` to see which installations Spwn recorded there
+    - command: plugins list --on dev --all
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none
+      stderr: ''
