@@ -2,7 +2,7 @@ import type { System } from '@spwn/core/engine/extensiontest';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared, laid } from '../../__setup__/homes.ts';
+import { cleared, laid } from './homes.ts';
 
 export const xcodeFolder = 'Library/Developer/Xcode/DerivedData';
 export const npmFolder = '.npm/_cacache';
