@@ -13,6 +13,25 @@ sign on the two permitted kinds of ref. Only the publish job has write
 access to contents. The [Check workflow](../../.github/workflows/check.yaml)
 does not use release signing.
 
+## How do I prepare the commit?
+
+1. Commit the new version of the command line in its
+   [package](../../app/cli/package.json).
+2. Record the store that version ships, by the ID of that commit:
+
+    ```sh
+    pnpm --filter @spwn/store record <commit>
+    ```
+
+    It writes [the sums](../../store/specs/plugins/worded/shipped.json) that keep
+    [a new word alone](../../store/machinefiles/README.md#when-a-sentence-may-change)
+    from installing a plugin again.
+
+3. Commit the sums, and approve and tag that second commit.
+
+The [store's proof](../../store/specs/plugins/worded/worded.test.ts) stays red from
+the first step to the third, and names the command to run.
+
 ## How do I rehearse a release?
 
 1. Check the [proofs](test.md) for the approved commit. Start **Publish** manually.

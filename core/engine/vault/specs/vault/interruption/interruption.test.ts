@@ -102,7 +102,7 @@ describe('interruption', () => {
 
         // Then - the failure acknowledges that some changes may remain
         expect(failure?.mode.when).toContain('check');
-        expect(failure?.repair).toContain('listing');
+        expect(failure?.repair).toMatch(/^try `spwn vault list` before/u);
     });
 
     test('a book without its item offers no grant until removal and re-entry', async () => {

@@ -198,7 +198,7 @@ function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return (
         batchAnswers(state, argv) ??
         versionOf(state.held, argv) ??
-        (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
+        bunAnswers(state, argv) ??
         brewAnswers(state, argv) ??
         aptAnswers(state, argv) ??
         indexAnswers(argv) ??
