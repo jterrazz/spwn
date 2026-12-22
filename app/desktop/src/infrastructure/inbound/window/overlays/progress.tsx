@@ -3,9 +3,8 @@ import type { ReactNode } from 'react';
 
 import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { awaiting } from '../../../../application/fleet/setup.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
-import { Ahead } from '../pages/library/offer.tsx';
+import { awaiting } from '../../../../application/fleet/stage.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer } from '../parts/computer.tsx';
@@ -16,6 +15,7 @@ import { matching } from './next.ts';
 import { runningOn } from './read.ts';
 import { useResume } from './resume.ts';
 import type { Resumed as Props } from './resume.ts';
+import { Under } from './under.tsx';
 
 type Status = {
     readonly label: string;
@@ -150,49 +150,6 @@ function Going({
             says={<span role="status">{status.label}</span>}
             title={props.machine.name}
         />
-    );
-}
-
-// invariant: how many things changed is said in plain words. The engine's own sentences stay whole, one press away.
-function Differs({ lines }: { readonly lines: readonly string[] }): ReactNode {
-    return (
-        <section className="differs">
-            <h2>Something changed</h2>
-            <p>
-                {lines.length === 1 ? '1 thing is' : `${String(lines.length)} things are`} not as
-                you were shown. Nothing was installed.
-            </p>
-            <details className="exact">
-                <summary className="lnk">What changed, word for word</summary>
-                <ul>
-                    {lines.map((line) => (
-                        <li key={line}>{line}</li>
-                    ))}
-                </ul>
-            </details>
-        </section>
-    );
-}
-
-// value: what is there to read under a computer on its way: what parts its plan from the one shown, then what it will do.
-function Under({
-    file,
-    library,
-    setup,
-}: {
-    readonly file: string | undefined;
-    readonly library: readonly LibraryEntry[];
-    readonly setup: Setup | undefined;
-}): ReactNode {
-    if (setup === undefined) {
-        return null;
-    }
-    const lines = setup.differs ?? [];
-    return (
-        <>
-            {lines.length === 0 ? null : <Differs lines={lines} />}
-            <Ahead file={file} library={library} />
-        </>
     );
 }
 
