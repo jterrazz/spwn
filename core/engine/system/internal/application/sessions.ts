@@ -7,20 +7,17 @@ const sessionStreams = [0, 2] as const;
 
 // value: the sessions of the terminals of this computer, read from the system itself, through the door for the
 // session a process is in, and through the kernel for its streams and for whether a process runs.
+// invariant: the door is asked for only once a stream is found to be a terminal, so a process in none loads nothing.
 export class Sessions implements Read {
-    readonly #door: Door;
+    readonly #door: () => Promise<Pick<Door, 'getsid'>>;
     readonly #kernel: Kernel;
 
-    constructor(kernel: Kernel, door: Door) {
+    constructor(kernel: Kernel, door: () => Promise<Pick<Door, 'getsid'>>) {
         this.#door = door;
         this.#kernel = kernel;
     }
 
     async here(): Promise<Session | undefined> {
-        const id = await this.#door.getsid(this.#kernel.self.pid);
-        if ('errno' in id) {
-            return undefined;
-        }
         for (const fd of sessionStreams) {
             const terminal = await this.#kernel.isatty(fd);
             const described =
@@ -28,7 +25,9 @@ export class Sessions implements Read {
                     ? await this.#kernel.boot.fstat(fd)
                     : undefined;
             if (described !== undefined && 'value' in described) {
-                return { device: described.value.rdev, id: id.value };
+                const door = await this.#door();
+                const id = await door.getsid(this.#kernel.self.pid);
+                return 'errno' in id ? undefined : { device: described.value.rdev, id: id.value };
             }
         }
         return undefined;
@@ -41,6 +40,6 @@ export class Sessions implements Read {
             return false;
         }
         const told = await this.#kernel.kill(id, 0);
-        return 'value' in told || told.errno === this.#door.constants.EPERM;
+        return 'value' in told || this.#kernel.named(told.errno) === 'EPERM';
     }
 }

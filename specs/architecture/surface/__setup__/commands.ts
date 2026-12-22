@@ -91,7 +91,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- Angle brackets mark values and square brackets mark optional arguments. A short option takes the same value as its long form. The tables omit `--json`. Use `--on`, `--plan` and consent flags only where listed. For live updates, look for a command such as `machines watch`.\n';
     text +=
-        '- Name the machine explicitly. The [executable](../../app/cli/README.md#which-machine-will-change) has no saved terminal choice. Bare `use` reports This Mac and a request to save a choice fails.\n';
+        '- Name the machine explicitly. The [executable](../../app/cli/README.md#which-machine-will-change) otherwise uses the one this terminal chose with `use`, and says it first.\n';
     text +=
         '- `preferences edit` needs a terminal. Even there the executable supplies no preferences path and stops before opening an editor. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) before relying on them.\n';
     text +=

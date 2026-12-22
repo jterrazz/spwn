@@ -3,6 +3,11 @@ import type { Header as Said } from '../../../application/gateway/terminal.ts';
 import { accent, person, reset } from './terminal.ts';
 import type { Reader } from './terminal.ts';
 
+// value: the hour of a time on this Mac's clock, as the header of a person says it.
+export function hour(at: Date): string {
+    return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
+
 // value: the header said on the stream of refusals, so the answers stay what they are without `use`: its sentence for
 // a person and the one for a pipe, by their id in `messages.yaml`, and the hour of a time on this Mac's clock.
 export class Header implements Said {

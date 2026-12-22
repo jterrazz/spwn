@@ -55,6 +55,7 @@ import {
     preferenceNames,
     preferenceTarget,
 } from './internal/infrastructure/process/preferences.ts';
+import { following } from './internal/infrastructure/uses/uses.ts';
 
 export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
@@ -183,7 +184,7 @@ export function over(
         forgetting: forgettingOf(keychain, () => secrets),
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world.home, clock, deliver, late),
+        reach: reachOf(world.home, clock, { deliver, follow: following(world.home) }, late),
         unnamed: async (context, creation) => await secrets.unnamed(context, creation),
     });
     let families: readonly string[] = [];

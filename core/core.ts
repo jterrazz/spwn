@@ -223,7 +223,6 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         stores: [...stores, ...(grounds.stores ?? [])],
     };
 }
-
 type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
@@ -238,6 +237,7 @@ function buildsOf({ by }: Builds, owned: ReturnType<typeof own>) {
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
     return own({
         clock: reach.now,
+        follow: reach.follow,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,

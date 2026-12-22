@@ -48,20 +48,23 @@ function choiceOf(held: unknown): Choice | undefined {
 }
 
 // value: the choice of each terminal, kept below the home in the folder `use` of the program's state, as the released
-// program kept it, through the door opened on the home at each read and write; and whether the terminal a name was
-// kept for is gone, so its choice goes with it.
+// program kept it, through the door opened on the home at each read and write; whether any terminal ever chose; and
+// whether the terminal a name was kept for is gone, so its choice goes with it.
 export class Folder implements Uses {
+    readonly chosen: () => Promise<boolean>;
     readonly gone: ((terminal: string) => Promise<boolean>) | undefined;
     readonly home: string;
     readonly open: (root: string) => Promise<Files>;
     readonly state: string;
 
     constructor(folder: {
+        readonly chosen?: () => Promise<boolean>;
         readonly gone?: (terminal: string) => Promise<boolean>;
         readonly home: string;
         readonly open: (root: string) => Promise<Files>;
         readonly state: string;
     }) {
+        this.chosen = folder.chosen ?? (async () => await Promise.resolve(true));
         this.gone = folder.gone;
         this.home = folder.home;
         this.open = folder.open;
@@ -71,6 +74,9 @@ export class Folder implements Uses {
     // invariant: a terminal that chose nothing, or whose file is not one choice, reads as no choice; a file of the
     // folder is reached by the name of its terminal alone, never outside the folder.
     async read(context: Context, terminal: string): Promise<Choice | undefined> {
+        if (!(await this.chosen())) {
+            return undefined;
+        }
         const [files, name] = await this.opened(terminal);
         const bytes = await this.bytes(context, files, name, most);
         return bytes === undefined ? undefined : choiceOf(parsed(bytes));

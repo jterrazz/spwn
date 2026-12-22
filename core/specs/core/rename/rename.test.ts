@@ -1,10 +1,15 @@
 import { example } from '@spwn/extensions/example';
 import { settled } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
+import type { World } from '../../../engine/engine/composition.ts';
+import { createSystem, realKernel } from '../../../engine/system/composition.ts';
+import { state as stateOf } from '../../../kernel/configuration/place.ts';
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../kernel/record/record.ts';
-import { fleet, released } from '../__setup__/machines.ts';
+import { fleet, released, scratch } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 
 const encoder = new TextEncoder();
@@ -98,6 +103,22 @@ describe('rename', () => {
         ]);
     });
 
+    test('the machine a terminal chose with use follows its rename, so its next command reaches the same machine', async () => {
+        // Given - a terminal of this home that chose dev
+        const { home, kept } = await choosing();
+        const on = await fleet([{ name: 'dev', running: false }], { world: { home } });
+
+        // When - dev is named Build Box
+        const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+
+        // Then - the terminal's choice names it by its new name, chosen when it was
+        expect([exit, refused, readFileSync(kept, 'utf8')]).toStrictEqual([
+            0,
+            '',
+            '{"machine":"Build Box","since":"2026-11-30T14:02:00Z"}\n',
+        ]);
+    });
+
     test('a machine asked by its name, or by its id in another case, is keyed by its creation: a switch and a beat write their rows under dev made at its time alone', async () => {
         // Given - the core over dev, running, named Build Box
         const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });
@@ -156,6 +177,28 @@ describe('rename', () => {
         ]);
     });
 });
+
+// value: the home of an account where one terminal chose dev, and the file of its choice.
+async function choosing(): Promise<{
+    readonly home: NonNullable<World['home']>;
+    readonly kept: string;
+}> {
+    const path = scratch('home');
+    const state = stateOf(() => path);
+    mkdirSync(join(state, 'use'), { mode: 0o700, recursive: true });
+    const kept = join(state, 'use', 's41-t9');
+    writeFileSync(kept, '{"machine":"dev","since":"2026-11-30T14:02:00Z"}\n');
+    const system = createSystem(
+        realKernel((code) => {
+            throw new Error(`the proof was asked to end with ${String(code)}`);
+        }),
+    );
+    const opened = await system.opened(state, path);
+    if ('refused' in opened) {
+        throw new Error(opened.refused);
+    }
+    return { home: { files: async () => await opened.local.files(path), path }, kept };
+}
 
 async function renamedGuest(): Promise<Fleet> {
     const on = await fleet([{ name: 'dev', running: false }], { mac: true });

@@ -45,7 +45,8 @@ function said(terminal: string, choice: Choice | undefined): Used {
 // is used, as `--on` judges it; `-` takes the one used before, which the machine it leaves becomes in turn, and is
 // refused when the terminal used no other. The choice is kept whole.
 async function chose(run: Run, context: Context, typed: string): Promise<Used> {
-    const { now = () => new Date(), terminal = '', uses } = run.composed;
+    const { now = () => new Date(), uses } = run.composed;
+    const terminal = (await run.composed.terminal?.()) ?? '';
     if (!terminalName.test(terminal) || uses === undefined) {
         if (typed === '') {
             return { before: '', machine: here, since: '', terminal: '' };
@@ -126,7 +127,8 @@ export async function use(
 // invariant: a choice whose machine was renamed while the engine could not rewrite it follows the new name, and says
 // it first; the choice is rewritten to it, and one that cannot be rewritten says it again at the next command.
 export async function followed(run: Run, context: Context, choice: Choice): Promise<Choice> {
-    const { header, terminal = '', uses } = run.composed;
+    const { header, uses } = run.composed;
+    const terminal = (await run.composed.terminal?.()) ?? '';
     const machine = choice.machine ?? '';
     const now = await uses?.renamed(context, machine);
     if (now === undefined || now === '') {

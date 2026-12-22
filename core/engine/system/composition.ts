@@ -27,7 +27,7 @@ import { Sessions } from './internal/application/sessions.ts';
 import { Codesign } from './internal/application/signatures.ts';
 import { looked } from './internal/infrastructure/local/housed.ts';
 import { guardDigest } from './internal/infrastructure/local/kernel.ts';
-import { opened, standing } from './internal/infrastructure/local/local.ts';
+import { aside, opened, standing } from './internal/infrastructure/local/local.ts';
 
 export { realKernel } from './internal/infrastructure/local/kernel.ts';
 export type { Ending } from './internal/infrastructure/local/kernel.ts';
@@ -49,6 +49,7 @@ export function createSystem(kernel: Kernel): System {
         looked: async (where) => await looked(kernel, where),
         opened: async (state, home) => await opened(kernel, state, home),
         programs: new Runner(kernel),
+        sessions: sessions(kernel, async () => await aside(kernel)),
         standing: async (state, home) => await standing(kernel, state, home),
     };
 }
@@ -58,8 +59,8 @@ export function terminal(kernel: Kernel): Attends {
     return new Attended(kernel);
 }
 
-// value: the sessions of the terminals of this computer, read through the one door.
-export function sessions(kernel: Kernel, door: Door): Read {
+// value: the sessions of the terminals of this computer, read through the one door, asked for when it is needed.
+export function sessions(kernel: Kernel, door: () => Promise<Pick<Door, 'getsid'>>): Read {
     return new Sessions(kernel, door);
 }
 

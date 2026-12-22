@@ -60,7 +60,7 @@ onGuest('sessions', () => {
         const kernel = realKernel(ending);
         const { door, state } = await kernelDoor(kernel, temporaryFolder);
         places.adopt(state);
-        const read = sessions(kernel, door);
+        const read = sessions(kernel, async () => await Promise.resolve(door));
 
         // When - this process's own id, one no process leads, and none are asked
         const told = [

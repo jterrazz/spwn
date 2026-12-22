@@ -1,10 +1,14 @@
 import { isAbsolute, join, relative } from 'node:path';
 
+import { clean, state as stateOf } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from as failureOf } from '../../../../../kernel/failure/mode.ts';
 import { noFile, noFolder } from '../../../../system/contract/errors.ts';
 import type { Files, Read } from '../../../../system/contract/files.ts';
 import { renames, useFolder } from '../../../contract/use.ts';
+
+// value: the home of an account: its path, and the door of its files.
+type Account = { readonly files: () => Promise<Files>; readonly path: string };
 
 // value: the most bytes one choice is read at, as the command line reads it, and the most the file of renames is.
 const mostChoice = 4096;
@@ -174,4 +178,19 @@ export class Folder {
             throw new AggregateError(missed, 'a choice was not rewritten');
         }
     }
+}
+
+// invariant: the choices that follow a renamed machine are the ones of the home the engine was handed; an engine with
+// no home, or one that is no whole path, follows none.
+export function following(
+    home: Account | undefined,
+): (context: Context, from: string, to: string) => Promise<void> {
+    return async (context, from, to) => {
+        if (home === undefined || !clean(home.path)) {
+            return;
+        }
+        const opened: Homed = async () => [home.path, await home.files()];
+        const uses = new Folder({ home: opened, state: stateOf(() => home.path) });
+        await uses.follow(context, from, to);
+    };
 }
