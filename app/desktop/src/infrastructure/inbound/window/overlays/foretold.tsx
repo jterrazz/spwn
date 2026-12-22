@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
 
+import { aheadOf, foldedOf } from '../../../../application/fleet/foreseen.ts';
 import type { Foreseen } from '../../../../application/fleet/foreseen.ts';
 
-// value: what a press agrees to beyond the list: what nobody can know yet, always said, and each step word for word.
+// value: what a press agrees to beyond the list: what nobody can know yet, said plainly, and each step word for word.
 export function Foretold({ seen }: { readonly seen: Foreseen }): ReactElement {
-    const { notices, plugins, steps, unknown } = seen;
+    const { plugins, steps } = seen;
     return (
         <>
             {plugins.some((one) => one.admin) ? (
@@ -12,16 +13,11 @@ export function Foretold({ seen }: { readonly seen: Foreseen }): ReactElement {
                     Some tools need administrator rights inside the new computer, never on this Mac.
                 </p>
             ) : null}
-            {unknown.length + notices.length === 0 ? null : (
-                <div className="unknowns">
-                    <h3>Known only once it exists</h3>
-                    <ul>
-                        {[...unknown, ...notices].map((says) => (
-                            <li key={says}>{says}</li>
-                        ))}
-                    </ul>
-                </div>
-            )}
+            {aheadOf(seen).map((says) => (
+                <p className="hint" key={says}>
+                    {says}
+                </p>
+            ))}
             <details className="exact">
                 <summary className="lnk">Exact steps</summary>
                 <ol className="conseq">
@@ -37,5 +33,20 @@ export function Foretold({ seen }: { readonly seen: Foreseen }): ReactElement {
                 </ol>
             </details>
         </>
+    );
+}
+
+// value: what only the new computer can say, in the engine's words.
+export function Unknowns({ seen }: { readonly seen: Foreseen }): null | ReactElement {
+    const says = foldedOf(seen);
+    return says.length === 0 ? null : (
+        <div className="unknowns">
+            <h3>Known only once it exists</h3>
+            <ul>
+                {says.map((one) => (
+                    <li key={one}>{one}</li>
+                ))}
+            </ul>
+        </div>
     );
 }
