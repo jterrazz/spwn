@@ -34,8 +34,16 @@ export type Transport = (
     word?: Word,
 ) => () => void;
 
+/**
+ * A transport as everything but the bounded reader holds it: a value to hand on, never one to call, so no module asks
+ * the engine without a deadline (`deadline.ts`).
+ */
+export type Line = Transport | { readonly closed: never };
+
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
 export type Failure = {
+    readonly holds?: Failure;
+    readonly said?: string;
     readonly code: string;
     readonly repair?: string;
     readonly refused?: boolean;
@@ -119,13 +127,13 @@ export function actsOf(): Acts {
     };
 }
 
-/** What a watch asks through: the transport of its calls, the clock it waits on, and the acts its window runs. */
+/** What a watch asks through: the line of its calls, the clock it waits on, and the acts its window runs. */
 export type Link = {
     readonly waits?: Waits;
     readonly visibility?: Visibility;
     readonly acts?: Acts;
     readonly timer: Timer;
-    readonly transport: Transport;
+    readonly transport: Line;
 };
 
 function provided(value: unknown): value is string {
@@ -143,7 +151,7 @@ function refusedIn(failure: unknown): boolean {
     return false;
 }
 
-function failureOf(failure: unknown): Told {
+function failureOf(failure: unknown, depth = 0): Told {
     if (
         typeof failure !== 'object' ||
         failure === null ||
@@ -156,6 +164,12 @@ function failureOf(failure: unknown): Told {
     if (typeof code !== 'string' || typeof when !== 'string') {
         return { kind: 'lost', said: SAID };
     }
+    return details({ code, when }, failure, depth);
+}
+
+function details({ code, when }: Failure, failure: object, depth: number): Told {
+    const held = depth < 8 ? failureOf(Reflect.get(failure, 'holds'), depth + 1) : undefined;
+    const said = 'said' in failure ? failure.said : undefined;
     const subject = 'subject' in failure ? failure.subject : undefined;
     const repair = 'repair' in failure ? failure.repair : undefined;
     return {
@@ -163,6 +177,8 @@ function failureOf(failure: unknown): Told {
             code,
             when,
             refused: refusedIn(failure),
+            ...(held?.kind === 'failure' ? { holds: held.failure } : {}),
+            ...(provided(said) ? { said } : {}),
             ...(provided(subject) ? { subject } : {}),
             ...(provided(repair) ? { repair } : {}),
         },

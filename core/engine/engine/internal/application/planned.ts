@@ -9,7 +9,7 @@ import { Effect, said } from '../../../../plugin/plugin.ts';
 import { refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
-import { active } from './active.ts';
+import { active, here } from './active.ts';
 import type { Gate } from './active.ts';
 import type { Job } from './life.ts';
 
@@ -42,12 +42,25 @@ export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate):
 
 // invariant: a job reaches its machine through the handle of the part that gave it, scoped by what that part declared,
 // and is due every `every` seconds it says. It applies to a machine where its part is active by the one gate, as the
-// tree lists its pages (plan amendments 158 and 159: a switch off stops its extension's work).
-export function jobsOf(parts: readonly Extension[], open: Opened, gate: Gate): readonly Job[] {
+// tree lists its pages (plan amendments 158 and 159: a switch off stops its extension's work). One the program
+// itself lists as releasing runs wherever its part applies, whatever its switch says or fails to say: a hold never
+// outlives what ends it. An extension cannot ask it for its own job.
+export function jobsOf(
+    parts: readonly Extension[],
+    open: Opened,
+    gate: Gate,
+    releasing: readonly string[],
+): readonly Job[] {
     return parts.flatMap((part) =>
         (part.jobs ?? []).map((job): Job => ({
             ...(job.acts === undefined ? {} : { acts: { bound: job.acts.bound } }),
-            applies: async (context, machine) => await active(gate, context, part, machine),
+            applies: async (context, machine) =>
+                await (releasing.includes(`${part.name}.${job.name}`) ? here : active)(
+                    gate,
+                    context,
+                    part,
+                    machine,
+                ),
             ...(job.every === undefined ? {} : { every: job.every }),
             name: `${part.name}.${job.name}`,
             run: async (context, machine, at) => {

@@ -19,7 +19,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image missing, until it is fetched again
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image missing, until it is fetched or built again
             repair: read what it does, then run it again with --confirm and that name
     - command: images delete missing --confirm missing
       exit: 2

@@ -1,3 +1,4 @@
+import { allowing, judged } from './bounded.js';
 import { recorded } from './recorded.js';
 
 // value: how the short home stands for the runner's: a link to it, or a copy of it written back whole when the run
@@ -23,6 +24,14 @@ else
 fi
 `;
 
+// invariant: a run stopped by a signal ends by its own `exit`, since `sh` leaves the EXIT trap that removes the short
+// home aside when a signal ends it. `run` names the process, so the suite sweeps the home of a run killed outright.
+const SIGNALLED = `echo "$$" > "$short/run"
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+`;
+
 // invariant: the opening of every run: the run reaches the home the runner hands through a short link under `/tmp`,
 // or a short copy of it,
 // made for the run and removed after it, since a socket under the run's folder would pass the 104 bytes a socket path
@@ -42,7 +51,8 @@ fi
 // others may write in.
 // invariant: a placed file prints its absolute path. Only the two random roots of the story are named in the
 // transcript, with a slash boundary so the paths below them and the choice of root are checked exactly.
-function homed(program: string, node: string, opening: Opening): string {
+function homed(given: Standing): string {
+    const { node, opening, program } = given;
     return `#!/bin/sh
 program='${program}'
 entry='${opening.engine ?? program}'
@@ -63,13 +73,13 @@ told() {
     if [ "$#" -eq 2 ] && [ "$1" = internal ] && [ "$2" = engine ]; then
         run="$entry"
     fi
-    PATH="$called" "$run" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
+    PATH="$called" $bound "$run" "$@" > "$short/stdout" 2> "$short/stderr" 4>&-
     said=$?
     wait "$out" "$err"
     exec 2>&4 4>&-
     return "$said"
 }
-refused() {
+${judged}refused() {
     echo "the stand-in made no short home of its own: $1" >&2
     exit 125
 }
@@ -92,7 +102,7 @@ case "$short" in
     /tmp/s.$name | /private/tmp/s.$name) ;;
     *) refused "'$made' resolves to '$short'" ;;
 esac
-${opening.home === 'linked' ? `if [ -e own-tart ]; then\n${COPIED}else\n${LINKED}fi\n` : COPIED}HOME="$short/h"
+${SIGNALLED}${allowing(given)}${opening.home === 'linked' ? `if [ -e own-tart ]; then\n${COPIED}else\n${LINKED}fi\n` : COPIED}HOME="$short/h"
 export HOME
 if [ ! -e spwn-next-uninstalled ]; then
     mkdir "$short/b"
@@ -190,7 +200,7 @@ function lost(node: string, engine: string): string {
     kill "$lost"
     { wait "$lost"; } 2> /dev/null
     rm -f "$place/engine.sock" "$place/ready"
-    exit "$said"
+    judged "$said"
 fi
 `;
 }
@@ -205,15 +215,15 @@ const opened = (
     oracle: boolean,
 ): string => `if [ ! -e spwn-next-open ]; then
     told "$@"
-    exit $?
+    judged $?
 fi
 held="$(mktemp -d "$HOME/.held.XXXXXX")"
 mkfifo "$held/stdin"
-${engine} < "$held/stdin" > /dev/null 2>&1 &
+$bound ${engine} < "$held/stdin" > /dev/null 2>&1 &
 engine=$!
 exec 3> "$held/stdin"
 tries=0
-until "$program" status --json 2>/dev/null | '${node}' -e 'try { process.exit(JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.open === true ? 0 : 1); } catch { process.exit(1); }'; do
+until $bound "$program" status --json 2>/dev/null | '${node}' -e 'try { process.exit(JSON.parse(require("node:fs").readFileSync(0, "utf8")).data.open === true ? 0 : 1); } catch { process.exit(1); }'; do
     tries=$((tries + 1))
     [ "$tries" -gt 200 ] && break
     sleep 0.05
@@ -223,7 +233,7 @@ said=$?
 exec 3>&-
 wait "$engine"
 rm -rf "$held"
-exit "$said"
+judged "$said"
 `;
 
 // value: how the oracle's engine is opened: its one program, asked its hidden entry, over a home linked short.
@@ -245,9 +255,11 @@ export type Opening = {
 };
 
 // value: what the stand-in is made of: the program, the node that reads its streams, the engine that stops answering,
-// how the engine is opened, and the engine's own `tart` of the stories with its sum, none for a proof of the stand-in.
+// how the engine is opened, the guard that answers for each program started, none on a Mac, and the engine's own `tart`
+// of the stories with its sum, none for a proof of the stand-in.
 export type Standing = {
     readonly engine: string;
+    readonly guard?: string | undefined;
     readonly node: string;
     readonly opening: Opening;
     readonly program: string;
@@ -256,9 +268,9 @@ export type Standing = {
 
 // value: the stand-in of Spwn Next a story runs through.
 export function standIn(given: Standing): string {
-    const { engine, node, opening, program, tart = { program: '', sum: '' } } = given;
+    const { engine, node, opening, tart = { program: '', sum: '' } } = given;
     return (
-        homed(program, node, opening) +
+        homed(given) +
         LOGGED +
         HOMED +
         configuring(node, opening.asksOwn === true) +

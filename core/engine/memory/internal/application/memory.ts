@@ -1,3 +1,4 @@
+import type { Plan } from '../../../../kernel/call/meta.ts';
 import { keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refillable } from '../../../../kernel/record/record.ts';
@@ -7,10 +8,13 @@ import {
     fresher,
     halfFresh,
     keychainKept,
+    noRecord,
     noStore,
+    readable,
+    twoResets,
     unsettled,
 } from '../../contract/memory.ts';
-import type { Dump, Reset } from '../../contract/memory.ts';
+import type { Dump, Reset, Resets } from '../../contract/memory.ts';
 
 const valid = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -80,12 +84,15 @@ function byBytes(one: string, other: string): number {
     return Buffer.compare(Buffer.from(one), Buffer.from(other));
 }
 
+// value: one row of a store, as it is kept.
+type Kept = { readonly document: Uint8Array; readonly key: string };
+
 // value: a store that holds the last word on something that stands, by its name, and what one of its rows says is still
-// to be taken back outside the memory: nothing when it owes nothing, or when the store never does.
+// to be taken back outside the memory: nothing when it owes nothing, or when the store never does; and whether a row
+// of it can be read, since one that cannot is the only one dropped alone.
 export type Lasting = {
-    readonly owes?:
-        | ((row: { readonly document: Uint8Array; readonly key: string }) => string | undefined)
-        | undefined;
+    readonly owes?: ((row: Kept) => string | undefined) | undefined;
+    readonly reads: (row: Kept) => boolean;
     readonly store: string;
 };
 
@@ -128,14 +135,9 @@ export class Memory {
         };
     }
 
-    // invariant: a reset empties, in one step, every store declared as filled again by the program, and reaches no
-    // store that is kept, none that holds the last word on something that stands, and no row of a store the program
-    // does not declare.
-    async reset(context: Context, input: { readonly fresh: string }): Promise<Reset> {
-        if (fresher(input.fresh)) {
-            return await this.#fresh(context);
-        }
-        const emptied = this.stores
+    // value: the stores an ordinary reset empties, by their names in order.
+    #refilled(): readonly string[] {
+        return this.stores
             .filter(
                 (store) =>
                     store.keeping === refillable &&
@@ -143,8 +145,86 @@ export class Memory {
             )
             .map((store) => store.name)
             .toSorted(byBytes);
+    }
+
+    // invariant: a reset empties, in one step, every store declared as filled again by the program, and reaches no
+    // store that is kept, none that holds the last word on something that stands, and no row of a store the program
+    // does not declare.
+    async reset(context: Context, input: Resets): Promise<Reset> {
+        if (input.record !== '') {
+            const [store, key] = await this.#unread(context, input);
+            await this.shelf.delete(context, store, key);
+            return { emptied: [input.record] };
+        }
+        if (fresher(input.fresh)) {
+            return await this.#fresh(context);
+        }
+        const emptied = this.#refilled();
         await this.shelf.empty(context, ...emptied);
         return { emptied };
+    }
+
+    // invariant: the plan of a reset is refused where the reset would be, before any word is asked, and names every
+    // store that holds a row it would empty, how many, and what that store keeps, in its own words.
+    async plan(context: Context, input: Resets): Promise<Plan> {
+        if (input.record !== '') {
+            const [store] = await this.#unread(context, input);
+            return {
+                steps: [
+                    `drop ${input.record} alone, which cannot be read: ${this.#says(store)}`,
+                    'what it says Spwn set outside its memory is no longer known: look there and take it back by hand',
+                ],
+                writes: ['memory.db'],
+            };
+        }
+        const fresh = fresher(input.fresh);
+        if (fresh) {
+            await this.#settled(context);
+        }
+        const refilled = this.#refilled();
+        const counts = new Map<string, number>();
+        for (const { store } of await this.shelf.all(context)) {
+            if (fresh || refilled.includes(store)) {
+                counts.set(store, (counts.get(store) ?? 0) + 1);
+            }
+        }
+        const emptied = [...counts]
+            .toSorted(([a], [b]) => byBytes(a, b))
+            .map(([store, rows]) => `empty ${store} (${String(rows)}): ${this.#says(store)}`);
+        const keys =
+            fresh && this.#forget !== undefined
+                ? [`take the items Spwn keeps in the keychain under ${service}`]
+                : [];
+        const steps = [...keys, ...emptied];
+        return steps.length === 0
+            ? { steps: ['nothing is remembered: nothing would change'], writes: [] }
+            : { steps, writes: ['memory.db'] };
+    }
+
+    #says(store: string): string {
+        const found = this.stores.find((one) => one.name === store);
+        return found?.document.describe().says ?? 'rows no part of this build reads';
+    }
+
+    // invariant: one record is dropped alone only when it is a last word, which an ordinary reset leaves, and cannot be
+    // read: one that can still says how to take back what it stands for.
+    async #unread(context: Context, input: Resets): Promise<readonly [store: string, key: string]> {
+        if (fresher(input.fresh)) {
+            throw twoResets.of(input.record);
+        }
+        const cut = input.record.indexOf('/');
+        const [store, key] = [input.record.slice(0, Math.max(0, cut)), input.record.slice(cut + 1)];
+        const lasting = this.#lasting.find((one) => one.store === store);
+        const [document, found] =
+            lasting === undefined ? [undefined, false] : await this.shelf.get(context, store, key);
+        if (lasting === undefined || document === undefined || !found) {
+            throw noRecord.of(input.record);
+        }
+        if (lasting.reads({ document, key })) {
+            const owed = lasting.owes?.({ document, key });
+            throw readable.of(owed === undefined ? input.record : `${input.record}: ${owed}`);
+        }
+        return [store, key];
     }
 
     // invariant: a fresh start is refused, before the keychain is asked anything, while a record says something is

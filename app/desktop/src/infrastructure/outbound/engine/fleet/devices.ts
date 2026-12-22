@@ -4,7 +4,7 @@ import { request } from '../deadline.ts';
 import { shared } from '../visible.ts';
 import { breaking } from '../watched.ts';
 import type { Link, Told } from '../watched.ts';
-import { everyOf, heardAt, isObject, textOf, whenAvailable } from './asked.ts';
+import { everyOf, heardAt, isObject, textOf, unreadOf, whenAvailable } from './asked.ts';
 import { devicesOf, peersIn } from './drawn.ts';
 import type { Rows } from './drawn.ts';
 import type { Listed, Shown } from './listed.ts';
@@ -35,7 +35,7 @@ function detailsOf(link: Link, status: (id: string, read?: Pending) => void) {
                 continue;
             }
             const show = (told: Told) => {
-                const value = shownOf(told);
+                const value = shownOf(told, id);
                 if (value) {
                     shown.set(id, value);
                 }
@@ -120,16 +120,53 @@ function watch(link: Link, heard: Parameters<Follow<readonly Listed[]>>[0]) {
     return stop;
 }
 
-const peers = (list: unknown) => everyOf(list, (row) => textOf(row, 'name')) ?? [];
-function peersOf(link: Link, show: (rows: Rows | undefined, read?: Pending) => void) {
-    const list = (told: Told) => {
-        const answer = told.kind === 'answer' && isObject(told.answer) ? told.answer : {};
-        show([peers(answer.devices), peers(answer.linked)]);
+const LIST = 'devices.list';
+const namesOf = (list: unknown) => everyOf(list, (row) => textOf(row, 'name'));
+
+function peersRead(told: Told): Rows | undefined {
+    if (told.kind !== 'answer' || !isObject(told.answer)) {
+        return undefined;
+    }
+    const { devices, linked = [] } = told.answer;
+    const rows = [namesOf(devices), namesOf(linked)];
+    return rows.every((one) => one !== undefined) ? rows : undefined;
+}
+
+// invariant: a list that fails is told with its reason and one retry, as one that is silent. The tries the window makes
+// invariant: on its own leave that notice alone until they answer.
+function peersOf(link: Link, show: (rows: Rows | undefined, read?: Pending) => void): Stop {
+    let stop: Stop | undefined;
+    let failed = false;
+    function open() {
+        stop?.();
+        failed = false;
+        stop = whenAvailable(link, { call: LIST, input: {}, word: {} }, list, { report });
+    }
+    function report(read: Pending) {
+        if (read.retry || !failed) {
+            show(undefined, read);
+        }
+    }
+    function list(told: Told) {
+        const rows = peersRead(told);
+        if (rows) {
+            failed = false;
+            show(rows);
+            return;
+        }
+        const retry = () => {
+            if (failed) {
+                open();
+            }
+        };
+        failed = true;
+        show(undefined, { call: LIST, kind: 'unread', retry, said: unreadOf(told, 'devices') });
+    }
+    open();
+    return () => {
+        failed = false;
+        stop?.();
     };
-    const report = (read: Pending) => {
-        show(undefined, read);
-    };
-    return whenAvailable(link, { call: 'devices.list', input: {}, word: {} }, list, { report });
 }
 
 type Devices = Read<readonly Device[]>;
@@ -173,7 +210,7 @@ function devicesFollowed(link: Link, draw: (now: Drawn, details: Details) => voi
         watching?.();
         pair?.();
         now.remote = undefined;
-        pending.delete('devices.list');
+        pending.delete(LIST);
         watching = watch(link, (read) => {
             now.fleet = undefined;
             if (read.kind === 'read') {
@@ -186,7 +223,7 @@ function devicesFollowed(link: Link, draw: (now: Drawn, details: Details) => voi
         });
         pair = peersOf(link, (rows, read) => {
             now.remote = rows;
-            status('devices.list', read);
+            status(LIST, read);
             if (!now.fleet && rows) {
                 tell();
             }

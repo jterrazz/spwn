@@ -1,6 +1,7 @@
 import type { Hold, System } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
-import { lstatSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { lstatSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Fields } from '../engine.ts';
@@ -224,7 +225,7 @@ describe('signalled', () => {
     // process that held its other end is gone, as the oracle's does (`__legacy__/go/app/engine/engine.go:110`).
     test('an engine held by a named pipe ends within its grace once the process that held the pipe is killed', async () => {
         // Given - a named pipe held open by a process, and the engine started reading it
-        const home = realpathSync(mkdtempSync('/tmp/c'));
+        const home = heldFolder('c');
         const pipe = join(home, 'held');
         Bun.spawnSync(['mkfifo', pipe]);
         const holder = Bun.spawn(['/bin/sh', '-c', 'exec sleep 600 > "$0"', pipe], {

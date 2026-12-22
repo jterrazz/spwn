@@ -1,6 +1,7 @@
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../application/fleet/scope.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
+import { creating } from './creating.ts';
 import { targetsOf, verified } from './placed.ts';
 import type { Known, Mine } from './placed.ts';
 
@@ -198,6 +199,7 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                       call: 'operations.cancel',
                       input: { id: text(call, 'id') },
                       said: text(call, 'id'),
+                      whole: 'Creation cancelled',
                       target: '',
                       word: 'yes',
                   },
@@ -221,6 +223,12 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
               : undefined,
     'devices.link': (call) => direct(call, ['name'], 'yes'),
     'devices.reach': (call) => direct(call, ['device']),
+    'rules.choose': (call, mine) =>
+        mine(text(call, 'machine')) &&
+        ['difference', 'security', 'accounts'].includes(text(call, 'rule')) &&
+        ['on', 'off', 'inherit'].includes(text(call, 'choice'))
+            ? direct(call, ['rule', 'machine', 'choice'], 'yes')
+            : undefined,
     'rules.enable': (call) =>
         /^[a-z][a-z-]*$/u.test(text(call, 'rule'))
             ? direct(call, ['rule'], call.ruleNeedsYes ? 'yes' : 'none')
@@ -229,39 +237,6 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
         /^[a-z][a-z-]*$/u.test(text(call, 'rule')) ? direct(call, ['rule'], 'yes') : undefined,
     'upkeep.set': (call) => direct(call, ['at']),
 };
-
-function counted(call: Call, names: readonly string[]): boolean {
-    return (
-        names.length <= 3 &&
-        String(names.length) === call.inputs.count &&
-        names[0] === call.inputs.name &&
-        new Set(names).size === names.length
-    );
-}
-
-// invariant: machines.create takes a new name and one origin, on the local engine with no target.
-function creating(call: Call, known: Known): readonly Asking[] | undefined {
-    const here = known.devices?.find((one) => one.local);
-    const names = list(call, 'names');
-    const key = call.inputs.image === undefined ? 'from' : 'image';
-    if (
-        !given(call, ['count', key, 'name', 'names', 'on']) ||
-        here === undefined ||
-        here.id !== call.inputs.on ||
-        here.reach !== 'ok' ||
-        !counted(call, names) ||
-        typeof call.inputs[key] !== 'string'
-    ) {
-        return undefined;
-    }
-    return names.map((name) => ({
-        call: call.name,
-        input: { [key]: text(call, key), name },
-        said: name,
-        target: '',
-        word: 'yes',
-    }));
-}
 
 // value: what a need's own call names, for the live line: its machine, its device, or its id.
 const NAMED = ['on', 'name', 'machine', 'device', 'machines', 'names'] as const;
@@ -288,7 +263,7 @@ export function wiredOf(call: Call, known: Known): readonly Asking[] | undefined
         ];
     }
     if (call.name === 'machines.create') {
-        return creating(call, known);
+        return creating(call, known, given);
     }
     return Object.hasOwn(WIRED, call.name)
         ? WIRED[call.name]?.(call, targetsOf(known).forCall(call))

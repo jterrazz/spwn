@@ -1,0 +1,90 @@
+import { guardAt } from '@spwn/test/guard';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, test } from 'vitest';
+
+import { GUARD } from '../../__setup__/built.js';
+import { internalEngine, standIn } from '../../__setup__/stand-in.js';
+
+const made: string[] = [];
+
+function folder(name: string): string {
+    const prefix = join(tmpdir(), `stand-in-${name}-`);
+    const at = realpathSync(mkdtempSync(prefix));
+    made.push(at);
+    return at;
+}
+
+afterEach(() => {
+    for (const at of made.splice(0)) {
+        rmSync(at, { force: true, recursive: true });
+    }
+});
+
+// value: a program written as the lines given, run through the stand-in and its guard: how it ended, what it printed,
+// and each program refused, with the folder of the run written `$1`, which `$1` names in the lines too.
+function ran(lines: string, reach = '') {
+    const cwd = folder('cwd');
+    symlinkSync('/usr/bin/id', join(cwd, 'linked'));
+    writeFileSync(join(cwd, 'own-reach'), reach);
+    const own = join(cwd, 'own');
+    writeFileSync(own, '#!/bin/sh\necho the ground answers\n');
+    chmodSync(own, 0o755);
+    const program = join(folder('program'), 'spwn');
+    writeFileSync(program, `#!/bin/sh\n${lines}\n`, { mode: 0o755 });
+    const script = join(folder('script'), 'spwn-opened');
+    const given = { engine: '/nonexistent', node: process.execPath, opening: internalEngine };
+    writeFileSync(script, standIn({ ...given, guard: guardAt(GUARD), program }), { mode: 0o755 });
+    const { status, stderr, stdout } = spawnSync('/bin/sh', [script, cwd], {
+        cwd,
+        encoding: 'utf8',
+        env: { HOME: folder('home'), PATH: '/usr/bin' },
+    });
+    const said = stderr.split('\n').map((line) => line.replace(/ asked by .*$/u, ''));
+    return { said: said.map((line) => line.replace(cwd, '$1')), status, stdout };
+}
+
+// value: how a run ends that reached for the programs given: failed on Linux, whose kernel offers the guard, and as its
+// own program ended on a Mac, whose kernel offers none.
+function reached(stdout: string, ...programs: readonly string[]) {
+    const refused = ['the story reached for a program of this computer:', ...programs, ''];
+    return process.platform === 'linux'
+        ? { said: refused, status: 125, stdout }
+        : { said: [''], status: 0, stdout };
+}
+
+describe('bounded', () => {
+    test.each([
+        ['by its path', '/usr/bin/id', '/usr/bin/id'],
+        ['by its name, no fixture standing for it', 'id', '/usr/bin/id'],
+        ['through a shell', "sh -c 'exec /usr/bin/id'", '/usr/bin/id'],
+        ['from a child of a child', "sh -c 'sh -c id; true'", '/usr/bin/id'],
+        ['through a link of the ground', '"$1/linked"', '$1/linked'],
+    ])('fails a story that reaches for a program of the computer %s', (_, line, asked) => {
+        // Given - a program that asks it, hides the refusal and ends well
+        const run = ran(`${line} > /dev/null 2>&1\necho all is well\nexit 0`);
+
+        // Then - the story fails all the same, and says what was asked
+        expect(run).toStrictEqual(reached('all is well\n', asked));
+    });
+
+    test('lets a story run its ground, the plain tools of a script, and a name that is not there', () => {
+        // Given - a program that runs a file of its ground, `cat`, and a program no folder holds
+        const run = ran('"$1/own" | cat\nno-such-program 2> /dev/null\nexit 3');
+
+        // Then - the run ends as its program did
+        expect(run).toStrictEqual({ said: [''], status: 3, stdout: 'the ground answers\n' });
+    });
+
+    test('lets a ground start the one program it names, and no other', () => {
+        // Given - a ground that names `id`, whose program asks it, then one that asks `uname`
+        const named = ran('id > /dev/null && echo asked', '/usr/bin/id\n');
+        const other = ran('uname > /dev/null 2>&1; exit 0', '/usr/bin/id\n');
+
+        // Then - the first ends well, the second fails on what it did not name
+        expect(named).toStrictEqual({ said: [''], status: 0, stdout: 'asked\n' });
+        expect(other).toStrictEqual(reached('', '/usr/bin/uname'));
+    });
+});

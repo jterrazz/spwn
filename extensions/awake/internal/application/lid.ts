@@ -9,11 +9,16 @@ export const lid = 'lid';
 export const lidHeld = '{"held":true}';
 const lidFree = '{"held":false}';
 
-// value: what the record of the lid still owes: a lid that may be held is let sleep by nobody once it is gone.
+// value: what the record of the lid still owes: a lid that may be held is let sleep by nobody once it is gone. Any
+// other word is not read.
 export function lidOwed(document: string): string | undefined {
-    return document === lidFree
-        ? undefined
-        : 'the Mac may still not sleep when its lid closes (`awake off` lets it)';
+    if (document === lidFree) {
+        return undefined;
+    }
+    if (document !== lidHeld) {
+        throw new TypeError('no word of the lid this build writes');
+    }
+    return 'the Mac may still not sleep when its lid closes (`awake off` lets it)';
 }
 
 // value: the plans of admin steps the extension declares, which the engine alone runs, each asked and given back on

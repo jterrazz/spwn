@@ -5,10 +5,22 @@ import { deleted, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
-import { gb } from './said.ts';
+import { gb, serviceName } from './said.ts';
 import { levelTarget, levelTitle } from './scope.ts';
 import type { Said, View } from './viewed.ts';
-import { deviceName, drawn, placed, plain, ruled, size, switched, text } from './viewed.ts';
+import {
+    cancelling,
+    checked,
+    deviceName,
+    drawn,
+    guestRule,
+    placed,
+    plain,
+    ruled,
+    size,
+    switched,
+    text,
+} from './viewed.ts';
 
 // value: an act as its confirmation says it (ADR-023), with the call that runs once it is confirmed (the call the page
 // value: formed, and for an apply the digest of each plan drawn) and the command line that call is.
@@ -28,25 +40,6 @@ function levelName(view: View, level: string, call?: Call): string {
     }
     const { device, machine } = placed(view, level);
     return machine?.name ?? device?.name ?? level;
-}
-
-function checked(call: Call, view: View): Said {
-    const [machine, only] = [text(call, 'machine'), text(call, 'only')];
-    if (only === '') {
-        return plain(machine, {
-            body: 'Spwn reads every setting of its Machinefile once more. Nothing on it changes.',
-            title: `Check ${machine} now?`,
-            verb: 'Check now',
-        });
-    }
-    const name =
-        (servedOf(view.machinefiles?.[machine]?.checks ?? []) ?? []).find((one) => one.id === only)
-            ?.name ?? only;
-    return plain(machine, {
-        body: `Spwn reads this setting on ${machine} once more. Nothing on it changes.`,
-        title: `Check ${name} again?`,
-        verb: 'Check again',
-    });
 }
 
 function restarted(view: View, id: string): Said {
@@ -183,9 +176,9 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call) =>
         simple(text(call, 'on'), [
-            `Sign ${text(call, 'on')} in to GitHub?`,
+            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'))}?`,
             'Sign in',
-            "A browser opens to sign in. The token goes to the vault, never to the machine's disk.",
+            `${serviceName(text(call, 'account'))}'s own sign-in starts on ${text(call, 'on')}, which keeps the session. Spwn shows what it prints.`,
         ]),
     'checks.run': checked,
     'devices.forget': (call, view) => unlinked(view, text(call, 'device'), call.windowDevice),
@@ -203,9 +196,9 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
         ]),
     'images.update': (call) =>
         simple(text(call, 'image'), [
-            'Update the macOS system image?',
+            `Update ${text(call, 'image')}?`,
             'Update',
-            'New machines will start from the latest macOS. No existing machine changes.',
+            'New machines will start from its latest version. No existing machine changes.',
         ]),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
@@ -219,6 +212,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'machines.restart': (call, view) => restarted(view, text(call, 'name')),
     'machines.start': (call, view) => started(view, text(call, 'name')),
     'machines.stop': stopped,
+    'rules.choose': guestRule,
+    'operations.cancel': cancelling,
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
     'settings.refresh': (call) =>

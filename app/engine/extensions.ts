@@ -18,3 +18,7 @@ export const extensions: readonly Extension[] = [
     servers(),
     storage(),
 ];
+
+// invariant: the jobs that run while their extension is off or its switch cannot be read, `<extension>.<job>`. Each
+// begins nothing and only lets a hold go; the program grants it here, and no extension can take it for itself.
+export const releasing: readonly string[] = ['awake.guard'];

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 import { endedWithin, soon, unmade } from '../__setup__/homes.ts';
 import { call, madeByHand } from '../__setup__/life.ts';
-import { codeOf, heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
+import { codeOf, heldPast, operationsIn, pullHeld, pulls } from './__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
@@ -33,8 +33,8 @@ describe('unmade', () => {
         const first = await Promise.race([making, heldPast(10_000)]);
         writeFileSync(release, '', { mode: 0o600 });
         const fetched = await soon(async () =>
-            /"call":"images\.update"[^}]*"state":"done"/u.test(
-                await call(place, '{"call":"operations.list","input":{}}'),
+            operationsIn(await call(place, '{"call":"operations.list","input":{}}')).includes(
+                'images.update done',
             ),
         );
         const listed = await call(place, '{"call":"machines.list","input":{}}');
@@ -51,7 +51,7 @@ describe('unmade', () => {
             codeOf(first),
             fetched,
             listed.includes('{"id":"dev","name":"dev","state":"stopped"'),
-            /"call":"machines\.create"[^}]*"state":"cancelled"/u.test(operations),
+            operationsIn(operations).includes('machines.create cancelled'),
             readFileSync(runs, 'utf8').includes('delete dev'),
             ended,
         ]).toStrictEqual([

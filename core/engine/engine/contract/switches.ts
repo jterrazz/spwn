@@ -65,6 +65,15 @@ export const badSwitches = new Mode({
     when: 'what the key `extensions` holds is not each extension of this build by its name, `on` or `off`',
 });
 
+// invariant: a name this build does not have is refused where its writer is, at a plan or an apply: a misspelt name
+// would leave running what the person wanted off.
+export const strangeName = new Mode({
+    code: 'engine.unknown-extension',
+    repair: 'correct the name under `extensions:`, as `extensions list` writes it, or update Spwn if the file is written for a newer one',
+    type: refused,
+    when: 'a line under `extensions:` names no extension of this build, so it would turn nothing on or off',
+});
+
 // invariant: a page or a call of an extension switched off on the machine it names is refused before it runs (plan
 // amendment 159, `design/EXTENSION-ADAPTERS.md` section 5); one marked `opt` is not, since its calls turn it on.
 export const switchedOff = new Mode({
@@ -78,7 +87,7 @@ export const switchedOff = new Mode({
 // so a part its owner turned off is never started by a failed read.
 export const switchUnread = new Mode({
     code: 'engine.switch-unread',
-    repair: 'read the cause above. Correct the `extensions:` lines of the file the machine follows, or quit and open Spwn if its memory did not answer, then try again',
+    repair: 'read the cause above. If it is a line of the file the machine follows, correct it, or stop following the file with `machinefile unfollow`. If it is what Spwn remembers, `extensions on` or `extensions off` writes it again',
     type: failed,
     when: 'whether the extension is on for this machine could not be read, so nothing of it ran there',
 });

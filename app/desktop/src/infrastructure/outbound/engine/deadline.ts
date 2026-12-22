@@ -5,7 +5,13 @@ import type { Request } from './transport.ts';
 import { parsed } from './watched.ts';
 import type { Heard, Link, Told } from './watched.ts';
 
+// value: how long a read is waited for before it is unread.
+export const DEADLINE = 30_000;
+
 type Stop = () => void;
+// value: the one stream that may stay silent for good: it tells changes, and there may be none.
+type Silent = 'operations.watch';
+type Quiet<Call extends string> = [Call] extends [Silent] ? unknown : { readonly quiet?: never };
 type Options = {
     readonly report?: ((read: Pending) => void) | undefined;
     readonly resumeAfter?: () => number;
@@ -27,7 +33,19 @@ function notices(link: Link, asked: Request, options: Options) {
     const group = call === 'engine.judge' || call === 'engine.status' ? 'engine' : key;
     const id = Symbol(call);
     const { waits } = link;
+    let followed = false;
+    // invariant: the operation of an act speaks for it: once heard, the act says nothing of its own wait.
+    function operated(operation: unknown) {
+        if (act) {
+            show();
+            followed = true;
+        }
+        options.operated?.(operation);
+    }
     function show(read?: Pending) {
+        if (followed) {
+            return;
+        }
         const last = waits?.dates.get(key);
         const pending = read && { ...read, call, ...(last === undefined ? {} : { last }) };
         waits?.update(id, options.attempt ? id : group, pending);
@@ -48,7 +66,7 @@ function notices(link: Link, asked: Request, options: Options) {
             waits.dates.set(key, at ?? link.timer.now?.().getTime() ?? Date.now());
         }
     }
-    return { act, show, date, begin: act ? undefined : options.report };
+    return { act, show, date, operated, begin: act ? undefined : options.report };
 }
 
 // invariant: the two alarms own the slow and unread states. An act keeps its only outcome channel.
@@ -67,7 +85,7 @@ function alarms(
                 : { kind: 'waiting', retry },
         );
     });
-    const limit = link.timer.after(30_000, () => {
+    const limit = link.timer.after(DEADLINE, () => {
         if (act) {
             show({
                 kind: 'waiting',
@@ -85,11 +103,11 @@ function alarms(
 }
 
 // invariant: each attempt owns its channel, its alarms and its single-use retry.
-export function request(
+export function request<const Call extends string>(
     link: Link,
-    asked: Request,
+    asked: Request & { readonly call: Call },
     answer: (told: Told) => void,
-    options: Options = {},
+    options: Options & Quiet<Call> = {},
 ): Stop {
     const notice = notices(link, asked, options);
     let stop: Stop = nothing;
@@ -99,7 +117,7 @@ export function request(
         }
         let waiting = options.quiet !== true;
         let resume: Stop = nothing;
-        const { open, close } = channel(link, asked, options);
+        const { open, close } = channel(link, asked, { ...options, operated: notice.operated });
         function retry() {
             if (!waiting) {
                 return;
@@ -198,7 +216,12 @@ function channel(link: Link, asked: Request, options: Options) {
                 link.waits?.broke();
             }
         };
-        hang = link.transport(asked.call, asked.input, hear, asked.word);
+        const { transport } = link;
+        // invariant: this module alone opens a line, so every request has its alarms.
+        if (typeof transport !== 'function') {
+            throw new TypeError('This line asks nothing.');
+        }
+        hang = transport(asked.call, asked.input, hear, asked.word);
         if (closed) {
             close();
         }

@@ -12,7 +12,7 @@ import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
-import type { Acts, Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Line, Timer } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { answering } from './answered.ts';
 import type { Framed } from './confirmed.ts';
@@ -114,7 +114,7 @@ export function stepsOn(reached: {
     readonly after?: Timer['after'];
     readonly timer?: Timer;
     readonly shell: Shell;
-    readonly transport?: Transport;
+    readonly transport?: Line;
     readonly work: Work;
 }): Framed {
     const { shell, timer = windowTimer } = reached;
@@ -128,21 +128,22 @@ export function stepsOn(reached: {
 }
 
 // value: an ask of Local Network macOS held, whatever the prompt it may have raised became.
-const held = (found: Reached): boolean => found === 'not-yet' || found === 'refused-or-unreachable';
+const held = (found: Reached): boolean =>
+    found === 'not-yet' || found === 'refused-or-unreachable' || found === 'allowed';
 
-// invariant: a read says Local Network as the last ask found it, untried before any, and sends nothing; once an ask was
-// invariant: held it asks again by the same call, which raises no second prompt, and says what changed.
+// invariant: only a held prompt or a return to the window warrants another datagram.
 async function networked(
     network: Network,
     said: Granted,
     heard: (read: Permissions) => void,
-    open: () => boolean,
+    current: { readonly open: () => boolean; readonly focus: boolean },
 ): Promise<void> {
+    const { open, focus } = current;
     const before = network.last();
     if (open()) {
         heard({ ...said, 'local-network': before });
     }
-    if (!open() || !held(before)) {
+    if (!open() || !held(before) || (before === 'allowed' && !focus)) {
         return;
     }
     const found = await network.reach();
@@ -151,15 +152,8 @@ async function networked(
     }
 }
 
-// invariant: the permissions are read by the shell, begun in the work the desktop holds, and again each time the window
-// invariant: comes back to the front, so an answer given to macOS's prompt or in System Settings is seen; Local Network
-// invariant: is said as the last ask found it, untried before any: nothing is sent before the owner's first press of
-// invariant: its Ask, since the first datagram has macOS show its prompt, and once an ask was held each read asks again
-// invariant: by the same call, which raises no second prompt, and says what changed. A page closed hears nothing more, and a shell that reads none leaves every permission not read. After the Allow of the
-// invariant: notifications, every open step reads them again once macOS says the owner answered (`answered.ts`). Each
-// invariant: read that answered is told the engine (`told.ts`, plan amendment 195 (b)), and the window reads and tells
-// invariant: once at launch and at each focus whatever it draws, so the engine's status and the menu bar never wait
-// invariant: for the Guide (GUIDE-FIX-C finding 2).
+// invariant: launch and focus tell the engine even without the Guide. No network probe precedes
+// invariant: the first explicit request. Only an open step may draw the most recent system answer.
 function permittedBy(
     shell: Shell,
     work: Work,
@@ -170,47 +164,95 @@ function permittedBy(
     if (permissions === undefined || network === undefined) {
         return undefined;
     }
-    const reading = async (): Promise<Granted | undefined> => {
-        const said = await permissions();
-        if (said !== undefined) {
-            tell({ ...said, 'local-network': network.last() });
-        }
-        return said;
-    };
-    const standing = (): void => {
-        work.begin(async () => {
-            await reading();
-        });
-    };
-    standing();
-    shell.focused?.(standing);
-    const answer = answering(reading, work, waited);
+    const reading = reader(permissions, network, tell);
+    stand(shell, work, network, reading);
+    const prompt = notificationPrompt(shell, answering(reading, work, waited));
     return {
-        allow: (answered) => {
-            shell.allow();
-            answer(answered);
-        },
+        allow: prompt.allow,
         ...(shell.login === undefined ? {} : { login: shell.login }),
         open: network.open,
         reach: network.reach,
         read: (heard) => {
             let open = true;
-            const once = (): void => {
+            let revision = 0;
+            const once = (focus = false): void => {
+                const current = ++revision;
+                const sample = prompt.sample();
+                if (sample !== undefined) {
+                    heard({ ...sample, 'local-network': network.last() });
+                    return;
+                }
                 work.begin(async () => {
                     const said = await reading();
                     if (said !== undefined) {
-                        await networked(network, said, heard, () => open);
-                    } else if (open) {
+                        await networked(network, said, heard, {
+                            focus,
+                            open: () => open && revision === current,
+                        });
+                    } else if (open && revision === current) {
                         heard(undefined);
                     }
                 });
             };
             once();
-            const stop = shell.focused?.(once);
+            const stop = shell.focused?.(() => {
+                once(true);
+            });
             return () => {
                 open = false;
                 stop?.();
             };
         },
+    };
+}
+
+// invariant: each step refreshed by this answer uses the same system sample. A subsequent focus reads anew.
+function notificationPrompt(shell: Shell, answer: ReturnType<typeof answering>) {
+    let redraw: Granted | undefined;
+    return {
+        sample: () => redraw,
+        allow: (answered: () => void) => {
+            shell.allow();
+            answer((sample) => {
+                redraw = sample;
+                try {
+                    answered();
+                } finally {
+                    redraw = undefined;
+                }
+            });
+        },
+    };
+}
+
+function stand(
+    shell: Shell,
+    work: Work,
+    network: Network,
+    reading: () => Promise<Granted | undefined>,
+): void {
+    const standing = (): void => {
+        work.begin(async () => {
+            if (held(network.last())) {
+                await network.reach();
+            }
+            await reading();
+        });
+    };
+    standing();
+    shell.focused?.(standing);
+}
+
+function reader(
+    permissions: NonNullable<Shell['permissions']>,
+    network: Network,
+    tell: (read: Permissions) => void,
+) {
+    return async (): Promise<Granted | undefined> => {
+        const said = await permissions();
+        if (said !== undefined) {
+            tell({ ...said, 'local-network': network.last() });
+        }
+        return said;
     };
 }

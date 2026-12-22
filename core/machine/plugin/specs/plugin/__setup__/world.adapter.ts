@@ -6,7 +6,7 @@ import { spoken, translated } from '../../../../../engine/specs/extensiontest/__
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
-import { batchAnswers } from './batch.adapter.ts';
+import { batchAnswers, probesIn } from './batch.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
@@ -247,6 +247,11 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     }
     if (argv[0] === confined) {
         return answered(state, told, argv.slice(3));
+    }
+    const probes = probesIn(argv);
+    if (probes !== undefined) {
+        const exits = probes.map((words) => `${String(answered(state, told, words).exit)}\n`);
+        return { exit: 0, output: exits.join('') };
     }
     const acted = actedOn(state, argv);
     if (acted !== undefined) {

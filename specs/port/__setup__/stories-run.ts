@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 
-import { notOpenSentence } from '../../__setup__/told.ts';
 import {
     apart,
     differs,
@@ -10,7 +9,8 @@ import {
     passingFiles,
     read,
     tells,
-} from './stories.ts';
+} from '../../__setup__/stories.ts';
+import { notOpenSentence } from '../../__setup__/told.ts';
 
 const [report, list, root] = process.argv.slice(2);
 

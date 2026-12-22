@@ -18,6 +18,7 @@ import type { Told } from './active.ts';
 import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
+import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
 import { later } from './later.ts';
@@ -39,7 +40,7 @@ import {
 } from './planned.ts';
 import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
-import type { Given, Pinned, Reach, Sized, Spaces } from './spaces.ts';
+import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
 import { openSwitches, Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
 
@@ -65,9 +66,11 @@ export type Parts = {
     // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
     readonly remedy: (error: unknown) => Button | undefined;
     // value: one machine the space gives found, and stopped, its disk kept.
-    readonly reached: Pick<Machines, 'locate' | 'stop'>;
+    readonly reached: Pick<Machines, 'left' | 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
+    // value: what an engine that died left, settled by the beat (`Fleet.settle`).
+    readonly settle?: Settle | undefined;
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
@@ -114,6 +117,7 @@ type Holding = Opening & {
     readonly faces: readonly Section[];
     readonly file: Sections | undefined;
     readonly peers: Router;
+    readonly releasing: readonly string[];
 };
 
 // value: the switches of the extensions the program listed, each turned in one row of the memory.
@@ -122,6 +126,7 @@ function switchesOf(given: Holding, held: readonly Extension[], settled: Settled
         book: () => openSwitches(given.shelf()),
         creation: reachedOf(() => settled.fleet).creation,
         declared: async (context, machine, key) => await settled.declared(context, machine, key),
+        leaves: held.filter((one) => one.leaves !== undefined).map((one) => one.name),
         locate: reachedOf(() => settled.fleet).locate,
         names: held.map((one) => one.name),
         opted: held.filter((one) => one.opt === true).map((one) => one.name),
@@ -193,7 +198,7 @@ export function composeParts(given: Holding): Parts {
     const keys: Given = {
         ...targets(open, settled),
         now: given.reach.now,
-        briefs: briefsOf(held, opened),
+        briefs: briefsOf(held, opened, switches),
         effects: heldEffects(given.effects),
         keys: [switches.key(), ...heldKeys(held, opened)],
         needs: given.needs,
@@ -227,10 +232,13 @@ export function composeParts(given: Holding): Parts {
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
-        checks: checksOf(parts, opened, gateOf(known, switches)),
+        checks: [
+            ...checksOf(parts, opened, gateOf(known, switches)),
+            linesCheck(async (context, machine) => await switches.declared(context, machine)),
+        ],
         configuration,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened, gateOf(known, switches)),
+        jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),
@@ -239,8 +247,12 @@ export function composeParts(given: Holding): Parts {
         place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
         reached: lifecycle(() => settled.fleet),
         ...readsOf(() => settled, known),
-        unled: settled.fleet.unled,
+        ...ledOf(settled.fleet),
     };
+}
+
+function ledOf({ settle: act, unled }: Settled['fleet']): Pick<Parts, 'settle' | 'unled'> {
+    return { settle: act, unled };
 }
 
 function targets(
@@ -258,6 +270,7 @@ function targets(
 
 function lifecycle(fleet: () => Settled['fleet']): Parts['reached'] {
     return {
+        left: async (context) => (await fleet().left?.(context)) ?? [],
         locate: reachedOf(fleet).locate,
         stop: async (context, machine) => {
             const { stop } = fleet();

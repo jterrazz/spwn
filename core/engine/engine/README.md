@@ -102,6 +102,25 @@ read** starts nothing. Calls and pages answer `engine.switch-unread`, a job
 is skipped with a line in the log, and a check becomes a need of its own. The
 page stays in the tree so its reason can be opened.
 
+### What if one line of a file is wrong?
+
+Each [line of a followed file](internal/application/entries.ts) is read alone.
+A value that is neither `on` nor `off` stops its own extension and no other. A
+name of no extension of this build, as a newer one writes, is not read. Both
+are a need of the machine that names the ways back: correct the line, or
+`machinefile unfollow`.
+
+A plan and an apply by hand refuse both, since a misspelt name would leave
+running what its writer wanted off. The refusal names the nearest extension
+this build has. A nightly run has nobody to read it: it leaves the line unread,
+applies every other key, and the need of the line says it in the morning.
+
+The program lists the few jobs that only let a hold go (`World.releasing`).
+They run while the switch is off or unread too, so a kept Mac still ends its
+hold on a low battery. An extension cannot claim this for its own job.
+
+### What does turning a switch do?
+
 `extensions on` and `extensions off` take `--plan`. It names the machine
 reached and what would change, and writes nothing.
 

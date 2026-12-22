@@ -10,11 +10,16 @@ async function local(): Promise<void> {
     await paired(mac, 'phone', key, 'rules,upkeep');
     const door = mac.brick.door(rules.calls);
     const answers: string[] = [];
-    for (const name of ['rules.enable', 'rules.disable', 'upkeep.set']) {
+    for (const name of ['rules.enable', 'rules.disable', 'rules.choose', 'upkeep.set']) {
         const { error } = await ask(door, presenting(context, key), name, {});
         answers.push(code(error));
     }
-    expect(answers).toStrictEqual(['device.here-only', 'device.here-only', 'device.here-only']);
+    expect(answers).toStrictEqual([
+        'device.here-only',
+        'device.here-only',
+        'device.here-only',
+        'device.here-only',
+    ]);
 }
 
 describe('door', () => {

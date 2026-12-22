@@ -76,18 +76,18 @@ describe('guide', () => {
         // Given - the step before any ask, whose ask macOS lets through
         const { calls, guiding } = staged(FIRST, { after: { reach: { network: ALLOWED } } });
         const result = await component.render(drawn(guiding, 1), async (visitor) => {
-            await visitor.see(content('macOS will ask'));
+            await visitor.see(content('macOS may ask'));
             await visitor.click(button('Allow Local Network'));
             await visitor.see(focused(heading('Keep Spwn close')));
             await visitor.click(button('Reach your machines'));
-            await visitor.see(content('macOS lets Spwn through. Your machines can answer.'));
+            await visitor.see(content('Local Network access is allowed.'));
             await visitor.see(button('Continue'));
         });
 
         // Then - one ask, the walk moved on by itself; back on the step, the preview says Allowed and no fallback is left
         expect(calls).toStrictEqual(['reach']);
         expect(result.html.text).toContain('data-ln="allowed"');
-        expect(result.html.text).toContain('<small>macOS asked</small>');
+        expect(result.html.text).toContain('<small>Local Network check</small>');
         expect(flat(result.content.text)).not.toContain('No prompt, or refused before?');
     });
 
@@ -124,14 +124,14 @@ describe('guide', () => {
         // Given - the step after macOS refused
         const { calls, guiding } = staged({ ...FIRST, network: REFUSED });
         const result = await component.render(drawn(guiding, 1), async (visitor) => {
-            await visitor.see(content('macOS refused. A new machine would never answer.'));
+            await visitor.see(content('Check your connection and Local Network access.'));
             await visitor.click(button('Open System Settings'));
             await visitor.click(button('Try again'));
         });
 
         // Then - the pane was opened, a try made, and the pick drawn is the refusal
         expect(calls).toStrictEqual(['pane', 'reach']);
-        expect(result.html.text).toContain('data-ln="denied"');
+        expect(result.html.text).toContain('data-ln="uncertain"');
         expect(flat(result.content.text)).toContain(
             'Turn Spwn on in System Settings, under Privacy & Security, Local Network. Try again',
         );
@@ -167,7 +167,7 @@ describe('guide', () => {
             await visitor.see(content('Granted'));
         });
 
-        // Then - the item was turned off, macOS asked once, and the granted tile asks no more
+        // Then - the item was turned off, Local Network check once, and the granted tile asks no more
         expect(calls).toStrictEqual(['login off', 'notify']);
         expect(result.html.text).toContain('aria-disabled="true"');
     });

@@ -4,10 +4,14 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt, Follow, Pending } from '../../../../application/fleet/read.ts';
+import { working } from '../../../../application/gateway/work.ts';
+import { request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
 import { clock, FLEET, holding, line } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
+import { tauriTransport } from '../tauri.ts';
 import { acts } from '../transport.ts';
+import type { Link } from '../watched.ts';
 
 const native = readFileSync(new URL('../../../../../native/src/next.rs', import.meta.url), 'utf8');
 const sources = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -39,6 +43,7 @@ const calls: Record<string, unknown> = {
     'images.list': { images: [] },
     'journal.show': { lines: [] },
     'library.list': { sources: [] },
+    'machinefile.explain': { values: [{ key: 'size', value: { cpus: 4 } }] },
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
     'machines.show': { cpus: 2, memory: 4096 },
@@ -61,6 +66,11 @@ const failure = {
     code: 'machinefile.unseen',
     when: 'Review',
     subject: `${plan.digest}, remove old`,
+};
+// value: a source that asks several at once is stalled on this one alone.
+const one: Record<string, readonly [string, string]> = {
+    'machinefile.explain': ['key', 'size'],
+    'machines.show': ['name', 'm1'],
 };
 function answer(call: string) {
     if (call === removal) {
@@ -95,6 +105,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
         'servers.list': fleet.servers('m1'),
         'storage.show': fleet.storage('m1'),
         'vault.list': fleet.passwords('m1'),
+        'machinefile.explain': fleet.defaults?.('web'),
         'machinefile.list': fleet.machinefile('m1'),
         'machinefile.plan': fleet.machinefile('m1'),
     };
@@ -137,7 +148,8 @@ function exercise(call: string) {
     const timer = clock();
     const engine = holding();
     const transport: typeof engine.transport = (name, input, tell, word) => {
-        if (name === call && (call !== 'machines.show' || input.name === 'm1')) {
+        const [key, value] = one[call] ?? [];
+        if (name === call && (key === undefined || input[key] === value)) {
             return engine.transport(name, input, tell, word);
         }
         tell(answer(name));
@@ -227,6 +239,8 @@ async function stall(on: ReturnType<typeof exercise>, expire: boolean) {
     };
 }
 
+const nothing = () => undefined;
+
 async function flush() {
     await Promise.resolve();
     await Promise.resolve();
@@ -261,6 +275,35 @@ describe('transport', () => {
             'infrastructure/outbound/engine/deadline.ts',
             'infrastructure/outbound/engine/tauri.ts',
         ]);
+    });
+
+    test('no module can call the line it holds, or build one, or silence a read', () => {
+        // Given - the four ways round the reader, each refused by the compiler
+        const link: Link = { timer: clock(), transport: holding().transport };
+        const { transport: send } = link;
+        const ways = [
+            () => {
+                // @ts-expect-error -- a line is handed on, never called
+                link.transport('journal.show', {}, nothing);
+            },
+            () => {
+                // @ts-expect-error -- nor under another name
+                send('journal.show', {}, nothing);
+            },
+            () => {
+                const built = tauriTransport(working(nothing));
+                // @ts-expect-error -- nor when a module builds its own
+                built('journal.show', {}, nothing);
+            },
+            () => {
+                const asked = { call: 'journal.show', input: {} } as const;
+                // @ts-expect-error -- and only the watch of operations may stay silent
+                request(link, asked, nothing, { quiet: true });
+            },
+        ];
+
+        // Then - each is a compile error, which the lint reads
+        expect(ways).toHaveLength(4);
     });
 
     test('every native action stays outside the retry policy', () => {

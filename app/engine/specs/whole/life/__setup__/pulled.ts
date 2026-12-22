@@ -64,3 +64,20 @@ export function pulls(runs: string): number {
               .filter((run) => run.startsWith('clone ghcr.io/')).length
         : 0;
 }
+
+// value: a field of a document read from the wire, none when it is no document or holds no such field.
+export function field(document: unknown, name: string): unknown {
+    return typeof document === 'object' && document !== null
+        ? Object.entries(document).find(([key]) => key === name)?.[1]
+        : undefined;
+}
+
+// invariant: the state is the operation's own, read from the document: each of its steps has a state too, and a build
+// whose fetch is done still runs.
+// value: the operations an answer of `operations.list` holds, each its call then its state, in the order it lists them.
+export function operationsIn(listed: string): readonly string[] {
+    const operations = field(field(JSON.parse(listed), 'answer'), 'operations');
+    return Array.isArray(operations)
+        ? operations.map((one) => `${String(field(one, 'call'))} ${String(field(one, 'state'))}`)
+        : [];
+}

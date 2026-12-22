@@ -9,12 +9,12 @@ const exampleOnDev = 'machine/dev/example';
 
 describe('unread', () => {
     test('a switch that cannot be read starts nothing: calls, pages, jobs and checks each say why, and a part that opts in still answers', async () => {
-        // Given - dev follows a file whose key `extensions` cannot be read, its memory holding the watcher off
+        // Given - dev follows a file whose lines of three parts cannot be read, its memory holding the watcher off
         const on = none();
         const { beats, run } = await composed(on);
         await run('extensions', 'off', 'watcher', '--machine', 'dev');
         on.follows = 'Machinefile';
-        on.declared = '{"example":"maybe"}';
+        on.declared = '{"example":"maybe","probe":"maybe","watcher":"maybe"}';
         watched.splice(0);
         const told: string[] = [];
 
@@ -33,7 +33,7 @@ describe('unread', () => {
         // Then - each says the switch could not be read, nothing ran, and the part that opts in is not stopped by it
         expect([
             call[2].startsWith(
-                'engine.switch-unread: probe on dev: engine.bad-switches: example: maybe',
+                'engine.switch-unread: probe on dev: engine.bad-switches: probe: maybe',
             ),
             page[1].includes('"marked":"engine.switch-unread"'),
             needs[1].includes('this check could not be read: whether the extension is on'),

@@ -2,7 +2,7 @@ import { background } from '@spwn/core/engine/extensiontest';
 import type { Context } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
-import { ends } from '../../../internal/application/awake.ts';
+import { ends, lidOwed } from '../../../internal/application/awake.ts';
 import { answering, kept, letGo, refusedWith, term } from '../__setup__/awake.ts';
 import { at, laptop, moment, on } from '../__setup__/laptop.ts';
 
@@ -66,5 +66,14 @@ describe('off', () => {
             false,
         ]);
         expect(termed).toStrictEqual(['{"why":"term"}']);
+    });
+
+    test('a lid record it cannot read is not called held', () => {
+        // Given - a record no build of it wrote
+
+        // When - it is asked what it owes
+
+        // Then - the record is unread rather than held
+        expect(() => lidOwed('{"held":"yes"}')).toThrow('no word of the lid');
     });
 });

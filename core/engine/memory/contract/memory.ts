@@ -1,5 +1,5 @@
 import { badInput } from '../../../kernel/call/call.ts';
-import type { Confirms, Reads } from '../../../kernel/call/call.ts';
+import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
 import { keychain } from '../../../kernel/configuration/place.ts';
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
@@ -104,9 +104,30 @@ export const keychainKept = new Mode({
 
 export const unsettled = new Mode({
     code: 'memory.unsettled',
-    repair: 'take back what is named above, then start fresh again. If it cannot be taken back, quit Spwn and move memory.db out of its folder: the next start is fresh, and the file keeps the record',
+    repair: 'take back what is named above, then start fresh again. For a record that could not be read, run `memory reset --record <record>` with the name in brackets, which drops that one alone',
     type: refused,
     when: 'Spwn still holds something outside its memory, and only its record says how to take it back, so nothing was emptied',
+});
+
+export const noRecord = new Mode({
+    code: 'memory.no-record',
+    repair: 'write the record as the refusal that names it does, `<store>/<key>`; `memory dump` lists every one',
+    type: notFound,
+    when: 'no record a reset would leave is kept under that name, so nothing was dropped',
+});
+
+export const readable = new Mode({
+    code: 'memory.readable',
+    repair: 'use the command of the extension that keeps it: it can still read the record and take back what it says',
+    type: refused,
+    when: 'the record can be read, and only one that cannot is dropped alone, so it was left',
+});
+
+export const twoResets = new Mode({
+    code: 'memory.two-resets',
+    repair: 'ask for one: `--record <record>` drops that record alone, `--fresh` empties everything',
+    type: refused,
+    when: '--fresh and --record are two different resets, so nothing was emptied',
 });
 
 export const halfFresh = new Mode({
@@ -121,7 +142,14 @@ const resetInputs = {
         help: 'start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines and your preferences stay',
         how: 'switch',
     },
+    record: {
+        help: 'drop one record that cannot be read, `<store>/<key>` as the refusal names it, and nothing else',
+        how: 'flag',
+    },
 } as const;
+
+// value: the inputs of a reset: started fresh, or the one record to drop, never both.
+export type Resets = InputOf<typeof resetInputs>;
 
 // invariant: a switch is written nothing, `false` or `true`: any other word is bad input, refused before a word is
 // asked for it, and a reset is the fresh form only for `true`.
@@ -135,20 +163,24 @@ export function fresher(fresh: string): boolean {
     return fresh === 'true';
 }
 
-// value: what a reset takes, by its form: the refilled stores alone, or, started fresh, everything the program keeps.
-export function emptiedBy(fresh: string): string {
+// value: what a reset takes, by its form: the refilled stores alone, one record that cannot be read, or, started fresh,
+// everything the program keeps.
+export function emptiedBy({ fresh, record }: Resets): string {
+    if (record !== '') {
+        return `the one record ${record}, which could not be read: Spwn no longer knows what it set outside its memory for it, so look there and take it back by hand; every other record stays`;
+    }
     return fresher(fresh)
-        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included, and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
+        ? `everything Spwn remembers on this Mac, its pairings, its secrets' book and its machines' records included; the file each machine follows and what an apply brought, so no later apply takes it back; what it installed for your plugins, so it no longer removes it; and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`
         : 'what the program remembers and fills again by itself';
 }
 
-export const empty: Confirms<typeof resetInputs, Reset> = {
+export const empty: Plans<typeof resetInputs, Reset> = {
     answers: reset,
-    confirm: (input) => ({ consequence: emptiedBy(input.fresh) }),
-    errors: [closed, keychainKept, unsettled, halfFresh],
+    confirm: (input) => ({ consequence: emptiedBy(input) }),
+    errors: [closed, keychainKept, unsettled, halfFresh, noRecord, readable, twoResets],
     example: 'reset --confirm reset',
     inputs: resetInputs,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'memory.reset',
     summary:
         'Empty what the program can fill again by itself, and nothing only the owner can redo.',

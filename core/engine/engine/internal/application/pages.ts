@@ -1,5 +1,8 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import type { Page as Briefed } from '../../../../extension/page.ts';
+import type { Page } from '../../../../extension/page.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { switchedOn } from './active.ts';
+import type { Gate } from './active.ts';
 import type { Opened } from './planned.ts';
 import type { Shown as Told } from './spaces.ts';
 
@@ -31,9 +34,19 @@ export function actsOf(
     return [...new Set(acts)].toSorted();
 }
 
+// value: a page that says a line of a machine, and whether its part is on there.
+export type Briefed = Page & {
+    readonly on?: (context: Context, machine: string) => Promise<boolean>;
+};
+
 // invariant: a page that says a line of a machine is read through the handle of the part that gave it, scoped by what
-// that part declared, as every other reach of a part is.
-export function briefsOf(parts: readonly Extension[], opened: Opened): readonly Briefed[] {
+// that part declared, as every other reach of a part is, and says whether its part is on there: the overview reads no
+// line of a part that is off.
+export function briefsOf(
+    parts: readonly Extension[],
+    opened: Opened,
+    switches: Gate['switches'],
+): readonly Briefed[] {
     return parts.flatMap((part) =>
         (part.pages ?? []).flatMap((page): readonly Briefed[] => {
             const { brief } = page;
@@ -44,6 +57,9 @@ export function briefsOf(parts: readonly Extension[], opened: Opened): readonly 
                           ...page,
                           brief: async (context, machine) =>
                               await brief(context, await opened(part)(context, machine.name())),
+                          on: async (context, machine) =>
+                              !switches.holds(part.name) ||
+                              (await switchedOn(switches, context, part.name, machine)),
                       },
                   ];
         }),

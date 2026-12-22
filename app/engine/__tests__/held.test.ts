@@ -185,8 +185,8 @@ describe('held', () => {
 
         // Then - the fetch was listed, then told it was interrupted by the quit, and nothing runs after
         expect([running, refused, one.running()]).toStrictEqual([
-            ['images.update of macos'],
-            `engine.interrupted: images.update of macos: ${quitting}`,
+            ['images.update of macos, next-macos'],
+            `engine.interrupted: images.update of macos, next-macos: ${quitting}`,
             [],
         ]);
     });

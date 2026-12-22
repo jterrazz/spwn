@@ -34,7 +34,7 @@ a battery. Even with it, [the power check](internal/domain/awake.ts) refuses or
 ends a hold at 20% or less while on battery.
 
 The guard checks power on a beat and tries to record why it ended a
-hold. Low Power Mode and thermal pressure are not inputs. Normal engine
+hold. It does so even while the extension's switch is off or cannot be read. Low Power Mode and thermal pressure are not inputs. Normal engine
 shutdown requests release.
 On This Mac, `caffeinate -w` watches the engine process. Without a local
 process to watch, a timed hold could last its full term after a crash.

@@ -1,14 +1,56 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Call } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
-import { useAttempt } from '../parts/review.ts';
+
+type Asked = { readonly answer: Answer; readonly call: Call };
+
+// invariant: each check has its own request, so none ends another and leaving a page ends none. One asked again
+// invariant: answers whoever pressed first, and the retry of one that got no answer leaves with its page.
+function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
+    const over = new Set<AbortController>();
+    async function run({ answer, call }: Asked, show: (said: string) => void): Promise<Ran> {
+        const { promise, reject, resolve } = Promise.withResolvers<Ran>();
+        let current: AbortController | undefined;
+        function ask() {
+            current?.abort();
+            const mine = new AbortController();
+            current = mine;
+            begin(async () => {
+                try {
+                    const ran = await source.run(call, answer, {
+                        reopen: ask,
+                        signal: mine.signal,
+                    });
+                    if (!mine.signal.aborted) {
+                        over.add(mine);
+                        show(ran.said);
+                        resolve(ran);
+                    }
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+        ask();
+        return await promise;
+    }
+    function left() {
+        for (const one of over) {
+            one.abort();
+        }
+        over.clear();
+    }
+    return { left, run };
+}
 
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
-export function useResults(source: Fleet): readonly [Fleet, null | ReactElement] {
-    const { start } = useAttempt();
+export function useResults(
+    source: Fleet,
+): readonly [Fleet, null | ReactElement, (message: string) => void] {
     const [said, show] = useState('');
     const { begin } = useMemo(
         () =>
@@ -17,20 +59,24 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
             }),
         [],
     );
+    const checks = useMemo(() => checksOf(source, begin), [begin, source]);
+    useEffect(() => {
+        globalThis.addEventListener('hashchange', checks.left);
+        return () => {
+            globalThis.removeEventListener('hashchange', checks.left);
+        };
+    }, [checks]);
     const fleet = useMemo<Fleet>(
         () => ({
             ...source,
-            run: async (call, answer) => {
-                const attempt =
-                    call.name === 'checks.run' || call.name === 'devices.reach'
-                        ? start(() => {
-                              begin(async () => await fleet.run(call, answer));
-                          })
-                        : undefined;
-                const ran = await source.run(call, answer, attempt);
-                if (attempt?.signal.aborted === true) {
-                    return ran;
+            run: async (call, answer, given, progress) => {
+                if (progress) {
+                    return await source.run(call, answer, given, progress);
                 }
+                if (call.name === 'checks.run' || call.name === 'devices.reach') {
+                    return await checks.run({ answer, call }, show);
+                }
+                const ran = await source.run(call, answer);
                 if (
                     ran.kind === 'done' ||
                     (ran.seen === undefined && call.name !== 'machines.create')
@@ -40,7 +86,7 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
                 return ran;
             },
         }),
-        [begin, source, start],
+        [checks, source],
     );
     return [
         fleet,
@@ -58,5 +104,6 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
                 </button>
             </aside>
         ),
+        show,
     ];
 }
