@@ -52,9 +52,9 @@ export async function answeredHere(
 
 // invariant: an editor found, gone or never chosen is said before one opens, and so is one the folder names, unused.
 async function opens(run: Run, context: Context): Promise<Editor> {
-    const { editor, header, preferences = '', strayed } = run.composed;
+    const { editor, header, strayed } = run.composed;
     if ((await strayed?.(editorKey)) === true) {
-        header?.strayed(editorKey, preferences);
+        header?.strayed(editorKey);
     }
     const opening = (await editor?.(context)) ?? { editor: '' };
     header?.editing(opening);

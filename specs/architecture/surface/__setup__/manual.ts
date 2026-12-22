@@ -45,7 +45,7 @@ function configurationPage(): string {
     text +=
         'The engine reads `configuration.yaml` from its starting directory at composition. A file value overrides the default. The [resolver](../../core/kernel/configuration/configuration.ts) refuses unknown keys and values of the wrong type. The engine does not read overrides from environment variables. Use `spwn configuration show` to see the resolved values.\n\n';
     text +=
-        '**No directory names a program for Spwn to run.** The [command line](../../app/cli/infrastructure/outbound/desktop/preferred.ts) starts the editor and the desktop app by the programs your own `~/.config/<leaf>/preferences.yaml` names as `editor` and `desktop`. It says so when the configuration of the current directory names one under `cli`, and does not run it.\n';
+        '**No directory names a program for Spwn to run.** The [command line](../../app/cli/infrastructure/outbound/desktop/preferred.ts) starts the editor and the desktop app by the programs your own `~/.config/<leaf>/preferences.yaml` names as `editor` and `desktop`. A `configuration.yaml` that still names one under `cli`, as v0.1.0 read it, runs nothing and is told in one line.\n';
     for (const section of sections) {
         const rows = section.keys.map((key) => [
             `\`${key.name}\``,

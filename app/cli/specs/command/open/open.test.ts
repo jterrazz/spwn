@@ -193,7 +193,7 @@ describe('open', () => {
         expect([said.exit, existsSync(join(project, 'pwned'))]).toStrictEqual([0, false]);
         expect(readFileSync(join(project, 'asked'), 'utf8')).toBe(`-b\n${bundle}\n`);
         expect(said.err).toBe(
-            `\`cli.desktop\` in the configuration.yaml of this folder was not used: only \`desktop\` in ${join(project, 'home', '.config', 'spwn-next', 'preferences.yaml')} names that program\n`,
+'`cli.desktop` in the configuration.yaml of this folder names a program to open Spwn with: Spwn no longer reads it there; put it in ~/.config/spwn-next/preferences.yaml as `desktop`\n',
         );
     });
 

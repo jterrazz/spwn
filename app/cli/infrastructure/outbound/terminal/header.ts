@@ -1,3 +1,5 @@
+import { formerly } from '@spwn/core/engine/engine/contract/preferences';
+
 import type { Message, Writer } from '../../../application/gateway/output.ts';
 import type { Opening, Header as Said } from '../../../application/gateway/terminal.ts';
 import { accent, person, reset } from './terminal.ts';
@@ -89,13 +91,9 @@ export class Header implements Said {
         }
     }
 
-    // invariant: a program the folder names is said in one line not to be run, with the file that may name one.
-    strayed(key: string, file: string): void {
-        this.line(
-            (this.said['folder-program']?.says ?? '')
-                .replaceAll('{key}', key)
-                .replaceAll('{file}', file),
-        );
+    // invariant: a program the folder names is said in one line not to be read there, with the file that may name one.
+    strayed(key: string): void {
+        this.line(formerly(key));
     }
 
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.

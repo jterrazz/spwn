@@ -92,7 +92,7 @@ run the executable in several terminals at once.
 - Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
   in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
   place of `/usr/bin/open`, by its path from the root. A folder that names one in
-  its `configuration.yaml` is told that it was not used.
+  its `configuration.yaml`, as v0.1.0 read them, is told to move it there.
 - `preferences edit` requires all three streams to be terminals. It runs the
   editor your preferences name as `editor`, else `/usr/bin/nano`, on that
   file, through a link if one stands there. Spwn makes the folder and never the file.

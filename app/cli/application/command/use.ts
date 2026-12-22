@@ -223,14 +223,13 @@ export async function opened(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { desktop, header, name = '', notOpened, opening, preferences = '', strayed } =
-        run.composed;
+    const { desktop, header, name = '', notOpened, opening, strayed } = run.composed;
     let refused: unknown;
     const program = new Program({
         calls: [
             bind(openOf, async (asking, input) => {
                 if ((await strayed?.(desktopKey)) === true) {
-                    header?.strayed(desktopKey, preferences);
+                    header?.strayed(desktopKey);
                 }
                 try {
                     await desktop?.open(asking, input.background === 'true');

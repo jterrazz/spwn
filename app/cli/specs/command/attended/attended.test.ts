@@ -140,7 +140,7 @@ describe('attended', () => {
         // Then - its program never ran, and one line says so
         expect([exit, existsSync(pwned), preferencesOf(home)]).toStrictEqual([0, false, said]);
         expect(seat.shown()).toContain(
-            '`cli.editor` in the configuration.yaml of this folder was not used',
+            '`cli.editor` in the configuration.yaml of this folder names an editor: Spwn no longer reads it there',
         );
     });
 
