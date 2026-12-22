@@ -1,6 +1,7 @@
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Query } from '../../../../../application/routes/route.ts';
+import { identity } from './title.ts';
 
 // value: the tags the owner features, each a sector of the Library (K1 A): a chip of the filter bar and a shelf.
 export const SECTORS: readonly string[] = [
@@ -48,7 +49,9 @@ export function matching(filter: Filter): (entry: LibraryEntry) => boolean {
             (filter.sector === '' || sectorOf(entry) === filter.sector) &&
             (filter.tag === '' || tags.includes(filter.tag)) &&
             (words === '' ||
-                `${entry.name} ${entry.sentence} ${tags.join(' ')}`.toLowerCase().includes(words))
+                `${entry.name} ${identity(entry).title} ${entry.sentence} ${tags.join(' ')}`
+                    .toLowerCase()
+                    .includes(words))
         );
     };
 }
@@ -102,15 +105,21 @@ function shelvesOf(jobs: readonly LibraryEntry[]): readonly Shelf[] {
 
 const rank = (entry: LibraryEntry): number => (proofOf(entry) === 'proven' ? 1 : 0);
 
-const KINDS = ['machinefile', 'template', 'pack', 'plugin', 'image'];
+const KINDS = ['machinefile', 'plugin', 'template', 'pack', 'image'];
 
 const order = (entry: LibraryEntry): number => {
     const at = KINDS.indexOf(entry.kind);
-    return at === -1 ? KINDS.length : at;
+    return at === -1 ? KINDS.length - 1.5 : at;
 };
 
 export function ordered(entries: readonly LibraryEntry[]): readonly LibraryEntry[] {
-    return entries.toSorted((a, b) => order(a) - order(b) || a.source.localeCompare(b.source));
+    return entries.toSorted(
+        (a, b) =>
+            order(a) - order(b) ||
+            rank(b) - rank(a) ||
+            Number(b.source === 'spwn') - Number(a.source === 'spwn') ||
+            a.source.localeCompare(b.source),
+    );
 }
 
 export function shelfOf(entry: LibraryEntry): string {
@@ -118,7 +127,9 @@ export function shelfOf(entry: LibraryEntry): string {
         entry.kind === 'machinefile'
             ? 'Machinefiles'
             : `${entry.kind.charAt(0).toUpperCase() + entry.kind.slice(1)}s`;
-    return `${title} · ${entry.source}`;
+    return entry.kind === 'machinefile'
+        ? `Jobs · Machinefiles from ${entry.source}`
+        : `${title} · ${entry.source}`;
 }
 
 export function galleryOf(entries: readonly LibraryEntry[], filter: Filter): Gallery {

@@ -2,7 +2,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
-import { latest, sparkOf } from '../../parts/activity.ts';
+import { latest, sparkOf, through } from '../../parts/activity.ts';
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
@@ -25,22 +25,32 @@ export function cpuOf(around: Around): Body {
         const line = around.state.key === 'stopped' ? 'Stopped' : lastSeen(around);
         return { kind: 'figure', ...(line === undefined ? {} : { line }) };
     }
-    if (around.cpu === undefined || last === undefined) {
+    if (around.cpu === undefined) {
         return { kind: 'figure', ...cores };
     }
     return {
-        figure: String(Math.round(last)),
         kind: 'figure',
-        ...cores,
+        ...(last === undefined
+            ? { line: through(around.cpu, around.now) }
+            : {
+                  figure: String(Math.round(last)),
+                  ...(around.cpu.sample?.high === true ? { high: true } : {}),
+                  ...cores,
+              }),
         spark: sparkOf(around.cpu, true),
         unit: '%',
     };
 }
 
-export function memoryOf(around: Around): Body {
-    const size =
+function memorySize(around: Around) {
+    return (
         servedOf(place(around.seat).memory) ??
-        (around.memory?.max === 0 ? undefined : around.memory?.max);
+        (around.memory?.max === 0 ? undefined : around.memory?.max)
+    );
+}
+
+export function memoryOf(around: Around): Body {
+    const size = memorySize(around);
     if (size === undefined) {
         return { kind: 'figure' };
     }
@@ -57,8 +67,12 @@ export function memoryOf(around: Around): Body {
         ...(last === undefined ? {} : { figure: num(Math.round(last)) }),
         kind: 'figure',
         line:
-            around.seat.kind === 'device' ? 'In use' : `held for it on ${around.seat.device.name}`,
-        ...(around.memory === undefined ? {} : { spark: sparkOf(around.memory, false) }),
+            last === undefined && around.memory
+                ? through(around.memory, around.now)
+                : around.seat.kind === 'device'
+                  ? 'In use'
+                  : `held for it on ${around.seat.device.name}`,
+        ...(around.memory && around.memory.max > 0 ? { spark: sparkOf(around.memory, false) } : {}),
         unit: `of ${gb(size)}`,
     };
 }

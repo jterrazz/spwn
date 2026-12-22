@@ -12,6 +12,7 @@ import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 export type { Around, Body } from './body.ts';
 
 export type Widget = Spans & {
+    readonly aged?: string;
     readonly body: Body;
     readonly by?: string;
     readonly figure: boolean;
@@ -104,16 +105,28 @@ function accountsBody(accounts: NonNullable<Around['accounts']>): Body {
 
 function networkBody(network: NonNullable<Around['network']>): Body {
     const outside = network.ports.filter((one) => one.reach !== 'this machine only');
+    const review = outside.filter((one) => one.reach === 'needs you');
     return {
         kind: 'said',
-        tone: outside.some((one) => one.reach === 'needs you') ? 'warn' : 'off',
-        text: outside.length ? plural(outside.length, 'listener') : 'Local only',
-        line: outside.length
-            ? outside
+        tone: review.length ? 'warn' : 'off',
+        text: review.length
+            ? `Review ${plural(review.length, 'port')}`
+            : outside.length
+              ? plural(outside.length, 'listener')
+              : network.ports.length
+                ? 'Local only'
+                : 'No listeners',
+        line: review.length
+            ? `Other devices may reach ${review
                   .slice(0, 4)
                   .map((one) => String(one.port))
-                  .join(' · ')
-            : 'No external listeners',
+                  .join(', ')}`
+            : outside.length
+              ? outside
+                    .slice(0, 4)
+                    .map((one) => String(one.port))
+                    .join(' · ')
+              : 'No external listeners',
     };
 }
 
@@ -171,11 +184,14 @@ export function widgetsOf(around: Around): readonly Widget[] {
             return [];
         }
         const resolved = resolvedOn(extension, around.seat);
-        const body = measured(key, around) ?? (resolved && kind.body?.(around, resolved));
-        return body ? [{ extension, key, kind, body }] : [];
+        const read = measured(key, around);
+        const body = read ?? (resolved && kind.body?.(around, resolved));
+        const aged = read && around.aged?.[key];
+        return body ? [{ aged, extension, key, kind, body }] : [];
     });
     const spans = spansOf(shown.map(({ kind }) => kind));
-    return shown.map(({ extension, key, kind, body }, at) => ({
+    return shown.map(({ aged, extension, key, kind, body }, at) => ({
+        ...(aged === undefined ? {} : { aged }),
         body,
         ...(extension.name === kind.title ? {} : { by: extension.name }),
         figure: kind.figure,

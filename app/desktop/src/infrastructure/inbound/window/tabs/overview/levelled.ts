@@ -46,6 +46,7 @@ const ORIGIN: Readonly<Record<Resolved['from'], (seat: Seat) => string>> = {
     here: () => 'Changed here',
 };
 
+// invariant: a setting says what was asked for, never that an account is signed in or a device is awake now.
 export function accountsOf(around: Around, resolved: Resolved): Body {
     const signedOut = around.needs.some(
         (one) =>
@@ -53,7 +54,7 @@ export function accountsOf(around: Around, resolved: Resolved): Body {
             one.resolution.kind === 'act' &&
             one.resolution.call.name === 'accounts.sign-in',
     );
-    const tone: Tone = signedOut ? 'warn' : resolved.value.startsWith('None') ? 'off' : 'ok';
+    const tone: Tone = signedOut ? 'warn' : 'off';
     return { kind: 'said', line: ORIGIN[resolved.from](around.seat), text: resolved.value, tone };
 }
 
@@ -77,10 +78,5 @@ export function awakeOf(around: Around, resolved: Resolved): Body {
             verdict: true,
         };
     }
-    return {
-        ...(answers ? { figure: 'Awake now' } : {}),
-        kind: 'figure',
-        line: resolved.value,
-        verdict: true,
-    };
+    return { kind: 'figure', line: resolved.value, verdict: true };
 }

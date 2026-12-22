@@ -15,43 +15,13 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
-import { latest, threshold } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { useActivity } from '../../parts/readings.ts';
 import { onEnter } from './linked.ts';
 import { checksTile, jobsOf, machinesLabel, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
+import { Spark } from './spark.tsx';
 import { SummaryTile } from './tiles.tsx';
-
-function Spark({ series, cpu }: { readonly series: Series; readonly cpu: boolean }): ReactElement {
-    const value = latest(series);
-    return (
-        <div className="reading">
-            <span>{cpu ? 'Load' : 'Memory'}</span>
-            <b>
-                {value === undefined
-                    ? 'Unavailable'
-                    : cpu
-                      ? `${String(Math.round(value))}%`
-                      : `${Math.round((value / series.max) * 100)}%`}
-            </b>
-            <div aria-hidden="true" className="spark">
-                {series.bars.map((bar, i) => (
-                    <i
-                        className={cpu && bar > threshold(series) ? 'hi' : undefined}
-                        key={i}
-                        style={{
-                            height:
-                                series.gaps?.includes(i) === true
-                                    ? 0
-                                    : `${String(Math.max(4, (bar / series.max) * 100))}%`,
-                        }}
-                    />
-                ))}
-            </div>
-        </div>
-    );
-}
 
 function Readings({
     cpu,
@@ -68,7 +38,9 @@ function Readings({
         <>
             <div className="readings">
                 {cpu && cpu.bars.length > 0 ? <Spark cpu series={cpu} /> : null}
-                {memory && memory.bars.length > 0 ? <Spark cpu={false} series={memory} /> : null}
+                {memory && memory.max > 0 && memory.bars.length > 0 ? (
+                    <Spark cpu={false} series={memory} />
+                ) : null}
             </div>
 
             <div className="room-info">
@@ -164,12 +136,14 @@ function JobCard({
 }
 
 export function Summary({
+    aged,
     now,
     health,
     journal,
     open,
     rules,
 }: {
+    readonly aged: { readonly health: string | undefined; readonly rules: string | undefined };
     readonly health: Served<readonly MachineChecks[]> | undefined;
     readonly now: number;
     readonly journal: readonly JournalEntry[] | undefined;
@@ -180,6 +154,7 @@ export function Summary({
         <section aria-label="Health and rules" className="sx">
             <div className="sums">
                 <SummaryTile
+                    aged={aged.health}
                     open={() => {
                         open({ page: 'health' });
                     }}
@@ -187,6 +162,7 @@ export function Summary({
                     title="Checks"
                 />
                 <SummaryTile
+                    aged={aged.rules}
                     open={() => {
                         open({ page: 'rules' });
                     }}

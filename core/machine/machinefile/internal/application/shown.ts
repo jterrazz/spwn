@@ -21,13 +21,16 @@ export function digest(
         readonly machine: string;
         readonly file: string;
         readonly selection?: Selection | undefined;
+        readonly phase?: string | undefined;
     },
     steps: readonly Planned[],
     what: 'plan' | 'update',
     pins: readonly Pin[] = [],
 ): string {
     const { machine, file, selection } = of;
-    const bytes = digested({ machine, file, what }, summed(steps), pins);
+    const raw = digested({ machine, file, what }, summed(steps), pins);
+    const phase = phaseOf(of.phase ?? '');
+    const bytes = phase === 'apply' ? raw : JSON.stringify([phase, raw]);
     const hash = createHash('sha256');
     if (selection === undefined) {
         return hash.update(bytes).digest('hex').slice(0, 16);
@@ -51,7 +54,12 @@ export function planDocument(
         machine,
         file,
         steps: shown(steps),
-        digest: digest({ machine, file, selection: read.selection }, steps, 'plan', read.pins),
+        digest: digest(
+            { machine, file, phase, selection: read.selection },
+            steps,
+            'plan',
+            read.pins,
+        ),
         ...(phaseOf(phase) === 'apply' ? {} : { phase: phaseOf(phase) }),
         ...noticesOf(read.keys),
     };
@@ -73,6 +81,7 @@ export function seenOf(
     machine: Machine,
     read: Pick<Read, 'file' | 'keys'> & {
         readonly remove?: boolean;
+        readonly phase?: string;
         readonly pins: readonly Pin[];
         readonly selection?: Selection;
     },
@@ -82,7 +91,7 @@ export function seenOf(
     const every = flat(read.keys);
     const said = shown(every);
     const named = digest(
-        { machine: machine.name(), file: read.file, selection: read.selection },
+        { machine: machine.name(), file: read.file, phase: read.phase, selection: read.selection },
         every,
         what,
         read.pins,
@@ -109,14 +118,15 @@ export function seenOf(
 // its state, and never make it changed.
 export function rowOf(k: Keyed, files: boolean): Row {
     const notices = k.notices === undefined || k.notices.length === 0 ? {} : { notices: k.notices };
-    if (k.steps.length === 0) {
+    const actions = flat([k]);
+    if (actions.length === 0) {
         return { key: k.key, state: present, ...notices };
     }
-    const steps = shown(k.steps.map((step) => ({ key: k.key, removes: false, step })));
+    const steps = shown(actions);
     if (!files) {
         return { key: k.key, state: changed, steps, ...notices };
     }
-    const writes = k.steps.map((step) => {
+    const writes = actions.map(({ step }) => {
         const [why] = step.unknown();
         const written = step.files();
         return {
@@ -126,6 +136,12 @@ export function rowOf(k: Keyed, files: boolean): Row {
         };
     });
     return { key: k.key, state: changed, steps, writes, ...notices };
+}
+
+function sourceOf(given: Given): string {
+    const sources = new Set(given.leaves?.values());
+    const [source] = sources;
+    return sources.size > 1 ? 'mixed' : (source ?? given.file);
 }
 
 // invariant: a key is said with its document and the file that gives it; a key named with a path below it
@@ -138,7 +154,7 @@ export function valuesOf(resolved: ReadonlyMap<string, Given>, key: string): rea
     for (const [one, given] of [...resolved].toSorted(([left], [right]) => byBytes(left, right))) {
         const reached = one === named && below !== '' ? under(given.document, below) : undefined;
         if (key === '' || (one === named && below === '')) {
-            values.push({ key: one, value: new Raw(given.document), from: given.file });
+            values.push({ key: one, value: new Raw(given.document), from: sourceOf(given) });
         } else if (reached !== undefined) {
             const leaf = below.split('.')[0] ?? '';
             values.push({
