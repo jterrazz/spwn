@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
 
 import type { Row } from '../../../kernel/record/record.ts';
+import { builtBase } from '../../../machine/image/specs/image/__setup__/images.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 
 const encoder = new TextEncoder();
@@ -61,7 +62,7 @@ describe('recreated', () => {
                 { name: 'lab', running: false },
                 { name: 'base', recorded: false, running: false, whole: true },
             ],
-            { guests: { registry: 'base', resizes: true }, planted },
+            { guests: { registry: 'base', resizes: true }, planted: [...planted, builtBase()] },
         );
         const before = named(await on.rows());
 

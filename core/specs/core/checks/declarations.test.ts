@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { strict } from '../../../extension/strict.ts';
 import { list, run } from '../../../machine/checks/contract/checks.ts';
+import { builtBase } from '../../../machine/image/specs/image/__setup__/images.ts';
 import { library } from '../../../machine/overview/specs/overview/__setup__/library.ts';
 import { lay } from '../__setup__/laid.ts';
 import { fleet, released } from '../__setup__/machines.ts';
@@ -218,7 +219,11 @@ describe('declarations', () => {
                 { name: 'dev', running: false, whole: true },
                 { name: 'base', recorded: false, running: false, whole: true },
             ],
-            { besides: () => library(), guests: { registry: 'base', resizes: true } },
+            {
+                besides: () => library(),
+                guests: { registry: 'base', resizes: true },
+                planted: [builtBase()],
+            },
         );
         lay(join(on.project, 'dev.yaml'), base);
         const follow = ['machinefile', 'follow', '--on', 'dev', 'dev.yaml'];
