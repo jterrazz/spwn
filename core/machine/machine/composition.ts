@@ -157,6 +157,7 @@ export type Owned = {
     readonly monotonic?: () => number;
     readonly pressure?: (context: Context, disk: number) => Promise<string>;
     readonly clock: () => Date;
+    readonly follow?: (context: Context, from: string, to: string) => Promise<void>;
     readonly forget?: (context: Context, creation: string) => Promise<void>;
     readonly home?: (context: Context) => Promise<Home>;
     readonly key?: (context: Context) => Promise<string>;
@@ -205,6 +206,7 @@ export function own(given: Owned): OwnFleet {
     const host = new OwnHost(given);
     Object.assign(host, {
         forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
+        follow: given.follow,
         home: given.home,
         knows: given.knows,
         locks: given.locks,

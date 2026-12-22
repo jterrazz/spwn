@@ -89,6 +89,23 @@ describe('acts', () => {
         expect(ran).toStrictEqual({ kind: 'refused', said: 'not built yet' });
     });
 
+    test.each([
+        ['Mac mini', { kind: 'done', said: 'mac-mini is a server' }],
+        ['mac mini', { kind: 'refused', said: 'The name typed is not Mac mini' }],
+    ])('%s typed for a server is held against the name shown', async (name, expected) => {
+        // Given - the fixture
+        const fleet = fixtureFleet({ timer: clock() });
+
+        // When - this Mac is made a server under that name
+        const ran = await fleet.run(
+            { inputs: { machine: 'mac-mini' }, name: 'servers.enable' },
+            { kind: 'typed', name },
+        );
+
+        // Then - only the name as it is shown gives the word
+        expect(ran).toStrictEqual(expected);
+    });
+
     test('an act said by actOf and answered through the port runs with the name typed', async () => {
         // Given - the fixture and its fleet as last read
         const time = clock();

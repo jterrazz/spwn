@@ -58,6 +58,7 @@ async function seated(
 
 async function seatedMaking(
     seat: {
+        readonly about?: string;
         readonly asked: string[][];
         readonly person: Person;
         readonly preferences: string;
@@ -65,7 +66,7 @@ async function seatedMaking(
     },
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    const { asked, person, preferences, prepare } = seat;
+    const { about, asked, person, preferences, prepare } = seat;
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const { scripts } = listed();
@@ -73,7 +74,7 @@ async function seatedMaking(
         data,
         drawn: out,
         editor: 'nano -w',
-        engine: unnamedMac(asked),
+        engine: unnamedMac(asked, about),
         inputs: (name) =>
             name === initCall
                 ? [
@@ -287,6 +288,24 @@ describe('terminal', () => {
             [0, 'init --name macbook\n', named, 2, false],
             [2, '', named, 1, true],
             [2, '', [], 1, true],
+        ]);
+    });
+
+    test('a question tells the person what the refusal is about before it asks', async () => {
+        // Given - a refusal that says what would go, and a person who types nothing
+        const person = new Person({ answer: '', here: true });
+        const about = 'the guest macos is deleted with its disk of 50 GB';
+
+        // When - the call is asked
+        const [exit] = await seatedMaking(
+            { about, asked: [], person, preferences: '', prepare: undefined },
+            'init',
+        );
+
+        // Then - the question said it, and with nothing typed the refusal stands
+        expect([exit, person.asked]).toStrictEqual([
+            2,
+            [`${about}, name: the name of this Mac, as other devices will see it`],
         ]);
     });
 

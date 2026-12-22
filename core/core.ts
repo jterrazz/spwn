@@ -22,6 +22,7 @@ import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
+    asking,
     store as images,
     keyOf,
     knows,
@@ -50,6 +51,7 @@ import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     followed,
+    foreseeing,
     forFleet,
     composed as machinefile,
     placed,
@@ -57,15 +59,16 @@ import {
 } from './machine/machinefile/composition.ts';
 import { list } from './machine/machinefile/contract/machinefile.ts';
 import { backing, judging, compose as overview } from './machine/overview/composition.ts';
-import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
+import { blanks, store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
-import { initOf, unnamed } from './machine/setup/contract/setup.ts';
+import { naming } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
+export { listDownloading } from './machine/plugin/contract/modes.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
@@ -99,9 +102,7 @@ export type Grounds = {
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
-export const questions: readonly Question[] = [
-    { call: initOf.name, input: 'name', refused: unnamed },
-];
+export const questions: readonly Question[] = [naming, ...asking];
 
 const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
@@ -153,8 +154,7 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
     let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
     return (given: Given) => {
         const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
-        held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) };
-        return held;
+        return (held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) });
     };
 }
 
@@ -177,7 +177,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
     return {
         denied: upkeep.denied,
         calls: (given) => [
-            ...(upkeep.rules?.calls ?? []),
+            ...[upkeep.rules, builds.by].flatMap((one) => one?.calls ?? []),
             listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
             ...setup(setupOf(grounds, given)),
@@ -188,8 +188,8 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const [root, { folder }] = [port(given.made), grounds];
-            const { images: shelf, library, journal } = besides(given);
+            const [root, { folder }, { open }] = [port(given.made), grounds, given];
+            const { born, images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
@@ -209,13 +209,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
                 ...given.keys,
-                ...defaultKeys(),
-                ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
+                ...[{ keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const judges = judging(checked);
-            const files = machinefile({ journal, judges, keys, library, project, root });
-            builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
+            const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
+            const files = machinefile({ journal, judges, keys, library, project, root, seer });
+            builds.by = forFleet({ folder, keys, library, open: open(files), project, root, seer });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checks];
@@ -224,7 +223,6 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         stores: [...stores, ...(grounds.stores ?? [])],
     };
 }
-
 type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
@@ -238,6 +236,7 @@ function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
     return own({
         clock: reach.now,
+        follow: reach.follow,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,

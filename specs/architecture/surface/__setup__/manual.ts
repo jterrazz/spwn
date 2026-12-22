@@ -62,8 +62,13 @@ function configurationPage(): string {
     return text;
 }
 
-export function generatedManual(): readonly Generated[] {
-    const files = filesOnDisk(root);
+// value: the pages of the manual, from the tree and the surfaces just emitted, by their paths, read in place of the
+// ones the tree holds.
+export function generatedManual(
+    surfaces: Readonly<Record<string, string>> = {},
+): readonly Generated[] {
+    const disk = filesOnDisk(root);
+    const files = { ...disk, read: (path: string) => surfaces[path] ?? disk.read(path) };
     const tree = load(files);
     const calls = declared(
         realKernel(() => {

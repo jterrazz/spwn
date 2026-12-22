@@ -16,8 +16,8 @@ shared module as it loads runs only for the first file that imports it. Rule
 ## What if a run is killed?
 
 The next run sweeps the folder of any run whose process is gone. It asks the mark a run writes inside, `.run`. A
-folder that only bears such a name stays. A folder a test closed by its mode is opened again first. What still cannot
-be removed is named on stderr and left. It never fails the run.
+folder that only bears such a name stays as it was. A folder closed by its mode, the run's own included, is opened
+again first. What still cannot be removed is named on stderr and left. It never fails the run.
 
 ## What is not watched?
 
@@ -45,4 +45,7 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 - `test` is on it for [`shell.test.ts`](../../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
   asks a machine whether a path is there with `test -e`, and that proof holds the answer of this computer's own `test`
   against the one its shell gives. `test` only looks.
+- `du` is on it for [`scripts.test.ts`](../../../core/machine/plugin/specs/plugin/agents/scripts.test.ts) alone. A skill
+  is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
+  home. `du` only reads sizes.
 - A Mac offers no such guard. Nothing is held there.

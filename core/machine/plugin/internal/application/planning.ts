@@ -14,9 +14,10 @@ import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
-import { created, forbids, inventoryOf } from './held.ts';
+import { created, forbids, inventoryOf, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
+import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { heldBefore, legacy, unlessTaken } from './receipts.ts';
@@ -33,7 +34,12 @@ export type Act = {
     readonly fetched: boolean;
     readonly exact?: Exact;
     readonly fresh?: boolean;
-    readonly taking?: { readonly record: Install; readonly names: readonly string[] };
+    readonly taking?: {
+        readonly record: Install;
+        readonly names: readonly string[];
+        // value: the copy that takes its place, which has to stand when this one goes.
+        readonly instead?: { readonly way: string; readonly names: readonly string[] };
+    };
     readonly later?: Later;
     readonly refreshes?: true;
     readonly changed?: string;
@@ -48,6 +54,7 @@ export type Planned = {
     readonly notices: readonly Notice[];
 };
 
+// value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
 export type Notice = { readonly plugin: string; readonly says: string };
 
 type Apped = {
@@ -55,6 +62,7 @@ type Apped = {
     readonly app: App;
     readonly method: Method;
     readonly source: string;
+    readonly brings: readonly string[];
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
 };
@@ -151,6 +159,7 @@ async function plannedOne(
         return [[], undefined, []];
     }
     const { changed, plans } = judged(at, one, {
+        lost: at !== undefined && (await lost(context, machine, one)),
         machine: machine.name(),
         marks: against.marks ?? false,
         named: against.named,
@@ -224,7 +233,7 @@ export async function installs(
                 const [steps, record, said] = await plannedOne(
                     context,
                     reads.machine,
-                    { ...one, app, method: one.method },
+                    { ...one, app, brings: managersOf(one.manifest), method: one.method },
                     { ...given, brought, lists, earlier: records },
                 );
                 acts.push(...steps);
@@ -243,6 +252,9 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
+        const aged = await archive.aged();
+        notices.push(...(aged === '' ? [] : [{ plugin: '', says: aged }]));
+        noted(context, chosen, acts);
         return { acts, needed, notices, records };
     });
 }

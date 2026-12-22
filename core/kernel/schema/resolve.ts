@@ -145,7 +145,13 @@ function prefixed(plain: string, prefix: string, base: number): boolean {
     return prefixedOf(plain, prefix, base) !== null;
 }
 
+// value: a decimal integer of few enough digits that it is within 64 bits.
+const short = /^[1-9][0-9]{0,17}$/u;
+
 function numbered(written: string): string {
+    if (short.test(written)) {
+        return '!!int';
+    }
     const plain = written.replaceAll('_', '');
     if (goInteger(plain, true) || goInteger(plain, false)) {
         return '!!int';

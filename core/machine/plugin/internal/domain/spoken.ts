@@ -6,7 +6,7 @@ export function inC(words: readonly string[]): readonly string[] {
     return ['env', 'LC_ALL=C', ...words];
 }
 
-// invariant: an install runs the package's own scripts, which keep the machine's locale but for its messages.
+// invariant: gettext reads LANGUAGE first, so the scripts of a package keep the machine's locale, LC_ALL included.
 export function saidInC(words: readonly string[]): readonly string[] {
-    return ['env', '-u', 'LC_ALL', 'LC_MESSAGES=C', ...words];
+    return ['env', 'LANGUAGE=C', ...words];
 }

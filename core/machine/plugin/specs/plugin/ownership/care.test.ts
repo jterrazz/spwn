@@ -7,7 +7,8 @@ import { requirements, walk } from './__setup__/walk.adapter.ts';
 
 const tool = '@fleet/tool';
 const other = '@fleet/other';
-const there = 'it was already on the machine before this plugin';
+const there =
+    'it was there when this plugin was installed, and Spwn does not know who installed it';
 
 afterEach(settled);
 

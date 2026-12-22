@@ -1,5 +1,6 @@
 import type { Pending } from '../../../application/fleet/read.ts';
 import { request } from './deadline.ts';
+import { instant } from './transport.ts';
 import type { Request } from './transport.ts';
 import { whileVisible } from './visible.ts';
 import { breaking } from './watched.ts';
@@ -21,13 +22,13 @@ type Schedule = {
 };
 
 // invariant: an act wakes every watch that waits. A lost engine wakes only a poll resting on a good answer, so two polls
-// invariant: never wake each other while it is away.
+// invariant: never wake each other while it is away, and never one that was answered since the loss.
 function hearing(
     link: Link,
     { acts, poll = false }: Schedule,
     watch: {
         readonly open: () => void;
-        readonly rests: () => boolean;
+        readonly rests: (lost: number) => boolean;
         readonly waits: () => boolean;
     },
 ): () => void {
@@ -36,8 +37,8 @@ function hearing(
             watch.open();
         }
     });
-    const mended = link.waits?.onBreak(() => {
-        if (poll && watch.rests()) {
+    const mended = link.waits?.onBreak((lost) => {
+        if (poll && watch.rests(lost)) {
             watch.open();
         }
     });
@@ -63,7 +64,7 @@ export function watched(
         let wait: (() => void) | undefined;
         let hang: (() => void) | undefined;
         let pace = every;
-        let resting = false;
+        let rested: number | undefined;
         function open(): void {
             wait?.();
             wait = undefined;
@@ -82,7 +83,7 @@ export function watched(
         function answer(told: Told) {
             const broken = told.kind === 'absent' || (poll && told.kind === 'lost');
             let ms = pace;
-            resting = !broken;
+            rested = broken ? undefined : instant(link.timer);
             if (broken) {
                 ms = breaks.after(told.kind === 'absent');
                 pace = every;
@@ -100,7 +101,7 @@ export function watched(
         open();
         const off = hearing(link, options, {
             open,
-            rests: () => resting && wait !== undefined,
+            rests: (lost) => rested !== undefined && rested <= lost && wait !== undefined,
             waits: () => wait !== undefined,
         });
         return () => {

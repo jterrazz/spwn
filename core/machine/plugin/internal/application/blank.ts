@@ -1,0 +1,192 @@
+import { noMachine } from '../../../../engine/host/host.ts';
+import { atHome, unmade } from '../../../../engine/host/told.ts';
+import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
+import { providers } from '../domain/providers/registry.ts';
+import { inC } from '../domain/spoken.ts';
+import { emptyHome } from './agentry.ts';
+import { refreshing } from './archive.ts';
+import { probing } from './foreseeing.ts';
+import { lookup } from './held.ts';
+
+// value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
+// the words of a step for the one the real guest's manager answers.
+export const unchosen = 'chosen-at-install';
+
+// value: a read only the guest could answer: what a script holds, what a command says, or whether its home takes a file.
+type Unanswered = { readonly kind: 'command' | 'home' | 'script'; readonly says: string };
+
+// value: a guest that does not exist yet, and every read of it that only the guest itself could answer.
+export type Blank = { readonly machine: Machine; readonly unanswered: () => readonly Unanswered[] };
+
+const done: Ran = { exit: 0, output: '' };
+const absent: Ran = { exit: 1, output: '' };
+const missing: Ran = { exit: 127, output: '' };
+
+const folder = '/tmp/spwn-preview';
+
+// value: the probes a fresh guest answers alike, whatever its image: a program no image is taken to hold.
+const spelt = (words: readonly string[]): string => words.join('\u0000');
+const detected = new Set([...providers.values()].map((one) => spelt(one.detect)));
+
+// value: the words of a read with no word of the language it is asked in (`inC`).
+function bare(words: readonly string[]): readonly string[] {
+    const language = inC([]);
+    return language.every((word, at) => words[at] === word) ? words.slice(language.length) : words;
+}
+
+// value: the lists of what a manager holds, which a fresh guest answers with nothing in them.
+const listings = new Set([
+    ...[...providers.values()].flatMap((one) => (one.globals ? [spelt(one.globals.asks)] : [])),
+    spelt(['brew', 'list', '--formula']),
+    spelt(['brew', 'list', '--cask']),
+    spelt(['mas', 'list']),
+]);
+
+function archive(command: readonly string[]): Ran | undefined {
+    if (spelt(command) === spelt(['/bin/sh', '-c', refreshing])) {
+        return { exit: 0, output: `${folder}\n` };
+    }
+    const [program, ...args] = command;
+    const at = args.indexOf('--no-all-versions');
+    if (program === 'apt-cache' && at !== -1) {
+        const stanzas = args
+            .slice(at + 1)
+            .map((name) => `Package: ${name}\nVersion: ${unchosen}\n\n`);
+        return { exit: 0, output: stanzas.join('') };
+    }
+    return program === 'dpkg-query' ? done : undefined;
+}
+
+// value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
+// step that holds it says what it waits for and never matches the step of the guest that read the address.
+function served(command: readonly string[]): Ran | undefined {
+    const at = command.at(-1) ?? '';
+    return command[0] === 'curl' && command.includes('--proto-redir')
+        ? { exit: 0, output: `# the script ${at} serves, read once the machine exists` }
+        : undefined;
+}
+
+// value: the two single reads of whether a program or a path is there, on a guest that holds neither. A third, the
+// look-up of a program (`lookup`), says `absent` in words, so that a guest that answers nothing is never read as one
+// that lacks it.
+const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"']);
+
+// value: what a grouped probe may look for that a blank guest is known to lack: a command, a path, a path of the home.
+// Any other is unanswered, so a kind it was not taught leaves the preview uncoverable.
+const looks = new Set(['command', 'home', 'path']);
+
+function presence(command: readonly string[]): Ran | undefined {
+    const [program, flag, line = ''] = command;
+    if (spelt(command) === spelt(lookup(command.at(-1) ?? ''))) {
+        return { exit: 0, output: 'absent\n' };
+    }
+    const shell = program === '/bin/sh' && flag === '-c';
+    if (shell && line === probing) {
+        const kinds = command.slice(4).filter((_, at) => at % 2 === 0);
+        return kinds.every((kind) => looks.has(kind))
+            ? { exit: 0, output: `${String(absent.exit)}\n`.repeat(kinds.length) }
+            : undefined;
+    }
+    return (program === 'test' && flag === '-e') || (shell && probes.has(line))
+        ? absent
+        : undefined;
+}
+
+// value: what stands for the account of a Mac, and for the folder of a program its root finds: each is the machine's to
+// say, so what stands for it is in the words of a step, never passes for a real one, and is always said as unanswered.
+const unnamed = 'named-by-the-machine';
+const rooted = new Map(
+    [...providers.values()].flatMap((one) =>
+        one.found === undefined ? [] : [[spelt(one.found), `/${unnamed}/${one.says}`] as const],
+    ),
+);
+
+function standIn(command: readonly string[]): Ran | undefined {
+    const words = spelt(command);
+    const said = words === spelt(['/usr/bin/id', '-un']) ? unnamed : rooted.get(words);
+    return said === undefined ? undefined : { exit: 0, output: `${said}\n` };
+}
+
+// value: the file of the home a setting would keep its lines in, by the words the engine reads one with: a home that
+// holds none answers with the status of a file not there. Whether the real home takes it is the machine's to say.
+const noSuchFile: Ran = { exit: 73, output: '' };
+
+function homeFile(command: readonly string[]): string | undefined {
+    const [program, flag, , word, path, ...more] = command;
+    return program === '/bin/sh' && flag === '-c' && word === atHome && more.length === 0
+        ? path
+        : undefined;
+}
+
+// value: what the closed table answers of a read, and nothing for one outside it.
+function tabled(command: readonly string[]): Ran | undefined {
+    return (
+        archive(command) ??
+        presence(command) ??
+        emptyHome(command) ??
+        (detected.has(spelt(command)) ? missing : undefined) ??
+        (listings.has(spelt(command)) ? done : undefined)
+    );
+}
+
+// value: one moment for every preview, so the same file read twice is the same preview.
+const never = '1970-01-01T00:00:00.000Z';
+
+async function nowhere(): Promise<never> {
+    return await Promise.reject(noMachine.of('a new guest'));
+}
+
+// invariant: a blank guest answers from this closed table alone, and touches nothing: no guest, no hypervisor and no
+// network is asked. It answers what makes a plan say the most: nothing is installed, no file is in its home, and `git`
+// and `jq` are there, since a plan that lacks them leaves steps out. A read outside the table is answered as a program
+// the guest lacks and kept as unanswered, so what only the guest knows is named and never guessed.
+export function blank(facts: Traits): Blank {
+    const unanswered = new Map<string, Unanswered['kind']>();
+    const machine: Machine = {
+        address: async () => await Promise.resolve(''),
+        configuration: () => new Map(),
+        engine: () => 0,
+        entries: async () => await Promise.resolve([]),
+        facts: () => facts,
+        guest: () => true,
+        history: async () => await Promise.resolve([]),
+        home: nowhere,
+        installed: nowhere,
+        name: () => unmade,
+        now: () => {
+            unanswered.set('the moment its plan is read', 'command');
+            return never;
+        },
+        read: nowhere,
+        remember: nowhere,
+        remove: nowhere,
+        root: nowhere,
+        run: async (_context, ...words) => {
+            const command = bare(words);
+            const body = served(command);
+            if (body !== undefined) {
+                unanswered.set(`the script ${command.at(-1) ?? ''} serves`, 'script');
+                return await Promise.resolve(body);
+            }
+            const kept = homeFile(command);
+            if (kept !== undefined) {
+                unanswered.set(
+                    `whether the home of the machine takes a setting kept in ${kept}: shown as set, it may be refused there, and the plan then says it cannot be`,
+                    'home',
+                );
+                return await Promise.resolve(noSuchFile);
+            }
+            const answered = tabled(command);
+            if (answered === undefined) {
+                unanswered.set(
+                    `what the command ${command.join(' ').slice(0, 120)} answers`,
+                    'command',
+                );
+            }
+            return await Promise.resolve(answered ?? standIn(command) ?? missing);
+        },
+        turn: nowhere,
+        turnedOn: async () => await Promise.resolve(false),
+    };
+    return { machine, unanswered: () => [...unanswered].map(([says, kind]) => ({ kind, says })) };
+}

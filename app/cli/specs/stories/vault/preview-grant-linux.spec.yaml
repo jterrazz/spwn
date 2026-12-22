@@ -1,4 +1,4 @@
-description: a grant preview names the guest and leaves the book unchanged
+description: a grant preview names the guest and leaves the book unchanged, so a revoke finds no approval
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/book/]
 
@@ -7,8 +7,9 @@ runs:
       exit: 0
       stdout: |
           steps
-          ask you at this Mac to give dev the use of example
-          write the grant in the book of the vault
+          ask you at this Mac to approve dev for example
+          write your approval in the book of the vault
+          hand nothing to dev: no build of Spwn hands the value to a machine yet
           writes
           none
       stderr: ''
@@ -17,3 +18,8 @@ runs:
       stdout: |
           {"data":{"secrets":[{"name":"example","kind":"token","granted":[],"added":"2026-12-01T00:00:00Z"}]},"citation":null,"machine":null}
       stderr: ''
+    - command: vault revoke example --from dev --yes
+      exit: 2
+      stderr: |
+          no approval of that machine for that secret is recorded: example to dev
+            repair: approve it with `spwn-next vault grant <secret> --to <machine>`, asked at this Mac

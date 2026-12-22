@@ -6,6 +6,7 @@ grants:
     - run-on-machine
 calls:
     - activity.show
+    - activity.cause
 commands:
     - call: activity.show
       on: machine
@@ -22,6 +23,10 @@ commands:
       refuses:
           - activity.unreadable
           - activity.unknown-span
+    - call: activity.cause
+      on: machine
+      refuses:
+          - activity.unreadable
 pages:
     - id: activity
       title: 'Activity'

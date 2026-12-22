@@ -48,6 +48,16 @@ export async function standing(
     }
 }
 
+// value: the door for a reader that opens no folder of the home, loaded from a folder of its own under the system's
+// temporary folder and taken away before it is handed.
+export async function aside(kernel: Kernel): Promise<Verbs> {
+    const told = await borrowed(kernel, temporary);
+    if ('refused' in told) {
+        throw new Error(told.refused);
+    }
+    return told.door;
+}
+
 async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
     if ('refused' in told) {
         return told;
@@ -72,6 +82,7 @@ async function composed(kernel: Kernel, told: Loaded): Promise<Opened> {
             },
             enclave: door.enclave,
             exit: (code) => kernel.self.exit(code),
+            field: door.field,
             files: async (root) => await folder(kernel, door, root, kept),
             held: async (at) => await held(kernel, door, at),
             housed: async (where) => await housed(kernel, door, where),

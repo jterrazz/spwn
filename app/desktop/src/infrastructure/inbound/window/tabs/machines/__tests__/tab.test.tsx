@@ -94,6 +94,20 @@ describe('tab', () => {
 
         // Then - it never claims no machine runs there
         expect(result.content.text).not.toContain('No machine runs here yet.');
-        expect(result.content.text).toContain('spwn-next machines list --on macbook-pro');
+        expect(result.content.text).toContain('spwn-next machines list');
+    });
+
+    test('a Mac with no machine offers one, with the room it has for it', async () => {
+        // Given - the measuring Mac, alone
+        const result = await component.render(tab('This%20Mac', 'real'), async (visitor) => {
+            await visitor.see(content('There is room for one', { exact: false }));
+        });
+
+        // Then - its free memory and disk, and one Spawn here, with no command the CLI does not have
+        expect(result.content.text.replaceAll(/\s+/gu, ' ')).toMatch(
+            /No machine runs here yet\. There is room for one: \d+ GB of memory and 392 GB of disk free\./u,
+        );
+        expect(result.content.text.match(/Spawn here/gu)).toHaveLength(1);
+        expect(result.content.text).not.toContain('spwn-next');
     });
 });

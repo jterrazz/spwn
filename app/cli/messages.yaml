@@ -35,6 +35,11 @@ messages:
       }
     - { id: working-on-plain, exit: 0, says: 'on {machine} ({program} use)' }
     - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
+    - {
+          id: use-unchecked,
+          exit: 0,
+          says: 'Spwn did not answer, so {machine} is kept without checking that it exists',
+      }
 words:
     - {
           id: repair,

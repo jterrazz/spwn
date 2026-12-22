@@ -1,5 +1,5 @@
-import { seated } from '@spwn/core/machine/machine';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { seated } from '@spwn/core/machine/machine';
 
 import type { Answer } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
@@ -82,9 +82,7 @@ export async function signed(run: Run, context: Context, opening: Opening): Prom
     ]);
     const [program = '', ...rest] = seated(got, opening.words);
     const { key, machine, service } = opening;
-    tell?.(
-        `Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`,
-    );
+    tell?.(`Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`);
     const exit = (await seat?.session(context, program, rest)) ?? 1;
     tell?.(
         `${service} closed its sign-in. To know how it ended, go back to the window or run: accounts list --service ${key} --on ${machine}`,
