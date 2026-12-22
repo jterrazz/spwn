@@ -1,3 +1,4 @@
+title: Customer support
 tags: [Support, Help desk, Browser, Writing]
 icon: headset
 system: linux
@@ -5,3 +6,6 @@ proof: preview
 accounts:
     claude: 'vault:claude-token'
     helpdesk: 'vault:helpdesk'
+start:
+    waits: [claude]
+    sample: 'Puts three made-up tickets in order and drafts a reply.'

@@ -36,6 +36,7 @@ describe('list', () => {
         // When - its ports are listed, then listed with --all
         const answered = await p.list(background(), box.handle, { all: '' });
         const all = await p.list(background(), box.handle, { all: 'true' });
+        const told = await share(p, box.handle, '3000', audience.private);
 
         // Then - each port says who reaches it by its widest address, the machine's own only with --all
         expect(listed(answered)).toStrictEqual([
@@ -44,6 +45,7 @@ describe('list', () => {
             '9000 private 100.64.0.1',
             '9100 needs-you *',
         ]);
+        expect([answered.at, told.at]).toStrictEqual(['1970-01-01T00:00:00.000Z', undefined]);
         expect(shared(answered)).toStrictEqual(['3000 private https://box.tail0.ts.net:3000/']);
         expect(listed(all)).toStrictEqual([
             '5432 local 127.0.0.1,::1',

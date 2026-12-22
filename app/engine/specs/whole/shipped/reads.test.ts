@@ -87,6 +87,32 @@ describe('reads', () => {
         }
     });
 
+    test('the shipped engine names what it carries, says how a job starts and dates its readings', async () => {
+        // Given - the engine as it ships, on This Mac
+        const { core, forget } = await mac();
+        const ask = async (name: string, input = '{}'): Promise<string> =>
+            JSON.stringify(await found(core.calls, name).invoke(background(), input));
+        try {
+            const library = await ask('library.list', '{"source":"spwn"}');
+            const job = await ask('library.show', '{"name":"@spwn/data-analyst"}');
+            const dated = [await ask('needs.list'), await ask('accounts.list')];
+
+            // Then - a plugin, a pack and a job each have their human name, and the job says what it waits for
+            const unnamed = ['GitHub CLI', 'Job basics', 'Data analyst'].filter(
+                (title) => !library.includes(`"title":"${title}"`),
+            );
+            expect(unnamed).toStrictEqual([]);
+            expect(job).toContain(
+                '"start":{"waits":["claude"],"sample":"Turns a small sales file into a table and a chart."}',
+            );
+            // value: a moment of the real clock, never the epoch a clock left out would say.
+            const moment = /"at":"20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z"\}$/u;
+            expect(dated.filter((answer) => !moment.test(answer))).toStrictEqual([]);
+        } finally {
+            await forget();
+        }
+    });
+
     test.each([
         ['ENEEDAUTH', 'signed-out'],
         ['E401', 'expired'],

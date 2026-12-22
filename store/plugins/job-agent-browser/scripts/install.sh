@@ -1,7 +1,9 @@
 set -eu
 umask 077
+# invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
+export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-agent-browser-0.45.1-046152f2
+root=job-agent-browser-0.45.1-d0cf575a
 names='agent-browser'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
@@ -14,7 +16,7 @@ build() {
     cat > tools/bin/agent-browser <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export AGENT_BROWSER_EXECUTABLE_PATH="$HOME/.local/bin/chromium" DO_NOT_TRACK=1
 exec "$here/program" "$@"
 LAUNCH

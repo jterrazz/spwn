@@ -11,7 +11,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-hyperframes-0.10.41-f0441414/.whole }
+              installed-if: { path: ~/.local/share/job-hyperframes-0.10.41-7afbb1f9/.whole }
 files:
     - from: start.md
       to: ~/work/start.md

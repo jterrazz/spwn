@@ -1,7 +1,9 @@
 set -eu
 umask 077
+# invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
+export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-developer-1.5.0-dc8920cc
+root=job-developer-1.5.0-c6124f73
 names='bun gh docker'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
@@ -14,7 +16,7 @@ build() {
     cat > tools/bin/bun <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export DO_NOT_TRACK=1
 exec "$here/bun" "$@"
 LAUNCH
@@ -22,7 +24,7 @@ LAUNCH
     cat > tools/bin/gh <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export GH_TELEMETRY=0 GH_NO_UPDATE_NOTIFIER=1 DO_NOT_TRACK=1
 exec /usr/bin/gh "$@"
 LAUNCH
@@ -30,7 +32,7 @@ LAUNCH
     cat > tools/bin/docker <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export OTEL_SDK_DISABLED=true
 exec /usr/bin/docker "$@"
 LAUNCH

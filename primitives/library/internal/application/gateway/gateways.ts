@@ -3,6 +3,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Filesystem, Laid } from '../../../contract/ports.ts';
 import type { Address } from '../../domain/address.ts';
 import type { Fault, ListedEntry } from '../../domain/layout.ts';
+import type { Titles } from '../../domain/titles.ts';
 
 export const errExists = new Error('the path already holds something');
 export const errTaken = new Error('a source of that name is followed at another address');
@@ -51,6 +52,8 @@ export type Sources = {
     readonly copies: Copies;
     readonly followed: Followed;
     readonly shipped: Filesystem;
+    // value: the human names of what ships, none for a program that gives none.
+    readonly titles?: Titles | undefined;
     readonly yours: Yours;
 };
 
