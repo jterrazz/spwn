@@ -4,6 +4,8 @@ import { released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { covered, create, file, pressing, preview } from './__setup__/pressing.ts';
 
+afterEach(settled);
+
 // value: a create tied to a preview, its answer, and the machines there once it answered.
 async function tried(on: Fleet, ...words: readonly string[]) {
     const [exit, , told] = await on.run('machines', 'create', 'dev', '--from', file, ...words);
@@ -12,7 +14,6 @@ async function tried(on: Fleet, ...words: readonly string[]) {
 }
 
 describe('refused', () => {
-    afterEach(settled);
     afterEach(released);
 
     // invariant: a create that names a preview is made only while that preview is what this engine showed of the file as
