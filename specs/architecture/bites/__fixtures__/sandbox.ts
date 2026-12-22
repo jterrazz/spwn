@@ -197,3 +197,39 @@ export const fixturesR07: readonly Fixture[] = [
         says: [`Makefile: says ${mark}: ${marks}`],
     },
 ];
+
+const listens =
+    'waits for the end of the process, which Bun never tells a test run: use lastingFolder of @spwn/test/run';
+const shares =
+    'registers afterEach as it loads, which runs for the first file that imports it alone: call onTestFinished where the thing is made';
+
+export const fixturesR08: readonly Fixture[] = [
+    {
+        rule: 'R-08',
+        breaks: 'a proof that waits for the end of its process to remove its folder',
+        patch: {
+            'core/engine/host/specs/left/left.test.ts':
+                "import { rmSync } from 'node:fs';\nprocess.once('exit', () => {\n    rmSync('left');\n});\n",
+        },
+        says: [`core/engine/host/specs/left/left.test.ts: line 2 ${listens}`],
+    },
+    {
+        rule: 'R-08',
+        breaks: 'a shared setup that registers a hook as it loads',
+        patch: {
+            'core/engine/host/specs/left/__setup__/left.ts': 'afterEach(() => {});\n',
+        },
+        says: [`core/engine/host/specs/left/__setup__/left.ts: line 1 ${shares}`],
+    },
+    {
+        rule: 'R-08',
+        breaks: 'a proof that makes a folder outside the one of its run',
+        patch: {
+            'core/engine/host/specs/left/left.test.ts':
+                "import { mkdtempSync } from 'node:fs';\nexport const left = mkdtempSync('/tmp/left-');\n",
+        },
+        says: [
+            'core/engine/host/specs/left/left.test.ts: line 2 makes a folder outside the one of its run: join it to tmpdir()',
+        ],
+    },
+];

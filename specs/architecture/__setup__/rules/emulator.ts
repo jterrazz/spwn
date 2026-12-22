@@ -27,6 +27,8 @@ const emulatorFaces = new Set([
     '@spwn/test/copied',
     '@spwn/test/data',
     '@spwn/test/kernel',
+    '@spwn/test/guard',
+    '@spwn/test/run',
     '@spwn/test/bin',
     '@spwn/test/specification',
     '@spwn/test/systems',

@@ -1,11 +1,21 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    appendFileSync,
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { boxReport, currentRun, listingFolder, openCell } from '../cell/src/linux/cell.ts';
 import { declarationIn } from '../cell/src/service.ts';
+import { guardAt } from '../run/guard.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
 import { collected, failure, listedNames, passedLine, pattern, ranIn, unrun } from './names.ts';
+import { reached, refusals } from './reach.ts';
 import { tierRead } from './read.ts';
 
 const testFile = /\.(?:spec|test)\.ts$/u;
@@ -44,6 +54,30 @@ async function ran(argv: readonly string[]): Promise<number> {
         .exited;
 }
 
+// invariant: on Linux, whatever `make test` runs starts no program of the computer but those of `reach.txt`: a start of
+// another is refused, and fails the run once it ended, whatever the proof made of the refusal. The kernel of a Mac
+// offers no such guard.
+async function bounded(argv: readonly string[]): Promise<number> {
+    const folder = resolve('.artifacts/reach');
+    const guard = guardAt(join(folder, 'guard'));
+    if (guard === undefined) {
+        return await ran(argv);
+    }
+    const record = join(folder, `refused.${String(process.pid)}`);
+    const allowed = join(folder, `allowed.${String(process.pid)}`);
+    writeFileSync(record, '');
+    writeFileSync(allowed, reached([resolve('.'), tmpdir(), '/tmp', dirname(process.execPath)]));
+    const code = await ran([guard, record, allowed, ...argv]);
+    const refused = refusals(readFileSync(record, 'utf8'));
+    rmSync(record);
+    rmSync(allowed);
+    if (refused.length === 0) {
+        return code;
+    }
+    process.stderr.write(`${refused.join('\n')}\n`);
+    return code === 0 ? 1 : code;
+}
+
 // invariant: `make test` runs every test file of the emulated tier and every module test with bun test, and names
 // each suite of another tier with the target it is routed to; none of those is started here, and none is skipped
 // silently: a chain of theirs started on this host is refused by its service.
@@ -55,7 +89,7 @@ async function test(given: readonly string[]): Promise<number> {
             `route: ${each.file} is of the ${each.tier} tier, run by ${targetOf(each.tier)}\n`,
         );
     }
-    return await ran([
+    return await bounded([
         process.execPath,
         'test',
         ...given,

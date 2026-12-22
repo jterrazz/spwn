@@ -1,7 +1,7 @@
 import { filesOf } from '../../__setup__/files.ts';
 import { runsOf } from '../../__setup__/told.ts';
-import { measure } from './__setup__/ceilings.ts';
-import { mayRise, storiesDropped, unformed } from './__setup__/debts.ts';
+import { measure } from '../__setup__/ceilings.ts';
+import { mayRise, storiesDropped, unformed } from '../__setup__/debts.ts';
 import { tree } from './__setup__/tree.ts';
 
 const dropped = 'specs/port/stories-dropped.txt';

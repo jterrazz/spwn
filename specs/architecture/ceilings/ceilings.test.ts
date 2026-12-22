@@ -3,8 +3,8 @@ import { join, resolve } from 'node:path';
 
 import { onBase } from '../../__setup__/branch.ts';
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
-import { ceilingsFile, countsOf, held, loosened, measure } from './__setup__/ceilings.ts';
-import { mayRise, unformed } from './__setup__/debts.ts';
+import { ceilingsFile, countsOf, held, loosened, measure } from '../__setup__/ceilings.ts';
+import { mayRise, unformed } from '../__setup__/debts.ts';
 import { divergenceRows, tree, without, written } from './__setup__/tree.ts';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -20,8 +20,8 @@ describe('ceilings', () => {
         expect(held(kept.counts, measured)).toStrictEqual([]);
     });
 
-    test('no count of ceilings.txt moves the wrong way from the base branch', () => {
-        // Given - the counts the base branch keeps, and those of this tree
+    test('no count of ceilings.txt moves the wrong way from main', () => {
+        // Given - the counts main keeps, and those of this tree
         const base = onBase(ceilingsFile);
         const now = countsOf(readFileSync(join(root, ceilingsFile), 'utf8')).counts;
         const counted = new Set(measure(filesOnDisk(root)).map((one) => one.name));

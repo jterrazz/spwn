@@ -1,14 +1,7 @@
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import type { Held, Local } from '@spwn/core/engine/system/contract';
-import {
-    mkdirSync,
-    mkdtempSync,
-    realpathSync,
-    renameSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Process } from '../../engine.ts';
@@ -25,11 +18,11 @@ export type Ground = {
 
 const made: string[] = [];
 
-// invariant: a folder that holds an engine's socket is made in `/tmp` resolved and removed when the proof ends, never
+// invariant: a folder that holds an engine's socket is made in the short folder of the run and removed when the proof ends, never
 // in the temporary folder of the test: on macOS that path is long enough to put the socket past the 104 bytes its path
 // may hold.
 export function short(): string {
-    const folder = realpathSync(mkdtempSync('/tmp/e'));
+    const folder = heldFolder('e');
     made.push(folder);
     return folder;
 }
