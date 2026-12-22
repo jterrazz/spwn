@@ -20,6 +20,27 @@ export function textOf(value: unknown, key: string): string | undefined {
     return typeof held === 'string' ? held : undefined;
 }
 
+export const numberOf = (value: unknown, key: string): number | undefined => {
+    const held = isObject(value) ? value[key] : undefined;
+    return typeof held === 'number' && Number.isFinite(held) ? held : undefined;
+};
+
+export const boolOf = (value: unknown, key: string): boolean | undefined => {
+    const held = isObject(value) ? value[key] : undefined;
+    return typeof held === 'boolean' ? held : undefined;
+};
+
+export const listOf = (value: unknown, key: string): unknown =>
+    isObject(value) ? value[key] : undefined;
+
+// value: when a reading was taken, by the engine's own word, or else when its answer was heard.
+// invariant: a time that is still to come is a clock that disagrees, never a reading younger than its answer.
+export function takenAt(link: Link, answer: unknown): number {
+    const now = heardAt(link);
+    const at = Date.parse(textOf(answer, 'at') ?? '');
+    return at <= now ? at : now;
+}
+
 // value: every item of a list read, or none when one item cannot be read: a list is never drawn with a gap.
 export function everyOf<T>(
     value: unknown,
@@ -54,7 +75,12 @@ export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
             if (value === undefined || told.kind !== 'answer') {
                 heard({ kind: 'unread', said: unreadOf(told, what) });
             } else {
-                heard({ at: at?.(told.answer) ?? heardAt(link), kept: false, kind: 'read', value });
+                heard({
+                    at: at?.(told.answer) ?? takenAt(link, told.answer),
+                    kept: false,
+                    kind: 'read',
+                    value,
+                });
             }
         };
         return whenAvailable(link, { call, input, word: {} }, answer, { report: heard, every, at });

@@ -11,8 +11,10 @@ import { way } from '../domain/method.ts';
 type Read = { readonly name: string; readonly method: Method; readonly source: string };
 
 // value: what a plan holds a recorded plugin against: the plugins named again, whether it marks a plugin whose file
-// changed instead of refusing it, as a Machinefile's key does, and the machine's name.
+// changed instead of refusing it, as a Machinefile's key does, the machine's name, and whether what the record says was
+// installed is a manager the machine lacks now.
 export type Held = {
+    readonly lost: boolean;
     readonly named: readonly string[];
     readonly marks: boolean;
     readonly machine: string;
@@ -80,13 +82,13 @@ export function fetchable(context: Context, changed: string | undefined): boolea
 }
 
 // invariant: a plugin no record holds is planned; a recorded one whose file is the one its install ran is planned again
-// only while its record is begun; any other is `changedSince`.
+// only while its record is begun or what it installed is lost; any other is `changedSince`.
 export function judged(at: Install | undefined, one: Read, held: Held): Judged {
     if (at === undefined) {
         return { plans: true };
     }
     if (at.source === one.source) {
-        return { plans: at.begun === true };
+        return { plans: at.begun === true || held.lost };
     }
     return changedSince(at, one, held);
 }

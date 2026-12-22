@@ -340,11 +340,13 @@ describe('engineFleet', () => {
         // When - it is run with the owner's yes
         const ran = await fleet.run(call, { kind: 'yes' });
 
-        // Then - nothing asked, refused as not built, and its form says so before the press
+        // Then - nothing asked, refused as not built or as a machine nobody lists, and its form is closed before the press
         const said =
             call.name === 'machines.rebuild'
                 ? 'rebuild is not available yet: it needs identity-bound hypervisor ports'
-                : 'not built yet';
+                : JSON.stringify(call.inputs).includes(FAR) && !call.name.startsWith('settings.')
+                  ? `This Mac does not list ${FAR}. It may have been renamed or deleted. Nothing was sent.`
+                  : 'not built yet';
         expect(ran).toStrictEqual({ kind: 'refused', said });
         expect(engine.asked.slice(before)).toStrictEqual([]);
         expect(fleet.built(call.name, call)).toBe(false);

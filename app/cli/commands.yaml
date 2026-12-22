@@ -110,6 +110,8 @@ commands:
     - { name: checks run, group: machine }
     - { name: checks list, group: machine }
     - { name: machinefile list, group: machine, bare: true }
+    - { name: machinefile preview, group: machine }
+    - { name: machinefile covered, group: machine }
     - { name: machinefile plan, group: machine }
     - { name: machinefile apply, group: machine }
     - { name: machinefile diff, group: machine }

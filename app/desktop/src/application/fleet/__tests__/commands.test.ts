@@ -69,6 +69,19 @@ describe('commands', () => {
             call('settings.unset', { for: 'all', name: 'timezone', seen: 'abcd' }),
             'spwn-next settings unset timezone --all --seen abcd --yes',
         ],
+        [
+            call('awake.keep', { device: 'This Mac', for: '4h' }),
+            'spwn-next awake keep 4h --on "This Mac"',
+        ],
+        [
+            call('awake.keep', { device: 'mini', for: 'until 0:00' }),
+            'spwn-next awake keep until 0:00 --on mini',
+        ],
+        [call('awake.off', { device: 'mini' }), 'spwn-next awake off --on mini'],
+        [
+            call('servers.enable', { machine: 'This Mac' }),
+            'spwn-next servers enable --on "This Mac" --confirm "This Mac"',
+        ],
         [call('upkeep.set', { at: '03:00' }), 'spwn-next upkeep set --at 03:00'],
         [call('rules.disable', { rule: 'disk' }), 'spwn-next rules disable disk --yes'],
         [

@@ -9,7 +9,7 @@ const leaving = 'left ';
 // counts only when it saw this very shell among them, so a system that shows nothing is never read as nothing open.
 const linux =
     'ls -l /proc/[0-9]*/fd 2>/dev/null | { seen=; last=; while IFS= read -r line; do case "$line" in ' +
-    '(/proc/*/fd:) pid=${line#/proc/}; pid=${pid%/fd:}; [ "$pid" != "$$" ] || seen=1;; ' +
+    `(/proc/*/fd:) pid=\${line#/proc/}; pid=\${pid%/fd:}; [ "$pid" != "$$" ] || seen=1;; ` +
     '(*" -> $here"|*" -> $here/"*) if [ "$pid" != "$last" ]; then last=$pid; name=; { read -r name < "/proc/$pid/comm"; } 2>/dev/null; ' +
     `echo "${held}$name"; fi;; esac; done; [ -n "$seen" ] || echo "${unsure}"; }`;
 
@@ -18,7 +18,7 @@ const linux =
 const mac =
     `case "$here" in (*[!\\ -~]*|*\\\\*) echo "${unsure}";; (*) { PATH=$PATH:/usr/bin:/usr/sbin perl -e 'alarm 20; exec @ARGV' ` +
     'lsof -nPw +c 0 -a -u "$(id -u)" -F pcn; echo "end $?"; } 2>/dev/null | { seen=; ended=; last=; while IFS= read -r line; do case "$line" in ' +
-    '(p*) pid=${line#p}; [ "$pid" != "$$" ] || seen=1;; (c*) name=${line#c};; ' +
+    `(p*) pid=\${line#p}; [ "$pid" != "$$" ] || seen=1;; (c*) name=\${line#c};; ` +
     `(n"$here"|n"$here"/*) if [ "$pid" != "$last" ]; then last=$pid; echo "${held}$name"; fi;; ` +
     `("end 0"|"end 1") ended=1;; esac; done; [ -n "$seen" ] && [ -n "$ended" ] || echo "${unsure}"; };; esac`;
 
@@ -31,7 +31,7 @@ export const look = [
 ] as const;
 
 // value: what tells that, and what leaves the folder whole then, ending well.
-export const tell = '[ -z "$used" ] || printf "%s\\n" "$used"';
+export const tell = String.raw`[ -z "$used" ] || printf "%s\n" "$used"`;
 export const leave = `[ -z "$used" ] || { printf "${leaving}%s\\n%s\\n" "$here" "$used"; exit 0; }`;
 
 // value: what a look answered: the programs by name, each once, and whether it could tell.

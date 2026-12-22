@@ -28,7 +28,8 @@ export class InUse {
         if (input.folder === '' && machine.name() === thisMac) {
             return '';
         }
-        return (await this.#said(context, machine, emptied(input.folder))).join('; ');
+        const says = await this.#said(context, machine, emptied(input.folder));
+        return says.join('; ');
     };
 
     readonly planned = async (context: Context, machine: Machine): Promise<readonly string[]> =>

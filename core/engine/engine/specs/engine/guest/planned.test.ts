@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { guestFiles, settable } from '../../../internal/application/written.ts';
-import { cleared, filed, laid, madeHome, shell } from './__setup__/guest.ts';
+import { cleared, filed, laid, madeHome, shell, textOf } from './__setup__/guest.ts';
 
 const context = background();
 const keys = '.ssh/authorized_keys';
@@ -58,6 +58,23 @@ describe('planned', () => {
         expect(refused).toStrictEqual(want);
     });
 
+    test('a folder that is gone while the copy of a repair stands is never made anew', async () => {
+        // Given - a home whose folder of keys is only in the copy a cut repair left
+        const home = madeHome();
+        laid(home, { '.ssh.spwn-copy/authorized_keys': 'his\n' });
+        const files = filed(home);
+        const refused = [
+            await refusal(files.read(context, keys)),
+            await refusal(files.make(context, '.ssh')),
+        ];
+
+        // Then - reading and making it say so, and nothing is made
+        const why = ['system.failed', 'dev: .ssh'];
+        expect(refused.map((one) => one.slice(0, 2))).toStrictEqual([why, why]);
+        expect(refused[0]?.[2]).toContain('the copy a repair made of it');
+        expect(existsSync(join(home, '.ssh'))).toBe(false);
+    });
+
     test('a folder reached by a link is said as the folder, and a home of another account gets nothing', async () => {
         // Given - a linked folder, and a home that is root's
         const home = madeHome();
@@ -102,6 +119,37 @@ describe('planned', () => {
         expect([synced !== -1, (synced ?? 0) < (named ?? 0)]).toStrictEqual([true, true]);
     });
 
+    test.each(['his\n', undefined])(
+        'a disk that takes no byte is said, the file (%j) as it was and no copy left',
+        async (before) => {
+            // Given - a guest whose shell may write nothing in any file
+            const home = madeHome();
+            laid(home, {
+                '.ssh/config': 'his\n',
+                ...(before === undefined ? {} : { [keys]: before }),
+            });
+            chmodSync(join(home, '.ssh'), 0o700);
+            const run = shell(home, []);
+            const full = `trap '' XFSZ; ulimit -f 0; exec "$@"`;
+            const files = guestFiles(
+                'dev',
+                async (on, command) => await run(on, ['/bin/sh', '-c', full, 'full', ...command]),
+            );
+            const got = before === undefined ? undefined : await files.read(context, keys);
+            const seen = got?.seen ?? none;
+            const refused = await refusal(files.write(context, keys, { ...put, seen }));
+
+            // Then - the file is whole or still not there
+            expect(refused).toStrictEqual([
+                'system.failed',
+                `dev: ${keys}`,
+                'it could not be written, its disk may be full',
+            ]);
+            expect(textOf(home, keys)).toBe(before);
+            expect(readdirSync(join(home, '.ssh'))).toHaveLength(before === undefined ? 1 : 2);
+        },
+    );
+
     test('a setting reaches the file of public keys alone: any other runs nothing', async () => {
         // Given - the door as a setting is handed it, and a file that may hold a secret
         const home = madeHome();
@@ -112,6 +160,8 @@ describe('planned', () => {
             await refusal(files.read(context, '.netrc')),
             await refusal(files.write(context, '.netrc', { ...put, seen: none })),
             await refusal(files.make(context, '.config')),
+            await refusal(files.write(context, '.ssh', { ...put, seen: none })),
+            await refusal(files.read(context, '.ssh')),
         ];
 
         // Then - no byte of it became a word of a command
@@ -120,6 +170,8 @@ describe('planned', () => {
             [`Error: a setting writes no .netrc in a machine, ${only}`],
             [`Error: a setting writes no .netrc in a machine, ${only}`],
             [`Error: a setting writes no .config in a machine, ${only}`],
+            [`Error: a setting writes no .ssh in a machine, ${only}`],
+            [`Error: a setting writes no .ssh in a machine, ${only}`],
         ]);
         expect(ran).toStrictEqual([]);
         await files.make(context, '.ssh');

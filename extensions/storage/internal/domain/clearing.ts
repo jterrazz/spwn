@@ -33,8 +33,7 @@ export function clearing(home: string, folder: string): readonly string[] {
     return run([...reach, ...empty], home, folder);
 }
 
-// value: the same with nobody there to say yes: it looks right before it removes anything, and a folder a program holds
-// something open in, or that it cannot tell of, is left whole, said, and ends well.
+// value: the same with nobody there: a folder in use, or of which it cannot tell, is left whole, said, and ends well.
 export function clearingUnused(home: string, folder: string): readonly string[] {
     return run([...reach, ...look, leave, ...empty], home, folder);
 }
