@@ -1,9 +1,17 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { kept } from '../../../../kernel/secret/screen.ts';
 import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
+import { unheard, within } from '../domain/bounded.ts';
 import { mostBody } from '../domain/steps.ts';
 
 const encoder = new TextEncoder();
+
+// value: the exit of curl for an answer past its size limit.
+const tooLarge = 63;
+
+// value: a script is fetched while a plan waits for it: one minute, and the most a machine takes in one word.
+const bound = { bytes: mostBody, seconds: 60 };
 
 // invariant: a script's body is fetched once per act, as the user, into the engine, which hands the very same bytes to
 // the step that runs them: nothing between the fetch and the run is read again, from the address or from a file. No file is written, since a machine's run takes words and no input; so a body past the most a
@@ -15,6 +23,7 @@ export async function fetched(
     plugin: string,
     address: string,
 ): Promise<string> {
+    const said = kept(address);
     let got: Awaited<ReturnType<Machine['run']>>;
     try {
         got = await machine.run(
@@ -26,18 +35,20 @@ export async function fetched(
             '=https',
             '--proto-redir',
             '=https',
+            ...within(bound),
             address,
         );
     } catch (error) {
-        throw stepFailed.because(`${plugin}: curl ${address}`, error);
+        throw stepFailed.because(`${plugin}: curl ${said}`, error);
     }
     if (got.exit !== 0) {
-        throw stepFailed.of(`${plugin}: curl ${address} (exit ${String(got.exit)})`);
+        const why = unheard(address, got.exit, bound) ?? `curl ${said} (exit ${String(got.exit)})`;
+        throw (got.exit === tooLarge ? scriptTooLarge : stepFailed).of(`${plugin}: ${why}`);
     }
     const size = encoder.encode(got.output).length;
     if (size > mostBody) {
         throw scriptTooLarge.of(
-            `${plugin}: ${address} serves ${String(size)} bytes, past the ${String(mostBody)} (128 KiB) a machine takes in one word`,
+            `${plugin}: ${said} serves ${String(size)} bytes, past the ${String(mostBody)} (128 KiB) a machine takes in one word`,
         );
     }
     return got.output;

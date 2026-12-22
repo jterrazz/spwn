@@ -1,95 +1,11 @@
 import { settled } from '@spwn/test/double';
 
-import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../contract/documents.ts';
-import { installing, recordOf, removal, zed } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
-
-const tool = '@fleet/tool';
-const names = { brew: 'jq', cask: 'zed' } as const;
-
-type Side = keyof typeof names;
-
-type World = ReturnType<typeof inWorld>;
-
-function held(side: Side): string {
-    return `${side === 'brew' ? 'formula' : 'cask'}:${names[side]}`;
-}
-
-function nothing(_line: string): void {
-    // value: nothing happens on the machine as a line is asked.
-}
-
-// value: every call the Mac and its shelf are asked, the one of a number failing once, and Homebrew's answers to a
-// removal, which the world does not give.
-function watched(dev: World) {
-    const { run } = dev;
-    const on = { calls: [] as string[], failing: 0, when: nothing };
-    const call = (line: string): boolean => {
-        on.calls.push(line);
-        on.when(line);
-        return on.calls.length === on.failing;
-    };
-    Object.defineProperty(dev, 'run', {
-        value: async (...args: Parameters<typeof run>) => {
-            const line = wordsOf(args).join(' ');
-            if (call(line)) {
-                return { exit: 1, output: '' };
-            }
-            if (line.includes('brew uninstall ')) {
-                dev.held.delete(held(line.includes('--formula') ? 'brew' : 'cask'));
-                return { exit: 0, output: '' };
-            }
-            return line.startsWith('brew uses --installed ')
-                ? { exit: 0, output: '' }
-                : await run(...args);
-        },
-    });
-    dev.shelf.putting = () => {
-        if (call('put')) {
-            throw new Error('disk full');
-        }
-    };
-    return on;
-}
-
-// value: a Mac whose tool was installed by one side of Homebrew, and whose plugin now offers both.
-async function mover(from: Side) {
-    const to: Side = from === 'brew' ? 'cask' : 'brew';
-    const beside = new Map([[tool, zed.replace('cask: zed', `${from}: ${names[from]}`)]]);
-    const dev = inWorld('bare macos', { beside, store: false });
-    dev.held.add('brew');
-    const [exit] = await dev.command(...installing(tool));
-    if (exit !== 0) {
-        throw new Error('the first install failed');
-    }
-    beside.set(tool, zed.replace('cask: zed', 'cask: zed\n        brew: jq'));
-    const on = watched(dev);
-    return {
-        calls: on.calls,
-        dev,
-        // value: the call of that number, from the next one on, fails once; 0 for none.
-        failAt: (at: number) => {
-            on.calls.length = 0;
-            on.failing = at;
-        },
-        // value: what happens on the machine as a line is asked.
-        during: (happens: (line: string) => void) => {
-            on.when = happens;
-        },
-        has: (side: Side) => dev.held.has(held(side)),
-        put: (side: Side) => {
-            dev.held.delete(held(side));
-            dev.held.add(held(side));
-        },
-        move: async () => await dev.command('plugins', 'move', '--on', 'dev', tool, '--to', to),
-        remove: async () => await dev.command(...removal(tool)),
-        to,
-        tool,
-    };
-}
+import { recordOf } from '../__setup__/bench.ts';
+import { mover } from './__setup__/mover.adapter.ts';
+import type { Side } from './__setup__/mover.adapter.ts';
 
 const context = background();
 const sides: readonly Side[] = ['brew', 'cask'];
@@ -115,12 +31,14 @@ describe('move', () => {
             const stood = [one.has(from), one.has(one.to)];
             const [removed] = await one.remove();
 
-            // Then - install, record, uninstall; the answer says both steps, and the new copy is Spwn's to take back
+            // Then - the move is noted, then install, record, uninstall, and the note goes; the answer says both steps, and the new copy is Spwn's to take back
             expect([exit, stood]).toStrictEqual([0, [false, true]]);
             expect(order.map((line) => verb(line) || line)).toStrictEqual([
+                'put',
                 'install',
                 'put',
                 'uninstall',
+                'put',
             ]);
             expect(strict(output, changed).steps).toHaveLength(2);
             expect([record?.way, record?.receipts?.length]).toStrictEqual([one.to, 1]);

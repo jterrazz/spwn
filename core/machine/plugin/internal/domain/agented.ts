@@ -3,6 +3,7 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import type { Skill, Source } from '../../../../plugin/manifest.ts';
 import { ledgerOf, markersOf } from './agents.ts';
 import type { Agent } from './agents.ts';
+import { fetchingSkill, signingIn } from './cloned.ts';
 
 // value: the file a skill Spwn placed holds beside its `SKILL.md`: the repository, the folder and the commit it was
 // taken at, then the plugin that gave it and that plugin's sum. A folder without it is the owner's, never written over
@@ -67,8 +68,12 @@ const placing = [
     'mkdir -p "$parent"',
     'tmp=$(mktemp -d "$parent/.spwn-skill.XXXXXX")',
     'trap \'rm -rf "$tmp"\' EXIT',
-    'git init -q "$tmp/repo"',
-    'git -C "$tmp/repo" fetch -q --depth 1 "$url" "$commit"',
+    'unset GIT_DIR GIT_WORK_TREE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS',
+    'export GIT_CEILING_DIRECTORIES="$parent" GIT_TERMINAL_PROMPT=0',
+    ...signingIn,
+    'export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"',
+    'git init -q --template= "$tmp/repo"',
+    ...fetchingSkill,
     'test "$(git -C "$tmp/repo" rev-parse FETCH_HEAD)" = "$commit"',
     'git -C "$tmp/repo" archive --format=tar FETCH_HEAD -- "$path" | tar -x -C "$tmp"',
     'test -f "$tmp/$path/SKILL.md"',

@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
+import type { Carries, Changed, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
     ListInput,
@@ -11,14 +11,11 @@ import type {
     UpdateInput,
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay } from '../../contract/modes.ts';
-import type { Method } from '../domain/method.ts';
 import { way } from '../domain/method.ts';
-import { names } from '../domain/steps.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { foretold } from './foretelling.ts';
 import type { Foresees } from './foretelling.ts';
-import { heldOf, heldUnlessAbsent } from './held.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
@@ -29,6 +26,7 @@ import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
+import { present } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
 import type { Moving } from './switching.ts';
 import { systemOf } from './system.ts';
@@ -41,28 +39,6 @@ async function nothing(): Promise<void> {
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
-}
-
-async function present(
-    context: Context,
-    machine: Machine,
-    method: Method | undefined,
-    record: Install | undefined,
-): Promise<boolean> {
-    if (method === undefined) {
-        return false;
-    }
-    if (way(method) === 'script') {
-        return record?.way === 'script' && record.begun !== true;
-    }
-    const required = names(method);
-    const by = way(method);
-    return await heldUnlessAbsent(
-        context,
-        machine,
-        by,
-        async () => required.length > 0 && required.every(await heldOf(context, machine, by)),
-    );
 }
 
 export class Plugins {
@@ -97,7 +73,7 @@ export class Plugins {
             throw await missingPlugin(context, this.#handed.library, input.plugin);
         }
         const at = records.find((record) => record.plugin === one.name);
-        const installed = await present(context, machine, one.method, at);
+        const installed = await present(context, machine, one, at);
         return {
             added: at?.added ?? [],
             installed,

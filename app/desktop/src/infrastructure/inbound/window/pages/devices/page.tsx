@@ -1,5 +1,5 @@
 import { Button, Dot, PageHead, Section } from '@spwn/components/graphite';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
@@ -72,6 +72,18 @@ function Version({
     );
 }
 
+// value: the hardware in its parts, each kept whole, so a wrapped line neither cuts one nor starts with a dot.
+function Hardware({ said }: { readonly said: string | undefined }): ReactNode {
+    const parts = said?.split(' · ');
+    return (
+        parts?.map((part, at) => (
+            <Fragment key={part}>
+                <span className="whole">{at < parts.length - 1 ? `${part} ·` : part}</span>{' '}
+            </Fragment>
+        )) ?? NONE
+    );
+}
+
 // invariant: the memory of a device that does not answer is unmeasured, never the last value it answered.
 function freeOf(
     device: Device,
@@ -84,11 +96,13 @@ function freeOf(
 }
 
 function Row({
+    alone,
     current,
     versions,
     device,
     operations,
 }: {
+    readonly alone: boolean;
     readonly current: string | undefined;
     readonly device: Device;
     readonly versions: boolean;
@@ -116,16 +130,18 @@ function Row({
                 <Reach device={device} />
             </td>
             <td className="t2">
-                {hardwareOf({
-                    ...device,
-                    memory:
-                        servedOf(device.memory) ??
-                        (memory === undefined || memory.max === 0 ? device.memory : memory.max),
-                    cpus: cpu?.cores ?? device.cpus,
-                }) ?? NONE}
+                <Hardware
+                    said={hardwareOf({
+                        ...device,
+                        memory:
+                            servedOf(device.memory) ??
+                            (memory === undefined || memory.max === 0 ? device.memory : memory.max),
+                        cpus: cpu?.cores ?? device.cpus,
+                    })}
+                />
             </td>
             <td className="num">{machines === undefined ? NONE : machines.length}</td>
-            <td className="num">{freeOf(device, operations, free)}</td>
+            {alone ? null : <td className="num free">{freeOf(device, operations, free)}</td>}
             {versions ? (
                 <td className={old ? 'mono' : 'mono t2'}>
                     <Version current={current} device={device} />
@@ -144,6 +160,8 @@ function Table({
     readonly devices: readonly Device[];
     readonly operations: readonly Operation[];
 }): ReactElement {
+    // value: a Mac alone says its memory and its disk under its row, so its column of free memory would say it twice.
+    const alone = devices.length === 1 && devices[0]?.reach === 'ok';
     const versions = devices.some((one) => servedOf(one.version) !== undefined);
     return (
         <>
@@ -159,13 +177,14 @@ function Table({
                                 <th>State</th>
                                 <th>Hardware</th>
                                 <th className="n1 r">Machines</th>
-                                <th className="n1 r">Memory free</th>
+                                {alone ? null : <th className="n1 r free">Memory free</th>}
                                 {versions ? <th>Spwn</th> : null}
                             </tr>
                         </thead>
                         <tbody>
                             {devices.map((device) => (
                                 <Row
+                                    alone={alone}
                                     current={current}
                                     device={device}
                                     key={device.id}
@@ -177,9 +196,7 @@ function Table({
                     </table>
                 </div>
             </Section>
-            {devices.length === 1 && devices[0]?.reach === 'ok' ? (
-                <Capacity device={devices[0]} />
-            ) : null}
+            {alone && devices[0] !== undefined ? <Capacity device={devices[0]} /> : null}
         </>
     );
 }

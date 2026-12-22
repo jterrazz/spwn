@@ -8,4 +8,4 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-node-24.22.2-834ff324/.whole }
+              installed-if: { path: ~/.local/share/job-node-24.22.2-2b2149cc/.whole }
