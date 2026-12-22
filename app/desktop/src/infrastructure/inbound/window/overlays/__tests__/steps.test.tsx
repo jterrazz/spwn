@@ -15,7 +15,7 @@ test('a tool is told by its title in the Library, and by its own name without on
         count: 1,
         device: 'Lab Mac',
         images: [],
-        job: { digest: 'sha256:1', file: '@spwn/support', packs: [], tools },
+        job: { defaults: {}, file: '@spwn/support', packs: [], snapshot: 'sha256:1', tools },
         library: library ?? [],
         values: {},
     });
