@@ -64,12 +64,19 @@ export const homeless = new Mode({
     when: 'the home of this account is not an absolute path written clean, so it holds no preferences file to open',
 });
 
+export const noEditor = new Mode({
+    code: 'engine.no-editor',
+    repair: "write `editor` in your preferences file as a program's name, or its whole path from the root, with plain words after it, such as `code --wait`",
+    type: refused,
+    when: 'the editor your preferences name cannot be run as it is written',
+});
+
 // value: the declaration of `preferences edit`, which no engine answers: the command line binds it to the owner's
 // editor, run at his terminal on his preferences file, which Spwn never writes, and reads its words and its help by
 // it, as it reads every command.
 export const editOf: Acts<Readonly<Record<never, never>>, Readonly<Record<never, never>>> = {
     answers: wire.document('NoInput', {}),
-    errors: [homeless],
+    errors: [homeless, noEditor],
     example: 'preferences edit',
     inputs: {},
     mark: 'acts',
