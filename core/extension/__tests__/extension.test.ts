@@ -111,7 +111,8 @@ const beyond = new Set([
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
 // engine's clock, which dates a reading; `Prepared.notices`, what a key's plan says with no step (the
 // setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
-// says beside them, and what a step says it left; and `History.owes`, what a fresh start must not forget.
+// says beside them, and what a step says it left; `Machine.fileNaming`, the file that decides a switch, which a plan
+// reads and `turn` alone answered; and `History.owes`, what a fresh start must not forget.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
