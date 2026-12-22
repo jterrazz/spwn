@@ -146,32 +146,79 @@ function bunList(packages: readonly string[]): string {
     return `${head}${packages.map((one, at) => `${at === packages.length - 1 ? '└──' : '├──'} ${one}\n`).join('')}`;
 }
 
+// value: what Spwn's reads of Bun's folders answer: its list with the lock and the `package.json` beside it, no command
+// taken by something else, and the folder of a copy, new at each install (`bun-copy`).
+function bunFolders(state: State, body: string, named: readonly string[]): Ran {
+    const listed = state.held.filter((one) => one.startsWith('bun:')).map((one) => one.slice(4));
+    if (body.includes('taken/')) {
+        return done;
+    }
+    if (!body.includes('==lock==')) {
+        const [, copied = ''] = named;
+        const version = listed.find((one) => one.startsWith(`${copied}@`))?.slice(copied.length + 1);
+        const made = aptAt(state, 'bun-copy', copied).replace('.', '');
+        return version === undefined
+            ? { exit: 1, output: '' }
+            : { exit: 0, output: `${version}\n${made}:1700000000.123456789\n` };
+    }
+    const names = listed.map((one) => [one.slice(0, one.lastIndexOf('@')), '*']);
+    const file = `==file==\n${JSON.stringify({ dependencies: Object.fromEntries(names) })}\n`;
+    const beside = listed.length === 0 ? '' : `==lock==\n==kept==\n${file}`;
+    return { exit: 0, output: `${bunList(listed)}${beside}` };
+}
+
 // value: what Bun answers once it is on the guest: its version, its registry's one package of the name asked, at 1.0.0,
-// an install, which puts the package on it, and the list of its global packages; with no Bun, a shell finds no program
-// `bun`.
+// an install, a removal, and the list of its global packages; with no Bun, a shell finds no program `bun`.
 function bun(state: State, argv: readonly string[]): Ran | undefined {
-    if (argv[0] !== 'bun') {
+    const [program, flag, body = '', , ...named] = argv;
+    const shell =
+        program === '/bin/sh' &&
+        ((flag === '-c' && argv[3] === 'bun') || (flag === '-ec' && named[0] === 'bun'));
+    if (program !== 'bun' && !shell) {
         return undefined;
     }
     if (!state.held.includes('bun')) {
         return { exit: 127, output: 'bun: command not found\n' };
     }
-    const [, verb, ...rest] = argv;
-    if (verb === '--version') {
+    if (shell) {
+        return bunFolders(state, body, named);
+    }
+    const line = argv.join(' ');
+    if (line === 'bun --version') {
         return { exit: 0, output: '1.4.5\n' };
     }
-    if (verb === 'pm' && rest.join(' ') === 'ls -g') {
+    if (line === 'bun pm ls -g') {
         const listed = state.held.filter((one) => one.startsWith('bun:'));
-        return { exit: 0, output: bunList(listed.map((one) => one.slice('bun:'.length))) };
+        return { exit: 0, output: bunList(listed.map((one) => one.slice(4))) };
     }
-    if (verb === 'pm' && rest[0] === 'view' && rest[2] === '--json' && rest[1] !== undefined) {
-        return { exit: 0, output: `{"name":"${rest[1]}","version":"1.0.0"}\n` };
+    const viewed = /^bun pm view (?<name>@?[^@\s]+)\S* --json$/u.exec(line)?.groups?.['name'];
+    if (viewed !== undefined) {
+        return { exit: 0, output: `{"name":"${viewed}","version":"1.0.0"}\n` };
     }
-    if (verb === 'add' && rest[0] === '-g' && rest[1] !== undefined) {
-        state.held.push(`bun:${rest[1]}`);
+    return bunChanged(state, line);
+}
+
+// value: an install or a removal by Bun, and what the guest holds of it after.
+function bunChanged(state: State, line: string): Ran | undefined {
+    const asked = /^bun (?<verb>add|remove) -g (?<name>@?[^@\s]+)(?:@(?<version>\S+))?$/u.exec(
+        line,
+    )?.groups;
+    if (asked === undefined) {
+        return undefined;
+    }
+    const { name = '', verb, version = '1.0.0' } = asked;
+    const at = state.held.findIndex((one) => one.startsWith(`bun:${name}@`));
+    if (verb === 'add' && state.held[at] === `bun:${name}@${version}`) {
         return done;
     }
-    return undefined;
+    if (at !== -1) {
+        state.held.splice(at, 1);
+    }
+    if (verb === 'add') {
+        state.held.push(`bun:${name}@${version}`);
+        aptSet(state, 'bun-copy', name, String(state.ran.length));
+    }
+    return done;
 }
 
 // value: what uv answers once it is on the guest: its version, a tool it is asked to install or to remove, the list of

@@ -11,7 +11,7 @@ export type Session = {
     readonly challenge: Uint8Array;
     count: number;
     readonly device: Row;
-    readonly running: Map<number, () => void>;
+    readonly running: Map<number, () => boolean>;
     readonly there: Hello;
     readonly verdict: Verdict;
 };

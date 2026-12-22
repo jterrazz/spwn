@@ -37,6 +37,10 @@ export async function listedAsGlobal(
         return () => false;
     }
     const listed = await listing(context, machine, ...globals.asks);
+    const why = globals.refuses?.(listed);
+    if (why !== undefined) {
+        throw stepFailed.of(`nothing is done with ${given}: ${why}`);
+    }
     const names = globals.names(listed);
     const broken = globals.broken?.(listed) ?? [];
     return (name) => {
