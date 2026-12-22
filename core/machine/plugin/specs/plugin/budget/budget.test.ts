@@ -25,13 +25,15 @@ describe('budget', () => {
         expect({
             bun: count(ran, 'bun pm view'),
             dpkg: count(ran, 'dpkg-query'),
+            dry: count(ran, 'apt-get -o'),
             mise: count(ran, 'mise -C / latest'),
             names: count(ran, 'apt-cache'),
             probes: count(ran, '/bin/sh -c while') + count(ran, '/bin/sh -c command'),
-            refresh: count(ran, archiveRead.update) + count(ran, 'apt-get'),
+            refresh: count(ran, archiveRead.update) + count(ran, 'apt-get update'),
         }).toStrictEqual({
             bun: parts.bun.length,
             dpkg: 1,
+            dry: 2,
             mise: parts.mise.length,
             names: 2,
             probes: 2,

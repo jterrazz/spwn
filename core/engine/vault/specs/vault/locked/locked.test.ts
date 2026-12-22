@@ -37,7 +37,7 @@ async function kept() {
 
 function told(error: Error | undefined): string {
     const failure = held(error);
-    return `${failure?.mode.code ?? ''} | ${failure?.mode.when ?? ''} | ${failure?.repair ?? ''}`;
+    return `${failure?.message ?? ''} | ${failure?.mode.when ?? ''} | ${failure?.repair ?? ''}`;
 }
 
 const changing = [
@@ -64,9 +64,9 @@ describe('locked', () => {
 
             // Then - each says locked and its next step, never that it may be incomplete, and the vault is as it was
             expect(said).toStrictEqual(
-                changing.map(
-                    () =>
-                        "keychain.locked | this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed | unlock it in Keychain Access, then run again",
+                ['other', name, name].map(
+                    (one) =>
+                        `keychain.locked: ${one} | this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed | unlock it in Keychain Access, then run again`,
                 ),
             );
             expect(JSON.stringify(await shelf.all(here))).toBe(before);
@@ -86,8 +86,12 @@ describe('locked', () => {
             said.push(told(error));
         }
 
-        // Then - each says it may be incomplete
-        const general = said.filter((one) => /^vault\.no-keychain .*may be incomplete/u.test(one));
+        // Then - each says it may be incomplete, the number macOS answered, and what to do next
+        const general = said.filter((one) =>
+            /^vault\.no-keychain: [a-z-]+: the keychain answered -34 .*may be incomplete.*run `spwn vault list`.*then run again/u.test(
+                one,
+            ),
+        );
         expect(general).toHaveLength(changing.length);
     });
 
@@ -100,7 +104,26 @@ describe('locked', () => {
         const { error } = await ask(calls, here, 'vault.remove', { secret: name });
 
         // Then - the refusal says it may be incomplete, and what finishes it
-        expect(told(error)).toMatch(/^vault\.no-keychain .*may be incomplete.*vault remove/u);
+        expect(told(error)).toMatch(/^vault\.no-keychain: .*may be incomplete.*vault remove/u);
+    });
+
+    test('an item another build kept says which it is and what to do, and that step finishes the removal', async () => {
+        // Given - a secret whose item macOS lets another build alone delete
+        const { calls, door } = await kept();
+        door.refuses = { delete: invalidOwnerEdit };
+
+        // When - it is removed, then its owner takes the item away in Keychain Access and runs the removal again
+        const { error } = await ask(calls, here, 'vault.remove', { secret: name });
+        door.items.clear();
+        door.refuses = {};
+        const again = await ask(calls, here, 'vault.remove', { secret: name });
+        const listed = await ask(calls, here, 'vault.list', {});
+
+        // Then - the refusal names the item and the step, and nothing is left after it
+        expect(told(error)).toMatch(
+            /^keychain\.untrusted: vault\.deploy-token .*remove the item in Keychain Access, then run again$/u,
+        );
+        expect([again.error, listed.out]).toStrictEqual([undefined, { secrets: [] }]);
     });
 
     test('no repair of the vault tells to try a verb', async () => {
@@ -108,7 +131,7 @@ describe('locked', () => {
         const { calls, door } = await kept();
         door.add = async () => await Promise.resolve({ status: unlike });
         const added = await ask(calls, here, 'vault.add', { name: 'other' });
-        door.refuses = { delete: invalidOwnerEdit };
+        door.refuses = { delete: unknownStatus };
         const removed = await ask(calls, here, 'vault.remove', { secret: name });
         const granted = await ask(calls, here, 'vault.grant', { secret: name, to: 'build' });
 

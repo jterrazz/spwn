@@ -13,6 +13,7 @@ import { kept } from './counted.ts';
 import type { Names } from './gateway/preferences.ts';
 import { uninstallCalls } from './installed.ts';
 import { lifeCalls } from './life.ts';
+import { looked } from './looked.ts';
 import { own } from './own.ts';
 import type { Parts } from './parts.ts';
 import { watching } from './watching.ts';
@@ -81,10 +82,11 @@ export function beaten(
     readonly logSources: readonly string[];
 } {
     const beats = beatsOf(bricks.held);
+    const calls = listed(world, bricks).map((call) => looked(call, bricks.held.looking));
     return {
         beats,
         // invariant: every act has the needs read again once: one whose end the process tells is read again there.
-        calls: watching(listed(world, bricks), beats, (told) => {
+        calls: watching(calls, beats, (told) => {
             bricks.held.wake?.();
             if (!told) {
                 bricks.notices.again();

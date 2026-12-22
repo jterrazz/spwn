@@ -3,6 +3,7 @@ import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { asOne } from '../../../../kernel/confirmation/sharing.ts';
+import { shownWords } from '../../../../kernel/secret/address.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
@@ -61,7 +62,7 @@ export function shown(steps: readonly Planned[]): readonly Shown[] {
     return steps.map((p) => ({
         key: p.key,
         does: p.step.does(),
-        run: p.step.run().join(' '),
+        run: shownWords(p.step.run()).join(' '),
         ...(p.step.root() ? { root: true } : {}),
         ...(p.removes ? { removes: true } : {}),
     }));
@@ -80,10 +81,9 @@ export function summed(steps: readonly Planned[]): readonly Sum[] {
 }
 
 function listed(owner: Key, document: string): readonly string[] {
-    if (document === '' || document === 'null' || owner.items === undefined) {
-        return [];
-    }
-    return owner.items(document);
+    return document === '' || document === 'null' || owner.items === undefined
+        ? []
+        : owner.items(document);
 }
 
 // value: the items of the document the record keeps for a key that the wanted one no longer lists; a key that answers
