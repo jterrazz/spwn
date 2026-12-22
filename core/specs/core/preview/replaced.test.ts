@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';
-import { covered, create, file, pressing, preview } from './__setup__/pressing.ts';
+import { covered, create, file, pressing, preview, written } from './__setup__/pressing.ts';
 import type { Covered, Pressing } from './__setup__/pressing.ts';
 
 afterEach(settled);
@@ -92,6 +92,30 @@ describe('replaced', () => {
             expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: doubt }]);
         },
     );
+
+    // invariant: a person who reads the refusal alone learns what the steps that ran may have replaced: `setup`, whose
+    // script the guest refuses, comes after `tool`.
+    test.each([
+        ['names the package it may have replaced', replaces, named],
+        ['says the doubt of its dry run', '', doubt],
+    ])('an apply that fails after an install %s', async (_what, output, says) => {
+        // Given - a machine whose apt installs a tool, and whose next step is refused
+        const { guest, on } = await pressing();
+        guest.dry = { errors: '', exit: 0, output };
+        lay(join(on.project, file), written);
+        await create(on, '');
+        const [, planned] = await on.run('machinefile', 'plan', '--on', 'dev');
+
+        // When - the whole file is applied
+        const seen = /"digest":"(?<digest>[0-9a-f]+)"/u.exec(planned)?.groups?.digest ?? '';
+        const [exit, , told] = await on.run(
+            ...['machinefile', 'apply', '--on', 'dev', '--seen', seen, '--yes'],
+        );
+
+        // Then - it is refused, and its refusal holds the sentence once
+        expect([exit, told.split(':')[0]]).toStrictEqual([1, 'machinefile.step-failed']);
+        expect(told.split(says)).toHaveLength(2);
+    });
 
     test('on a machine no preview made, the replaced package is said and is a difference', async () => {
         // Given - a machine made with no preview, whose apt would replace a package it holds

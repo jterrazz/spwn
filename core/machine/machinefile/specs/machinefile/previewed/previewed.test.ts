@@ -1,13 +1,18 @@
 import { settled } from '@spwn/test/double';
 
+import { remember } from '../../../../../extension/bind.ts';
+import type { Traits } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
+import { compose } from '../../../composition.ts';
+import { applies, follows } from '../../../contract/documents.ts';
 import { Foreseeing } from '../../../internal/application/foreseeing.ts';
 import { Presses } from '../../../internal/application/presses.ts';
-import { unreadOf, unsaid } from '../../../internal/domain/covering.ts';
-import type { Foreseen } from '../../../internal/domain/covering.ts';
+import type { Press } from '../../../internal/application/presses.ts';
+import { uncovered, unreadOf, unsaid } from '../../../internal/domain/covering.ts';
+import type { Foreseen, Held } from '../../../internal/domain/covering.ts';
 import { projectOf as doorOf, sourced } from '../../../internal/infrastructure/files/files.ts';
-import { projectOf, words } from '../__setup__/proofs.ts';
+import { machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: what a preview keeps that left one thing to the machine, of that kind.
 function seen(kind: string): Foreseen {
@@ -16,6 +21,49 @@ function seen(kind: string): Foreseen {
         sources: [],
         steps: [],
         unknown: [{ key: '', kind, says: 'a thing' }],
+    };
+}
+
+// value: the differences of a plan with its preview, on a machine whose press a proof changes after the fact, as no call
+// of the brick can: each guard is then alone to see it.
+async function differing(
+    change: Partial<Press>,
+    already: readonly object[] = [],
+): Promise<readonly string[]> {
+    const project = await projectOf({ Machinefile: 'words: [hi]\n' });
+    const dev = machineOf('dev', compose(project.files, [words]));
+    let facts: Traits = dev.facts();
+    const presses = new Presses();
+    const foreseen = new Foreseeing(sourced(doorOf(project.files), undefined), [words], {
+        blank: (asked) => {
+            facts = asked;
+            return { machine: dev, unanswered: () => [] };
+        },
+        creation: async () => await Promise.resolve('one'),
+        now: () => new Date(0),
+        presses,
+        told: async () => await Promise.resolve(facts),
+        unchosen: 'chosen-at-install',
+    });
+    const input = { arch: '', machinefile: 'Machinefile', release: '', system: 'ubuntu' };
+    const { digest: preview } = await foreseen.preview(background(), input);
+    await remember(background(), dev, follows, { file: 'Machinefile' });
+    for (const one of already) {
+        await remember(background(), dev, applies, one);
+    }
+    const press = { creation: 'one', file: 'Machinefile', made: 0, preview, word: 'mine' };
+    presses.press('dev', { ...press, ...change });
+    const said = await foreseen.covered(background(), dev, { press: 'mine', preview });
+    return said.differences;
+}
+
+// value: a step that asks apt for `tool` at a version.
+function asks(version: string): Held {
+    return {
+        asked: { name: 'tool', version, way: 'apt' },
+        does: `install tool (${version})`,
+        key: 'plugins',
+        run: ['apt-get', 'install', `tool=${version}`],
     };
 }
 
@@ -84,5 +132,50 @@ describe('previewed', () => {
                 new Set(['of its image']),
             ).map((one) => one.says),
         ).toStrictEqual(['words: said since: the preview did not say it']);
+    });
+
+    test('a press held as it was made leaves no difference', async () => {
+        // Given - a machine just made with a preview, and nothing changed since
+
+        // Then - its plan is the preview's
+        expect(await differing({})).toStrictEqual([]);
+    });
+
+    test.each([
+        [
+            'was made to follow another file',
+            { file: 'other.yaml' },
+            [],
+            'dev was created to follow other.yaml, not Machinefile',
+        ],
+        [
+            'is another creation under the name',
+            { creation: 'before' },
+            [],
+            'dev is not a machine this engine just created with a preview and left as it was made',
+        ],
+        [
+            'had something applied',
+            {},
+            [{ file: 'Machinefile', keys: {} }],
+            'something was already applied to dev',
+        ],
+    ])('a machine that %s is outside its preview, by that alone', async (_what, change, already, says) => {
+        // Given - a press that one thing alone tells from the machine there
+
+        // Then - that thing is the one difference
+        expect(await differing(change, already)).toStrictEqual([says]);
+    });
+
+    test('a guest fills a version only with the words of one', () => {
+        // Given - a step whose version was left to the guest
+        const mark = 'chosen-at-install';
+        const strange = (version: string) =>
+            uncovered([asks(mark)], [asks(version)], mark).strange.length;
+
+        // Then - a version is the preview's step, and words that are none are not
+        expect(['2.0', '1:2.0~rc1-3', '1.0;reboot', '1.0 other', ''].map(strange)).toStrictEqual([
+            0, 0, 1, 1, 1,
+        ]);
     });
 });
