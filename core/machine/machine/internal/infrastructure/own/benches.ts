@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
+import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { folded } from '../../domain/name.ts';
 import { forgetOf } from './forget.ts';
@@ -33,7 +33,7 @@ function instant(value: string, claim: boolean): number {
 async function matches(opened: Hypervisor, context: Context, row: Entry) {
     return (
         !row.ephemeral ||
-        (row.guest !== '' && (await identityOf(opened, context, row.id)) === row.guest)
+        provedBy(row.guest ?? '', await identityOf(opened, context, row.id)) === 'same'
     );
 }
 
