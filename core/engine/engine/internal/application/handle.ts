@@ -18,6 +18,8 @@ import type { Files } from '../../../system/contract/files.ts';
 import type { RootPort } from '../../../system/contract/root.ts';
 import { guestDoor, guestHome } from './door.ts';
 import type { Histories, Place } from './gateway/histories.ts';
+import { keptBy, unkept } from './keeping.ts';
+import type { Upholding } from './spaces.ts';
 import type { Switches } from './switches.ts';
 
 // value: the one port of root of a machine, reached through the handle the engine opened on it.
@@ -30,6 +32,7 @@ export type Fleet = {
     readonly address: (context: Context, machine: string) => Promise<string>;
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
+    readonly upheld: Upholding['upheld'];
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
@@ -148,6 +151,13 @@ export function handle(given: Handed): Machine {
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
         fileNaming: async (context) => await given.switches.fileNaming(context, machine, of.name),
         turnedHere: async (context) => await given.switches.turnedHere(context, machine, of.name),
+        upheld: async (context, keep = false) =>
+            machine === thisMac
+                ? { ...unkept, asked: false }
+                : {
+                      ...(await fleet.upheld(context, machine, keep)),
+                      asked: await keptBy(given.switches, of.name)(context, machine),
+                  },
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };
     return opened;
@@ -158,4 +168,5 @@ export const noFleet: Fleet = {
     address: async () => await Promise.resolve(''),
     locate: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
     run: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
+    upheld: async (_context, machine) => await Promise.reject(noMachine.of(machine)),
 };

@@ -35,6 +35,7 @@ const nowhere: Machine = {
     turn: nothing,
     fileNaming: nothing,
     turnedHere: nothing,
+    upheld: nothing,
     turnedOn: nothing,
 };
 

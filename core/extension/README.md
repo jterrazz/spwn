@@ -125,6 +125,7 @@ checks each grant or declared name. A grant alone cannot supply an adapter.
 | `home-files`     | Read or remove a plain file by name in a declared home folder. Check whether a program is installed. | Declare at least one distinct, clean relative folder. This Mac lacks these file operations.                                                                            |
 | `host-files`     | Ask for the target's [home](../engine/host/home.ts).                                                 | The engine opens the host home locally. [Guests](../engine/engine/internal/application/door.ts) use commands in their own home. A missing home can block either route. |
 | `run-as-root`    | Ask the engine to authorize a declared admin plan by name.                                           | The engine holds the authorization. A refusal prevents that plan from starting.                                                                                        |
+| `keep-running`   | Ask the engine to keep a machine running and read how it is kept.                                    | Only the machine's own switch or its file has it started. The last word of its owner wins: a machine they stopped stays stopped.                                       |
 
 On guests, `read` and `remove` require one plain name directly in the
 declared folder. The walk rejects links, missing files and files with

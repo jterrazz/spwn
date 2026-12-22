@@ -2,7 +2,9 @@ import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { servers } from '@spwn/extensions/servers';
 
-const nothing = 'Start nothing now or with the Mac, and bring nothing back when it stops';
+const keeping =
+    'Keep web running from now on: start it when Spwn opens and when it stops by itself, until it is stopped from Spwn';
+const word = 'the last word on web: run';
 
 async function planned(machine: Machine, ...given: readonly string[]): Promise<unknown> {
     const words = ['servers', 'enable', '--on', 'web', ...given, '--plan'];
@@ -20,22 +22,22 @@ describe('plans', () => {
         const bare = await planned(machine);
         const on = await machine.turnedOn();
 
-        // Then - each says what is asked and what is not done, and nothing ran or was kept
+        // Then - each says what is asked and when it is started, and nothing ran or was kept
         expect(checked).toStrictEqual({
             steps: [
                 'Mark web as a server',
-                'Ask https://web.example/health from web each time its servers are listed',
-                nothing,
+                'Ask https://web.example/health from web every minute while it runs',
+                keeping,
             ],
-            writes: ['the switch of servers on web: on', 'servers.check/web'],
+            writes: ['the switch of servers on web: on', word, 'servers.check/web'],
         });
         expect(bare).toStrictEqual({
             steps: [
                 'Mark web as a server',
                 'Ask it no check: whether it answers is all Spwn says of it',
-                nothing,
+                keeping,
             ],
-            writes: ['the switch of servers on web: on'],
+            writes: ['the switch of servers on web: on', word],
         });
         expect([on, machine.ran]).toStrictEqual([false, []]);
     });
@@ -53,8 +55,8 @@ describe('plans', () => {
         expect(plan).toMatchObject({
             steps: [
                 'Leave web marked as a server',
-                'Ask web:80 from web each time its servers are listed, in place of web:5432',
-                nothing,
+                'Ask web:80 from web every minute while it runs, in place of web:5432',
+                keeping,
             ],
             writes: ['servers.check/web'],
         });
@@ -76,12 +78,30 @@ describe('plans', () => {
             steps: [
                 'Mark web as a server by its own switch: it is one today by a choice made for every machine',
                 'Ask it no check: whether it answers is all Spwn says of it',
-                nothing,
+                keeping,
             ],
-            writes: ['the switch of servers on web: on'],
+            writes: ['the switch of servers on web: on', word],
         });
         expect(again).toMatchObject({ writes: [] });
         expect([before, after]).toStrictEqual([false, true]);
+    });
+
+    test('a machine that is stopped is foretold left stopped, and kept from its next start', async () => {
+        // Given - a machine that is stopped
+        const machine = newMachine('web', servers()).stopped();
+
+        // When - an enable is foretold
+        const plan = await planned(machine);
+
+        // Then - nothing is started, and no word is written of it
+        expect(plan).toMatchObject({
+            steps: [
+                'Mark web as a server',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                'Start nothing now: web is stopped, and is kept running from its next start',
+            ],
+            writes: ['the switch of servers on web: on'],
+        });
     });
 
     test('a bad check, and a file that says off, refuse the plan as they refuse the enable', async () => {
@@ -103,9 +123,9 @@ describe('plans', () => {
             steps: [
                 'Leave web marked as a server, by mac.yaml',
                 'Ask it no check: whether it answers is all Spwn says of it',
-                nothing,
+                keeping,
             ],
-            writes: [],
+            writes: [word],
         });
     });
 });

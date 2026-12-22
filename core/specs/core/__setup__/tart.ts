@@ -33,6 +33,8 @@ export type Guests = {
     readonly registry?: string;
     readonly resizes?: boolean;
     readonly route?: string;
+    // value: what a program of this Mac answers to one line of words; none is a program the proof did not lay.
+    readonly says?: (line: string) => string | undefined;
     readonly wires?: Readonly<Record<string, string>>;
 };
 
@@ -273,6 +275,10 @@ export function tartOf(
                 guests.route !== undefined
             ) {
                 return { errors: '', exit: 0, output: guests.route };
+            }
+            const says = guests.says?.([command.program, ...args].join(' '));
+            if (says !== undefined) {
+                return { errors: '', exit: 0, output: says };
             }
             if (!own(command)) {
                 seen.unanswered.push(

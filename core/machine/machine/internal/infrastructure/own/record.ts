@@ -17,13 +17,12 @@ import {
     string,
     unique,
 } from '../../../../../kernel/schema/schema.ts';
-import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { noMachine, unpinned } from '../../../contract/modes.ts';
 import { macOS } from '../../domain/machine.ts';
-import type { Machine } from '../../domain/machine.ts';
 import { folded, guestNamed } from '../../domain/name.ts';
 import { bridged, nat } from '../../domain/network.ts';
 import type { Networking } from '../../domain/network.ts';
+import type { Word } from '../../domain/upheld.ts';
 
 // value: the system of a machine whose record is written before it is made, and so before its system is read.
 export const unread = 'unread';
@@ -49,6 +48,11 @@ const systems = enumOf(
 const networks = enumOf(
     { says: 'behind this Mac, reached by the Mac and its other machines alone', value: nat },
     { says: 'bridged onto the network this Mac is on', value: bridged },
+);
+
+const words = enumOf(
+    { says: 'that it run, so a machine kept running is started again when it stops', value: 'running' },
+    { says: 'that it be stopped, so nothing starts it but its owner', value: 'stopped' },
 );
 
 const root = object('a machine record', 'One machine the engine of this Mac made.', {
@@ -92,6 +96,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
         'the host key its first lockdown printed, pinned; none before its first lockdown',
         label,
     ),
+    word: optional(
+        words,
+        'the last thing its owner asked of it, by a start, a restart or a stop; none before the first',
+        label,
+    ),
     operation: optional(
         filled,
         'the token of the make that wrote it, while that make runs: a make acts only on the record that holds its own; none once the machine is made',
@@ -126,6 +135,7 @@ export type Record = {
     readonly network?: Networking;
     readonly operation?: string;
     readonly system: string;
+    readonly word?: Word;
 };
 
 const encoder = new TextEncoder();
@@ -152,6 +162,7 @@ export function written(one: Record): Uint8Array {
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
             ...filledOr('network', one.network, false),
             ...filledOr('host_key', one.host_key, one.host_key === ''),
+            ...filledOr('word', one.word, false),
             ...filledOr('operation', one.operation, one.operation === ''),
         }),
     );
@@ -210,36 +221,6 @@ export function systemOf(one: Record): string {
     return one.system === unread ? macOS : one.system;
 }
 
-// value: a machine whose make wrote its record and never its guest: a make that runs, or one cut before its guest
-// (JUDGEMENT-2026-12-05 section 1.4); the operations say which.
-export function notMade(one: Record): Machine {
-    return {
-        ...builds(one),
-        ephemeral: one.ephemeral === true,
-        id: one.id,
-        name: one.name,
-        state: 'not-made',
-    };
-}
-
-function builds(one: Record): { readonly build?: true } {
-    return building(one) ? { build: true } : {};
-}
-
-// value: a guest of the hypervisor as the fleet lists it, by the record that says Spwn made it: its disk, its state, its
-// system, and whether it is a throwaway.
-export function seen(guest: Guest, one: Record): Machine {
-    return {
-        ...builds(one),
-        disk: guest.disk,
-        ephemeral: one.ephemeral === true,
-        id: guest.name,
-        name: one.name,
-        state: guest.running ? 'running' : 'stopped',
-        system: systemOf(one),
-    };
-}
-
 // invariant: destructive upkeep and vault admission require an intact inventory, including incomplete creates.
 export async function inventory(shelf: Shelf, context: Context) {
     const [rows, damaged] = await open(store, document, shelf).list(context);
@@ -269,25 +250,6 @@ export async function inventory(shelf: Shelf, context: Context) {
             one.system !== unread &&
             (one.operation ?? '') === '',
     }));
-}
-
-export function listed(
-    guests: readonly Guest[],
-    records: readonly { readonly key: string; readonly document: Record }[],
-): readonly Machine[] {
-    const made = new Map<string, Record>(records.map(({ document: one, key }) => [key, one]));
-    const there = new Set(guests.map((guest) => guest.name));
-    const unmade = records
-        .map((row) => row.document)
-        .filter((one) => one.system === unread && !there.has(one.id))
-        .map((one) => notMade(one));
-    const fleet = guests.flatMap((guest) => {
-        const one = made.get(guest.name);
-        return one === undefined ? [] : [seen(guest, one)];
-    });
-    return unmade.length === 0
-        ? fleet
-        : [...fleet, ...unmade].toSorted((one, other) => (one.id < other.id ? -1 : 1));
 }
 
 // invariant: no entry in this build can finish a previous build's interrupted verification.

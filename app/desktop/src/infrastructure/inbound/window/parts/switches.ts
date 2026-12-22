@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { Shell } from '../../../../../application/gateway/shell.ts';
-import type { Begin } from '../../../../../application/gateway/work.ts';
+import type { Shell } from '../../../../application/gateway/shell.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
 
 // value: only the login item has a stored preference.
 export const SWITCHES = [['Open at login', 'Starts in the menu bar, without a window.']] as const;

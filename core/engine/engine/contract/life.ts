@@ -41,7 +41,7 @@ export const quitOf: Plans<typeof quitInput, Quit> = {
         consequence:
             input['stop-machines'] === ''
                 ? 'Spwn closes, and what it shares from this Mac ends with it, while its machines keep running'
-                : 'every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it',
+                : 'every running machine stops, its disk kept, and stays stopped until you start it, then Spwn closes, and what it shares from this Mac ends with it',
     }),
     errors: [machinesUnread, machineKept, noMachine, unreachable, busy],
     example: 'quit --stop-machines --yes',

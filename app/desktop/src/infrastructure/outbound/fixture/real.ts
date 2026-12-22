@@ -23,7 +23,7 @@ const EXTENSIONS = [
         'servers',
         'Servers',
         'server',
-        'Mark a machine as a server, and check that it answers each time its servers are listed.',
+        'Keep a machine running as a server, and check that it answers.',
     ],
     ['storage', 'Storage', 'database', 'See what a machine keeps and free what it can rebuild.'],
 ];

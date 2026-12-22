@@ -1,3 +1,5 @@
+import type { Upheld } from '../../../../extension/machine.ts';
+
 // value: the file a machine follows, and what it says of the extension.
 type Followed = { readonly on: boolean; readonly path: string };
 
@@ -7,6 +9,8 @@ export class Turning {
     everywhere: boolean | undefined;
     file: Followed | undefined;
     own: boolean | undefined;
+    // value: how the engine would keep it, a machine that runs and of which nothing was asked until told.
+    up: Omit<Upheld, 'asked'> = { next: '', runs: true, why: '', word: '' };
 
     // invariant: the file wins, then the switch, then the choice for every machine, then on unless `opt`.
     async on(opt = false): Promise<boolean> {
@@ -26,5 +30,14 @@ export class Turning {
     async turn(on: boolean): Promise<string> {
         this.own = this.file === undefined ? on : this.own;
         return await this.naming();
+    }
+
+    // invariant: a machine is kept by its own switch or its file alone, and asked to be only while it runs.
+    async upheld(opt: boolean | undefined, keep = false): Promise<Upheld> {
+        if (keep && this.up.runs) {
+            this.up = { ...this.up, word: 'running' };
+        }
+        const asked = (this.file !== undefined || this.own !== undefined) && (await this.on(opt));
+        return { ...this.up, asked };
     }
 }

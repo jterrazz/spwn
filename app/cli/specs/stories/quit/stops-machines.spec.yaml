@@ -6,7 +6,7 @@ runs:
     - command: quit --stop-machines
       exit: 2
       stderr: |
-          nothing ran: the call waits for your yes to what it does: every running machine stops, its disk kept, then Spwn closes, and what it shares from this Mac ends with it
+          nothing ran: the call waits for your yes to what it does: every running machine stops, its disk kept, and stays stopped until you start it, then Spwn closes, and what it shares from this Mac ends with it
             repair: read what it does, then run it again with --yes
     - command: quit --stop-machines --yes
       exit: 0

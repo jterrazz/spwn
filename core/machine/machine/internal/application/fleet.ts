@@ -27,6 +27,8 @@ import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
 import { closed, retain } from './rebuild.ts';
+import { booted } from './running.ts';
+import type { Said } from './running.ts';
 import { silenced } from './silenced.ts';
 import type { Unplaced } from './unplaced.ts';
 
@@ -45,6 +47,8 @@ export type Given = Making & {
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
+    // value: what keeps the last word a machine's owner said of it; none keeps none.
+    readonly said?: Said;
     readonly unplaced?: undefined | Unplaced;
 };
 
@@ -75,6 +79,8 @@ export type Fleet = {
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly reaching: (project: string) => Fleet;
     readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    // value: a machine kept running started by the engine, its owner's last word left as it is.
+    readonly start: (context: Context, id: string) => Promise<void>;
     // value: whether the machine ran and is stopped now, its disk kept; one that does not run is left as it is.
     readonly stop: (context: Context, name: string) => Promise<boolean>;
     // value: the system the machine runs, `linux` or `macos`, as its record holds it; empty where it holds none.
@@ -164,6 +170,7 @@ function fleetOf(
         unplaced: given.unplaced,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
+        ...(given.said === undefined ? {} : { said: given.said }),
         ...withKeep(proved ?? keeping(given, () => machines)),
     });
     const watching = watchOver(machines);
@@ -203,6 +210,10 @@ function fleetOf(
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
         run: async (context, name, command) => await machines.run(context, name, command),
+        start: async (context, id) => {
+            const started = await machines.starting(context, { name: id });
+            await booted(context, machines.host, started, machines.keep);
+        },
         stop: async (context, name) => await machines.stop(context, name),
         system: async (context, name) => {
             const record = await machines.machine(context, name, true);

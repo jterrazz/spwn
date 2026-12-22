@@ -46,6 +46,7 @@ export function shut(name: string, base: Handle): Handle {
         turn: base.turn,
         fileNaming: base.fileNaming,
         turnedHere: base.turnedHere,
+        upheld: base.upheld,
         turnedOn: base.turnedOn,
     };
 }

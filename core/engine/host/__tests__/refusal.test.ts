@@ -2,7 +2,13 @@ import { example } from '@spwn/extensions/example';
 
 import { defineConfiguration } from '../../../extension/bind.ts';
 import type { Extension } from '../../../extension/extension.ts';
-import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../extension/extension.ts';
+import {
+    homeFiles,
+    hostFiles,
+    keepRunning,
+    runAsRoot,
+    runOnMachine,
+} from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
 import { writes } from '../../../extension/vocabulary.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -317,13 +323,19 @@ describe('refusal', () => {
         );
     });
 
-    test('the grants the API knows are four, and a grant declared twice is refused as an extension the core cannot hold', () => {
+    test('the grants the API knows are five, and a grant declared twice is refused as an extension the core cannot hold', () => {
         // Given - the specimen with a grant declared twice
         const e = example();
         const twice = validate({ ...e, grants: [runOnMachine, runOnMachine] });
 
-        // Then - the four grants are the API's, and the repeated one is refused with the mode of the host
-        expect(grants).toStrictEqual([runOnMachine, hostFiles, runAsRoot, homeFiles]);
+        // Then - the five grants are the API's, and the repeated one is refused with the mode of the host
+        expect(grants).toStrictEqual([
+            runOnMachine,
+            hostFiles,
+            runAsRoot,
+            homeFiles,
+            keepRunning,
+        ]);
         expect(twice?.mode).toBe(refused);
         expect(twice?.message).toContain('is unknown, or declared twice');
     });

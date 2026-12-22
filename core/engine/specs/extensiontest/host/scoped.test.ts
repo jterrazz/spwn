@@ -1,7 +1,13 @@
 import { example } from '@spwn/extensions/example';
 
 import type { Extension } from '../../../../extension/extension.ts';
-import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../../../extension/extension.ts';
+import {
+    homeFiles,
+    hostFiles,
+    keepRunning,
+    runAsRoot,
+    runOnMachine,
+} from '../../../../extension/extension.ts';
 import type { AdminPlan, Machine } from '../../../../extension/machine.ts';
 import { writes } from '../../../../extension/vocabulary.ts';
 import { background } from '../../../../kernel/confirmation/context.ts';
@@ -42,6 +48,25 @@ describe('scoped', () => {
         expect(ran).toStrictEqual({ exit: 0, output: 'hi\n' });
         expect(refused).toBe('extension.not-granted: example: run-on-machine');
         expect(machine.ran).toStrictEqual(['motd']);
+    });
+
+    test('a machine is asked to be kept running only with the grant `keep-running`, and without it nothing is said of it', async () => {
+        // Given - the specimen with and without the grant, over one machine that runs
+        const granted = declaring({ grants: [keepRunning] });
+        const ungranted = declaring({ grants: [runOnMachine] });
+        const machine = newMachine('dev', granted);
+
+        // When - the one without the grant asks first, then the one with it
+        const refused = await said(scoped(ungranted, machine).upheld(background(), true));
+        const before = await scoped(granted, machine).upheld(background());
+        const asked = await scoped(granted, machine).upheld(background(), true);
+
+        // Then - the first is not granted and said nothing of the machine, the second has it kept
+        expect([refused, before.word, asked.word]).toStrictEqual([
+            'extension.not-granted: example: keep-running',
+            '',
+            'running',
+        ]);
     });
 
     test('the address of a machine is reached only with the grant to run on the machine, and without it the machine is never asked', async () => {

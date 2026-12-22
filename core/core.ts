@@ -238,9 +238,11 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         follow: reach.follow,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
+        journal: given.builds.upkeep.journal?.keep,
         key: reach.own,
         knows: knows(reach.shelf),
         locks: locks(reach.shelf),
+        mac: grounds.system.programs,
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
         open,
@@ -271,8 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
-        looking: owned.looking,
-        wake: owned.wake,
+        ...owned.engines,
         broken: standing(tartOf(grounds)),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
@@ -288,10 +289,8 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         ...shownBy(fleet.calls),
         run: async (context, name, command) => await said(name, ranOn(context, name, command)),
         ...disks.opening,
-        spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),
-        unled: owned.unled,
     });
 }
 

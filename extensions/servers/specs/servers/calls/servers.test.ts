@@ -34,7 +34,7 @@ async function listed(machine: Machine): Promise<string> {
 }
 
 function server(check: string, up: boolean, said: string, on = true): string {
-    return `{"machine":"web","server":${String(on)},"check":"${check}","up":${String(up)},"health":"${said}"}`;
+    return `{"machine":"web","server":${String(on)},"check":"${check}","up":${String(up)},"health":"${said}","runs":true,"kept":"${on ? 'kept' : 'off'}","next":"","why":""}`;
 }
 
 describe('servers', () => {
@@ -180,6 +180,68 @@ describe('servers', () => {
 
         // Then - it is listed, unreached
         expect(got).toBe(`{"servers":[${server(health, false, 'unreached')}]}\n`);
+    });
+
+    test('testAStoppedServerSaysHowItIsKept: a stopped server runs nothing, and says when it is tried next and why it is down', async () => {
+        // Given - a server that is stopped, waiting for its next try, and one its owner stopped
+        const next = '2026-12-22T14:05:00.000Z';
+        const why = 'it started, then stopped again by itself';
+        const down = web().stopped({ next, why, word: 'running' });
+        const left = web().stopped({ word: 'stopped' });
+        await enabled(down, '');
+        await enabled(left, '');
+
+        // When - each is listed
+        const said = [await listed(down), await listed(left)];
+
+        // Then - the first says its next try, the second that it is left stopped, and no command ran on either
+        const rest = '"check":"","up":false,"health":"unreached","runs":false';
+        expect([said, down.ran, left.ran]).toStrictEqual([
+            [
+                `{"servers":[{"machine":"web","server":true,${rest},"kept":"kept","next":"${next}","why":"${why}"}]}\n`,
+                `{"servers":[{"machine":"web","server":true,${rest},"kept":"stopped","next":"","why":""}]}\n`,
+            ],
+            [],
+            [],
+        ]);
+    });
+
+    test('testAServerKeptForEveryMachineIsNotKeptRunning: a choice made for every machine marks a server and keeps none', async () => {
+        // Given - a machine that is a server by the choice made for every machine
+        const machine = web().chosenEverywhere(true);
+
+        // When - it is listed, then enabled itself
+        const everywhere = await listed(machine);
+        const own = await enabled(machine, '');
+
+        // Then - only its own switch has it kept
+        expect([
+            everywhere.includes('"kept":"everywhere"'),
+            own.includes('"kept":"kept"'),
+        ]).toStrictEqual([true, true]);
+    });
+
+    test('testThreeSilentChecksAreANeed: two say nothing, the third is said, an answer clears it, and nothing is restarted', async () => {
+        // Given - a server whose check is silent, watched by the clock of its engine
+        const machine = web();
+        await enabled(machine, 'db.invalid:5432');
+        const [job] = servers().jobs ?? [];
+        const [check] = servers().checks ?? [];
+        const found: number[] = [];
+        const watch = async (): Promise<void> => {
+            await job?.run(background(), machine, new Date(machine.now()));
+            found.push((await check?.read(background(), machine))?.length ?? -1);
+        };
+
+        // When - it is asked three times, then given a check that answers and asked again
+        await watch();
+        await watch();
+        await watch();
+        await enabled(machine, health);
+        await watch();
+
+        // Then - only the third in a row is said
+        expect(found).toStrictEqual([0, 0, 1, 0]);
     });
 
     test('testADisableStopsServingAndKeepsTheCheck: a disable asks yes, then makes an ordinary machine that keeps its check', async () => {

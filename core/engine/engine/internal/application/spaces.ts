@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Key } from '../../../../extension/key.ts';
-import type { Home, Machine } from '../../../../extension/machine.ts';
+import type { Home, Machine, Upheld } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -9,6 +9,7 @@ import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
+import type { Found } from '../../../findings/composition.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
 import type { Broken, Left } from './doctor.ts';
@@ -30,6 +31,22 @@ export type Deliver = (context: Context, machine: string, name: string) => Promi
 
 // value: a work done once after the engine opened, telling what it did; false asks for it again.
 export type Settle = (context: Context, tell: (said: string) => void) => Promise<boolean>;
+
+// value: what keeps machines running, as a space gives it: a look at them, handed whether a part keeps one; how one is
+// kept, said wanted running first when asked; and what one that is stopped and should run needs of its owner.
+export type Upholding = {
+    readonly down: (context: Context, machine: string) => Promise<readonly Found[]>;
+    readonly tick: (
+        context: Context,
+        asks: (context: Context, machine: string) => Promise<boolean>,
+        tell: (said: string) => void,
+    ) => Promise<void>;
+    readonly upheld: (
+        context: Context,
+        machine: string,
+        keep: boolean,
+    ) => Promise<Omit<Upheld, 'asked'>>;
+};
 
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones that
 // are there, whether one is there, a command run on one, whether Spwn made one, the page of the place of one, and the
@@ -55,6 +72,8 @@ export type Fleet = Partial<Reached> & {
     // value: the button that would change why the machines could not be listed, judged from the error they were
     // refused with by the one file that names the bricks; none knows none.
     readonly remedy?: (error: unknown) => Button | undefined;
+    // value: what keeps the machines running that a part keeps so; none keeps none.
+    readonly upholding?: Upholding;
     // value: whether a host key is pinned for a machine of this Mac, which the agent of the owner's ssh asks before it
     // keeps a binding; none says no host key is.
     readonly pinned?: Pinned;

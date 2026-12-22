@@ -55,7 +55,7 @@ export class Machine implements Handle {
     #guest = false;
     readonly #says: string;
     #called = '';
-    readonly #turning = new Turning();
+    readonly turning = new Turning();
     #on: System | undefined;
     #system: Booted | undefined;
     #home = '';
@@ -137,13 +137,19 @@ export class Machine implements Handle {
 
     // value: the machine follows a file that names the extension under `extensions:`, on or off.
     follows(file: string, on: boolean): this {
-        this.#turning.file = { on, path: file };
+        this.turning.file = { on, path: file };
+        return this;
+    }
+
+    // value: a machine that is stopped, and what the engine says of how it keeps it.
+    stopped(up: Partial<Turning['up']> = {}): this {
+        this.turning.up = { ...this.turning.up, runs: false, ...up };
         return this;
     }
 
     // value: a choice its owner made for every machine, which the switch of this one stands over.
     chosenEverywhere(on: boolean): this {
-        this.#turning.everywhere = on;
+        this.turning.everywhere = on;
         return this;
     }
 
@@ -188,14 +194,15 @@ export class Machine implements Handle {
     readonly installed = async (context: Context, path: string): Promise<boolean> =>
         await scoped(this.#of, this.#door()).installed(context, path);
 
-    readonly turnedOn = async (): Promise<boolean> => await this.#turning.on(this.#of.opt);
+    readonly turnedOn = async (): Promise<boolean> => await this.turning.on(this.#of.opt);
 
-    readonly fileNaming = async (): Promise<string> => await this.#turning.naming();
+    readonly fileNaming = async (): Promise<string> => await this.turning.naming();
 
-    readonly turnedHere = async (): Promise<boolean> => await this.#turning.here();
+    readonly turnedHere = async (): Promise<boolean> => await this.turning.here();
+    readonly upheld: Handle['upheld'] = async (_, keep) => await this.turning.upheld(this.#of.opt, keep);
 
     readonly turn = async (_context: Context, on: boolean): Promise<string> =>
-        await this.#turning.turn(on);
+        await this.turning.turn(on);
 
     readonly configuration = (): Values => {
         const declared = section(this.#of);

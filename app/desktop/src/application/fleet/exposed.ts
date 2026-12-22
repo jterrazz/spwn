@@ -47,11 +47,13 @@ export type Account = {
 };
 
 // value: whether a place is a server, what its check answered in a sentence, when it was asked, and the two figures
-// value: only some sources keep: its uptime in percent over 30 days and how long it takes to answer, in ms.
+// value: only some sources keep: its uptime in percent over 30 days and how long it takes to answer, in ms; and how it
+// value: is kept running, in a sentence.
 export type Serving = {
     readonly answersIn: Served<number>;
     readonly checked: number;
     readonly health: string;
+    readonly keeps: Served<{ readonly says: string; readonly tone: 'off' | 'ok' | 'warn' }>;
     readonly server: boolean;
     readonly uptime: Served<number>;
 };

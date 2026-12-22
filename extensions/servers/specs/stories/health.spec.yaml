@@ -11,6 +11,10 @@ runs:
           check	web:5432
           up	no
           health	unreached
+          runs	yes
+          kept	kept
+          next	
+          why	
       stderr: ''
     - command: servers list --on dev
       exit: 0

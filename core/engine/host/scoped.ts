@@ -1,5 +1,5 @@
 import type { Extension, Grant } from '../../extension/extension.ts';
-import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../extension/extension.ts';
+import { homeFiles, hostFiles, keepRunning, runAsRoot, runOnMachine } from '../../extension/extension.ts';
 import type { Home, Machine } from '../../extension/machine.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Values } from '../../extension/vocabulary.ts';
@@ -91,6 +91,8 @@ export function scoped(e: Extension, machine: Machine): Machine {
         fileNaming: async (context) => await machine.fileNaming(context),
         turnedHere: async (context) => await machine.turnedHere(context),
         turnedOn: async (context) => await machine.turnedOn(context),
+        upheld: async (context, keep) =>
+            await after(granted(e, keepRunning), async () => await machine.upheld(context, keep)),
         entries: async (context, kind) =>
             await after(
                 (e.kinds ?? []).some((one) => one.name === kind)

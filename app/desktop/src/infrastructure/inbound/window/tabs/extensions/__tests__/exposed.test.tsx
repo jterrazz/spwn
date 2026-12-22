@@ -1,9 +1,10 @@
-import { button, component, content, heading } from '@jterrazz/test';
+import { button, component, content, heading, testId } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
+import type { Shell } from '../../../../../../application/gateway/shell.ts';
 import { module as accounts } from '../../accounts/tab.tsx';
 import { module as awake } from '../../awake/tab.tsx';
 import { module as network } from '../../network/tab.tsx';
@@ -207,6 +208,10 @@ describe('exposed', () => {
             answersIn: UNSERVED,
             checked: Date.parse('2026-12-13T09:59:00Z'),
             health: 'its check answers',
+            keeps: {
+                says: 'It started, then stopped again by itself. Next try at 14:05.',
+                tone: 'warn' as const,
+            },
             server: true,
             uptime: UNSERVED,
         };
@@ -234,8 +239,48 @@ describe('exposed', () => {
             /Uptime\s*99\.98\s*% · 30 days\s*Answers in\s*12\s*ms\s*Last check\s*\d\d:\d\d\s*checked every 30 s/u,
         );
         expect(real.content.text).toMatch(
-            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers/u,
+            /Uptime\s*—\s*Answers in\s*—\s*Last check\s*\d\d:59\s*its check answers\s*Kept running\s*It started, then stopped again by itself\. Next try at 14:05\./u,
         );
+    });
+
+    test('where Spwn does not open at login, the Servers tab says so with the switch, and says what it changes once on', async () => {
+        // Given - the web server, in an app macOS does not open at login
+        const { Tab } = servers;
+        const asked: boolean[] = [];
+        const shell: Shell = {
+            allow: () => undefined,
+            app: 'Spwn',
+            drawn: () => undefined,
+            keep: () => undefined,
+            kept: () => undefined,
+            login: async (next) => {
+                asked.push(next);
+                return await Promise.resolve({ login: 'granted', state: 'switched' });
+            },
+            permissions: async () =>
+                await Promise.resolve({
+                    login: 'denied',
+                    notifications: 'granted',
+                    'touch-id': 'granted',
+                }),
+            system: 'macos',
+        };
+
+        // When - the tab is drawn, and its switch pressed
+        const said: boolean[] = [];
+        await component.render(
+            drawn(<Tab machine="web-server" />, fixture(), heard(), { shell }),
+            async (visitor) => {
+                await visitor.see(content('Servers come back only while Spwn is open'));
+                said.push(true);
+                await visitor.click(testId('open-at-login'));
+                await visitor.see(content('once you log in'));
+                said.push(true);
+            },
+        );
+
+        // Then - macOS was asked once to open Spwn at login
+        expect([asked, said]).toStrictEqual([[true], [true, true]]);
     });
 
     test('on the engine, Keep awake says until when from its read, how the device is powered, and never "Awake now" unread', async () => {

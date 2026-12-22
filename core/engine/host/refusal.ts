@@ -1,5 +1,5 @@
 import type { Extension, Grant, Outlined } from '../../extension/extension.ts';
-import { homeFiles, hostFiles, runAsRoot, runOnMachine } from '../../extension/extension.ts';
+import { homeFiles, hostFiles, keepRunning, runAsRoot, runOnMachine } from '../../extension/extension.ts';
 import type { Page } from '../../extension/page.ts';
 import { brick } from '../../kernel/call/call.ts';
 import { Section } from '../../kernel/configuration/configuration.ts';
@@ -14,7 +14,7 @@ export const noun = /^[a-z][a-z0-9-]*$/u;
 const display = /^[a-z][a-z0-9]*$/u;
 
 // value: every grant the API knows.
-export const grants: readonly Grant[] = [runOnMachine, hostFiles, runAsRoot, homeFiles];
+export const grants: readonly Grant[] = [runOnMachine, hostFiles, runAsRoot, homeFiles, keepRunning];
 
 function wordsOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);

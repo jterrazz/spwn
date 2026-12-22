@@ -2,6 +2,7 @@ import { Key } from '../../extension/key.ts';
 import { refusal } from '../../extension/strict.ts';
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
+import type { Runner } from '../../engine/system/contract/local.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
@@ -12,6 +13,7 @@ import { badMount } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
+import type { Upholding, Upholds } from './internal/application/upholding.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
@@ -28,6 +30,7 @@ import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
+import { enginesOf, upholdingOn } from './internal/infrastructure/own/upheld.ts';
 import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
@@ -179,6 +182,10 @@ export type Owned = {
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
     readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
     readonly warn?: (title: string, body: string) => void;
+    // value: what keeps the journal's lines, and the programs that say this Mac's power and memory, for the machines
+    // kept running; with no programs none can be read, and none is started.
+    readonly journal?: Upholds['journal'];
+    readonly mac?: Runner;
 };
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
@@ -186,14 +193,12 @@ export type Owned = {
 // build guest written down as Spwn's, proved by its identity, sealed, and forgotten, with the builds never finished.
 export type OwnFleet = Fleet &
     ReturnType<typeof claimsOf> & {
-        readonly looking: typeof looking;
-        readonly wake: () => void;
+        // value: what the engine asks of the machines as a whole, handed on as it is.
+        readonly engines: ReturnType<typeof enginesOf>;
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
-        readonly spell: (context: Context) => Promise<void>;
-        readonly unled: (context: Context) => Promise<void>;
         readonly unmark: (context: Context, name: string) => Promise<void>;
     };
 
@@ -242,7 +247,18 @@ export function own(given: Owned): OwnFleet {
             await host.spell(context);
         },
     };
-    const fleet = commanding(host, given.pages ?? [], {
+    const upholding: Upholding = upholdingOn(host, {
+        journal: given.journal,
+        mac: given.mac,
+        start: async (context, id) => {
+            await fleet.start(context, id);
+        },
+        warn: given.warn,
+    });
+    const fleet: Fleet = commanding(host, given.pages ?? [], {
+        said: async (context, id, word) => {
+            await upholding.said(context, id, word);
+        },
         clock: given.clock,
         booted: {
             dial: async (context, name, print) => await host.dialBooted(context, name, print),
@@ -265,12 +281,9 @@ export function own(given: Owned): OwnFleet {
         ...claimsOf(host.book),
         mark: host.mark.bind(host),
         benches: host.benches,
-        looking,
-        wake: host.changes.wake,
+        engines: enginesOf(host, upholding),
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: host.seal.bind(host),
-        spell: host.spell.bind(host),
-        unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
 }

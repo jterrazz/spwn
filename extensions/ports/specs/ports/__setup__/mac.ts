@@ -180,6 +180,7 @@ export function signedInMac(): Mac {
         turn: machine.turn,
         fileNaming: machine.fileNaming,
         turnedHere: machine.turnedHere,
+        upheld: machine.upheld,
         turnedOn: machine.turnedOn,
     };
     return {

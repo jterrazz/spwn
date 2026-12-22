@@ -1,11 +1,11 @@
 ---
 name: servers
-description: Mark a machine as a server, and check that it answers each time its servers are listed.
+description: Keep a machine running as a server, and check that it answers.
 ---
 
 # servers
 
-Mark a machine as a server, and check that it answers each time its servers are listed.
+Keep a machine running as a server, and check that it answers.
 
 Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 

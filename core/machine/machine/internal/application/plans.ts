@@ -99,7 +99,7 @@ function halted(machine: Machine): string {
     return `Stop ${titled(machine)}, its disk kept; what runs on it and was not saved is lost`;
 }
 
-// value: what a stop does of the guest alone: no record of Spwn changes.
+// value: what a stop does: the guest, and in its record the word that its owner asks it to be stopped.
 export async function stopping(
     machines: Machines,
     context: Context,
@@ -110,7 +110,10 @@ export async function stopping(
         machines.host.settle === undefined
             ? `Leave ${titled(machine)} stopped`
             : `Leave ${titled(machine)} stopped, and settle what an interrupted start left on it`;
-    return { steps: [machine.state === 'running' ? halted(machine) : resting], writes: [] };
+    return {
+        steps: [machine.state === 'running' ? halted(machine) : resting],
+        writes: [recordOf(machine)],
+    };
 }
 
 // invariant: a restart foretold is refused where the start after its stop is: two other machines running macOS.

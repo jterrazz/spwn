@@ -132,6 +132,23 @@ the shutdown request, the wait if the guest accepts it and any hard stop.
 Cancelling during the wait does not authorize a hard stop. Check
 whether shutdown already began.
 
+### What keeps a machine running?
+
+Only an extension with the grant `keep-running` asks for it, such as
+[servers](../../../extensions/servers/README.md), and only by the machine's own switch or its
+file. The record keeps the last word of the owner: Start and Restart write
+`running`, Stop and a quit that stops the machines write `stopped` before
+anything stops. A machine with no word yet is started by nobody but its owner.
+
+Once a minute, and as it opens, [the engine](internal/application/upholding.ts)
+starts each kept machine whose word is `running` and that is stopped. It makes one start at
+a time, under the same turn as an owner's act, and applies nothing else.
+[The rule](internal/domain/upheld.ts) waits, and spends no try, while the Mac
+is on its battery at 20% or less, or while the machines that run and this
+one would leave it less than 4 GB of memory. Each start is a line of the
+journal with `upkeep` as its author. `spwn needs list` names a kept machine
+that waits or does not stay up.
+
 A Mac at its login window answers no command until someone logs in. Spwn
 asks it again 15 seconds after the first silence, then [once a minute](internal/domain/silence.ts)
 for as long as it stays silent, one probe at a time. A login is therefore

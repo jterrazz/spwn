@@ -1,0 +1,286 @@
+import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
+import { Upholding } from '../../../internal/application/upholding.ts';
+import type { Asked, Upholds } from '../../../internal/application/upholding.ts';
+import type { Word } from '../../../internal/domain/upheld.ts';
+
+const minute = 60_000;
+
+type Guest = { asked: boolean; id: string; memory: number; runs: boolean; word?: Word };
+
+// value: a Mac of the proof: its clock, moved by hand, its machines, its memory, whether its engine is held by an act,
+// what each start does, and what was started, told and written.
+class Bench {
+    at = Date.parse('2026-12-22T12:00:00Z');
+    busy = false;
+    memory = 16_384;
+    percent = 100;
+    fails = false;
+    readonly events: string[] = [];
+    readonly guests: Guest[];
+    readonly upholding: Upholding;
+
+    constructor(...guests: readonly (Partial<Guest> & { readonly id: string })[]) {
+        this.guests = guests.map((one) => ({
+            asked: true,
+            memory: 4096,
+            runs: false,
+            word: 'running',
+            ...one,
+        }));
+        const given: Upholds = {
+            asked: async () =>
+                await Promise.resolve(
+                    this.guests.map(
+                        ({ id, word }): Asked => ({ creation: `${id}@1`, id, name: id, word }),
+                    ),
+                ),
+            clock: () => new Date(this.at),
+            ground: async () =>
+                await Promise.resolve({
+                    memory: this.memory,
+                    power: { battery: this.percent < 100, percent: this.percent },
+                }),
+            journal: async (_context, name, ended, { actor }) => {
+                this.events.push(`${actor} ${name}${ended === undefined ? '' : ' failed'}`);
+                await Promise.resolve();
+            },
+            machines: async () =>
+                await Promise.resolve(
+                    this.guests.map(({ id, runs }) => ({
+                        ephemeral: false,
+                        id,
+                        name: id,
+                        state: runs ? 'running' : 'stopped',
+                    })),
+                ),
+            say: async (_context, id, word) => {
+                this.guest(id).word = word;
+                await Promise.resolve();
+            },
+            sized: async (_context, id) => await Promise.resolve(this.guest(id).memory),
+            start: async (_context, id) => {
+                this.events.push(`start ${id}`);
+                await Promise.resolve();
+                if (this.fails) {
+                    throw new Error('no boot');
+                }
+                this.guest(id).runs = true;
+            },
+            warn: (title) => {
+                this.events.push(`told: ${title}`);
+            },
+        };
+        this.upholding = new Upholding(given);
+    }
+
+    guest(id: string): Guest {
+        const found = this.guests.find((one) => one.id === id);
+        if (found === undefined) {
+            throw new Error(id);
+        }
+        return found;
+    }
+
+    // value: the clock moved, then one tick, and what it did.
+    async tick(minutes = 0): Promise<readonly string[]> {
+        this.at += minutes * minute;
+        const before = this.events.length;
+        const context = withMaintenance(background(), (work) => {
+            if (this.busy) {
+                return undefined;
+            }
+            this.events.push(`turn ${String(work?.includes('kept running'))}`);
+            return () => {
+                this.events.push('turn over');
+            };
+        });
+        await this.upholding.tick(
+            context,
+            async (_context, id) => await Promise.resolve(this.guest(id).asked),
+            () => undefined,
+        );
+        return this.events.slice(before);
+    }
+
+    // value: how many times a machine was started, ticked once a minute for a span.
+    async starts(minutes: number): Promise<number> {
+        const before = this.events.filter((one) => one.startsWith('start ')).length;
+        for (let past = 0; past < minutes; past += 1) {
+            await this.tick(1);
+        }
+        return this.events.filter((one) => one.startsWith('start ')).length - before;
+    }
+}
+
+const started = (id: string): readonly string[] => [
+    'turn true',
+    `start ${id}`,
+    'upkeep machines.start',
+    'turn over',
+];
+
+describe('upholding', () => {
+    test('testAKeptMachineIsStartedAsTheEngineOpensAndAfterItStopped: at the first look, and at the first look after a crash', async () => {
+        // Given - a machine kept running, stopped as the engine opens
+        const bench = new Bench({ id: 'web' });
+
+        // When - the engine looks, then the machine dies an hour later
+        const opening = await bench.tick();
+        await bench.starts(60);
+        bench.guest('web').runs = false;
+        const crashed = await bench.tick(1);
+
+        // Then - it is started each time, under the turn, with its line in the journal
+        expect([opening, crashed]).toStrictEqual([started('web'), started('web')]);
+    });
+
+    test.each([
+        ['its owner stopped it', { word: 'stopped' as const }],
+        ['its owner never asked it to run', { word: undefined }],
+        ['no switch of its own keeps it', { asked: false }],
+        ['it runs', { runs: true }],
+    ])('testNothingIsStartedWhen: %s', async (_, one) => {
+        // Given - that machine
+        const bench = new Bench({ id: 'web', ...one });
+
+        // When - a day passes
+        const starts = await bench.starts(24 * 60);
+
+        // Then - it is never started, and the turn is never taken
+        expect([starts, bench.events]).toStrictEqual([0, []]);
+    });
+
+    test('testAStopSaidDuringTheLookIsObeyed: the record is read again once the turn is held', async () => {
+        // Given - a machine its owner stops while the engine is held by that stop
+        const bench = new Bench({ id: 'web' });
+        bench.busy = true;
+        const held = await bench.tick();
+        await bench.upholding.said(background(), 'web', 'stopped');
+        bench.busy = false;
+
+        // When - the engine is free again
+        const after = await bench.tick(1);
+
+        // Then - nothing was started, before nor after
+        expect([held, after]).toStrictEqual([[], []]);
+    });
+
+    test('testATurnHeldIsNoTry: it is asked again at the next tick, a second later, and no try is spent', async () => {
+        // Given - a machine to start while an act holds the engine
+        const bench = new Bench({ id: 'web' });
+        bench.busy = true;
+        await bench.tick();
+        bench.busy = false;
+
+        // When - the next tick comes a second later
+        const got = await bench.tick(1 / 60);
+
+        // Then - it is started then
+        expect(got).toStrictEqual(started('web'));
+    });
+
+    test('testAMachineThatDoesNotStayUpIsToldOnceThenTriedEveryHour: five tries close together, one notice, one try an hour', async () => {
+        // Given - a machine whose every start fails
+        const bench = new Bench({ id: 'web' });
+        bench.fails = true;
+
+        // When - the first hour passes, then a day
+        await bench.tick();
+        const close = await bench.starts(51);
+        const told = bench.events.filter((one) => one.startsWith('told'));
+        const needed = await bench.upholding.down(background(), 'web');
+        const day = await bench.starts(24 * 60);
+
+        // Then - five tries were made and one notice told, then one try an hour with no other notice, the need standing
+        expect([
+            close,
+            told,
+            needed.map((one) => one.says.includes('does not stay up')),
+            day,
+            bench.events.filter((one) => one.startsWith('told')).length,
+        ]).toStrictEqual([4, ['told: web does not stay up'], [true], 24, 1]);
+    });
+
+    test('testAStartOfItsOwnerForgetsTheTries: the next stop by itself is tried at once', async () => {
+        // Given - a machine tried until every hour
+        const bench = new Bench({ id: 'web' });
+        bench.fails = true;
+        await bench.tick();
+        await bench.starts(60);
+
+        // When - its owner starts it, and it dies again
+        await bench.upholding.said(background(), 'web', 'running');
+        bench.fails = false;
+        const got = await bench.tick(1);
+
+        // Then - it is started at the next look, and it needs nothing
+        expect([got, await bench.upholding.down(background(), 'web')]).toStrictEqual([
+            started('web'),
+            [],
+        ]);
+    });
+
+    test('testServersAreStartedOneAtATimeAndTheMemoryReadBeforeEach: the one there is no room for waits, with no try spent', async () => {
+        // Given - three machines of 4 GB on a Mac of 12 GB
+        const bench = new Bench({ id: 'a' }, { id: 'b' }, { id: 'c' });
+        bench.memory = 12_288;
+
+        // When - the engine opens, then a day passes
+        const opening = await bench.tick();
+        const day = await bench.starts(24 * 60);
+        const waiting = await bench.upholding.upheld(background(), 'c', false);
+        const [need] = await bench.upholding.down(background(), 'c');
+
+        // When - one is stopped by its owner
+        await bench.upholding.said(background(), 'a', 'stopped');
+        bench.guest('a').runs = false;
+        const room = await bench.tick(1);
+
+        // Then - two started, one after the other; the third waited, said why, and started once there was room
+        expect([
+            opening,
+            day,
+            waiting.next,
+            waiting.why.startsWith('too little memory'),
+            need?.says.startsWith('it is kept running and is stopped: too little memory'),
+            room,
+        ]).toStrictEqual([
+            [...started('a'), ...started('b'), 'turn true', 'turn over'],
+            0,
+            '',
+            true,
+            true,
+            started('c'),
+        ]);
+    });
+
+    test('testALowBatteryIsWaitedOut: nothing is started at 20% on battery, and it starts at the look after it is plugged in', async () => {
+        // Given - a Mac on battery at 20%
+        const bench = new Bench({ id: 'web' });
+        bench.percent = 20;
+
+        // When - three hours pass, then it is charged
+        await bench.tick();
+        const low = await bench.starts(180);
+        bench.percent = 100;
+        const charged = await bench.tick(1);
+
+        // Then - it waited without a try, then started at once
+        expect([low, charged]).toStrictEqual([0, started('web')]);
+    });
+
+    test('testAKeepAsksARunningMachineAlone: a machine that runs is said wanted running, one that is stopped is left so', async () => {
+        // Given - one that runs and one that is stopped, of which nothing was asked
+        const bench = new Bench(
+            { id: 'up', runs: true, word: undefined },
+            { id: 'down', word: undefined },
+        );
+
+        // When - both are asked to be kept
+        const up = await bench.upholding.upheld(background(), 'up', true);
+        const down = await bench.upholding.upheld(background(), 'down', true);
+
+        // Then - only the one that runs is
+        expect([up.word, down.word, await bench.starts(5)]).toStrictEqual(['running', '', 0]);
+    });
+});

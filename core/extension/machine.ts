@@ -82,6 +82,18 @@ export type Traits = {
     readonly arch: string;
 };
 
+// value: how the engine keeps a machine running, as it last saw it: whether it runs; the last thing its owner asked of
+// it, that it run or be stopped, empty where neither was asked since Spwn keeps that word; whether this extension is
+// on for it by its own switch or its file, which alone has it kept; and while it is down, when it is tried next, in ISO
+// 8601, UTC, and why it is not up, each empty when there is none.
+export type Upheld = {
+    readonly asked: boolean;
+    readonly next: string;
+    readonly runs: boolean;
+    readonly why: string;
+    readonly word: '' | 'running' | 'stopped';
+};
+
 // value: the machine a handler is called for, and the only way an extension reaches one.
 export type Machine = {
     readonly name: () => string;
@@ -116,6 +128,10 @@ export type Machine = {
     // choice made for every machine; one that cannot be read was made. Where it is not, an extension that is on is on by
     // a wider choice or its default, and `turn` would write the machine its own record. It is read, and nothing is written.
     readonly turnedHere: (context: Context) => Promise<boolean>;
+    // invariant: how the engine keeps the machine running, to an extension that declares the grant `keep-running`. With
+    // `keep`, a machine that runs is first said wanted running, as its owner's own start says it; one that is stopped
+    // is left so, and nothing is started. This Mac is never kept.
+    readonly upheld: (context: Context, keep?: boolean) => Promise<Upheld>;
     // invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
     // that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
     readonly engine: () => number;

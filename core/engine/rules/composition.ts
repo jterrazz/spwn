@@ -96,6 +96,8 @@ export class Upkeep {
     jobs?: (context: Context) => Jobs;
     readonly #clock: undefined | { readonly now: () => Date };
     readonly #inventory: Inventory;
+    // value: the journal an act nobody watches writes its line in, once the rules are set up over one.
+    journal?: Journal | undefined;
     readonly listing: Listing;
     creation?: Creation;
     left?: Reclaim['left'];
@@ -111,6 +113,7 @@ export class Upkeep {
 
     setup(given: { readonly shelf: Shelf }, journal: Journal | undefined): void {
         const clock = this.#clock;
+        this.journal = journal;
         const configured = compose(
             given.shelf,
             journal ?? {

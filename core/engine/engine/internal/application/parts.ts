@@ -17,6 +17,7 @@ import type { Resolved } from './configuration.ts';
 import { linesCheck } from './entries.ts';
 import type { Known } from './facts.ts';
 import type { Sections } from './gateway/configuration.ts';
+import { keepingOf } from './keeping.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
@@ -61,6 +62,7 @@ export type Parts = {
     readonly ends: (context: Context) => Promise<void>;
     // value: every job a part gave, named `<part>.<job>` and run through the handle of who gave it, the spaces' first.
     readonly jobs: readonly Job[];
+    readonly keeping: ReturnType<typeof keepingOf>;
     readonly machines: (context: Context) => Promise<readonly string[]>;
     // value: the machines as the tree lists them (`Fleet.listed`).
     readonly listed: (context: Context) => Promise<readonly string[]>;
@@ -238,6 +240,7 @@ export function composeParts(given: Holding): Parts {
         creation: keys.creation,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
+        keeping: keepingOf(held, switches, () => settled.fleet.upholding),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),

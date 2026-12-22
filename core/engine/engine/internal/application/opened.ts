@@ -12,6 +12,7 @@ import { handle, noFleet } from './handle.ts';
 import type { Fleet as Reached } from './handle.ts';
 import { hereOnly, knownOver } from './here.ts';
 import type { Openers } from './here.ts';
+import { unkept } from './keeping.ts';
 import type { Fleet, Made, Spaces } from './spaces.ts';
 import type { Declared, Switches } from './switches.ts';
 
@@ -67,6 +68,8 @@ export function reachedOf(fleet: () => Fleet): Reached & {
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
         run: async (context, machine, command) =>
             await (fleet().run ?? noFleet.run)(context, machine, command),
+        upheld: async (context, machine, keep) =>
+            (await fleet().upholding?.upheld(context, machine, keep)) ?? unkept,
     };
 }
 
