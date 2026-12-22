@@ -1,4 +1,5 @@
 import { openOf } from '@spwn/core/engine/engine/contract/open';
+import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import {
     here,
     noMachine,
@@ -19,9 +20,7 @@ import { known } from './existing.ts';
 import { answeredHere } from './local.ts';
 import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
-
-// value: the word `use` takes for the machine a terminal used before.
-const back = '-';
+import { back, nameless } from './unnamed.ts';
 
 // value: when a choice was made, in UTC; the start of time when it says no time RFC 3339 reads.
 export function chosenAt(choice: Choice): Date {
@@ -33,6 +32,9 @@ export function chosenAt(choice: Choice): Date {
 function rfc3339(at: Date): string {
     return `${at.toISOString().slice(0, 19)}Z`;
 }
+
+// value: what `use` says with no name to keep a machine by.
+const nowhere: Used = { before: '', machine: here, since: '', terminal: '' };
 
 // value: a choice as `use` says it: This Mac for no machine, and when it was chosen, empty for a terminal that chose
 // none.
@@ -57,10 +59,16 @@ function said(terminal: string, choice: Choice | undefined): Used {
 // the one used before cannot be read either.
 async function chose(run: Run, context: Context, typed: string): Promise<Used> {
     const { now = () => new Date(), uses } = run.composed;
-    const terminal = (await run.composed.terminal?.()) ?? '';
+    let terminal = '';
+    try {
+        terminal = (await run.composed.terminal?.()) ?? '';
+    } catch (error) {
+        await nameless(run, context, typed, error);
+        return nowhere;
+    }
     if (!terminalName.test(terminal) || uses === undefined) {
         if (typed === '') {
-            return { before: '', machine: here, since: '', terminal: '' };
+            return nowhere;
         }
         throw noTerminal.of(terminal);
     }
@@ -207,18 +215,22 @@ function causeOf(refused: unknown): string {
 
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
 // app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
-// screened, when it could not be started. Words that name no `open` are not asked here.
+// screened, when it could not be started; a program the folder names is said, and is not the one asked. Words that
+// name no `open` are not asked here.
 export async function opened(
     run: Run,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { desktop, name = '', notOpened, opening } = run.composed;
+    const { desktop, header, name = '', notOpened, opening, strayed } = run.composed;
     let refused: unknown;
     const program = new Program({
         calls: [
             bind(openOf, async (asking, input) => {
+                if ((await strayed?.(desktopKey)) === true) {
+                    header?.strayed(desktopKey);
+                }
                 try {
                     await desktop?.open(asking, input.background === 'true');
                 } catch (error) {

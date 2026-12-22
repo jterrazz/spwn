@@ -76,7 +76,7 @@ function eraseRow(machine: string, cache: Rebuildable): readonly Cell[] {
 }
 
 function aside(read: Usage): string {
-    let words = 'by plugin · nothing of yours is lost';
+    let words = 'by plugin · its tools fetch or build it again';
     for (const why of [couldNotRead, tooSlow]) {
         const folders = read.unread.filter((one) => one.why === why).map((one) => one.folder);
         if (folders.length > 0) {

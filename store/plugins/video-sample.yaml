@@ -25,22 +25,22 @@ files:
       to: ~/.local/share/job-sample/run.sh
 skills:
     - name: hyperframes
-      summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'
+      summary: 'Make a video from pictures, clips, text and charts.'
       repo: heygen-com/hyperframes
       path: skills/hyperframes
       ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: hyperframes-cli
-      summary: 'Drive the hyperframes command: init, check, preview, render, doctor.'
+      summary: 'Preview a video, check it and save it as a file.'
       repo: heygen-com/hyperframes
       path: skills/hyperframes-cli
       ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: hyperframes-registry
-      summary: 'Add the blocks and components of the HyperFrames catalogue to a composition.'
+      summary: 'Add ready-made titles, transitions and effects to a video.'
       repo: heygen-com/hyperframes
       path: skills/hyperframes-registry
       ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
     - name: media-use
-      summary: 'Work with the media of a video: footage, audio, captions and stills.'
+      summary: 'Add a voice-over and captions, and fix footage that looks dark or flat.'
       repo: heygen-com/hyperframes
       path: skills/media-use
       ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55

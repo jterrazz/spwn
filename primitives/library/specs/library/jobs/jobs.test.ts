@@ -142,6 +142,62 @@ describe('jobs', () => {
         ]);
     });
 
+    test('a job shows the skills its card names, in the words of the plugin that installs each and in that order', async () => {
+        // Given - a job whose pack and plugins install five skills, one of them twice, and a card that names three
+        const files = new Mapped({
+            'machinefiles/chart.yaml':
+                "kind: machinefile\nsummary: Plot data.\npacks: ['@spwn/base']\nplugins: ['@spwn/charts']",
+            'machinefiles/chart/job.yaml': `${card}\nskills: [draw, count, search]`,
+            'packs/base.yaml': "kind: pack\nsummary: Start.\nplugins: ['@spwn/finder']",
+            'plugins/charts.yaml':
+                "kind: plugin\nsummary: Charts.\nrequires: ['@spwn/finder', '@spwn/numbers']\nskills: [{name: draw, summary: Draw a chart.}, {name: search, summary: Again.}]",
+            'plugins/finder.yaml':
+                'kind: plugin\nsummary: Find.\nskills: [{name: search, summary: Find a file.}]',
+            'plugins/numbers.yaml':
+                'kind: plugin\nsummary: Add.\nskills: [{name: hidden, summary: Unseen.}, {name: count, summary: Count the rows.}]',
+        });
+
+        // When - the job that ships and the same file of the owner are shown
+        const sources = sourcesOf(files);
+        const job = await shownOf(sources, background(), '@spwn/chart');
+        const own = await shownOf(sources, background(), 'chart');
+
+        // Then - the three, as the machine takes them, and nothing for a file that is no job
+        expect(job.skills).toStrictEqual([
+            { name: 'search', summary: 'Find a file.' },
+            { name: 'count', summary: 'Count the rows.' },
+            { name: 'draw', summary: 'Draw a chart.' },
+        ]);
+        expect('skills' in own).toBe(false);
+    });
+
+    test.each([
+        ['names no skill', '', ''],
+        ['names one that nothing installs', '\nskills: [draw, fly]', ''],
+        ['names one whose plugin does not ship', '\nskills: [draw]', "requires: ['@spwn/gone']"],
+    ])('a job whose card %s promises none', async (_, shows, requires) => {
+        // Given - a job, its card, and a plugin that installs one skill or needs what does not ship
+        const skill = requires === '' ? 'skills: [{name: draw, summary: Draw a chart.}]' : requires;
+        const files = new Mapped({
+            'machinefiles/chart.yaml':
+                "kind: machinefile\nsummary: Plot data.\nplugins: ['@spwn/charts']",
+            'machinefiles/chart/job.yaml': `${card}${shows}`,
+            'plugins/charts.yaml': `kind: plugin\nsummary: Charts.\n${skill}`,
+        });
+
+        // Then - the field is absent, never an empty list
+        const job = await shownOf(sourcesOf(files), background(), '@spwn/chart');
+        expect('skills' in job).toBe(false);
+    });
+
+    test.each(['[]', 'draw', '[""]', '[7]'])('refuses skills written as %s', (written) => {
+        // Given - a card that names no skill where it says it does
+        const raw = new TextEncoder().encode(`${card}\nskills: ${written}`);
+
+        // Then - the whole card is refused
+        expect(() => jobOf(raw)).toThrow('a job names the skills it shows, one name each');
+    });
+
     test.each([
         ['[reporting], sample', '[github], sample'],
         ['[reporting], sample', 'reporting, sample'],

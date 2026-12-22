@@ -1,0 +1,78 @@
+import type { System } from '@spwn/core/engine/extensiontest';
+import { chmodSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { cleared, laid } from './homes.ts';
+
+export const xcodeFolder = 'Library/Developer/Xcode/DerivedData';
+export const npmFolder = '.npm/_cacache';
+
+const locks: string[] = [];
+
+const half =
+    'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
+
+// value: a home of the proof that keeps the three caches, and beside each a file of the owner's no free names.
+export function cachesHome(): string {
+    return laid({
+        '.cache/tool/a': 'a',
+        '.cached/mine': 'mine',
+        '.npm/_cacache/index': 'index',
+        '.npm/_logs/mine.log': 'mine',
+        'Library/Developer/Xcode/DerivedData/App/x': 'x',
+        'Library/Developer/Xcode/UserData/mine': 'mine',
+    });
+}
+
+// value: the files of the owner in that home, which every free leaves.
+export const neighbours = [
+    '.cached/mine',
+    '.npm/_logs/mine.log',
+    'Library/Developer/Xcode/UserData/mine',
+];
+
+// value: a folder below a home whose files its user can no longer remove, until the proof ends.
+export function lock(home: string, folder: string): void {
+    const at = join(home, folder);
+    chmodSync(at, 0o500);
+    locks.push(at);
+}
+
+// invariant: every lock is lifted and every home of the proof is removed.
+export function unlocked(): void {
+    for (const at of locks.splice(0)) {
+        if (existsSync(at)) {
+            chmodSync(at, 0o700);
+        }
+    }
+    cleared();
+}
+
+// value: a system whose every command is run by this computer's own shell with that home, from the root of its disk;
+// its home and its disk alone are told, the disk by the answer given, half full when none is.
+export function shellOf(home: string, disk = half): System {
+    return {
+        boot: () => ({
+            run: (argv) => {
+                if (argv[0] === 'df') {
+                    return { exit: disk === '' ? 1 : 0, stderr: '', stdout: disk };
+                }
+                if (argv.join(' ') === 'printenv HOME') {
+                    return { exit: 0, stderr: '', stdout: `${home}\n` };
+                }
+                const done = Bun.spawnSync([...argv], {
+                    cwd: '/',
+                    env: { HOME: home, PATH: '/usr/bin:/bin' },
+                    stderr: 'pipe',
+                    stdout: 'pipe',
+                });
+                return {
+                    exit: done.exitCode,
+                    stderr: done.stderr.toString(),
+                    stdout: done.stdout.toString(),
+                };
+            },
+        }),
+        name: 'shell',
+    };
+}

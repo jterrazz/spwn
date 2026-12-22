@@ -11,6 +11,7 @@ import type {
 } from '../../../application/gateway/engine.ts';
 import type { Operation } from '../../../application/operations/state.ts';
 import { once } from './deadline.ts';
+import type { Line } from './deadline.ts';
 import { operationOf } from './operation.ts';
 import { fedOf } from './operations.ts';
 import { plannedOf } from './planned.ts';
@@ -19,7 +20,7 @@ import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { waitsOf } from './transport.ts';
 import { unreadTree } from './unread.ts';
 import { LINE_EVERY, TREE_EVERY, watched } from './watch.ts';
-import type { Acts, Line, Link, Timer, Told, Word } from './watched.ts';
+import type { Acts, Link, Timer, Told, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
@@ -242,7 +243,7 @@ export function nextEngine(transport: Line, timer: Timer, app: string, acts?: Ac
     return {
         act: async (call, begun) => {
             const told = await acked(link, call, begun);
-            acts?.answered();
+            acts?.answered(call.call);
             return outcomeOf(call, told, app);
         },
         follow: (heard) => following(link, heard),
