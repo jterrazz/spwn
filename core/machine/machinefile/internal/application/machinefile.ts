@@ -76,7 +76,7 @@ export class Machinefiles {
             await input.same?.();
             const done = await carry(context, {
                 ...read,
-                copies: witness.copies(),
+                copies: witness.usual(false),
                 keep: async (stopped) => {
                     await keep(context, machine, { file: read.file, keys: read.keys, stopped });
                 },
@@ -100,7 +100,7 @@ export class Machinefiles {
             await input.same?.();
             return await carry(context, {
                 ...read,
-                copies: witness.copies(),
+                copies: witness.usual(false),
                 keep: undefined,
                 machine,
                 root: this.#root,
