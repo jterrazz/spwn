@@ -131,10 +131,13 @@ function Verbs({
 }
 
 // value: what to do about a place, and when its Mac was last tried in vain.
+// invariant: no answer is said here alone, and to who listens, in place of what the title already says.
 function Next({
+    device,
     state,
     tried,
 }: {
+    readonly device: string;
     readonly state: Word;
     readonly tried: Tried | undefined;
 }): null | ReactElement {
@@ -142,11 +145,21 @@ function Next({
     if (state.sub === undefined) {
         return null;
     }
-    const advice = tried?.advice === undefined ? '' : ` ${tried.advice}`;
-    const last =
-        tried?.failed === undefined ? '' : ` Last tried ${stamp(tried.failed, clock())}.${advice}`;
+    const at =
+        state.key === 'away' && tried?.failed !== undefined
+            ? stamp(tried.failed, clock())
+            : undefined;
+    if (at !== undefined && tried?.unanswered === true) {
+        return (
+            <div className="away2" key="unanswered" role="alert">
+                {`No answer at ${at}. Check that ${device} is on, awake and connected to the network, with Spwn open.`}
+            </div>
+        );
+    }
     return (
-        <div className="away2">{`${capital(state.sub)}${state.key === 'away' ? last : ''}`}</div>
+        <div className="away2" key="next">
+            {`${capital(state.sub)}${at === undefined ? '' : ` Last tried ${at}.`}`}
+        </div>
     );
 }
 
@@ -188,7 +201,7 @@ export function Head({
                             />
                         ))}
                     </div>
-                    <Next state={state} tried={tried} />
+                    <Next device={seat.device.name} state={state} tried={tried} />
                 </div>
                 <Verbs
                     acting={acting}

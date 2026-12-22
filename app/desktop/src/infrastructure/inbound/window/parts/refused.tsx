@@ -61,16 +61,8 @@ export function Refusal({
             withdraw(refused.said);
         }
     }, [refused, withdraw]);
-    if (refused === undefined) {
+    if (refused === undefined || refused.carried === true) {
         return null;
-    }
-    // invariant: what the header carries is told to who listens, and drawn nowhere else.
-    if (refused.carried === true) {
-        return (
-            <p className="vh-only" role="alert">
-                {refused.said}
-            </p>
-        );
     }
     return (
         <p className="st refusal" role="alert">

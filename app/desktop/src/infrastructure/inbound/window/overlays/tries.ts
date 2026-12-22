@@ -8,9 +8,9 @@ const afterOf = (ran: Ran, now: number): Tried =>
     ran.kind === 'done'
         ? { trying: false }
         : {
-              ...(ran.unanswered === true ? { advice: ran.said } : {}),
               failed: now,
               trying: false,
+              ...(ran.unanswered === true ? { unanswered: true as const } : {}),
           };
 
 // invariant: a try is said from its press to its answer, and one with no answer is dated by the window's clock. A

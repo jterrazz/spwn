@@ -313,7 +313,7 @@ describe('results', () => {
                 await visitor.see(content('Trying…'));
                 seen.push(headVerb()?.textContent, headVerb()?.disabled.toString());
                 tried.resolve({ kind: 'refused', said: ADVICE, unanswered: true });
-                await visitor.see(content(`Last tried ${hm(NOW)}. ${ADVICE}`, { exact: false }));
+                await visitor.see(content(`No answer at ${hm(NOW)}.`, { exact: false }));
                 const elsewhere = String(document.querySelector('.refusal, .act-result'));
                 seen.push(headVerb()?.textContent, headSaid(), elsewhere);
             },
@@ -326,7 +326,7 @@ describe('results', () => {
             'Trying…',
             'true',
             'Try again',
-            `Mac mini (old) is away. Check that it is on, awake and connected to the network, then try again. Last tried ${hm(NOW)}. ${ADVICE}`,
+            `No answer at ${hm(NOW)}. Check that Mac mini (old) is on, awake and connected to the network, with Spwn open.`,
             'null',
         ]);
     });
