@@ -12,26 +12,52 @@ function rfc3339(moment: Date): string {
 }
 
 // value: what the owner is asked to let in: the device, its key's fingerprint and its channels.
-export function letting(entry: Entry): string {
+function letting(entry: Entry): string {
     return `let ${entry.name} (${entry.fingerprint}) into this Mac by ${entry.channels.join(', ')}`;
 }
 
+// value: what a pairing does to a list another program changed, none for a list as this Mac left it: it starts again,
+// and every device it names is let go, each by its name.
+function restarting({ book, changed }: Standing): readonly string[] {
+    if (!changed) {
+        return [];
+    }
+    const names = book.devices.map((one) => one.name);
+    const gone =
+        names.length === 0
+            ? 'no device can be read on it'
+            : `${String(names.length)} on it let go: ${names.join(', ')}`;
+    return [`start the list of devices again, since it was changed outside Spwn, ${gone}`];
+}
+
+// invariant: the sheet of a pairing says all the owner accepts by it, a list that starts again first.
+export function asking({ entry, standing }: Admitting): string {
+    return [...restarting(standing), letting(entry)].join('; ');
+}
+
+// value: a pairing before its owner is asked: the book it would write, the entry it adds, the book as it stands, and
+// whether this Mac holds a key yet.
+export type Admitting = {
+    readonly admitted: Book;
+    readonly entry: Entry;
+    readonly keyed: boolean;
+    readonly standing: Standing;
+};
+
 // value: the entry a pairing would add to the book, over the book it would be added to, or the refusal it would
-// meet before the owner is asked: a name, a key or a channel that is not one, a name taken, a book unchecked.
+// meet before the owner is asked: a name, a key or a channel that is not one, a name taken, a book unchecked. This
+// Mac's key is looked for, and never made here.
 export async function admitting(
     given: Given,
     trust: Trust,
     context: Context,
     input: PairInput,
-): Promise<{
-    readonly admitted: Book;
-    readonly entry: Entry;
-    readonly standing: Standing;
-}> {
+): Promise<Admitting> {
     named(input.name);
     const fingerprint = read(given.crypto, input.key, input.name);
     const chosen = channels(input.channels, given.families());
-    const own = publicOf(given.crypto, await trust.own(context));
+    const line = await trust.kept(context);
+    const own = line === undefined ? undefined : publicOf(given.crypto, line);
     const standing = await trust.stand(context);
     if (standing.unchecked) {
         throw unchecked.of(input.name);
@@ -48,27 +74,31 @@ export async function admitting(
         seal: '',
     };
     const admitted = base.admit(entry, own?.fingerprint ?? '', own?.point);
-    return { admitted, entry, standing };
+    return { admitted, entry, keyed: line !== undefined, standing };
 }
 
 // invariant: the plan of a pairing is refused where the pairing would be before it asks, says the key's fingerprint
-// and every channel it would open, and never asks the owner. A book another program changed starts again, so the
-// plan says every device on it is let go.
+// and every channel it would open, and never asks the owner nor makes this Mac's key. A book another program changed
+// starts again, so the plan says it first, with every device let go.
 export async function pairPlan(
     given: Given,
     trust: Trust,
     context: Context,
     input: PairInput,
 ): Promise<Plan> {
-    const { entry, standing } = await admitting(given, trust, context, input);
-    const again = standing.changed
-        ? [
-              'start the list of devices again, letting go of every device on it: it was changed outside Spwn',
-          ]
-        : [];
+    const { entry, keyed, standing } = await admitting(given, trust, context, input);
     return {
-        steps: ['ask you at this Mac', ...again, letting(entry)],
-        writes: ['the list of paired devices', "its head in this Mac's keychain"],
+        steps: [
+            ...restarting(standing),
+            ...(keyed ? [] : ["make this Mac's key, which it does not hold yet"]),
+            'ask you at this Mac',
+            letting(entry),
+        ],
+        writes: [
+            ...(keyed ? [] : ["this Mac's key"]),
+            'the list of paired devices',
+            "its head in this Mac's keychain",
+        ],
     };
 }
 

@@ -4,7 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { clock } from '../__setup__/fake.ts';
 import { device } from '../__setup__/lines.ts';
-import { ask, asked, code, newMac, paired } from '../__setup__/mac.ts';
+import { ask, asked, code, newMac, paired, restarted, written } from '../__setup__/mac.ts';
 import type { Asked, Mac } from '../__setup__/mac.ts';
 
 const target = 'mini.tail.example';
@@ -68,7 +68,7 @@ describe('planned', () => {
     });
 
     test('a pairing planned says the key and every channel it would open, and asks nobody', async () => {
-        // Given - a Mac that has paired none
+        // Given - a Mac that has paired none, and holds no key yet
         const { mac } = linking();
         const key = device();
 
@@ -78,10 +78,40 @@ describe('planned', () => {
 
         // Then - the owner is told they will be asked, what is let in and by what, and nothing is kept
         const steps = stepsOf(answer);
-        expect(steps[0]).toBe('ask you at this Mac');
-        expect(steps[1]).toMatch(/^let phone \(SHA256:.+\) into this Mac by devices, needs$/u);
+        expect(steps.slice(0, -1)).toStrictEqual([
+            "make this Mac's key, which it does not hold yet",
+            'ask you at this Mac',
+        ]);
+        expect(steps.at(-1)).toMatch(/^let phone \(SHA256:.+\) into this Mac by devices, needs$/u);
         expect(code(refused.error)).toBe('device.bad-name');
-        expect([mac.presence.reasons.length, await rows(mac)]).toStrictEqual([0, '']);
+        expect([mac.key.made, mac.presence.reasons, await rows(mac)]).toStrictEqual([
+            false,
+            [],
+            '',
+        ]);
+    });
+
+    test('a pairing over a list changed outside Spwn says first who is let go, in its plan and on its sheet', async () => {
+        // Given - a Mac that let phone, watch and lab in, its list then put back as it was before lab
+        const before = newMac();
+        await paired(before, 'phone', device());
+        await paired(before, 'watch', device());
+        const copy = await written(before);
+        await paired(before, 'lab', device());
+        before.shelf.plant('device.book', 'book', copy);
+        const mac = restarted(before);
+        const input = { channels: '', key: device(), name: 'tablet' };
+
+        // When - a pairing is planned, then asked
+        const steps = stepsOf(await plan(mac, 'devices.pair', input));
+        const act = await asked(mac, 'devices.pair', input);
+
+        // Then - the plan opens with the devices let go, and the sheet of the act says the same before what it lets in
+        const again =
+            'start the list of devices again, since it was changed outside Spwn, 2 on it let go: phone, watch';
+        expect([steps[0], steps[1]]).toStrictEqual([again, 'ask you at this Mac']);
+        expect(act.error).toBeUndefined();
+        expect(mac.presence.reasons.at(-1)).toBe(`${again}; ${String(steps[2])}`);
     });
 
     test('a forgetting planned says whether a route or an admission goes, and changes neither', async () => {

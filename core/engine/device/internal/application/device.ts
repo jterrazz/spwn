@@ -29,7 +29,7 @@ import { maxGeneration, message, next } from '../domain/book.ts';
 import type { Book } from '../domain/book.ts';
 import { byPoints, encoded, named, publicOf, read } from '../domain/key.ts';
 import type { Fingerprint } from '../domain/key.ts';
-import { admitting, forgetPlan, forgetting, letting, pairPlan } from './changing.ts';
+import { admitting, asking, forgetPlan, forgetting, pairPlan } from './changing.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import { bookKey, rowOf, rows, Trust } from './trust.ts';
 import type { Given, Standing } from './trust.ts';
@@ -153,19 +153,16 @@ export class Devices {
     }
 
     // invariant: a device is let in only by the owner present at this Mac: its name, its key and its channels are read
-    // first, then this Mac's key, then the head; the owner is asked every time, and the entry is sealed by this Mac's
+    // first, then the head, then this Mac's key is made if it holds none; the owner is asked every time, and the entry is sealed by this Mac's
     // device key only once the owner accepts. The head is written before the book, so a write cut short leaves a book
     // the head no longer anchors, trusted nowhere, and never a book no head vouches for. A book this Mac did not write
     // starts again from nothing: none of it is ever sealed again.
     async pair(context: Context, input: PairInput): Promise<Row> {
         return await this.#alone(async () => {
-            const { admitted, entry, standing } = await admitting(
-                this.#given,
-                this.#trust,
-                context,
-                input,
-            );
-            await this.#ask(context, input.name, letting(entry));
+            const pairing = await admitting(this.#given, this.#trust, context, input);
+            const { admitted, entry, standing } = pairing;
+            await this.#trust.own(context);
+            await this.#ask(context, input.name, asking(pairing));
             const sealedEntry = await this.#seal(context, entry);
             const generation = generationAfter(standing);
             await this.#write(
@@ -266,7 +263,10 @@ export class Devices {
         context: Context,
         signed: Uint8Array,
     ): Promise<readonly [line: string, signature: Uint8Array]> {
-        const line = await this.#trust.own(context);
+        const line = await this.#trust.kept(context);
+        if (line === undefined) {
+            throw noKey.of('this Mac');
+        }
         try {
             return [line, await this.#given.key.sign(context, signed)];
         } catch (error) {

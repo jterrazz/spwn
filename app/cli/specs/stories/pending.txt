@@ -1,7 +1,6 @@
 option overview --all
 option reset --plan
 option needs fix --plan
-option devices pair --plan
 option library show --text
 option library new --plan
 option library copy --plan
