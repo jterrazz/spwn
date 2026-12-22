@@ -20,6 +20,7 @@ describe('composition', () => {
                     'channels',
                     'compose',
                     'devicesOf',
+                    'dumpOf',
                     'errTaken',
                     'fileConfiguration',
                     'followed',

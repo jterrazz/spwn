@@ -29,6 +29,9 @@ Check [forgotten machines](specs/findings/forgotten/) and [clearing a need](spec
 
 A guest known to be stopped is skipped. When a check throws, it becomes
 a finding of its own. Other checks can still report their results.
+An action whose journal line may be missing is a [need of This Mac](internal/application/unwritten.ts)
+held in memory alone. It says how the action ended and never offers to run
+it again. A peer is not told.
 [Permission findings](internal/application/permitted.ts) distinguish a required
 permission refused from one never requested. A permission marked `not-read`
 does not raise a need. Failure to read the whole list does.

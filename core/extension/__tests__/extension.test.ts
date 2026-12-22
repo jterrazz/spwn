@@ -108,11 +108,12 @@ const beyond = new Set([
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, `Job.acts`, and
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
-// engine's clock, which dates a reading; and `Prepared.notices`, what a key's plan says with no step (the
-// setup-architecture college's answers, SETUP-L2).
+// engine's clock, which dates a reading; `Prepared.notices`, what a key's plan says with no step (the
+// setup-architecture college's answers, SETUP-L2); and `History.owes`, what a fresh start must not forget.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
+    ['History', ['owes']],
     ['Job', ['acts', 'every']],
     ['Machine', ['address', 'facts', 'now']],
     ['Prepared', ['notices']],

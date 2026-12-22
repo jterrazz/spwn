@@ -14,8 +14,9 @@ import { held as failureOf } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { noKey } from '../../../device/contract/modes.ts';
-import { off, refused } from '../../contract/link.ts';
+import { off, refused, unanswered } from '../../contract/link.ts';
 import { Answering } from './answering.ts';
+import { UnansweredError } from './gateway/transport.ts';
 import type { Transport } from './gateway/transport.ts';
 import {
     decoder,
@@ -173,7 +174,8 @@ export class Link {
         try {
             raw = await send(context, holding, name, written);
         } catch (error) {
-            throw refused.because(peer.device.name, error);
+            const mode = error instanceof UnansweredError ? unanswered : refused;
+            throw mode.because(`${name} on ${peer.device.name}`, error);
         }
         return read(holding, family, decoder.decode(raw), answers);
     };

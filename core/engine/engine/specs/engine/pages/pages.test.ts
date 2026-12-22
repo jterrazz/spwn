@@ -24,6 +24,7 @@ import { document } from '../../../../../kernel/page/document.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
 import { over } from '../../../composition.ts';
+import { awake } from '../__setup__/opened.ts';
 
 // value: what a machine said, as the probe answers it: a text the owner of the machine wrote, never the program.
 const said = wire.document('', { said: wire.text() });
@@ -139,7 +140,8 @@ function core(put: Put, words: string): ReturnType<typeof over> {
 }
 
 async function read(put: Put, words: string): Promise<readonly [number, string, string]> {
-    const program = new Program({ calls: core(put, words).calls, name: 'spwn' });
+    const { calls } = await awake(core(put, words));
+    const program = new Program({ calls, name: 'spwn' });
     const [exit, answered, refused] = await program.told(background(), [
         'pages',
         'read',
@@ -151,9 +153,8 @@ async function read(put: Put, words: string): Promise<readonly [number, string, 
 describe('pages', () => {
     test('a text the owner wrote reaches the page as a text, escaped on the wire, never as markup', async () => {
         // Given - a machine whose owner wrote markup
-        const handler = core('text', '<script>alert(1)</script>&').calls.find(
-            (one) => one.meta().name === 'pages.read',
-        );
+        const { calls } = await awake(core('text', '<script>alert(1)</script>&'));
+        const handler = calls.find((one) => one.meta().name === 'pages.read');
 
         // When - its page is read as the wire answers it
         const answer: unknown = await handler?.invoke(background(), '{"page":"machine/dev/echo"}');

@@ -25,6 +25,8 @@ export type Acts = {
     readonly clock?: (() => number) | undefined;
     readonly ended?: Ended | undefined;
     readonly keep?: Keep | undefined;
+    // value: what is told of an act whose line may be missing from the journal, and whether the act ended well.
+    readonly unwritten?: ((name: string, done: boolean) => void) | undefined;
 };
 
 // invariant: what is handed an act that ended never changes what the act answers, and a thrown value no code threw
@@ -86,21 +88,32 @@ function unended(context: Context): Context {
 }
 
 // value: what keeps the journal, the grace it is given, none waiting for it whole, and what is told of an act whose
-// line was not kept within it.
+// line was not kept: refused, or not kept within the grace it names. `done` says the act itself ended well.
 export type Journal = {
     readonly bound?: Bound | undefined;
     readonly keep: Keep;
-    readonly late: (name: string, grace: number) => void;
+    readonly lost: (name: string, how: { readonly done: boolean; readonly grace?: number }) => void;
 };
 
-// invariant: the line of the journal is waited for no longer than the grace: past it, the act answers as it ended, and
-// the engine is told the line was not kept in time, by the act's name alone.
+// invariant: the line of the journal is waited for no longer than the grace: past it, or refused, the act answers as it
+// ended, and the engine is told the line was not kept, by the act's name alone, once. What the journal lost is never
+// said as the act's failure, which would have it asked again.
 async function journal(
     kept: Journal,
     context: Context,
     name: string,
     error: unknown,
 ): Promise<void> {
+    const done = error === undefined;
+    let told = false;
+    const lost = (grace?: number): void => {
+        if (!told) {
+            told = true;
+            handing(() => {
+                kept.lost(name, grace === undefined ? { done } : { done, grace });
+            });
+        }
+    };
     const keeping = async (): Promise<void> => {
         try {
             const held = value(context, timing);
@@ -109,11 +122,11 @@ async function journal(
                 took: held instanceof Timing ? held.took : 0,
             });
         } catch {
-            return;
+            lost();
         }
     };
     if (!(await within(keeping(), kept.bound)) && kept.bound !== undefined) {
-        kept.late(name, kept.bound.grace);
+        lost(kept.bound.grace);
     }
 }
 

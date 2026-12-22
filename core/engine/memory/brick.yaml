@@ -24,9 +24,9 @@ publishes:
         memory.reset: []
     refuses:
         memory.dump: [memory.no-store, memory.closed]
-        memory.reset: [memory.closed]
+        memory.reset: [memory.closed, memory.keychain-kept, memory.unsettled, memory.half-fresh]
     questions:
         memory.reset:
             title: 'Reset the memory?'
             detail: 'What the program fills again by itself is emptied.'
-            loses: 'What it mirrors and what it saw, until it reads them again; nothing only you can redo.'
+            loses: 'What it mirrors and what it saw, until it reads them again. What a machine follows, shares or holds stays.'
