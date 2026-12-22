@@ -99,7 +99,8 @@ export class Root implements RootPort {
     }
 
     #apply(line: string, command: Command): void {
-        const name = /^apt-get install -y -qq (?<name>[^ =]+)=/u.exec(line)?.groups?.name;
+        const name = /^apt-get install -y -qq --no-remove (?<name>[^ =]+)=/u.exec(line)?.groups
+            ?.name;
         if (name !== undefined && name !== 'tool-data' && this.held.get(name) !== true) {
             this.hold(name, true);
         }
@@ -139,7 +140,7 @@ export class Root implements RootPort {
             throw rootUnsupervised.of(command.program);
         }
         if (
-            line.startsWith('apt-get install -y -qq tool-data=') &&
+            line.startsWith('apt-get install -y -qq --no-remove tool-data=') &&
             this.held.get('tool-data') !== true
         ) {
             this.hold('tool-data', true);

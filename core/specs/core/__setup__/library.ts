@@ -110,7 +110,7 @@ export function debian(rooted: string[]): Guests {
             }
             if (
                 command[0] === 'dpkg-query' &&
-                rooted.includes(`${name}: apt-get install -y -qq tool=1.0`)
+                rooted.includes(`${name}: apt-get install -y -qq --no-remove tool=1.0`)
             ) {
                 return said(line.includes('Version') ? '1.0\n' : 'tool\tinstall ok installed\n');
             }

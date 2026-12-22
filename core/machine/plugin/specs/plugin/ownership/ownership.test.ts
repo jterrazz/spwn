@@ -153,7 +153,7 @@ describe('ownership', () => {
         // Given - the last read before tool-data fails once and settlement can read again
         const calls = await control('apt', 'move');
         const step = calls.findIndex((line) =>
-            line.startsWith('apt-get install -y -qq tool-data='),
+            line.startsWith('apt-get install -y -qq --no-remove tool-data='),
         );
         const at = calls.slice(0, step).findLastIndex((line) => line.startsWith('dpkg-query'));
 

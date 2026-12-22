@@ -29,6 +29,7 @@ import type { Handed } from './reading.ts';
 import { installedBy } from './receipts.ts';
 import { lists } from './refreshed.ts';
 import { after, before } from './settling.ts';
+import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
@@ -135,6 +136,7 @@ async function execute(context: Context, given: Execution, act: Act): Promise<Ra
     if (done.exit !== 0) {
         throw (
             signedOutStep(given.machine, act, done.output) ??
+            (await inTheWay(context, given.machine, act)) ??
             stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`)
         );
     }

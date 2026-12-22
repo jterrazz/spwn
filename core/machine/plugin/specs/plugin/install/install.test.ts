@@ -52,9 +52,9 @@ describe('install', () => {
             [
                 [
                     'apt-get update -qq',
-                    'apt-get install -y -qq tool=1.0',
-                    'apt-get install -y -qq tool-data=1.0',
-                    'apt-get install -y -qq git=1.0',
+                    'apt-get install -y -qq --no-remove tool=1.0',
+                    'apt-get install -y -qq --no-remove tool-data=1.0',
+                    'apt-get install -y -qq --no-remove git=1.0',
                 ],
             ],
         ]);

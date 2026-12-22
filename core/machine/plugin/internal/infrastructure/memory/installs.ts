@@ -32,6 +32,7 @@ function written(install: Install): Uint8Array {
             names: install.names,
             added: install.added,
             source: install.source,
+            ...(install.before === undefined ? {} : { before: install.before }),
             ...(install.receipts === undefined ? {} : { receipts: install.receipts }),
             ...(install.versions === undefined || install.versions.length === 0
                 ? {}

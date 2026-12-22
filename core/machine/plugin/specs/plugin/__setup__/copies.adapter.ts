@@ -11,6 +11,9 @@ export function poured(kind: string, name: string, verb: string): Ran {
 // value: each install or reinstall creates new manager metadata, even at the same version
 // and in the same second. Merely listing a package never changes it.
 export class Copies extends Set<string> {
+    // value: what a reboot and a person can change without touching a package.
+    device = 7;
+    zone = '+0000';
     readonly #inodes = new Map<string, number>();
     #next = 100;
 
@@ -34,7 +37,11 @@ export class Copies extends Set<string> {
             return { exit: 1, output: '' };
         }
         const inode = this.#inodes.get(key);
-        const id = `7:${inode}:1700000000.123456789`;
+        const id = (/stat -[cf] "(?<format>[^"]+)"/u.exec(body)?.groups?.format ?? '')
+            .replace('%d', String(this.device))
+            .replace('%i', String(inode))
+            .replace(/%\.9(?:Z|Fc)/u, '1700000000.123456789')
+            .replace('%z', `2023-11-14 22:13:20.123456789 ${this.zone}`);
         const time = way === 'apt' ? '1.0' : '1700000000';
         return { exit: 0, output: `${time}\n${id}\n` };
     }

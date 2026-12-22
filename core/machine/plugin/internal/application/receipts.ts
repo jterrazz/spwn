@@ -2,6 +2,7 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { Exact } from './exact.ts';
+import type { Act, Notice } from './planning.ts';
 
 // invariant: success can mean already installed. An unrecognized or missing summary grants no receipt.
 export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
@@ -24,7 +25,8 @@ export function installedBy(exact: Exact, ran: Ran, update: boolean): boolean {
     });
 }
 
-// invariant: neither a version, an integer install time nor a reusable inode alone identifies a copy.
+// invariant: neither a version, an integer install time nor a reusable inode alone identifies a copy. The time is
+// read from the epoch and the device left out, since a time zone or a reboot changes them under the same copy.
 const dollar = '$';
 const apt = [
     `row=$(dpkg-query -W -f='${dollar}{binary:Package} ${dollar}{Version}\\n' "$2")`,
@@ -33,7 +35,7 @@ const apt = [
     'file="/var/lib/dpkg/info/$2.list"',
     'test -f "$file" && test -r "$file" || exit 1',
     'echo "$3"',
-    'stat -c "%d:%i:%z" -- "$file"',
+    'stat -c "%i:%.9Z" -- "$file"',
 ].join('\n');
 
 const homebrew = [
@@ -48,7 +50,7 @@ const homebrew = [
     'fi',
     'test -f "$file" && test ! -L "$file" || exit 1',
     '/usr/bin/plutil -extract time raw -expect integer -o - "$file"',
-    '/usr/bin/stat -f "%d:%i:%.9Fc" "$file"',
+    '/usr/bin/stat -f "%i:%.9Fc" "$file"',
 ].join('\n');
 
 export async function copyOf(
@@ -62,7 +64,7 @@ export async function copyOf(
         .run(context, '/bin/sh', '-ec', script, 'sh', way, name)
         .catch(() => undefined);
     const id = ran?.output.trim() ?? '';
-    return ran?.exit === 0 && /^[\w.+~:-]+\n\d+:\d+:[\d.:+ -]+$/u.test(id) ? id : undefined;
+    return ran?.exit === 0 && /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u.test(id) ? id : undefined;
 }
 
 const commands = {
@@ -76,6 +78,23 @@ function manual(way: string, name: string): string {
         return 'no receipt';
     }
     return `no receipt. To remove it yourself, run \`${commands[way].repair} ${name}\``;
+}
+
+// value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
+function before(record: Install): readonly string[] {
+    const old = record.receipts === undefined && record.begun !== true;
+    return record.before ?? (old ? record.names.filter((one) => !record.added.includes(one)) : []);
+}
+
+// value: the same for a new record, keeping what an earlier record by the same manager says of a name.
+export function heldBefore(
+    { names, way }: Pick<Install, 'names' | 'way'>,
+    at: Install | undefined,
+    inventory: { readonly installed: (name: string) => boolean } | undefined,
+): readonly string[] {
+    return names.filter((name) =>
+        at?.way === way && at.names.includes(name) ? before(at).includes(name) : inventory?.installed(name) === true,
+    );
 }
 
 export function legacy(record: Install | undefined): readonly string[] {
@@ -94,6 +113,9 @@ export async function leftBecause(
     name: string,
 ): Promise<string | undefined> {
     const receipt = record.receipts?.find((one) => one.name === name);
+    if (!receipt && before(record).includes(name)) {
+        return 'it was already on the machine before this plugin';
+    }
     if (!receipt) {
         return manual(record.way, name);
     }
@@ -102,4 +124,39 @@ export async function leftBecause(
         return 'the installed copy is missing or its receipt is unreadable';
     }
     return now === receipt.copy ? undefined : 'the installed copy changed';
+}
+
+// value: a package a removal leaves, by its manager and name, and what is said of it.
+export type Left = Notice & { readonly pkg: string };
+
+export async function copies(
+    context: Context,
+    machine: Machine,
+    record: Install,
+    needed: (name: string) => boolean,
+): Promise<{ readonly taken: readonly string[]; readonly stays: readonly Left[] }> {
+    const { added, names, plugin, way } = record;
+    const taken: string[] = [];
+    const stays: Left[] = [];
+    for (const name of way === 'script' ? [] : new Set([...names, ...added])) {
+        const why = needed(name)
+            ? 'another plugin needs it'
+            : await leftBecause(context, machine, record, name);
+        if (why === undefined) {
+            taken.push(name);
+        } else {
+            stays.push({ pkg: `${way}:${name}`, plugin, says: `${plugin}: left ${name}, ${why}` });
+        }
+    }
+    return { taken, stays };
+}
+
+// invariant: a package one record takes back in this call is never also said to be left by another.
+export function unlessTaken(left: readonly Left[], acts: readonly Act[]): readonly Notice[] {
+    const gone = new Set(
+        acts.flatMap(({ taking }) => taking?.names.map((name) => `${taking.record.way}:${name}`)),
+    );
+    return left
+        .filter((one) => !gone.has(one.pkg))
+        .map(({ plugin, says }) => ({ plugin, says }));
 }

@@ -198,7 +198,7 @@ describe('guards', () => {
     test('an admin step whose guard was killed stops the plan as unsupervised: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
         // Given - dev, whose port answers the first step of tool as one whose guard was killed after it landed
         const { dev, root, shelf } = bench();
-        root.unsupervised = 'apt-get install -y -qq tool=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool=1.0';
 
         // When - tool is installed
         const told = await dev.command(...installing('tool'));
@@ -207,7 +207,7 @@ describe('guards', () => {
         // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun without a receipt
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get'],
-            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool=1.0'],
             1,
             [],
             true,
@@ -217,7 +217,7 @@ describe('guards', () => {
     test('an admin step that ran past its bound in a guest stops the plan and tells the owner it may still run: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
         // Given - dev, whose port answers the first step of tool as one that ran past its bound
         const { dev, root, shelf } = bench();
-        root.tooLong = 'apt-get install -y -qq tool=1.0';
+        root.tooLong = 'apt-get install -y -qq --no-remove tool=1.0';
 
         // When - tool is installed
         const told = await dev.command(...installing('tool'));
@@ -226,7 +226,7 @@ describe('guards', () => {
         // Then - the owner told it may still run, nothing ran after it, the rights went back, the record stays begun
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.too-long: apt-get'],
-            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool=1.0'],
             1,
             [],
             true,
@@ -244,7 +244,7 @@ describe('guards', () => {
         root.hold('other', false);
         simulates(dev, 'tool');
         await carriedByKey(benched, '["tool"]', []);
-        root.tooLong = 'apt-get install -y -qq other=1.0';
+        root.tooLong = 'apt-get install -y -qq --no-remove other=1.0';
         root.ran.splice(0);
 
         // When - the key is carried for other, with tool gone
@@ -254,7 +254,7 @@ describe('guards', () => {
         // Then - unsupervised over too-long, the removal of tool never ran, and other's record stays as begun
         expect([failed?.message, root.ran, record?.added, record?.begun]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.too-long: apt-get',
-            ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove other=1.0'],
             [],
             true,
         ]);
@@ -290,7 +290,7 @@ describe('guards', () => {
         root.hold('other', false);
         simulates(dev, 'tool');
         await carriedByKey(benched, '["tool"]', []);
-        root.unsupervised = 'apt-get install -y -qq other=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove other=1.0';
         root.ran.splice(0);
 
         // When - the key is carried for other, with tool gone
@@ -301,7 +301,7 @@ describe('guards', () => {
         expect([failed?.message, unsupervised(failed), root.ran, record?.added]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
-            ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove other=1.0'],
             [],
         ]);
     });

@@ -15,13 +15,14 @@ import { way } from '../domain/method.ts';
 import { installs as installing, names } from '../domain/steps.ts';
 import { acted, afresh, still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { heldOf } from './held.ts';
+import { heldOf, inventoryOf } from './held.ts';
 import { accountOf, programOf } from './later.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { heldBefore } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, seenOf } from './seen.ts';
@@ -218,7 +219,8 @@ export class Plugins {
         if (app === undefined) {
             throw noWay.of(`${input.plugin} by ${input.to}`);
         }
-        const from = records.find((record) => record.plugin === input.plugin)?.way ?? '';
+        const old = records.find((record) => record.plugin === input.plugin);
+        const from = old?.way ?? '';
         const to = methodTo(
             app,
             { from, keys: await keysOf(context, this.#handed.library, input.to), ...input },
@@ -238,9 +240,13 @@ export class Plugins {
             }),
             { fetched: false, held, names: names(to), way: by },
         );
+        const inventory = await inventoryOf(context, machine, by);
+        const before = heldBefore({ names: names(to), way: by }, old, inventory);
         const removed = await this.remove(context, machine, { plugin: input.plugin });
         const target = { machine: machine.name(), plugin: input.plugin, source, way: by };
-        const started: Install[] = [{ ...target, names: names(to), added: [], begun: true }];
+        const started: Install[] = [
+            { ...target, names: names(to), added: [], before, begun: true },
+        ];
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: started,

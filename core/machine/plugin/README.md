@@ -266,8 +266,8 @@ response can leave a working package without a receipt. A package that
 one step brings as a dependency gets one if a later step of the same key
 names it.
 
-- APT uses the installed version and the device, inode and change time
-  of dpkg's package file list. Residual configuration can prevent a new
+- APT uses the installed version and the inode and change time of
+  dpkg's package file list. A new time zone or a reboot changes neither. Residual configuration can prevent a new
   claim after an interrupted removal.
 - Homebrew uses the install time and the same file details from
   `INSTALL_RECEIPT.json` in the formula's keg or the cask's
@@ -277,7 +277,8 @@ names it.
   The answer names it and explains why. If a copy changes after approval,
   the command stops, including other packages in the same APT command.
   Avoid running another installer at the same time. The check and the
-  manager command are separate operations.
+  manager command are separate operations. So are an install and the
+  reading of its receipt.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list

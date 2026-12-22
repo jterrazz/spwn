@@ -41,7 +41,7 @@ describe('begun', () => {
         const benched = bench();
         const { dev, root, shelf } = benched;
         root.hold('tool-data', false);
-        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool-data=1.0';
         const killed = await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
         const shownBegun = await installed(benched, 'tool');
@@ -63,7 +63,7 @@ describe('begun', () => {
         expect([told[0], told[2], root.ran, record?.begun, record?.added, shown]).toStrictEqual([
             0,
             '',
-            ['apt-get update -qq', 'apt-get install -y -qq tool-data=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool-data=1.0'],
             undefined,
             ['tool', 'tool-data'],
             true,
@@ -103,7 +103,7 @@ describe('begun', () => {
         const benched = bench();
         const { dev, root, shelf } = benched;
         root.hold('tool-data', false);
-        root.unsupervised = 'apt-get install -y -qq tool=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool=1.0';
         await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
         root.unsupervised = '';
@@ -129,7 +129,7 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the first step of tool
         const benched = bench();
         const { root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool=1.0';
 
         // When - the key is carried for tool
         const failed = await carriedByKey(benched, '["tool"]');
@@ -178,7 +178,7 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const { dev, root } = bench();
         root.hold('tool-data', false);
-        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool-data=1.0';
         await dev.command(...installing('tool'));
         const [, begun] = await dev.command('plugins', 'list', '--on', 'dev');
         root.unsupervised = '';
@@ -201,7 +201,7 @@ describe('begun', () => {
         await dev.command(...installing('tool'));
         simulates(dev, 'tool');
         root.hold('tool-data', false);
-        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool-data=1.0';
         const killed = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
         const begun = await recordOf(shelf, context, 'tool');
         const shownBegun = await installed(benched, 'tool');
@@ -225,9 +225,9 @@ describe('begun', () => {
             [
                 'apt-get remove -y -qq tool',
                 'apt-get update -qq',
-                'apt-get install -y -qq tool=1.0',
-                'apt-get install -y -qq tool-data=1.0',
-                'apt-get install -y -qq git=1.0',
+                'apt-get install -y -qq --no-remove tool=1.0',
+                'apt-get install -y -qq --no-remove tool-data=1.0',
+                'apt-get install -y -qq --no-remove git=1.0',
             ],
             undefined,
             ['tool', 'tool-data'],

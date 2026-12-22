@@ -18,7 +18,8 @@ import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { leftBecause, legacy } from './receipts.ts';
+import { copies, heldBefore, legacy, unlessTaken } from './receipts.ts';
+import type { Left } from './receipts.ts';
 import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
 import { wholeOf } from './whole.ts';
@@ -122,7 +123,11 @@ async function requirements(
     const planned = shared(record, earlier);
     return {
         method: retry ? { ...method, names: missing } : method,
-        record: { ...record, begun: true },
+        record: {
+            ...record,
+            before: heldBefore(record, at, inventory),
+            begun: true,
+        },
         ...(inventory ? { fresh: (name: string) => !planned(name) && !inventory.known(name) } : {}),
         left,
     };
@@ -254,6 +259,7 @@ export async function removals(
     const acts: Act[] = [...taking.acts];
     const removing: Install[] = [];
     const notices = [...taking.notices];
+    const left: Left[] = [];
     const others = [
         ...given.records.filter((one) => !given.names.includes(one.plugin)),
         ...(given.incoming ?? []),
@@ -264,19 +270,8 @@ export async function removals(
             continue;
         }
         const needed = shared(record, others);
-        const taken: string[] = [];
-        for (const pkg of record.way === 'script'
-            ? []
-            : new Set([...record.names, ...record.added])) {
-            const why = needed(pkg)
-                ? 'another plugin needs it'
-                : await leftBecause(context, machine, record, pkg);
-            if (why === undefined) {
-                taken.push(pkg);
-            } else {
-                notices.push({ plugin: name, says: `${name}: left ${pkg}, ${why}` });
-            }
-        }
+        const { taken, stays } = await copies(context, machine, record, needed);
+        left.push(...stays);
         await simulated(context, machine, record, taken);
         const manifest = await manifestOf(context, handed.library, name);
         const app = manifest?.app;
@@ -296,5 +291,6 @@ export async function removals(
         const kept = (record.receipts ?? []).filter((one) => needed(one.name));
         removing.push(withReceipts(record, kept));
     }
+    notices.push(...unlessTaken(left, acts));
     return { acts, needed: [], notices, records: removing };
 }

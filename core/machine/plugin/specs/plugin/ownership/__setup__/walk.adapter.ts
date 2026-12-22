@@ -235,7 +235,9 @@ async function seed(model: Model, op: Operation) {
             }
             beside.set(tool, file);
         }
-        dev.fails.add(by === 'apt' ? 'apt-get install -y -qq tool-data=' : 'env HOMEBREW_');
+        dev.fails.add(
+            by === 'apt' ? 'apt-get install -y -qq --no-remove tool-data=' : 'env HOMEBREW_',
+        );
         const success = await attempt(model, 'install');
         dev.fails.clear();
         if (success) {

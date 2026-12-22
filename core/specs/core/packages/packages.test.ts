@@ -95,7 +95,7 @@ describe('packages', () => {
                         return {
                             exit: 0,
                             errors: '',
-                            output: `1.0\n7:${inode}:1700000000.123456789\n`,
+                            output: `1.0\n${inode}:1700000000.123456789\n`,
                         };
                     }
                     const home = homeAnswers(new Map(), new Set(), command);
@@ -108,7 +108,7 @@ describe('packages', () => {
         const rows = await on.rows();
         const row = rows.find((one) => one.store === 'plugins.installs');
         expect([exit, error, row?.key.startsWith('tool on dev@')]).toStrictEqual([0, '', true]);
-        expect(new TextDecoder().decode(row?.document)).toContain('7:31:1700000000.123456789');
+        expect(new TextDecoder().decode(row?.document)).toContain('31:1700000000.123456789');
 
         // Then - replacing the package at the same version leaves the guest's root port untouched
         inode += 1;
@@ -116,7 +116,7 @@ describe('packages', () => {
         expect([removed, refused, rooted]).toStrictEqual([
             0,
             '',
-            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq tool=1.0'],
+            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq --no-remove tool=1.0'],
         ]);
         expect(strict(answer, changed).notices).toStrictEqual([
             'tool: left tool, the installed copy changed',

@@ -20,7 +20,7 @@ describe('commands', () => {
         async (failed, interrupted, expected) => {
             // Given - an unsuccessful step or an interruption before verification
             const { dev, root, shelf } = bench();
-            const step = 'apt-get install -y -qq plain=1.0';
+            const step = 'apt-get install -y -qq --no-remove plain=1.0';
             if (interrupted) {
                 root.unsupervised = step;
             } else if (failed) {
