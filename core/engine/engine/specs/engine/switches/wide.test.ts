@@ -95,6 +95,22 @@ describe('wide', () => {
         expect(dev).toStrictEqual([0, '{"on":true}', '']);
     });
 
+    test('a machine whose switch cannot be read is not done: off, on and unset for every machine each name it and end 1', async () => {
+        // Given - both machines follow a file whose line for the probe is neither on nor off
+        const { run } = await composed({ declared: '{"probe":"maybe"}', follows: 'Machinefile' });
+
+        // When - the probe is turned off, on, then its choice removed, each for every machine
+        const told = [];
+        for (const verb of ['off', 'on', 'unset']) {
+            const [exit, answered, refused] = await run('extensions', verb, 'probe', '--all');
+            told.push([exit, answered.includes('"state":"unread"'), refused]);
+        }
+
+        // Then - each answer says what was not read, and each command ends 1 naming both machines
+        const undone = [1, true, `call.some-not-done: ${thisMac}, dev`];
+        expect(told).toStrictEqual([undone, undone, undone]);
+    });
+
     test('a choice made on this Mac alone never reaches its machines', async () => {
         // Given - the probe turned off on This Mac alone
         const { run } = await composed(none());
@@ -124,21 +140,22 @@ describe('wide', () => {
         expect([first, watched]).toStrictEqual([[`leaves ${thisMac}`], [`leaves ${thisMac}`]]);
     });
 
-    test('a wide off that one machine does not let go is answered whole, with why on that machine, and planned again as asked again', async () => {
+    test('a wide off a machine does not let go is answered whole and ends 1, with why on that machine, and planned again as asked again', async () => {
         // Given - the watcher whose hold refuses to end
         const { run } = await composed(none());
         watched.splice(0);
         holds(true);
 
         // When - it is turned off everywhere, then planned once more
-        const off = await read(run, 'extensions', 'off', 'watcher', '--all');
+        const [exit, answered, refused] = await run('extensions', 'off', 'watcher', '--all');
         holds(false);
         const planned = await read(run, 'extensions', 'off', 'watcher', '--all', '--plan');
 
-        // Then - each machine was asked, is off, and says what it may still hold; the plan says it is asked again
+        // Then - the command ends 1 naming them, each machine was asked, is off, and says what it may still hold; the plan says it is asked again
         const held = 'the hold did not answer';
         expect(watched).toStrictEqual([`leaves ${thisMac}`, 'leaves dev']);
-        expect(off).toMatchObject({
+        expect([exit, refused]).toStrictEqual([1, `call.some-not-done: ${thisMac}, dev`]);
+        expect(JSON.parse(answered)).toMatchObject({
             widely: {
                 machines: [
                     { changes: true, held, machine: thisMac, state: 'off' },
