@@ -95,12 +95,9 @@ function NeedsHere({
     );
 }
 
-// value: what an away history is said of: the Mac of the page, or the one its machine runs on.
+// value: the name of the Mac an away history is said of: the page's own, or the one its machine runs on.
 function awayWord(place: Parameters<typeof idOf>[0]): string | undefined {
-    if (place.device.reach !== 'away') {
-        return undefined;
-    }
-    return place.kind === 'device' ? 'this Mac' : place.device.name;
+    return place.device.reach === 'away' ? place.device.name : undefined;
 }
 
 // value: the cards of a place, and above them when they were read on a Mac that is away.

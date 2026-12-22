@@ -142,7 +142,7 @@ describe('page', () => {
 
         // Then - since when, its last reading, and a history that claims nothing
         expect(result.content.text).toContain('Away since Dec 10');
-        expect(result.content.text).toContain('Not readable while this Mac is away.');
+        expect(result.content.text).toContain('Not readable while Mac mini (old) is away.');
         expect(result.content.text).not.toContain('Nothing yet.');
         expect(result.content.text).toContain('Last checked Dec 10, 10:00');
     });
@@ -172,7 +172,7 @@ describe('page', () => {
 
         // Then - the sentence first, its lines under it
         expect(result.content.text).toMatch(
-            /Not readable while this Mac is away\.[\s\S]*Since last night[\s\S]*Opened a terminal/u,
+            /Not readable while Mac mini \(old\) is away\.[\s\S]*Since last night[\s\S]*Opened a terminal/u,
         );
     });
 

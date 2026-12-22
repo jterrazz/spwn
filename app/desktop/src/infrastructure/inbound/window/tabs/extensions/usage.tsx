@@ -20,7 +20,6 @@ import { Reading } from '../../parts/number.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { whoseOf, Why } from './because.tsx';
-import type { Whose } from './because.tsx';
 import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import type { Spot } from './levels.ts';
@@ -164,7 +163,7 @@ function Current({
     readonly cpu: Series;
     readonly machine: Spot | undefined;
     readonly strain: Strain | undefined;
-    readonly whose: Whose;
+    readonly whose: string;
 }): ReactElement {
     const { clock } = usePage();
     const value = latest(cpu);
@@ -218,7 +217,7 @@ function Charts({
     readonly span: Span;
     readonly setSpan: (span: Span) => void;
     readonly load: boolean;
-    readonly whose: Whose;
+    readonly whose: string;
 }): ReactElement {
     const lasted =
         (cpu.high?.length ?? 0) > 0 ? ' Solid colour marks an overload that lasted.' : '';

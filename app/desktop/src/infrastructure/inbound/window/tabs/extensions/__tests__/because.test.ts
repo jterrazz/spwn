@@ -6,7 +6,7 @@ import { becauseOf } from '../because.tsx';
 const AT = Date.parse('2026-12-13T10:00:00Z');
 
 const said = (value: Cause, sampled = AT) =>
-    becauseOf({ at: AT, kept: false, kind: 'read', value }, sampled, 'this Mac');
+    becauseOf({ at: AT, kept: false, kind: 'read', value }, sampled, 'Mac mini');
 
 const program = (name: string, share: number) => ({ name, share });
 
@@ -15,17 +15,17 @@ describe('because', () => {
         [
             60,
             [program('Xcode', 48)],
-            "Mostly Xcode, using half of this Mac's power for the last minute.",
+            "Mostly Xcode, using half of Mac mini's power for the last minute.",
         ],
         [
             3,
             [program('Xcode', 62), program('node', 21), program('Docker', 6)],
-            "Mostly Xcode, using two thirds of this Mac's power right now.",
+            "Mostly Xcode, using two thirds of Mac mini's power right now.",
         ],
         [
             60,
             [program('Xcode', 25), program('node', 24), program('Docker', 23)],
-            "Xcode, node and Docker, together using three quarters of this Mac's power for the last minute.",
+            "Xcode, node and Docker, together using three quarters of Mac mini's power for the last minute.",
         ],
     ])('programs read over %i s are said in plain words', (over, programs, expected) => {
         // Given - what the engine names, the heaviest first

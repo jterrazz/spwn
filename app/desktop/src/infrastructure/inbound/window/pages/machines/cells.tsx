@@ -20,7 +20,8 @@ export function StateCell({
     readonly alone?: boolean;
     readonly row: Row;
 }): ReactElement {
-    const word = row.state.label;
+    // invariant: a machine of a Mac that is away stands under it: the date is on that Mac's own row, said once.
+    const word = row.state.key === 'away' && !row.head ? 'Away' : row.state.label;
     if (row.spawned) {
         return (
             <span aria-label={word} className="st" role="img" title={word}>
@@ -149,6 +150,14 @@ export function LoadCell({
     readonly alone: boolean;
     readonly load: Load;
 }): ReactElement {
+    // invariant: a row nothing is measured on says so once, under the first of its three figures.
+    if (load.cpu === undefined && load.memory === undefined && load.disk === undefined) {
+        return (
+            <span className="load" title="Load, memory and disk: unknown">
+                <CpuPart cpu={undefined} />
+            </span>
+        );
+    }
     return (
         <span className="load">
             <CpuPart cpu={load.cpu} />

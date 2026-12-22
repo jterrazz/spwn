@@ -39,13 +39,11 @@ const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said
 const spanOf = (over: number | undefined): string =>
     over === undefined ? '' : over >= 45 ? ' for the last minute' : ' right now';
 
-// value: what the page is about, as its sentences call it.
-export type Whose = 'this Mac' | 'this machine';
+// value: what the page is about, as its sentences call it: a Mac by its name, a machine as this one.
+export const whoseOf = (spot: Pick<Spot, 'isDevice' | 'name'>): string =>
+    spot.isDevice ? spot.name : 'this machine';
 
-export const whoseOf = (spot: Pick<Spot, 'isDevice'>): Whose =>
-    spot.isDevice ? 'this Mac' : 'this machine';
-
-function named({ over, programs }: Cause, whose: Whose): string {
+function named({ over, programs }: Cause, whose: string): string {
     const [first] = programs;
     const all = programs.reduce((sum, one) => sum + one.share, 0);
     if (first !== undefined && first.share * 2 >= all) {
@@ -65,7 +63,7 @@ function figuresOf({ over, programs }: Cause, at: number): string {
 export function becauseOf(
     read: Read<Cause>,
     sampled: number,
-    whose: Whose,
+    whose: string,
 ): 'older' | Because | undefined {
     if (read.kind === 'waiting') {
         return { said: 'Looking for what overloads it…' };
@@ -99,7 +97,7 @@ function Said({
     readonly again: () => void;
     readonly follow: Follow<Cause>;
     readonly sampled: number;
-    readonly whose: Whose;
+    readonly whose: string;
 }): null | ReactElement {
     const because = becauseOf(useRead(follow), sampled, whose);
     if (because === undefined) {
@@ -134,7 +132,7 @@ export function Why({
 }: {
     readonly machine: string;
     readonly sampled: number;
-    readonly whose: Whose;
+    readonly whose: string;
 }): null | ReactElement {
     const { fleet } = usePage();
     const [look, setLook] = useState(0);
