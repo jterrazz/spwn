@@ -6,7 +6,7 @@ import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
 import { listDownloading, stepFailed } from '../../contract/modes.ts';
 import { kept, progressOf, staleOf, unrefreshed } from '../domain/unrefreshed.ts';
 import { readsOf } from './reads.ts';
-import { passed, silent, skipping, trusted } from './silence.ts';
+import { addressed, hearing, passed, silent, skipping, trusted } from './silence.ts';
 
 // invariant: a plan reads the version apt's archive holds now, never the machine's lists as the image left them,
 // without root and without touching those lists: apt runs as the user, on lists and a cache of its own (`refreshing`),
@@ -32,6 +32,9 @@ export const own: Lists = { options: async () => await Promise.resolve([]) };
 // they are written.
 const temporary = /^\/[\p{L}\p{N} ._/@+~-]+$/u;
 
+// value: the folder of the user's own caches a plan reads apt's archive into.
+export const listsFolder = `.cache/${leaf}/apt`;
+
 // value: the words that point apt at the lists and the cache of the folder plans keep.
 function optionsOf(at: string): readonly string[] {
     return ['-o', `Dir::State::Lists=${at}/lists`, '-o', `Dir::Cache=${at}/cache`];
@@ -54,12 +57,26 @@ const answered = [
 ].join('\n');
 
 // value: the servers found silent that a refresh passes over, by the seconds since: those of the hour for a plan. A person
-// who asks for what is new (`plugins update`) has every one asked, so none; but the ask that comes for the answer of a
-// refresh they just started, which ended between two asks, passes over what that refresh found.
+// who asks for what is new (`plugins update`) has every one asked, so none: one silent in the last ten minutes is first
+// heard for a few seconds (`hear`), any other as apt asks it. But the ask that comes for the answer of a refresh they
+// just started, which ended between two asks, passes over what that refresh found.
 const keeping = {
-    anew: 'keep=0; [ -z "$(find "$d/anew" -mmin -1 2>/dev/null)" ] || keep=90; rm -f "$d/anew"; : >"$d/anew"',
-    kept: `keep=${String(kept)}; rm -f "$d/anew"`,
+    anew: 'keep=0; hear=600; [ -z "$(find "$d/anew" -mmin -1 2>/dev/null)" ] || { keep=90; hear=0; }; rm -f "$d/anew"; : >"$d/anew"',
+    kept: `keep=${String(kept)}; hear=0; rm -f "$d/anew"`,
 } as const;
+
+// value: the refresh itself, run in the folder: the servers to hear first, apt, then what each source and each server
+// did. A server that connected and went quiet is heard once more, so one that never sends a byte is silent as a dead one
+// is. Its programs come from the environment, since it is one word of the script below and holds no quote of its own.
+const job = [
+    'cd "$1" || exit',
+    hearing,
+    'hear again over; over=$(awk "$skipping" over)',
+    'timeout -k 10 1800 apt-get -q -o APT::Status-Fd=3 -o Dir::State::Lists=./lists -o Dir::Cache=./cache $over update 3>progress; e=$?; now=$(date +%s)',
+    'awk -v now="$now" "$answered" said seen >seen.new && mv seen.new seen',
+    'awk -v now="$now" "$silent" over said >found; grep "^[0-9]" found >silent.new; grep "^?" found >again; hear again silent.new; mv silent.new silent; rm -f found again',
+    '[ ! -e anew ] || touch anew; echo "$e" >exit',
+].join('\n');
 
 // value: what an ask does once the refresh it waited for ended: one for what is new that joined the refresh of a plan,
 // which passed over a server, asks again.
@@ -80,7 +97,7 @@ const refreshingFor = (why: keyof typeof keeping): string =>
     [
         'umask 077; export LC_ALL=C',
         '[ -n "$HOME" ] || { echo "E: this user has no home"; exit 1; }',
-        `d="$HOME/.cache/${leaf}/apt"`,
+        `d="$HOME/${listsFolder}"`,
         'case "$(realpath -m "$d")" in "$(realpath "$HOME")"/*) ;; *) echo "E: $d leads out of the home by a link: remove the link, then plan again"; exit 1 ;; esac',
         'mkdir -p "$d/lists/partial" "$d/cache/archives/partial" 2>/dev/null',
         '[ -e "$d" ] || { echo "E: $d cannot be made"; exit 1; }',
@@ -91,8 +108,9 @@ const refreshingFor = (why: keyof typeof keeping): string =>
         'rm -f "$d/exit" "$d/progress" "$d/said" "$d/over"',
         keeping[why],
         `awk -v now="$(date +%s)" -v keep="$keep" '${trusted}' "$d/silent" >"$d/over"`,
-        `over=$(awk '${skipping}' "$d/over")`,
-        `setsid sh -c 'cd "$1" && timeout -k 10 1800 apt-get -q -o APT::Status-Fd=3 -o Dir::State::Lists=./lists -o Dir::Cache=./cache $4 update 3>progress; e=$?; now=$(date +%s); awk -v now="$now" "$2" said seen >seen.new && mv seen.new seen; awk -v now="$now" "$3" over said >silent.new && mv silent.new silent; [ ! -e anew ] || touch anew; echo "$e" >exit' sh "$d" '${answered}' '${silent}' "$over" </dev/null >"$d/said" 2>&1 &`,
+        `awk -v now="$(date +%s)" -v keep="$hear" '${trusted}' "$d/silent" >"$d/again"`,
+        `export addressed='${addressed}' answered='${answered}' silent='${silent}' skipping='${skipping}' uri='$(REPO_URI)'`,
+        `setsid sh -c '${job}' sh "$d" </dev/null >"$d/said" 2>&1 &`,
         'fi',
         'exec 9<&- 8<"$d/lock"',
         `flock -s -w 15 8 || { echo "$d"; grep -Eq '^(Hit|Get):' "$d/said" && tail -n 1 "$d/progress"; exit ${String(goesOn)}; }`,

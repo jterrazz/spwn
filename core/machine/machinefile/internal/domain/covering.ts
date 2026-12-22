@@ -34,7 +34,7 @@ export function unreadOf<T extends { readonly kind: string }>(unknown: readonly 
 // invariant: each thing the plan says that the preview did not, and each step the preview left unread. A machine this
 // press made and nothing touched since holds no copy of a person: what an install replaces there came with its image, or
 // its manager did not say, and no preview could name it. Nor could one name a source of packages that is silent, which
-// is no difference while the steps are the ones previewed. Such a sentence (`usual`), told by its kind and never known
+// is no difference while nothing else is one. Such a sentence (`usual`), told by its kind and never known
 // by its words, stays in the plan and is no difference.
 export function unsaid(
     seen: Foreseen,
