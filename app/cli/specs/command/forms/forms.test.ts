@@ -11,6 +11,7 @@ const documents: Readonly<Record<string, unknown>> = {
     'devices.key': {
         fingerprint: 'SHA256:2bm3sY5bNj1Xzr8jFv6gNnz3vYhLx0Zc0p6nYq1c0aE',
         key: 'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBA==',
+        made: true,
     },
     'engine.notices': {
         body: 'machines.create is done, after 4 min',

@@ -9,7 +9,7 @@ const exampleOnDev = 'machine/dev/example';
 
 describe('unread', () => {
     test('a switch that cannot be read starts nothing: calls, pages, jobs and checks each say why, and a part that opts in still answers', async () => {
-        // Given - dev follows a file whose lines of three parts cannot be read, its memory holding the watcher off
+        // Given - dev follows a file whose lines of three parts cannot be read, then is gone, its memory holding the watcher off
         const on = none();
         const { beats, run } = await composed(on);
         await run('extensions', 'off', 'watcher', '--machine', 'dev');
@@ -21,6 +21,7 @@ describe('unread', () => {
         // When - a call, a page and the needs are asked, and the clock and the beat run its jobs
         const call = await toldOf(run, 'probe', 'turned', '--on', 'dev');
         const page = await toldOf(run, 'pages', 'read', exampleOnDev);
+        on.declared = 'gone';
         const needs = await toldOf(run, 'needs', 'list');
         for (const at of [0, 60_000, 60_500, 120_000]) {
             await beats.tick(background(), at, (one) => {
