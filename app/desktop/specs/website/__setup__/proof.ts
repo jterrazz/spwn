@@ -1,6 +1,7 @@
 // invariant: the page of the proof build: on an address that names a route (`#/overview`) the shell of the new window,
 // invariant: composed on the fixture with its overlays and every page and tab built, and on `?unserved#/overview` on the
-// invariant: fixture answering as the engine does today, every field no call serves unserved, and on `?guide#/overview`
+// invariant: fixture answering as the engine does today, every field no call serves unserved, on `?crowd#/overview` on
+// invariant: the fixture with twenty machines, and on `?guide#/overview`
 // invariant: with the Guide of the first launch over it, staged by the other words of the address (`guided.ts`); on any other address the harness's
 // invariant: self-test page, which the harness measures against itself and runs its checks on. Each word of its
 // invariant: address breaks one rule on purpose, so that a check is seen to catch it: `?moved` moves the probe by 4 px,
@@ -22,6 +23,7 @@ import type {
 import type { Timer, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
 import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
+import { crowded } from './crowd.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 
@@ -250,12 +252,13 @@ async function shell(page: Document): Promise<void> {
         },
         now: () => new Date(),
     };
-    const fleet = ASKED.has('real')
+    const drawn = ASKED.has('real')
         ? realFleet(timer, { legacy: ASKED.has('legacy'), wrap: held })
         : fixtureFleet({
               timer,
               variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
           });
+    const fleet = ASKED.has('crowd') ? { ...drawn, devices: crowded(drawn.devices) } : drawn;
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
