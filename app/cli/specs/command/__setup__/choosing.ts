@@ -6,11 +6,11 @@ import type { Reader } from '../../../infrastructure/outbound/terminal/terminal.
 import { drawn, sayings } from './run.ts';
 
 // value: a command line over an engine and the choices of terminals, its streams read as the reader given, its clock
-// stopped at 2026-11-30 14:02 UTC, and `plugins` and `settings` the nouns whose calls act on a machine.
+// stopped at 2026-11-30 14:02 UTC, and `plugins`, `ports` and `settings` the nouns whose calls act on a machine.
 export async function choosing(
     engine: Engine,
     choices: Uses,
-    at: string,
+    at: (() => Promise<string>) | string,
     reader: Reader,
 ): Promise<{
     readonly errors: { readonly said: string };
@@ -37,9 +37,12 @@ export async function choosing(
             on: (words) => {
                 const end = words.indexOf('--');
                 const flags = end === -1 ? words : words.slice(0, end);
-                return [flags[0] === 'plugins' || flags[0] === 'settings', flags.includes('--on')];
+                return [
+                    ['plugins', 'ports', 'settings'].includes(flags[0] ?? ''),
+                    flags.includes('--on'),
+                ];
             },
-            terminal: async () => await Promise.resolve(at),
+            terminal: typeof at === 'string' ? async () => await Promise.resolve(at) : at,
             uses: choices,
         }),
     });

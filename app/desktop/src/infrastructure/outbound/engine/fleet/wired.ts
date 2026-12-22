@@ -72,6 +72,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
     // value: core/engine/device/contract/device.ts, `forget` (confirm, names `device`): {device}.
     'devices.forget': (call) =>
         given(call, ['device']) ? on('devices.forget', text(call, 'device'), 'typed') : undefined,
+    // value: core/machine/image/contract/images.ts, `remove` (confirm, names `image`): {image}.
+    'images.delete': (call) =>
+        given(call, ['image']) ? on('images.delete', text(call, 'image'), 'typed') : undefined,
     // value: core/machine/image/contract/images.ts, `update` (acts): {image}, made on nothing named.
     'images.update': (call) =>
         given(call, ['image'])

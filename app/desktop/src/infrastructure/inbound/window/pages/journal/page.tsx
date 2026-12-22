@@ -11,6 +11,7 @@ import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Recorded } from '../../parts/recorded.tsx';
+import { Again } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import {
@@ -251,6 +252,7 @@ function Unserved({
                         sentence={
                             read.kind === 'unread' ? read.said : 'The Journal is unavailable.'
                         }
+                        verb={<Again read={read} />}
                     />
                 </div>
             )}

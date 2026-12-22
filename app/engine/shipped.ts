@@ -15,7 +15,6 @@ import { configured, joined, settingsOf } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
 import { extensions, releasing } from './extensions.ts';
-import { faces } from './faces.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
@@ -43,6 +42,8 @@ export type Shipping = {
     readonly home: string;
     readonly kernel: Kernel;
     readonly mac: boolean;
+    // value: where a line for the person who started the engine goes; none says none.
+    readonly told?: (line: string) => void;
 };
 
 // value: where the engine lies inside its app, and the command line beside it, which the installer links the command
@@ -146,7 +147,6 @@ export function anew(given: Shipping) {
         world: {
             clock: { now: () => new Date(kernel.clock.now()) },
             effects,
-            faces,
             mac,
             home: homed,
             programs: system.programs,
@@ -198,7 +198,7 @@ export async function composing(
     if (project === undefined) {
         return joined(composedOr(() => composeEngine(installed)));
     }
-    const sections = await configured(project.files, opened.local.uid);
+    const sections = await configured(project.files, opened.local.uid, given.told);
     if (sections instanceof FailureError) {
         return sections;
     }

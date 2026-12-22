@@ -1,6 +1,7 @@
 import { constants } from 'node:os';
 
 import { realKernel, sessions } from '../../../composition.ts';
+import { Sessions } from '../../../internal/application/sessions.ts';
 import { ending } from '../../../internal/infrastructure/local/__tests__/__setup__/ending.ts';
 
 // value: a number the system refuses to say.
@@ -37,5 +38,28 @@ describe('unsaid', () => {
 
         // Then - it is refused, never said to be in no terminal
         expect(told).toContain(`the system does not say ${unsaid}: EPERM`);
+    });
+
+    test('a terminal is told by its numbers when the start of the computer is unsaid', async () => {
+        // Given - a process whose input is a terminal, on a computer that does not say its start
+        const real = realKernel(ending);
+        const own = await real.boot.fstat(0);
+        const read = new Sessions(
+            {
+                ...real,
+                boot: { ...real.boot, fstat: async () => await Promise.resolve(own) },
+                isatty: async (fd) => await Promise.resolve({ value: fd === 0 }),
+            },
+            async () =>
+                await Promise.resolve({ getsid: async () => await Promise.resolve({ value: 41 }) }),
+            async () => await Promise.reject(new Error('no start')),
+        );
+
+        // When - its session is read, and its numbers alone
+        const told = await refusedWith(async () => await read.here());
+        const numbers = await read.numbers();
+
+        // Then - the session is refused, and the numbers are said
+        expect([told, numbers?.id]).toStrictEqual(['no start', 41]);
     });
 });

@@ -231,8 +231,28 @@ describe('acts', () => {
         // Then - its own name, and no browser, vault or service it does not use
         expect(act.title).toBe(`Sign development-linux in to ${service}?`);
         expect(act.body).toBe(
-            `${service}'s own sign-in starts on development-linux, which keeps the session. Spwn shows what it prints.`,
+            `${service}'s own sign-in starts on development-linux, for that machine only. Spwn shows what it prints.`,
         );
+    });
+
+    test('a service the engine names is said by that name, never by its id', () => {
+        // Given - a service of the store this window knows nothing of
+        const act = actOf(
+            {
+                inputs: { account: 'glab', on: 'development-linux' },
+                name: 'accounts.sign-in',
+                windowService: 'GitLab',
+            },
+            view,
+            every,
+        );
+
+        // Then - its label, while the command keeps the id
+        expect(act.title).toBe('Sign development-linux in to GitLab?');
+        expect(act.body).toContain("GitLab's own sign-in starts");
+        expect(act.command).toStrictEqual({
+            line: 'spwn-next accounts sign-in glab --on development-linux',
+        });
     });
 
     test('an image update names the image it updates, whatever its system', () => {

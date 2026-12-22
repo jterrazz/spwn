@@ -67,6 +67,17 @@ describe('wired', () => {
         expect(quoted(terms)).toStrictEqual(TERMS.map(([term]) => term));
     });
 
+    test.each(['images.delete', 'images.update'])(
+        'the native door lets %s answer a doubt with the name typed',
+        (act) => {
+            // Given - what the engine reads of that act
+            const keys = HOLDS.get(act);
+
+            // Then - the image and the answer, and nothing else
+            expect(keys).toStrictEqual(['image', 'unproved']);
+        },
+    );
+
     test('every act the native door lets through has its arguments named there', () => {
         // Given - the lists of acts of next.rs
         const lists = ['LIFE', 'OWN', 'FLEET_ACTS', 'WINDOW_ACTS'].flatMap((name) => {

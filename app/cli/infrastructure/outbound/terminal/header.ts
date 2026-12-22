@@ -1,5 +1,7 @@
+import { formerly } from '@spwn/core/engine/engine/contract/preferences';
+
 import type { Message, Writer } from '../../../application/gateway/output.ts';
-import type { Header as Said } from '../../../application/gateway/terminal.ts';
+import type { Opening, Header as Said } from '../../../application/gateway/terminal.ts';
 import { accent, person, reset } from './terminal.ts';
 import type { Reader } from './terminal.ts';
 
@@ -55,6 +57,43 @@ export class Header implements Said {
     // invariant: a machine kept without being checked is said in one line, in the accent for a person, plain for a pipe.
     unchecked(machine: string): void {
         this.line((this.said['use-unchecked']?.says ?? '').replaceAll('{machine}', machine));
+    }
+
+    // invariant: a terminal brought back to This Mac with no name is told so in one line, and that it keeps no machine.
+    unnamed(): void {
+        this.line(this.said['use-unnamed']?.says ?? '');
+    }
+
+    // invariant: the editor is said in one line before it opens, in the accent for a person, plain for a pipe: the path
+    // its name was found at, the one that is gone, or the file to name one in; one chosen before says nothing.
+    editing({ editor, found, gone, unset }: Opening): void {
+        const opens = [editor].flat().join(' ');
+        const says = (id: string): string =>
+            (this.said[id]?.says ?? '')
+                .replaceAll('{editor}', opens)
+                .replaceAll('{file}', unset ?? '')
+                .replaceAll('{found}', found ?? '')
+                .replaceAll('{gone}', gone ?? '');
+        if (gone !== undefined) {
+            this.line(says('editor-gone'));
+        } else if (found !== undefined) {
+            this.line(says('editor-found'));
+        } else if (unset !== undefined) {
+            this.line(says('editor-default'));
+        }
+    }
+
+    // invariant: a file the editor left empty, or changed before it failed, is said in one line; any other says nothing.
+    saved(file: string, { emptied, failed }: { emptied: boolean; failed: boolean }): void {
+        const id = emptied ? 'editor-emptied' : 'editor-failed';
+        if (emptied || failed) {
+            this.line((this.said[id]?.says ?? '').replaceAll('{file}', file));
+        }
+    }
+
+    // invariant: a program the folder names is said in one line not to be read there, with the file that may name one.
+    strayed(key: string): void {
+        this.line(formerly(key));
     }
 
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.
