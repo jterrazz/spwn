@@ -109,7 +109,13 @@ describe('replaced', () => {
         // When - the whole file is applied
         const seen = /"digest":"(?<digest>[0-9a-f]+)"/u.exec(planned)?.groups?.digest ?? '';
         const [exit, , told] = await on.run(
-            ...['machinefile', 'apply', '--on', 'dev', '--seen', seen, '--yes'],
+            'machinefile',
+            'apply',
+            '--on',
+            'dev',
+            '--seen',
+            seen,
+            '--yes',
         );
 
         // Then - it is refused, and its refusal holds the sentence once

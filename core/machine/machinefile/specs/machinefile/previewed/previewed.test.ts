@@ -31,7 +31,7 @@ async function differing(
     already: readonly object[] = [],
 ): Promise<readonly string[]> {
     const project = await projectOf({ Machinefile: 'words: [hi]\n' });
-    const dev = machineOf('dev', compose(project.files, [words]));
+    const dev = machineOf('dev', compose(project.files, [words], undefined));
     let facts: Traits = dev.facts();
     const presses = new Presses();
     const foreseen = new Foreseeing(sourced(doorOf(project.files), undefined), [words], {
@@ -138,7 +138,8 @@ describe('previewed', () => {
         // Given - a machine just made with a preview, and nothing changed since
 
         // Then - its plan is the preview's
-        expect(await differing({})).toStrictEqual([]);
+        const differences = await differing({});
+        expect(differences).toStrictEqual([]);
     });
 
     test.each([
@@ -160,12 +161,16 @@ describe('previewed', () => {
             [{ file: 'Machinefile', keys: {} }],
             'something was already applied to dev',
         ],
-    ])('a machine that %s is outside its preview, by that alone', async (_what, change, already, says) => {
-        // Given - a press that one thing alone tells from the machine there
+    ])(
+        'a machine that %s is outside its preview, by that alone',
+        async (_what, change, already, says) => {
+            // Given - a press that one thing alone tells from the machine there
 
-        // Then - that thing is the one difference
-        expect(await differing(change, already)).toStrictEqual([says]);
-    });
+            // Then - that thing is the one difference
+            const differences = await differing(change, already);
+            expect(differences).toStrictEqual([says]);
+        },
+    );
 
     test('a guest fills a version only with the words of one', () => {
         // Given - a step whose version was left to the guest
