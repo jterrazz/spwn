@@ -84,7 +84,7 @@ export async function composed(
 }> {
     let handed: Handed = { briefs: [], keys: [] };
     const core = over(
-        { started: { pid: 0, since: '', socket: '' } },
+        { releasing: ['holder.guard'], started: { pid: 0, since: '', socket: '' } },
         spacesOf(on, (given) => {
             handed = given;
         }),

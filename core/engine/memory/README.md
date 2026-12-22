@@ -130,6 +130,7 @@ keychain is asked anything. A record that cannot be read counts as one.
   that one alone. Spwn then no longer knows what it set outside for it, such
   as a share in Tailscale or a lid kept awake. Take that back by hand. A
   record that can be read is refused with `memory.readable`.
+- `memory.two-resets` means `--fresh` and `--record` were asked together.
 - `memory.half-fresh` means the keychain items are gone and the rows are
   not. The same command finishes the work.
 - Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed).
