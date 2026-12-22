@@ -219,13 +219,13 @@ describe('uv', () => {
         expect([plan?.steps, plan?.notices]).toStrictEqual([[], [seen]]);
     });
 
-    // invariant: Spwn records nothing of Bun yet, so it cannot say that a tool of Bun is not its own.
+    // invariant: Spwn records nothing of mise yet, so it cannot say that a tool of mise is not its own.
     test('a tool of a manager Spwn keeps no record of is said by no one', async () => {
-        // Given - a plugin of Bun, installed by Spwn
+        // Given - a plugin of mise, installed by Spwn
         const manifest =
-            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        bun: cowsay\n";
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        mise: node\n";
         const dev = inWorld('linux', { beside: new Map([[plugin, manifest]]), store: true });
-        dev.held.add('bun');
+        dev.held.add('mise');
         await dev.command(...installing(plugin));
 
         // When - it is planned again

@@ -8,7 +8,7 @@ import type { Shared } from '../domain/level.ts';
 
 type Change = Changes[number];
 // value: what becomes of a machine by a choice made above it: left as its own choice has it, settled already, its
-// interrupted note to repair or not, not reached while it is stopped, or changed through its handle.
+// interrupted note to repair or not, left `stopped` while it is off, or changed through its handle.
 export type Way =
     | { readonly handle: Machine; readonly kind: 'changes' }
     | { readonly kind: 'left' | 'stopped' }
@@ -56,7 +56,7 @@ export async function perform(steps: readonly Step[]): Promise<Changes> {
         } catch (error) {
             results.push({
                 machine,
-                status: 'not reached',
+                status: 'failed',
                 ...(held(error) === undefined ? {} : { code: held(error)?.mode.code ?? '' }),
             });
         }

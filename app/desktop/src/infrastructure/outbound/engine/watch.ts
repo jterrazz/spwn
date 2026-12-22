@@ -1,4 +1,4 @@
-import type { Pending } from '../../../application/fleet/read.ts';
+import type { Hearing, Pending } from '../../../application/fleet/read.ts';
 import { request } from './deadline.ts';
 import { instant } from './transport.ts';
 import type { Request } from './transport.ts';
@@ -16,6 +16,7 @@ type Schedule = {
     readonly acts?: Acts;
     readonly every?: number | undefined;
     readonly at?: ((answer: unknown) => number) | undefined;
+    readonly coming?: Hearing['coming'];
     readonly ready?: () => boolean;
     readonly report?: ((read: Pending) => void) | undefined;
     readonly poll?: boolean;

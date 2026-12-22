@@ -5,6 +5,7 @@ import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
+import { refusalOf } from './refusing.ts';
 
 const file = '@spwn/developer';
 export const digest = '0123456789abcdef';
@@ -61,7 +62,7 @@ function explanation(key: string, fault: string, changed: boolean) {
         size: { cpus: 2, memory: '4G', disk: '64G' },
         image: '@spwn/ubuntu',
         plugins: changed ? ['@spwn/other'] : ['@spwn/ruff'],
-        packs: /^(?:packs|foreseen)/u.test(fault) ? ['@spwn/agent-base'] : [],
+        packs: /^packs|foreseen/u.test(fault) ? ['@spwn/agent-base'] : [],
     };
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }
@@ -230,8 +231,7 @@ function pairOf(fault: string) {
 
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
-    const engine = holding();
-    const time = clock();
+    const [engine, time] = [holding(), clock()];
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
     let known: readonly object[] = ['existing', 'expired', 'settled'].includes(fault)
@@ -271,6 +271,7 @@ export function workstation(fault = '', seed = 1) {
         const tell: Tell = (data) => {
             heard(line(data));
         };
+        const refusal = refusalOf(fault, call, guest.id);
         if (call === 'machines.watch') {
             if (!silent()) {
                 tell({ each: { machines: machines() } });
@@ -278,8 +279,10 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
-            } else {
+            } else if (refusal === undefined) {
                 tell({ answer: reply(call, String(input.key)) });
+            } else {
+                tell({ failure: { code: refusal, when: 'not yet' } });
             }
         }
         return stop;

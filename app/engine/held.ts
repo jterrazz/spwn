@@ -127,6 +127,7 @@ export function staged(named: Named): Staged {
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     return {
         'devices.key': () => [shared(deviceKey)],
+        'devices.link': () => [alone, shared(deviceKey)],
         'devices.pair': () => [alone, shared(deviceKey)],
         'engine.uninstall': () => [alone, exclusive(images), registered, exclusive(deviceKey)],
         'images.build': () => [alone, exclusive(images)],
@@ -156,7 +157,6 @@ export const turned: readonly string[] = [
     'awake.keep',
     'awake.off',
     'devices.forget',
-    'devices.link',
     'engine.beat',
     'engine.open',
     'engine.quit',
