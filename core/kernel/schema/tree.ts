@@ -1,6 +1,7 @@
 import { composerOf, decode } from './composer.ts';
 import type { Yaml } from './composer.ts';
 import { mapping, Node, nothing, sequence, text } from './node.ts';
+import { passed } from './reading.ts';
 import type { Reading } from './reading.ts';
 import { formOf } from './resolve.ts';
 import { joined } from './shape.ts';
@@ -46,7 +47,7 @@ function keyed(n: Node, y: Yaml, path: string, grower: Grower): void {
         const problem = keyProblem(key);
         const written = first.get(key.value);
         const again = problem === '' && written !== undefined && twice === 'refuse';
-        if (again && reading.passed()) {
+        if (again && passed(reading)) {
             continue;
         }
         const at = new Node(text, key.line, key.column, key.value);
