@@ -50,7 +50,7 @@ export class Machine implements Handle {
     readonly #answers = new Map<string, Ran>();
     readonly #configured = new Map<string, string>();
     readonly #remembered = new Map<string, string[]>();
-    #unplugged = false;
+    #unplugged: Error | undefined;
     #engine = 0;
     #guest = false;
     readonly #says: string;
@@ -117,9 +117,9 @@ export class Machine implements Handle {
         return this;
     }
 
-    // invariant: an unplugged machine runs nothing: every command is an error, never an answer.
-    unplug(): this {
-        this.#unplugged = true;
+    // invariant: an unplugged machine runs nothing: every command is an error, never an answer; `why` when it is said.
+    unplug(why = new Error('the machine does not answer')): this {
+        this.#unplugged = why;
         return this;
     }
 
@@ -208,8 +208,8 @@ export class Machine implements Handle {
 
     readonly run = async (_context: Context, ...given: readonly string[]): Promise<Ran> => {
         const command = spoken(given).argv;
-        if (this.#unplugged) {
-            throw new Error('the machine does not answer');
+        if (this.#unplugged !== undefined) {
+            throw this.#unplugged;
         }
         const line = command.join(' ');
         this.ran.push(line);
