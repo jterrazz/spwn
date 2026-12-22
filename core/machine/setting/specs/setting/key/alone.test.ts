@@ -115,10 +115,7 @@ describe('alone', () => {
         // Then - it says the way out, and the target is untouched
         expect(failed?.message).toContain('moving the file aside');
         const [after] = await kept();
-        expect([read(home, 'target')[0], after]).toStrictEqual([
-            block('hi'),
-            ['hi', true],
-        ]);
+        expect([read(home, 'target')[0], after]).toStrictEqual([block('hi'), ['hi', true]]);
     });
 
     test('a machine with no home fails its block alone; a wrong value still refuses the whole file', async () => {

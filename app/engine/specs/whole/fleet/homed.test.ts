@@ -76,7 +76,8 @@ async function over(act: (place: Place, home: string) => void): Promise<void> {
             first: { 'authorized-key': one, timezone: 'utc' },
             next: { 'authorized-key': two, timezone: 'europe/paris' },
         });
-        await expect(started(place)).resolves.toStrictEqual([true, true]);
+        const began = await started(place);
+        expect(began).toStrictEqual([true, true]);
         act(place, home);
     } finally {
         await engine.stdin.end();
@@ -155,9 +156,9 @@ describe('homed', () => {
             const kept = inTree(['grep', '-rlaF', body, place.state, place.data]);
 
             // Then - every answer refuses the value itself without it, and no file but the source's own clone holds it
-            expect(answers.map((ran) => /private key/u.test(ran.stdout + ran.stderr))).toStrictEqual(
-                [true, true, true, true],
-            );
+            expect(
+                answers.map((ran) => /private key/u.test(ran.stdout + ran.stderr)),
+            ).toStrictEqual([true, true, true, true]);
             expect(answers.map((ran) => ran.exit === 0)).toStrictEqual([
                 false,
                 false,

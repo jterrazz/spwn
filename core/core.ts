@@ -147,12 +147,11 @@ type Builds = {
     recipes?: Parameters<typeof ownImages>[0]['recipes'];
 };
 
-function besideOf(grounds: Grounds, part: Extension) {
+function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
     let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
     return (given: Given) => {
-        const born = creationOf(given.shelf);
-        const reached = { homes: guestHomes, host: backing(grounds.mac, given, part) };
-        held ??= { ...grounds.beside?.(given), ...reached, born, data: grounds.settings };
+        const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
+        held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) };
         return held;
     };
 }
