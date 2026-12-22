@@ -2,10 +2,11 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { Exact } from './exact.ts';
-import type { Act, Notice } from './planning.ts';
+import type { Act } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, installedBy, notUpdated } from './receipts.ts';
+import { copyOf, installedBy, whyLeft } from './receipts.ts';
+import type { LeftCopy } from './receipts.ts';
 import { after } from './settling.ts';
 
 // invariant: a package several plugins name has one receipt, on the record of the plugin that brought it. An update
@@ -44,14 +45,11 @@ export async function renewed(
     if (holder === undefined || exact === undefined || !installedBy(exact, done, true)) {
         return;
     }
-    const row = await after(context, at, holder, { capture: true, exact });
+    const row = await after(context, { ...at, update: [] }, holder, { capture: true, exact });
     if (records.has(holder.plugin)) {
         records.set(holder.plugin, row);
     }
 }
-
-// value: a copy an update leaves, by its plugin and its name, and what is said of it.
-export type LeftCopy = Notice & { readonly name: string };
 
 // invariant: an update takes the place of a copy, so it needs what a removal needs: a receipt that matches now, of its
 // plugin or of the plugin that holds the package (`holder`). Every other copy, and one whose receipt cannot be read, is
@@ -66,13 +64,13 @@ export async function claimed(
         return {};
     }
     const { name } = exact;
-    const why = await notUpdated(context, at.machine, record, name);
+    const why = await whyLeft(context, at.machine, record, name);
     if (why === undefined) {
         return {};
     }
     const holder = await holderOf(context, at, record, exact);
     return holder === undefined
-        ? { left: { name, plugin, says: `${plugin}: left ${name}, ${why}` } }
+        ? { left: { name, plugin, way: record.way, why } }
         : { holder };
 }
 

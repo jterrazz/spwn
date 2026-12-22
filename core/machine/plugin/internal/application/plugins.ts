@@ -11,6 +11,7 @@ import type {
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
+import { confirmed, confirming, withAgreed } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
@@ -96,7 +97,9 @@ export class Plugins {
             records,
             wanted,
         });
-        const steps = refreshed(planned.acts).map(doneOf);
+        const { needed } = planned;
+        const { acts } = await confirming(context, machine, records, needed);
+        const steps = [...acts, ...refreshed(planned.acts)].map(doneOf);
         const scripts = scriptsOf(planned.acts);
         const notices = [
             ...planned.notices.map((notice) => notice.says),
@@ -142,19 +145,23 @@ export class Plugins {
             wanted,
         });
         const acts = refreshed(plan.acts);
-        seenOf(input.seen, machine.name(), acts);
+        const at = { handed: this.#handed, machine };
+        const needed = input.seen === null ? [] : plan.needed;
+        const asking = await confirming(context, machine, records, needed);
+        seenOf(input.seen, machine.name(), [...asking.acts, ...acts]);
         asked(context, plan.acts);
+        const yes = await confirmed(context, at, asking, plan.records);
         const carried = await run(context, this.#handed, machine, {
             acts,
-            records: plan.records,
+            records: yes.begun,
             begun: async () => {
-                await put(context, this.#handed, plan.records);
+                await put(context, this.#handed, yes.begun);
             },
             ready: async () => {
                 await still(context, machine, plan.acts);
             },
         });
-        return await settled(context, { handed: this.#handed, machine }, carried);
+        return withAgreed(await settled(context, at, carried), yes);
     }
 
     async update(context: Context, machine: Machine, input: UpdateInput): Promise<Changed> {

@@ -1,10 +1,8 @@
 import { settled } from '@spwn/test/double';
 
-import { source } from '../../../internal/application/source.ts';
+import { recordedAs } from '../__setup__/recorded.ts';
 import { following, inWorld } from '../__setup__/store.ts';
 import type { System } from '../__setup__/world.adapter.ts';
-
-const encoder = new TextEncoder();
 
 // value: a tool apt and uv can each install.
 const tool =
@@ -44,10 +42,8 @@ function laid(
     plugin: string,
     given: { readonly way: string; readonly name: string; readonly raw: string },
 ): void {
-    dev.shelf.lay(
-        `${plugin} on dev`,
-        `{"kind":"install","machine":"dev","plugin":"${plugin}","way":"${given.way}","names":["${given.name}"],"added":["${given.name}"],"source":"${source(encoder.encode(given.raw), [])}"}`,
-    );
+    const { name, raw, way } = given;
+    dev.shelf.lay(`${plugin} on dev`, recordedAs(plugin, raw, { names: [name], on: dev, way }));
 }
 
 function doesOf(answered: string): readonly string[] {

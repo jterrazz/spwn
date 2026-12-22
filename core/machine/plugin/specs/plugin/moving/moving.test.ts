@@ -131,7 +131,7 @@ describe('moving', () => {
         const { dev, shelf, standing, update } = world('bare macos', ['@fleet/jq']);
         dev.held.add('brew');
         dev.held.add('formula:jq');
-        shelf.lay('@fleet/jq on dev', record('@fleet/jq', jq, { names: ['jq'], way: 'brew' }));
+        shelf.lay('@fleet/jq on dev', record('@fleet/jq', jq, { names: ['jq'], on: dev, way: 'brew' }));
 
         // When - its apps are listed, and the update is planned
         const listed = await standing();

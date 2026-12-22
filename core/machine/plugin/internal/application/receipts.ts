@@ -1,6 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { unsure } from '../domain/record.ts';
 import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
 import type { Act, Notice } from './planning.ts';
@@ -60,6 +61,9 @@ export async function copyOf(
     way: string,
     name: string,
 ): Promise<string | undefined> {
+    if (commandsOf(way) === undefined) {
+        return undefined;
+    }
     const script = way === 'apt' ? apt : homebrew;
     const ran = await machine
         .run(context, ...inC(['/bin/sh', '-ec', script, 'sh', way, name]))
@@ -69,22 +73,26 @@ export async function copyOf(
 }
 
 const commands = {
-    apt: { repair: 'sudo apt-get remove' },
-    brew: { repair: 'brew uninstall --formula' },
-    cask: { repair: 'brew uninstall --cask' },
+    apt: {
+        repair: 'sudo apt-get remove',
+        update: 'sudo apt-get install --only-upgrade',
+    },
+    brew: {
+        repair: 'brew uninstall --formula',
+        update: 'brew upgrade --formula',
+    },
+    cask: { repair: 'brew uninstall --cask', update: 'brew upgrade --cask' },
 };
 
 const unknown = 'no receipt, so Spwn does not know who installed it';
 
-function repairOf(way: string, name: string): string | undefined {
-    return way === 'apt' || way === 'brew' || way === 'cask'
-        ? `\`${commands[way].repair} ${name}\``
-        : undefined;
+function commandsOf(way: string): (typeof commands)['apt'] | undefined {
+    return way === 'apt' || way === 'brew' || way === 'cask' ? commands[way] : undefined;
 }
 
 function manual(way: string, name: string, why = unknown): string {
-    const repair = repairOf(way, name);
-    return repair === undefined ? why : `${why}. To remove it yourself, run ${repair}`;
+    const by = commandsOf(way);
+    return by === undefined ? why : `${why}. To remove it yourself, run \`${by.repair} ${name}\``;
 }
 
 // value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
@@ -112,33 +120,50 @@ export function heldBefore(
 }
 
 export function legacy(record: Install | undefined): readonly string[] {
-    if (!record || record.receipts) {
+    if (!record) {
         return [];
     }
-    return record.added.map(
+    return unsure(record).map(
         (name) => `${record.plugin}: leave ${name} on removal, ${manual(record.way, name)}`,
     );
 }
 
 const first = 'it was there when this plugin was installed, and Spwn does not know who installed it';
 
-async function whyLeft(
+// value: why a copy cannot be said to be the one Spwn installed, as a sentence of one copy, then of several.
+const whys = {
+    changed: ['the installed copy changed', 'the installed copies changed'],
+    first: [first, 'they were there before their plugins, and Spwn does not know who installed them'],
+    unknown: [unknown, 'no receipt, so Spwn does not know who installed them'],
+    unreadable: [
+        'the installed copy is missing or its receipt is unreadable',
+        'the installed copies are missing or their receipts are unreadable',
+    ],
+} as const;
+
+export type Why = 'unsure' | keyof typeof whys;
+
+export async function whyLeft(
     context: Context,
     machine: Machine,
     record: Install,
     name: string,
-): Promise<string | undefined> {
+): Promise<undefined | Why> {
     const receipt = record.receipts?.find((one) => one.name === name);
     if (!receipt) {
-        return heldBy(record).includes(name) ? first : unknown;
+        if (unsure(record).includes(name)) {
+            return 'unsure';
+        }
+        return heldBy(record).includes(name) ? 'first' : 'unknown';
     }
     const now = await copyOf(context, machine, record.way, name);
     if (now === undefined) {
-        return 'the installed copy is missing or its receipt is unreadable';
+        return 'unreadable';
     }
-    return now === receipt.copy ? undefined : 'the installed copy changed';
+    return now === receipt.copy ? undefined : 'changed';
 }
 
+// invariant: a copy a person confirmed for updates is never removed: no receipt of an install says it is Spwn's.
 export async function leftBecause(
     context: Context,
     machine: Machine,
@@ -146,21 +171,55 @@ export async function leftBecause(
     name: string,
 ): Promise<string | undefined> {
     const why = await whyLeft(context, machine, record, name);
-    return why === unknown ? manual(record.way, name) : why;
+    if (why === 'unknown' || why === 'unsure') {
+        return manual(record.way, name);
+    }
+    if (why !== undefined) {
+        return whys[why][0];
+    }
+    return record.receipts?.find((one) => one.name === name)?.confirmed === true
+        ? manual(record.way, name, 'it was confirmed for updates only')
+        : undefined;
 }
 
-// value: why an update leaves a copy, and how its owner hands it over; a package that was there first is only left.
-export async function notUpdated(
-    context: Context,
-    machine: Machine,
-    record: Install,
-    name: string,
-): Promise<string | undefined> {
-    const why = await whyLeft(context, machine, record, name);
-    const repair = repairOf(record.way, name);
-    return why === undefined || why === first || repair === undefined
-        ? why
-        : `${why}. To give it to Spwn, run ${repair}, then apply`;
+// value: a copy an update leaves, by the plugin that names it and its manager, and why.
+export type LeftCopy = {
+    readonly name: string;
+    readonly plugin: string;
+    readonly way: string;
+    readonly why: Why;
+};
+
+// value: the sentence of the copies Spwn installed before it kept receipts, which wait for a person.
+function waits(old: readonly LeftCopy[]): string {
+    const names = [...new Set(old.map((one) => `${one.name} (${one.way})`))].join(', ');
+    return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
+}
+
+// invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
+export function saidLeft(left: readonly LeftCopy[]): readonly string[] {
+    const old = left.filter((one) => one.why === 'unsure');
+    const groups = new Map<string, LeftCopy[]>();
+    for (const one of left.filter(({ why }) => why !== 'unsure')) {
+        const key = `${one.way} ${one.why}`;
+        groups.set(key, [...(groups.get(key) ?? []), one]);
+    }
+    const said = [...groups.values()].map((group) => {
+        const [{ way, why } = { way: '', why: 'unknown' as const }] = group;
+        const names = [...new Set(group.map((one) => one.name))];
+        const plugins = [...new Set(group.map((one) => one.plugin))].join(', ');
+        const several = names.length > 1;
+        const reason = why === 'unsure' ? '' : whys[why][several ? 1 : 0];
+        const by = commandsOf(way);
+        const it = several ? 'them' : 'it';
+        const act =
+            why === 'first'
+                ? `To update ${it} yourself, run \`${by?.update ?? ''} ${names.join(' ')}\``
+                : `To give ${it} to Spwn, run \`${by?.repair ?? ''} ${names.join(' ')}\`, then apply`;
+        const all = `${plugins}: left ${names.join(', ')}, ${reason}`;
+        return by === undefined ? all : `${all}. ${act}`;
+    });
+    return [...said, ...(old.length === 0 ? [] : [waits(old)])];
 }
 
 // value: a package a removal leaves, by its manager and name, and what is said of it.

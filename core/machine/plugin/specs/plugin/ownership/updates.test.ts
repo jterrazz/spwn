@@ -22,8 +22,8 @@ const hands = {
     formula: 'brew uninstall --formula',
 } as const;
 
-function handed(by: Manager, name: string, why = 'the installed copy changed'): string {
-    return `${tool}: left ${name}, ${why}. To give it to Spwn, run \`${hands[by]} ${name}\`, then apply`;
+function handed(by: Manager, name: string): string {
+    return `${tool}: left ${name}, the installed copy changed. To give it to Spwn, run \`${hands[by]} ${name}\`, then apply`;
 }
 
 // value: each command of a trace that asks a manager to upgrade one package.
@@ -141,9 +141,14 @@ describe('updates', () => {
         const [exit, output] = await one.dev.command(...updating(tool));
 
         // Then - nothing was upgraded, and the answer says so
-        const why = 'the installed copy is missing or its receipt is unreadable';
+        const why =
+            by === 'apt'
+                ? 'the installed copies are missing or their receipts are unreadable'
+                : 'the installed copy is missing or its receipt is unreadable';
+        const said = strict(output, changed).notices?.[0] ?? '';
         expect([exit, upgrades(one.trace, name)]).toStrictEqual([0, []]);
-        expect(strict(output, changed).notices).toContain(handed(by, name, why));
+        expect(said.startsWith(`${tool}: left ${name}`)).toBe(true);
+        expect(said).toMatch(new RegExp(`${why}\\. To give (?:it|them) to Spwn, run`, 'u'));
     });
 
     test('a package that was there before is left by an update, and the others move', async () => {
@@ -157,7 +162,28 @@ describe('updates', () => {
         const asked = ['tool', 'tool-data', 'git'].map((name) => upgrades(one.trace, name).length);
         expect([exit, asked]).toStrictEqual([0, [1, 1, 0]]);
         expect(strict(output, changed).notices).toStrictEqual([
-            `${tool}: left git, it was there when this plugin was installed, and Spwn does not know who installed it`,
+            `${tool}: left git, it was there when this plugin was installed, and Spwn does not know who installed it. To update it yourself, run \`sudo apt-get install --only-upgrade git\``,
+        ]);
+    });
+
+    test('several packages that were there before are one sentence, with one command', async () => {
+        // Given - an Ubuntu that held git and tool-data, then a plugin that names both beside its own tool
+        const manifest =
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool, tool-data, git]\n";
+        const dev = inWorld('linux', { beside: new Map([[tool, manifest]]), store: false });
+        dev.held.add('apt:git').add('apt:tool-data');
+        const [installed] = await dev.command(...installing(tool));
+
+        // When - the plugin is updated
+        const [exit, output] = await dev.command(...updating(tool));
+
+        // Then - both are left in one line
+        expect([installed, exit, strict(output, changed).notices]).toStrictEqual([
+            0,
+            0,
+            [
+                `${tool}: left tool-data, git, they were there before their plugins, and Spwn does not know who installed them. To update them yourself, run \`sudo apt-get install --only-upgrade tool-data git\``,
+            ],
         ]);
     });
 

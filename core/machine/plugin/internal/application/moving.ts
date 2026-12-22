@@ -4,12 +4,14 @@ import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
+import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { forbiddenBy } from './managed.ts';
 import type { Act } from './planning.ts';
 import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { saidLeft } from './receipts.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
 import { settled } from './settling.ts';
@@ -116,7 +118,11 @@ export async function prepareUpdate(
     const rooted = new Set(all.filter((act) => night && act.step.root()).map((act) => act.plugin));
     const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
     const notices = [
-        ...[...left, ...others].map((one) => one.says),
+        ...left.map((one) => one.says),
+        ...saidLeft([...waiting(
+                moving,
+                moving.map((one) => one.plugin),
+            ), ...others.filter((one) => one.why !== 'unsure')]),
         ...[...rooted].map(
             (plugin) =>
                 `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
@@ -139,7 +145,7 @@ export async function prepareUpdate(
                     () => undefined,
                     errorOf,
                 );
-                const late = carried.left.slice(others.length).map((one) => one.says);
+                const late = saidLeft(carried.left.slice(others.length));
                 return [done(carried), failed, late];
             } catch (error) {
                 return [[], errorOf(error)];

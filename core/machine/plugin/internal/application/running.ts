@@ -28,10 +28,10 @@ import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { installedBy } from './receipts.ts';
+import type { LeftCopy } from './receipts.ts';
 import { lists } from './refreshed.ts';
 import { after, before } from './settling.ts';
 import { claimed, renewed } from './sharing.ts';
-import type { LeftCopy } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
 
@@ -122,7 +122,7 @@ export function doneOf(act: Act): Done {
     };
 }
 
-type Execution = {
+export type Execution = {
     readonly handed: Handed;
     readonly machine: Machine;
     readonly mac: boolean;

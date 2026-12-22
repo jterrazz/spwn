@@ -349,8 +349,15 @@ names it.
 - Spwn checks each receipt again just before the removal command, and just
   before [each update command](internal/application/sharing.ts), by hand or by night.
   A missing, changed or unreadable receipt leaves the package in place. An
-  update says so once and goes on with the others. To give a package to Spwn,
-  remove it yourself, then apply.
+  update says so in one line and goes on with the others. To give a package to
+  Spwn, remove it yourself, then apply.
+- A record from before receipts says that Spwn installed a package, and cannot
+  say that the copy there now is that one. An update leaves it. The next apply
+  by day shows [one step](internal/application/confirming.ts) that names every
+  such package with its version. Your yes gives each a receipt for updates
+  alone: Spwn never removes a copy that was only confirmed. A night, or a plan
+  you did not see, confirms nothing. `plugins install` asks the same when given
+  the digest of its plan.
   The answer names it and explains why. If a copy changes after approval,
   the command stops, including other packages in the same APT command.
   Avoid running another installer at the same time. The check and the
@@ -375,8 +382,7 @@ names it.
   failed step.
 - While another program holds dpkg's lock, the step fails. Plan again once it ends.
 - An update that fails after APT unpacked the new version leaves the old
-  receipt, which no longer matches. A record from before receipts never gains
-  one. In both cases the package is left to you.
+  receipt, which no longer matches. The package is then left to you.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list

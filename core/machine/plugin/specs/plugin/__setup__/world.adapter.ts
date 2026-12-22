@@ -275,7 +275,10 @@ export class World extends Machine {
                 const [, ...words] = given;
                 const { argv, english } = spoken(words);
                 this.ran.push(argv.join(' '));
-                const ran = this.held.receipt(argv) ?? answered(this, told, argv);
+                const ran =
+                    this.held.receipt(argv) ??
+                    this.held.versions(argv) ??
+                    answered(this, told, argv);
                 return await Promise.resolve(this.french && !english ? translated(ran) : ran);
             },
         });

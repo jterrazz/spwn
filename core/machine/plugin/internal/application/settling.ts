@@ -8,8 +8,8 @@ import { inventoryOf } from './held.ts';
 import { inherited } from './inheriting.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, leftBecause } from './receipts.ts';
-import type { Carried } from './running.ts';
+import { copyOf, leftBecause, saidLeft } from './receipts.ts';
+import type { Carried, Execution } from './running.ts';
 import { simulated } from './simulated.ts';
 
 export async function save(
@@ -101,7 +101,7 @@ export async function before(
 // invariant: take the identity at the end of the successful command. Never adopt a later sighting at settlement.
 export async function after(
     context: Context,
-    { handed, machine }: { readonly handed: Handed; readonly machine: Machine },
+    { handed, machine, update }: Pick<Execution, 'handed' | 'machine' | 'update'>,
     record: Install,
     { exact, capture }: { readonly exact: Exact; readonly capture: boolean },
 ): Promise<Install> {
@@ -113,7 +113,12 @@ export async function after(
     const copy = capture ? await copyOf(context, machine, record.way, name) : undefined;
     const receipts = (record.receipts ?? []).filter((one) => one.name !== name || !capture);
     if (copy !== undefined) {
-        receipts.push({ name, copy });
+        const old = record.receipts?.find((one) => one.name === name);
+        receipts.push({
+            name,
+            copy,
+            ...(update !== undefined && old?.confirmed === true ? { confirmed: true } : {}),
+        });
     }
     const next = withReceipts(
         {
@@ -207,6 +212,6 @@ export async function settled(
     if (failure) {
         throw failure;
     }
-    const says = carried.left.map((one) => one.says);
+    const says = saidLeft(carried.left);
     return says.length ? { ...changed, notices: says } : changed;
 }
