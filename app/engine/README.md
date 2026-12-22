@@ -114,7 +114,8 @@ is marked `reads`, so its plan can time out. Handlers with `meta.plans`
 set, watches, follows and actions have no such deadline. On expiry the
 engine signals cancellation and returns `engine.read-timeout` with a
 repair. It names the machine whose command had not answered yet, that
-command's program and how many commands the machine had answered. This timer needs the event loop to run. A handler that ignores
+command's program and how many commands the machine had answered.
+This timer needs the event loop to run. A handler that ignores
 cancellation can keep working.
 
 ## What ends a run?
