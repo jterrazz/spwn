@@ -50,6 +50,7 @@ export async function spawn(
             await visitor.see(
                 fault === 'unread' ? button('Create only') : button('Spawn it', { exact: false }),
             );
+            await visitor.gone(content('Reading the tools in this file…'));
             sheet = document.querySelector('.spw')?.textContent ?? '';
             list = Boolean(document.querySelector('.spw .lst'));
             if (fault.startsWith('batch')) {

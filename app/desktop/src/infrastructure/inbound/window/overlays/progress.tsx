@@ -24,7 +24,7 @@ type Status = {
 };
 
 function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
-    const { journey, machine } = props;
+    const { job, journey, machine } = props;
     const { busy, setup } = state;
     const operation = runningOn(journey.view, machine.id);
     if (setup?.busy === true) {
@@ -33,6 +33,11 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     // invariant: a computer that is ready stays so while it is looked at again.
     if (setup?.ready === true && machine.power === 'running') {
         return { label: 'Ready', ready: true };
+    }
+    // invariant: a computer the press just made is still in that press until its setup takes it, so no second way
+    // invariant: forward is offered between the two.
+    if (job?.approved === true && job.done !== true) {
+        return { label: 'Starting', active: true };
     }
     if (operation || busy) {
         return { label: operation?.label ?? 'Waiting for review', active: true };
@@ -204,6 +209,10 @@ function Usual({
     );
 }
 
+// value: whether nothing of a setup is left to show: none was begun here, or its owner left it.
+const over = (job: Props['job'], setup: Setup | undefined): boolean =>
+    (!job && !setup) || setup?.left === true;
+
 // invariant: a setup of this window shows the computer alone, for nothing else is known of it yet. One found again
 // invariant: later keeps the page of the machine under it.
 export function SetupHeader(props: Props): ReactNode {
@@ -212,7 +221,7 @@ export function SetupHeader(props: Props): ReactNode {
     const state = useResume(props);
     const status = statusOf(props, state);
     const { setup, step } = state;
-    if ((!job && !setup) || setup?.left === true) {
+    if (over(job, setup)) {
         return <Usual props={props} state={state} status={status} />;
     }
     const file = machinefiles?.[machine.id];

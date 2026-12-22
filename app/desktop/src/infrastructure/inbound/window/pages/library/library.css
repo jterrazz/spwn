@@ -104,24 +104,24 @@
     }
 }
 @container pg (max-width: 799.98px) {
-    .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(2n + 3),
+    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(2n + 3),
     .shelves .shh + .pcard:nth-last-child(2n + 3) {
         grid-column: span 2;
     }
 }
 @container pg (min-width: 800px) and (max-width: 1027.98px) {
-    .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(4n + 5),
+    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(4n + 5),
     .shelves .shelf.all .shh + .pcard:nth-last-child(4n + 5) {
         grid-column: span 2;
     }
 }
 @container pg (min-width: 1028px) {
-    .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(5n + 6),
+    :not(.collection) > .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(5n + 6),
     .shelves .shelf.all .shh + .pcard:nth-last-child(5n + 6) {
         grid-column: span 2;
     }
 }
-.pgrid:not(.spawn) > .pcard:only-child {
+:not(.collection) > .pgrid:not(.spawn) > .pcard:only-child {
     grid-column: 1/-1;
 }
 .shelves {
@@ -327,9 +327,6 @@
 .collection .pgrid {
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
-.collection .pgrid:not(.spawn) > .pcard {
-    grid-column: auto;
-}
 .shelved {
     display: flex;
     flex-wrap: wrap;
@@ -400,13 +397,5 @@
 @container pg (max-width:650px) {
     .collection .pcard {
         padding: 14px;
-    }
-}
-@container pg (max-width:430px) {
-    .collection .pgrid {
-        --c: 1;
-    }
-    .collection .pgrid > .pcard:first-child {
-        grid-column: 1/-1;
     }
 }

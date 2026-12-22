@@ -252,7 +252,7 @@ function GuestPage({
 export function creatingIn(journey: Journey): Readonly<Record<string, string>> {
     return Object.fromEntries(
         journey.jobs
-            .filter((job) => job.done !== true && job.operation.ended === undefined)
+            .filter((job) => job.name !== undefined || job.operation.ended === undefined)
             .map((job) => [job.operation.target, nameOf(job, true)]),
     );
 }

@@ -255,7 +255,9 @@ export function workstation(fault = '', seed = 1) {
         for (const one of engine.of('operations.watch')) {
             one.tell(line({ each: op }));
         }
-        tell({ answer });
+        if (call !== 'machines.create' || fault !== 'unanswered') {
+            tell({ answer });
+        }
     };
     const transport: typeof engine.transport = (call, input, heard, word) => {
         const stop = engine.transport(call, input, heard, word);

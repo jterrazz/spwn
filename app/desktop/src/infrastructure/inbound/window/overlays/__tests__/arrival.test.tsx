@@ -169,6 +169,18 @@ describe('arrival', () => {
         expect(seen).not.toContain('Continue');
     });
 
+    test('a computer the press just made offers no second way forward', async () => {
+        // Given - the list and the operation both tell of the computer before the press has its answer
+        let seen = '';
+        await spawn('unanswered', async (visitor) => {
+            await visitor.see(content('Starting'));
+            seen = page();
+        });
+
+        // Then - the press still holds it
+        expect(seen).not.toContain('Continue');
+    });
+
     test('a computer being made already says what it will be able to do', async () => {
         // Given - a start the engine has not answered yet
         let seen = '';
