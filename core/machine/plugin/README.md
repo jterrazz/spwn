@@ -86,10 +86,14 @@ It needs a record and a compatible target method that records package names.
 
 1. Judge the removal. If the old manager would take another package with
    it, the move stops before anything runs.
-2. Install and verify the new copy, then record it. A failure here leaves
-   the old copy and its record as they were. A new copy already installed then
-   counts as one that was there, so a later removal leaves it to you.
-3. Check the old copy's receipt again, then remove that copy.
+2. Note the new copy on the old record, install and verify it, then record it.
+   A failure here leaves the old copy recorded, and the answer names a new copy
+   left beside it. The next move finds that copy again and says so. It is
+   Spwn's while its receipt matches. Otherwise nobody knows who installed it,
+   and a removal leaves it to you.
+3. Check that the new copy still stands and the old one's receipt still
+   matches, then remove the old copy. If you removed the new copy meanwhile,
+   the old one stays with its record. If you removed the old one, the move is done.
 
 A failure at step 3 leaves both copies and says so. The record then names
 the new manager. Remove the old copy yourself with its manager. A copy
@@ -155,6 +159,19 @@ travels as one `-c` argument to `/bin/sh`, or `/bin/bash` if specified for
 a download. There is no intervening script file or pipe. The reader
 rejects more than 128 KiB. System argument limits can be smaller.
 
+Every fetch has [a time limit and a size limit](internal/domain/bounded.ts),
+and the refusal names the address with any secret in it withheld.
+
+| What is fetched                   | Time       | Size    |
+| --------------------------------- | ---------- | ------- |
+| A script, in a plan or an install | 1 minute   | 128 KiB |
+| The Python index, for uv          | 1 minute   | 64 MiB  |
+| A skill's repository, by git      | 5 minutes  | 512 MiB |
+| A macOS installer package         | 25 minutes | 4 GiB   |
+
+A curl older than 8.4 checks the size only when the server declares it.
+What a publisher's script or a package manager downloads follows its own limits.
+
 A [Machinefile plan](internal/application/key.ts) can download a script
 even during inspection. Its [digest](../machinefile/internal/application/planning.ts)
 includes the argument list, including any body present. The schedule can
@@ -215,6 +232,10 @@ file the probe looks for.
   repository references or archive paths. uv takes one project name.
 - A skill repository uses `owner/name`. Neither component can be `.`
   or `..`. Give the skill path from its repository without traversal.
+  Git [fetches it](internal/domain/cloned.ts) without your Git configuration, since keys such as
+  `core.fsmonitor` name programs it would run. Only `credential.*` and
+  `http.*` are kept: a private source needs your credential helper, your
+  proxy and your certificates. An `insteadOf` address is not followed.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager
@@ -237,10 +258,23 @@ A deferred admin command whose arguments now include a version can
 fail authorization because its approved words lacked that version.
 
 - [APT](internal/domain/providers/apt.ts) uses `apt-cache show --no-all-versions`.
-  Planning can run `apt-get update` as the user with temporary lists
-  and cache. Cleanup can fail. Installation asks for `name=version`.
-  An install or update that needs another package removed is refused
-  when its step runs. The answer names that package.
+  Planning [refreshes](internal/application/archive.ts) lists of its own,
+  about 60 MB in `~/.cache/spwn/apt` on the machine (`spwn-next` for the
+  Next channel), and never touches the system's. It runs as the user all
+  along, never as root. The folder is that user's alone (0700), or the
+  plan is refused. Installation asks for `name=version`. An install or
+  update that needs another package removed is refused when its step
+  runs. The answer names that package.
+
+    A read ends after 15 seconds of download with `plugins.list-downloading`.
+    The download goes on, 30 minutes at most, and the next plan joins it.
+
+    A source that answers and is refused (its signature, its key, its dates,
+    a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
+    others that do is passed over, and a plan says the age of its list once
+    it is over a day. apt ignores a Release older than the one it holds: it
+    keeps the newer list and says nothing, so the plan reads the newer.
+
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.
   A formula must match the full name and report a stable version.
   An alias, old name or different full name can fail. Installation
@@ -337,11 +371,17 @@ names it.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
   to the other plugin. Removing that one last removes the package. The
-  receipt still has to match the copy on the machine.
+  receipt still has to match the copy on the machine. An update asked by
+  the plugin without the receipt [renews it where it is](internal/application/sharing.ts).
+- A package that was there when the plugin was installed stays, and Spwn says
+  that it does not know who installed it.
+  A copy an unfinished move may have installed is said to be of unknown
+  origin, unless its receipt still matches.
 - What Spwn reads of a manager is asked in [one language](internal/domain/spoken.ts),
   whatever the machine speaks. A read runs with `LC_ALL=C`. An install sets
-  `LC_MESSAGES=C` alone, because the package's own scripts run under it and
-  choose the encoding and sort order of a new database from the rest. Scripts,
+  `LANGUAGE=C` alone, because the package's own scripts run under it and
+  choose the encoding and sort order of a new database from the locale, even
+  on a machine that sets `LC_ALL` and nothing else. Scripts,
   removals and list refreshes keep the machine's language. macOS may word an
   App Store refusal itself, so a Mac in another language can report it as a
   failed step.

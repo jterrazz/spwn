@@ -32,7 +32,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         ],
         [`${MAC}storage`, /392/u, /Setting/u],
         ['settings', /Open at login/u, /Show in the menu bar|Tell me when/u],
-        ['extensions', /Open Activity/u, /engine call|Plugin settings/u],
+        ['extensions', /Storage[\s\S]*Open on Mac Mini/u, /engine call|Plugin settings|May sleep/u],
         ['machines', /113\s*%/u, /Can't check/u],
         [
             'devices',
@@ -89,7 +89,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await shown(page, 'main .spark', 1);
         // Then - one verdict, no redundant empty tile and both charts
         await expect(main.locator('.stile').count()).resolves.toBe(0);
-        await expect(visible(main)).resolves.toContain('Rules');
+        await expect(visible(main)).resolves.toContain('Choose what Spwn does on its own');
         await expect(main.locator('.spark').count()).resolves.toBe(2);
         await page.context().close();
     });
@@ -105,7 +105,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.context().close();
     });
 
-    test('unknown processor counts keep the graph neutral', async () => {
+    test('unknown processor counts give no verdict and no line of a full machine', async () => {
         // Given - busy over 100 with no core count
         const page = await preview(website, engine, `${MAC}overview`, 'legacy');
         const main = page.locator('main');
@@ -118,10 +118,12 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(
             main.getByRole('heading', { name: 'Load', exact: true }).count(),
         ).resolves.toBe(1);
-        await expect(main.locator('.capacity-line').textContent({ timeout: 2000 })).resolves.toBe(
-            '100%',
-        );
-        await expect(visible(main)).resolves.toContain('more work than');
+        const said = await visible(main);
+        expect([
+            await main.locator('.capacity-line').count(),
+            said.includes('No verdict yet'),
+            said.includes('more work than'),
+        ]).toStrictEqual([0, true, false]);
         await page.context().close();
     });
 
@@ -197,9 +199,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(visible(page.locator('main'))).resolves.toContain('Background jobs');
         await tab.press('ArrowLeft');
         await page.keyboard.press('ArrowRight');
-        await textOn(page, 'Known apps');
+        await textOn(page, 'Docker');
         await expect(tab.getAttribute('aria-selected')).resolves.toBe('true');
-        await expect(visible(page.locator('main'))).resolves.toContain('Known apps');
+        await expect(visible(page.locator('main'))).resolves.toContain('Docker');
         await page.context().close();
     });
 

@@ -20,6 +20,7 @@ import {
     escalates,
     heldForbidden,
     libraryUnread,
+    listDownloading,
     managerForbidden,
     noManager,
     noMethod,
@@ -60,6 +61,7 @@ const reading = [
     noSystem,
     silent,
     recordUnreadable,
+    listDownloading,
     stepFailed,
 ];
 
@@ -132,6 +134,7 @@ const planning = [
     silent,
     recordUnreadable,
     sourceChanged,
+    scriptTooLarge,
     noSuchPackage,
     storeSignedOut,
     stepFailed,
@@ -145,7 +148,7 @@ export const plan: Reads<typeof pluginsInput, Planned> = {
     mark: 'reads',
     name: 'plugins.plan',
     summary:
-        "Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, and fetches no script, runs no step, touches none of the machine's lists and asks no root.",
+        "Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, fetches a script to name what it reads and never runs it, runs no step, touches none of the machine's lists and asks no root.",
 };
 
 export const installOf: Confirms<typeof installInput, Changed> = {

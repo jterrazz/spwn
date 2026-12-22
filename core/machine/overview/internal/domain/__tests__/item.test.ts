@@ -14,9 +14,19 @@ describe('item', () => {
     ])[] = [
         ['held as the file asks', { kept, named: true }, { ...held, state: 'present' }],
         [
+            'recorded, and taken off the machine by hand',
+            { gone: true, kept, named: true },
+            {
+                ...held,
+                fix: 'spwn-next machinefile apply',
+                state: 'absent',
+                why: 'Spwn installed it, and it is on the machine no longer: its record stands, and an apply brings it back',
+            },
+        ],
+        [
             'found on the machine with no record',
             { named: true, picks: { manager: 'brew', pkg: 'ripgrep' }, seen: true },
-            { state: 'present', why: 'it was on the machine before Spwn' },
+            { state: 'present', why: 'Spwn does not know who installed it' },
         ],
         [
             'found on the machine with no record, held by another manager than the file picks',
@@ -26,7 +36,7 @@ describe('item', () => {
                 manager: 'brew',
                 package: 'ripgrep',
                 state: 'changed',
-                why: 'the file now picks bun, and brew holds it, installed before Spwn',
+                why: 'the file now picks bun; brew holds it, and Spwn does not know who installed it',
             },
         ],
         [
@@ -37,7 +47,7 @@ describe('item', () => {
                 manager: 'bun',
                 package: 'ripgrep',
                 state: 'changed',
-                why: 'the file now picks no manager, and bun holds it, installed before Spwn',
+                why: 'the file now picks no manager; bun holds it, and Spwn does not know who installed it',
             },
         ],
         [

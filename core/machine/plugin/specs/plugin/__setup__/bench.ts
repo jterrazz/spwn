@@ -6,6 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
+import { refreshing } from '../../../internal/application/archive.ts';
 import { source } from '../../../internal/application/source.ts';
 import { escalates } from './guard.ts';
 import { homeless } from './home.adapter.ts';
@@ -72,9 +73,9 @@ export function simulates(dev: Machine, name: string): void {
     dev.answer(`Remv ${name} [1.0]\n`, 0, 'apt-get', '-s', 'remove', name);
 }
 
-// value: the folder `mktemp -d` answers on a machine of the proofs, where a plan reads apt's archive as the user, and
-// the words that point apt at its lists and its cache there (QA-FINAL's N2).
-export const folder = '/tmp/spwn-apt.proof';
+// value: the folder a machine of the proofs keeps the lists its plans read in, as the user, and the words that point apt
+// at its lists and its cache there (QA-FINAL's N2).
+export const folder = '/home/me/.cache/spwn-next/apt';
 export const pointed = [
     '-o',
     `Dir::State::Lists=${folder}/lists`,
@@ -82,12 +83,11 @@ export const pointed = [
     `Dir::Cache=${folder}/cache`,
 ] as const;
 
-// value: the words of a plan's read of apt's archive, in their order, as the machine runs them.
+// value: the words of a plan's refresh of the lists it reads, as the machine runs them, and what it answers when the
+// archive holds nothing new.
 export const archiveRead = {
-    made: 'mktemp -d',
-    removed: `rm -rf -- ${folder}`,
-    room: `mkdir -p ${folder}/lists/partial ${folder}/cache/archives/partial`,
-    update: `apt-get -qq ${pointed.join(' ')} update`,
+    current: `${folder}\nHit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nReading package lists...\n`,
+    update: `/bin/sh -c ${refreshing}`,
 } as const;
 
 // value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
@@ -116,14 +116,13 @@ export function archivedAt(dev: Machine, version: string, ...names: readonly str
     }
 }
 
-// value: a machine of the proofs whose user reads apt's archive into a folder of a plan's own: `mktemp -d` answers
-// `folder`, which apt refreshes and the plan removes.
-export function readsTheArchive(dev: Machine): Machine {
-    return dev
-        .answer(`${folder}\n`, 0, 'mktemp', '-d')
-        .answer('', 0, ...archiveRead.room.split(' '))
-        .answer('', 0, ...archiveRead.update.split(' '))
-        .answer('', 0, 'rm', '-rf', '--', folder);
+// value: a machine of the proofs that answers the refresh of apt's archive, well unless told otherwise.
+export function readsTheArchive(
+    dev: Machine,
+    output: string = archiveRead.current,
+    exit = 0,
+): Machine {
+    return dev.answer(output, exit, '/bin/sh', '-c', refreshing);
 }
 
 // value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.
@@ -281,18 +280,14 @@ export const address = 'https://get.example/install.sh';
 
 export const fetchedPlugin = `kind: plugin\nsummary: 'A fetched script.'\napp:\n    install:\n        script:\n            - url: ${address}\n              installed-if: { path: ~/.it }\n`;
 
+// value: the words of a fetch of an address, as a machine runs them.
+export function fetchOf(from: string): readonly string[] {
+    return `curl -fsSL --globoff --proto =https --proto-redir =https --connect-timeout 20 --max-time 60 --max-filesize 131072 ${from}`.split(
+        ' ',
+    );
+}
+
 // value: what the address serves, and the script that runs it, on a machine of the proofs.
 export function serve(dev: Machine, body: string): void {
-    dev.answer(
-        body,
-        0,
-        'curl',
-        '-fsSL',
-        '--globoff',
-        '--proto',
-        '=https',
-        '--proto-redir',
-        '=https',
-        address,
-    ).answer('', 0, '/bin/sh', '-c', body);
+    dev.answer(body, 0, ...fetchOf(address)).answer('', 0, '/bin/sh', '-c', body);
 }

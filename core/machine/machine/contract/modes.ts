@@ -275,7 +275,14 @@ export const previewUnread = new Mode({
     code: 'machine.preview-unread',
     repair: 'read it again with `machinefile preview <file>`, then create with the digest it answers',
     type: refused,
-    when: 'this engine showed no such preview of that file as it stands now, so nothing was made',
+    when: 'this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made',
+});
+
+export const previewUncoverable = new Mode({
+    code: 'machine.preview-uncoverable',
+    repair: 'create it without `--preview`, then read its own plan with `machinefile plan --on <machine>` before you apply it',
+    type: refused,
+    when: 'that preview left a step unread, which only the machine can say (`coverable` is false), so no plan is ever covered by it and nothing was made',
 });
 
 export const pressNeeded = new Mode({

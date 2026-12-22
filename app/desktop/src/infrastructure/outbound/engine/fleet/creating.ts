@@ -1,7 +1,7 @@
 import type { Call } from '../../../../application/fleet/model.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
+import type { Asking } from './asking.ts';
 import type { Known } from './placed.ts';
-import type { Asking } from './wired.ts';
 
 function counted(call: Call, names: readonly string[]): boolean {
     return (

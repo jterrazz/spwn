@@ -17,7 +17,7 @@ const keys = [
 
 // value: a name whose value is a secret: it ends with one of the words, a token, a named key, or a `pwd` after a
 // separator, since `PWD` alone is the folder a shell is in.
-const ending = String.raw`(?:(?:${words})s?|token|(?:${keys})[_.-]?keys?|key_base|[_.-]pwd)`;
+export const ending = String.raw`(?:(?:${words})s?|token|(?:${keys})[_.-]?keys?|key_base|[_.-]pwd)`;
 const secret = String.raw`[\w.-]*${ending}`;
 
 // invariant: each pattern starts where no letter of a name precedes, so a long run is read once.

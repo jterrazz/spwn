@@ -186,6 +186,7 @@ describe('receipts', () => {
         const [retried] = await dev.command(...move);
         expect(retried).toBe(0);
         root.hold('tool', true);
+        simulates(dev, 'other');
         const [removed] = await dev.command(...removal('tool'));
         expect([removed, root.held.get('tool')]).toStrictEqual([0, true]);
     });

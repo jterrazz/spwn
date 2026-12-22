@@ -137,14 +137,54 @@ export const previewed = wire.document('MachinefilePreview', {
     digest: wire.text(),
 });
 
+// value: one difference between a plan and its preview, by its kind: `added` a step the preview did not show, `command`
+// one it showed that does something else, `version` one that differs by its version alone, `order` one it showed at
+// another place, `source` a file, a pack or a plugin that is not the one read, `notice` a sentence it did not say,
+// `unread` what it could not show, `target` another file or system, `press` a machine this press did not make. `about`
+// is the plugin, else the source, the machine or the key; `says` is the whole sentence.
+export type Change = {
+    readonly about: string;
+    readonly key: string;
+    readonly kind:
+        | 'added'
+        | 'command'
+        | 'notice'
+        | 'order'
+        | 'press'
+        | 'source'
+        | 'target'
+        | 'unread'
+        | 'version';
+    readonly says: string;
+};
+
+const change = wire.document('PreviewChange', {
+    kind: wire.words(
+        'added',
+        'command',
+        'notice',
+        'order',
+        'press',
+        'source',
+        'target',
+        'unread',
+        'version',
+    ),
+    key: wire.text(),
+    about: wire.text(),
+    says: wire.text(),
+});
+
 // value: whether the plan of a machine is covered by the preview it was created with: covered, with no difference; or
-// not, with each difference said. `absent` lists what the preview showed and the plan no longer needs; the plan is the
+// not, with each difference said in `differences`, and at the same place in `changes` with its kind and what it is
+// about. `absent` lists what the preview showed and the plan no longer needs; the plan is the
 // one `machinefile plan` answers, with the digest an apply runs under.
 export type Coverage = {
     readonly machine: string;
     readonly preview: string;
     readonly covered: boolean;
     readonly differences: readonly string[];
+    readonly changes: readonly Change[];
     readonly absent: readonly string[];
     readonly plan: Plan;
 };
@@ -154,6 +194,7 @@ export const coverage = wire.document('MachinefileCoverage', {
     preview: wire.text(),
     covered: wire.bool(),
     differences: wire.list(wire.text()),
+    changes: wire.list(change),
     absent: wire.list(wire.text()),
     plan,
 });

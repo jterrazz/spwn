@@ -212,8 +212,9 @@ function channel(link: Link, asked: Request, options: Options) {
             }
             first = false;
             receive(told);
-            if (told.kind === 'absent' || told.kind === 'lost') {
-                link.waits?.broke();
+            // invariant: a line this window cannot read came from an engine that lives.
+            if (told.kind === 'absent' || (told.kind === 'lost' && heard.kind !== 'line')) {
+                link.waits?.broke(link.timer);
             }
         };
         const { transport } = link;

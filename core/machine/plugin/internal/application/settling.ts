@@ -39,6 +39,24 @@ export async function put(
     }
 }
 
+// invariant: an old copy goes only while the one that takes its place stands, read last before its removal.
+async function replaced(
+    context: Context,
+    machine: Machine,
+    { instead, record }: NonNullable<Act['taking']>,
+): Promise<void> {
+    if (instead === undefined) {
+        return;
+    }
+    const { installed } = await inventoryOf(context, machine, instead.way);
+    const gone = instead.names.filter((name) => !installed(name));
+    if (gone.length > 0) {
+        throw stepFailed.of(
+            `${record.plugin}: ${gone.join(', ')} by ${instead.way} is no longer on the machine`,
+        );
+    }
+}
+
 // invariant: the last check belongs to this command. A changed member stops the entire approved batch, and so does a
 // package that came to need one since the plan. The answer says which copies this command alone can have brought.
 export async function before(
@@ -64,6 +82,7 @@ export async function before(
                 throw stepFailed.of(`${act.plugin}: left ${name}, ${why}`);
             }
         }
+        await replaced(context, machine, act.taking);
     }
     if (!act.exact || !record) {
         return () => false;

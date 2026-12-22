@@ -34,7 +34,12 @@ export type Act = {
     readonly fetched: boolean;
     readonly exact?: Exact;
     readonly fresh?: boolean;
-    readonly taking?: { readonly record: Install; readonly names: readonly string[] };
+    readonly taking?: {
+        readonly record: Install;
+        readonly names: readonly string[];
+        // value: the copy that takes its place, which has to stand when this one goes.
+        readonly instead?: { readonly way: string; readonly names: readonly string[] };
+    };
     readonly later?: Later;
     readonly refreshes?: true;
     readonly changed?: string;
@@ -49,6 +54,7 @@ export type Planned = {
     readonly notices: readonly Notice[];
 };
 
+// value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
 export type Notice = { readonly plugin: string; readonly says: string };
 
 type Apped = {
@@ -246,6 +252,8 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
+        const aged = await archive.aged();
+        notices.push(...(aged === '' ? [] : [{ plugin: '', says: aged }]));
         noted(context, chosen, acts);
         return { acts, needed, notices, records };
     });

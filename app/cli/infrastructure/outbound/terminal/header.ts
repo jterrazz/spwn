@@ -3,46 +3,79 @@ import type { Header as Said } from '../../../application/gateway/terminal.ts';
 import { accent, person, reset } from './terminal.ts';
 import type { Reader } from './terminal.ts';
 
+// value: the hour of a time on this Mac's clock, as the header of a person says it.
+export function hour(at: Date): string {
+    return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
+
+// value: the terminal a process runs in, whatever its streams are sent to; one that cannot be written says nothing.
+export function screened(shown: (bytes: Uint8Array) => unknown): Writer {
+    return {
+        write: (text) => {
+            shown(new TextEncoder().encode(text));
+        },
+    };
+}
+
 // value: the header said on the stream of refusals, so the answers stay what they are without `use`: its sentence for
 // a person and the one for a pipe, by their id in `messages.yaml`, and the hour of a time on this Mac's clock.
+// invariant: with that stream sent elsewhere, each is said on the terminal itself too, so a person who typed a command
+// always reads on the screen which machine it runs on.
 export class Header implements Said {
     readonly err: Writer;
     readonly hour: (at: Date) => string;
     readonly reader: Reader;
     readonly said: Readonly<Record<string, Message>>;
+    readonly screen: undefined | Writer;
 
     constructor(header: {
         readonly err: Writer;
         readonly hour: (at: Date) => string;
         readonly reader: Reader;
         readonly said: Readonly<Record<string, Message>>;
+        readonly screen?: Writer;
     }) {
         this.err = header.err;
         this.hour = header.hour;
         this.reader = header.reader;
         this.said = header.said;
+        this.screen = header.screen;
     }
 
     // invariant: a person reads the header in the accent, the hour on this Mac's clock, then one empty line; a pipe
     // reads its one plain line.
     working(machine: string, since: Date): void {
-        if (this.reader === person) {
-            const said = (this.said['working-on']?.says ?? '')
-                .replaceAll('{machine}', machine)
-                .replaceAll('{at}', this.hour(since));
-            this.err.write(`${accent}${said}${reset}\n\n`);
-            return;
-        }
-        this.err.write(
-            `${(this.said['working-on-plain']?.says ?? '').replaceAll('{machine}', machine)}\n`,
-        );
+        const drawn = (this.said['working-on']?.says ?? '')
+            .replaceAll('{machine}', machine)
+            .replaceAll('{at}', this.hour(since));
+        const plain = (this.said['working-on-plain']?.says ?? '').replaceAll('{machine}', machine);
+        this.told(`${accent}${drawn}${reset}\n\n`, `${plain}\n`);
+    }
+
+    // invariant: a machine kept without being checked is said in one line, in the accent for a person, plain for a pipe.
+    unchecked(machine: string): void {
+        this.line((this.said['use-unchecked']?.says ?? '').replaceAll('{machine}', machine));
     }
 
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.
     renamed(before: string, machine: string): void {
-        const said = (this.said['use-renamed']?.says ?? '')
-            .replaceAll('{before}', before)
-            .replaceAll('{machine}', machine);
-        this.err.write(this.reader === person ? `${accent}${said}${reset}\n` : `${said}\n`);
+        this.line(
+            (this.said['use-renamed']?.says ?? '')
+                .replaceAll('{before}', before)
+                .replaceAll('{machine}', machine),
+        );
+    }
+
+    private line(said: string): void {
+        this.told(`${accent}${said}${reset}\n`, `${said}\n`);
+    }
+
+    private told(drawn: string, plain: string): void {
+        if (this.reader === person) {
+            this.err.write(drawn);
+            return;
+        }
+        this.err.write(plain);
+        this.screen?.write(drawn);
     }
 }
