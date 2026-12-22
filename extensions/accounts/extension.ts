@@ -93,7 +93,12 @@ function signOutCall(): Call {
                 loses: 'The sign-in on the machine, until it is signed in again.',
                 title: 'Sign out of this service?',
             },
-            refuses: ['accounts.no-provider', 'accounts.not-signed-in', 'accounts.machine-off', 'accounts.machine-failed'],
+            refuses: [
+                'accounts.no-provider',
+                'accounts.not-signed-in',
+                'accounts.machine-off',
+                'accounts.machine-failed',
+            ],
         },
         declaration: signOut,
         plan: foretold,

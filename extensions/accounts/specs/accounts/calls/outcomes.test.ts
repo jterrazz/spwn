@@ -192,9 +192,7 @@ function machines(): Readonly<Record<On, Machine>> {
         guest: newMachine('guest', e).hosted(),
         off: newMachine('off', e).unplug(),
         seen: newMachine('seen', e).on(grounded(ubuntu, { '.config/gh/hosts.yml': hosts }, signed)),
-        stopped: newMachine('stopped', e).unplug(
-            unasked.because('stopped', asleep.of('stopped')),
-        ),
+        stopped: newMachine('stopped', e).unplug(unasked.because('stopped', asleep.of('stopped'))),
     };
 }
 
