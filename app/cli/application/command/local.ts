@@ -178,7 +178,11 @@ function questioned(run: Run, args: readonly string[], refusal: unknown) {
 // value: a command asked again: its words, and the context that holds what the person typed.
 type Again = { readonly args: readonly string[]; readonly context: Context };
 
-const itsName = { help: 'Type its name to go on, or nothing to leave it as it is.', name: 'name' };
+const itsName = {
+    help: 'Type its name to go on, or nothing to leave it as it is.',
+    name: 'name',
+    switch: false,
+};
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as

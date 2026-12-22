@@ -7,7 +7,9 @@ const broke = new Mode({ code: 'a.broke', repair: 'mend it', type: failed, when:
 
 // value: every field a failure has, those a call answers too, but its subject and the words made of it.
 function fieldsOf(one: FailureError) {
-    const own = Object.entries(one).filter(([name]) => !['message', 'stack', 'subject'].includes(name));
+    const own = Object.entries(one).filter(
+        ([name]) => !['message', 'stack', 'subject'].includes(name),
+    );
     return { ...Object.fromEntries(own), said: one.said(), unwrapped: one.unwrap() };
 }
 

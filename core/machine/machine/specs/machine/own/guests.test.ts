@@ -235,9 +235,9 @@ describe('guests', () => {
     test.each([
         ['a doubtful throwaway', undefined, 'call.some-not-done: dev'],
         ['a proved throwaway', spwns, undefined],
-    ])('a clean-up of %s ends by what it left', async (_what, held, says) => {
+    ])('a clean-up of %s ends by what it left', async (_what, kept, says) => {
         // Given - a throwaway whose guest is that one
-        const { ask } = ground(spwns, held, true);
+        const { ask } = ground(spwns, kept, true);
 
         // When - the throwaways are cleaned up
         const done = await ask(cleanup, given(context), {});
