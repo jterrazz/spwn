@@ -28,7 +28,7 @@ How storage runs on this host.
 
 The programs the command line runs for you.
 
-| Key       | Type | Default         | Meaning                                                                                                                         |
-| --------- | ---- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `desktop` | text | `/usr/bin/open` | the program open runs, by its path from the root, to start the desktop app, handed the words of macOS's open                    |
-| `editor`  | text | `/usr/bin/nano` | the editor preferences edit runs at your terminal, by its path from the root and plain words, handed your preferences file last |
+| Key       | Type | Default         | Meaning                                                                                                                                                                |
+| --------- | ---- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `desktop` | text | `/usr/bin/open` | the program open runs, by its path from the root, to start the desktop app, handed the words of macOS's open                                                           |
+| `editor`  | text | `/usr/bin/nano` | the editor preferences edit runs at your terminal when your preferences name no `editor`, by its path from the root and plain words, handed your preferences file last |

@@ -155,9 +155,9 @@ describe('terminal', () => {
 
     // invariant: an editor the person never chose is said on the stream of errors before it opens, with where to choose.
     test('an editor nobody chose is said with the file that names another', async () => {
-        // Given - a person whose configuration names no editor
+        // Given - a person whose preferences and configuration name no editor
         const person = new Person({ here: true });
-        const unset = '/work/configuration.yaml';
+        const unset = '/home/p.yaml';
 
         // When - they edit their preferences
         const [exit, out, err] = await seatedMaking(
@@ -169,7 +169,7 @@ describe('terminal', () => {
         // Then - the editor is named with the file, and it opened
         expect([exit, out, person.ran]).toStrictEqual([0, '', ['nano -w /home/p.yaml']]);
         expect(err).toBe(
-            'opening nano -w; to use another editor, write its path as `editor` under `cli` in /work/configuration.yaml\n',
+            'opening /home/p.yaml in nano -w; to use another editor, write its path in that file as `editor`\n',
         );
     });
 
