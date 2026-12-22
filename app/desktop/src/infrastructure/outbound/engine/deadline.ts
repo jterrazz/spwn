@@ -1,5 +1,5 @@
 import type { Attempt, Hearing, Pending } from '../../../application/fleet/read.ts';
-import { COMING, triesOf } from './coming.ts';
+import { sayComing, triesOf } from './coming.ts';
 import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import { acts } from './transport.ts';
 import type { Request } from './transport.ts';
@@ -39,6 +39,9 @@ type Options = {
 };
 const nothing = () => undefined;
 
+const dated = (read: Pending, last: number | undefined): Pending =>
+    last === undefined ? read : { ...read, last };
+
 function notices(link: Link, asked: Request, options: Options) {
     const { call, input } = asked;
     const act = acts(asked);
@@ -56,16 +59,12 @@ function notices(link: Link, asked: Request, options: Options) {
         }
         options.operated?.(operation);
     }
-    function dated(read: Pending): Pending {
-        const last = waits?.dates.get(key);
-        return { ...read, call, ...(last === undefined ? {} : { last }) };
-    }
     function show(read?: Pending) {
         coming &&= read?.kind !== 'unread';
         if (followed) {
             return;
         }
-        const pending = read && dated(read);
+        const pending = read && { ...dated(read, waits?.dates.get(key)), call };
         waits?.update(id, options.attempt ? id : group, pending);
         options.attempt?.report?.(pending);
         if (pending) {
@@ -87,11 +86,7 @@ function notices(link: Link, asked: Request, options: Options) {
     // invariant: a list still coming is one line with no button, kept from one try to the next.
     const hold = () => {
         coming = true;
-        if (options.coming) {
-            options.coming(COMING);
-        } else {
-            show({ kind: 'waiting', acting: `${COMING}.` });
-        }
+        sayComing(options.coming, show);
     };
     const held = () => coming;
     return {
