@@ -17,6 +17,17 @@ export type Broken = (
     refused?: unknown,
 ) => Promise<undefined | { readonly repair: string; readonly says: string; readonly why: unknown }>;
 
+// value: what is said while what runs the machines is still being put in place; none when it is not.
+export type Preparing = (context: Context) => Promise<string | undefined>;
+
+// value: what the doctor asks of the machines.
+type Asked = {
+    readonly broken?: Broken | undefined;
+    readonly left?: Left | undefined;
+    readonly names: (context: Context) => Promise<readonly string[]>;
+    readonly preparing?: Preparing | undefined;
+};
+
 // value: a failure as a person reads it in a finding: its sentence, what it is about, then why, a cause that is a
 // failure itself told by its own sentence, and never by its code. Every word a tool or a caller wrote is screened.
 export function sentence(error: unknown): string {
@@ -129,6 +140,35 @@ async function broken(
           ];
 }
 
+// invariant: while what runs the machines is still being put in place, nothing waits for it and nothing of it is a
+// fault, before the machines are listed or after: the note says it alone.
+async function machinesOf(context: Context, given: Asked): Promise<Doctor> {
+    const early = await given.preparing?.(context);
+    if (early !== undefined) {
+        return { findings: [], note: early };
+    }
+    let findings: readonly Finding[];
+    let listed = true;
+    try {
+        await given.names(context);
+        findings = await broken(context, given.broken);
+    } catch (error) {
+        listed = false;
+        const named = await broken(context, given.broken, error);
+        const unnamed = {
+            check: 'hypervisor',
+            says: `the program that runs the machines does not answer: ${sentence(error)}`,
+            repair: 'check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again',
+        };
+        findings = named.length === 0 ? [unnamed] : named;
+    }
+    const late = findings.length === 0 ? undefined : await given.preparing?.(context);
+    if (late !== undefined) {
+        return { findings: [], note: late };
+    }
+    return { findings: [...findings, ...(listed ? await unsettled(context, given.left) : [])] };
+}
+
 // invariant: the doctor writes nothing, and starts no program but the one that runs the machines, asked to list them
 // by the engine alone: it reads the place of the program's state, the program the caller's terminal finds first by
 // its name in the PATH the caller sends, never the PATH of the process that answers, then, in the engine, whether the
@@ -138,12 +178,7 @@ async function broken(
 export async function doctor(
     context: Context,
     input: { readonly path: string },
-    given: {
-        readonly broken?: Broken | undefined;
-        readonly left?: Left | undefined;
-        readonly names: (context: Context) => Promise<readonly string[]>;
-        readonly process: Process;
-    },
+    given: Asked & { readonly process: Process },
 ): Promise<Doctor> {
     const running = given.process;
     const foreign = (await running.foreign?.()) ?? '';
@@ -162,22 +197,6 @@ export async function doctor(
     if (running.held?.() !== true) {
         return { findings: [...findings, ...(await unopened(running))] };
     }
-    try {
-        await given.names(context);
-    } catch (error) {
-        const named = await broken(context, given.broken, error);
-        const unnamed = {
-            check: 'hypervisor',
-            says: `the program that runs the machines does not answer: ${sentence(error)}`,
-            repair: 'check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again',
-        };
-        return { findings: [...findings, ...(named.length === 0 ? [unnamed] : named)] };
-    }
-    return {
-        findings: [
-            ...findings,
-            ...(await broken(context, given.broken)),
-            ...(await unsettled(context, given.left)),
-        ],
-    };
+    const machines = await machinesOf(context, given);
+    return { ...machines, findings: [...findings, ...machines.findings] };
 }
