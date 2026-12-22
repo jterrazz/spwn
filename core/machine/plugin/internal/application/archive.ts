@@ -6,6 +6,13 @@ import { listDownloading, stepFailed } from '../../contract/modes.ts';
 import { progressOf, unrefreshed } from '../domain/unrefreshed.ts';
 import { readsOf } from './reads.ts';
 
+// invariant: a plan reads the version apt's archive holds now, never the machine's lists as the image left them,
+// without root and without touching those lists: apt runs as the user, on lists and a cache of its own (`refreshing`),
+// refreshed once for the plan, then asked each name. So the version a plan shows is the one the carry, which
+// refreshes the machine's lists as root then pins it, installs; one that moves between the two is still refused at the
+// carry (`still`; QA-FINAL's N2, plan amendment 156). An archive that cannot be read so refuses the plan as
+// `plugins.step-failed`. The folder stays for the next plan, and is emptied with `/tmp` when the machine starts.
+//
 // value: the lists a manager is asked from: the machine's own, as they stand, or apt's archive as it stands now, read
 // into a folder of their own (`reading`); `options` are the words that point apt at them, none for the machine's.
 export type Lists = {
@@ -29,9 +36,8 @@ const goesOn = 75;
 // value: what refreshes the lists plans read, as the user, in one folder kept between plans, which is the user's alone
 // or is refused: one refresh at a time, joined by whoever asks, that outlives the read which started it and is killed
 // after half an hour. It prints the folder, then what apt said, and ends as apt did; or, 15 s later, how far apt is.
-// Refreshed again, apt fetches only what changed and resumes what was cut. apt
-// is started in the folder and names it from there, so one whose folder was emptied under it (`/tmp` cleaned) ends, and
-// never writes into the folder made after it.
+// Refreshed again, apt fetches only what changed and resumes what was cut. It is started in the folder and names it
+// from there, so one whose folder was emptied under it (`/tmp` cleaned) ends, and never writes into the one made after.
 export const refreshing = [
     'umask 077; export LC_ALL=C',
     'd="/tmp/spwn-apt-$(id -u)"',
@@ -74,7 +80,8 @@ async function made(context: Context, machine: Machine, plugin: string): Promise
     const at = said[0] ?? '';
     const why = unrefreshed(ran.exit, said);
     if (why !== '' || !temporary.test(at) || at.split('/').includes('..')) {
-        throw stepFailed.of(`${plugin}: apt's archive could not be read as the user: ${why}`);
+        const told = why === '' ? 'the machine did not say where it is' : why;
+        throw stepFailed.of(`${plugin}: apt's archive could not be read as the user: ${told}`);
     }
     return at;
 }
@@ -100,13 +107,7 @@ function sharedLists(context: Context, machine: Machine): Lists {
     return reads.lists;
 }
 
-// invariant: a plan reads the version apt's archive holds now, never the machine's lists as the image left them,
-// without root and without touching those lists: apt runs as the user, on lists and a cache of its own (`refreshing`),
-// refreshed once for the plan, then asked each name. So the version a plan shows is the one the carry, which
-// refreshes the machine's lists as root then pins it, installs; one that moves between the two is still refused at the
-// carry (`still`; QA-FINAL's N2, plan amendment 156). An archive that cannot be read so refuses the plan as
-// `plugins.step-failed`. A plan that asks apt nothing refreshes nothing. The folder stays for the next plan, and is
-// emptied with `/tmp` when the machine starts. The keys of one file share one refresh (`sharedLists`).
+// invariant: a plan that asks apt nothing refreshes nothing, and the keys of one file share one refresh.
 export async function reading<T>(
     context: Context,
     machine: Machine,

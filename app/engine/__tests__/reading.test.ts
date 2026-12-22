@@ -1,8 +1,15 @@
+import type { Handler } from '@spwn/core/kernel/call/call';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { unfinished } from '@spwn/core/kernel/confirmation/counting';
 
 import { guarded, One } from '../guarded.ts';
 import { kept } from './__setup__/ground.ts';
-import { settled, soon, waitsOn } from './__setup__/specimens.ts';
+import { read, settled, soon, waitsOn } from './__setup__/specimens.ts';
+
+// value: a bound that is never reached.
+async function never(): Promise<void> {
+    await Promise.withResolvers<undefined>().promise;
+}
 
 describe('reading', () => {
     // invariant: the refusal names the program waited for, never the `env` that sets its language, nor a word it is given.
@@ -30,4 +37,30 @@ describe('reading', () => {
             expect(String(refused)).not.toMatch(/own|secret/u);
         },
     );
+
+    test('a read that could not finish in time ends with why, even when its parts made an answer of it', async () => {
+        // Given - a read whose part says its work goes on, then answers as if it had read everything
+        const why = new Error('the lists are still coming');
+        const half: Handler = {
+            ...read('half', never),
+            invoke: async (context) => {
+                await Promise.resolve();
+                unfinished(context, why);
+            },
+        };
+        const [reading] = guarded(new One(), background(), {
+            calls: [half],
+            log: kept(),
+            now: () => 0,
+            read: { grace: 1000, wait: never },
+        });
+
+        // When - it is asked
+        const refused: unknown = await reading
+            ?.invoke(background(), '{}')
+            .catch((error: unknown) => error);
+
+        // Then - the caller is told why
+        expect(refused).toBe(why);
+    });
 });

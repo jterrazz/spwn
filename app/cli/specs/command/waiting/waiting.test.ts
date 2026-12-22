@@ -2,7 +2,6 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
 import { describe, expect, test } from 'vitest';
-import { describe, test, expect } from 'vitest';
 
 import { Run } from '../../../application/command/run.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';

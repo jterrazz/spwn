@@ -121,21 +121,18 @@ export async function waited(
     ask: () => Promise<unknown>,
 ): Promise<unknown> {
     const { seat, waiting } = run.composed;
+    if (waiting === undefined || seat?.here() !== true) {
+        return error;
+    }
+    const comes = (one: unknown): boolean =>
+        one !== undefined && from(one).mode.code === waiting.on.code;
     let refused = error;
-    let said = false;
-    while (
-        waiting !== undefined &&
-        seat?.here() === true &&
-        !context.signal.aborted &&
-        refused !== undefined &&
-        from(refused).mode.code === waiting.on.code
-    ) {
+    while (comes(refused) && !context.signal.aborted) {
         waiting.says(`${waiting.on.when}: ${kept(from(refused).subject)}`);
-        said = true;
         refused = await ask();
     }
-    if (said) {
-        waiting?.says('');
+    if (comes(error)) {
+        waiting.says('');
     }
     return refused;
 }

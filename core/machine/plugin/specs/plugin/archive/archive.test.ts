@@ -55,7 +55,7 @@ const names = ['tool', 'tool-data', 'git'];
 describe('archive', () => {
     afterEach(settled);
 
-    test("a plan shows the version apt's archive holds now, read as the user into the folder plans keep, never the machine's stale lists, which it leaves as they were", async () => {
+    test("a plan shows the version apt's archive holds now, read as the user into a folder plans keep, never the machine's stale lists, which it leaves as they were", async () => {
         // Given - dev, whose own lists still name tool at 0.9, as the image left them, when the archive holds 1.0
         const { dev, root } = bench();
         inLists(dev, 'Package: tool\nVersion: 0.9\n', 0, 'tool');
