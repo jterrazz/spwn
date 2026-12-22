@@ -123,12 +123,7 @@ describe('seen', () => {
         state.families = ['devices', 'machines'];
 
         // When - it is asked with the mark of that plan
-        const asked = await asks(
-            mac,
-            yesTo(markOf(plan)),
-            'devices.pair',
-            input,
-        );
+        const asked = await asks(mac, yesTo(markOf(plan)), 'devices.pair', input);
 
         // Then - the owner's sheet never opened, nobody was let in, and what is there now is said
         expect([code(asked.error), mac.presence.reasons]).toStrictEqual(['device.changed', []]);

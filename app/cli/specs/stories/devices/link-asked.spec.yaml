@@ -1,4 +1,4 @@
-description: a link names the host it would reach before it connects, and a script is told the command that accepts it
+description: a link names the host it would reach, and a script is told the command that accepts it
 
 fixture: [../__fixtures__/open/, ./__fixtures__/aimed/]
 

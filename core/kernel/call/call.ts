@@ -78,7 +78,8 @@ async function unanswered(
 ): Promise<unknown> {
     const found = (await bound.sees?.(context, document)) ?? '';
     if (typeof found !== 'string' && 'consequence' in found) {
-        const [, instead] = awaited({ ...bound, confirm: () => found }, context, raw, document) ?? [];
+        const [, instead] =
+            awaited({ ...bound, confirm: () => found }, context, raw, document) ?? [];
         return mode.of(instead ?? consequence);
     }
     const { now, seen } = typeof found === 'string' ? { now: found, seen: '' } : found;

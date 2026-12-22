@@ -141,7 +141,10 @@ export async function forgetting(
             throw ambiguous.of(name);
         }
         const [route] = await given.routes.book.get(context, name);
-        return { ...seenOf(given.crypto, name, `the way to ${route?.target ?? ''} goes`), taken: undefined };
+        return {
+            ...seenOf(given.crypto, name, `the way to ${route?.target ?? ''} goes`),
+            taken: undefined,
+        };
     }
     if (standing.unchecked) {
         throw unchecked.of(name);
