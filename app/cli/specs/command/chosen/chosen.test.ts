@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
@@ -42,6 +42,7 @@ describe('chosen', () => {
             [third, 'plugins list'],
             [first, 'plugins list --on dev'],
             [first, 'settings set timezone utc --all'],
+            [first, '--all settings set timezone utc'],
             [first, 'plugins list --json'],
             [first, 'plugins list', '< /dev/null 2> "$E" | cat > "$O"'],
         ] as const) {
@@ -57,6 +58,7 @@ describe('chosen', () => {
         expect(heard).toStrictEqual([
             [true, false, header('build')],
             [false, true, header('lab')],
+            [false, false, ''],
             [false, false, ''],
             [false, false, ''],
             [false, false, ''],
@@ -116,6 +118,68 @@ describe('chosen', () => {
             1,
             true,
             '',
+        ]);
+    });
+
+    test('with the errors sent elsewhere, the machine and its new name are still said on the terminal', async () => {
+        // Given - a terminal that chose a machine since renamed, which the engine could not say in its choice
+        const home = homeOf();
+        const engine = hearing(home);
+        const seat = seatIn(home);
+        await seat.typed('use build');
+        const uses = join(home, '.local', 'state', 'spwn-next', 'use');
+        writeFileSync(join(uses, 'renamed.json'), '{"build":"forge"}\n', { mode: 0o600 });
+
+        // When - two commands are typed with the errors thrown away
+        seat.shown();
+        engine.sent();
+        await seat.typed('plugins list', '2> /dev/null > "$O"');
+        const [renamed, sent] = [seat.shown(), engine.sent()];
+        await seat.typed('plugins list', '2> /dev/null > "$O"');
+        const again = seat.shown();
+        engine.stop();
+
+        // Then - the screen says the new name once and the machine each time, and the engine is asked for it
+        expect(renamed).toContain('this terminal used build, now named forge');
+        expect(renamed).toContain('on forge · chosen by spwn-next use at ');
+        expect(sent).toContain('forge');
+        expect([again.includes('now named'), again.includes('on forge · chosen')]).toStrictEqual([
+            false,
+            true,
+        ]);
+    });
+
+    test('a choice cut short or empty erases nothing, and use comes back to This Mac', async () => {
+        // Given - a terminal that chose a machine, and an engine that hears each call
+        const home = homeOf();
+        const engine = hearing(home);
+        const seat = seatIn(home);
+        const uses = join(home, '.local', 'state', 'spwn-next', 'use');
+
+        // When - its choice is broken, it removes a plugin, then follows each way out and lists
+        const ran = [];
+        for (const [broken, out] of [
+            ['{"machine":"bu', 'use -'],
+            ['', 'use "This Mac"'],
+        ] as const) {
+            await seat.typed('use build');
+            const [name = ''] = readdirSync(uses);
+            writeFileSync(join(uses, name), broken, { mode: 0o600 });
+            engine.sent();
+            const { err, exit } = await seat.typed('plugins remove git --yes');
+            const sent = engine.sent();
+            const { exit: left } = await seat.typed(out);
+            engine.sent();
+            await seat.typed('plugins list');
+            const asked = engine.sent();
+            ran.push([exit, err.includes(name), sent, left, asked.includes('build'), asked !== '']);
+        }
+        engine.stop();
+
+        // Then - the engine is asked nothing until the terminal is back on This Mac
+        expect(ran).toStrictEqual([
+            [1, true, '', 0, false, true],
+            [1, true, '', 0, false, true],
         ]);
     });
 });
