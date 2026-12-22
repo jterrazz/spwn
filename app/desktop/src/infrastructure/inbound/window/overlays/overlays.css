@@ -718,6 +718,11 @@
     white-space: pre-wrap;
 }
 
+.act-result .cmdline {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
 .spw[data-solo] {
     grid-template-columns: minmax(0, 1fr);
 }

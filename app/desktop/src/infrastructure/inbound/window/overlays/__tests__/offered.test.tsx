@@ -138,16 +138,12 @@ describe('offered', () => {
     });
 
     test.each([
-        ['is no longer in doubt', row(), 'It changed since then. See it in System images.'],
-        [
-            'has another state',
-            row('unread', 'here'),
-            'It changed since then. See it in System images.',
-        ],
+        ['is no longer in doubt', row(), 'macos changed since then. Nothing was done.'],
+        ['has another state', row('unread', 'here'), 'macos changed since then. Nothing was done.'],
         [
             'is gone',
             line({ answer: { images: [] } }),
-            'macos is no longer on this Mac. Nothing changed.',
+            'macos is no longer on this Mac. Nothing was done.',
         ],
         [
             'cannot be read again',
@@ -169,8 +165,32 @@ describe('offered', () => {
             told = result();
         });
 
-        // Then - what the list says now, and no second update
+        // Then - what the list says now, on the page that shows it, and no second update
         expect(told).toContain(said);
+        expect(told).not.toContain('System images');
         expect(engine.of('images.update')).toHaveLength(1);
+    });
+
+    test('a doubt answered in a terminal keeps its command whole, with its Copy', async () => {
+        // Given - a refusal that names a build, which the window does not run
+        const { drawn, tell } = refusing();
+        const command = 'spwn images build machines/macos.yaml --unproved macos';
+        let shown: null | string | undefined;
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', row());
+            await visitor.click(button('Update…'));
+            await visitor.click(button('Update', { exact: true }));
+            tell(
+                'images.update',
+                line({
+                    failure: { code: 'image.unproved', repair: `try \`${command}\``, when: 'no' },
+                }),
+            );
+            await visitor.see(button('Copy the command'));
+            shown = document.querySelector('.act-result .cmdline code')?.textContent;
+        });
+
+        // Then - the field of the dialogs, and no command inside the sentence
+        expect(shown).toBe(command);
     });
 });

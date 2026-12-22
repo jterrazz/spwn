@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { leftName } from '../../../../application/fleet/erased.ts';
 import type { Fleet, Offer } from '../../../../application/fleet/gateway.ts';
 import type { Call, Image } from '../../../../application/fleet/model.ts';
 import type { Read } from '../../../../application/fleet/read.ts';
+import { parsed } from '../../../../application/routes/route.ts';
 import { fresh } from '../parts/fresh.ts';
 
 // value: the acts offered on an image that is there, which its row decides. One to fetch again has no row.
@@ -11,6 +13,9 @@ const onRow = (call: Call): boolean => call.unproved === true || call.name === '
 
 // value: a row but its doubt, which the refusal can be the first to say.
 const bare = (image: Image): string => JSON.stringify({ ...image, unproved: undefined });
+
+// value: whether the window shows another page than the one the row is on.
+const elsewhere = (): boolean => parsed(globalThis.location.hash).route.page !== 'images';
 
 // value: the act as the row read now lets it be asked, with the doubt that row has; or why it is not.
 function askedOn(call: Call, was: Image | undefined, read: Read<readonly Image[]>): Call | string {
@@ -20,12 +25,12 @@ function askedOn(call: Call, was: Image | undefined, read: Read<readonly Image[]
     const image = String(call.inputs.image);
     const now = read.value.find((one) => one.name === image);
     if (now === undefined) {
-        return `${image} is no longer on this Mac. Nothing changed.`;
+        return `${leftName(image)} is no longer on this Mac. Nothing was done.`;
     }
     const { unproved, ...plain } = call;
     const doubtful = now.unproved === true;
     return (was !== undefined && bare(was) !== bare(now)) || (unproved === true && !doubtful)
-        ? 'It changed since then. See it in System images.'
+        ? `${leftName(image)} changed since then. Nothing was done.${elsewhere() ? ' See it in System images.' : ''}`
         : { ...plain, ...(doubtful && { unproved: true }) };
 }
 

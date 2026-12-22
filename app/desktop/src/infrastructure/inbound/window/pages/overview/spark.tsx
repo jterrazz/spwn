@@ -31,19 +31,23 @@ function Bar({
     );
 }
 
-// value: the current figure, or when the last one was read, or that there is none.
+// value: the current figure, or when the last one was read unless the card says it, or that there is none.
 function Figure({
     cpu,
+    dated,
     read,
     series,
 }: {
     readonly cpu: boolean;
+    readonly dated: string | undefined;
     readonly read: string | undefined;
     readonly series: Series;
 }): ReactElement {
     const value = latest(series);
     return value === undefined ? (
-        <span className="t3">{read ?? 'No reading'}</span>
+        <span className="t3">
+            {read === undefined ? 'No reading' : read === dated ? '—' : read}
+        </span>
     ) : (
         <Reading suffix="%" value={Math.round(cpu ? value : (value / series.max) * 100)} />
     );
@@ -53,10 +57,12 @@ function Figure({
 export function Spark({
     series,
     cpu,
+    dated,
     strain,
 }: {
     readonly series: Series;
     readonly cpu: boolean;
+    readonly dated?: string | undefined;
     readonly strain?: Strain | undefined;
 }): ReactElement {
     const { clock } = usePage();
@@ -76,7 +82,7 @@ export function Spark({
                 )}
             </span>
             <b>
-                <Figure cpu={cpu} read={read} series={series} />
+                <Figure cpu={cpu} dated={dated} read={read} series={series} />
             </b>
             <div aria-hidden="true" className="spark">
                 {scaled && series.cores !== undefined ? (

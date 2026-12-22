@@ -59,13 +59,16 @@ function undecided(call: Call, image: string, failure: Failure): Ran {
         return { kind: 'refused', offer, said };
     }
     const command = failure.repair?.split('`')[1];
-    return {
-        kind: 'refused',
-        said:
-            command === undefined
-                ? `${said} See it in System images.`
-                : `${said} If nothing of yours is in it, run this in a terminal: ${command}`,
-    };
+    return command === undefined
+        ? {
+              kind: 'refused',
+              said: `${said} Rename or delete that guest with Tart, then try again.`,
+          }
+        : {
+              command,
+              kind: 'refused',
+              said: `${said} If nothing of yours is in it, run this in a terminal:`,
+          };
 }
 
 // value: the two sizes of a refusal for want of room, in one line; the engine's own sentence when they cannot be read.

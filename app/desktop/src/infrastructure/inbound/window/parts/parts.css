@@ -205,7 +205,8 @@
         opacity: 0;
     }
 }
-.asof .asv {
+.asof .asv,
+.tscroll.kept {
     opacity: 0.6;
 }
 .aged {

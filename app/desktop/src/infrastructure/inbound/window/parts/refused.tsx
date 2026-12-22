@@ -5,7 +5,12 @@ import type { ReactElement } from 'react';
 import type { PageContext } from '../shell/context.tsx';
 
 // value: why the last act was refused, and how to ask it again when the list it was judged on was old.
-export type Refused = { readonly again: (() => void) | undefined; readonly said: string };
+// value: `idle` is an act that had nothing left to do, which is no failure.
+export type Refused = {
+    readonly again: (() => void) | undefined;
+    readonly idle?: boolean;
+    readonly said: string;
+};
 
 export type Refuse = (said?: string, again?: () => void) => void;
 
@@ -62,7 +67,7 @@ export function Refusal({
     return (
         <p className="refusal" role="alert">
             <span className="told">
-                <Dot tone="bad" />
+                <Dot tone={refused.idle === true ? 'off' : 'bad'} />
                 <span>{refused.said}</span>
             </span>
             {refused.again === undefined ? null : (

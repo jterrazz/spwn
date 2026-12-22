@@ -120,7 +120,9 @@ describe('refused', () => {
             drawn(post, '#/overview', refusing([], false, true, said)),
             async (visitor) => {
                 await visitor.click(button('Restart…'));
-                await visitor.see(content('Nothing was done, and this says why.', { exact: false }));
+                await visitor.see(
+                    content('Nothing was done, and this says why.', { exact: false }),
+                );
                 const told = document.querySelector('[role="alert"] .told > span:last-child');
                 right = told?.getBoundingClientRect().right ?? Infinity;
                 edge = document.querySelector('main')?.getBoundingClientRect().right ?? 0;

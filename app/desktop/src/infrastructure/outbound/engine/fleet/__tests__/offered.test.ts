@@ -116,21 +116,22 @@ describe('offered', () => {
         expect(ran.said).toMatch(
             /^Nothing changed: .* made (?:next-)?macos\. Its disk is 50 GB\./u,
         );
-        expect(ran.said).toContain(`run this in a terminal: ${command}`);
+        expect(ran).toMatchObject({ command });
+        expect(ran.said).toMatch(/run this in a terminal:$/u);
         expect(ran.said).not.toContain('typed');
     });
 
-    test('a doubt with no way out of its own leads to the images', async () => {
+    test('a doubt with no way out of its own says what to do with its guest', async () => {
         // Given - a refusal that names neither a disk nor a command
         const ran = await refused(
             { inputs: { image: 'macos' }, name: 'images.update' },
             { code: 'image.unproved', when: 'until the name is typed for that' },
         );
 
-        // Then - where to look
+        // Then - what is left to do
         expect(ran).toStrictEqual({
             kind: 'refused',
-            said: 'Nothing changed: Spwn cannot tell whether it made macos. See it in System images.',
+            said: 'Nothing changed: Spwn cannot tell whether it made macos. Rename or delete that guest with Tart, then try again.',
         });
     });
 

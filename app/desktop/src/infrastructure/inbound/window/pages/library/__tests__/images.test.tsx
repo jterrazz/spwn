@@ -15,9 +15,10 @@ import { actsOf } from '../../../../../outbound/engine/watched.ts';
 import { NOW } from '../../../overlays/__tests__/world.ts';
 import { Overlaid } from '../../../overlays/overlaid.tsx';
 import { module as machines } from '../../machines/page.tsx';
-import { systemOf, wayOutOf } from '../images.tsx';
+import { wayOutOf } from '../images.tsx';
 import { module } from '../page.tsx';
 import { stateOf } from '../state.ts';
+import { systemOf } from '../systems.ts';
 
 type Row = { readonly name: string; readonly repair?: string; readonly state: string };
 
@@ -62,7 +63,7 @@ describe('images', () => {
             await visitor.see(content('Unfinished build of dev'));
             const cell = document.querySelector('.way[colspan]');
             row.push(
-                cell?.firstChild?.textContent ?? undefined,
+                cell?.querySelector('.note')?.firstChild?.textContent ?? undefined,
                 cell?.querySelector('details .mono')?.textContent,
             );
             await visitor.click(button('Delete…'));
@@ -132,6 +133,8 @@ describe('images', () => {
     test('a row that is gone at the press says that nothing is left to do', async () => {
         // Given - what a build left, deleted from a terminal since the list was read
         const { again, drawn, engine, tell } = windowAt('#/library/images');
+        let [drawnNow, dimmed] = ['', true];
+        let tone: null | string | undefined;
         await component.render(drawn, async (visitor) => {
             tell('images.list', listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' }));
             await visitor.click(button('Delete…'));
@@ -141,9 +144,41 @@ describe('images', () => {
                     'Unfinished build of dev is already gone. Nothing was deleted, and nothing is left to do.',
                 ),
             );
+            drawnNow = page();
+            dimmed = document.querySelector('.tscroll.kept') !== null;
+            tone = document.querySelector<HTMLElement>('.refusal .dot')?.dataset.tone;
         });
 
-        // Then - and no deletion was asked
+        // Then - no failure, the list just read, drawn as fresh, and no deletion asked
+        expect(drawnNow).not.toContain('Interrupted');
+        expect(dimmed).toBe(false);
+        expect(tone).toBe('off');
+        expect(engine.of('images.delete')).toHaveLength(0);
+    });
+
+    test('a list that could not be read again is drawn as old, and can be asked once more', async () => {
+        // Given - a list whose second reading fails at the press
+        const { again, drawn, engine, tell } = windowAt('#/library/images');
+        const left = listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' });
+        const dimmed: boolean[] = [];
+        let title: null | string | undefined = '';
+        const old = () => dimmed.push(document.querySelector('.tscroll.kept') !== null);
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', left);
+            await visitor.click(button('Delete…'));
+            again('images.list', line({ failure: { code: 'image.host-failed', when: 'no' } }));
+            await visitor.see(content('The images could not be read again. Nothing was deleted.'));
+            old();
+            title = document.querySelector('.sxh')?.textContent;
+            await visitor.click(button('Try again'));
+            again('images.list', left);
+            await visitor.gone(content('Nothing was deleted.', { exact: false }));
+            old();
+        });
+
+        // Then - old while unread, dated on the line of its title, and fresh once read
+        expect(title).toMatch(/^System imagesLast read \d+\ss ago$/u);
+        expect(dimmed).toStrictEqual([true, false]);
         expect(engine.of('images.delete')).toHaveLength(0);
     });
 

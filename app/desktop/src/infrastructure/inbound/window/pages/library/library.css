@@ -9,6 +9,15 @@
     padding-block: var(--sp2);
     white-space: normal;
 }
+.noted {
+    container: noted/inline-size;
+}
+.way .note {
+    position: sticky;
+    left: var(--sp4);
+    max-width: calc(100cqi - 2 * var(--sp4));
+    overflow-wrap: anywhere;
+}
 .way summary {
     cursor: pointer;
 }
