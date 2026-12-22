@@ -4,8 +4,12 @@ import { thisMac } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { counted } from '../../../../../kernel/confirmation/counting.ts';
 import { FailureError } from '../../../../../kernel/failure/failure.ts';
+import { hold, mostInput } from '../../../../../kernel/secret/value.ts';
+import type { Value } from '../../../../../kernel/secret/value.ts';
+import { noInput } from '../../../../hypervisor/contract/modes.ts';
 import type { Ran } from '../../../contract/documents.ts';
 import { badCommand } from '../../../contract/modes.ts';
+import type { Running } from '../../application/gateway/host.ts';
 
 // value: the folders a program of This Mac is found in, fixed and never read from the environment (plan amendment 123
 // (b)): the owner's package managers first, Homebrew's on Apple silicon then on Intel, then the system's own. Every
@@ -44,20 +48,77 @@ const guestFolders =
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
 // words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
-const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+const inFolders = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127;`;
+const guestShell = `${inFolders} exec "$0" "$@"`;
+
+// value: the words of a program a person answers at their terminal. The shell stays beside it, so 255, which ssh says
+// for itself when it reaches no machine or loses it, is never the program's: its own 255 is said 254, and one
+// interrupted at its terminal ends 130 as at any.
+const seatedShell = `${inFolders} trap : INT QUIT; "$0" "$@"; ended=$?; [ "$ended" -ne 255 ] || ended=254; exit "$ended"`;
+
+// value: what a guest's shell says, and the status it ends with, when no input reached a command that is handed one.
+const unfed = 'spwn: no input reached this command, so it did not run';
+const unfedExit = 125;
+
+// value: the line sent before an input, by which the guest's shell knows that the way to it carries one.
+const opening = 'spwn-input';
+
+// invariant: a command handed an input runs only once the guest's shell read the line that opens it, a byte at a time as
+// a shell reads a pipe, so what follows is the command's own, whole. A guest whose agent drops its input is thereby
+// refused before the command runs, never run without it.
+const fedShell = `IFS= read -r spwn && [ "$spwn" = ${opening} ] || { echo '${unfed}' >&2; exit ${String(unfedExit)}; }; ${guestShell}`;
+
+// value: the input as the guest's shell reads it, its opening line first.
+function opened(input: Value): Value {
+    return hold(
+        input.toString(),
+        Buffer.concat([Buffer.from(`${opening}\n`), input.reveal() ?? new Uint8Array()]),
+    );
+}
+
+// invariant: a command of a guest is run one way: as it is, handed a private input, or answered by a person at their
+// terminal. One name says it, so none is both: a terminal and an input would share the one standard input.
+const shells = { fed: fedShell, plain: guestShell, seated: seatedShell } as const;
 
 // invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
 // and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with
 // nothing said, which a page would read as a failed run, so the shell says 127 itself.
-export function inGuest(command: readonly string[]): readonly string[] {
-    return ['/bin/sh', '-c', guestShell, ...command];
+export function inGuest(
+    command: readonly string[],
+    way: keyof typeof shells = 'plain',
+): readonly string[] {
+    return ['/bin/sh', '-c', shells[way], ...command];
 }
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.
 export type Reached = {
     readonly find: (context: Context, name: string) => Promise<string>;
-    readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly run: Running;
 };
+
+// invariant: an input past what a command is handed is refused before anything runs.
+function held(name: string, input: undefined | Value): void {
+    if ((input?.size() ?? 0) > mostInput) {
+        throw noInput.of(`${name}: past the ${String(mostInput)} bytes a command is handed`);
+    }
+}
+
+// invariant: a guest that took no input refuses the command by its cause, and the input is never handed in another way.
+async function inside(
+    running: Running,
+    context: Context,
+    name: string,
+    { command, input }: { readonly command: readonly string[]; readonly input: undefined | Value },
+): Promise<Ran> {
+    if (input === undefined) {
+        return await running(context, name, inGuest(command));
+    }
+    const ran = await running(context, name, inGuest(command, 'fed'), opened(input));
+    if (ran.exit === unfedExit && (ran.errors ?? '').includes(unfed)) {
+        throw noInput.of(name);
+    }
+    return ran;
+}
 
 // invariant: on a Mac, This Mac is a machine of the fleet whatever runs the others, marked or not, as the oracle's
 // `replaced.Local` held it: it is always found, and a command on it is its program and its words run through the
@@ -81,13 +142,14 @@ export function beside(
     const { find: located, run: running } = fleet;
     return counted({
         find: async (context, name) => (name === thisMac ? thisMac : await located(context, name)),
-        run: async (context, name, command) => {
+        run: async (context, name, command, input) => {
             const [program, ...args] = command;
             if (program === undefined || program === '') {
                 throw badCommand.of(name);
             }
+            held(name, input);
             if (name !== thisMac) {
-                return await running(context, name, inGuest(command));
+                return await inside(running, context, name, { command, input });
             }
             try {
                 const ran = await here.system.programs.run(context, {
@@ -97,6 +159,7 @@ export function beside(
                         `HOME=${here.home.path}`,
                         ...(program === 'npm' ? [npmQuiet] : []),
                     ],
+                    ...(input === undefined ? {} : { input }),
                     program,
                 });
                 return {

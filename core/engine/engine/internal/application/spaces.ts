@@ -7,11 +7,12 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
-import type { Left } from './doctor.ts';
+import type { Broken, Left, Preparing } from './doctor.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
 import type { Looking } from './looked.ts';
@@ -65,6 +66,10 @@ export type Fleet = Partial<Reached> & {
     readonly settle?: Settle;
     // value: what of it Spwn could not settle by itself, each with its way out; none says nothing is left.
     readonly left?: Left;
+    // value: why what runs the machines cannot run them, by its name, its state and its repair; none knows of none.
+    readonly broken?: Broken;
+    // value: what is said while what runs the machines is still being put in place; none knows of no such moment.
+    readonly preparing?: Preparing;
     // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none
@@ -91,6 +96,7 @@ export type Given = {
     readonly creation: (context: Context, machine: string) => Promise<string>;
     readonly called: (context: Context) => Promise<string>;
     readonly listed: (context: Context) => Promise<readonly string[]>;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly briefs: readonly Briefed[];
     readonly effects: readonly Effect[];
@@ -124,6 +130,7 @@ export type Reach = {
     readonly follow: (context: Context, from: string, to: string) => Promise<void>;
     readonly forget: (context: Context, creation: string) => Promise<number>;
     readonly homed: (() => Promise<Home>) | undefined;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly own: (context: Context) => Promise<string>;
     readonly pages: readonly Shown[];

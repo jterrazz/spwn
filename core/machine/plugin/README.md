@@ -406,8 +406,10 @@ names it.
   versions stay. mise keeps one that another of its files asks for, and the
   removal says so. mise does not know a project it never read or does not
   trust: a version only that project asks for goes, and mise installs it again.
-  A version you had installed before is used as it is and stays yours: the plan
-  and the install say so, and no receipt is written.
+  A version that was there before is used as it is, and never updated or
+  removed: the plan, the install and its journal say so, with the command that
+  gives it to Spwn, and no receipt is written. When its last plugin goes, the
+  version stays and Spwn's own file of mise pins it no longer.
 - A tool uv, Bun or mise already holds with no record is [left as it is](internal/application/sighted.ts).
   The plan, `plugins list`, an update, a removal and the night say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.

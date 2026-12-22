@@ -1,3 +1,4 @@
+import { Witness, witnessed } from '../../../../engine/host/told.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -62,18 +63,20 @@ export class Machinefiles {
         const asked = { phase: input.phase, remove: false };
         const [all, pins] = await planKeys(context, this.#at(machine), file, asked);
         const pick = picked(all, input.only, this.#owners);
-        return planDocument(machine.name(), file, input.phase, { ...pick, pins });
+        return planDocument(machine, file, input.phase, { ...pick, pins });
     }
 
     // invariant: check the whole selection and digest before authorizing any step.
     // Only completed keys advance their record.
     async apply(context: Context, machine: Machine, input: ApplyInput & Once): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an apply', async () => {
-            const chosen = await selected(context, this.#at(machine), input);
+            const witness = new Witness();
+            const chosen = await selected(witnessed(context, witness), this.#at(machine), input);
             const read = seenOf(machine, chosen, input.seen, 'plan');
             await input.same?.();
             const done = await carry(context, {
                 ...read,
+                copies: witness.usual(false),
                 keep: async (stopped) => {
                     await keep(context, machine, { file: read.file, keys: read.keys, stopped });
                 },
@@ -91,11 +94,13 @@ export class Machinefiles {
     // invariant: an update runs reviewed moves under a separate digest and leaves the apply record alone.
     async update(context: Context, machine: Machine, input: Once & UpdateInput): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an update', async () => {
-            const chosen = await moved(context, this.#at(machine), input);
+            const witness = new Witness();
+            const chosen = await moved(witnessed(context, witness), this.#at(machine), input);
             const read = seenOf(machine, chosen, input.seen, 'update');
             await input.same?.();
             return await carry(context, {
                 ...read,
+                copies: witness.usual(false),
                 keep: undefined,
                 machine,
                 root: this.#root,
@@ -161,7 +166,7 @@ export class Machinefiles {
                 update: async (file, same, leave) => {
                     const { keys, pins } = await movingKeys(context, scoped.#at(machine), file);
                     leave(noticesOf(keys).notices ?? []);
-                    const seen = nightDigest({ file, keys, machine: machine.name(), pins });
+                    const seen = nightDigest({ file, keys, machine, pins });
                     if (seen !== '') {
                         await same();
                         const input = { machinefile: file, same, seen };

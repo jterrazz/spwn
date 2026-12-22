@@ -35,6 +35,8 @@ export async function listing(
 export type Inventory = {
     readonly installed: (name: string) => boolean;
     readonly known: (name: string, version?: string) => boolean;
+    // value: a name as each version its manager holds for it, for a manager of several; the name alone otherwise.
+    readonly whole?: (name: string) => readonly string[];
 };
 
 // value: what a manager that lists its own globals holds. A name it keeps a part of and does not list is refused.
@@ -65,6 +67,10 @@ export async function listedAsGlobal(
     const { there } = globals;
     return {
         installed,
+        whole: (name) => {
+            const meeting = names.filter((one) => globals.meets?.(one, name) === true);
+            return meeting.length === 0 ? [name] : meeting;
+        },
         known: (name, version) =>
             installed(name) || (version !== undefined && there?.(listed, name, version) === true),
     };

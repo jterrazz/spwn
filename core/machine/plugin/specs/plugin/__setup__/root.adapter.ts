@@ -15,7 +15,12 @@ const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 const refresh = 'apt-get update -qq';
 
 function said(command: Command): string {
-    return spoken([command.program, ...(command.args ?? [])]).argv.join(' ');
+    const words = spoken([command.program, ...(command.args ?? [])]).argv;
+    const fed =
+        command.input === undefined
+            ? []
+            : ['<', new TextDecoder().decode(command.input.reveal()).trim()];
+    return [...words, ...fed].join(' ');
 }
 
 function programOf(line: string): string {

@@ -121,7 +121,7 @@ const managers = {
         id: one,
         repair: 'mise uninstall',
         script: mise,
-        update: { each: '', says: 'mise use -g' },
+        update: { each: '', says: 'mise -C / upgrade --bump' },
     },
     uv: {
         evident: true,

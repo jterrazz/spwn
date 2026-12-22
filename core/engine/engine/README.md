@@ -121,8 +121,9 @@ since the need of the line already says it.
 
 ### What if a file turns an extension off and gives its key?
 
-The switch wins. The key is not applied, nothing it installed is taken back, and
-the plan says so in one line. A switch turned with `extensions off` is no word
+The switch wins. The key is kept and not applied, nothing it installed is taken
+back, and the plan says so in one line: "kept, not applied while poem is off".
+Once the file turns the extension on, the next apply or night applies the key. A switch turned with `extensions off` is no word
 of the file, and stops no key of it.
 
 The program lists the few jobs that only let a hold go (`World.releasing`).
@@ -193,7 +194,12 @@ ones not asked. A competing end request can get
 [The CLI](../../../app/cli/README.md) handles open, use, completion and
 preference editing locally. It also has [offline handlers](../../../app/engine/alone.ts)
 for status, doctor, logs and uninstall. Doctor uses the caller's search path
-only if supplied. Doctor and log reads (including `logs --follow`) need no
+only if supplied. With the engine open it names a `tart` that is missing, not
+trusted or unreadable, or that could not be put in place, with its own repair.
+While the engine still places it, doctor waits for nothing and counts no fault:
+its `note` says to try again in a moment.
+
+Doctor and log reads (including `logs --follow`) need no
 running engine or exclusive startup lock. Uninstall refuses a live engine.
 Read the plan and inspect leftovers. Only a link to the recognised app
 and that app itself qualify for removal alongside state, caches, the

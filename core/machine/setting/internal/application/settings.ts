@@ -1,46 +1,22 @@
 import { unmade } from '../../../../engine/host/told.ts';
+import { ranStep } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
-import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
-import {
-    adminStep,
-    badValue,
-    noHome,
-    notApplied,
-    notHere,
-    notSet,
-    storeFailed,
-    unknownSetting,
-} from '../../contract/errors.ts';
+import { noHome, notApplied, notSet, storeFailed, unknownSetting } from '../../contract/errors.ts';
 import type { Applied, Cleared, NameInput, SetInput, Setting } from '../../contract/settings.ts';
-import { accept, atHome, effect, homeless, named } from '../domain/setting.ts';
+import { atHome, effect, homeless, named } from '../domain/setting.ts';
 import type { Declared } from '../domain/setting.ts';
 import { land, takeBack, undo } from './blocks.ts';
 import type { Reviewed } from './blocks.ts';
 import type { HomeFiles, Homes, Shelf, Values } from './gateway/contract.ts';
+import { rooted, toSet, toUnset } from './judged.ts';
 import { Turns } from './turns.ts';
 
 // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store.
 export type Found = readonly [given: Effect | undefined, declared: Declared];
-
-// invariant: a setting that changes files changes none of This Mac's, but by an effect that says it may (`thisMac`);
-// a setting that is a value alone is kept for This Mac as for any machine.
-export function here(machine: Machine, given: Effect | undefined): void {
-    if (given !== undefined && !given.thisMac && machine.name() === thisMac) {
-        throw notHere.of(given.name);
-    }
-}
-
-// invariant: an admin step runs only through the rights a Machinefile's plan was given for it (`root`), never through
-// the handle; a call that holds none, `settings set` or `settings unset`, is refused before any step of the value runs.
-export function rooted(name: string, steps: readonly Step[], root: AsRoot | undefined): void {
-    if (root === undefined && steps.some((step) => step.root())) {
-        throw adminStep.of(name);
-    }
-}
 
 // invariant: the steps run in order, on the machine, each in the home of its user (`atHome`) through the handle, or,
 // an admin step, as it is through the rights of the plan; the first that does not succeed stops the rest, and nothing
@@ -61,7 +37,7 @@ async function run(
             ran =
                 step.root() && root !== undefined
                     ? await root(context, step)
-                    : await machine.run(context, ...atHome(step.run()));
+                    : await ranStep(context, machine, step, atHome(step.run()));
         } catch (error) {
             throw notApplied.because(name, error);
         }
@@ -75,15 +51,6 @@ async function run(
         did.push(step.does());
     }
     return did;
-}
-
-// value: the steps of a value of an effect set by steps, a value it does not take refused in its words.
-export function stepsOf(given: Effect, value: string): readonly Step[] {
-    try {
-        return given.set?.(value) ?? [];
-    } catch (error) {
-        throw badValue.because(`${given.name}=${value}`, error);
-    }
 }
 
 // value: what a change runs under: the rights of a plan for its admin steps, and what its review read, none for a
@@ -139,17 +106,10 @@ export class Settings {
         { reviewed, root }: Under,
     ): Promise<Applied> {
         await this.#unmoved(machine, input.name, reviewed);
-        const [given, declared] = await this.find(input.name);
-        here(machine, given);
-        let steps: readonly Step[] = [];
+        const { given, steps } = await toSet(this, machine, input, root);
         let did: readonly string[] = [];
         let back = nothing;
-        if (given === undefined) {
-            accept(declared, input.value);
-        } else if (given.blocks === undefined) {
-            steps = stepsOf(given, input.value);
-            rooted(input.name, steps, root);
-        } else {
+        if (given?.blocks !== undefined) {
             const [last, held] = await this.#kept(machine.name(), input.name);
             const home = await this.home(context, machine, input.name);
             const [landed, changes] = await land({ context, home }, given, input.value, {
@@ -204,17 +164,11 @@ export class Settings {
         { reviewed, root }: Under,
     ): Promise<Cleared> {
         await this.#unmoved(machine, input.name, reviewed);
-        const [given] = await this.find(input.name);
-        here(machine, given);
-        rooted(input.name, given?.undo ?? [], root);
-        const value = await this.value(machine, input.name);
-        let steps: readonly Step[] = [];
+        const { given, steps, value } = await toUnset(this, machine, input.name, root);
         let did: readonly string[] = [];
         if (given?.blocks !== undefined) {
             const home = await this.home(context, machine, input.name);
             did = await takeBack({ context, home }, given, value, reviewed?.changes);
-        } else if (given !== undefined) {
-            steps = given.undo;
         }
         const ran = await run(context, { machine, root }, input.name, steps);
         try {

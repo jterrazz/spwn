@@ -121,7 +121,7 @@ export const rootSteps = 'core/engine/system/internal/application/root/steps.ts'
 export const rootWire = 'core/engine/system/internal/application/root/wire.ts';
 
 export const soundWire =
-    'type Step = { readonly does: string; readonly run: readonly string[] };\nexport type Request = {\n    readonly askpass?: string;\n    readonly run?: readonly string[];\n    readonly steps?: readonly Step[];\n};\n';
+    'type Step = { readonly does: string; readonly input?: string; readonly run: readonly string[] };\nexport type Request = {\n    readonly askpass?: string;\n    readonly input?: string;\n    readonly run?: readonly string[];\n    readonly steps?: readonly Step[];\n};\n';
 
 export const localAdapter ='extensions/accounts/internal/infrastructure/local/local.ts';
 

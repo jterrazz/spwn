@@ -206,8 +206,10 @@ function moving(does: string, tool: string, version: string): Step {
 
 // invariant: mise takes a tool out of Spwn's own file at the version pinned there, and removes that version unless a file
 // it has read still asks for it. A tool named with no version would lose every version no file asks for, the owner's
-// too (mise 2026.12.14).
-function dropping(does: string, tool: string): Step {
+// too. A version Spwn did not install stays (`keeps`), and a pin already gone is no failure then (mise 2026.12.14).
+function dropping(does: string, tool: string, keeps: boolean): Step {
+    const none = `echo "Spwn's file of mise pins no version of $t" >&2; exit 1`;
+    const kept = keeps ? '--no-prune ' : '';
     return writes(
         does,
         [
@@ -215,8 +217,8 @@ function dropping(does: string, tool: string): Step {
             '-c',
             [
                 `t=$1; ${pinning}`,
-                `[ -n "$v" ] || { echo "Spwn's file of mise pins no version of $t" >&2; exit 1; }`,
-                `exec ${rooted.join(' ')} --yes unuse --path "$f" "$t@$v"`,
+                `[ -n "$v" ] || { ${keeps ? 'exit 0' : none}; }`,
+                `exec ${rooted.join(' ')} --yes unuse ${kept}--path "$f" "$t@$v"`,
             ].join('\n'),
             'sh',
             tool,
@@ -271,8 +273,14 @@ export const mise: Provider = {
     one: 'tool',
     rank: 20,
     records: true,
+    release: (pkg, plugin) =>
+        dropping(
+            `stop pinning ${pkg} with mise for ${plugin}, and leave it there`,
+            toolOf(pkg),
+            true,
+        ),
     remove: (pkgs, plugin) =>
-        pkgs.map((pkg) => dropping(`remove ${pkg} with mise for ${plugin}`, toolOf(pkg))),
+        pkgs.map((pkg) => dropping(`remove ${pkg} with mise for ${plugin}`, toolOf(pkg), false)),
     runs: { os: ['linux', 'macos'] },
     says: 'mise',
     update: ({ pkg, plugin, version }) =>
