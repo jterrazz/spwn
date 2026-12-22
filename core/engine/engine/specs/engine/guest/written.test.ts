@@ -1,3 +1,4 @@
+import { settled } from '@spwn/test/double';
 import {
     chmodSync,
     linkSync,
@@ -31,6 +32,8 @@ async function code(asked: Promise<unknown>): Promise<string> {
 }
 
 describe('written', () => {
+    afterEach(settled);
+
     afterAll(cleared);
 
     test('a file that was not there lands in a closed folder, is replaced with its mode kept, then removed', async () => {
