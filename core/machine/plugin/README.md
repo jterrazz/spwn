@@ -65,6 +65,11 @@ may have to install a missing manager first. `via` allows no fallback.
 manager covers, as do `--manager` and `--to`. For Homebrew, `brew` includes
 formulae and casks. `cask` covers only casks.
 
+A manager is absent only when the machine's shell [says so](internal/application/held.ts).
+It then holds nothing. A manager that is there and cannot list what it holds
+stops the read. If you delete a manager that Spwn installed by a script, the
+next plan shows the steps that bring it back.
+
 Direct plan, install, move and update read the [followed policy](internal/application/followed.ts)
 and pins if available. A record, even an unfinished one, or a detected
 installation can keep an item with its existing manager. A deny or a

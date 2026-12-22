@@ -335,15 +335,23 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
-// value: what a fresh guest answers of a path a script creates, read as the user before the script ever ran: none is
-// there.
-function created(argv: readonly string[]): Ran | undefined {
-    const [program, flag, probe] = argv;
+// value: the paths from the root the files of a plugin ask for that a fresh guest holds: a Mac its zsh and its fonts, as
+// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux none.
+const shipped: Readonly<Record<State['system'], ReadonlySet<string>>> = {
+    linux: new Set(),
+    macos: new Set(['/bin/zsh', '/System/Library/Fonts', '/opt/homebrew/bin/brew']),
+};
+
+// value: what a fresh guest answers of a path: there when it ships it, and none a script creates before it ever ran.
+function created(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, probe = ''] = argv;
+    if (program === 'test' && (flag === '-e' || flag === '-x')) {
+        return { exit: shipped[state.system].has(probe) ? 0 : 1, output: '' };
+    }
     const reads =
-        (program === 'test' && flag === '-e') ||
-        ((program === 'sh' || program === '/bin/sh') &&
-            flag === '-c' &&
-            probe === 'test -e "$HOME/$1"');
+        (program === 'sh' || program === '/bin/sh') &&
+        flag === '-c' &&
+        probe === 'test -e "$HOME/$1"';
     return reads ? { exit: 1, output: '' } : undefined;
 }
 
@@ -430,8 +438,7 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 
 
 // value: the probes a plan asks in one run of the shell, each answered as it is asked alone; one with no answer alone is
-// written down as refused. An absolute path is there: asked alone, `test` is no program this guest emulates, and its
-// hypervisor answers such a program as done.
+// written down as refused.
 function together(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const [, flag, line = '', , ...looked] = argv;
     if (flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {
@@ -441,7 +448,7 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
     for (let at = 0; at + 1 < looked.length; at += 2) {
         const [kind, name = ''] = looked.slice(at);
         if (kind === 'path') {
-            exits.push(0);
+            exits.push(shipped[state.system].has(name) ? 0 : 1);
             continue;
         }
         const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
@@ -481,7 +488,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         git(where, argv) ??
         fileHome(state.held, argv) ??
         agentHome(state.held, argv) ??
-        created(argv);
+        created(state, argv);
     if (told !== undefined) {
         return told;
     }

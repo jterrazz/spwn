@@ -14,7 +14,7 @@ import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
-import { created, forbids, inventoryOf } from './held.ts';
+import { created, forbids, inventoryOf, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { read } from './reading.ts';
@@ -60,6 +60,7 @@ type Apped = {
     readonly app: App;
     readonly method: Method;
     readonly source: string;
+    readonly brings: readonly string[];
     readonly moves?: string | undefined;
     readonly forbidden?: string | undefined;
 };
@@ -156,6 +157,7 @@ async function plannedOne(
         return [[], undefined, []];
     }
     const { changed, plans } = judged(at, one, {
+        lost: at !== undefined && (await lost(context, machine, one)),
         machine: machine.name(),
         marks: against.marks ?? false,
         named: against.named,
@@ -229,7 +231,7 @@ export async function installs(
                 const [steps, record, said] = await plannedOne(
                     context,
                     reads.machine,
-                    { ...one, app, method: one.method },
+                    { ...one, app, brings: managersOf(one.manifest), method: one.method },
                     { ...given, brought, lists, earlier: records },
                 );
                 acts.push(...steps);

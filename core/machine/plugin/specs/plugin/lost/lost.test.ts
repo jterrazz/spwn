@@ -1,0 +1,127 @@
+import { settled } from '@spwn/test/double';
+
+import { updatesOf } from '../../../../../extension/filed.ts';
+import { strict } from '../../../../../extension/strict.ts';
+import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { planned } from '../../../contract/documents.ts';
+import { installing, removal, updating } from '../__setup__/asked.ts';
+import { following, inWorld, planOf } from '../__setup__/store.ts';
+import type { World } from '../__setup__/world.adapter.ts';
+
+const tool = '@fleet/tool';
+
+// value: each manager Spwn brings to an Ubuntu by a script, the way a tool names it, and what the plan says of that
+// tool while the manager is to come.
+const managers = [
+    ['uv', 'uv: tool', 'install tool with uv for @fleet/tool, checked once uv is installed'],
+    ['bun', 'bun: tool', 'install tool with bun for @fleet/tool, checked once Bun is installed'],
+    ['mise', 'mise: node', 'install node with mise for @fleet/tool, checked once mise is installed'],
+] as const;
+
+// value: what a run that changes the machine starts with, of the managers and of root.
+const acts = /tool install|use --path| add -g|uninstall|remove|sudo/u;
+
+// value: an Ubuntu whose file names a manager and a tool of it, both installed by Spwn.
+async function installed(manager: string, line: string) {
+    const manifest = `kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        ${line}\n`;
+    const names = [`@spwn/${manager}`, tool];
+    const dev = inWorld(
+        'linux',
+        { beside: new Map([[tool, manifest]]), store: true },
+        new Map(),
+        following({ plugins: JSON.stringify(names) }),
+    );
+    const [exit] = await dev.command(...installing(`@spwn/${manager}`));
+    const [second] = await dev.command(...installing(tool));
+    if (exit !== 0 || second !== 0) {
+        throw new Error(`${manager} is not installed: ${dev.ran.join('\n')}`);
+    }
+    return { dev, names };
+}
+
+// value: the plan of the plugins named: its refusal, or each step's words.
+async function told(dev: World, ...names: readonly string[]): Promise<readonly string[] | string> {
+    const [exit, output, error] = await planOf(dev, ...names);
+    return exit === 0 ? strict(output, planned).steps.map((step) => step.does) : error;
+}
+
+afterEach(settled);
+
+describe('lost', () => {
+    // invariant: a manager Spwn brought and a person removed by hand is planned as on a machine that never had it: the
+    // plan shows the steps that bring it back, before what needs it, and nothing runs until they are agreed to.
+    test.each(managers)(
+        '%s removed by hand is planned again, before what needs it',
+        async (manager, line, waits) => {
+            // Given - a machine that needs nothing, and its manager taken off it by hand
+            const { dev, names } = await installed(manager, line);
+            const settledPlan = await told(dev, ...names);
+            dev.held.delete(manager);
+            const from = dev.ran.length;
+
+            // When - its file is planned
+            const steps = await told(dev, ...names);
+
+            // Then - the manager comes back first, then its tool, and the plan changed nothing
+            expect(settledPlan).toStrictEqual([]);
+            expect(steps).toStrictEqual([expect.stringContaining(`@spwn/${manager}`), waits]);
+            expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
+        },
+    );
+
+    // invariant: a manager whose file is where its script puts it is there, though the shell finds no program of its
+    // name: its script is never run over it, and what needs it says its list cannot be read.
+    test.each(managers)('%s still where its script put it is not planned again', async (manager, line) => {
+        // Given - a machine whose shell no longer finds a manager that is still in its folder
+        const { dev, names } = await installed(manager, line);
+        dev.held.delete(manager);
+        dev.held.add(manager === 'bun' ? 'path:~/.bun/bin/bun' : `path:~/.local/bin/${manager}`);
+
+        // Then - the manager plans nothing, and its tool refuses
+        await expect(told(dev, `@spwn/${manager}`)).resolves.toStrictEqual([]);
+        await expect(told(dev, ...names)).resolves.toContain('cannot read package inventory with');
+    });
+
+    // invariant: a night that only updates brings no manager back, and takes nothing.
+    test.each(managers)('a night that only updates leaves a machine that lost %s as it is', async (manager, line) => {
+        // Given - a machine whose manager was taken off it by hand
+        const { dev } = await installed(manager, line);
+        dev.held.delete(manager);
+        const before = [...dev.held].toSorted();
+        const from = dev.ran.length;
+
+        // When - its night is planned and carried
+        const key = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
+        const night = withheld(background());
+        const moves = key === undefined ? undefined : updatesOf(key);
+        const plan = await moves?.(night, dev);
+        const root = async () => await Promise.reject(new Error('the night asks no root'));
+        const [ran, failed] = (await plan?.carry?.(night, root)) ?? [];
+
+        // Then - no step, no failure, and nothing moved
+        expect([plan?.steps, ran, failed]).toStrictEqual([[], [], undefined]);
+        expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
+        expect([...dev.held].toSorted()).toStrictEqual(before);
+    });
+
+    // invariant: Spwn keeps no record of a tool of these managers, which hold their own: an update or a removal of it is
+    // refused by its name, whether its manager is there or not, and runs nothing.
+    test.each(managers)('a tool of a lost %s is updated and removed by no one', async (manager, line) => {
+        // Given - a machine whose manager was taken off it by hand
+        const { dev } = await installed(manager, line);
+        dev.held.delete(manager);
+        const from = dev.ran.length;
+
+        // When - its tool is updated, then removed
+        const [, , updated] = await dev.command(...updating(tool));
+        const [, , removed] = await dev.command(...removal(tool));
+
+        // Then - each refusal names the tool, and nothing ran
+        expect([updated, removed]).toStrictEqual([
+            expect.stringContaining(`plugins.not-installed: ${tool}`),
+            expect.stringContaining(`plugins.not-installed: ${tool}`),
+        ]);
+        expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
+    });
+});

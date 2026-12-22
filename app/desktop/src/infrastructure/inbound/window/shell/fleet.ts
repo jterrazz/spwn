@@ -18,6 +18,7 @@ import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import type { IconName } from '../parts/icons.tsx';
 import { useRead } from './context.tsx';
 import { tabOf } from './modules.ts';
+import { othersUnread } from './stale.tsx';
 import type { ShellView, Spawning, TreeDevice, TreeMachine } from './view.ts';
 
 export type Heard = {
@@ -171,15 +172,22 @@ function connection(heard: Heard, operations: readonly Operation[]): ShellView['
     };
 }
 
+// value: whether the list of the devices has something to say above every page: it is old, or part of it is unread.
+function noticed(devices: Heard['devices']): boolean {
+    return (
+        (devices.kind === 'read' && devices.kept) ||
+        devices.kind === 'unread' ||
+        othersUnread(devices)
+    );
+}
+
 export function shellOf(heard: Heard, now: number): ShellView {
     const operations = valueOf(heard.operations) ?? [];
     const running = operations.filter((one) => one.ended === undefined);
     const needs = valueOf(heard.needs) ?? [];
     const around: Around = { failing: failingOf(heard.health), heard, now, running };
     return {
-        ...((heard.devices.kind === 'read' && heard.devices.kept) || heard.devices.kind === 'unread'
-            ? { refreshing: heard.devices }
-            : {}),
+        ...(noticed(heard.devices) ? { refreshing: heard.devices } : {}),
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),
         engine: connection(heard, operations),
         ...(heard.extensions.kind === 'waiting' && heard.devices.kind === 'read'
