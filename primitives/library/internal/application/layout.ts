@@ -51,11 +51,11 @@ async function readEntry(
         into.faults.push({ file: at, says: `it cannot be read: ${words(error)}` });
         return;
     }
-    const { faults, summary } = judged(entry.kind, raw);
+    const { faults, summary, title } = judged(entry.kind, raw);
     for (const says of faults) {
         into.faults.push({ file: at, says });
     }
-    into.entries.push({ ...entry, summary });
+    into.entries.push({ ...entry, summary, title });
 }
 
 // value: the words of the refusal of a folder that is no entry, by the kind it lies in.

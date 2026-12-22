@@ -14,9 +14,21 @@ import { declarationIn } from '../cell/src/service.ts';
 import { guardAt } from '../run/guard.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
-import { collected, failure, listedNames, passedLine, pattern, ranIn, unrun } from './names.ts';
+import {
+    collected,
+    failedLine,
+    failure,
+    listedNames,
+    passedLine,
+    pattern,
+    ranIn,
+    unrun,
+} from './names.ts';
 import { reached, refusals } from './reach.ts';
 import { tierRead } from './read.ts';
+
+// value: where `make test` says how each of its tests ended, which `make readiness` reads.
+const testReport = resolve('.artifacts/reach/tests.xml');
 
 const testFile = /\.(?:spec|test)\.ts$/u;
 
@@ -89,9 +101,12 @@ async function test(given: readonly string[]): Promise<number> {
             `route: ${each.file} is of the ${each.tier} tier, run by ${targetOf(each.tier)}\n`,
         );
     }
+    mkdirSync(dirname(testReport), { recursive: true });
     return await bounded([
         process.execPath,
         'test',
+        '--reporter=junit',
+        `--reporter-outfile=${testReport}`,
         ...given,
         ...away.map((each) => `--path-ignore-patterns=${each.file}`),
     ]);
@@ -169,6 +184,7 @@ async function real(given: readonly string[]): Promise<number> {
             if (line === undefined) {
                 failed += 1;
                 process.stderr.write(`${failure(one.name, opened, ranIn(opened.junit))}\n`);
+                cases.push(failedLine(one.file, one.name));
             } else {
                 passed += 1;
                 cases.push(line);

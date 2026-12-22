@@ -41,7 +41,40 @@ function skills(name: string): unknown[] {
     return value.skills;
 }
 
+type Start = { readonly sample: string; readonly waits: readonly string[] };
+type Card = { readonly icon: string; readonly start: Start; readonly title: string };
+
+function isCard(value: unknown): value is Card {
+    return typeof value === 'object' && value !== null && 'title' in value && 'icon' in value;
+}
+
+function cardOf(name: string): Card {
+    const card = Bun.YAML.parse(readFileSync(join(folder, name, 'job.yaml'), 'utf8'));
+    if (!isCard(card)) {
+        throw new Error(name);
+    }
+    return card;
+}
+
 describe('jobs', () => {
+    test('no two jobs of the shelf share a name or an icon', () => {
+        // Given - the card of each job that ships
+        const cards = jobs.map(([name]) => cardOf(name));
+
+        // Then - each job is told apart by both
+        expect(new Set(cards.map((card) => card.title)).size).toBe(jobs.length);
+        expect(new Set(cards.map((card) => card.icon)).size).toBe(jobs.length);
+    });
+
+    test.each(jobs)('%s waits for Claude alone and says what its sample does', (name) => {
+        // Given - the card of the job
+        const { start } = cardOf(name);
+
+        // Then - the sample is one sentence
+        expect(start.waits).toStrictEqual(['claude']);
+        expect(start.sample).toMatch(/^[A-Z][^.]+\.$/u);
+    });
+
     test.each(jobs)(
         '%s names its tools and checks without requesting a login',
         (name, trade, expected) => {

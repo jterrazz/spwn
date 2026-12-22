@@ -96,9 +96,8 @@ export { fileConfiguration } from './internal/infrastructure/process/configurati
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
 // programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the hidden field one is typed in,
-// the sheet that asks its owner,
-// and the doors of the devices; none of them for a program composed for its declarations alone, whose devices hold no
-// key and let no device in.
+// the sheet that asks its owner, and the doors of the devices; none of them for a program composed for its declarations
+// alone, whose devices hold no key and let no device in.
 // The sections of the file of the configuration, as the composition root read them, and the sections the faces of the
 // program declare, resolved beside the engine's; none of them is read from the environment. The home of the account,
 // by its path and the door opened on it when it is first asked, which the owner's preferences file is read through.
@@ -208,7 +207,7 @@ export function over(
     });
     let last: Link | undefined;
     const needs = composeFindings({
-        ...readOn(held),
+        ...readOn(held, clock),
         peers,
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,
@@ -265,6 +264,7 @@ function holding(
         histories: () => memory.histories ?? openHistories([], shelf()),
         homed: homedOf(world.home),
         needs: given.needs,
+        now: given.reach.now,
         peers: given.peers,
         process: world.started.pid,
         reach: { ...given.reach, forget },
