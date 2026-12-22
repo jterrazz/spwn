@@ -56,6 +56,13 @@ export class Hypervisor implements Contract {
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
         await identityOf(this.technology, context, name, issue);
+    async bearer(context: Context, name: string, kept: string): Promise<string> {
+        if (this.technology.bearer === undefined) {
+            throw new Error('This hypervisor cannot tell where a guest went.');
+        }
+        return await this.technology.bearer(context, name, kept);
+    }
+
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await this.technology.stamp?.(context, name);
     }

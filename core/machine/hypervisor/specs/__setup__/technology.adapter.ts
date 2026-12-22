@@ -17,7 +17,7 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
+import { bornBy, heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -38,6 +38,7 @@ export class Technology implements Port {
     readonly #consoles = new Map<string, Console>();
     readonly #stops: PromiseWithResolvers<undefined>[] = [];
     readonly #held: PromiseWithResolvers<undefined>[] = [];
+    readonly bearer = bornBy(this.#guests);
     readonly near = new Neighbourhood();
     readonly #kept = keeping();
     readonly keep = this.#kept.keep;

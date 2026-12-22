@@ -1,5 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { identity } from '../../../internal/infrastructure/tart/identity.ts';
+import { bearer, identity } from '../../../internal/infrastructure/tart/identity.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 
 const context = background();
@@ -38,7 +38,38 @@ async function linked() {
     expect([outcome, place.there(marker)]).toStrictEqual(['refused', false]);
 }
 
+// value: what is said of a guest gone from `dev` whose mark was read while it stood there, over what is laid since.
+async function gone(change: (place: Awaited<ReturnType<typeof disk>>, mark: Uint8Array) => void) {
+    const place = await disk();
+    const { files } = place.lay(image, 'one', 0o600);
+    const kept = await identity(context, files, 'dev', true);
+    const { bytes } = await files.read(context, marker, 64);
+    const after = await disk();
+    change(after, bytes);
+    return await bearer(context, after.files, 'dev', kept).catch(() => 'cannot tell');
+}
+
 describe('identity', () => {
+    test('a guest gone from its name is told by its mark alone, and what cannot be read is no answer', async () => {
+        // Given - a store with another guest, one with the guest renamed, one with its folder left, and no store
+        const other = await gone((place) => place.lay('vms/vms/lab/disk.img', 'two', 0o600));
+        const renamed = await gone((place, mark) =>
+            place.lay('vms/vms/lab/.spwn-guest', mark, 0o600),
+        );
+        const left = await gone((place) => place.lay('vms/vms/dev/config.json', '{}', 0o600));
+
+        // When - there is no store at all
+        const none = await gone(() => undefined);
+
+        // Then - only the first is gone, the second has its new name, and the two others cannot be told
+        expect([other, renamed, left, none]).toStrictEqual([
+            '',
+            'lab',
+            'cannot tell',
+            'cannot tell',
+        ]);
+    });
+
     test('a replaced disk or marker invalidates the original guest identity', diskChanged);
 
     test('a link cannot provide disk identity', linked);

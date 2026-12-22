@@ -98,6 +98,9 @@ export type Technology = {
         purpose?: 'image',
     ) => Promise<Made>;
     readonly identity?: (context: Context, name: string, issue?: boolean) => Promise<string>;
+    // value: the name a guest gone from its name stands under now, by the identity kept of it; empty when none does, and
+    // a failure when that cannot be told.
+    readonly bearer?: (context: Context, name: string, kept: string) => Promise<string>;
     readonly stamp?: (context: Context, name: string) => Promise<string | undefined>;
     readonly guests: (context: Context) => Promise<readonly Guest[]>;
     readonly interface: (context: Context) => Promise<string>;

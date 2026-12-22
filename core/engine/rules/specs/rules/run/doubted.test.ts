@@ -135,4 +135,15 @@ describe('doubted', () => {
             `${unproved.when}: Build Box; ${strange.when}: Lab`,
         ]);
     });
+
+    test('one whose guest is gone is forgotten with no word of a failure', async () => {
+        // Given - a throwaway whose guest is known to be gone
+        const one = { ...bench('box', 'Build Box', false), gone: true };
+
+        // When - the night cleans up
+        const { gone, lines } = await night([one]);
+
+        // Then - it goes, and the line of the night holds no failure
+        expect([gone, lines.map((line) => 'code' in line)]).toStrictEqual([['box'], [false]]);
+    });
 });

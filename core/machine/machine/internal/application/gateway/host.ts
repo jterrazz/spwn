@@ -74,6 +74,9 @@ export type Host = {
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
+    // value: a finished throwaway a word names whose guest no list holds any more, which `delete` then forgets; none for
+    // any other word. One whose guest has another name now is `machine.renamed-outside`.
+    readonly gone?: (context: Context, name: string) => Promise<Machine | undefined>;
     // value: whether the guest of a machine is proved to be the one Spwn made, read without changing it.
     readonly proof?: (context: Context, machine: Machine) => Promise<Judged>;
     // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of

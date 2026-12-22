@@ -9,13 +9,14 @@ import type { Standing } from '../../../contract/documents.ts';
 import { strange, unproved } from '../../../contract/guests.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Judged } from '../../application/gateway/host.ts';
-import { deletable, find } from '../../domain/machine.ts';
+import { deletable } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
-import { unheld } from '../../domain/name.ts';
+import { guestNamed, unheld } from '../../domain/name.ts';
 import type { Benches } from './benches.ts';
 import { unclaimed } from './create.ts';
 import { forgettable } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { goneOf } from './gone.ts';
 import { written } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
@@ -107,9 +108,14 @@ function asked(name: string, disk: number): string {
     return `${name}: the guest there may not be the one Spwn made. It would go for good with its disk${size}`;
 }
 
-// invariant: only a stopped guest can be deleted. Its record stays until the guest is gone.
-export async function deleted(context: Context, host: Deleting, name: string): Promise<void> {
-    const machine = find(await host.machines(context), name);
+// invariant: only a stopped guest can be deleted. Its record stays until the guest is gone, and goes alone when the guest
+// of a throwaway already is.
+export async function deleted(host: Deleting, context: Context, name: string): Promise<void> {
+    const fleet = await host.machines(context);
+    const machine = guestNamed(fleet, name) ?? (await goneOf(host, context, name));
+    if (machine === undefined) {
+        throw noMachine.of(name);
+    }
     deletable(machine);
     const forget = await forgettable(context, host.book, machine, host.forget);
     if (machine.state === 'not-made') {

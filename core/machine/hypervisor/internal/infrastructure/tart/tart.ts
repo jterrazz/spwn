@@ -20,7 +20,7 @@ import { keptIn, recalledIn } from './boots.ts';
 import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
 import { Consoles } from './consoles.ts';
 import { execIn } from './exec.ts';
-import { identity, issued } from './identity.ts';
+import { bearer, identity, issued } from './identity.ts';
 import { Live } from './live.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
@@ -77,6 +77,8 @@ export class Tart implements Technology {
 
     readonly identity: NonNullable<Technology['identity']> = async (context, name, issue) =>
         await identity(context, this.#consoles.files, name, issue);
+    readonly bearer: NonNullable<Technology['bearer']> = async (context, name, kept) =>
+        await bearer(context, this.#consoles.files, name, kept);
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await stampOf(context, this.#consoles.files, name);
     }

@@ -11,6 +11,7 @@ import type {
 } from '../../contract/inputs.ts';
 import { deletable, room } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
+import { leaving } from './leaving.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
 
@@ -85,7 +86,11 @@ export async function deletion(
     context: Context,
     input: NameInput,
 ): Promise<Plan> {
-    const machine = await machines.machine(context, input.name);
+    const { gone, machine } = await leaving(machines, context, input.name);
+    if (gone) {
+        const step = `Forget ${titled(machine)}, whose machine is already gone`;
+        return { steps: [step], writes: [recordOf(machine)] };
+    }
     deletable(machine);
     const proof = await proved(machines, context, machine);
     if (proof === 'other') {

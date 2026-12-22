@@ -67,6 +67,10 @@ async function setup(present = true) {
         }
         return one.eligible;
     };
+    const night = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return { gone: one?.gone, manual: one?.manual };
+    };
     const remove = async () => {
         try {
             await host.benches.remove(context, bench, claims);
@@ -98,6 +102,8 @@ async function setup(present = true) {
         restart,
         given,
         manual,
+        night,
+        technology,
     };
 }
 
@@ -264,6 +270,26 @@ async function competing() {
     expect(decisions).toStrictEqual([kept, kept]);
 }
 
+async function departed() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.rename(context, id, 'another');
+    const renamed = [await proof.night(), await proof.remove(), await proof.state()];
+    await proof.opened.delete(context, 'another');
+    const { bearer } = proof.technology;
+    Object.assign(proof.technology, {
+        bearer: async () => await Promise.reject(new Error('no answer')),
+    });
+    const unread = [await proof.night(), await proof.remove(), await proof.state()];
+    Object.assign(proof.technology, { bearer });
+    const gone = [await proof.night(), await proof.remove(), await proof.state()];
+    expect([renamed, unread, gone]).toStrictEqual([
+        [{ gone: false, manual: true }, false, [['another'], made, undefined, []]],
+        [{ gone: false, manual: true }, false, [[], made, undefined, []]],
+        [{ gone: true, manual: false }, true, [[], undefined, undefined, [`${id}@20261201T040000Z`]]],
+    ]);
+}
+
 async function known() {
     const proof = await setup();
     await proof.inspect();
@@ -287,6 +313,8 @@ describe('ownership', () => {
         'a guest missing only during ordinary listing confers no age on its replacement',
         replaced,
     );
+
+    test('a night forgets a throwaway only once its guest is known to be gone', departed);
 
     test('a night that found another guest leaves a delete able to tell it is another', known);
 

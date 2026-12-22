@@ -1,0 +1,120 @@
+import { planning } from '../../../../../kernel/call/call.ts';
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { over } from '../../../composition.ts';
+import { create, remove } from '../../../contract/machines.ts';
+import { store, written } from '../../../internal/infrastructure/own/record.ts';
+import { owned } from '../__setup__/owned.ts';
+
+const context = background();
+const spwns = 'mark/1/10/1/20';
+const forgot = 'Its machine is already gone. Spwn forgot it.';
+
+// value: the record of dev, shown as Build Box, a throwaway unless it is said, whose guest is in no list; beside it the
+// guests handed.
+function ground(guests: readonly { identity: string; name: string }[], ephemeral = true) {
+    const technology = new Technology({ disk: 10, name: 'base' }, ...guests);
+    const shelf = inProcess();
+    const made = '2026-11-30T09:00:00Z';
+    const one = { ephemeral, guest: spwns, id: 'dev', image: 'base', made, name: 'Build Box' };
+    shelf.plant(store.name, 'dev', written({ ...one, system: 'linux' }));
+    const host = owned(technology, shelf);
+    const forgotten: string[] = [];
+    host.forget = {
+        forget: async (_context, creation) => {
+            forgotten.push(creation);
+            await Promise.resolve();
+        },
+    };
+    const { calls } = over(host, []);
+    const ask = async (name: string, input: object, on = given(context)) => {
+        const handler = calls.find((call) => call.meta().name === name);
+        return await handler?.invoke(on, JSON.stringify(input)).catch((error: unknown) => ({
+            code: held(error)?.mode.code,
+            subject: held(error)?.subject,
+        }));
+    };
+    const kept = async () => {
+        const [record] = await host.book.get(context, 'dev');
+        const guests = await technology.guests();
+        return [record !== undefined, guests.map((guest) => guest.name)];
+    };
+    return { ask, forgotten, kept, technology };
+}
+
+// invariant: a record is forgotten only once its guest is known to be gone; no guest is ever touched for it.
+describe('gone', () => {
+    test('a delete of a throwaway whose guest is gone forgets it, says so, and its name is free', async () => {
+        // Given - its record alone, beside a guest that is not Spwn's
+        const { ask, forgotten, kept } = ground([{ identity: 'n/1/2/1/3', name: 'neighbor' }]);
+
+        // When - it is planned, then deleted, then deleted again
+        const plan = await ask(remove.name, { name: 'Build Box' }, planning(given(context)));
+        const before = await kept();
+        const said = await ask(remove.name, { name: 'Build Box' });
+        const again = await ask(remove.name, { name: 'Build Box' });
+
+        // Then - the plan changed nothing and said it, and the delete forgot the record and nothing else
+        expect([JSON.stringify(plan).includes('already gone'), before]).toStrictEqual([
+            true,
+            [true, ['base', 'neighbor']],
+        ]);
+        expect([said, again, await kept(), forgotten]).toStrictEqual([
+            { id: 'dev', name: 'Build Box', note: forgot },
+            { code: 'machine.no-machine', subject: 'Build Box' },
+            [false, ['base', 'neighbor']],
+            ['dev@20261130T090000Z'],
+        ]);
+        expect(await ask(create.name, { from: '', image: 'base', name: 'Build Box' })).toMatchObject(
+            { name: 'Build Box' },
+        );
+    });
+
+    test('one whose guest has another name now is kept, and that name is said', async () => {
+        // Given - its guest renamed with Tart
+        const { ask, kept } = ground([{ identity: spwns, name: 'theirs' }]);
+
+        // When - it is deleted by its name
+        const said = await ask(remove.name, { name: 'Build Box' });
+
+        // Then - it is refused with the name its guest has, and nothing went
+        expect([said, await kept()]).toStrictEqual([
+            {
+                code: 'machine.renamed-outside',
+                subject: 'Build Box: its guest is theirs now',
+            },
+            [true, ['base', 'theirs']],
+        ]);
+    });
+
+    test.each(['the list', 'the folders'])('nothing is forgotten when %s cannot be read', async (what) => {
+        // Given - Tart that fails that reading
+        const { ask, kept, technology } = ground([]);
+        const { bearer, guests } = technology;
+        const fails = async () => await Promise.reject(new Error('no answer'));
+        Object.assign(technology, what === 'the list' ? { guests: fails } : { bearer: fails });
+
+        // When - it is deleted by its name
+        const said = await ask(remove.name, { name: 'Build Box' });
+        Object.assign(technology, { bearer, guests });
+
+        // Then - the host failed, and the record stands
+        expect(said).toMatchObject({ code: 'machine.host-failed' });
+        expect(await kept()).toStrictEqual([true, ['base']]);
+    });
+
+    test('a machine that was kept is no throwaway, and stays as it was', async () => {
+        // Given - the record of a kept machine whose guest is gone
+        const { ask, kept } = ground([], false);
+
+        // When - it is deleted by its name
+        const said = await ask(remove.name, { name: 'Build Box' });
+
+        // Then - there is no such machine, and its record stands
+        expect(said).toMatchObject({ code: 'machine.no-machine' });
+        expect(await kept()).toStrictEqual([true, ['base']]);
+    });
+});

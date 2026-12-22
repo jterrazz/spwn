@@ -351,6 +351,13 @@ It is a hint: the delete proves again. It takes one read of the record, two
 looks at the guest's files and one read of its mark, and no command of
 Tart. `machines list` leaves it out.
 
+When the guest of a throwaway is already gone, deleted with Tart for
+example, `machines delete` forgets what Spwn kept of it and says so; the
+nightly clean-up does the same. Both need Tart's list whole, no guest and no
+folder of that name, and no guest that holds the mark Spwn kept. A guest
+renamed with Tart is `machine.renamed-outside`: its new name is said and
+nothing is forgotten.
+
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).
 Read [bench specs](specs/machine/benches/) and [the rules](../../engine/rules/README.md)
