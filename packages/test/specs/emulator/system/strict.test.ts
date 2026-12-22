@@ -18,9 +18,12 @@ const answers =
 
 const file = 'programs/true/cases/answers.spec.yaml';
 
-function row(bytes: string, at = file): string {
+// value: the release a row of the Mac's file says.
+const mac = 'macOS 26.6.2';
+
+function row(bytes: string, at = file, release = 'Ubuntu 24.04.5 LTS'): string {
     const hash = createHash('sha256').update(bytes).digest('hex');
-    return `- case: ${at}\n  hash: sha256:${hash}\n  release: Ubuntu 24.04.5 LTS\n  host: bench\n  runner: 0000000\n  at: '2026-12-01T00:00:00Z'\n`;
+    return `- case: ${at}\n  hash: sha256:${hash}\n  release: ${release}\n  host: bench\n  runner: 0000000\n  at: '2026-12-01T00:00:00Z'\n`;
 }
 
 describe('strict', () => {
@@ -52,14 +55,14 @@ describe('strict', () => {
     test('an answer no real run attested is marked so and counted', () => {
         // Given - `true` on Ubuntu, where a real run attested it, and `netstat -ib` on a Mac, which no real run has attested
         const linux = ubuntu(packageData()).boot({});
-        const mac = macOS(packageData()).boot({});
+        const macHere = macOS(packageData()).boot({});
 
         // Then - the first is attested, the second marked and counted
         expect([
             linux.run(['true']).attested,
             linux.unattested,
-            mac.run(['netstat', '-ib']).attested,
-            mac.unattested,
+            macHere.run(['netstat', '-ib']).attested,
+            macHere.unattested,
         ]).toStrictEqual([true, [], false, ['netstat -ib']]);
     });
 
@@ -84,7 +87,7 @@ describe('strict', () => {
         expect([
             pending(left),
             pending(left, 'other notes\n'),
-            pending(left.replace('Ubuntu 24.04.5 LTS', 'macOS 26.6.2')),
+            pending(left.replace('Ubuntu 24.04.5 LTS', mac)),
         ]).toStrictEqual([[], [path], [path]]);
     });
 
@@ -149,7 +152,7 @@ describe('strict', () => {
         const linux = { 'attested/ubuntu-24.04.yaml': row(answers) };
         const held = macOS(
             memoryPackageData(
-                { [file]: answers, 'attested/macos.yaml': row(answers), ...linux },
+                { [file]: answers, 'attested/macos.yaml': row(answers, file, mac), ...linux },
                 'a folder in memory',
             ),
         );
@@ -157,7 +160,7 @@ describe('strict', () => {
             memoryPackageData(
                 {
                     [file]: answers,
-                    'attested/macos.yaml': row(`${answers}\n`),
+                    'attested/macos.yaml': row(`${answers}\n`, file, mac),
                     'pending.txt': `${file}\n`,
                     'unattested.txt': 'macos: true\n',
                     ...linux,
@@ -184,7 +187,7 @@ describe('strict', () => {
         const forged = memoryPackageData(
             {
                 ...ledgers,
-                'attested/macos.yaml': row(answers),
+                'attested/macos.yaml': row(answers, file, mac),
                 'attested/ubuntu-24.04.yaml': row(answers),
             },
             path,
@@ -215,7 +218,7 @@ describe('strict', () => {
         const attested = {
             files: {
                 [file]: answers,
-                'attested/macos.yaml': row(answers),
+                'attested/macos.yaml': row(answers, file, mac),
                 'attested/ubuntu-24.04.yaml': row(answers),
             },
             path,
