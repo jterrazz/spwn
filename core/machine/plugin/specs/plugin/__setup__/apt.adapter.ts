@@ -38,11 +38,18 @@ function changed(state: Apt, args: readonly string[]): Ran | undefined {
         const output = args.slice(2).map((name) => `Remv ${name} [1.0]\n`);
         return { exit: 0, output: output.join('') };
     }
+    if (args[0] === 'remove') {
+        for (const name of args.slice(1).filter((word) => !word.startsWith('-'))) {
+            state.held.delete(`apt:${name}`);
+        }
+        return { exit: 0, output: '' };
+    }
     return undefined;
 }
 
 // value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
-// the simulation of a removal says the names given alone, and dpkg-query answers the status of each package it holds.
+// a removal takes it off, its simulation says the names given alone, and dpkg-query answers the status of each package
+// it holds.
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'apt-get') {
