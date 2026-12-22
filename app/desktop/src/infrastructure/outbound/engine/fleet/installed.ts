@@ -117,6 +117,7 @@ type Row = {
     readonly have: string | undefined;
     readonly want: string | undefined;
     readonly fix: string;
+    readonly signin: string | undefined;
 };
 
 function rowOf(row: unknown): Row | undefined {
@@ -127,7 +128,15 @@ function rowOf(row: unknown): Row | undefined {
         return;
     }
     const [have, want] = [textOf(row, 'have'), textOf(row, 'want')];
-    return { item, state, kind, have, want, fix: textOf(row, 'fix') ?? '' };
+    return {
+        item,
+        state,
+        kind,
+        have,
+        want,
+        fix: textOf(row, 'fix') ?? '',
+        signin: textOf(row, 'signin'),
+    };
 }
 
 const inPlace = ({ kind, state }: Row): boolean =>
@@ -135,15 +144,33 @@ const inPlace = ({ kind, state }: Row): boolean =>
 
 const COMMAND = /`(?<command>[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)+)`/u;
 
+const accountOf = (item: string): string => serviceOf(item.replace(/-auth$/u, ''));
+
 // invariant: only a check that reads signed-out where the file wants signed-in waits for the owner. Any other
 // invariant: difference, a broken sign-in included, is a fault.
-function signInOf({ kind, item, have, want, fix }: Row): SignIn | undefined {
+function signInOf({ kind, item, have, want, fix, signin }: Row): SignIn | undefined {
     if (kind !== 'check' || have !== 'signed-out' || want !== 'signed-in') {
         return;
     }
     const command = COMMAND.exec(fix)?.groups?.command;
-    const name = serviceOf(item.replace(/-auth$/u, ''));
-    return command === undefined ? { name } : { command, name };
+    return {
+        name: accountOf(item),
+        ...(command === undefined ? {} : { command }),
+        ...(signin === undefined ? {} : { service: signin }),
+    };
+}
+
+// invariant: an account nobody could read is not signed out. It is told apart only when nothing else is wrong.
+function unreadOf(rows: readonly Row[], differ: unknown, unread: unknown): readonly string[] {
+    const lost = rows.filter(
+        ({ kind, have, want }) => kind === 'check' && have === undefined && want === 'signed-in',
+    );
+    const rest = rows.filter((one) => !lost.includes(one) && !inPlace(one));
+    return unread === lost.length &&
+        differ === rest.length &&
+        rest.every((one) => signInOf(one) !== undefined)
+        ? lost.map(({ item }) => accountOf(item))
+        : [];
 }
 
 function checked(answer: Readonly<Record<string, unknown>>, machine: string): Evidence {
@@ -165,5 +192,16 @@ function checked(answer: Readonly<Record<string, unknown>>, machine: string): Ev
     const installed = rows
         .filter((one) => one.kind === 'item' && one.state === 'present')
         .map((one) => one.item);
-    return { checks: { machine, ready, installed, ...(waits.length > 0 ? { waits } : {}) } };
+    const lost = unreadOf(rows, differ, unread);
+    const signed = rows.filter((one) => inPlace(one) && one.have === 'signed-in');
+    return {
+        checks: {
+            machine,
+            ready,
+            installed,
+            ...(waits.length > 0 ? { waits } : {}),
+            ...(signed.length > 0 ? { signed: signed.map(({ item }) => accountOf(item)) } : {}),
+            ...(lost.length > 0 ? { unread: lost } : {}),
+        },
+    };
 }
