@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { withDocuments } from '../../../../../extension/filed.ts';
-import type { Carried, Prepared } from '../../../../../extension/key.ts';
+import type { Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { recordOf } from '../__setup__/bench.ts';
@@ -79,7 +79,7 @@ async function withBun(world: World): Promise<void> {
 async function keyed(
     world: ReturnType<typeof inWorld>,
     wanted: readonly string[],
-): Promise<readonly [Prepared, readonly [readonly Carried[], Error | undefined]]> {
+): Promise<readonly [Prepared, Awaited<ReturnType<NonNullable<Prepared['carry']>>>]> {
     const key = (world.part.keys ?? []).find((one) => one.name === 'plugins');
     if (key?.prepare === undefined) {
         throw new Error('the brick gives no key `plugins` that carries out its own steps');

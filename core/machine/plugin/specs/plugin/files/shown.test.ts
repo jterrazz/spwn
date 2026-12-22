@@ -10,8 +10,9 @@ function sum(text: string): string {
     return createHash('sha256').update(text).digest('hex');
 }
 
+// value: the digest of a plan of one step of those words, whose command is the same whatever they are.
 function digest(does: string): string {
-    return digestOf('dev', [{ does, plugin, writes: [] }]);
+    return digestOf('dev', [{ plugin, step: writes(does, ['true']) }]);
 }
 
 describe('shown', () => {

@@ -22,6 +22,7 @@ needs:
     - core/engine/findings
     - core/engine/system
     - core/engine/link
+    - core/machine/image
     - core/machine/machine
     - core/machine/machinefile
     - core/machine/setup

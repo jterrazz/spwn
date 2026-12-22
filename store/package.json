@@ -7,6 +7,9 @@
     "exports": {
         ".": "./store.ts"
     },
+    "scripts": {
+        "record": "bun specs/plugins/worded/__setup__/record.ts"
+    },
     "dependencies": {
         "@spwn/core": "workspace:*"
     },

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
+import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import { ANSWERED_TRIES, answering } from '../answered.ts';
 import { stepsOn } from '../launch.ts';
 
@@ -56,7 +57,7 @@ describe('answered', () => {
                 return () => undefined;
             },
             shell,
-            transport: () => () => undefined,
+            transport: lined(() => () => undefined),
             work,
         });
         let badge: unknown;
@@ -99,7 +100,7 @@ describe('answered', () => {
                 return () => undefined;
             },
             shell,
-            transport: () => () => undefined,
+            transport: lined(() => () => undefined),
             work,
         });
         let badge: unknown;
@@ -140,7 +141,7 @@ describe('answered', () => {
                 return () => undefined;
             },
             shell,
-            transport: () => () => undefined,
+            transport: lined(() => () => undefined),
             work,
         });
         engine.read('around/guide/notifications', {}, () => undefined);
@@ -184,12 +185,12 @@ describe('answered', () => {
         stepsOn({
             after: () => () => undefined,
             shell,
-            transport: (call, input, _heard, word) => {
+            transport: lined((call, input, _heard, word) => {
                 if (call === 'permissions.tell') {
                     told.push({ input, word });
                 }
                 return () => undefined;
-            },
+            }),
             work,
         });
 
@@ -227,10 +228,10 @@ describe('answered', () => {
         stepsOn({
             after: () => () => undefined,
             shell,
-            transport: (call) => {
+            transport: lined((call) => {
                 told.push(call);
                 return () => undefined;
-            },
+            }),
             work,
         });
         await work.settled();
@@ -292,7 +293,7 @@ describe('answered', () => {
                 return () => undefined;
             },
             work,
-            transport: () => () => undefined,
+            transport: lined(() => () => undefined),
             shell: {
                 ...shell,
                 allow: () => {

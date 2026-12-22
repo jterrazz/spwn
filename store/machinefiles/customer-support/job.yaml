@@ -9,3 +9,8 @@ accounts:
 start:
     waits: [claude]
     sample: 'Puts three made-up tickets in order and drafts a reply.'
+skills:
+    - ticket-triage
+    - draft-response
+    - kb-article
+    - customer-escalation

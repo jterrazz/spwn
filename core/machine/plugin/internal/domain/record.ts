@@ -17,7 +17,14 @@ export function shared(
         );
 }
 
-// invariant: the old added field remains readable but never creates a receipt.
+// value: the names a record says Spwn installed before it kept receipts, none of which has one.
+export function unsure({ added, receipts = [] }: Pick<Install, 'added' | 'receipts'>) {
+    return added.filter((name) => !receipts.some((one) => one.name === name));
+}
+
+// invariant: the old added field remains readable but never creates a receipt, and a new receipt leaves the names
+// still without one as they were.
 export function withReceipts(record: Install, receipts: readonly Receipt[]): Install {
-    return { ...record, receipts, added: receipts.map((one) => one.name) };
+    const without = unsure(record).filter((name) => !receipts.some((one) => one.name === name));
+    return { ...record, receipts, added: [...receipts.map((one) => one.name), ...without] };
 }
