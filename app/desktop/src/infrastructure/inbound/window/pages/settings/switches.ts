@@ -3,14 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Shell } from '../../../../../application/gateway/shell.ts';
 import type { Begin } from '../../../../../application/gateway/work.ts';
 
-// value: the switches of the Spwn section, in the order the page draws them; the first is the one the app's login item
-// value: answers, the others are the app's own.
-export const SWITCHES = [
-    ['Open at login', 'Starts in the menu bar, without a window.'],
-    ['Show in the menu bar', 'The mark, with a dot when something needs you.'],
-    ['Tell me when a long action ends', 'Longer than 30 s.'],
-    ['Tell me when something needs me', 'One notice per new need.'],
-] as const;
+// value: only the login item has a stored preference.
+export const SWITCHES = [['Open at login', 'Starts in the menu bar, without a window.']] as const;
 
 export type Switches = {
     readonly flip: (at: number) => void;

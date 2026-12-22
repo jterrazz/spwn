@@ -127,10 +127,10 @@ describe('page', () => {
             // When - the owner presses Sign in, then the menu
             await visitor.click(button('Sign in…'));
             await visitor.see(
-                content('Sign development-linux in to GitHub? The confirmation is not built yet.'),
+                content('Sign development-linux in to GitHub? The confirmation is unavailable.'),
             );
             await visitor.click(button('More actions for development-linux'));
-            await visitor.see(content('The menu is not built yet.'));
+            await visitor.see(content('The menu is unavailable.'));
         });
 
         // Then - nothing ran, and nothing was said wrong

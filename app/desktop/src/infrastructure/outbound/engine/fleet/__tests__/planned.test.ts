@@ -63,6 +63,29 @@ function disappeared(stage: string) {
 }
 
 describe('planned', () => {
+    test('a stalled plan retries only the plan and ignores the retired digest', () => {
+        // Given - the file answered and only its plan is slow
+        const { engine, fleet, timer } = told();
+        const reads = heard(fleet.machinefile(DEV));
+        engine.of('machinefile.list')[0]?.tell(LISTED);
+        timer.pass(4000);
+        const slow = last(reads);
+        if (slow?.kind !== 'read' || slow.refresh?.retry === undefined) {
+            throw new Error('Missing file or retry for the plan');
+        }
+        expect([slow.value.file, slow.value.plan]).toStrictEqual(['dev.yaml', undefined]);
+        const press = slow.refresh.retry;
+        press();
+        engine.of('machinefile.plan')[1]?.tell(PLANNED);
+        engine.of('machinefile.plan')[0]?.tell(line({ answer: { digest: 'old', steps: [] } }));
+
+        // Then - only the fresh digest is available for review
+        expect(engine.of('machinefile.list')).toHaveLength(1);
+        expect(engine.of('machinefile.plan')[0]?.hung()).toBe(true);
+        expect(valueOf(last(reads)).plan?.digest).toBe('6f5fd6b874e3a3ad');
+        expect(engine.of('machinefile.apply')).toHaveLength(0);
+    });
+
     test.each(['list', 'plan', 'between'])(
         'checks the seat again after it disappears at %s',
         disappeared,

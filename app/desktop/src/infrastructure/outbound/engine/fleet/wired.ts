@@ -1,7 +1,7 @@
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../application/fleet/scope.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
-import { targetsOf } from './placed.ts';
+import { targetsOf, verified } from './placed.ts';
 import type { Known, Mine } from './placed.ts';
 
 // value: one asking of the engine an act is: the call by its name, the input its contract declares and nothing else,
@@ -268,6 +268,9 @@ const NAMED = ['on', 'name', 'machine', 'device', 'machines', 'names'] as const;
 
 // invariant: needs.fix takes only the engine's need ID. Creation stays local and Machinefiles use exact seat IDs.
 export function wiredOf(call: Call, known: Known): readonly Asking[] | undefined {
+    if (!verified(call, known)) {
+        return undefined;
+    }
     if (call.name === 'machines.rebuild') {
         return undefined;
     }

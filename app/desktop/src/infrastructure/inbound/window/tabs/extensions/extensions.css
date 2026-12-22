@@ -369,3 +369,28 @@
         opacity: 0.3;
     }
 }
+
+.load-history {
+    position: relative;
+    padding-left: 52px;
+}
+.load-history .bars {
+    height: 120px;
+    background: none;
+}
+.capacity-line {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    inset: 80px 0 auto;
+    transform: translateY(-50%);
+    font: var(--f-mono);
+    color: var(--t2);
+    gap: var(--sp3);
+    pointer-events: none;
+}
+.capacity-line::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--t2);
+}

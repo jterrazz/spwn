@@ -1,6 +1,6 @@
-import type { Follow, Read } from '../../../../application/fleet/read.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
-import { heardOnce, NEXT_BREAK } from '../watched.ts';
+import { watched as whenAvailable } from '../watch.ts';
 import type { Link, Told } from '../watched.ts';
 
 // value: the instant a read was heard, on the clock of the link.
@@ -40,55 +40,24 @@ export type Asked<T> = {
     readonly input?: Readonly<Record<string, unknown>>;
     readonly read: (answer: unknown) => T | undefined;
     readonly what: string;
+    readonly every?: number;
     readonly at?: (answer: unknown) => number;
 };
 
-// invariant: retry only while the engine is absent. Once reached, even a refusal ends the read.
-export function whenAvailable(
-    link: Link,
-    asked: Parameters<typeof heardOnce>[1],
-    heard: (told: Told) => void,
-    ready?: () => boolean,
-): () => void {
-    let wait: (() => void) | undefined;
-    let hang: (() => void) | undefined;
-    const ask = (): void => {
-        if (ready?.() === false) {
-            return;
-        }
-        hang = heardOnce(link.transport, asked, (told) => {
-            if (told.kind === 'absent') {
-                wait = link.timer.after(NEXT_BREAK, ask);
-            }
-            heard(told);
-        });
-    };
-    ask();
-    return () => {
-        wait?.();
-        hang?.();
-    };
-}
+export { whenAvailable };
 
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
-    const { call, input = {}, read, what } = asked;
+    const { call, input = {}, read, what, every, at } = asked;
     return (heard) => {
-        heard({ kind: 'waiting' });
-        return whenAvailable(link, { call, input, word: {} }, (told) => {
+        const answer = (told: Told) => {
             const value = told.kind === 'answer' ? read(told.answer) : undefined;
-            const said: Read<T> =
-                value === undefined
-                    ? { kind: 'unread', said: unreadOf(told, what) }
-                    : {
-                          at:
-                              (told.kind === 'answer' ? asked.at?.(told.answer) : undefined) ??
-                              heardAt(link),
-                          kept: false,
-                          kind: 'read',
-                          value,
-                      };
-            heard(said);
-        });
+            if (value === undefined || told.kind !== 'answer') {
+                heard({ kind: 'unread', said: unreadOf(told, what) });
+            } else {
+                heard({ at: at?.(told.answer) ?? heardAt(link), kept: false, kind: 'read', value });
+            }
+        };
+        return whenAvailable(link, { call, input, word: {} }, answer, { report: heard, every, at });
     };
 }
 

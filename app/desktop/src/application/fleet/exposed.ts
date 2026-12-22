@@ -21,6 +21,7 @@ export type Port = {
 };
 
 // value: how a place is reached: the ports that listen on it, and how one signs in to it.
+export type BackgroundJob = { readonly name: string; readonly state: string };
 export type Network = { readonly ports: readonly Port[]; readonly signIn: Served<string> };
 
 // value: one service a place is offered a sign-in to: its id, its name, whether it is signed in, and the sentence

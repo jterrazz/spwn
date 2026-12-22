@@ -140,3 +140,15 @@
         display: none;
     }
 }
+
+.wg .spark {
+    height: 42px;
+}
+.wg .spark i {
+    border-radius: 2px 2px 0 0;
+}
+@container pg (min-width:761px) {
+    .wgrid:has(> .wg:nth-child(6):last-child) .wg {
+        grid-column: span 4;
+    }
+}

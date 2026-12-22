@@ -1,4 +1,6 @@
 {
+    "badMachinefile": "machine.bad-machinefile",
     "needed": "confirmation.needed",
+    "readTimeout": "engine.read-timeout",
     "unseen": "machinefile.unseen"
 }

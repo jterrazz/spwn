@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type {
@@ -16,6 +16,7 @@ import type {
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import { useRead } from '../shell/context.tsx';
 
 // value: what the overlays read of the fleet: the View every act is said from, the needs, and the upkeep time, each
 // value: as last read; `rules` is undefined while the rules are not read or not served.
@@ -25,12 +26,6 @@ export type Around = {
     readonly rules?: Rules;
     readonly view: View;
 };
-
-function useFollowed<T>(follow: Follow<T>, asked = 0): Read<T> {
-    const [read, setRead] = useState<Read<T>>({ kind: 'waiting' });
-    useEffect(() => follow(setRead), [follow, asked]);
-    return read;
-}
 
 function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
@@ -94,18 +89,18 @@ const UNREAD: Follow<MachineMachinefile> = () => () => undefined;
 // invariant: the Library is asked again each time `asked` grows: a spawn opened while it is not read asks for it, so
 // invariant: a read that failed before the engine answered is not the sheet's last word.
 export function useAround(fleet: Fleet, clock: () => number, open?: string, asked = 0): Around {
-    const devices = useFollowed(fleet.devices);
+    const devices = useRead(fleet.devices);
     const ready =
         devices.kind === 'read' && open !== undefined && fleet.canReview?.(open) !== false;
     const opened = useMemo(() => (ready ? fleet.machinefile(open) : UNREAD), [fleet, open, ready]);
-    const machinefile = useFollowed(opened);
-    const extensions = useFollowed(fleet.extensions);
-    const images = useFollowed(fleet.images);
-    const leftovers = useFollowed(fleet.leftovers);
-    const library = useFollowed(fleet.library, asked);
-    const needs = useFollowed(fleet.needs);
-    const operations = useFollowed(fleet.operations);
-    const rules = useFollowed(fleet.rules);
+    const machinefile = useRead(opened);
+    const extensions = useRead(fleet.extensions);
+    const images = useRead(fleet.images);
+    const leftovers = useRead(fleet.leftovers);
+    const library = useRead(fleet.library, asked);
+    const needs = useRead(fleet.needs);
+    const operations = useRead(fleet.operations);
+    const rules = useRead(fleet.rules);
     return useMemo(
         () => ({
             source: fleet.source,

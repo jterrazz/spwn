@@ -63,8 +63,7 @@ function portOf(value: unknown): Port | undefined {
         : { port, program: textOf(value, 'program') ?? UNSERVED, reach, what: UNSERVED };
 }
 
-// invariant: a reach the window has no word for makes the document unreadable, never a guess; the program that holds
-// invariant: a port, what it is, and how one signs in are served by no call.
+// invariant: an unknown reach makes the document unreadable. The listening program is optional.
 export function networkOf(answer: unknown): Network | undefined {
     const ports = everyOf(listOf(answer, 'listening'), portOf);
     return ports === undefined ? undefined : { ports, signIn: UNSERVED };
@@ -161,8 +160,7 @@ const BARS = 60;
 
 const BYTES = 1024 ** 3;
 
-// value: one sample's measure of a metric: how busy its processors are in percent, or its memory used in GB; none for
-// value: a sample that could not be read.
+// value: one minute of load as a share of capacity, or memory used in GB. Missing samples stay gaps.
 function measureOf(sample: unknown, metric: Metric): number | undefined {
     if (metric === 'cpu') {
         return numberOf(sample, 'busy');
@@ -187,19 +185,37 @@ function bucketed(measures: readonly (number | undefined)[]): readonly (number |
     });
 }
 
+function coresOf(answer: unknown, samples: readonly unknown[]) {
+    const count = numberOf(answer, 'cores') ?? numberOf(samples.at(-1), 'cores');
+    return count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
+}
+function volumeOf(answer: unknown, samples: readonly unknown[]) {
+    const latest = samples.at(-1);
+    if (textOf(latest, 'unread') !== undefined) {
+        return {};
+    }
+    const volume = listOf(latest, 'disk') ?? listOf(answer, 'disk');
+    const size = numberOf(volume, 'total');
+    const used = numberOf(volume, 'used');
+    return size !== undefined && size > 0 && used !== undefined && used >= 0 && used <= size
+        ? { disk: { total: size / BYTES, free: (size - used) / BYTES } }
+        : {};
+}
 // invariant: a usage series as activity.show answers it (extensions/activity/contract/activity.ts, `Activity`): one
 // invariant: bar per sample of the span, the oldest first, a day of them told in sixty. A sample that could not be read
 // invariant: is a gap, named, whose bar holds the measure nearest before it, never a zero. The scale of the processors
-// invariant: is their whole, or the peak of a machine with more to run than processors; the memory's is its total.
+// invariant: stays at three times capacity across spans. The memory scale is its total.
 export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
     const samples = listOf(answer, 'samples');
     if (!Array.isArray(samples)) {
         return undefined;
     }
+    const cores = coresOf(answer, samples);
+    const disk = volumeOf(answer, samples);
     const measures = bucketed(samples.map((one: unknown) => measureOf(one, metric)));
     const first = measures.find((one) => one !== undefined);
     if (first === undefined) {
-        return { bars: [], max: metric === 'cpu' ? 100 : 0 };
+        return { ...cores, ...disk, bars: [], max: metric === 'cpu' ? 300 : 0 };
     }
     const bars: number[] = [];
     const gaps: number[] = [];
@@ -212,6 +228,6 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
     const totals = samples
         .map((one: unknown) => numberOf(listOf(one, 'memory'), 'total'))
         .filter((one): one is number => one !== undefined);
-    const max = metric === 'cpu' ? Math.max(100, ...bars) : (totals.at(-1) ?? 0) / BYTES;
-    return { bars, ...(gaps.length === 0 ? {} : { gaps }), max };
+    const max = metric === 'cpu' ? 300 : (totals.at(-1) ?? 0) / BYTES;
+    return { ...cores, ...disk, bars, ...(gaps.length === 0 ? {} : { gaps }), max };
 }

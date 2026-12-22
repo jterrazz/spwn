@@ -213,10 +213,7 @@ function Page(): ReactElement {
                 ))}
                 <div className="setrow">
                     <span className="t2">
-                        {named(
-                            'Spwn asks before every action and never changes a setting by itself.',
-                            app,
-                        )}
+                        {named('Scheduled rules can run without asking again.', app)}
                     </span>
                 </div>
             </Section>

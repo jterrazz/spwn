@@ -1,13 +1,12 @@
 import { PageHead, Section } from '@spwn/components/graphite';
 import type { CSSProperties, ReactElement } from 'react';
 
-import type { Extension } from '../../../../../application/fleet/model.ts';
+import type { Device, Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { EmptyState } from '../../parts/empty.tsx';
-import { Icon } from '../../parts/icons.tsx';
-import type { IconName } from '../../parts/icons.tsx';
+import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { Unread } from '../../tabs/extensions/here.tsx';
@@ -15,20 +14,6 @@ import { treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Choices } from './choices.tsx';
-
-const ICONS: Readonly<Record<string, IconName>> = {
-    cube: 'cube',
-    disk: 'disk',
-    key: 'key',
-    lock: 'lock',
-    moon: 'moon',
-    net: 'net',
-    pulse: 'pulse',
-    save: 'save',
-    server: 'server',
-};
-
-const iconOf = (icon: string): IconName => ICONS[icon] ?? 'cube';
 
 const sentenceOf = (extension: Extension): string =>
     `${extension.summary}${servedOf(extension.deviceOnly) === true ? ' · devices only' : ''}`;
@@ -99,7 +84,7 @@ function Cards({
                     type="button"
                 >
                     <span className="htile">
-                        <Icon name={iconOf(one.icon)} />
+                        <Icon name={extensionIcon(one.icon) ?? 'cube'} />
                     </span>
                     <b>{one.name}</b>
                     <span className="t2">{sentenceOf(one)}</span>
@@ -109,21 +94,49 @@ function Cards({
     );
 }
 
-// invariant: each extension is a card that says where it is set, and an unread list counts a dash, never a zero; bones
-// invariant: only while the reads wait, the engine's sentence when one could not be read; the open one's levels sit
-// invariant: below, from All machines down to each machine, and every change goes through the edit sheet, then Ask.
+function OpenLocal({
+    local,
+    extension,
+}: {
+    readonly local: Device | undefined;
+    readonly extension: Extension;
+}): null | ReactElement {
+    const { open: go } = usePage();
+    return local && extension.tab ? (
+        <div className="row">
+            <button
+                className="btn"
+                onClick={() => {
+                    go({
+                        page: 'machine',
+                        machine: local.id,
+                        tab: tabOf(extension.id),
+                    });
+                }}
+                type="button"
+            >
+                Open {extension.name} on {local.name}
+            </button>
+        </div>
+    ) : null;
+}
+
+function countOf(extensions: readonly Extension[] | undefined): string {
+    return extensions === undefined ? '—' : String(extensions.length);
+}
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
-    const { announce: say, fleet } = usePage();
+    const { fleet } = usePage();
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);
+    const local = held.devices?.find((one) => one.local);
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
             <PageHead
-                sub={`${held.extensions === undefined ? '—' : held.extensions.length} installed · each one is also a tab on the machines it applies to`}
+                sub={`${countOf(held.extensions)} installed · each one is also a tab on the machines it applies to`}
                 title="Extensions"
             />
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
@@ -132,12 +145,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
             {open === undefined || held.standing.kind !== 'read' ? null : (
                 <Section description={sentenceOf(open)} id="ext-detail" title={open.name}>
                     {rows.length === 0 ? (
-                        <EmptyState
-                            docs={() => {
-                                say('The docs open in your browser');
-                            }}
-                            sentence={`The levels of ${open.name} are not read yet: no engine call serves them.`}
-                        />
+                        <OpenLocal extension={open} local={local} />
                     ) : (
                         <div className="tree">
                             {rows.map((row) => (
