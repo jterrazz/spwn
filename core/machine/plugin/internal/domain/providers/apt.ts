@@ -28,6 +28,25 @@ function newest(names: readonly string[], output: string): ReadonlyMap<string, s
     return found;
 }
 
+// invariant: a package of another name in the answer came for a name that is none of its own, which no stanza says, so
+// each name is then asked alone. A run keeps a mebibyte of what a guest prints and says nothing of the rest, and apt ends
+// every stanza with an empty line: the last one, when none ends it, may be cut within its version, and is left out.
+function apart(names: readonly string[], output: string): ReadonlyMap<string, string> {
+    const found = new Map<string, string>();
+    for (const stanza of output.split(/\n\s*\n/u).filter((one) => one.trim() !== '')) {
+        const [pkg = ''] = fields(stanza, 'Package');
+        if (!names.includes(pkg)) {
+            return new Map();
+        }
+        const before = found.get(pkg);
+        found.set(pkg, before === undefined ? stanza : `${before}\n\n${stanza}`);
+    }
+    if (!output.endsWith('\n\n')) {
+        found.delete([...found.keys()].at(-1) ?? '');
+    }
+    return found;
+}
+
 // value: apt, the home manager of a Debian guest: always on it, its installs run as root at the very version the
 // plan named (`<name>=<version>`) and never by removing another package, and a removal takes the names given alone, never what they pulled in.
 export const apt: Provider = {
@@ -39,6 +58,7 @@ export const apt: Provider = {
     },
     exact: {
         asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
+        apart,
         holds,
     },
     home: 'linux',
