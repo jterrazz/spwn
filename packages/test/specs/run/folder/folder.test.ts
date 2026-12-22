@@ -66,28 +66,40 @@ describe('folder', () => {
         expect(left).toStrictEqual([]);
     });
 
+    test('fails a run whose test leaves a folder named as a lasting one is', () => {
+        // Given - a test that makes a folder of that name by hand
+        const { code, said } = ran("lastingFolder('door'); heldFolder('door-');");
+
+        // Then - only the one made to last is passed over
+        expect(code).toBe(1);
+        expect(said).toContain('the tests left 1 in the temporary folder: door-');
+    });
+
     test('sweeps the folder of a run that is gone, and no other', () => {
-        // Given - the folder of a process that ended, one of a living process and one named otherwise
+        // Given - the folder of a run that ended, one of a living run, and one that bears such a name and no mark
         const at = root();
         const { pid } = spawnSync('/bin/sh', ['-c', 'exit 0']);
         const gone = `t${String(pid)}.abcdef`;
-        const kept = ['other', `t${String(process.pid)}.abcdef`];
-        for (const name of [gone, ...kept]) {
+        const living = `t${String(process.pid)}.abcdef`;
+        const backup = `t${String(pid)}.backup`;
+        for (const name of [gone, living, backup]) {
             mkdirSync(join(at, name));
         }
+        writeFileSync(join(at, gone, '.run'), `${String(pid)}\n`);
+        writeFileSync(join(at, living, '.run'), `${String(process.pid)}\n`);
 
         // Then - only the first is swept
         expect(sweep(at)).toStrictEqual([gone]);
-        expect(readdirSync(at).toSorted()).toStrictEqual(kept);
+        expect(readdirSync(at).toSorted()).toStrictEqual([backup, living].toSorted());
     });
 
     test('makes a lasting folder inside the temporary folder of the run', () => {
         // Given - a folder asked to last
         const folder = lastingFolder('proof');
 
-        // Then - it stands in the folder of the run, under the name the last check passes over
+        // Then - it stands in the folder of the run, under its own name
         expect(existsSync(folder)).toBe(true);
         expect(dirname(folder)).toBe(realpathSync(tmpdir()));
-        expect(basename(folder)).toStartWith('run.proof-');
+        expect(basename(folder)).toStartWith('proof-');
     });
 });

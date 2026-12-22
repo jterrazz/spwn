@@ -2,7 +2,9 @@
 // `allowed` lists, a file by its path or all of a folder by a path that ends in `/`. Any other start is answered
 // EACCES and written to `record`, outside the program under test, so a caller that hides the refusal hides nothing.
 // The kernel asks for each start (seccomp user notification), so an absolute path, an interpreter, the native door and
-// a child of a child are all asked, and no process under it can take the filter off.
+// a child of a child are all asked, and no process under it can take the filter off. A script is asked with the
+// interpreter its first line names, which the kernel starts without a second question. What outlives the program is
+// still asked for a second, then killed: nothing starts once no one is there to write it down.
 // invariant: guard --alone <program> [argument]...: the program starts nothing at all, each start answered EACCES. It
 // stands under a guard too, where a second listener could not.
 #define _GNU_SOURCE
@@ -24,6 +26,7 @@
 #include <sys/socket.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #if defined(__aarch64__)
@@ -92,9 +95,9 @@ static void asked_path(const struct seccomp_notif *asked, char *path) {
     else if (strlen(base) + strlen(word) + 2 < PATH_MAX) strcat(strcat(strcpy(path, base), "/"), word);
 }
 
-// value: whether a start is allowed: the file by its own name in its real folder, or the file its links end at. One
-// that is not there is left to the kernel, which answers that it is not there.
-static int may(const char *path) {
+// value: whether a file is allowed: by its own name in its real folder, or by the file its links end at. One that is
+// not there is left to the kernel, which answers that it is not there.
+static int may_file(const char *path) {
     char folder[PATH_MAX], real[PATH_MAX], named[PATH_MAX * 2];
     if (path[0] == 0) return 0;
     if (!realpath(path, real)) return errno == ENOENT || errno == ENOTDIR;
@@ -109,6 +112,36 @@ static int may(const char *path) {
     for (int i = 0; i < count; i++)
         if (allowed[i][strlen(allowed[i]) - 1] != '/' && strcmp(named, allowed[i]) == 0) return 1;
     return 0;
+}
+
+// value: the interpreter the first line of a file names, from the root: 1 when it names one, 0 when it names none, -1
+// when the file is there and cannot be read.
+static int interpreter(const char *path, pid_t pid, char *named) {
+    char line[257] = {0}, name[64], base[PATH_MAX] = {0};
+    int file = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    if (file < 0) return errno == ENOENT || errno == ENOTDIR ? 0 : -1;
+    ssize_t got = read(file, line, sizeof line - 1);
+    close(file);
+    if (got < 3 || line[0] != '#' || line[1] != '!') return 0;
+    char *word = line + 2 + strspn(line + 2, " \t");
+    word[strcspn(word, " \t\r\n")] = 0;
+    if (word[0] == 0) return 0;
+    snprintf(name, sizeof name, "/proc/%d/cwd", pid);
+    if (word[0] != '/' && readlink(name, base, sizeof base - 1) <= 0) return -1;
+    return snprintf(named, PATH_MAX, "%s%s%s", base, word[0] == '/' ? "" : "/", word) < PATH_MAX ? 1 : -1;
+}
+
+// invariant: a start is allowed when its file is, and each interpreter it leads to, as deep as the kernel follows them.
+// `path` ends as the one that was refused.
+static int may(char *path, pid_t pid) {
+    for (int deep = 0; deep < 6; deep++) {
+        char next[PATH_MAX];
+        if (!may_file(path)) return 0;
+        int named = interpreter(path, pid, next);
+        if (named <= 0) return named == 0;
+        strcpy(path, next);
+    }
+    return 1;
 }
 
 static void write_down(const char *record, const char *path, pid_t pid) {
@@ -170,19 +203,25 @@ static void start(int to, char **argv) {
 }
 
 static int alone(char **argv) {
+    unsigned long own = (unsigned long)argv[0];
     struct sock_filter filter[] = {
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, ARCH, 1, 0),
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS),
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
-        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_execve, 0, 1),
-        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EACCES),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_execve, 6, 0),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_execveat, 0, 4),
+        // value: the one start left is this one, told by where its path stands in this process and in no other.
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, args[1])),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, (unsigned)own, 0, 3),
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, args[1]) + 4),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, (unsigned)(own >> 32), 0, 1),
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EACCES),
     };
     struct sock_fprog program = {sizeof filter / sizeof *filter, filter};
     extern char **environ;
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) || prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program)) fail("prctl");
-    // value: the one start left is this one, by the call no library starts a program with.
     syscall(__NR_execveat, AT_FDCWD, argv[0], argv, environ, 0);
     fail(argv[0]);
     return 126;
@@ -197,6 +236,56 @@ static int ended(pid_t child, int *status) {
             return 1;
         }
     return 0;
+}
+
+static void answer(int listener, const char *record) {
+    struct pollfd waiting = {listener, POLLIN, 0};
+    if (poll(&waiting, 1, 20) <= 0) return;
+    if (!(waiting.revents & POLLIN)) {
+        usleep(1000);
+        return;
+    }
+    struct seccomp_notif asked = {0};
+    if (ioctl(listener, SECCOMP_IOCTL_NOTIF_RECV, &asked)) return;
+    char path[PATH_MAX];
+    asked_path(&asked, path);
+    // invariant: a process killed while it was read says nothing of what it asked.
+    if (ioctl(listener, SECCOMP_IOCTL_NOTIF_ID_VALID, &asked.id)) return;
+    struct seccomp_notif_resp told = {.id = asked.id};
+    if (may(path, asked.pid)) {
+        told.flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
+    } else {
+        write_down(record, path, asked.pid);
+        told.error = -EACCES;
+    }
+    ioctl(listener, SECCOMP_IOCTL_NOTIF_SEND, &told);
+}
+
+static double now(void) {
+    struct timespec at;
+    clock_gettime(CLOCK_MONOTONIC, &at);
+    return (double)at.tv_sec + (double)at.tv_nsec / 1e9;
+}
+
+static void kill_left(void) {
+    char name[64];
+    snprintf(name, sizeof name, "/proc/self/task/%d/children", getpid());
+    FILE *file = fopen(name, "re");
+    int pid;
+    while (file && fscanf(file, "%d", &pid) == 1) kill(pid, SIGKILL);
+    if (file) fclose(file);
+}
+
+// invariant: each process that outlived the program is asked as before for a second, then killed with what it leaves;
+// one that cannot be killed keeps no one waiting, and the kernel refuses what it starts next.
+static void outlive(int listener, const char *record) {
+    for (double since = now(); now() - since < 5;) {
+        pid_t one;
+        while ((one = waitpid(-1, NULL, WNOHANG)) > 0) continue;
+        if (one < 0) return;
+        if (now() - since > 1) kill_left();
+        answer(listener, record);
+    }
 }
 
 int main(int argc, char **argv) {
@@ -216,24 +305,8 @@ int main(int argc, char **argv) {
     signal(SIGTERM, SIG_IGN);
     signal(SIGHUP, SIG_IGN);
     int listener = handed(ends[0]);
-    while (!ended(child, &status)) {
-        struct pollfd waiting = {listener, POLLIN, 0};
-        if (poll(&waiting, 1, 20) <= 0 || !(waiting.revents & POLLIN)) continue;
-        struct seccomp_notif asked = {0};
-        if (ioctl(listener, SECCOMP_IOCTL_NOTIF_RECV, &asked)) continue;
-        char path[PATH_MAX];
-        asked_path(&asked, path);
-        // invariant: a process killed while it was read says nothing of what it asked.
-        if (ioctl(listener, SECCOMP_IOCTL_NOTIF_ID_VALID, &asked.id)) continue;
-        struct seccomp_notif_resp answer = {.id = asked.id};
-        if (may(path)) {
-            answer.flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
-        } else {
-            write_down(argv[1], path, asked.pid);
-            answer.error = -EACCES;
-        }
-        ioctl(listener, SECCOMP_IOCTL_NOTIF_SEND, &answer);
-    }
+    while (!ended(child, &status)) answer(listener, argv[1]);
+    outlive(listener, argv[1]);
     if (WIFSIGNALED(status)) {
         struct rlimit none = {0, 0};
         setrlimit(RLIMIT_CORE, &none);
