@@ -11,8 +11,10 @@ fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
         keychain::add("relative", "vault.a", b"v").err(),
         keychain::delete("relative", "vault.a").err(),
         keychain::forget("relative").err(),
+        keychain::holds("relative", "vault.a").err(),
+        keychain::holds("/tmp/proof.keychain-db", "").err(),
     ];
-    assert_eq!(refused, [Some(PARAM); 8]);
+    assert_eq!(refused, [Some(PARAM); 10]);
 }
 
 #[test]
@@ -46,8 +48,9 @@ fn every_act_answers_unimplemented_where_no_keychain_is() {
         keychain::add(path, "vault.a", b"v").err(),
         keychain::delete(path, "vault.a").err(),
         keychain::forget(path).map(|_| ()).err(),
+        keychain::holds(path, "vault.a").err(),
     ];
-    assert_eq!(answered, [Some(keychain::UNIMPLEMENTED); 5]);
+    assert_eq!(answered, [Some(keychain::UNIMPLEMENTED); 6]);
 }
 
 #[cfg(target_os = "macos")]
@@ -235,6 +238,22 @@ mod mac {
         assert_eq!(proof.lookalikes(), whole());
     }
 
+    // invariant: whether an item is there is told by a status alone, of the item named and no lookalike, and a locked
+    // keychain refuses it though the framework itself would answer.
+    #[test]
+    fn an_item_is_said_there_or_not_by_a_status_alone() {
+        let _one = serial();
+        let proof = Proof::made();
+        let path = proof.path.as_str();
+        let before = keychain::holds(path, "vault.a");
+        keychain::keep(path, "vault.a", b"mine", false).expect("kept");
+        let after = [keychain::holds(path, "vault.a"), keychain::holds(path, "vault.b")];
+        assert_eq!(security(&["lock-keychain", path]).0, 0);
+        let locked = keychain::holds(path, "vault.a");
+        assert_eq!(security(&["unlock-keychain", "-p", "throwaway", path]).0, 0);
+        assert_eq!((before, after, locked), (Err(NOT_FOUND), [Ok(()), Err(NOT_FOUND)], Err(AUTH_FAILED)));
+    }
+
     // invariant: a locked keychain answers errSecAuthFailed at once to a keep and a find, with the framework's user
     // interaction off, never a prompt that waits on a person, in a session with a screen too (T1-ENGINE-2B's proof);
     // it still lets spwn's items go, and the lookalikes stay whole.
@@ -280,6 +299,7 @@ mod mac {
             .map(|path| {
                 [
                     keychain::find(path, "vault.a").map(|_| ()).err(),
+                    keychain::holds(path, "vault.a").err(),
                     keychain::keep(path, "vault.a", b"v", false).err(),
                     keychain::delete(path, "vault.a").err(),
                     keychain::forget(path).map(|_| ()).err(),
@@ -287,7 +307,7 @@ mod mac {
             })
             .collect();
 
-        assert_eq!(answered[0], [Some(NO_SUCH_KEYCHAIN); 4]);
+        assert_eq!(answered[0], [Some(NO_SUCH_KEYCHAIN); 5]);
         assert!(answered.iter().flatten().all(|told| told.is_some_and(|why| why != NOT_FOUND)), "{answered:?}");
         assert!(!plain.is_empty() && fs::read(&plain).expect("the plain file stays") == b"no keychain");
     }

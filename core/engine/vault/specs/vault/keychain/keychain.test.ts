@@ -10,6 +10,7 @@ import {
     noAccessForItem,
     noKeychain,
     unlike,
+    unread,
 } from '../__setup__/keychain-door.adapter.ts';
 
 const context = background();
@@ -239,48 +240,45 @@ describe('keychain', () => {
         const second = await keys.add(context, 'vault.a', value);
         door.refuses = { add: unlike };
         const third = await keys.add(context, 'vault.b', value);
+        door.refuses = { add: unread };
+        const fourth = await keys.add(context, 'vault.b', value);
         door.refuses = { add: authFailed };
         const refused = await failure(async () => await keys.add(context, 'vault.b', value));
         door.read = async () => await Promise.resolve({ value: read });
         const opened = await keys.open(context, 'vault.a');
 
         // Then - no answer hides another, the value opened is whole and the bytes read are zeros
-        expect([first, second, third, refused]).toStrictEqual([
+        expect([first, second, third, fourth, refused]).toStrictEqual([
             'kept',
             'taken',
             'different',
+            'unread',
             `keychain.locked: ${file}`,
         ]);
         expect([opened.reveal(), read]).toStrictEqual([encoder.encode('v'), new Uint8Array(1)]);
     });
 
-    test('an item looked for is there or not, its bytes are overwritten at once, and a refusal is never an absence', async () => {
-        // Given - a door that hands the bytes of an item, then none, then refuses to read one
+    test('an item looked for is there or not by a status alone, and a refusal is never an absence', async () => {
+        // Given - a door that holds an item, then refuses to say
         const door = new Keys();
-        const handed = encoder.encode('v');
-        const answers = [
-            { value: handed },
-            { status: -25_300 },
-            { status: authFailed },
-            { status: noAccessForItem },
-        ];
-        door.read = async () =>
-            await Promise.resolve(answers.shift() ?? { status: interactionNotAllowed });
+        door.items.set('vault.a', encoder.encode('v'));
         const keys = keychainFile(door, file);
 
-        // When - it is looked for
-        const found = [await keys.has?.(context, 'vault.a'), await keys.has?.(context, 'vault.a')];
-        const refused = [
-            await failure(async () => await keys.has?.(context, 'vault.a')),
-            await failure(async () => await keys.has?.(context, 'vault.a')),
-        ];
+        // When - it is looked for, then one that is not there, then both ways a door refuses
+        const found = [await keys.has?.(context, 'vault.a'), await keys.has?.(context, 'vault.b')];
+        const refused: string[] = [];
+        for (const status of [authFailed, noAccessForItem]) {
+            door.refuses = { holds: status };
+            refused.push(await failure(async () => await keys.has?.(context, 'vault.a')));
+        }
 
-        // Then - it was there, then not, then nothing was told, and the bytes read are zeros
-        expect([found, [...handed]]).toStrictEqual([[true, false], [0]]);
+        // Then - it was there, then not, then nothing was told, and the door was never asked for a value
+        expect(found).toStrictEqual([true, false]);
         expect(refused).toStrictEqual([
             `keychain.locked: ${file}`,
             `keychain.untrusted: vault.a in ${file}`,
         ]);
+        expect(door.asked.map((one) => one.act)).toStrictEqual(['holds', 'holds', 'holds', 'holds']);
     });
 
     test('an item another build kept fails as untrusted on every act, never as locked, and a keep leaves it as it was', async () => {
