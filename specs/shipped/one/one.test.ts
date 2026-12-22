@@ -63,7 +63,7 @@ describe('one', () => {
             const one = ran('specs/shipped/one/__setup__/one.bin.ts', channel, words);
 
             // Then - it exits the same and says the same, on both streams
-            await expect(roleOf(words)).resolves.toBe(role);
+            expect(await roleOf(words)).toBe(role);
             expect(one).toStrictEqual(today);
         },
         45_000,
