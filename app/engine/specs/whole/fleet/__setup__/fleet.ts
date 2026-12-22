@@ -52,6 +52,7 @@ const emulated: readonly string[] = [
     'dpkg-query',
     'env',
     'git',
+    'test',
 ];
 const emulatedMore: readonly string[] = ['mise', 'mkdir', 'mktemp', 'rm', 'sh', 'sudo', 'uname'];
 

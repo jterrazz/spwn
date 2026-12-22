@@ -38,7 +38,7 @@ describe('store', () => {
         // Then - one admin step of apt-get, a receipt, and nothing left to plan
         const record = await recordOf(dev.shelf, context, '@spwn/git');
         const again = await wanting(dev);
-        expect(git.map((one) => [one.run()[4], one.root(), one.unknown()[1]])).toStrictEqual([
+        expect(git.map((one) => [one.run()[2], one.root(), one.unknown()[1]])).toStrictEqual([
             ['apt-get', true, false],
         ]);
         expect(carried?.[1]).toBeUndefined();

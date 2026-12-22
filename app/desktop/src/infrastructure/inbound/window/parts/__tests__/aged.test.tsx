@@ -6,7 +6,6 @@ import { describe, expect, test, vi } from 'vitest';
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
 import { Overlaying } from '../../overlays/__tests__/given.tsx';
-import { module as extensions } from '../../pages/extensions/page.tsx';
 import { fixture, hosted, NOW } from '../../pages/journal/__tests__/hosted.tsx';
 import { module as machine } from '../../pages/machine/page.tsx';
 import { module as machines } from '../../pages/machines/page.tsx';
@@ -74,9 +73,11 @@ describe('aged', () => {
 
         // Then - the page says so once
         await expect(
-            dates(extensions, '#/extensions/ports', 'Extensions', aged(fleet)),
+            dates(machine, '#/machine/This%20Mac/network', 'Mac Mini', aged(fleet)),
         ).resolves.toBe(1);
-        await expect(dates(extensions, '#/extensions/ports', 'Extensions', fleet)).resolves.toBe(0);
+        await expect(
+            dates(machine, '#/machine/This%20Mac/network', 'Mac Mini', fleet),
+        ).resolves.toBe(0);
     });
 
     test('how long this Mac has been up grows from the instant it was read', async () => {

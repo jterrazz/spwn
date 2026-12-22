@@ -18,6 +18,7 @@ publishes:
         - devices.pair
         - devices.forget
     plans:
+        - devices.link
         - devices.pair
         - devices.forget
     names:

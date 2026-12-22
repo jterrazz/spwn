@@ -47,12 +47,14 @@ describe('keychain', () => {
         // Given - an addon that keeps, reads, deletes and forgets, and one that answers each act a status
         const value = Uint8Array.of(1, 2, 3);
         const acting = keychainOf({
+            keychainAdd: () => 0,
             keychainDelete: () => 0,
             keychainFind: () => value,
             keychainForget: () => 2,
             keychainKeep: () => 0,
         });
         const locked = keychainOf({
+            keychainAdd: () => -25_299,
             keychainDelete: () => -25_293,
             keychainFind: () => -25_300,
             keychainForget: () => -25_294,
@@ -61,6 +63,7 @@ describe('keychain', () => {
 
         // When - each act is asked of both
         const answered = [acting, locked].map((keys) => [
+            keys.add('/k', 'vault.a', value),
             keys.keep('/k', 'vault.a', value),
             keys.read('/k', 'vault.a'),
             keys.delete('/k', 'vault.a'),
@@ -69,8 +72,20 @@ describe('keychain', () => {
 
         // Then - the values are the addon's, and each status is said as the framework's own number
         expect(answered).toStrictEqual([
-            [{ value: undefined }, { value }, { value: undefined }, { value: 2 }],
-            [{ status: -25_293 }, { status: -25_300 }, { status: -25_293 }, { status: -25_294 }],
+            [
+                { value: undefined },
+                { value: undefined },
+                { value },
+                { value: undefined },
+                { value: 2 },
+            ],
+            [
+                { status: -25_299 },
+                { status: -25_293 },
+                { status: -25_300 },
+                { status: -25_293 },
+                { status: -25_294 },
+            ],
         ]);
     });
 
@@ -79,6 +94,7 @@ describe('keychain', () => {
         const odd = [1, 'a value', undefined, 0.5] as const;
         const told = odd.map((answer) =>
             keychainOf({
+                keychainAdd: () => answer,
                 keychainDelete: () => answer,
                 keychainFind: () => answer,
                 keychainForget: () => (answer === 1 ? -1.5 : answer),
@@ -88,6 +104,7 @@ describe('keychain', () => {
 
         // When - each act is asked
         const answered = told.flatMap((keys) => [
+            keys.add('/k', 'vault.a', Uint8Array.of(1)),
             keys.keep('/k', 'vault.a', Uint8Array.of(1)),
             keys.read('/k', 'vault.a'),
             keys.delete('/k', 'vault.a'),

@@ -1,6 +1,6 @@
 import type { Call, Device } from '../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
-import { text } from '../../../../application/fleet/viewed.ts';
+import { list, text } from '../../../../application/fleet/viewed.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
 export type Known = { devices: readonly Device[] | undefined };
@@ -39,6 +39,46 @@ export function placedOf(known: Known, place: string): Placed | undefined {
         : { machine: machine.id, names: [machine.id, machine.name] };
 }
 
+// value: the name a place of this device is shown by, for the id an act is made on.
+export function shownAs(known: Known, target: string): string | undefined {
+    const here = known.devices?.find((one) => one.local);
+    return target === 'This Mac' || target === here?.id
+        ? here?.name
+        : (servedOf(here?.machines) ?? []).find((one) => one.id === target)?.name;
+}
+
+// value: the input each act names its machine by.
+const SEATS: Readonly<Record<string, string>> = {
+    'accounts.sign-in': 'on',
+    'checks.run': 'machine',
+    'machinefile.apply': 'machines',
+    'machinefile.follow': 'machine',
+    'machines.delete': 'name',
+    'machines.keep': 'machine',
+    'machines.restart': 'name',
+    'machines.start': 'name',
+    'machines.stop': 'names',
+    'servers.enable': 'machine',
+    'rules.choose': 'machine',
+    'settings.refresh': 'machine',
+};
+
+// value: the machine an act names that no device is known to hold, once the devices were read.
+export function goneOf(call: Call, { devices }: Known): string | undefined {
+    const key = SEATS[call.name];
+    const level = call.level?.kind === 'machine' ? [call.level.machine] : [];
+    const named = key === undefined ? level : list(call, key);
+    if (devices === undefined) {
+        return undefined;
+    }
+    const held = new Set(
+        devices
+            .flatMap((device) => [device, ...(servedOf(device.machines) ?? [])])
+            .flatMap((one) => [one.id, one.name]),
+    );
+    return named.find((one) => !['', 'this-mac', 'This Mac'].includes(one) && !held.has(one));
+}
+
 // value: whether a name is a machine an act may be asked for.
 export type Mine = (machine: string) => boolean;
 
@@ -64,8 +104,15 @@ export function targetsOf(known: Known) {
         return place !== undefined && (place.machine === id || id === 'This Mac');
     };
     const follower: Mine = (id) => placedOf(known, id)?.machine === id;
+    const host: Mine = (id) => {
+        const place = placedOf(known, id);
+        return place !== undefined && place.machine === undefined;
+    };
     const forCall = (call: Call): Mine => {
-        if (call.name === 'machinefile.apply') {
+        if (call.name === 'awake.keep' || call.name === 'awake.off') {
+            return host;
+        }
+        if (call.name === 'machinefile.apply' || call.name === 'servers.enable') {
             return local;
         }
         return ['machinefile.follow', 'machines.keep', 'rules.choose'].includes(call.name)

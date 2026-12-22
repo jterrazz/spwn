@@ -7,7 +7,7 @@ import type { Around, Body } from './body.ts';
 import { spansOf } from './grid.ts';
 import type { Size, Spans } from './grid.ts';
 import { accountsOf, awakeOf, roomOf } from './levelled.ts';
-import { cpuOf, diskOf, memoryOf } from './vitals.ts';
+import { cpuOf, diskOf, lastSeen, memoryOf } from './vitals.ts';
 
 export type { Around, Body } from './body.ts';
 
@@ -158,12 +158,19 @@ function measured(key: string, around: Around): Body | undefined {
 
     return extraOf(key, around);
 }
-function extraOf(key: string, { accounts, network, awake }: Around): Body | undefined {
+// invariant: what an unreachable place last said is never shown as its present state.
+function dated(body: Body, around: Around): Body {
+    const line = lastSeen(around);
+    return line === undefined || body.kind !== 'said' ? body : { ...body, line, tone: 'off' };
+}
+
+function extraOf(key: string, around: Around): Body | undefined {
+    const { accounts, network, awake } = around;
     if (key === 'accounts' && accounts) {
-        return accountsBody(accounts);
+        return dated(accountsBody(accounts), around);
     }
     if (key === 'ports' && network) {
-        return networkBody(network);
+        return dated(networkBody(network), around);
     }
     if (key === 'awake' && awake) {
         return awakeBody(awake);

@@ -14,15 +14,12 @@ function sentence(refused: FailureError, name: string, machine: string): string 
     return `${subject}: ${mode.when}${cause === '' ? '' : ` (${cause})`}; ${repair}`;
 }
 
-function said(error: unknown, name: string, machine: string): string {
+function said(error: unknown, name: string, machine: string): string | undefined {
     const refused = held(error);
-    if (
-        refused === undefined ||
-        !(refused.mode instanceof Unmanaged || local.has(refused.mode.code))
-    ) {
-        throw error;
-    }
-    return sentence(refused, name, machine);
+    return refused !== undefined &&
+        (refused.mode instanceof Unmanaged || local.has(refused.mode.code))
+        ? sentence(refused, name, machine)
+        : undefined;
 }
 
 // value: the settings of one plan that this machine's home refuses.
@@ -39,17 +36,40 @@ export class Alone {
     // is a fault of the file and refuses the whole plan, and so does a machine that does not answer. The step is shown
     // and digested as any other, so what a person reviewed is what fails.
     failing(name: string, act: 'set' | 'take back', error: unknown): Step {
-        const why = said(error, name, this.#machine);
+        const why = this.#said(name, error);
         this.#failing.push(why);
         return writes(`cannot ${act} ${name}: ${why}`, ['settings', 'levels', name]);
     }
 
-    // invariant: a setting that already holds the value asked is said, never a failure.
-    kept(name: string, error: unknown): void {
-        this.notices.push(said(error, name, this.#machine));
+    // invariant: a file Spwn cannot manage only once the plan runs, on a full disk first, fails its setting alone too;
+    // whatever else failed, a block changed since the review among it, is answered `false` and stops the settings after.
+    failed(name: string, error: unknown): boolean {
+        if (!(held(error)?.mode instanceof Unmanaged)) {
+            return false;
+        }
+        this.#failing.push(this.#said(name, error));
+        return true;
     }
 
-    failure(): Error | undefined {
-        return this.#failing.length === 0 ? undefined : new Error(this.#failing.join('; '));
+    // invariant: a setting that already holds the value asked is said, never a failure.
+    kept(name: string, error: unknown): void {
+        this.notices.push(this.#said(name, error));
+    }
+
+    // value: what the run ends with: what stopped it, after every setting that failed alone.
+    failure(stopped?: Error): Error | undefined {
+        if (this.#failing.length === 0) {
+            return stopped;
+        }
+        const last = stopped === undefined ? [] : [stopped.message];
+        return new Error([...this.#failing, ...last].join('; '), { cause: stopped });
+    }
+
+    #said(name: string, error: unknown): string {
+        const why = said(error, name, this.#machine);
+        if (why === undefined) {
+            throw error;
+        }
+        return why;
     }
 }

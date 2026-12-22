@@ -14,6 +14,15 @@ export interface Occasion {
 // value: how many refusals a reading lists: the oracle lists every one (`specs/port/divergences.md`, "The schema").
 export const listed = 1000;
 
+// value: whether one more refusal is past the bound: it is counted here, and nobody writes its sentence.
+export function passed(reading: Reading): boolean {
+    if (reading.refusals.length < listed) {
+        return false;
+    }
+    reading.count++;
+    return true;
+}
+
 // value: one reading of one file: whom its refusals name, the page they send to, the key the root holds beside its
 // description, the document's own words, and every refusal so far.
 export class Reading {
@@ -39,10 +48,10 @@ export class Reading {
     // invariant: a document that keeps its own words for a refusal is asked first; its sentence replaces the
     // reading's, and the nearest name is still said after it.
     refused(at: Node | null, fault: Fault, says: string, nearest: string): void {
-        this.count++;
-        if (this.refusals.length >= listed) {
+        if (passed(this)) {
             return;
         }
+        this.count++;
         const asked = at === null ? fault : fault.written(at.text);
         const own = this.words?.(asked) ?? '';
         const sentence =
