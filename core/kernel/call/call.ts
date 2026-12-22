@@ -6,28 +6,18 @@ import type { Declaration, Plans, Unplanned } from './declaration.ts';
 import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 import { marshal } from './json.ts';
-import { badInput, field, isPlanning, metaOf, undeclared, unknown, worded } from './meta.ts';
+import { badInput, field, metaOf, undeclared, unknown, worded } from './meta.ts';
 import type { Handler, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
+import { isPlanning } from './planning.ts';
 
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export { told } from './inputs.ts';
 export type { Handler, Meta, Plan } from './meta.ts';
 export { isPanic } from './panic.ts';
-export {
-    badInput,
-    brick,
-    field,
-    isPlanning,
-    planning,
-    reading,
-    undeclared,
-    unknown,
-    verb,
-    worded,
-    writtenOnce,
-} from './meta.ts';
+export { isPlanning, planning, reading } from './planning.ts';
+export { badInput, brick, field, undeclared, unknown, verb, worded, writtenOnce } from './meta.ts';
 
 type Document = Readonly<Record<string, unknown>>;
 

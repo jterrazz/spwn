@@ -3,13 +3,14 @@ import { bind } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
-import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
+import { extensionOf, extensionsOf, noExtension } from '../../contract/extensions.ts';
 import { state } from '../../contract/state.ts';
 import type { Standing, Standings, StateInput } from '../../contract/state.ts';
 import { unnamed } from '../../contract/switches.ts';
-import { here } from './active.ts';
 import type { Gate } from './active.ts';
 import { build, shownExtension } from './build.ts';
+import { word } from './chosen.ts';
+import { standsOn } from './kind.ts';
 import type { Switches } from './switches.ts';
 
 // value: what a state is read with: the gate that starts the work of a part, the machines, and the switches.
@@ -20,6 +21,24 @@ type Read = {
     readonly switches: Switches;
 };
 
+function whyOf(error: unknown): string {
+    return kept(error instanceof Error ? error.message : String(error));
+}
+
+// value: the choices that bear on a machine, or why one could not be read: what decided stands all the same.
+async function beneath(
+    switches: Switches,
+    context: Context,
+    machine: string,
+    name: string,
+): Promise<Pick<Standing, 'choices' | 'says'>> {
+    try {
+        return { choices: await switches.chosen.every(context, machine, name) };
+    } catch (error) {
+        return { says: whyOf(error) };
+    }
+}
+
 async function standingOf(
     given: Pick<Read, 'gate' | 'switches'>,
     context: Context,
@@ -28,14 +47,19 @@ async function standingOf(
 ): Promise<Standing> {
     const { name } = part;
     try {
-        if (!(await here(given.gate, context, part, machine))) {
+        if (!(await standsOn(given.gate, context, part, machine))) {
             return { name, state: 'absent' };
         }
         const { from, on } = await given.switches.decided(context, machine, name);
-        return { from, name, state: on ? 'on' : 'off' };
+        return {
+            from,
+            name,
+            state: word(on),
+            off: await given.switches.offWould(context, machine, name),
+            ...(await beneath(given.switches, context, machine, name)),
+        };
     } catch (error) {
-        const said = error instanceof Error ? error.message : String(error);
-        return { name, says: kept(said), state: 'unread' };
+        return { name, says: whyOf(error), state: 'unread' };
     }
 }
 
@@ -50,6 +74,10 @@ function stateOf(
         if (input.machine === '') {
             throw unnamed.of('');
         }
+        const asked = extensions.filter((one) => ['', one.name].includes(input.extension));
+        if (asked.length === 0 && input.extension !== '') {
+            throw noExtension.of(input.extension);
+        }
         const machine = await given.locate(context, input.machine);
         const [file, unread] = await given.switches.followed(context, machine);
         return {
@@ -58,7 +86,7 @@ function stateOf(
             file,
             unread,
             extensions: await Promise.all(
-                extensions.map(async (part) => await standingOf(given, context, part, machine)),
+                asked.map(async (part) => await standingOf(given, context, part, machine)),
             ),
         };
     };
