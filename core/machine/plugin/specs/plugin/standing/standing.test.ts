@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { installing } from '../__setup__/asked.ts';
 import { plannedByKey } from '../__setup__/keyed.ts';
 import type { System } from '../__setup__/world.adapter.ts';
 import { context, record, tool, world } from './__setup__/standing.ts';
@@ -203,6 +204,92 @@ describe('standing', () => {
         ];
         expect(read).toStrictEqual([extra, extra]);
     });
+
+    // invariant: a manager that is not on the machine holds nothing, which the shell says of its program; one that is
+    // there and cannot list what it holds refuses the read, as it does a plan.
+    test.each([
+        ['uv', '@fleet/global', 'tool'],
+        ['bun', '@fleet/global', 'tool'],
+        ['mise', '@fleet/node', 'node'],
+    ])(
+        'an app of a fresh machine that waits for %s is read as one to install',
+        async (manager, plugin, pkg) => {
+            // Given - a fresh Ubuntu whose file pins an app to a manager another plugin of the file brings
+            const pinned = { name: plugin, via: manager };
+            const { read } = world({ plugins: JSON.stringify([`@spwn/${manager}`, pinned]) });
+
+            // When - its apps are read
+            const standings = await read();
+
+            // Then - the app names that manager, and nothing says it is there
+            expect(standings.find((one) => one.plugin === plugin)).toStrictEqual({
+                named: true,
+                picks: { manager, pkg },
+                plugin,
+            });
+        },
+    );
+
+    test('a manager that is there and cannot list what it holds refuses the read of the apps', async () => {
+        // Given - an Ubuntu that holds Bun, whose list fails
+        const { dev, read } = world({
+            managers: '{"prefer":["bun"]}',
+            plugins: '["@fleet/global"]',
+        });
+        dev.held.add('bun');
+        dev.listExit = 1;
+
+        // Then - the read is refused
+        const told = await read().then(() => '', String);
+        expect(told).toContain('cannot read package inventory with bun');
+    });
+
+    // invariant: only the shell's own word says a manager is not there: one it finds whose every run ends as a program not
+    // found does, and one the shell could not be asked of, each refuse the read.
+    test.each([
+        ['uv', '@fleet/global', 'uv'],
+        ['bun', '@fleet/global', 'bun'],
+        ['mise', '@fleet/node', '/bin/sh'],
+    ])(
+        'a machine that does not say it lacks %s refuses the read of the apps',
+        async (manager, plugin, asked) => {
+            // Given - one whose shell finds the program, which answers nothing, and one whose shell cannot look for it
+            const told = [];
+            for (const found of [true, false]) {
+                const { dev, read } = world({
+                    plugins: JSON.stringify([`@spwn/${manager}`, { name: plugin, via: manager }]),
+                });
+                (found ? dev.held : dev.fails).add(
+                    found ? `command:${manager}` : '/bin/sh -c command -v',
+                );
+                told.push(await read().then(() => '', String));
+            }
+
+            // Then - both say which list could not be read
+            const refusal = `cannot read package inventory with ${asked}`;
+            expect(told.map((one) => one.includes(refusal))).toStrictEqual([true, true]);
+        },
+    );
+
+    test.each(['uv', 'bun', 'mise'])(
+        'a record of %s stands once it is taken off the machine by hand, and the apps say it is gone',
+        async (manager) => {
+            // Given - an Ubuntu Spwn installed the manager on
+            const plugin = `@spwn/${manager}`;
+            const { dev, read } = world({ plugins: JSON.stringify([plugin]) });
+            await dev.command(...installing(plugin));
+            const [there] = await read();
+
+            // When - a person takes it off, and the apps are read again
+            dev.held.delete(manager);
+            const [away] = await read();
+
+            // Then - the record is told in both, and only the second says its manager is gone
+            expect(there).toMatchObject({ kept: { manager: 'script' }, plugin });
+            expect(away?.kept).toStrictEqual(there?.kept);
+            expect([there?.gone, away?.gone]).toStrictEqual([undefined, true]);
+        },
+    );
 
     test('testReadingTheAppsChangesNothing: no step runs and no record is written', async () => {
         // Given - an Ubuntu whose file names the tool, not installed

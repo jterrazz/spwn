@@ -58,7 +58,8 @@ export function previewed(document: unknown, program: string): View {
         plain(text(one, 'says')),
     ]);
     const digest = text(document, 'digest');
-    const next = `create it: \`${program} machines create <name> --from ${text(document, 'file')} --preview ${digest} --press <word>\``;
+    const tied = yes(document, 'coverable') ? ` --preview ${digest} --press <word>` : '';
+    const next = `create it: \`${program} machines create <name> --from ${text(document, 'file')}${tied}\``;
     const blocks: Block[] = [
         {
             fields: [

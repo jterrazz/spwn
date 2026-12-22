@@ -1,7 +1,7 @@
 import type { BackgroundJob } from '../../../../application/fleet/exposed.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Link } from '../watched.ts';
-import { askedOnce, everyOf, isObject, textOf } from './asked.ts';
+import { askedOnce, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
 function details(item: Record<string, unknown>) {
@@ -51,45 +51,38 @@ export function journalOf(link: Link): Fleet['journal'] {
     });
 }
 
-const names: Readonly<Record<string, string>> = {
-    spwn: 'Spwn',
-    known: 'Known apps',
-    unknown: 'Other jobs',
+const STATES: Readonly<Record<string, string>> = {
+    failing: 'Last run failed',
+    orphan: 'Program missing',
 };
 
+function jobOf(one: unknown): BackgroundJob | undefined {
+    const [name, group, run] = [textOf(one, 'label'), textOf(one, 'group'), textOf(one, 'run')];
+    if (name === undefined || group === undefined || run === undefined) {
+        return undefined;
+    }
+    const broken = Object.hasOwn(STATES, group) ? STATES[group] : undefined;
+    const app = group === 'spwn' ? 'Spwn' : textOf(one, 'app');
+    const running = run === 'running';
+    return {
+        ...(app === undefined || app === '' ? {} : { app }),
+        ...(broken === undefined ? {} : { broken: true }),
+        name,
+        ...(running ? { running } : {}),
+        state: broken ?? (running ? 'Running' : 'Waiting'),
+    };
+}
+
+// value: a group the engine only counts, when it was not asked for every job.
+function countedOf(one: unknown): BackgroundJob | undefined {
+    const [name, many] = [textOf(one, 'group'), numberOf(one, 'jobs')];
+    return name === undefined || many === undefined || many < 0 || !Number.isSafeInteger(many)
+        ? undefined
+        : { many, name, state: 'Not named' };
+}
+
 export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
-    const visible = everyOf(isObject(answer) ? answer.automations : undefined, (one) => {
-        const name = textOf(one, 'label');
-        const group = textOf(one, 'group');
-        const run = textOf(one, 'run');
-        if (name === undefined || group === undefined || run === undefined) {
-            return;
-        }
-        return {
-            name,
-            state:
-                group === 'failing'
-                    ? 'Last run failed'
-                    : group === 'orphan'
-                      ? 'Program missing'
-                      : run,
-        };
-    });
-    const folded = everyOf(isObject(answer) ? answer.folded : undefined, (one) => {
-        const name = textOf(one, 'group');
-        const count =
-            isObject(one) &&
-            typeof one.jobs === 'number' &&
-            Number.isSafeInteger(one.jobs) &&
-            one.jobs >= 0
-                ? one.jobs
-                : undefined;
-        return name !== undefined && count !== undefined
-            ? {
-                  name: Object.hasOwn(names, name) ? (names[name] ?? name) : name,
-                  state: String(count),
-              }
-            : undefined;
-    });
-    return visible && folded ? [...visible, ...folded] : undefined;
+    const named = everyOf(listOf(answer, 'automations'), jobOf);
+    const counted = everyOf(listOf(answer, 'folded'), countedOf);
+    return named && counted ? [...named, ...counted] : undefined;
 }

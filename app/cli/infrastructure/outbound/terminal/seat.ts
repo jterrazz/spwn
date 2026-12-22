@@ -77,8 +77,9 @@ export class Terminal implements Seat {
 
     // invariant: a question is the help of the input, then its name, on the stream of refusals; its answer is the line
     // typed, its spaces cut.
-    async ask(input: Input): Promise<string> {
-        this.#err.write(`${input.help}\n${input.name}: `);
+    async ask(input: Input, about = ''): Promise<string> {
+        const said = about === '' ? '' : `${about}\n`;
+        this.#err.write(`${said}${input.help}\n${input.name}: `);
         const typed = await this.#in();
         return typed.trim();
     }

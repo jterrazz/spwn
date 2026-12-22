@@ -119,7 +119,7 @@ describe('packages', () => {
             '',
             [
                 'dev: apt-get update -qq',
-                'dev: env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool=1.0',
+                'dev: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0',
             ],
         ]);
         expect(strict(answer, changed).notices).toStrictEqual([

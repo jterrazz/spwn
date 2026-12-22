@@ -83,7 +83,7 @@ describe('proved', () => {
     );
 
     test.each(names)(
-        'a guest that took the place of the copy of %s is named, and its own delete frees the update',
+        'a guest that took the place of the copy of %s is named, and stays until its owner removes it',
         async (name) => {
             // Given - a copy deleted with Tart, and another guest under its name
             const { ask, guest, images, next, technology } = await copied(name);
@@ -91,13 +91,14 @@ describe('proved', () => {
             await technology.create(context, next, 'neighbor');
             const byHand = await technology.identity(context, next);
 
-            // When - the image is asked for, that guest deleted by its name, then the image asked for again
+            // When - the image is asked for, that guest deleted by its name, then with Tart, and the image asked for again
             const refused = await code(ask(name));
             const stands = [
                 await technology.identity(context, next),
                 await technology.identity(context, name),
             ];
-            const deleted = await code(images.delete(context, { image: next }));
+            const deleted = await code(images.delete(context, { image: next, unproved: next }));
+            await technology.delete(context, next);
             const image = await technology.identity(context, name);
             const again = await code(ask(name));
 
@@ -105,27 +106,28 @@ describe('proved', () => {
             expect([refused, stands, deleted, image, again]).toStrictEqual([
                 'image.build-left',
                 [byHand, guest],
-                '',
+                'image.occupied',
                 guest,
                 '',
             ]);
         },
     );
 
-    test('a guest made by hand under the copy of a fixed name has a way out too', async () => {
+    test('a guest made by hand under the copy of a fixed name stays until its owner removes it', async () => {
         // Given - next-macos made by hand, with no record
         const { ask, images, technology } = await held('macos');
         await technology.create(context, 'next-macos', 'neighbor');
 
-        // When - macos is updated, that guest deleted by its name, then macos updated again
+        // When - macos is updated, that guest deleted by its name, then with Tart, and macos updated again
         const said = [
             await code(ask('macos')),
-            await code(images.delete(context, { image: 'next-macos' })),
-            await code(ask('macos')),
+            await code(images.delete(context, { image: 'next-macos', unproved: 'next-macos' })),
         ];
+        await technology.delete(context, 'next-macos');
+        said.push(await code(ask('macos')));
 
-        // Then - the refusal had a way out
-        expect(said).toStrictEqual(['image.build-left', '', '']);
+        // Then - only its owner's tool removed it
+        expect(said).toStrictEqual(['image.build-left', 'image.occupied', '']);
     });
 
     test.each(names)(
@@ -248,7 +250,7 @@ describe('proved', () => {
         const done = await code(ask('macos'));
 
         // Then - the refusal in between was for that moment only
-        expect([refused, kept, done]).toStrictEqual(['image.occupied', before, '']);
+        expect([refused, kept, done]).toStrictEqual(['image.unproved', before, '']);
     });
 
     test('the mark of another guest goes once the guest of the image is back', async () => {
@@ -283,7 +285,7 @@ describe('proved', () => {
         }
 
         // Then - the first is replaced, and the second left whole
-        expect(said).toStrictEqual(['', 'image.occupied']);
+        expect(said).toStrictEqual(['', 'image.unproved']);
     });
 
     test.each(names)(
