@@ -71,7 +71,7 @@ const tools: Readonly<Record<string, string>> = {
     python: ':',
     soffice: 'echo page > a.pdf',
     // value: a reader takes a mark that touches the edge of the picture for a part of the number.
-    tesseract: 'test -s "$1" && ! grep -q "^1" "$1" && echo 42',
+    tesseract: 'test -s "$1" && ! tail -n +3 "$1" | grep -q "^1" && echo 42',
 };
 // value: the tool each check asks.
 const askedTool: Readonly<Record<string, string>> = {
