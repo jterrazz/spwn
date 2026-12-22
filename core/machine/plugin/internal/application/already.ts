@@ -3,7 +3,7 @@ import type { Install } from '../../contract/documents.ts';
 import { managerOf } from './exact.ts';
 import type { Exact } from './exact.ts';
 import type { Act } from './planning.ts';
-import { alreadyHis } from './saying.ts';
+import { alreadyThere } from './saying.ts';
 
 type Has = ((name: string) => boolean) | undefined;
 
@@ -41,7 +41,7 @@ export function worded(
     }));
 }
 
-// value: a sentence for each version of a person the steps of a first install take into use.
+// value: a sentence for each version already there that the steps of a first install take into use.
 export function takenUp(
     plugin: string,
     at: Install | undefined,
@@ -50,7 +50,7 @@ export function takenUp(
 ): readonly string[] {
     return (at === undefined ? acts : []).flatMap(({ exact }) =>
         exact !== undefined && loose?.(exact.name, exact.version) === true
-            ? [alreadyHis(plugin, exact)]
+            ? [alreadyThere(plugin, exact)]
             : [],
     );
 }

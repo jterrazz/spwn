@@ -101,6 +101,19 @@ export function homedOf(home: Account | undefined): (() => Promise<Home>) | unde
     };
 }
 
+// value: how a handle reads and turns the switch of its own extension on its machine.
+function switching(
+    given: Handed,
+): Pick<Machine, 'fileNaming' | 'turn' | 'turnedHere' | 'turnedOn'> {
+    const { machine, of, switches } = given;
+    return {
+        turn: async (context, on) => await switches.own(context, machine, of.name, on),
+        fileNaming: async (context) => await switches.fileNaming(context, machine, of.name),
+        turnedHere: async (context) => await switches.turnedHere(context, machine, of.name),
+        turnedOn: async (context) => await switches.turnedOn(context, machine, of.name),
+    };
+}
+
 export function handle(given: Handed): Machine {
     const { creation, fleet, machine, of, port } = given;
     const kept = (history: string): Place => ({
@@ -156,8 +169,7 @@ export function handle(given: Handed): Machine {
         run: async (context, ...command) => await run(context, command),
         runGiven: async (context, input, ...command) =>
             await fleet.run(context, machine, command, input),
-        turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
-        turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
+        ...switching(given),
     };
     return opened;
 }

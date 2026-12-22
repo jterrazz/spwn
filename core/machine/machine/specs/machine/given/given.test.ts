@@ -113,10 +113,11 @@ describe('given', () => {
         // Given - a guest whose agent loses the first line
         const { reached } = laid('cuts');
 
+        // When - it is run with one
+        const told = await refusal(async () => await reached.run(context, 'dev', ['cat'], input));
+
         // Then - refused by its cause, never run on what is left
-        expect(await refusal(async () => await reached.run(context, 'dev', ['cat'], input))).toBe(
-            `${noInput.code}: dev`,
-        );
+        expect(told).toBe(`${noInput.code}: dev`);
     });
 
     test('an exit of the command itself is its own answer, even the one of a guest that took no input', async () => {

@@ -45,10 +45,10 @@ async function asleep(dev: Laid, act: (on: Fleet) => Promise<void>) {
         extensions: [poem],
         guests: {
             ...booted,
-            answers: (name, command) =>
+            answers: (name, command, input) =>
                 command[0] === 'say'
                     ? { errors: '', exit: 0, output: '' }
-                    : booted.answers?.(name, command),
+                    : booted.answers?.(name, command, input),
             registry: 'base',
             resizes: true,
         },

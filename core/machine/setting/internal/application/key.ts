@@ -13,8 +13,8 @@ import { Alone } from './alone.ts';
 import type { Last, Reviewed } from './blocks.ts';
 import { carried } from './carrying.ts';
 import type { Pending } from './carrying.ts';
+import { here, stepsOf } from './judged.ts';
 import { managed } from './managed.ts';
-import { here, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
 
 // value: the admin steps and the restarts among steps, each shown beside its setting, an admin step with its exact

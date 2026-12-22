@@ -60,6 +60,8 @@ function flaky(machine: Machine): Flaky {
         },
         runGiven: machine.runGiven,
         turn: machine.turn,
+        fileNaming: machine.fileNaming,
+        turnedHere: machine.turnedHere,
         turnedOn: machine.turnedOn,
     };
     return { down, handle, machine };

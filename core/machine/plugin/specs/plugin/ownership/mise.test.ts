@@ -3,7 +3,11 @@ import { settled } from '@spwn/test/double';
 import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    background,
+    recordedOutput,
+    recording,
+} from '../../../../../kernel/confirmation/context.ts';
 import { changed, planned } from '../../../contract/documents.ts';
 import { copyOf } from '../../../internal/application/identity.ts';
 import { installing, removal, updating } from '../__setup__/asked.ts';
@@ -14,8 +18,9 @@ const plugin = '@fleet/node';
 const other = '@fleet/npm';
 const night = withheld(background());
 const manifest = "kind: plugin\nsummary: 'Node.'\napp:\n    install:\n        mise: node\n";
-const gives = 'To give it to Spwn, run `mise uninstall node@22`, then apply';
-const seen = `${plugin}: left node@22, it is on the machine, and Spwn does not know who installed it. To update it yourself, run \`mise use -g node@22\`. ${gives}`;
+const gives = 'To give it to Spwn, run `mise uninstall node@22.24.0`, then apply';
+const seen = `${plugin}: left node@22, it is on the machine, and Spwn does not know who installed it. To update it yourself, run \`mise -C / upgrade --bump node@22\`. ${gives}`;
+const there = `${plugin}: node 22.24.0 was already on the machine, and Spwn does not know who installed it, so Spwn uses it, and never updates or removes it. ${gives}`;
 const asked = `${plugin}: left node@22, its manager kept it: another of its files asks for it, or a program still runs from it`;
 
 // value: an Ubuntu that holds mise and what is given, and follows a file that pins the plugins of Node to mise at 22.
@@ -42,7 +47,7 @@ async function noRoot(): Promise<never> {
 // value: each command that changed a tool of mise, by its words and the names it was handed.
 function acts(dev: World): readonly string[] {
     return dev.ran.flatMap((line) => {
-        const verb = /--yes (?<verb>use|unuse) --path/u.exec(line)?.groups?.verb;
+        const verb = /--yes (?<verb>use|unuse|unuse --no-prune) --path/u.exec(line)?.groups?.verb;
         return verb === undefined ? [] : [`${verb} ${line.split(' sh ').at(-1) ?? ''}`];
     });
 }
@@ -187,12 +192,49 @@ describe('mise', () => {
         const rows = await dev.shelf.rows(background());
         const [removed] = await dev.command(...removal(plugin));
 
-        // Then - the plan and the install say whose it is, no receipt was taken, and the version was never removed
-        const his = `${plugin}: node 22.24.0 was already on the machine, so it stays yours: Spwn uses it, and never updates or removes it. ${gives}`;
-        expect([strict(plan, planned).notices, noticesOf(answer)]).toStrictEqual([[his], [his]]);
+        // Then - the plan and the install say it was there, no receipt was taken, and the version was never removed
+        expect([strict(plan, planned).notices, noticesOf(answer)]).toStrictEqual([
+            [there],
+            [there],
+        ]);
         expect([exit, removed]).toStrictEqual([0, 0]);
         expect([...rows.values()].join('')).not.toContain('"receipts":[{');
-        expect(acts(dev)).toStrictEqual(['use node@22.24.0']);
+        expect(nodes(dev)).toStrictEqual(['mise-other:node@22.24.0']);
+    });
+
+    // invariant: a version nobody is known to have installed is the machine's again once its plugin is gone: it stays, and
+    // Spwn's own file, which its owner does not write, no longer makes mise run it.
+    test('a removal takes its pin out of the file of Spwn, and leaves a version that was there', async () => {
+        // Given - Node, there before the plugin that uses it
+        const dev = ubuntu([plugin], 'mise-other:node@22.24.0');
+        await dev.command(...installing(plugin));
+        dev.ran.splice(0);
+
+        // When - the plugin is removed
+        const [removed, said] = await dev.command(...removal(plugin));
+
+        // Then - no pin is left, the version is, and the answer gives the command that removes that very version
+        const left = `${plugin}: left node@22, no receipt, so Spwn does not know who installed it. To remove it yourself, run \`mise uninstall node@22.24.0\``;
+        expect([removed, noticesOf(said)]).toStrictEqual([0, [left]]);
+        expect([acts(dev), nodes(dev)]).toStrictEqual([
+            ['unuse --no-prune node'],
+            ['mise-other:node@22.24.0'],
+        ]);
+    });
+
+    // invariant: what a person was told of a copy they may have installed is in the journal of the act, not only in an answer.
+    test('the journal of an install keeps what it said of a version that was there', async () => {
+        // Given - an install the journal records, over a version that was there
+        const dev = ubuntu([plugin], 'mise-other:node@22.24.0');
+        const journaled = recording(background(), 'plugins.install');
+        dev.commandContext = journaled;
+
+        // When - it is installed
+        const [exit] = await dev.command(...installing(plugin));
+
+        // Then - the sentence is there, once
+        expect(exit).toBe(0);
+        expect(recordedOutput(journaled).split(there)).toHaveLength(2);
     });
 
     test('a configuration mise cannot read is said by its own line, and nothing is done', async () => {

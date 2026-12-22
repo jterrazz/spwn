@@ -40,6 +40,8 @@ export function machineOf(
         run: refused,
         runGiven: refused,
         turn: refused,
+        fileNaming: refused,
+        turnedHere: refused,
         turnedOn: async () => true,
     };
 }

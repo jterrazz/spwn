@@ -18,9 +18,7 @@ describe('whole', () => {
             const home = homeOf(laid);
             const before = home.files();
             const steps = effect().set?.(value) ?? [];
-            const declared = new Set(
-                [...steps, ...effect().undo].flatMap((step) => step.files()),
-            );
+            const declared = new Set([...steps, ...effect().undo].flatMap((step) => step.files()));
 
             // When - one is set, then the other, then taken back
             const exits = [

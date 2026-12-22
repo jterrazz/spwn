@@ -48,6 +48,8 @@ export function shut(name: string, base: Handle): Handle {
         run: base.run,
         runGiven: base.runGiven,
         turn: base.turn,
+        fileNaming: base.fileNaming,
+        turnedHere: base.turnedHere,
         turnedOn: base.turnedOn,
     };
 }

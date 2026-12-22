@@ -958,6 +958,8 @@ export type Machine = {
     readonly history: (context: Context, history: string) => Promise<readonly string[]>;
     readonly turnedOn: (context: Context) => Promise<boolean>;
     readonly turn: (context: Context, on: boolean) => Promise<string>;
+    readonly fileNaming: (context: Context) => Promise<string>;
+    readonly turnedHere: (context: Context) => Promise<boolean>;
     readonly engine: () => number;
     readonly now: () => string;
     readonly guest: () => boolean;
@@ -1320,6 +1322,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly name: string;
     readonly secret?: true;
     readonly summary: string;
+    readonly undone?: Undone;
 };
 type Worded = {
     readonly erases?: string;
@@ -1387,6 +1390,7 @@ export type Meta = {
     readonly reads: Wired<unknown>;
     readonly secret?: true;
     readonly summary: string;
+    readonly undone?: Undone;
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
@@ -1395,6 +1399,12 @@ export type Meta = {
 export type Plan = {
     readonly steps: readonly string[];
     readonly writes: readonly string[];
+};
+
+file core/kernel/call/undone.ts
+export type Undone = {
+    readonly again: string;
+    readonly machines: (answer: unknown) => readonly string[];
 };
 
 file core/kernel/configuration/configuration.ts
@@ -2104,6 +2114,7 @@ export declare class Step {
     static writesUnknown(does: string, run: readonly string[], why: string): Step;
     asRoot(): Step;
     given(input: Value): Step;
+    handed(text: string): Step;
     saying(does: string): Step;
     does(): string;
     run(): string[];

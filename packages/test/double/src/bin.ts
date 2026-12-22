@@ -20,10 +20,15 @@ export const guestMarker = '/var/tmp/spwn-proof-guest';
 // the two the owner's rulings name, and the lot that marked it.
 
 const marked =
-    /^(?:tmp-bench3|tmp-desktop1-build) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
+    /^(?<name>tmp-bench3|tmp-desktop1-build) throwaway guest, marked for T0-KIT by amendment 10, \d{4}-\d{2}-\d{2}\n?$/u;
+
+// value: the guest a marker names, none when its words are not those of a throwaway guest.
+export function guestNamed(words: string): string | undefined {
+    return marked.exec(words)?.groups?.name;
+}
 
 export function guest(marker: string): boolean {
-    return existsSync(marker) && marked.test(readFileSync(marker, 'utf8'));
+    return existsSync(marker) && guestNamed(readFileSync(marker, 'utf8')) !== undefined;
 }
 
 // value: the programs the Go oracle runs by a path of its own, which never meet a bin's PATH, read from its code:

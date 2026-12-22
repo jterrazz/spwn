@@ -207,9 +207,7 @@ describe('carried', () => {
 
         // Then - it is refused and nothing ran as root
         expect([exit, root.ran]).toStrictEqual([1, []]);
-        expect(refused).toContain(
-            'install lift as root: no admin step of the plan that was read',
-        );
+        expect(refused).toContain('install lift as root: no admin step of the plan that was read');
     });
 
     test('testACarriedKeysPlanChangedAfterTheAuthorizationChangesNothing: what the key still holds of its steps never reaches root', async () => {

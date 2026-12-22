@@ -39,10 +39,12 @@ function shelf(): Shelf {
 }
 
 // value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, a path they
-// hold, how apt ends its dry run, and what the refresh of its lists prints.
+// hold, how apt ends its dry run, what the refresh of its lists prints, and the words of a command root runs that is
+// refused there.
 export type Guest = {
     arch: string;
     dry?: Ran;
+    fails?: string;
     holds?: string;
     lists?: string;
     release: string;
@@ -60,8 +62,15 @@ function said(output: string): Ran {
     return { errors: '', exit: 0, output };
 }
 
+// value: how a command root runs ends when the guest refuses it.
+function stopped({ fails }: Guest, command: readonly string[]): Ran | undefined {
+    return fails !== undefined && command[0] === 'sudo' && command.join(' ').includes(fails)
+        ? { errors: '', exit: 100, output: '' }
+        : undefined;
+}
+
 function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['answers']>) {
-    return (name: string, command: readonly string[]): Ran | undefined => {
+    return (name: string, command: readonly string[], input: string): Ran | undefined => {
         const line = command.join(' ');
         if (line.includes('uname -s; uname -m;')) {
             return said(
@@ -83,7 +92,7 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         if (command[0] === 'curl') {
             return said('echo installed\n');
         }
-        return before(name, command);
+        return stopped(guest, command) ?? before(name, command, input);
     };
 }
 
