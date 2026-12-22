@@ -1,9 +1,12 @@
 import { missing } from '../../../double/src/asked.ts';
 import { memoryPackageData } from '../../../double/src/data.ts';
+import { settled } from '../../../double/src/settle.ts';
 
 const starters = ['sh', 'env', 'su', 'doas'];
 
 describe('starters', () => {
+    afterEach(settled);
+
     test('a case of a shell, or of a program that runs any other, is refused whatever it says', () => {
         // Given - a package that holds a case of each, and a guest with nothing missing
         const words = 'env:\n    - HOME=$WORKDIR\nruns:\n    - command: -c true\n      exit: 0\n';

@@ -74,11 +74,15 @@ jobs:
         steps:
             - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
               with:
+                  fetch-depth: 2
                   persist-credentials: false
+            - id: touched
+              run: bash .github/release/touched.sh
             - run: bash .github/release/setup.sh
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
             - run: make attest-linux
+              if: steps.touched.outputs.systems != 'skip'
 
     build:
         name: Build

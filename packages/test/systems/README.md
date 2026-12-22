@@ -92,7 +92,10 @@ Two commands make a real run.
   image and starts [one container](../specs/oracle/attest/__setup__/container.ts)
   with no network, nothing of the host mounted and an ordinary user. It needs
   no marker. It starts the listeners a case asks for, and writes
-  `.artifacts/attest/ubuntu-24.04.yaml`. CI runs it on every pull request.
+  `.artifacts/attest/ubuntu-24.04.yaml`. The programs come from Ubuntu's
+  archive at the day its [Dockerfile](../specs/oracle/attest/__fixtures__/ubuntu/Dockerfile)
+  names, so a new version is a change of that file. CI runs it on every pull
+  request but one that [changes only folders it never reads](../../../.github/release/touched.sh).
   The container goes when the run ends, however it ends.
   One known disagreement is [proved there](../specs/oracle/attest/linux.guest.test.ts)
   and its case stays pending. For a listener on every interface a real `ss`

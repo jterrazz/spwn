@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Standing } from '../../../../double/src/asked.ts';
@@ -103,8 +104,8 @@ function marksOf(inside: Container['inside'], image: string): Marks {
 
 // invariant: the container lives as long as the pipe this process holds to it: however this process ends, `kill -9`
 // included, the pipe closes, its one program reads the end, and Docker removes it.
-function living(flags: readonly string[], name: string): () => void {
-    const words = ['spwn-real-run', 'timeout', String(life), 'cat'];
+function living(flags: readonly string[], name: string, image: string): () => void {
+    const words = [image, 'timeout', String(life), 'cat'];
     const run = Bun.spawn(['docker', 'run', '-i', '--rm', '--name', name, ...flags, ...words], {
         stdio: ['pipe', 'ignore', 'inherit'],
     });
@@ -118,23 +119,46 @@ function living(flags: readonly string[], name: string): () => void {
     return () => {
         void run.stdin.end();
         started(['docker', 'rm', '-f', name]);
+        // value: Docker answers before the container is gone, so its going is waited for, five seconds at most.
+        for (let left = 50; left > 0 && started(['docker', 'inspect', name]).exit === 0; left -= 1) {
+            Bun.sleepSync(100);
+        }
     };
+}
+
+// value: the image of the folder's files, named by their sum, so two copies of the tree never build over each other. An
+// archive that does not answer is asked three times in all.
+function built(): string {
+    const sum = new Bun.CryptoHasher('sha256');
+    for (const file of readdirSync(folder).toSorted()) {
+        sum.update(`${file}\n`).update(readFileSync(join(folder, file)));
+    }
+    const tag = `spwn-real-run:${sum.digest('hex').slice(0, 12)}`;
+    const build = ['docker', 'build', '-q', '-t', tag, folder];
+    for (let left = 2; left > 0; left -= 1) {
+        if (started(build).exit === 0) {
+            return tag;
+        }
+        Bun.sleepSync(5000);
+    }
+    told(build);
+    return tag;
 }
 
 // invariant: the container reaches no network, nothing of its host is mounted in it, and its user is an ordinary one.
 export function opened(): Container {
     const name = `spwn-real-run-${String(process.pid)}`;
-    told(['docker', 'build', '-q', '-t', 'spwn-real-run', folder]);
+    const tag = built();
     const limits = ['--network', 'none', '--cpuset-cpus', '0,1', '--pids-limit', '256'];
     const six = ['--sysctl', 'net.ipv6.conf.all.disable_ipv6=0'];
-    const close = living(['--init', '--label', label, ...limits, ...six], name);
+    const close = living(['--init', '--label', label, ...limits, ...six], name, tag);
     const inside: Container['inside'] = (words, given = {}) => {
         const { env = [], home = '/home/guest', stdin } = given;
         const variables = ['LC_ALL=C', `HOME=${home}`, ...env].flatMap((one) => ['-e', one]);
         const as = ['docker', 'exec', '-i', '-u', 'guest', '-w', home];
         return started([...as, ...variables, name, ...words], stdin);
     };
-    const image = told(['docker', 'image', 'inspect', '-f', '{{.Id}}', 'spwn-real-run']);
+    const image = told(['docker', 'image', 'inspect', '-f', '{{.Id}}', tag]);
     return {
         close,
         host: {
