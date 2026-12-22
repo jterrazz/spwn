@@ -30,8 +30,9 @@ export type Answer = {
     readonly unsupervised?: boolean;
 };
 
-// invariant: the input of a command crosses to the child on this pipe alone, which no other process reads, and never in
-// the words of a process.
+// invariant: the input of a command is bytes and nothing else: no program, path nor option is read from it, whatever it
+// says. It crosses to the child on this pipe alone, which no other process reads, and goes from there to the standard
+// input of the step alone: never to its words, its environment, the question, an answer or a failure.
 export function inputOf({ input }: Command): Pick<Step, 'input'> {
     return input === undefined || input.empty()
         ? {}
@@ -90,6 +91,15 @@ export async function answered(to: Writer, line: Answer): Promise<void> {
     });
 }
 
+// invariant: a line that is no value is refused in words that quote none of it, since it may hold an input.
+function parsed(line: string): unknown {
+    try {
+        return JSON.parse(line) as unknown;
+    } catch {
+        throw new SyntaxError('a line of the plan is no value');
+    }
+}
+
 // value: the lines a reader is read by, one value at a time: what follows the last new line is a line at the end.
 export class Lines {
     readonly #decoder = new TextDecoder();
@@ -110,12 +120,12 @@ export class Lines {
                 const line = this.#kept.slice(0, at);
                 this.#kept = this.#kept.slice(at + 1);
                 if (line.trim() !== '') {
-                    return JSON.parse(line) as unknown;
+                    return parsed(line);
                 }
             } else if (this.#ended) {
                 const last = this.#kept;
                 this.#kept = '';
-                return last.trim() === '' ? undefined : (JSON.parse(last) as unknown);
+                return last.trim() === '' ? undefined : parsed(last);
             } else {
                 const bytes = await this.#from.read();
                 if (bytes === undefined) {
@@ -164,6 +174,19 @@ function text(value: unknown, field: string): string | undefined {
     return value;
 }
 
+// invariant: an input is read whole or refuses its line, in words that quote none of it: base64 as `inputOf` writes it.
+// Its bound is the plan's (`sound`), which the child judges before it asks, and a step's input is its plan's.
+function fed(value: unknown): string | undefined {
+    const read = text(value, 'input');
+    if (read === undefined) {
+        return undefined;
+    }
+    if (Buffer.from(read, 'base64').toString('base64') !== read) {
+        throw new TypeError('input is no bytes a step is handed');
+    }
+    return read;
+}
+
 // invariant: a line is read as Go's decoder reads it into its value: a field it does not know is passed over, a field
 // absent or null is empty, and a field of another kind refuses the line.
 export function request(value: unknown): Request {
@@ -174,7 +197,7 @@ export function request(value: unknown): Request {
     }
     const askpass = text(read.askpass, 'askpass');
     const run = words(read.run, 'run');
-    const input = text(read.input, 'input');
+    const input = fed(read.input);
     return {
         ...(askpass === undefined ? {} : { askpass }),
         ...(input === undefined ? {} : { input }),
@@ -183,7 +206,7 @@ export function request(value: unknown): Request {
             const step = record(one);
             return {
                 does: text(step.does, 'does') ?? '',
-                input: text(step.input, 'input'),
+                input: fed(step.input),
                 run: words(step.run, 'run') ?? [],
             };
         }),

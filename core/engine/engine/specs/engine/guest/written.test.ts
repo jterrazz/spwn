@@ -82,7 +82,7 @@ describe('written', () => {
 
         // Then - each is refused and what is there is his
         expect(answers).toStrictEqual(Array.from({ length: 5 }, () => 'system.changed'));
-        expect([readdirSync(home), readFileSync(join(home, 'new'), 'utf8')]).toStrictEqual([
+        expect([readdirSync(home).toSorted(), readFileSync(join(home, 'new'), 'utf8')]).toStrictEqual([
             ['.local', 'new'],
             'his\n',
         ]);

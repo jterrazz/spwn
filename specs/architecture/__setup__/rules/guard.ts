@@ -8,7 +8,9 @@ const wire = 'core/engine/system/internal/application/root/wire.ts';
 const guardName = 'spwn-supervise';
 
 // value: the fields each type of the wire to the child holds, a closed list: a path for the guard has no field.
-// `input` is the bytes a step reads on its standard input, which no program is resolved from.
+// `input` is bytes and nothing else: at most 64 KiB in base64, handed to the step's standard input alone, never to its
+// arguments, its environment, a log, the journal, an answer or a refusal; no program, path or option is resolved from
+// it. The proof of the child's input holds each, beside the ones of the child.
 const carries: Readonly<Record<string, readonly string[]>> = {
     Request: ['askpass', 'input', 'run', 'steps'],
     Step: ['does', 'input', 'run'],
@@ -43,7 +45,8 @@ function wireSays(tree: Tree): readonly string[] {
 
 // invariant: the root guard is named by one file of the program, the steps of the root child, which resolves it in the
 // folder of its own program; and the wire the engine writes to that child has no field a path of the guard could ride,
-// so no engine, extension or plugin can hand root another guard (ROOT-SUPERVISOR, the design's structural rule).
+// the input of a step among them, bytes no path is read from: so no engine, extension or plugin can hand root another
+// guard (ROOT-SUPERVISOR, the design's structural rule).
 export const guardNamed: Rule = {
     check(tree) {
         const naming = zoneScripts(tree)

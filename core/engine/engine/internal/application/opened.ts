@@ -67,8 +67,8 @@ export function reachedOf(fleet: () => Fleet): Reached & {
         locateBuilding,
         made: async (context, machine) =>
             await (fleet().made?.(context, machine) ?? Promise.resolve(false)),
-        run: async (context, machine, command) =>
-            await (fleet().run ?? noFleet.run)(context, machine, command),
+        run: async (context, machine, command, input) =>
+            await (fleet().run ?? noFleet.run)(context, machine, command, input),
     };
 }
 

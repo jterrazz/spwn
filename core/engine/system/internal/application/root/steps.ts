@@ -1,5 +1,5 @@
 import { shownWords } from '../../../../../kernel/secret/address.ts';
-import { givenPrivately, sameInput } from '../../../../../kernel/secret/value.ts';
+import { givenPrivately, mostInput, sameInput } from '../../../../../kernel/secret/value.ts';
 import { rootRefused } from '../../../contract/errors.ts';
 import type { Command } from '../../../contract/local.ts';
 import type { Admin } from '../../../contract/root.ts';
@@ -85,10 +85,16 @@ export function supervised(guard: string, named: string, command: Command): read
     return ['-n', '--', guard, '--', named, ...(command.args ?? [])];
 }
 
-// invariant: every admin step of a plan is a sound name before any is asked for: one that is not refuses the plan.
+// invariant: every admin step of a plan is a sound name, and is handed no input past the bound, before any is asked for:
+// one that is not refuses the plan.
 export function sound(steps: readonly Admin[]): void {
-    for (const step of steps) {
-        argv(step.command);
+    for (const { command } of steps) {
+        argv(command);
+        if ((command.input?.size() ?? 0) > mostInput) {
+            throw rootRefused.of(
+                `${command.program}: its input is past the ${String(mostInput)} bytes a command is handed`,
+            );
+        }
     }
 }
 
