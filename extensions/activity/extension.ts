@@ -10,12 +10,28 @@ import {
 } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 
-import { configuration, read as declaration, kept, samples, spans } from './contract/activity.ts';
+import {
+    cause,
+    configuration,
+    read as declaration,
+    kept,
+    samples,
+    spans,
+} from './contract/activity.ts';
+import { Causes } from './internal/application/cause.ts';
 import { brief, overloaded, read, Work } from './internal/application/work.ts';
 import { kernel } from './internal/infrastructure/kernel/meter.ts';
 import { every, page } from './internal/infrastructure/page/activity.ts';
 
-// value: the extension: a grant, a call, a page of blocks that says a line, a check, a job, a history, a section of
+function causing(causes: Causes): NonNullable<Extension['calls']>[number] {
+    return defineCall({
+        command: { on: onMachine, refuses: ['activity.unreadable'] },
+        declaration: cause,
+        run: async (context, machine) => await causes.read(context, machine),
+    });
+}
+
+// value: the extension: a grant, two calls, a page of blocks that says a line, a check, a job, a history, a section of
 // the configuration; no kind and no key.
 // value: the seconds a sample of a machine may take, its programs read one after another.
 const sampleBound = 20;
@@ -35,6 +51,7 @@ export function activity(): Extension {
                 declaration,
                 run: read,
             }),
+            causing(new Causes(kernel)),
         ],
         checks: [{ name: 'overloaded', read: overloaded }],
         configuration,

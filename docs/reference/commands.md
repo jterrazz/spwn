@@ -31,9 +31,10 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## activity
 
-| Command                               | Call            | Link eligibility | Takes | Options                          |
-| ------------------------------------- | --------------- | ---------------- | ----- | -------------------------------- |
-| `spwn activity show`, `spwn activity` | `activity.show` | Yes              |       | `--on <machine>` `--span <span>` |
+| Command                               | Call             | Link eligibility | Takes | Options                          |
+| ------------------------------------- | ---------------- | ---------------- | ----- | -------------------------------- |
+| `spwn activity cause`                 | `activity.cause` | No               |       | `--on <machine>`                 |
+| `spwn activity show`, `spwn activity` | `activity.show`  | Yes              |       | `--on <machine>` `--span <span>` |
 
 ## automations
 
