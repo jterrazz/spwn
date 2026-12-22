@@ -60,16 +60,13 @@ async function bound(cancelled: AbortSignal): Promise<void> {
 }
 
 // value: the streams of the process, as the outputs write them.
-const out = {
-    write: (text: string): void => {
-        process.stdout.write(text);
+const onto = (write: (text: string) => unknown): { write: (text: string) => void } => ({
+    write: (text) => {
+        write(text);
     },
-};
-const err = {
-    write: (text: string): void => {
-        process.stderr.write(text);
-    },
-};
+});
+const out = onto((text) => process.stdout.write(text));
+const err = onto((text) => process.stderr.write(text));
 
 const screen = screened((bytes) => kernel.self.shown(bytes));
 
