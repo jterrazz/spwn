@@ -20,3 +20,11 @@ runs:
           sources
           none
       stderr: ''
+    - command: sources update --plan
+      exit: 0
+      stdout: |
+          steps
+          Change nothing: this Mac follows no shared source
+          writes
+          none
+      stderr: ''

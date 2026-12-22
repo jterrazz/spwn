@@ -24,8 +24,10 @@ const managers = [
 ] as const;
 
 // value: what is said of a tool whose receipt cannot be read without its manager, and how it comes back.
-const left = `${tool}: left tool, the installed copy is missing or its receipt is unreadable`;
-const givenBack = `${left}. If it is missing, an apply brings it back`;
+const lost = (manager: string) =>
+    `${tool}: left ${manager === 'mise' ? 'node' : 'tool'}, the installed copy is missing or its receipt is unreadable`;
+const givenBack = (manager: string) =>
+    `${lost(manager)}. If it is missing, an apply brings it back`;
 
 // value: what a run that changes the machine starts with, of the managers and of root.
 const acts = /tool install|use --path| add -g|uninstall|remove|sudo/u;
@@ -121,13 +123,13 @@ describe('lost', () => {
 
         // Then - each says the same, and no script is fetched or run: uv's index alone is read, for its tool
         const says = `@spwn/${manager}: ${manager} is no longer on the machine, and an update never brings it back: an apply does`;
-        const all = manager === 'mise' ? [says] : [says, givenBack];
+        const all = [says, givenBack(manager)];
         expect([named[0], whole[0], plan?.steps]).toStrictEqual([0, 0, []]);
         expect([
             strict(named[1], changed).notices,
             strict(whole[1], changed).notices,
             plan?.notices,
-        ]).toStrictEqual([[says], all, manager === 'bun' ? all : [says]]);
+        ]).toStrictEqual([[says], all, manager === 'uv' ? [says] : all]);
         expect(
             dev.ran
                 .slice(from)
@@ -157,7 +159,7 @@ describe('lost', () => {
             expect([plan?.steps, ran, failed]).toStrictEqual([[], [], undefined]);
             expect(plan?.notices).toStrictEqual([
                 expect.stringContaining(`${manager} is no longer`),
-                ...(manager === 'bun' ? [givenBack] : []),
+                ...(manager === 'uv' ? [] : [givenBack(manager)]),
             ]);
             expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
             expect([...dev.held].toSorted()).toStrictEqual(before);
@@ -165,7 +167,7 @@ describe('lost', () => {
     );
 
     // invariant: a tool is Spwn's by a receipt its manager alone can show: with the manager gone it is left, and said.
-    test.each(managers.filter(([manager]) => manager !== 'mise'))(
+    test.each(managers)(
         'a tool of a lost %s is left by an update and by a removal, which say so',
         async (manager, line) => {
             // Given - a machine whose manager was taken off it by hand
@@ -180,36 +182,17 @@ describe('lost', () => {
             // Then - each says it is left, exit 0, and nothing ran
             expect([updated[0], strict(updated[1], changed).notices]).toStrictEqual([
                 0,
-                [givenBack],
+                [givenBack(manager)],
             ]);
-            expect([removed[0], strict(removed[1], changed).notices]).toStrictEqual([0, [left]]);
+            expect([removed[0], strict(removed[1], changed).notices]).toStrictEqual([
+                0,
+                [lost(manager)],
+            ]);
             expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
         },
     );
 
-    // invariant: Spwn keeps no record of a tool of these managers, which hold their own: an update or a removal of it is
-    // refused by its name, whether its manager is there or not, and runs nothing.
-    test.each(managers.filter(([manager]) => manager === 'mise'))(
-        'a tool of a lost %s is updated and removed by no one',
-        async (manager, line) => {
-            // Given - a machine whose manager was taken off it by hand
-            const { dev } = await installed(manager, line);
-            dev.held.delete(manager);
-            const from = dev.ran.length;
-
-            // When - its tool is updated, then removed
-            const updated = await dev.command(...updating(tool));
-            const removed = await dev.command(...removal(tool));
-            const refusal = `plugins.not-installed: ${tool}`;
-
-            // Then - each refusal names the tool, and nothing ran
-            expect(updated[2]).toContain(refusal);
-            expect(removed[2]).toContain(refusal);
-            expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
-        },
-    );
-
-    // invariant: a tool its manager holds is shown as there though Spwn keeps no record of it, and a manager taken off
+    // invariant: a tool its manager holds is shown as there, and a manager taken off
     // the machine by hand is shown as not there though its record stands.
     test.each(managers)(
         'a tool of %s is shown as there, and the manager only while it is',
