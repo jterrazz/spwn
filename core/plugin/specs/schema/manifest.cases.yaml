@@ -1,6 +1,7 @@
 - does: 'a whole plugin: an app, a setting, a file, a skill taken from a repository'
   proves:
       - 'summary accepted'
+      - 'title accepted'
       - 'internal accepted'
       - 'provides accepted'
       - 'provides one'
@@ -51,6 +52,7 @@
       - 'service absent'
   given: |
       kind: plugin
+      title: 'The Editor'
       summary: 'An editor.'
       internal: true
       provides: [editor]
@@ -89,6 +91,7 @@
       - 'settings absent'
       - 'skills absent'
       - 'checks absent'
+      - 'title absent'
       - 'internal default'
       - 'requires absent'
       - 'permissions absent'
@@ -1035,6 +1038,23 @@
       kind: plugin
       provides: [tool]
   says: ['1:1: it has no summary']
+- does: 'a title written as a list'
+  proves: ['title wrong-type']
+  given: |
+      kind: plugin
+      title: [a tool]
+      summary: 'A tool.'
+      provides: [tool]
+  says: ['2:8: `title` is a list, where text is expected']
+- does: 'an empty title'
+  proves: ['title empty-text']
+  given: |
+      kind: plugin
+      title: ''
+      summary: 'The clock.'
+      settings:
+          - {name: zone, summary: 'The zone.'}
+  says: ['2:8: `title` is empty']
 - does: 'internal written as text'
   proves: ['internal wrong-type']
   given: |

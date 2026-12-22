@@ -76,8 +76,10 @@ export class Awake {
     readonly #held = new Map<string, Session>();
 
     async show(context: Context, machine: Machine, _input: unknown): Promise<Shown> {
+        const at = machine.now();
         const read = await power(context, machine);
-        return await this.#answer(machine.name(), read, await now(context, machine));
+        const clock = await now(context, machine);
+        return { ...(await this.#answer(machine.name(), read, clock)), at };
     }
 
     // invariant: a keep-awake is refused before anything runs in a guest of a Mac, whose sleep is its Mac's, so no plan
