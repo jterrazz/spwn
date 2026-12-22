@@ -57,13 +57,24 @@ async function exec(machine: string, command: readonly string[], app: string): P
     }
 }
 
+// invariant: a sign-in is two names and never a command. Done says that Terminal opened, and nothing of who signed in.
+async function signIn(machine: string, service: string, app: string): Promise<Opened> {
+    try {
+        await invoke('reach_sign_in', { machine, service });
+        return { state: 'done' };
+    } catch (error) {
+        return { state: 'refused', why: refusedOf(error, app) };
+    }
+}
+
 /**
  * A machine reached through the bundle's own command line, by the process of the app named `app`: `terminal` opens
- * Terminal on it, and `exec` runs one command there.
+ * Terminal on it, and `exec` runs one command there, and `signIn` opens Terminal on the sign-in of a service there.
  */
-export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'terminal'>> {
+export function machineOf(app: string): Required<Pick<Shell, 'exec' | 'signIn' | 'terminal'>> {
     return {
         exec: async (machine, command) => await exec(machine, command, app),
+        signIn: async (machine, service) => await signIn(machine, service, app),
         terminal: async (machine) => await terminal(machine, app),
     };
 }

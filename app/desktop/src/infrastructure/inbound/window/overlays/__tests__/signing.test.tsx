@@ -1,0 +1,140 @@
+import { button, content } from '@jterrazz/test';
+import { afterEach, describe, expect, test } from 'vitest';
+
+import type { Opened } from '../../../../../application/gateway/shell.ts';
+import { signedIn, unread } from './oneclick.ts';
+import { spawn } from './pressed.tsx';
+import type { Visitor } from './pressed.tsx';
+
+const LAB = 'lab-2';
+const DONE: Opened = { state: 'done' };
+
+// value: a Mac whose app opens a sign-in in Terminal, and whose window comes back in front when told.
+function mac(opened: Opened = DONE) {
+    const calls: string[] = [];
+    const heard = new Set<() => void>();
+    const shell = {
+        app: 'Spwn',
+        system: 'macos',
+        allow: () => undefined,
+        drawn: () => undefined,
+        focused: (back: () => void) => {
+            heard.add(back);
+            return () => {
+                heard.delete(back);
+            };
+        },
+        keep: () => undefined,
+        kept: () => undefined,
+        signIn: async (machine: string, service: string) => {
+            calls.push(`${service} on ${machine}`);
+            return await Promise.resolve(opened);
+        },
+    } as const;
+    const back = (): void => {
+        for (const one of heard) {
+            one();
+        }
+    };
+    return { back, calls, heard, shell };
+}
+
+const accounts = (): string => document.querySelector('.signins')?.textContent ?? '';
+
+async function visited(
+    { shell }: ReturnType<typeof mac>,
+    visit: (visitor: Visitor) => Promise<void>,
+): Promise<void> {
+    await spawn(
+        'sign-in here',
+        async (visitor) => {
+            await visitor.see(button('Sign in to Claude'));
+            await visit(visitor);
+        },
+        1,
+        shell,
+    );
+}
+
+afterEach(() => {
+    signedIn.clear();
+    unread.clear();
+});
+
+describe('signing', () => {
+    test('one button says what will happen, then the page waits for its owner', async () => {
+        // Given - an account the engine can open the sign-in of
+        const here = mac();
+        let [before, after] = ['', ''];
+        await visited(here, async (visitor) => {
+            before = accounts();
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            after = accounts();
+        });
+
+        // Then - two names, no command, and no claim
+        expect(before).toContain('Terminal opens with Claude’s own sign-in.');
+        expect(before).not.toContain('claude auth login');
+        expect(here.calls).toStrictEqual([`claude on ${LAB}`]);
+        expect(after).not.toContain('Signed in');
+    });
+
+    test('the window back in front reads the check, and only the check says signed in', async () => {
+        // Given - an owner who comes back before the end, then once signed in
+        const here = mac();
+        let [early, end] = ['', ''];
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            here.back();
+            await visitor.see(content('Not signed in yet.', { exact: false }));
+            await visitor.see(button('Sign in to Claude'));
+            early = accounts();
+            signedIn.add(LAB);
+            here.back();
+            await visitor.see(content('Signed in'));
+            end = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - the same button stands until then, and nothing is listened to after
+        expect(early).toContain('Finish in Terminal, or sign in again.');
+        expect(end).toContain('Ready.');
+        expect(end).not.toContain('Waiting for you');
+        expect(here.heard.size).toBe(0);
+    });
+
+    test('a sign-in that does not open says why and offers the same button', async () => {
+        // Given - a door that refuses
+        const here = mac({ state: 'refused', why: 'the engine is not there to ask' });
+        let said = '';
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('The engine is not there to ask'));
+            await visitor.see(button('Sign in to Claude'));
+            said = accounts();
+        });
+
+        // Then - nobody is said to be in Terminal
+        expect(said).not.toContain('Waiting for you to finish');
+    });
+
+    test('an account nobody could read is never drawn as signed out', async () => {
+        // Given - a check that no longer answers when the owner comes back
+        const here = mac();
+        let said = '';
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            unread.add(LAB);
+            here.back();
+            await visitor.see(content('Spwn could not read whether', { exact: false }));
+            await visitor.see(button('Check again'));
+            said = accounts();
+        });
+
+        // Then - the page stays, and says neither
+        expect(said).toContain('Spwn could not read whether you are signed in to Claude.');
+        expect(said).not.toMatch(/Not signed in|Signed out|Signed in/u);
+    });
+});

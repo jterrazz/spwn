@@ -5,9 +5,12 @@ import type { ReactElement } from 'react';
 import type { SignIn } from '../../../../application/fleet/gateway.ts';
 import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
+import { Signing } from './signing.tsx';
 
+// value: the checks read again: whether they were, and whether the last look was refused.
 export type Again = {
     readonly busy: boolean;
+    readonly lost: boolean;
     readonly run: () => void;
     readonly tried: boolean;
 };
@@ -61,8 +64,7 @@ function Waits({
     const [opened, setOpened] = useState(false);
     const says = again.tried && opened ? 'Still signed out.' : 'Sign in to start your own work.';
     return (
-        <li>
-            <Icon name="key" />
+        <>
             <div>
                 <b>{one.name}</b>
                 <span>{needed || (again.tried && opened) ? says : 'Signed out'}</span>
@@ -84,40 +86,69 @@ function Waits({
                     Sign in
                 </Button>
             )}
-        </li>
+        </>
     );
 }
 
 // invariant: a sign-in is the owner's own, done in the terminal of the computer. The window opens it, gives the
-// invariant: command the check itself gives, and reads the check again. It sees no password and no token.
+// invariant: command the check itself gives where the engine cannot open the sign-in itself, and reads the check again.
+// invariant: It sees no password and no token.
 export function SignIns({
     again,
     first,
+    machine,
     needs,
+    signed,
     terminal,
     waits,
 }: {
     readonly again: Again;
     readonly first: boolean;
+    readonly machine: string;
     readonly needs: readonly string[];
+    readonly signed: readonly string[];
     readonly terminal: () => void;
     readonly waits: readonly SignIn[];
 }): ReactElement {
     const needed = (one: SignIn): boolean => needs.includes(one.name);
     const sorted = waits.toSorted((a, b) => Number(needed(b)) - Number(needed(a)));
+    const { shell } = usePage();
+    const open = shell?.signIn;
     return (
         <section>
-            <h2>Waiting for you</h2>
+            <h2>{waits.length === 0 ? 'Accounts' : 'Waiting for you'}</h2>
             <ul className="signins">
                 {sorted.map((one, index) => (
-                    <Waits
-                        again={again}
-                        first={first && index === 0}
-                        key={one.name}
-                        needed={needed(one)}
-                        one={one}
-                        terminal={terminal}
-                    />
+                    <li key={one.name}>
+                        <Icon name="key" />
+                        {open !== undefined && one.service !== undefined ? (
+                            <Signing
+                                again={again}
+                                first={first && index === 0}
+                                machine={machine}
+                                one={one}
+                                open={open}
+                                service={one.service}
+                            />
+                        ) : (
+                            <Waits
+                                again={again}
+                                first={first && index === 0}
+                                needed={needed(one)}
+                                one={one}
+                                terminal={terminal}
+                            />
+                        )}
+                    </li>
+                ))}
+                {signed.map((name) => (
+                    <li key={name}>
+                        <Icon name="check" />
+                        <div>
+                            <b>{name}</b>
+                            <span role="status">Signed in</span>
+                        </div>
+                    </li>
                 ))}
             </ul>
         </section>

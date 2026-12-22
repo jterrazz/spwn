@@ -11,11 +11,13 @@ describe('machine', () => {
 
         // When - a terminal is opened and a command is run on a machine
         const said = [await reach.terminal('dev'), await reach.exec('dev', ['true'])];
+        const signing = await reach.signIn('dev', 'claude');
 
         // Then - each is refused in that app's name
         expect(said).toStrictEqual([
             { state: 'refused', why: 'Spwn Next did not answer: it may be closing' },
             { state: 'refused', why: 'Spwn Next did not answer: it may be closing' },
         ]);
+        expect(signing).toStrictEqual(said[0]);
     });
 });

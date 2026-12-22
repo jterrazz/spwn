@@ -34,12 +34,14 @@ function useAgain({ machine, setup, step }: Arrived): Again {
     const { begin, fleet } = usePage();
     const [busy, setBusy] = useState(false);
     const [tried, setTried] = useState(false);
+    const [lost, setLost] = useState(false);
     const read = async (): Promise<void> => {
         const old = await unreadAgain(fleet);
         const ran = old
             ? undefined
             : await fleet.run(checking(machine.id), { kind: 'yes' }, undefined, () => undefined);
-        const next = ran && checkedSetup(ran, machine.id, setup.installed);
+        const next = ran && checkedSetup(ran, machine.id, setup);
+        setLost(ran?.kind !== 'done');
         setTried(next?.ready === true);
         if (next?.ready === true || ran?.kind === 'done') {
             step(next ?? setup);
@@ -55,7 +57,7 @@ function useAgain({ machine, setup, step }: Arrived): Again {
             }
         });
     };
-    return { busy, run, tried };
+    return { busy, lost, run, tried };
 }
 
 // invariant: one act leads. The sample first, for it needs no account; then the sign-in; the terminal when neither.
@@ -147,7 +149,7 @@ export function Arrival(props: Arrived): ReactElement {
         opener.terminal(machine.id);
     };
     const lead = leadOf(about, trial, setup);
-    const waits = setup.waits ?? [];
+    const { signed = [], waits = [] } = setup;
     return (
         <>
             <Computer
@@ -177,11 +179,13 @@ export function Arrival(props: Arrived): ReactElement {
                     <Can about={about} library={library} stage="ready" />
                 </div>
                 <div>
-                    {waits.length === 0 ? null : (
+                    {waits.length + signed.length === 0 ? null : (
                         <SignIns
                             again={again}
                             first={lead === 'sign-in'}
+                            machine={machine.id}
                             needs={(about?.waits ?? []).map((key) => serviceOf(key))}
+                            signed={signed}
                             terminal={terminal}
                             waits={waits}
                         />

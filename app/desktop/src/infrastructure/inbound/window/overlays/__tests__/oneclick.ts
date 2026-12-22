@@ -70,10 +70,13 @@ function explanation(key: string, fault: string, changed: boolean) {
 // value: the computers whose owner signed in to Claude in their terminal.
 export const signedIn = new Set<string>();
 
+// value: the computers whose engine cannot read that account.
+export const unread = new Set<string>();
+
 // value: how the engine says a job, its sample and its skills, and an older one that serves only what it names.
 function shown(fault: string) {
     const names = ['@spwn/ruff'];
-    return ['held', 'sign-in'].includes(fault)
+    return ['held', 'sign-in', 'sign-in here'].includes(fault)
         ? {
               names,
               start: { waits: ['claude'], sample: 'Fixes a small program.' },
@@ -91,17 +94,26 @@ const claude = {
     fix: 'In the machine run `claude auth login`.',
 };
 
+// value: the checks of a computer whose account is signed out, signed in, or cannot be read. `here` is an engine that
+// value: opens the sign-in itself.
+function accounted(fault: string, machine: string) {
+    const { have, fix, ...bare } = claude;
+    const signin = fault === 'sign-in here' ? { signin: 'claude' } : {};
+    const [says, differ, lost, row] = unread.has(machine)
+        ? ['1 not read', 0, 1, { ...bare, state: 'unknown', why: 'it did not say it' }]
+        : signedIn.has(machine)
+          ? ['In order', 0, 0, { ...bare, have: 'signed-in', state: 'as expected' }]
+          : ['1 differs', 1, 0, { ...bare, have, fix, ...signin }];
+    const rows = [{ kind: 'item', item: 'ruff', state: 'present' }, row];
+    return { machine, rows, verdict: { says, differ, unread: lost } };
+}
+
 function checks(fault: string, machine: string) {
     if (fault === 'unverified') {
         return { machine, rows: [], verdict: { says: '1 not read', differ: 0, unread: 1 } };
     }
-    if (fault === 'sign-in') {
-        const says = signedIn.has(machine) ? 'In order' : '1 differs';
-        const rows = [
-            { kind: 'item', item: 'ruff', state: 'present' },
-            ...(signedIn.has(machine) ? [] : [claude]),
-        ];
-        return { machine, rows, verdict: { says, differ: rows.length - 1, unread: 0 } };
+    if (fault.startsWith('sign-in')) {
+        return accounted(fault, machine);
     }
     const item =
         fault === 'only checks'
