@@ -147,7 +147,9 @@ describe('lost', () => {
 
             // Then - no step, no failure, and nothing moved
             expect([plan?.steps, ran, failed]).toStrictEqual([[], [], undefined]);
-            expect(plan?.notices).toStrictEqual([expect.stringContaining(`${manager} is no longer`)]);
+            expect(plan?.notices).toStrictEqual([
+                expect.stringContaining(`${manager} is no longer`),
+            ]);
             expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
             expect([...dev.held].toSorted()).toStrictEqual(before);
         },
