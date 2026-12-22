@@ -56,9 +56,10 @@ publishes:
                 vault.blank,
                 vault.no-field,
                 vault.no-sign-in,
+                keychain.locked,
                 vault.no-keychain,
             ]
-        vault.remove: [vault.far, vault.unknown, vault.no-keychain]
+        vault.remove: [vault.far, vault.unknown, keychain.locked, vault.no-keychain]
         vault.grant:
             [
                 vault.far,
@@ -66,6 +67,7 @@ publishes:
                 vault.unknown-machine,
                 vault.bench-denied,
                 vault.already-granted,
+                keychain.locked,
                 vault.no-keychain,
                 vault.presence-refused,
                 vault.no-presence,
