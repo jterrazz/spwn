@@ -1,9 +1,30 @@
 import { wire } from '@spwn/core/kernel/schema/schema';
 
 // value: one file of the Library as a tree lists it: its name, which says its source, and its one sentence.
-export type File = { readonly name: string; readonly summary: string };
+export type File = {
+    readonly name: string;
+    readonly summary: string;
+    readonly icon?: string;
+    readonly proof?: 'preview' | 'proven';
+    readonly sector?: string;
+    readonly system?: 'linux' | 'macos';
+    readonly tags?: readonly string[];
+    readonly accounts?: Readonly<Record<string, string>>;
+};
 
-export const file = wire.document('File', { name: wire.text(), summary: wire.text() });
+const tags = wire.list(wire.text());
+const accounts = wire.map(wire.text());
+
+export const file = wire.document('File', {
+    name: wire.text(),
+    summary: wire.text(),
+    icon: wire.sometimes(wire.text()),
+    proof: wire.sometimes(wire.words('preview', 'proven')),
+    sector: wire.sometimes(wire.text()),
+    system: wire.sometimes(wire.words('linux', 'macos')),
+    tags: wire.sometimes(tags),
+    accounts: wire.sometimes(accounts),
+});
 
 export type Kind = { readonly files: readonly File[]; readonly kind: string };
 

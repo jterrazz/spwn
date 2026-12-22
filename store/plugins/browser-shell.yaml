@@ -1,0 +1,20 @@
+kind: plugin
+summary: Chromium headless shell for Ubuntu on Apple silicon.
+provides: [chromium]
+requires:
+    - '@spwn/browser-libraries'
+    - '@spwn/job-workspace'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/browser-shell-1208-152a3893/.whole }
+checks:
+    - name: browser-ready
+      summary: 'Whether the browser opens a page and runs its script.'
+      read: [job-check, browser-ready]
+      values:
+          ok: 'browser-ready: works'
+          broken: 'browser-ready: broken'
+      fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/browser-shell-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/browser-shell --on <machine> --confirm @spwn/browser-shell`, then apply the job again.'

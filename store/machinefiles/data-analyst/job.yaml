@@ -1,0 +1,7 @@
+tags: [Research, Data, Python, Notebooks]
+icon: chart
+system: linux
+proof: preview
+accounts:
+    claude: 'vault:claude-token'
+    warehouse: 'vault:warehouse-readonly'
