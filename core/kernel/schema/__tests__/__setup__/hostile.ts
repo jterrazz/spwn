@@ -81,23 +81,43 @@ function timed(raw: string): readonly [number, readonly string[]] {
 
 // value: under it a cost is mostly the grain of the clock, so a size that costs less counts as this much.
 const grain = 5;
-const rounds = 3;
+const rounds = { least: 2, most: 3 };
 
 // value: how many times more a reading costs at four times the size: about 4 when it is linear, about 16 when it is
 // quadratic, on a slow host as on a fast one, since both sizes are read by the same host in the same run; and the words
 // refused at the larger size.
 // invariant: each size keeps its least cost, so a round a collection of memory fell on is read again, and a reading
-// that stays near 4 at its first round is read no more.
+// that stays near 4 after two rounds is read no more. The smaller size is read again after the larger, once the parser
+// is warm: read cold alone, it would cost more and hide a growth.
 export function growth(shape: Shape): readonly [number, readonly string[]] {
     const [one, four] = [shape(1), shape(4)];
     let [least] = timed(one);
     let most = Number.POSITIVE_INFINITY;
     let said: readonly string[] = [];
-    for (let round = 0; round < rounds && most > linear * Math.max(least, grain); round++) {
-        least = Math.min(least, timed(one)[0]);
+    for (let round = 0; round < rounds.least || (round < rounds.most && most > linear * Math.max(least, grain)); round++) {
         const [took, refused] = timed(four);
         most = Math.min(most, took);
         said = refused;
+        least = Math.min(least, timed(one)[0]);
     }
     return [most / Math.max(least, grain), said];
+}
+
+// value: how many readings of `JSON.parse` make one measure: one alone is within the grain of the clock.
+const batch = 20;
+
+// value: how many times more a reading of a JSON document costs than `JSON.parse` of the same bytes, in the same run on
+// the same host: a parser that grew slower at every size shows here, where its growth stays that of a linear one.
+export function besideJson(raw: string): number {
+    let [ours, theirs] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    for (let round = 0; round < 5; round++) {
+        ours = Math.min(ours, timed(raw)[0]);
+        const start = process.threadCpuUsage();
+        for (let again = 0; again < batch; again++) {
+            JSON.parse(raw);
+        }
+        const spent = process.threadCpuUsage(start);
+        theirs = Math.min(theirs, (spent.user + spent.system) / 1000 / batch);
+    }
+    return ours / theirs;
 }
