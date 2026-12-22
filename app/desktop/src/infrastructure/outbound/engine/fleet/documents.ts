@@ -169,6 +169,7 @@ export function machinefileOf(machine: string, answer: unknown): MachineMachinef
         checks: UNSERVED,
         drift: UNSERVED,
         extras: UNSERVED,
+        ...(first === undefined ? { follows: false } : {}),
         file: first?.file ?? { unserved: 'it follows no Machinefile' },
         machine,
         matches: first?.matches ?? UNSERVED,

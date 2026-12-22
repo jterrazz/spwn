@@ -1,14 +1,15 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Image, Operation } from '../../../../application/fleet/model.ts';
+import type { Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
-import { nextEngine } from '../engine.ts';
-import { imagesOf } from '../images.ts';
+import { engineLine } from '../engine.ts';
+import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
+import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import { answered, askedOnce, everyOf, heardAt, isObject, textOf } from './asked.ts';
+import { answered, askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
@@ -18,12 +19,10 @@ import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
+import { jobsOf, journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
-
-// value: the name of the app the engine's sentences are said in.
-const APP = 'Spwn';
 
 function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
     return (heard) => {
@@ -43,45 +42,23 @@ function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
 function operationsFollowed(link: Link): Follow<readonly Operation[]> {
     return (heard) => {
         const all = new Map<string, Operation>();
-        heard({ kind: 'waiting' });
-        return fedOf(link, (fed) => {
-            if (fed.kind === 'listed') {
-                all.clear();
-                for (const one of fed.operations) {
-                    all.set(one.id, operationOf(one));
+        return fedOf(
+            link,
+            (fed) => {
+                if (fed.kind === 'listed') {
+                    all.clear();
+                    for (const one of fed.operations) {
+                        all.set(one.id, operationOf(one));
+                    }
+                } else if (fed.kind === 'changed') {
+                    all.set(fed.operation.id, operationOf(fed.operation));
+                } else {
+                    return;
                 }
-            } else if (fed.kind === 'changed') {
-                all.set(fed.operation.id, operationOf(fed.operation));
-            } else {
-                return;
-            }
-            heard({ at: heardAt(link), kept: false, kind: 'read', value: [...all.values()] });
-        });
-    };
-}
-
-function imagesFollowed(link: Link): Follow<readonly Image[]> {
-    return (heard) => {
-        heard({ kind: 'waiting' });
-        return imagesOf(link)((images) => {
-            heard(
-                images === undefined
-                    ? {
-                          kind: 'unread',
-                          said: 'the engine answered images this desktop cannot read',
-                      }
-                    : {
-                          at: heardAt(link),
-                          kept: false,
-                          kind: 'read',
-                          value: images.map((one) => ({
-                              ...one,
-                              size: UNSERVED,
-                              usedBy: UNSERVED,
-                          })),
-                      },
-            );
-        });
+                heard({ at: heardAt(link), kept: false, kind: 'read', value: [...all.values()] });
+            },
+            heard,
+        );
     };
 }
 
@@ -125,52 +102,20 @@ function exposedOf<T>(
 }
 
 // value: the reads of what an extension exposes on a place, each over its one call of the engine.
-function journalOf(link: Link): Fleet['journal'] {
-    return askedOnce(link, {
-        call: 'journal.show',
-        what: 'the journal',
-        read: (answer) =>
-            isObject(answer)
-                ? everyOf(answer.lines, (item) => {
-                      const at = Date.parse(textOf(item, 'at') ?? '');
-                      const who = textOf(item, 'call');
-                      const result = textOf(item, 'outcome');
-                      const output = textOf(item, 'output');
-                      if (
-                          !isObject(item) ||
-                          !Number.isFinite(at) ||
-                          who === undefined ||
-                          result === undefined
-                      ) {
-                          return;
-                      }
-                      return {
-                          at,
-                          who,
-                          what: textOf(item, 'failure') ?? result,
-                          result,
-                          ...(typeof item.actor === 'string' ? { actor: item.actor } : {}),
-                          ...(typeof item.rule === 'string' ? { rule: item.rule } : {}),
-                          ...(typeof item.took === 'number' ? { took: item.took } : {}),
-                          where: '',
-                          duration: 0,
-                          ...(output === undefined ? {} : { output }),
-                      };
-                  })
-                : undefined,
-    });
-}
-
 function exposed(
     link: Link,
     known: Known,
-): Pick<Fleet, 'accounts' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'> {
+): Pick<
+    Fleet,
+    'accounts' | 'automations' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'
+> {
     const of =
         <T>(asked: Exposed<T>) =>
         (place: string): Follow<Served<T>> =>
             exposedOf(link, known, place, asked);
     return {
         accounts: of({ call: 'accounts.list', read: accountsOf, what: 'accounts' }),
+        automations: of({ call: 'automations.list', read: jobsOf, what: 'background jobs' }),
         awake: of({
             call: 'awake.show',
             read: (answer, _, at) => awakeOf(answer, at),
@@ -204,11 +149,14 @@ function exposed(
 // machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
 // subscription and never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
-export function engineFleet(link: Link): Fleet {
-    const known = { devices: undefined, pending: false };
+export function engineFleet(source: Link): Fleet {
+    const waits = waitsOf();
+    const link = { ...source, waits };
+    const known = { devices: undefined, peers: false, pending: false };
     const gate = gateOf(link, known);
     const { local } = targetsOf(known);
     return {
+        waiting: waits.waiting,
         ...exposed(link, known),
         ...reports(link),
         choices: renewed(
@@ -220,13 +168,7 @@ export function engineFleet(link: Link): Fleet {
         built: gate.built,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         devices: observed(link, known),
-        engine: shared(
-            (heard) =>
-                nextEngine(link.transport, link.timer, APP).follow((line) => {
-                    heard({ at: heardAt(link), kept: false, kind: 'read', value: line });
-                }),
-            link.visibility,
-        ),
+        engine: shared(engineLine(link)),
         extensions: askedOnce(link, {
             call: 'extensions.list',
             read: extensionsOf,
@@ -237,7 +179,7 @@ export function engineFleet(link: Link): Fleet {
             read: hypervisorOf,
             what: 'the hypervisor',
         }),
-        images: imagesFollowed(link),
+        images: askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
         journal: journalOf(link),
         leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
@@ -249,11 +191,11 @@ export function engineFleet(link: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer) => {
+        run: async (call, answer, attempt) => {
             if (gate.held(call)) {
                 return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
-            const ran = await run(link, gate.acting(), call, answer);
+            const ran = await run(link, gate.acting(), call, { answer, attempt });
             link.acts?.answered();
             return ran;
         },

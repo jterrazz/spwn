@@ -106,7 +106,9 @@ export function Overview({
     readonly place: Parameters<typeof idOf>[0];
     readonly widgets: readonly Widget[];
 }): ReactElement {
+    const { fleet } = usePage();
     const id = idOf(place);
+    const target = fleet.source === 'engine' && place.kind === 'machine' ? place.machine.name : id;
     const here = needs.filter((one) => one.machine === id);
     return (
         <>
@@ -123,7 +125,12 @@ export function Overview({
                     ))}
                 </div>
             )}
-            <History journal={journal} now={now} place={id} />
+            <History
+                journal={journal}
+                local={place.kind === 'device' && place.device.local}
+                now={now}
+                place={target}
+            />
         </>
     );
 }

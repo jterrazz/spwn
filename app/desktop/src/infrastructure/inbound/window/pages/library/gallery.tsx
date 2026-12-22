@@ -13,7 +13,7 @@ import type { Galleried, Shown } from './galleried.ts';
 import { Head } from './head.tsx';
 import { fitOf, followersOf, kindOf } from './placed.ts';
 import type { Gallery as Laid, Shelf } from './shelved.ts';
-import { filterOf, galleryOf, sectorOf } from './shelved.ts';
+import { filterOf, galleryOf, sectorOf, shelfOf } from './shelved.ts';
 import { Stated } from './stated.tsx';
 
 // value: how many columns a shelf spans, as the sheet's `--n` reads it.
@@ -80,7 +80,12 @@ function Paged({
     const rest = entries.length - shown.length;
     return (
         <>
-            <Grid entries={shown} every={every} />
+            {Array.from(Map.groupBy(shown, shelfOf), ([title, files]) => (
+                <div className="collection" key={title}>
+                    <h3 className="shh">{title}</h3>
+                    <Grid entries={files} every={every} />
+                </div>
+            ))}
             {rest > 0 ? (
                 <button
                     className="disc"
@@ -206,7 +211,7 @@ function Body({
     }
 }
 
-// invariant: the sector chips show while a sector is served; on a source that serves none the gallery is one grid.
+// invariant: the sector chips show while a sector is served; files without sectors are grouped by kind and source.
 function Shelved(every: Galleried): ReactElement {
     const [shown, show] = useState<Shown>('cards');
     const laid = galleryOf(every.entries, filterOf(every.query));

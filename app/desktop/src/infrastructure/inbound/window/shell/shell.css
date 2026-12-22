@@ -40,6 +40,8 @@
     transition: padding-right 0.2s var(--ease);
 }
 .win {
+    --t2: #b8b8b8;
+    --t3: #a3a3a3;
     flex: 1;
     min-width: 0;
     display: grid;
@@ -479,6 +481,7 @@
     min-width: 0;
 }
 .pg {
+    --t4: #999999;
     flex: 1;
     min-height: 0;
     overflow: auto;
@@ -569,4 +572,63 @@
 }
 .nowhere {
     color: var(--t3);
+}
+.unchecked {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding: 20px 0;
+}
+.unchecked h2 {
+    font: var(--f-verdict);
+}
+.skeleton {
+    display: grid;
+    gap: 20px;
+}
+.skeleton .bones {
+    height: 80px;
+    background: var(--s2);
+    border-radius: var(--r-card);
+}
+.skeleton .bones:first-child {
+    height: 32px;
+    width: 40%;
+}
+.waiting {
+    gap: 16px;
+}
+
+.in:has(.setrow),
+.in:has(> .unchecked),
+.in:has(> .fbar + .blk .recorded) {
+    max-width: 1000px;
+}
+.in :is(.recorded, .unchecked, .setrow, .capc, .wg, .collection, .xtab) {
+    font-size: 14px;
+    --f-label: 13px/18px var(--font);
+}
+.in :is(.wg, .capc, .stile, .pcard, .ecard) {
+    background-color: #101010;
+}
+.in :is(.capc, .stile, .pcard, .ecard):hover {
+    background-color: var(--s2);
+}
+.in .ecard.on {
+    box-shadow: inset 0 0 0 1px var(--t2);
+}
+.next-actions {
+    display: flex;
+    gap: var(--sp4);
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: var(--sp2);
+}
+.unchecked .btn {
+    color: var(--s0);
+    background-color: var(--t1);
+}
+
+.in .spark i {
+    max-height: 100%;
 }

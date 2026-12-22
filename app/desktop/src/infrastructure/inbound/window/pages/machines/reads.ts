@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type {
     Call,
@@ -11,8 +11,8 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
-import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { usePerform } from '../../parts/review.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
 
@@ -27,10 +27,10 @@ function valueOf<T>(read: Read<T>): T | undefined {
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
     const { fleet } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
-    const key = ids.join(' ');
+    const key = ids.map((id) => encodeURIComponent(id)).join('/');
     useEffect(() => {
-        const stops = key
-            .split(' ')
+        const places = key.split('/').map((id) => decodeURIComponent(id));
+        const stops = places
             .filter((id) => id !== '')
             .flatMap((id) =>
                 METRICS.map((metric) =>
@@ -39,10 +39,8 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
                         metric,
                         '1h',
                     )((read) => {
-                        if (read.kind !== 'read') {
-                            return;
-                        }
-                        const value = servedOf(read.value);
+                        const value =
+                            read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
                         setSeries((before) => {
                             const next = new Map(before);
                             if (value === undefined) {
@@ -119,41 +117,7 @@ export type Acting = {
 // formed; a finished act is said in the live region, and a refusal stays in place in the engine's sentence. A press
 // begins the act as a work kept until it settles, and a work that throws is said in place as a refusal.
 export function useActing(view: View): Acting {
-    const { announce, ask, begin, fleet } = usePage();
-    const [refused, setRefused] = useState<string | undefined>();
-    const acting = useCallback(
-        async (call: Call, confirmed?: () => void): Promise<void> => {
-            const asked = await reviewed(call, view, fleet);
-            if (asked === undefined) {
-                announce('Nothing to apply');
-                return;
-            }
-            const answer = await ask(asked);
-            if (answer === undefined || !('line' in asked.command)) {
-                return;
-            }
-            confirmed?.();
-            const ran = await fleet.run(asked.call, answer);
-            if (ran.kind === 'refused') {
-                setRefused(ran.said);
-                return;
-            }
-            setRefused(undefined);
-            announce(ran.said);
-        },
-        [view, fleet, ask, announce],
-    );
-    const act = useCallback(
-        (call: Call, confirmed?: () => void): void => {
-            begin(async () => {
-                try {
-                    await acting(call, confirmed);
-                } catch (error) {
-                    setRefused(error instanceof Error ? error.message : String(error));
-                }
-            });
-        },
-        [begin, acting],
-    );
+    const [refused, setRefused] = useState<string>();
+    const act = usePerform(usePage(), view, setRefused);
     return { act, refused };
 }

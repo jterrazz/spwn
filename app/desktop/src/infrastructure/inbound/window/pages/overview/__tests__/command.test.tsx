@@ -13,12 +13,10 @@ async function unmeasured() {
     });
 
     const text = flat(result.content.text);
-    expect(text).toContain(
-        'Checks This engine does not report check results. Rules This engine does not report rules.',
-    );
+    expect(text).toContain('Checks Check results unavailable. Rules Rules unavailable.');
     expect(result.html.text).not.toContain('class="sbar"');
     expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
-    expect(text).toContain('Nothing to launch yet — open the Library');
+    expect(text).toContain('Open the Library');
     expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
         false,
         false,
@@ -99,7 +97,7 @@ describe('command', () => {
         // Then - each device's free memory, the space kept for macOS, the five jobs and Other…
         const text = flat(result.content.text);
         expect(text).toContain(
-            'Room on each device All 9 machines Mac mini 19 GB free MacBook Pro 21 GB free Mac mini (old) as of Dec 10',
+            'Devices Machines Mac mini 19 GB free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB free Load 14% Memory 34% 325 GB free 1 Mac mini (old) as of Dec 10',
         );
         expect(text).toContain(
             'Software developer Customer support Data analyst Bookkeeper Video editor Other…',

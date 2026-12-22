@@ -1,33 +1,46 @@
 import type { ReactElement } from 'react';
 
+import type { Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
 
+function words(read: Read<unknown>, now: number): string {
+    const state = read.kind === 'read' ? read.refresh : read;
+    const why = state?.kind === 'unread' ? state.said.replace(/\.$/u, '') : undefined;
+    if (read.kind !== 'read') {
+        return `The machines could not be read: ${why ?? 'no answer'}.`;
+    }
+    const at = stamp(read.at, now);
+    if (why !== undefined) {
+        return `Machines last read at ${at}. The list could not be refreshed: ${why}.`;
+    }
+    return `${state?.retry ? 'This is taking longer than usual. ' : ''}Last read at ${at}.`;
+}
+
 // invariant: a kept list says it is being read again, or how old it is, why, and how to ask it again.
 export function Stale({
-    clock,
+    now,
     read,
 }: {
-    readonly clock: () => number;
-    readonly read: NonNullable<ShellView['refreshing']>;
+    readonly now: number;
+    readonly read: Read<unknown>;
 }): ReactElement {
-    const { refresh } = read;
+    const state = read.kind === 'read' ? read.refresh : read;
     return (
         <div className="t3" role="status" style={{ padding: 'var(--sp2) var(--gutter)' }}>
-            {refresh?.kind === 'unread' ? (
+            {state?.kind === 'unread' ? null : (
                 <>
-                    <span>
-                        {`Machines last read at ${stamp(read.at, clock())}. The list could not be refreshed: ${refresh.said}.`}
-                    </span>{' '}
-                    <button className="btn sm" onClick={refresh.retry} type="button">
-                        Try again
-                    </button>
+                    <span>Refreshing machines…</span>{' '}
                 </>
-            ) : (
-                'Refreshing machines…'
             )}
+            <span>{words(read, now)}</span>{' '}
+            {state?.retry ? (
+                <button className="btn sm" onClick={state.retry} type="button">
+                    Try again
+                </button>
+            ) : null}
         </div>
     );
 }

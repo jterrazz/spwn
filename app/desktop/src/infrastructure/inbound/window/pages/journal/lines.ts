@@ -25,21 +25,21 @@ export function lastNight(now: number): (entry: JournalEntry) => boolean {
 }
 
 export function grouped(entries: readonly JournalEntry[], now: number): readonly Group[] {
-    const night = lastNight(now);
-    const end = nightOf(now) + 2 * HOUR;
+    const today = new Date(now);
+    const yesterday = new Date(now);
+    yesterday.setDate(today.getDate() - 1);
+    function titleOf(entry: JournalEntry): string {
+        const date = new Date(entry.at);
+        if (date.toDateString() === today.toDateString()) {
+            return 'Today';
+        }
+        if (date.toDateString() === yesterday.toDateString()) {
+            return 'Yesterday';
+        }
+        return date.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
     const newest = entries.toSorted((a, b) => b.at - a.at);
-    const groups: readonly Group[] = [
-        {
-            lines: newest.filter((one) => one.at >= end && !night(one)),
-            title: 'Since last night',
-        },
-        { lines: newest.filter(night), title: 'Last night' },
-        {
-            lines: newest.filter((one) => one.at < end && !night(one)),
-            title: 'Earlier',
-        },
-    ];
-    return groups.filter((group) => group.lines.length > 0);
+    return Array.from(Map.groupBy(newest, titleOf), ([title, lines]) => ({ title, lines }));
 }
 
 export function matching(query: Query, now: number): (line: JournalEntry) => boolean {
@@ -87,3 +87,15 @@ export const ENGINE_RESULTS: readonly (readonly [string, string])[] = [
     ['refused', 'Refused'],
     ['failed', 'Failed'],
 ];
+
+export function targetsOf(
+    entries: readonly JournalEntry[],
+    known: ReadonlySet<string>,
+    engine: boolean,
+): Set<string> {
+    return new Set(
+        entries
+            .map((one) => one.where)
+            .filter((one) => one !== '' && (engine || known.has(one) || one.startsWith('tmp-'))),
+    );
+}

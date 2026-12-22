@@ -8,6 +8,7 @@ import { working } from '../../../../application/gateway/work.ts';
 import type { Work } from '../../../../application/gateway/work.ts';
 import { HOME, path, tabOf } from '../../../../application/routes/route.ts';
 import type { Route } from '../../../../application/routes/route.ts';
+import { PageReads } from '../parts/wait.tsx';
 import { useAddress, useToldAt } from './address.ts';
 import type { Addressed } from './address.ts';
 import { announcing } from './ask.tsx';
@@ -20,7 +21,7 @@ import { pageOf, tabsOf } from './modules.ts';
 import type { PageModule, TabModule } from './modules.ts';
 import { Sidebar } from './sidebar.tsx';
 import type { Soon } from './space.tsx';
-import { guestAt, Stale } from './stale.tsx';
+import { guestAt } from './stale.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
@@ -156,8 +157,6 @@ function Column({
     readonly shown: Shown;
 }): ReactElement {
     const drawn = pageOf(shown.pages, address.route);
-    const { refreshing } = shown.view;
-    const waiting = refreshing !== undefined && refreshing.refresh?.kind !== 'unread';
     return (
         <main className="main" id="main" inert={drawer.open}>
             <Top
@@ -167,18 +166,19 @@ function Column({
                 open={open}
                 view={shown.view}
             />
-            {refreshing === undefined ? null : <Stale clock={shown.clock} read={refreshing} />}
-            <div aria-busy={waiting} className="pg" ref={page}>
-                <div className="in" inert={waiting && guestAt(shown.view, address.route)}>
-                    {drawn === undefined ? (
-                        <p className="nowhere">
-                            No such place. <a href={COMMAND_POST}>Go to the Command post</a>
-                        </p>
-                    ) : (
-                        <drawn.Page route={address.route} />
-                    )}
-                </div>
-            </div>
+            <PageReads
+                guest={guestAt(shown.view, address.route)}
+                page={page}
+                refreshing={shown.view.refreshing}
+            >
+                {drawn === undefined ? (
+                    <p className="nowhere">
+                        No such place. <a href={COMMAND_POST}>Go to the Command post</a>
+                    </p>
+                ) : (
+                    <drawn.Page route={address.route} />
+                )}
+            </PageReads>
         </main>
     );
 }

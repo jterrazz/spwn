@@ -39,9 +39,14 @@ export function usePage(): PageContext {
     return given;
 }
 
-// invariant: a read is `waiting` until its first answer, and a page never draws a stand-in in its place.
-export function useRead<T>(follow: Follow<T>): Read<T> {
-    const [read, setRead] = useState<Read<T>>({ kind: 'waiting' });
-    useEffect(() => follow(setRead), [follow]);
-    return read;
+export function useRead<T>(follow: Follow<T>, asked = 0): Read<T> {
+    const [state, setState] = useState<{ follow: Follow<T>; read: Read<T> }>();
+    useEffect(
+        () =>
+            follow((read) => {
+                setState({ follow, read });
+            }),
+        [follow, asked],
+    );
+    return state?.follow === follow ? state.read : { kind: 'waiting' };
 }

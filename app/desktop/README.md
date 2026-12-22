@@ -32,7 +32,8 @@ Only demo mode swaps in the development entry for the app.
 [Spwn Next Dev](specs/bench/build-dev.sh) uses the Next channel and a separate
 bundle id. The [build](native/build.rs) rejects the release channel with `dev`.
 The development entry uses the fixture unless asked for `--source engine`.
-Use `--variant calm`, `--variant unserved` or the default `drawn` for fixtures.
+Use `--variant real` for one simulated Mac with no guests or Machinefile,
+`--variant calm`, `--variant unserved` or the default `drawn` for fixtures.
 `--page <route>` goes straight to that route and skips the Guide for this launch.
 
 Otherwise the window opens on the saved route or, if none was saved, the
@@ -99,7 +100,7 @@ Use [window stories](specs/website/window/) for presentation and
 | Journal       | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
 | Extensions    | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
 | Machinefile   | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips targets the whole file, and removal needs one local target and its typed name. |
-| Settings      | **Open at login** waits for a successful read. **Show in the menu bar** and both notification switches have no backing store here and remain unmeasured.                                                                                                                                                                     |
+| Settings      | **Open at login** waits for a successful read. Only the login item has a stored preference.                                                                                                                                                                                                                                  |
 | Open terminal | The [window](src/infrastructure/inbound/window/overlays/overlaid.tsx) announces that it is unavailable even though the native host has an adapter.                                                                                                                                                                           |
 
 If the removal preview exceeds 4,096 characters, the engine refuses it.

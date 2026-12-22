@@ -35,7 +35,7 @@ export type Profile = 'dev' | 'release';
 const RELEASED: Launch = { page: undefined, source: 'engine', variant: 'drawn' };
 
 // value: the variants a word of a build of development can ask the fixture for; any other word asks for `drawn`.
-const VARIANTS: readonly Variant[] = ['calm', 'drawn', 'unserved'];
+const VARIANTS: readonly Variant[] = ['calm', 'drawn', 'real', 'unserved'];
 
 function after(words: readonly string[], flag: string): string | undefined {
     const at = words.indexOf(flag);

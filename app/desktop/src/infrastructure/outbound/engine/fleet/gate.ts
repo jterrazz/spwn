@@ -3,7 +3,7 @@ import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Link } from '../watched.ts';
 import { withoutGuests } from './placed.ts';
-import type { Known } from './placed.ts';
+import type { Known, Seen } from './placed.ts';
 import { wiredOf } from './wired.ts';
 
 // value: the acts that always name a guest, asked about by their name alone.
@@ -27,7 +27,7 @@ type Gate = {
 
 // invariant: while the list is read again, keeps failing or the window is hidden, only the acts that name a guest are
 // invariant: held; every other act stays open.
-export function gateOf(link: Link, known: Known & { readonly pending: boolean }): Gate {
+export function gateOf(link: Link, known: Seen): Gate {
     const stale = (): boolean => known.pending || link.visibility?.current() === false;
     const acting = (): Known => (stale() ? withoutGuests(known) : known);
     return {

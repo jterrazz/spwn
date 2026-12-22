@@ -27,7 +27,7 @@ export type Heard = {
     readonly operations: Read<readonly Operation[]>;
 };
 
-export function useHeard(fleet: Fleet): Heard {
+export function useHeard(fleet: Fleet) {
     const devices = useRead(fleet.devices);
     const health = useRead(fleet.health);
     const images = useRead(fleet.images);

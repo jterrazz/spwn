@@ -1,4 +1,4 @@
-import { PageHead } from '@spwn/components/graphite';
+import { PageHead, Section } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import { servedOf } from '../../../../../application/fleet/read.ts';
@@ -33,21 +33,36 @@ export function Machinefile(every: Opened): ReactElement {
                     )
                 }
                 sub={every.entry.sentence}
-                tile={<Icon name={iconNamed(servedOf(every.entry.icon))} />}
+                tile={<Icon name={iconNamed(servedOf(every.entry.icon), every.entry.kind)} />}
                 title={every.entry.name}
             />
-            <Meta entry={every.entry} open={every.open} />
-            <div className="cols">
-                <div className="col">
-                    <What entry={every.entry} kind={kind} />
-                    <Plan every={every} kind={kind} />
-                    <Checks entry={every.entry} kind={kind} source={every.source} />
-                    <Detail every={every} kind={kind} />
-                </div>
-                <div className="col">
-                    <Followers every={every} kind={kind} />
-                </div>
-            </div>
+            {servedOf(every.entry.shipped) === undefined ? (
+                <Section pad title="File">
+                    <dl className="kv">
+                        <dt>Kind</dt>
+                        <dd>{every.entry.kind}</dd>
+                        <dt>Source</dt>
+                        <dd>{every.entry.source}</dd>
+                        <dt>Name</dt>
+                        <dd className="mono">{every.entry.name}</dd>
+                    </dl>
+                </Section>
+            ) : (
+                <>
+                    <Meta entry={every.entry} open={every.open} />
+                    <div className="cols">
+                        <div className="col">
+                            <What entry={every.entry} kind={kind} />
+                            <Plan every={every} kind={kind} />
+                            <Checks entry={every.entry} kind={kind} source={every.source} />
+                            <Detail every={every} kind={kind} />
+                        </div>
+                        <div className="col">
+                            <Followers every={every} kind={kind} />
+                        </div>
+                    </div>
+                </>
+            )}
         </>
     );
 }

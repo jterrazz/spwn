@@ -63,7 +63,7 @@ function line(value: unknown): Heard {
 // value: a tree as `navigation.read` answers it, with no entry.
 const TREE = { agent: [], machine: [], os: [] };
 
-describe('nextEngine', () => {
+describe('engine', () => {
     test('its status is the line of the engine: judging until its verdict, running with no version, absent by its socket, unread in its words', () => {
         // Given - an engine followed, answering its status, then its verdict, then gone, then refusing
         const on = bench();
