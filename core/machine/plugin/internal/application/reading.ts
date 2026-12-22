@@ -17,7 +17,7 @@ import type { Listing } from './managed.ts';
 import { namedBy } from './named.ts';
 import { missingPlugin } from './naming.ts';
 import { readsOf } from './reads.ts';
-import { loaded } from './resolving.ts';
+import { loaded, unasked } from './resolving.ts';
 import type { Loaded, Policies } from './resolving.ts';
 import { systemOf } from './system.ts';
 import type { Waiting } from './system.ts';
@@ -211,8 +211,7 @@ export async function read(
     const records = await recordsOf(context, handed, machine);
     const library = await foreseeHeld(context, reads, { ...handed, system, wanted: asked.wanted });
     const managers = namedBy(context, library, asked);
-    const seen = new Map<string, Promise<boolean>>();
-    const globals = new Map<string, Promise<readonly string[]>>();
+    const kept = unasked();
     const recorded = new Map(records.map((one) => [one.plugin, one.way] as const));
     const loads = new Map<string, Loaded>();
     let all: Error | Listing | undefined;
@@ -243,12 +242,11 @@ export async function read(
             loads.set(
                 next,
                 await loaded(context, library, next, {
-                    globals,
+                    ...kept,
                     machine,
                     named: managers,
                     policies: asked.policies,
                     recorded,
-                    seen,
                     system,
                 }),
             );

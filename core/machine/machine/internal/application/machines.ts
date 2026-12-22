@@ -35,9 +35,11 @@ import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import type { Editing } from './shown.ts';
 import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import type { Editing } from './shown.ts';
 import { unkept } from './unkept.ts';
+import { listed } from './unplaced.ts';
+import type { Unplaced } from './unplaced.ts';
 
 export class Machines {
     readonly host: Host;
@@ -49,6 +51,7 @@ export class Machines {
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
+    readonly #unplaced: Unplaced;
     readonly #names = new Names();
 
     constructor(given: {
@@ -56,12 +59,14 @@ export class Machines {
         readonly keep?: (context: Context, name: string, system: string) => Promise<void>;
         readonly pages: readonly Page[];
         readonly reaching?: Reaching;
+        readonly unplaced?: undefined | Unplaced;
         readonly unshared: readonly string[];
     }) {
         this.host = given.host;
         this.keep = given.keep;
         this.pages = given.pages;
         this.reaching = given.reaching ?? unreachable;
+        this.#unplaced = given.unplaced ?? (() => undefined);
         this.unshared = given.unshared;
     }
 
@@ -98,8 +103,7 @@ export class Machines {
     }
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        const fleet = await this.fleet(context, '');
-        return { machines: fleet.filter((one) => one.build !== true).map((one) => shown(one)) };
+        return await listed(this.host, this.#unplaced, context, this.fleet(context, ''));
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {

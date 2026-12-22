@@ -37,6 +37,8 @@ export type Host = {
     readonly retain?: (context: Context, id: string) => Promise<void>;
     // invariant: the fleet is answered in the order of the ids.
     readonly machines: (context: Context) => Promise<readonly Machine[]>;
+    // value: the machines the memory holds, in the same order, when what runs them cannot be asked: each `unread`.
+    readonly recorded?: (context: Context) => Promise<readonly Machine[]>;
     // invariant: it returns once the machine is running.
     readonly start: (context: Context, id: string) => Promise<void>;
     // invariant: it returns once the machine is stopped, its disk kept.

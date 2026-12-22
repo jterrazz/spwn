@@ -166,6 +166,7 @@ export type Owned = {
     readonly shelf: Shelf;
     readonly ssh?: SSH;
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
+    readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
     readonly warn?: (title: string, body: string) => void;
 };
 
@@ -187,6 +188,18 @@ export type OwnFleet = Fleet &
 
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says.
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
+
+// invariant: a command run on a machine looks at the machines again, in every fleet of the engine's own, so a machine
+// stopped or deleted since a read began is said so and never run on.
+function commanding(...given: Parameters<typeof over>): Fleet {
+    const again = (fleet: Fleet): Fleet => ({
+        ...fleet,
+        reaching: (project) => again(fleet.reaching(project)),
+        run: async (context, name, command) =>
+            await fleet.run(looking(context, false), name, command),
+    });
+    return again(over(...given));
+}
 
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
@@ -218,7 +231,7 @@ export function own(given: Owned): OwnFleet {
             await host.spell(context);
         },
     };
-    const fleet = over(host, given.pages ?? [], {
+    const fleet = commanding(host, given.pages ?? [], {
         clock: given.clock,
         booted: {
             dial: async (context, name, print) => await host.dialBooted(context, name, print),
@@ -229,6 +242,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        unplaced: given.unplaced,
         ...(given.home && { home: given.home }),
         ...(given.machinefiles && { machinefiles: given.machinefiles }),
         ...(given.programs && { programs: given.programs }),
@@ -244,12 +258,8 @@ export function own(given: Owned): OwnFleet {
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: host.seal.bind(host),
-        spell: async (context) => {
-            await host.spell(context);
-        },
-        unled: async (context) => {
-            await host.unled(context);
-        },
+        spell: host.spell.bind(host),
+        unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
 }

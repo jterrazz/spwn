@@ -1,7 +1,8 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { stepFailed, stillRequired, widens } from '../../contract/modes.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { needing, simulation, users, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
@@ -48,13 +49,23 @@ export async function simulated(
     }
 }
 
-// invariant: apt installs or upgrades nothing that needs another package removed. Asked again as the user, it names
+// invariant: a manager that finds a command of the same name says so and installs nothing: its reason is passed on, and
+// never the word it gives to write over it. apt installs or upgrades nothing that needs another package removed. Asked again as the user, it names
 // what stands in the way.
 export async function inTheWay(
     context: Context,
     machine: Machine,
     act: { readonly plugin: string; readonly exact?: Exact },
+    done: Ran,
 ): Promise<Error | undefined> {
+    const taken =
+        act.exact && providerOf(act.exact.way)?.taken?.(`${done.output}\n${done.errors ?? ''}`);
+    if (act.exact !== undefined && taken !== undefined) {
+        const { name, way } = act.exact;
+        return stepFailed.of(
+            `${act.plugin}: ${way} installed nothing for ${name}, because a command it brings is already there and is not its own: ${taken}. Remove or rename it yourself, then try again`,
+        );
+    }
     if (act.exact?.way !== 'apt') {
         return undefined;
     }

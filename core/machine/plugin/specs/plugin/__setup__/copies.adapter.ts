@@ -1,4 +1,5 @@
 import type { Ran } from '../../../../../extension/machine.ts';
+import { uvName } from './uv.adapter.ts';
 
 export function poured(kind: string, name: string, verb: string): Ran {
     const output =
@@ -6,6 +7,26 @@ export function poured(kind: string, name: string, verb: string): Ran {
             ? `🍺  ${name} was successfully ${verb === 'upgrade' ? 'upgraded' : 'installed'}!\n`
             : `🍺  /opt/homebrew/Cellar/${name}/1.0: 1 file\n`;
     return { exit: 0, output };
+}
+
+// value: the mark a machine of the proofs holds a package of a manager under.
+function keyOf(way = '', name = ''): string {
+    if (way === 'uv') {
+        return `uv:${uvName(name)}`;
+    }
+    return `${way === 'brew' ? 'formula' : way}:${name}`;
+}
+
+// value: what the reader of a manager prints of a copy: its version or its time, then each file it reads.
+function written(way: string | undefined, id: string): string {
+    if (way === 'uv') {
+        return `1.0\n${id}\n${id}\n1700000000 64\n`;
+    }
+    const versions = new Map([
+        ['apt', '1.0'],
+        ['bun', '1.0.0'],
+    ]);
+    return `${versions.get(way ?? '') ?? '1700000000'}\n${id}\n`;
 }
 
 // value: each install or reinstall creates new manager metadata, even at the same version
@@ -36,27 +57,42 @@ export class Copies extends Set<string> {
             : { exit: 1, output: '' };
     }
 
+    // value: the entry of a package Bun lists, which is none while its lock is missing.
+    #bunned(name: string): string {
+        const listed = this.has('bun-no-lock') ? [] : [...this];
+        return listed.find((one) => one.startsWith(`bun:${name}@`)) ?? '';
+    }
+
+    // value: the entry of a copy: Bun's holds its version.
+    #entry(way: string | undefined, name: string): string {
+        return way === 'bun' ? this.#bunned(name) : keyOf(way, name);
+    }
+
+    // value: the identity of a copy, in the format its reader asks `stat` for.
+    #id(key: string, body: string): string {
+        const inode = this.#inodes.get(key);
+        return (/stat -[cf] "(?<format>[^"]+)"/u.exec(body)?.groups?.format ?? '')
+            .replace('%d', String(this.device))
+            .replace('%i', String(inode))
+            .replace(/%\.9(?:Z|Fc)/u, '1700000000.123456789')
+            .replace('%z', `2023-11-14 22:13:20.123456789 ${this.zone}`);
+    }
+
     receipt(argv: readonly string[]): Ran | undefined {
         const [shell, flags, body = '', , way, name] = argv;
         if (
-            shell !== '/bin/sh' ||
-            flags !== '-ec' ||
+            `${shell ?? ''} ${flags ?? ''}` !== '/bin/sh -ec' ||
             !body.includes('stat ') ||
             name === undefined
         ) {
             return undefined;
         }
-        const key = `${way === 'brew' ? 'formula' : way}:${name}`;
-        if (!this.has(key)) {
+        const key = this.#entry(way, name);
+        // invariant: the readers of uv and Bun ask them for their folder, so each fails on a machine that lost it.
+        const asked = way === 'uv' || way === 'bun' ? way : key;
+        if (!this.has(key) || !this.has(asked)) {
             return { exit: 1, output: '' };
         }
-        const inode = this.#inodes.get(key);
-        const id = (/stat -[cf] "(?<format>[^"]+)"/u.exec(body)?.groups?.format ?? '')
-            .replace('%d', String(this.device))
-            .replace('%i', String(inode))
-            .replace(/%\.9(?:Z|Fc)/u, '1700000000.123456789')
-            .replace('%z', `2023-11-14 22:13:20.123456789 ${this.zone}`);
-        const time = way === 'apt' ? '1.0' : '1700000000';
-        return { exit: 0, output: `${time}\n${id}\n` };
+        return { exit: 0, output: written(way, this.#id(key, body)) };
     }
 }
