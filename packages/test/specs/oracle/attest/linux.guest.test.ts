@@ -9,7 +9,8 @@ import { label, opened } from './__setup__/container.ts';
 import type { Container } from './__setup__/container.ts';
 
 const answers = resolve(import.meta.dir, '../../../../../.artifacts/attest');
-const listed = readFileSync(join(import.meta.dir, '__setup__/ubuntu/cases.txt'), 'utf8');
+const store = resolve(import.meta.dir, '../../../../../store/plugins');
+const listed = readFileSync(join(import.meta.dir, '__fixtures__/ubuntu/cases.txt'), 'utf8');
 
 let held: Container | undefined;
 
@@ -142,19 +143,19 @@ describe('linux.guest', () => {
         });
     });
 
-    test('Ubuntu has the commands the store says bat and fd bring, in a login shell and in a plain one', () => {
+    test('the commands bat and fd bring are on Ubuntu, in a login shell and in a plain one', () => {
         // Given - the two plugins of the store, and the packages of apt they name
-        const store = resolve(import.meta.dir, '../../../../../store/plugins');
-        const provided = ['bat', 'fd'].flatMap((name) => {
+        const provided = ['bat', 'fd'].map((name) => {
             const text = readFileSync(join(store, `${name}.yaml`), 'utf8');
-            return /^provides:\n(?<listed>(?: +- .*\n)+)/mu.exec(text)?.groups?.listed?.match(/[a-z]+/gu);
+            return /^provides:\n +- (?<command>\w+)\n/mu.exec(text)?.groups?.command ?? '';
         });
 
         // When - each command, and the name a person knows it by, is looked for as the ordinary user
         const found = [['bash', '-lc'], ['sh', '-c']].map((shell) =>
-            [...provided, 'bat', 'fd'].map((name) =>
-                here().inside([...shell, `command -v ${name ?? ''}`]).stdout.trim(),
-            ),
+            [...provided, 'bat', 'fd'].map((name) => {
+                const { stdout } = here().inside([...shell, `command -v ${name}`]);
+                return stdout.trim();
+            }),
         );
 
         // Then - Debian's own names are there, and only them

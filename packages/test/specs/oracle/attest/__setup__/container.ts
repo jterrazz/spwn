@@ -8,7 +8,7 @@ import { committed, git, root } from './committed.ts';
 // value: the words every container of a real run carries, by which one left behind is found.
 export const label = 'spwn.real-run';
 
-const folder = join(import.meta.dir, 'ubuntu');
+const folder = join(import.meta.dir, '../__fixtures__/ubuntu');
 const release = 'Ubuntu 24.04';
 
 // value: the longest a container lives, in seconds.

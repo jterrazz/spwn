@@ -62,7 +62,7 @@ that ordering. A real Tart listing can differ.
 1. Exercise the case on the model. Check the expected result and the state it leaves.
 2. Run the corresponding real proof in the intended environment.
    `make attest-linux` asks the real programs of a throwaway Ubuntu container
-   every case in its [list](../specs/oracle/attest/__setup__/ubuntu/cases.txt).
+   every case in its [list](../specs/oracle/attest/__fixtures__/ubuntu/cases.txt).
    `make kernel-cases` has its own guest restrictions. See [the targets](../../../Makefile).
 3. Check [the attestation reader](../double/src/attested.ts). A row identifies the
    path and content of a case for that system. A scenario needs every case that

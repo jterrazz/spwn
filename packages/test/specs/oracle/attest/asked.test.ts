@@ -1,6 +1,4 @@
-import { onTestFinished } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { packageData } from '../../../case/own.ts';
@@ -10,6 +8,7 @@ import type { Host } from '../../../double/src/attesting.ts';
 import { memoryPackageData } from '../../../double/src/data.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { committed, git } from './__setup__/committed.ts';
+import { temporary } from './__setup__/temporary.ts';
 
 const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
@@ -194,10 +193,7 @@ describe('asked', () => {
 
     test('a file git ignores beside the cases, and a repository the caller names, are no way around the commit', () => {
         // Given - a repository whose package is committed, then the same with an ignored file in a fixture
-        const at = mkdtempSync(join(tmpdir(), 'committed-'));
-        onTestFinished(() => {
-            rmSync(at, { force: true, recursive: true });
-        });
+        const at = temporary();
         const held = join(
             at,
             'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt',
