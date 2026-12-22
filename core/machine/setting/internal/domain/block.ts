@@ -14,6 +14,14 @@ function end(m: Mark): string {
     return `${m.comment} <<< spwn ${m.space} ${m.name} <<<`;
 }
 
+// value: whether a line of a file reads as a marker of some block of Spwn's, whoever writes that block.
+export function marks(comment: string, line: string): boolean {
+    return (
+        line.startsWith(`${comment} `) &&
+        /^(?:>>>|<<<) spwn .+ (?:>>>|<<<)$/u.test(line.slice(comment.length + 1))
+    );
+}
+
 // value: a block as a file holds it: whether it is there, the lines between its markers, and the bytes it spans, its
 // two markers and their line ends included.
 export type Found = {

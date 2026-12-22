@@ -1,6 +1,7 @@
 import { strict } from '../../../../extension/strict.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../kernel/schema/schema.ts';
+import { observedSettings } from '../../../overview/contract/manual.ts';
 
 export type Declared = (
     context: Context,
@@ -19,7 +20,7 @@ const checks = wire.map(wire.text());
 const settings = wire.map(wire.any());
 
 // invariant: compare the expectations the overview reads. Checks inherit by leaf, while the
-// firewall expectation comes only from the effective settings. No plugin or guest is consulted.
+// manual evidence comes only from the effective settings. No plugin or guest is consulted.
 export function expectations(declared: Declared): Expected {
     return async (context, machine, file) => {
         const [from, raw] = await declared(context, machine, 'checks', true);
@@ -30,11 +31,12 @@ export function expectations(declared: Declared): Expected {
         const wanted = new Map(
             Object.entries(raw === '' || raw === 'null' ? {} : strict(raw, checks)),
         );
-        wanted.delete('firewall');
-        if (values !== '' && values !== 'null') {
-            const value = strict(values, settings).firewall;
+        const manual = values === '' || values === 'null' ? {} : strict(values, settings);
+        for (const name of observedSettings) {
+            wanted.delete(name);
+            const value = manual[name];
             if (typeof value === 'string') {
-                wanted.set('firewall', value);
+                wanted.set(name, value);
             }
         }
         return wanted;

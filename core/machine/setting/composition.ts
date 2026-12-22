@@ -136,8 +136,8 @@ export function composed(
             defineKey({
                 name: 'settings',
                 wanted: wire.map(wire.any()),
-                prepare: async (_context, machine, wanted, gone) =>
-                    await prepare(settings, machine, wanted, gone),
+                prepare: async (context, machine, wanted, gone) =>
+                    await prepare(settings, { context, machine }, wanted, gone),
                 items: named,
             }),
         ],
@@ -150,8 +150,8 @@ export function composed(
 // Library when the program hands them, as the plugin brick finds a plugin, and else in the store of the project. The
 // values are kept in the data folder of an engine with no project when the program hands it, by the creation of each
 // machine (plan amendment 202), and else in the project's `.spwn/settings`, by its name, as the oracle keeps them;
-// each through the door it is handed, below that folder alone. No door reaches the home of a machine of the fleet yet,
-// so a setting that keeps blocks is refused there, having written nothing.
+// each through the door it is handed, below that folder alone. Without a scoped home,
+// a setting that keeps blocks is refused before writing anything.
 
 export function compose(
     project: Files,
@@ -159,6 +159,7 @@ export function compose(
     library: { readonly [Each in keyof Plugins]?: Plugins[Each] | undefined } & {
         readonly born?: Born | undefined;
         readonly data?: Data | undefined;
+        readonly homes?: Homes | undefined;
     },
     fleet?: {
         readonly listed: Fleet['names'];
@@ -192,7 +193,7 @@ export function compose(
                       return raw;
                   },
               };
-    return composed(shelf, values, undefined, { given, local });
+    return composed(shelf, values, library.homes, { given, local });
 }
 
 // value: the forgetting of the values an engine with no project kept in its data folder for one creation of a

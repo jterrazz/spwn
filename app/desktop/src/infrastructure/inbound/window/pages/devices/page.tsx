@@ -8,12 +8,14 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
+import { useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
+import { Capacity } from './capacity.tsx';
 
 import sheet from './devices.css?inline';
 
@@ -64,7 +66,7 @@ function Version({
         <>
             {version}
             {current !== undefined && version !== current ? (
-                <span className="t3">{' · updates when it is back'}</span>
+                <span className="t3">{' · different version'}</span>
             ) : null}
         </>
     );
@@ -144,36 +146,41 @@ function Table({
 }): ReactElement {
     const versions = devices.some((one) => servedOf(one.version) !== undefined);
     return (
-        <Section
-            description={versions ? 'Open a device to see its machines.' : undefined}
-            title="Your devices"
-        >
-            <div className="tscroll">
-                <table className="tbl dev">
-                    <thead>
-                        <tr>
-                            <th>Device</th>
-                            <th>State</th>
-                            <th>Hardware</th>
-                            <th className="n1 r">Machines</th>
-                            <th className="n1 r">Memory free</th>
-                            {versions ? <th>Spwn</th> : null}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {devices.map((device) => (
-                            <Row
-                                current={current}
-                                device={device}
-                                key={device.id}
-                                operations={operations}
-                                versions={versions}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </Section>
+        <>
+            <Section
+                description={versions ? 'Open a device to see its machines.' : undefined}
+                title="Your devices"
+            >
+                <div className="tscroll">
+                    <table className="tbl dev">
+                        <thead>
+                            <tr>
+                                <th>Device</th>
+                                <th>State</th>
+                                <th>Hardware</th>
+                                <th className="n1 r">Machines</th>
+                                <th className="n1 r">Memory free</th>
+                                {versions ? <th>Spwn</th> : null}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {devices.map((device) => (
+                                <Row
+                                    current={current}
+                                    device={device}
+                                    key={device.id}
+                                    operations={operations}
+                                    versions={versions}
+                                />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Section>
+            {devices.length === 1 && devices[0]?.reach === 'ok' ? (
+                <Capacity device={devices[0]} />
+            ) : null}
+        </>
     );
 }
 
@@ -201,12 +208,9 @@ function Page(): ReactElement {
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
     const info = useRead(fleet.device);
+    const now = useNow();
     const listed =
-        devices.kind === 'read'
-            ? devices.value.map((device) =>
-                  identified(device, info.kind === 'read' ? info.value : undefined),
-              )
-            : [];
+        devices.kind === 'read' ? devices.value.map((device) => identified(device, info, now)) : [];
     const running = operations.kind === 'read' ? operations.value : [];
     const current =
         engine.kind === 'read' && engine.value.state === 'running'
@@ -233,7 +237,7 @@ function Page(): ReactElement {
                 }
                 sub={
                     devices.kind === 'read'
-                        ? `${plural(listed.length, 'computer')} running Spwn`
+                        ? `${plural(listed.length, 'computer')} listed`
                         : undefined
                 }
                 title="Devices"

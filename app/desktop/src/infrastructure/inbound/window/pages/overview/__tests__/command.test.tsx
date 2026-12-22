@@ -2,7 +2,10 @@ import { button, component, content, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
+import { fixture, hosted, NOW } from '../../journal/__tests__/hosted.tsx';
 import { inOrder } from '../command.tsx';
+import { module } from '../page.tsx';
 import { asking, flat, windowAt } from './drawn.tsx';
 
 async function unmeasured() {
@@ -22,6 +25,47 @@ async function unmeasured() {
 }
 
 describe('command', () => {
+    test.each(['missing', 'other', 'kept'])(
+        'a %s check list cannot describe this Mac as unconfigured',
+        async (kind) => {
+            // Given - the empty checks belong to a different machine or a previous answer
+            const base = fixture('real');
+            const result = await component.render(
+                <Overlaying seen={[]}>
+                    {hosted(module, '#/overview', {
+                        fleet: {
+                            ...base,
+                            health: (receive) => {
+                                receive({
+                                    kind: 'read',
+                                    at: NOW,
+                                    kept: kind === 'kept',
+                                    value:
+                                        kind === 'missing'
+                                            ? []
+                                            : [
+                                                  {
+                                                      device: 'This Mac',
+                                                      machine:
+                                                          kind === 'other' ? 'another' : 'This Mac',
+                                                      checks: [],
+                                                      machinefile: '',
+                                                  },
+                                              ],
+                                });
+                                return () => undefined;
+                            },
+                        },
+                    })}
+                </Overlaying>,
+            );
+            // Then - no assertion about what is installed, checked or ready
+            expect(result.content.text).not.toMatch(
+                /follows no Machinefile|Nothing is checked yet|Start with a Machinefile|in order/u,
+            );
+        },
+    );
+
     test('says the needs of now and folds the rest, then the two tiles by the counting rule', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
@@ -175,5 +219,36 @@ describe('command', () => {
             'Your machine is in order',
             'All 3 in order',
         ]);
+    });
+
+    test('a Mac without checks gets three real starts, its state and its journal', async () => {
+        // Given - the unconfigured Mac, including its project Machinefiles
+        const seen: string[] = [];
+        const result = await component.render(
+            windowAt('#/overview', 'real', undefined, seen),
+            async (visitor) => {
+                await visitor.see(heading('Command post'));
+            },
+        );
+        // Then - three jobs, a readable load, the last refusal and no claim of health
+        expect(result.html.text.match(/class="starter"/gu)).toHaveLength(3);
+        expect(result.content.text).toMatch(/Webdev[\s\S]*Support[\s\S]*Analyst/u);
+        expect(result.content.text).toContain('Overloaded');
+        expect(result.content.text).toContain('Could not create a machine');
+        expect(result.content.text).not.toContain('in order');
+    });
+
+    test('holds back the verdict until the first read', async () => {
+        // Given - no answer from devices
+        const result = await component.render(
+            windowAt('#/overview', 'pending'),
+            async (visitor) => {
+                await visitor.see(heading('Command post'));
+            },
+        );
+        // Then - only the wait state
+        expect(result.html.text).toContain('aria-label="Reading devices"');
+        expect(result.content.text).not.toContain('Needs you');
+        expect(result.content.text).not.toContain('Nothing is checked');
     });
 });

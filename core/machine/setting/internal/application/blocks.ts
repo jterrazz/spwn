@@ -1,26 +1,14 @@
-import { noFile, noFolder } from '../../../../engine/system/contract/errors.ts';
-import type { Files, Seen } from '../../../../engine/system/contract/files.ts';
+import { isDeepStrictEqual } from 'node:util';
+
+import type { Files } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
 import type { Block } from '../../../../plugin/block.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import { badValue, damaged, deletedBlock, notApplied, ownersBlock } from '../../contract/errors.ts';
-import { absent, already, deleted, owners, put, take } from '../domain/block.ts';
+import { absent, already, deleted, find, marks, owners, put, take } from '../domain/block.ts';
 import type { Mark, Outcome } from '../domain/block.ts';
-
-// value: the bound of a file of the home a block is written in.
-const most = 1_048_576;
-
-// value: one file a block changes: what was read of it, and what it holds once the block is in or out.
-type Change = {
-    readonly block: Block;
-    readonly was: string;
-    readonly seen: Seen;
-    readonly there: boolean;
-    is: string;
-    outcome: Outcome | undefined;
-    wrote: boolean;
-};
+import { encoder, managedText, most, read } from './text.ts';
+import type { Change } from './text.ts';
 
 // value: the blocks a value of an effect keeps, a value it does not take refused in its words.
 function blocksOf(
@@ -44,28 +32,6 @@ function lines(given: readonly string[]): string {
     return given.length === 0 ? '' : `${given.join('\n')}\n`;
 }
 
-// value: whether the door said the name is not there, the file or a folder on its way.
-function missing(error: unknown): boolean {
-    const code = held(error)?.mode.code;
-    return code === noFile.code || code === noFolder.code;
-}
-
-const decoder = new TextDecoder();
-const encoder = new TextEncoder();
-
-async function read(context: Context, home: Files, block: Block): Promise<Change> {
-    const empty = { block, is: '', outcome: undefined, wrote: false };
-    try {
-        const got = await home.read(context, block.file, most);
-        return { ...empty, seen: got.seen, there: true, was: decoder.decode(got.bytes) };
-    } catch (error) {
-        if (missing(error)) {
-            return { ...empty, seen: { sum: '', there: false }, there: false, was: '' };
-        }
-        throw error;
-    }
-}
-
 async function write(context: Context, home: Files, c: Change): Promise<void> {
     const slash = c.block.file.lastIndexOf('/');
     if (slash !== -1 && !c.there) {
@@ -85,6 +51,9 @@ export async function undo(context: Context, home: Files, done: readonly Change[
     for (const c of done.filter((one) => one.wrote)) {
         try {
             const now = await home.read(context, c.block.file, most);
+            if (managedText(now.bytes) !== c.is) {
+                continue;
+            }
             await (c.there
                 ? home.write(context, c.block.file, {
                       data: encoder.encode(c.was),
@@ -120,24 +89,64 @@ async function readAll(
 // value: what a value of an effect is handed beside it: the value it was last kept at, when one was kept.
 export type Last = { readonly held: boolean; readonly last: string };
 
+// value: what a review read before a change was approved: the value kept then, and the blocks it found.
+export type Reviewed = Last & { readonly changes?: readonly Change[] | undefined };
+
 function judged(effect: Effect, c: Change, judge: () => readonly [string, Outcome]): void {
+    const subject = `${effect.name}: ${c.block.file}`;
     try {
         [c.is, c.outcome] = judge();
     } catch (error) {
-        throw damaged.because(`${effect.name}: ${c.block.file}`, error);
+        throw damaged.because(subject, error);
+    }
+    try {
+        if (c.was !== c.is && managedText(encoder.encode(c.is)) !== c.is) {
+            throw new Error('managed text must be valid Unicode');
+        }
+    } catch (error) {
+        throw badValue.because(subject, error);
     }
 }
 
-// invariant: the blocks of a value land all or none. Every file is read and judged before the first write: a block
-// that is damaged, the owner's, or one he took out since Spwn wrote it, refuses the whole value and nothing is
-// written. The writes then go one by one through the door, a file made taking the mode its block says and its folder
-// made closed to others; a write that fails puts back each file written before it.
+// value: what a review of one block showed: the block it writes or takes, what the file held between its markers, and
+// what becomes of it. The lines around it are the owner's, and no part of the change.
+function facts(effect: Effect, c: Change): readonly unknown[] {
+    const { body, there } = find(c.was, mark(effect, c.block));
+    return [c.block.file, c.block.mode, c.block.comment, c.block.lines, c.outcome, there, body];
+}
+
+// invariant: a reviewed change is written only while every block of it is still what the review read, found again in
+// the version of the file the door then holds the write against.
+function unmoved(effect: Effect, now: readonly Change[], reviewed?: readonly Change[]): void {
+    if (
+        reviewed !== undefined &&
+        !isDeepStrictEqual(
+            now.map((c) => facts(effect, c)),
+            reviewed.map((c) => facts(effect, c)),
+        )
+    ) {
+        throw notApplied.of(`${effect.name}: its block changed since the plan was made`);
+    }
+}
+
+// invariant: check every block before writing. A failed write rolls back earlier writes.
 export async function land(
     at: At,
     effect: Effect,
     value: string,
-    last: Last,
+    last: Reviewed,
 ): Promise<readonly [readonly string[], readonly Change[]]> {
+    const changes = await placement(at, effect, value, last);
+    unmoved(effect, changes, last.changes);
+    return [await carried(at, effect, changes, 'land'), changes];
+}
+
+export async function placement(
+    at: At,
+    effect: Effect,
+    value: string,
+    last: Last,
+): Promise<readonly Change[]> {
     const blocks = blocksOf(effect, value, badValue, `${effect.name}=${value}`);
     const wrote = new Map<string, readonly string[]>();
     if (last.held) {
@@ -153,6 +162,11 @@ export async function land(
         const unsound = block.sound();
         if (unsound !== undefined) {
             throw notApplied.because(effect.name, unsound);
+        }
+        if (block.lines.some((line) => marks(block.comment, line))) {
+            throw badValue.of(
+                `${effect.name}: a line of it reads as a marker of a block of Spwn's`,
+            );
         }
     }
     const changes = await readAll(at, effect, blocks);
@@ -173,18 +187,32 @@ export async function land(
             throw deletedBlock.of(`${effect.name}: ${c.block.file}`);
         }
     }
-    return [await carried(at, effect, changes, 'land'), changes];
+    return changes;
 }
 
-// invariant: the taking back removes from each file the block the value wrote, when it still holds what Spwn wrote;
-// a block the owner edited or deleted is left and said. Every file is read and judged before the first write.
-export async function takeBack(at: At, effect: Effect, value: string): Promise<readonly string[]> {
+// invariant: only matching blocks are taken back. Edited or deleted blocks are left and reported.
+export async function takeBack(
+    at: At,
+    effect: Effect,
+    value: string,
+    reviewed?: readonly Change[],
+): Promise<readonly string[]> {
+    const changes = await withdrawal(at, effect, value);
+    unmoved(effect, changes, reviewed);
+    return await carried(at, effect, changes, 'take');
+}
+
+export async function withdrawal(
+    at: At,
+    effect: Effect,
+    value: string,
+): Promise<readonly Change[]> {
     const blocks = blocksOf(effect, value, notApplied, effect.name);
     const changes = await readAll(at, effect, blocks);
     for (const c of changes) {
         judged(effect, c, () => take(c.was, mark(effect, c.block), lines(c.block.lines)));
     }
-    return await carried(at, effect, changes, 'take');
+    return changes;
 }
 
 function said(c: Change, how: 'land' | 'take'): string | undefined {
@@ -226,5 +254,3 @@ async function carried(
     }
     return did;
 }
-
-export type { Change };

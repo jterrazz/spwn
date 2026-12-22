@@ -156,12 +156,13 @@ Make a machine follow a file from now on, and apply nothing.
 spwn-next machinefile follow --on dev machines/dev.yaml --nightly 03:00
 ```
 
-Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--nightly <nightly>] [--no-nightly] [--json]`
+Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--nightly <nightly>] [--no-nightly] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project, remembered by its path and never copied
 - `--nightly`: update the machine from its file every night at that time, HH:MM, while the engine runs
 - `--no-nightly`: stop the nightly update
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 

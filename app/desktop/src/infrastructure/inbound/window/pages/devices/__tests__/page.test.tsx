@@ -125,13 +125,13 @@ describe('page', () => {
 
         // Then - three computers, the local one says Local, the far one Remote, the lost one Unreachable
         const text = flat(result.content.text);
-        expect(text).toContain('3 computers running Spwn');
+        expect(text).toContain('3 computers listed');
         expect(text).toContain('Mac mini Local M4 Pro · 14 cores · 64 GB');
         expect(text).toContain('Mac mini (old) Unreachable M2 · 8 cores · 16 GB');
-        expect(text.match(/1\.0\.0-beta\.\d(?<late> · updates when it is back)?/gu)).toStrictEqual([
+        expect(text.match(/1\.0\.0-beta\.\d(?<late> · different version)?/gu)).toStrictEqual([
             '1.0.0-beta.5',
             '1.0.0-beta.5',
-            '1.0.0-beta.3 · updates when it is back',
+            '1.0.0-beta.3 · different version',
         ]);
     });
 
@@ -181,5 +181,18 @@ describe('page', () => {
         expect(result.content.text).not.toContain('M4 Pro');
         expect(result.content.text.match(/Paired device/gu) ?? []).toHaveLength(2);
         expect(result.html.text).toContain('class="none"');
+    });
+
+    test('shows the measured capacity of a single device', async () => {
+        // Given - the only device is the measuring Mac
+        const result = await component.render(
+            hosted(module, '#/devices', { variant: 'real' }),
+            async (visitor) => {
+                await visitor.see(heading('Devices'));
+            },
+        );
+        // Then - memory usage and disk space are labelled
+        expect(flat(result.content.text)).toContain('Memory in use');
+        expect(flat(result.content.text)).toContain('Disk in use');
     });
 });
