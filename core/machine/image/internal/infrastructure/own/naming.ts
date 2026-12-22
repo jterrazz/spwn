@@ -2,6 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held, refused as refusal } from '../../../../../kernel/failure/failure.ts';
 import { nameHeld, occupied, running } from '../../../contract/modes.ts';
 import { buildGuestOf } from '../../domain/image.ts';
+import { doubtfulOut } from '../../domain/way.ts';
 import { copies, copyRemoved, nextOf, nextRemoved } from './copy.ts';
 import { fixed, folded, foundAt, removed } from './found.ts';
 import type { Claims, Naming } from './found.ts';
@@ -9,7 +10,7 @@ import { leftOf, taken } from './interrupted.ts';
 import type { Leaving } from './interrupted.ts';
 import { withdraw } from './reclaim.ts';
 import { attempt } from './undo.ts';
-import { allowed, blocked, doubtfulOut, judged } from './verdict.ts';
+import { allowed, blocked, judged } from './verdict.ts';
 import type { Kept, Verdict } from './verdict.ts';
 
 function leavingOf(at: Naming): Leaving {

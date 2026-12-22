@@ -1,0 +1,148 @@
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../../kernel/failure/failure.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { reclaimable } from '../../../composition.ts';
+import { clock, code, devGuest, pinned, plantAt } from '../__setup__/images.ts';
+import { fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+
+const context = background();
+
+// value: a refusal as a person reads it: its code, what it is about, and its way out.
+async function refusal(asked: Promise<unknown>): Promise<readonly [string, string, string]> {
+    const error = await asked.then(() => undefined, failure);
+    return [error?.mode.code ?? '', error?.subject ?? '', error?.repair ?? ''];
+}
+
+describe('care', () => {
+    test.each(names)(
+        'an engine that opens never replaces %s while its guest is there',
+        async (name) => {
+            // Given - a whole copy beside the image it was made for
+            const { guest, left, opens, shelf, technology } = await held(name);
+            const next = `next-${name}`;
+            await technology.fetch(context, next, pinned);
+            const copy = await technology.identity(context, next);
+            plantAt(shelf, next, { fetched: fetchedAt, guest: copy, name, source: pinned });
+            const acts = technology.asked().length;
+
+            // When - an engine opens
+            const done = await opens();
+
+            // Then - both stand, and nobody is asked anything
+            expect([
+                done,
+                technology.asked().length === acts,
+                await technology.identity(context, name),
+                await technology.identity(context, next),
+                await left(),
+            ]).toStrictEqual([true, true, guest, copy, []]);
+        },
+    );
+
+    test.each(names)(
+        'a guest under next-%s with no record is said with its way out',
+        async (name) => {
+            // Given - a guest nothing records under the name of a copy
+            const { images, left, technology } = await held(name);
+            const next = `next-${name}`;
+            await technology.create(context, next, 'neighbor');
+
+            // When - the images are listed, and the doctor asks what is left
+            const { images: rows } = await images.list(context, {});
+            const row = rows.find((one) => one.name === next);
+            const [need, ...others] = await left();
+
+            // Then - both name it and what removes it alone
+            const out = `The guest ${next} is not one Spwn made. Rename it, or delete it yourself, with Tart.`;
+            expect([
+                row?.state,
+                row?.repair?.startsWith(out),
+                row?.way,
+                need?.says.includes(next),
+                need?.repair === row?.repair,
+                others,
+            ]).toStrictEqual(['interrupted', true, undefined, true, true, []]);
+        },
+    );
+
+    test('the needs of this Mac are read without its hypervisor while no record says anything was left', async () => {
+        // Given - a Mac whose hypervisor is not there, and a memory with no image
+        const disks = reclaimable({
+            builds: {},
+            clock,
+            open: async () => await Promise.reject(new Error('no hypervisor')),
+            recipes: undefined,
+            shelf: inProcess(),
+        });
+
+        // When - its needs are read
+        const needs = await disks.left(context);
+
+        // Then - there is none
+        expect(needs).toStrictEqual([]);
+    });
+
+    test('a copy cut before its identity was kept is never said to be worth asking again', async () => {
+        // Given - the record of a copy with no end, and a guest under its name
+        const { ask, shelf, technology } = await held('macos');
+        plantAt(shelf, 'next-macos', { fetched: '', name: 'macos', source: pinned });
+        await technology.create(context, 'next-macos', 'neighbor');
+
+        // When - macos is updated
+        const [refused, about, repair] = await refusal(ask('macos'));
+
+        // Then - the way out names that guest
+        expect([
+            refused,
+            /ask again/iu.test(about),
+            repair.includes('spwn images delete next-macos --confirm next-macos'),
+            repair.includes('<guest>'),
+        ]).toStrictEqual(['image.build-left', false, true, false]);
+    });
+
+    test('a copy that is gone is never said to be there', async () => {
+        // Given - a whole copy deleted with Tart, and macos whose identity cannot be read
+        const { ask, shelf, technology } = await held('macos');
+        const copy = { fetched: fetchedAt, guest: 'gone', name: 'macos', source: pinned };
+        plantAt(shelf, 'next-macos', copy);
+        technology.identity = async () => await Promise.reject(new Error('unread'));
+
+        // When - macos is updated
+        const [refused, about] = await refusal(ask('macos'));
+
+        // Then - the guest in doubt is the one under macos
+        expect([
+            refused,
+            about.includes('guest there'),
+            about.includes('the guest macos'),
+        ]).toStrictEqual(['image.build-left', false, true]);
+    });
+
+    test('a project image whose clean-up failed is freed by its own delete', async () => {
+        // Given - no dev, and a build that fails after its image is made and cannot remove it
+        const { ask, built, images, technology } = await held('dev');
+        await images.delete(context, { image: 'dev' });
+        const erase = technology.delete.bind(technology);
+        technology.delete = async () => {
+            await Promise.reject(new Error('refused'));
+        };
+        const failed = await code(ask('dev'));
+        technology.delete = erase;
+        built.made.clear();
+        await technology.delete(context, devGuest);
+
+        // When - dev is built again, deleted by its name, then built
+        const [refused, , repair] = await refusal(ask('dev'));
+        const deleted = await code(images.delete(context, { image: 'dev' }));
+        const done = await code(ask('dev'));
+
+        // Then - the way out the refusal names works
+        expect([failed, refused, repair.includes('images delete'), deleted, done]).toStrictEqual([
+            'image.build-failed',
+            'image.occupied',
+            true,
+            '',
+            '',
+        ]);
+    });
+});

@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Doubt } from '../../../contract/documents.ts';
+import type { Doubt, Way } from '../../../contract/documents.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 
 // value: where the images of this Mac are held, whatever the technology.
@@ -41,6 +41,7 @@ export type Store = {
             readonly repair: string;
             readonly source: string;
             readonly unproved?: Doubt;
+            readonly way?: Way;
         }[]
     >;
     // invariant: while it runs, the copy made beside an image is one underway, never one left.

@@ -1,8 +1,10 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Doubt } from '../../../contract/documents.ts';
+import type { Doubt, Way } from '../../../contract/documents.ts';
 import { buildLeft, occupied, unproved } from '../../../contract/modes.ts';
+import { doubtfulOut, notOurs, wayOut } from '../../domain/way.ts';
+import type { Written } from '../../domain/way.ts';
 import { folded } from './found.ts';
 import type { ImageRecord } from './record.ts';
 
@@ -79,11 +81,6 @@ const doubts: Readonly<Record<Doubt, string>> = {
 
 const byHand = 'renaming that guest, or deleting it yourself, with Tart';
 
-// value: the command that deletes a guest nothing can tell, once the person named it for that.
-export function doubtfulOut(name: string): string {
-    return `spwn images delete ${name} --confirm ${name} --unproved ${name}`;
-}
-
 // value: the refusal of a doubtful guest until its name is typed, by the command that would then take it.
 export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }, run: string): Error {
     return unproved.of(
@@ -117,9 +114,10 @@ export function blocked(said: string, guest: string, one: Verdict): Error {
     );
 }
 
-// value: the way out of a guest an interrupted build or update left that is not proved, as its row says it.
-export function outOf(guest: string, one: Verdict): string {
-    return one.is === 'doubtful'
-        ? `If nothing of yours is in ${guest}, run \`${doubtfulOut(guest)}\`. It removes that guest alone.`
-        : `The guest ${guest} is not one Spwn made. Rename it, or delete it yourself, with Tart.`;
+// value: the way out of a guest an interrupted build or update left, by whose it is, and the act to take after it.
+export function outOf(guest: string, one: Verdict, then?: Way): Written {
+    const way = { act: 'delete', image: guest } as const;
+    return one.is === 'strange'
+        ? notOurs(guest, then)
+        : wayOut({ doubt: one.is === 'doubtful' ? one.why : undefined, then, way });
 }

@@ -4,6 +4,7 @@ import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { nameHeld, noImage, noRoom, running } from '../../../contract/modes.ts';
 import { nextGuestOf } from '../../domain/image.ts';
+import { doubtfulOut } from '../../domain/way.ts';
 import { nextOf, nextRemoved, unproved } from './copy.ts';
 import { foundAt, sight } from './found.ts';
 import type { Naming } from './found.ts';
@@ -12,7 +13,7 @@ import { identified } from './reclaim.ts';
 import { written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { uncancelled } from './undo.ts';
-import { asks, doubtfulOut, judged } from './verdict.ts';
+import { asks, judged } from './verdict.ts';
 
 // value: the bytes of a gigabyte, as the hypervisor counts a disk.
 const gigabyte = 1_000_000_000;

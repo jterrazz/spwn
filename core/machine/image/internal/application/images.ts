@@ -5,7 +5,16 @@ import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { ImageInput, NoInput } from '../../contract/inputs.ts';
 import { noImage, noRecipe } from '../../contract/modes.ts';
-import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
+import {
+    besideName,
+    built as builtHere,
+    find,
+    imageOf,
+    key,
+    locks,
+    recipeOf,
+    shown,
+} from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { compared, digest } from './digest.ts';
 import { Fetching } from './fetching.ts';
@@ -113,11 +122,16 @@ export class Images {
         return { images: joined(listed, await left(context, this.store)) };
     }
 
+    // invariant: what is left is read only for a name it can have, so an unknown one is said with no hypervisor there.
     async show(context: Context, input: ImageInput): Promise<Image> {
-        const cut = await left(context, this.store);
         const listed = await this.#listed(context);
+        const known = listed.some(({ name }) => name === input.image);
+        if (!known && !besideName(input.image)) {
+            throw noImage.of(input.image);
+        }
+        const cut = await left(context, this.store);
         const one = cut.find(({ name }) => name === input.image);
-        return one !== undefined && !listed.some(({ name }) => name === input.image)
+        return one !== undefined && !known
             ? one
             : marked(await this.#shown(context, find(listed, input.image)), cut);
     }

@@ -12,7 +12,8 @@ import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
-import { finished, remainsOf } from './internal/infrastructure/own/halves.ts';
+import { finished, remainsOf, strangersOf } from './internal/infrastructure/own/halves.ts';
+import type { Remains } from './internal/infrastructure/own/interrupted.ts';
 import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
@@ -158,6 +159,11 @@ export function knows(shelf: Shelf): (context: Context, name: string) => Promise
     return async (context, name) => await images.knows(context, name);
 }
 
+// value: what needs its owner, among what was left.
+function urgent(all: readonly Remains[]) {
+    return all.filter((one) => one.urgent).map(({ repair, says }) => ({ repair, says }));
+}
+
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
@@ -167,8 +173,13 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
             ...(await buildsLeft(context, leaving)),
             ...(await remainsOf(context, leaving)),
         ];
-        return all.filter(({ urgent }) => urgent).map(({ repair, says }) => ({ repair, says }));
+        return urgent(all);
     };
+    // value: what the doctor is told besides: it asked the hypervisor for its guests already.
+    const all = async (context: Context) => [
+        ...(await left(context)),
+        ...urgent(await strangersOf(context, leaving)),
+    ];
     const settle = async (context: Context, tell: (said: string) => void) => {
         const halves = await finished(context, leaving, tell);
         return (await settled(context, leaving, tell)) && halves;
@@ -189,7 +200,7 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
             await candidates(context, book, await given.open(context), pinned),
         left,
         // value: what the engine asks of the images as it opens, and as its doctor is asked.
-        opening: { left, settle },
+        opening: { left: all, settle },
         settle,
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
             await reclaim(context, book, await given.open(context), image);

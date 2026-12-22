@@ -8,13 +8,14 @@ import { saying } from './said.ts';
 // the image whose new copy only has its name left to take.
 export async function left(context: Context, store: Store): Promise<readonly Image[]> {
     const remains = await saying('what interrupted builds left', store.left(context));
-    return remains.map(({ name, repair, source, unproved }) => ({
+    return remains.map(({ name, repair, source, unproved, way }) => ({
         name,
         repair,
         source,
         state: interrupted,
         system: '',
         ...(unproved === undefined ? {} : { unproved }),
+        ...(way === undefined ? {} : { way }),
     }));
 }
 
@@ -23,7 +24,12 @@ export function marked(image: Image, cut: readonly Image[]): Image {
     const one = cut.find(({ name }) => name === image.name);
     return one?.repair === undefined || image.state === fetching
         ? image
-        : { ...image, repair: one.repair, state: interrupted };
+        : {
+              ...image,
+              repair: one.repair,
+              state: interrupted,
+              ...(one.way === undefined ? {} : { way: one.way }),
+          };
 }
 
 // value: the images listed, each marked with what is left of it, then what is left under no image's name.

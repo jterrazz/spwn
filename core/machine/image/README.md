@@ -182,14 +182,25 @@ next update or build of that image looks at what is there. A copy that was
 whole takes the image's name. If the old image was already gone, the next
 engine [finishes the swap](internal/infrastructure/own/halves.ts) as it
 opens. Until then `images list` says the image is `interrupted`, and its
-`repair` says what to run.
+`repair` says what to run. The field `way` holds the same act for a program:
+`finish`, `again` or `delete`, the exact image or guest it is about, and the
+Machinefile when a build does it. [Both are written from one
+value](internal/domain/way.ts). A guest that is not Spwn's has a `repair` and
+no `way`.
 
 A guest under `next-<image>` that is not proved to be the copy stops the
 update with `image.build-left`, and nothing is removed. Ask again first,
 since a read can fail once. If nothing of yours is in it, run
 the command its row in `images list` says. It removes that guest alone. A
-guest that is not Spwn's is yours to rename or delete with Tart. This also covers an engine that died in the moment between the
-end of a copy and the keeping of its identity.
+guest that is not Spwn's is yours to rename or delete with Tart. This also
+covers an engine that died in the moment between the end of a copy and the
+keeping of its identity. `images list` and `doctor` name such a guest even
+when no record says anything of it. `needs list` does not, since it reads the
+records alone.
+
+**A copy or an image that failed and could not be removed keeps its record,**
+with its identity and no end. It is no image, and the delete its refusal names
+frees the name.
 
 A crash, a full disk or a guest removed with Tart can leave a record, a
 guest or both. **A record alone never holds a name.** Once Tart lists no
