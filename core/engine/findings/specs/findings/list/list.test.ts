@@ -27,7 +27,7 @@ describe('list', () => {
         });
     });
 
-    test('a listing says when its reading began, by the clock of the engine', async () => {
+    test('a list says when the engine began to read it, by its clock', async () => {
         // Given - a clock that moves on while the checks are read
         let now = Date.UTC(2026, 11, 22, 7);
         const given: Given = {
@@ -47,7 +47,7 @@ describe('list', () => {
         // When - what needs the owner is listed
         const [got] = await invoke(given, 'needs.list', '');
 
-        // Then - nothing in the answer is older than the moment it says
+        // Then - the list was read at the moment the call began
         expect(got).toBe(
             '{"needs":[],"counts":[{"machine":"dev","needs":0}],"at":"2026-12-22T07:00:00.000Z"}',
         );

@@ -86,15 +86,13 @@ export class Work {
 function judged(
     machine: Machine,
     history: readonly Sample[],
-): { readonly limit: number; readonly overloaded: boolean } {
+): { readonly limit: number; readonly overloaded?: boolean } {
     const limit = configurationOf(configuration, machine).overloaded;
-    return {
-        overloaded: overloadedBy(
-            history.map((each) => each.busy),
-            limit,
-        ),
+    const verdict = overloadedBy(
+        history.map((each) => each.busy),
         limit,
-    };
+    );
+    return { ...(verdict === undefined ? {} : { overloaded: verdict }), limit };
 }
 
 // value: what was kept of the machine over the span, never a reading of it now: a page is drawn without waiting on a
@@ -128,7 +126,7 @@ export async function overloaded(context: Context, machine: Machine): Promise<re
         ];
     }
     const { limit, overloaded: over } = judged(machine, history);
-    if (!over) {
+    if (over !== true) {
         return [];
     }
     return [

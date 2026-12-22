@@ -309,7 +309,19 @@ describe('installers', () => {
     });
 
     // value: the commands a script or a sample could take from the home of a person who has their own.
-    const shadows = ['cat', 'env', 'ln', 'mkdir', 'mktemp', 'mv', 'readlink', 'rm', 'sync', 'tar'];
+    const shadows = [
+        'cat',
+        'dirname',
+        'env',
+        'ln',
+        'mkdir',
+        'mktemp',
+        'mv',
+        'readlink',
+        'rm',
+        'sync',
+        'tar',
+    ];
 
     function shadowed(at: ReturnType<typeof guest>): string {
         const witness = join(at.home, 'witness');
@@ -330,6 +342,21 @@ describe('installers', () => {
         // Then - the script installs and none of theirs ran
         expect(scriptOf(name)).toContain(system);
         expect(at.run(scriptOf(name))).toBe(0);
+        expect(existsSync(witness)).toBe(false);
+    });
+
+    test.each(installers)('%s lays commands that start through none of the person', (name, commands) => {
+        // Given - the commands installed, then a person whose own come first on their PATH, and a room as a check gives
+        const at = guest();
+        expect(at.run(scriptOf(name))).toBe(0);
+        const witness = shadowed(at);
+        const room = join(at.home, 'room');
+        mkdirSync(room);
+
+        // Then - each is started, and none of theirs ran
+        for (const command of commands) {
+            Bun.spawnSync([join(at.bin, command)], { env: { ...at.env, JOB_ROOM: room } });
+        }
         expect(existsSync(witness)).toBe(false);
     });
 

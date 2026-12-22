@@ -3,7 +3,7 @@ umask 077
 # invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
 export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-workspace-2.1.352-1.4.0-568e1caf
+root=job-workspace-2.1.352-1.4.0-666536e3
 names='claude rtk job-check job-sample'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
@@ -17,7 +17,7 @@ build() {
     cat > tools/bin/rtk <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export RTK_TELEMETRY_DISABLED=1
 exec "$here/rtk" "$@"
 LAUNCH
@@ -25,7 +25,7 @@ LAUNCH
     cat > tools/bin/claude <<'LAUNCH'
 #!/bin/sh
 set -eu
-here="$(dirname "$(dirname "$(readlink -f "$0")")")"
+here="$(/usr/bin/dirname "$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")")"
 export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
 export DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 DO_NOT_TRACK=1
 export CLAUDE_CODE_ENABLE_TELEMETRY=0 OTEL_SDK_DISABLED=true

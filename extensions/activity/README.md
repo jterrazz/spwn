@@ -41,7 +41,9 @@ already account for that count. Dividing again understates load.
 The [overload check](internal/domain/history.ts)
 requires three consecutive samples strictly above the configured threshold
 (90% by default). A gap breaks that run. `activity.show` answers the same
-verdict in `overloaded` and the threshold in `limit`, whatever the span. Read
+verdict in `overloaded` and the threshold in `limit`, whatever the span.
+Without three samples read in a row at the end, it leaves `overloaded` out:
+nobody knows, and that is no `false`. Read
 [history specs](specs/activity/history/) for retention and
 [count specs](specs/activity/counts/) for gaps in the series.
 

@@ -138,13 +138,13 @@ describe('history', () => {
         await work.sample(context, flat, at(60));
         const flatLine = await brief(context, flat);
 
-        // Then - the gap says why, breaks the streak, and a flat line names no peak
+        // Then - the gap says why, breaks the streak, leaves no verdict, and a flat line names no peak
         expect([gap, gapLine, afterGap]).toStrictEqual([
             'the machine says nothing of its work',
             'not read: the machine says nothing of its work',
             [],
         ]);
-        expect(gapRead.overloaded).toBe(false);
+        expect([gapRead.overloaded, gapRead.limit]).toStrictEqual([undefined, 90]);
         expect(flatLine).toBe('40% busy');
     });
 

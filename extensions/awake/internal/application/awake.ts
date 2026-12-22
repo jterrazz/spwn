@@ -76,9 +76,9 @@ export class Awake {
     readonly #held = new Map<string, Session>();
 
     async show(context: Context, machine: Machine, _input: unknown): Promise<Shown> {
+        const at = machine.now();
         const read = await power(context, machine);
         const clock = await now(context, machine);
-        const at = machine.now();
         return { ...(await this.#answer(machine.name(), read, clock)), at };
     }
 

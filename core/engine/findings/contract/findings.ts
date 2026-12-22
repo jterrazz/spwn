@@ -68,7 +68,8 @@ const cleared = wire.document('Cleared', { need: wire.text() });
 // value: how many needs one machine has, in the order the machines are listed.
 export type Count = { readonly machine: string; readonly needs: number };
 
-// value: every need and how many each machine has, and when the reading began: no fact in it is older than that.
+// value: every need and how many each machine has, and when the engine began to read this list: a need in it can rest on
+// an older record, one of an earlier run of the checks or one another Mac reported.
 export type Needs = {
     readonly at?: string;
     readonly counts: readonly Count[];

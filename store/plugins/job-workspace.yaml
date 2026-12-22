@@ -9,7 +9,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-568e1caf/.whole }
+              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-666536e3/.whole }
 checks:
     - name: claude-auth
       summary: 'Whether Claude Code is signed in.'

@@ -5,6 +5,7 @@ import { settled, ubuntu } from '@spwn/test/double';
 
 import { followsItsMac } from '../../../contract/awake.ts';
 import { awake } from '../../../extension.ts';
+import { Awake } from '../../../internal/application/awake.ts';
 import {
     answering,
     batt,
@@ -207,6 +208,26 @@ describe('keep', () => {
             '',
         ]);
         expect(mac.ran).toContain('date +%z');
+    });
+
+    test('a reading is dated before the Mac is asked anything', async () => {
+        // Given - a laptop, and an engine's clock that says how much of it was read when it was asked
+        const mac = newMachine('mac', awake()).on(laptop(85, false));
+        const read: number[] = [];
+        const dated = {
+            ...watched(mac),
+            now: () => {
+                read.push(mac.ran.length);
+                return mac.now();
+            },
+        };
+
+        // When - it is shown
+        await new Awake().show(background(), dated, {});
+
+        // Then - the moment was taken once, before its battery and its clock
+        expect(read).toStrictEqual([0]);
+        expect(mac.ran.length).toBeGreaterThan(0);
     });
 
     test('testAwakeShowAnswersThroughItsCommand: `awake show` answers the read of a Mac nothing holds', async () => {

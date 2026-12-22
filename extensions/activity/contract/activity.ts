@@ -59,7 +59,8 @@ export type Shown = { readonly span: null | string };
 // on average, its memory and its disk at that sample, and how fast it wrote and received then, when the sample before
 // it was read too; then the samples of the span, the oldest first, gaps included, and the rates between them. With no
 // sample read, there is no figure, never a zero. `overloaded` is the verdict the check of that name gives now, from the
-// last three samples kept whatever the span, and `limit` the percentage it holds them to.
+// last three samples kept whatever the span, and `limit` the percentage it holds them to; with fewer than three, or one
+// of them not read, there is no verdict, never a false.
 export type Activity = {
     readonly machine: string;
     readonly span: string;
