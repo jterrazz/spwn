@@ -1,10 +1,12 @@
 import { settled } from '@spwn/test/double';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { lay } from '../__setup__/laid.ts';
 import { debian, shelving } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
+import { choosing } from '../__setup__/uses.ts';
 
 // value: the image of a registry the Library's image of the proofs starts from, held to its digest.
 const base = `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}`;
@@ -15,7 +17,7 @@ const sized = "image: '@studio/ubuntu-24.04'\nsize: { cpus: 4, memory: 8G, disk:
 
 // value: the composed core over a registry's image, its Library holding the image `@studio/ubuntu-24.04`, built
 // here by `images update`, so a machine can be made from it; its guests take a resize.
-async function imaged(): Promise<Fleet> {
+async function imaged(world: Parameters<typeof fleet>[1] = {}): Promise<Fleet> {
     const on = await fleet([{ name: 'ubuntu', recorded: false, running: false, whole: true }], {
         besides: shelving(
             new Map([
@@ -26,6 +28,7 @@ async function imaged(): Promise<Fleet> {
             ]),
         ),
         guests: { ...debian([]), resizes: true },
+        ...world,
     });
     await on.run('images', 'update', 'ubuntu-24.04');
     return on;
@@ -140,5 +143,27 @@ describe('instance', () => {
         // Then - refused by a declared failure, and no guest was cloned nor any machine listed
         expect([exit, said, told.startsWith(says)]).toStrictEqual([2, '', true]);
         expect([tart(on, 'bad'), listed]).toStrictEqual([[], '{"machines":[]}']);
+    });
+
+    test('a machine made under a name another had is no longer taken for the one renamed', async () => {
+        // Given - a home that keeps a rename no choice could follow
+        const { home, kept } = await choosing();
+        const renamed = join(kept, '..', 'renamed.json');
+        writeFileSync(renamed, '{"dev":"forge"}\n', { mode: 0o600 });
+        const on = await imaged({ world: { home } });
+        lay(join(on.project, 'machines/dev.yaml'), sized);
+
+        // When - a machine is made under the old name
+        const [made, , told] = await on.run(
+            'machines',
+            'create',
+            'dev',
+            '--from',
+            'machines/dev.yaml',
+        );
+
+        // Then - the rename is kept no more, and the terminal that chose the old dev follows it
+        expect([made, told, readFileSync(renamed, 'utf8')]).toStrictEqual([0, '', '{}\n']);
+        expect(readFileSync(kept, 'utf8')).toContain('"machine":"forge"');
     });
 });

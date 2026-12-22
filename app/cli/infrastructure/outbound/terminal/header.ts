@@ -8,6 +8,15 @@ export function hour(at: Date): string {
     return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
+// value: the terminal a process runs in, whatever its streams are sent to; one that cannot be written says nothing.
+export function screened(shown: (bytes: Uint8Array) => unknown): Writer {
+    return {
+        write: (text) => {
+            shown(new TextEncoder().encode(text));
+        },
+    };
+}
+
 // value: the header said on the stream of refusals, so the answers stay what they are without `use`: its sentence for
 // a person and the one for a pipe, by their id in `messages.yaml`, and the hour of a time on this Mac's clock.
 // invariant: with that stream sent elsewhere, each is said on the terminal itself too, so a person who typed a command

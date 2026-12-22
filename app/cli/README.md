@@ -63,7 +63,8 @@ closed it keeps the name and says that it was not checked. `use -` returns to
 the previous one. A new terminal starts on This Mac.
 A command whose input and errors are both redirected runs in no terminal.
 It ignores the choice, and `use dev` is refused there. With one of the two
-still the terminal, the choice holds, in a script too: `--json` alone does not
+still the terminal, the choice holds, in a script too, unless a wrapper such as
+`setsid` opens a session of its own, which chose nothing: `--json` alone does not
 make a script safe. A script names `--on` in every command.
 `--all` and `--with-machines` of `settings set` and `settings unset` win too.
 

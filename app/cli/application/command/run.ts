@@ -223,12 +223,7 @@ export class Run {
     // line, or a terminal with no name.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
         const { terminal, uses } = this.composed;
-        const [flags] = flagged(args);
-        const [call] = this.composed.named?.(args) ?? [''];
-        const scoped =
-            (call === 'settings.set' || call === 'settings.unset') &&
-            (flags.includes('--all') || flags.includes('--with-machines'));
-        if (uses === undefined || scoped || flags.includes('--all-machines')) {
+        if (uses === undefined || this.everywhere(args)) {
             return undefined;
         }
         if (!(await uses.chosen())) {
@@ -236,6 +231,15 @@ export class Run {
         }
         const named = (await terminal?.()) ?? '';
         return terminalName.test(named) ? await uses.read(context, named) : undefined;
+    }
+
+    // value: whether the words name every machine, by the flags of the call they reach.
+    private everywhere(args: readonly string[]): boolean {
+        const [flags] = flagged(args);
+        const [call] = this.composed.named?.(args) ?? [''];
+        const settings = call === 'settings.set' || call === 'settings.unset';
+        const scopes = settings ? ['--all', '--with-machines'] : [];
+        return ['--all-machines', ...scopes].some((flag) => flags.includes(flag));
     }
 
     // value: whether the words typed, before any flag, open with a command declared `closed`, or reach the call of one
