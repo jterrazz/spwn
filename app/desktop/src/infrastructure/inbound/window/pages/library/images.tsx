@@ -147,6 +147,12 @@ function useDeletion(
     ];
 }
 
+// value: the machines made from an image, or none when there is none to name.
+function usedOf({ usedBy }: Image): string | undefined {
+    const used = servedOf(usedBy) ?? [];
+    return used.length === 0 ? undefined : used.join(', ');
+}
+
 function ImageRow({
     acting,
     image,
@@ -159,29 +165,31 @@ function ImageRow({
     const [checking, press] = useDeletion(acting, image);
     const [tone, word] = stateOf(image);
     const size = servedOf(image.size);
-    const used = servedOf(image.usedBy);
+    const used = usedOf(image);
     const system = systemOf(image, images);
     const way = wayOutOf(image);
     return (
         <>
             <tr>
                 {image.state === 'interrupted' && image.name !== leftName(image.name) ? (
-                    <td className="way">{leftName(image.name)}</td>
+                    <td className="way name">{leftName(image.name)}</td>
                 ) : (
-                    <td className="mono">{image.name}</td>
+                    <td className="mono name">{image.name}</td>
                 )}
-                <td>{system.known ? system.said : <span className="t3">{system.said}</span>}</td>
+                <td data-none={system.said === '' || undefined}>
+                    {system.known ? system.said : <span className="t3">{system.said}</span>}
+                </td>
                 <td>
                     <span className="st">
                         <Dot tone={tone} />
                         {word}
                     </span>
                 </td>
-                <td className="num">
+                <td className="num" data-none={size === undefined || undefined}>
                     {size === undefined ? <span className="nil t3">—</span> : gb(size)}
                 </td>
-                <td>{used === undefined || used.length === 0 ? '—' : used.join(', ')}</td>
-                <td className="n1">
+                <td data-none={used === undefined || undefined}>{used ?? '—'}</td>
+                <td className="n1 act">
                     {way === undefined ? null : (
                         <button
                             aria-busy={checking}
@@ -219,7 +227,7 @@ function Listed({
             title="System images"
         >
             <div className={kept ? 'tscroll noted kept' : 'tscroll noted'}>
-                <table className="tbl">
+                <table className="tbl imgs">
                     <thead>
                         <tr>
                             <th>Image</th>

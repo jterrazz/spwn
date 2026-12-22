@@ -1,7 +1,7 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled, ubuntu } from '@spwn/core/engine/extensiontest/systems';
-import { writesUnknown } from '@spwn/core/extension';
+import { failed, Mode, refused, writesUnknown } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
 
 import { notSignedIn } from '../../../contract/signins.ts';
@@ -12,7 +12,13 @@ const noProvider = 'accounts.no-provider: eas';
 const unplugged = 'accounts.machine-failed: off: the machine does not answer';
 const hosts = 'github.com:\n    oauth_token: a-token-github-takes\n    user: ada\n';
 
-type On = 'dev' | 'guest' | 'off' | 'seen';
+type On = 'dev' | 'guest' | 'off' | 'seen' | 'stopped';
+
+// value: what the engine says of a stopped machine: nothing was asked of it, since a stopped one runs nothing.
+const look = { repair: 'look', when: 'it ran nothing' };
+const asleep = new Mode({ ...look, code: 'machine.asleep', type: refused });
+const unasked = new Mode({ ...look, code: 'machine.unasked', type: failed });
+const off = 'accounts.machine-off: stopped';
 
 // value: every declared outcome of every call, once: the call, the outcome, the machine asked, the words typed, and
 // the exit, the document and the refusal it answers exactly.
@@ -33,6 +39,15 @@ const outcomes: readonly (readonly [
         0,
         '{"machine":"seen","signins":[{"provider":"gh","label":"GitHub","state":"signed-in","who":"a…@example.com"},{"provider":"npm","label":"npm","state":"signed-out","who":""}],"at":"1970-01-01T00:00:00.000Z"}\n',
         '',
+    ],
+    [
+        'accounts.list',
+        'accounts.machine-off',
+        'stopped',
+        ['accounts', 'list', '--on', 'stopped'],
+        2,
+        '',
+        off,
     ],
     [
         'accounts.list',
@@ -90,6 +105,15 @@ const outcomes: readonly (readonly [
     ],
     [
         'accounts.sign-in',
+        'accounts.machine-off',
+        'stopped',
+        ['accounts', 'sign-in', '--on', 'stopped', 'gh'],
+        2,
+        '',
+        off,
+    ],
+    [
+        'accounts.sign-in',
         'accounts.machine-failed',
         'off',
         ['accounts', 'sign-in', '--on', 'off', 'gh'],
@@ -135,6 +159,15 @@ const outcomes: readonly (readonly [
     ],
     [
         'accounts.sign-out',
+        'accounts.machine-off',
+        'stopped',
+        ['accounts', 'sign-out', '--on', 'stopped', 'gh', '--yes'],
+        2,
+        '',
+        off,
+    ],
+    [
+        'accounts.sign-out',
         'accounts.machine-failed',
         'off',
         ['accounts', 'sign-out', '--on', 'off', 'gh', '--yes'],
@@ -145,7 +178,8 @@ const outcomes: readonly (readonly [
 ];
 
 // value: `seen`, an Ubuntu of the kit signed in to one provider of two; `dev`, held in memory, since no model says yet
-// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; and `off`, which does not answer.
+// what a sign-in or a sign-out prints; `guest`, a machine Spwn runs; `off`, which does not answer; and `stopped`, which
+// the engine refuses to ask.
 function machines(): Readonly<Record<On, Machine>> {
     const e = accounts();
     const signed = { 'a-token-github-takes': 'ada@example.com' };
@@ -158,6 +192,7 @@ function machines(): Readonly<Record<On, Machine>> {
         guest: newMachine('guest', e).hosted(),
         off: newMachine('off', e).unplug(),
         seen: newMachine('seen', e).on(grounded(ubuntu, { '.config/gh/hosts.yml': hosts }, signed)),
+        stopped: newMachine('stopped', e).unplug(unasked.because('stopped', asleep.of('stopped'))),
     };
 }
 
@@ -250,11 +285,11 @@ describe('outcomes', () => {
 
         // When - the key is planned for both providers, then for one nothing offers
         const steps = await planned(dev, '["gh","npm"]');
-        let refused = '';
+        let ended = '';
         try {
             await planned(dev, '["eas"]');
         } catch (error) {
-            refused = error instanceof Error ? error.message : String(error);
+            ended = error instanceof Error ? error.message : String(error);
         }
 
         // Then - one step signs it in to npm, none ran, and the provider nothing offers is refused
@@ -263,7 +298,7 @@ describe('outcomes', () => {
             ['npm', 'login'],
             'the tool signed in to keeps its credentials where it chooses',
         );
-        expect([steps, dev.ran.includes('npm login'), refused]).toStrictEqual([
+        expect([steps, dev.ran.includes('npm login'), ended]).toStrictEqual([
             [step],
             false,
             'no sign-in is offered under the name "eas"',

@@ -81,13 +81,23 @@ local state can establish.
 - Read the [uninstall plan](../../core/engine/engine/internal/application/uninstall.ts)
   before confirming. The real run requires the engine to be closed. An
   unclean home or a symlink at the home or known apps directory can stop it.
-  The [closed CLI](alone.ts) recognises its own channel under `~/Applications`
-  when its executable resolves to the bundle’s `Contents/Resources/bin/spwn`.
-  This works before first launch. A moved or renamed app can remain even
-  when state and caches are removed. A command link pointing elsewhere
-  stays in place. Machine disks and preferences are kept. Inspect both
-  `removed` and `left` and check the paths themselves. Keychain items and
-  SSH configuration can remain. Cleanup can fail partway.
+  The [closed CLI](placed.ts) recognises its own channel in `/Applications` or
+  `~/Applications` when its executable resolves to the bundle’s
+  `Contents/Resources/bin/spwn`. This works before first launch.
+- An uninstall removes the app only when its signature holds and names
+  this channel, and its folder and contents belong to this account.
+  `/Applications` belongs to the system, so an app there is kept: move it
+  to the Trash in Finder. An app kept stays with its command link, listed
+  under `left`. A signature not read within 30 seconds proves nothing. A
+  process waits for that once: later reads count as unanswered.
+- An app run from any other folder, such as Downloads or another disk, is
+  kept too. The question, the plan and the answer say so with its path.
+- A second copy in `/Applications` or `~/Applications` refuses the uninstall
+  and its plan. A renamed app is not recognised: it can remain even when
+  state and caches are removed. A command link pointing elsewhere stays in place. Machine
+  disks and preferences are kept. Inspect both `removed` and `left` and
+  check the paths themselves. Keychain items and SSH configuration can
+  remain. Cleanup can fail partway.
 
 ## What can run at the same time?
 

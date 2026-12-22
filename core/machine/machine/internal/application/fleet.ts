@@ -1,4 +1,4 @@
-import { bind, bindWatch } from '../../../../kernel/call/call.ts';
+import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
@@ -16,6 +16,7 @@ import { unshared } from '../domain/machine.ts';
 import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
+import { copying } from './copying.ts';
 import type { Guests } from './gateway/guest.ts';
 import type { Host } from './gateway/host.ts';
 import { Machines } from './machines.ts';
@@ -139,6 +140,14 @@ function watchOver(machines: Machines): Fleet['watching'] {
         });
 }
 
+function copies(copier: Copier): Handler {
+    return bindPlan(
+        copy,
+        async (context, input) => await copier.copy(context, input),
+        async (context, input) => await copying(copier, context, input),
+    );
+}
+
 // invariant: the calls of the machines over a host, each page every part of the program shows on a machine answered
 // with a machine's detail; a start keeps the program this build ships, or, in a proof alone, the keep it is handed.
 function fleetOf(
@@ -181,7 +190,7 @@ function fleetOf(
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),
             bind(executing, async (context, input) => await exec(machines, context, input)),
-            bind(copy, async (context, input) => await copier.copy(context, input)),
+            copies(copier),
         ],
         find: async (context, name) => await idOf(machines, context, name),
         guests,

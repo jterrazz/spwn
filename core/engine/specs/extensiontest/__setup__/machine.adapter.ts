@@ -14,6 +14,7 @@ import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
 import { spoken } from './spoken.ts';
+import { Turning } from './turning.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
 export interface Answered {
@@ -49,14 +50,12 @@ export class Machine implements Handle {
     readonly #answers = new Map<string, Ran>();
     readonly #configured = new Map<string, string>();
     readonly #remembered = new Map<string, string[]>();
-    #unplugged = false;
+    #unplugged: Error | undefined;
     #engine = 0;
     #guest = false;
     readonly #says: string;
     #called = '';
-    #turned: boolean | undefined;
-    #declared: boolean | undefined;
-    #follows = '';
+    readonly #turning = new Turning();
     #on: System | undefined;
     #system: Booted | undefined;
     #home = '';
@@ -118,9 +117,9 @@ export class Machine implements Handle {
         return this;
     }
 
-    // invariant: an unplugged machine runs nothing: every command is an error, never an answer.
-    unplug(): this {
-        this.#unplugged = true;
+    // invariant: an unplugged machine runs nothing: every command is an error, never an answer; `why` when it is said.
+    unplug(why = new Error('the machine does not answer')): this {
+        this.#unplugged = why;
         return this;
     }
 
@@ -138,8 +137,13 @@ export class Machine implements Handle {
 
     // value: the machine follows a file that names the extension under `extensions:`, on or off.
     follows(file: string, on: boolean): this {
-        this.#follows = file;
-        this.#declared = on;
+        this.#turning.file = { on, path: file };
+        return this;
+    }
+
+    // value: a choice its owner made for every machine, which the switch of this one stands over.
+    chosenEverywhere(on: boolean): this {
+        this.#turning.everywhere = on;
         return this;
     }
 
@@ -184,17 +188,14 @@ export class Machine implements Handle {
     readonly installed = async (context: Context, path: string): Promise<boolean> =>
         await scoped(this.#of, this.#door()).installed(context, path);
 
-    // invariant: a file the machine follows wins, then the switch turned, then the default, on unless `opt`.
-    readonly turnedOn = async (): Promise<boolean> =>
-        await Promise.resolve(this.#declared ?? this.#turned ?? !(this.#of.opt ?? false));
+    readonly turnedOn = async (): Promise<boolean> => await this.#turning.on(this.#of.opt);
 
-    readonly turn = async (_context: Context, on: boolean): Promise<string> => {
-        if (this.#declared !== undefined) {
-            return await Promise.resolve(this.#follows);
-        }
-        this.#turned = on;
-        return await Promise.resolve('');
-    };
+    readonly fileNaming = async (): Promise<string> => await this.#turning.naming();
+
+    readonly turnedHere = async (): Promise<boolean> => await this.#turning.here();
+
+    readonly turn = async (_context: Context, on: boolean): Promise<string> =>
+        await this.#turning.turn(on);
 
     readonly configuration = (): Values => {
         const declared = section(this.#of);
@@ -207,8 +208,8 @@ export class Machine implements Handle {
 
     readonly run = async (_context: Context, ...given: readonly string[]): Promise<Ran> => {
         const command = spoken(given).argv;
-        if (this.#unplugged) {
-            throw new Error('the machine does not answer');
+        if (this.#unplugged !== undefined) {
+            throw this.#unplugged;
         }
         const line = command.join(' ');
         this.ran.push(line);

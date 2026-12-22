@@ -1,7 +1,8 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { nearest } from '../../../../kernel/schema/wording.ts';
-import { badSwitches, strangeName, switchesKey } from '../../contract/switches.ts';
+import { badSwitches } from '../../../host/host.ts';
+import { strangeName, switchesKey } from '../../contract/switches.ts';
 import type { Check } from './planned.ts';
 
 // value: what the key `extensions` of a file says, line by line: the switch of each extension of this build it names,
@@ -88,7 +89,7 @@ export function stoppedBy(
 ): (documents: ReadonlyMap<string, string>) => string | undefined {
     return (documents) =>
         entriesOf(documents.get(switchesKey) ?? '', names).said.get(name) === false
-            ? `not applied: \`${name}\` is off under \`${switchesKey}:\` in the same file`
+            ? `kept, not applied while ${name} is off under \`${switchesKey}:\` in the same file`
             : undefined;
 }
 

@@ -247,6 +247,31 @@ describe('images', () => {
         });
     });
 
+    test('on a phone the name of an image is in sight beside the button that deletes it', async () => {
+        // Given - a list with a guest to delete, at the width of a phone
+        const { drawn, tell } = windowAt('#/library/images');
+        const boxes: (DOMRect | undefined)[] = [];
+        await component.viewport({ height: 844, width: 390 }).render(drawn, async (visitor) => {
+            const left = { name: 'build-dev', repair: LEFT, state: 'interrupted' };
+            tell('images.list', listed({ name: 'macos', state: 'here' }, left));
+            await visitor.see(button('Delete…'));
+            const verb = document.querySelector('main .tbl .btn');
+            verb?.scrollIntoView({ inline: 'nearest' });
+            const row = verb?.closest('tr');
+            boxes.push(
+                row?.querySelector('td')?.getBoundingClientRect(),
+                verb?.getBoundingClientRect(),
+                verb?.closest('.tscroll')?.getBoundingClientRect(),
+            );
+        });
+
+        // Then - both are whole in the page, with the button in view
+        const [name, verb, list] = boxes;
+        expect(name?.left).toBeGreaterThanOrEqual(list?.left ?? Infinity);
+        expect(verb?.right).toBeLessThanOrEqual(list?.right ?? 0);
+        expect(name?.right).toBeLessThanOrEqual(verb?.left ?? 0);
+    });
+
     test('no room leads to the deletion of the image, which says what it risks', async () => {
         // Given - an update refused for want of room
         const { drawn, engine, tell } = windowAt('#/library/images');

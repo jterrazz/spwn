@@ -21,6 +21,7 @@ import { kind, provider } from './contract/provider.ts';
 import { list, signIn, signOut } from './contract/signins.ts';
 import {
     expired,
+    signingOut as foretold,
     list as listed,
     plan,
     signIn as signingIn,
@@ -53,7 +54,7 @@ function listCall(): Call {
             far: true,
             inputs: [{ as: asOption, grammar: nameGrammar, name: 'service', takes: takesText }],
             on: onMachine,
-            refuses: ['accounts.no-provider', 'accounts.machine-failed'],
+            refuses: ['accounts.no-provider', 'accounts.machine-off', 'accounts.machine-failed'],
         },
         declaration: list,
         run: listed,
@@ -70,6 +71,7 @@ function signInCall(): Call {
                 'accounts.no-provider',
                 'accounts.already-signed-in',
                 'accounts.needs-terminal',
+                'accounts.machine-off',
                 'accounts.machine-failed',
             ],
             terminal: true,
@@ -91,9 +93,15 @@ function signOutCall(): Call {
                 loses: 'The sign-in on the machine, until it is signed in again.',
                 title: 'Sign out of this service?',
             },
-            refuses: ['accounts.no-provider', 'accounts.not-signed-in', 'accounts.machine-failed'],
+            refuses: [
+                'accounts.no-provider',
+                'accounts.not-signed-in',
+                'accounts.machine-off',
+                'accounts.machine-failed',
+            ],
         },
         declaration: signOut,
+        plan: foretold,
         run: signingOut,
     });
 }

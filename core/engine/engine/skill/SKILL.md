@@ -161,7 +161,7 @@ When it fails:
 
 ## engine uninstall
 
-Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
+Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where.
 
 ```sh
 spwn-next uninstall --confirm uninstall
@@ -175,6 +175,7 @@ Usage: `spwn-next engine uninstall [--plan] [--confirm uninstall] [--json]`
 When it fails:
 
 - `engine.still-open` (refused, exit 2): Spwn is open, so nothing was taken away. Repair: quit Spwn, then run it again.
+- `engine.two-copies` (refused, exit 2): two copies of the app are on this Mac, so nothing was taken away. Repair: move the copy you do not use to the Trash, then run it again.
 - `engine.unremoved` (failed, exit 1): a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it. Repair: run it again: what is already gone is skipped.
 
 ## extensions on

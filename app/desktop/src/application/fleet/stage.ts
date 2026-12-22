@@ -5,7 +5,7 @@ import type { Operation } from './model.ts';
 // value: the act that stopped a setup, and the sentence of the engine, word for word.
 export type Failed = { readonly act: string; readonly said: string };
 
-// value: where a setup is, in words. `unseen`, a part of the job could be read only once its computer ran; `doing`, the
+// value: where a setup is, in words. `signed`, the accounts the engine read as signed in since they were waited for; `unseen`, a part of the job could be read only once its computer ran; `doing`, the
 // value: plugin or the step an installation is at, or the list it waits for; `differs`, how the plan parts from the one shown; `failed`, why it stopped.
 export type Setup = {
     readonly label: string;
@@ -17,6 +17,7 @@ export type Setup = {
     readonly check?: true;
     readonly review?: true;
     readonly waits?: readonly SignIn[];
+    readonly signed?: readonly string[];
     readonly old?: true;
     readonly left?: true;
     readonly differs?: readonly Change[];
@@ -64,16 +65,49 @@ export function installingAt(plan: Preview, { step }: Operation): Setup {
     };
 }
 
-export function checkedSetup(result: Ran, id: string, tools: readonly string[] = []): Setup {
+type Before = Pick<Setup, 'installed' | 'signed' | 'waits'>;
+
+// invariant: an account is signed in only when a check reads it so. One waited for that nobody could read still waits.
+function accountsOf(
+    {
+        signed: read = [],
+        unread = [],
+        waits = [],
+    }: NonNullable<Extract<Ran, { kind: 'done' }>['checks']>,
+    before: Before,
+): Pick<Setup, 'signed' | 'waits'> {
+    const asked = before.waits ?? [];
+    const lost = asked
+        .filter(({ name }) => unread.includes(name))
+        .map((one) => ({ ...one, unknown: true as const }));
+    const known = new Set([...(before.signed ?? []), ...asked.map(({ name }) => name)]);
+    return {
+        signed: read.filter((name) => known.has(name)),
+        waits: [...waits, ...lost],
+    };
+}
+
+// invariant: a check nobody could read keeps a computer ready only for an account it already waited for.
+function readyBut(
+    { ready, unread = [] }: { readonly ready: boolean; readonly unread?: readonly string[] },
+    { waits = [] }: Before,
+): boolean {
+    return (
+        ready ||
+        (unread.length > 0 && unread.every((name) => waits.some((one) => one.name === name)))
+    );
+}
+
+export function checkedSetup(result: Ran, id: string, before: Before = {}): Setup {
     if (result.kind === 'refused') {
         return failedSetup('checks.run', result);
     }
-    if (result.checks?.machine === id && result.checks.ready) {
+    if (result.checks?.machine === id && readyBut(result.checks, before)) {
         return {
             label: 'Ready',
             ready: true,
-            installed: [...new Set([...tools, ...result.checks.installed])],
-            waits: result.checks.waits ?? [],
+            installed: [...new Set([...(before.installed ?? []), ...result.checks.installed])],
+            ...accountsOf(result.checks, before),
         };
     }
     const label =

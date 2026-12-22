@@ -76,6 +76,8 @@ const guidance = new Map(
             'Choosing a machine needs a terminal: input or errors must be one, so a script has no choice to keep. Use `--on` where offered.',
         'engine.off':
             'The extension is disabled. Effects outside Spwn, including shared ports, can remain active.',
+        'engine.two-copies':
+            'The app is in both `/Applications` and `~/Applications`. The refusal names each path. Nothing was removed.',
         'engine.unremoved':
             'Uninstall could not validate the paths or finish the removal. Some items may already be gone.',
         'extension.claimed':
