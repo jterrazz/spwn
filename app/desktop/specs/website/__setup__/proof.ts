@@ -229,6 +229,7 @@ function held(transport: Transport): Transport {
             skip = false;
             return transport(call, input, tell, word);
         }
+        document.documentElement.dataset.stalled = call;
         return () => {
             ready = true;
         };
