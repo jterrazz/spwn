@@ -1,5 +1,5 @@
 import type { System } from '@spwn/core/engine/extensiontest';
-import { chmodSync, existsSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { cleared, laid } from './homes.ts';
@@ -50,7 +50,7 @@ export function unlocked(): void {
 
 // value: a system whose every command is run by this computer's own shell with that home, from the root of its disk;
 // its home and its disk alone are told, the disk by the answer given, half full when none is.
-export function shellOf(home: string, disk = half): System {
+export function shellOf(home: string, disk = half, path = '/usr/bin:/bin'): System {
     return {
         boot: () => ({
             run: (argv) => {
@@ -62,7 +62,7 @@ export function shellOf(home: string, disk = half): System {
                 }
                 const done = Bun.spawnSync([...argv], {
                     cwd: '/',
-                    env: { HOME: home, PATH: '/usr/bin:/bin' },
+                    env: { HOME: home, PATH: path },
                     stderr: 'pipe',
                     stdout: 'pipe',
                 });
@@ -75,4 +75,61 @@ export function shellOf(home: string, disk = half): System {
         }),
         name: 'shell',
     };
+}
+
+const holders: Bun.Subprocess[] = [];
+
+// value: a program of the proof, `sleep`, that holds a file open until the proof ends it.
+export function holding(at: string): void {
+    const file = openSync(at, 'r');
+    holders.push(Bun.spawn(['sleep', '600'], { stdin: file, stdout: 'ignore' }));
+    closeSync(file);
+}
+
+export async function released(): Promise<void> {
+    for (const holder of holders.splice(0)) {
+        holder.kill();
+        await holder.exited;
+    }
+}
+
+// value: a program of the proof that works in a folder and holds no file of it open.
+export function working(folder: string): void {
+    holders.push(Bun.spawn(['sleep', '600'], { cwd: folder, stdout: 'ignore' }));
+}
+
+const hides = [
+    'import ctypes, sys, time',
+    'ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)',
+    'kept = open(sys.argv[1])',
+    'print("ready", flush=True)',
+    'time.sleep(600)',
+].join('\n');
+
+// value: a program of the proof that holds a file open and, as Linux lets one, hides its open files from its user.
+export async function hiding(at: string): Promise<void> {
+    const holder = Bun.spawn(['python3', '-c', hides, at], { stdout: 'pipe' });
+    holders.push(holder);
+    await holder.stdout.getReader().read();
+}
+
+function tools(written: Readonly<Record<string, string>>): string {
+    const folder = laid({});
+    for (const [name, script] of Object.entries(written)) {
+        writeFileSync(join(folder, name), `#!/bin/sh\n${script}\n`, { mode: 0o700 });
+    }
+    return `${folder}:/usr/bin:/bin`;
+}
+
+// value: where a shell finds an `id` that names a user with no program on Linux, so what other programs of this computer
+// hide is not said in a proof of what one of its own holds.
+export function alone(): string {
+    return tools({
+        id: '[ ! -d /proc/self/fd ] || { echo 4294967294; exit; }\nexec /usr/bin/id "$@"',
+    });
+}
+
+// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
+export function blinded(): string {
+    return tools({ ls: '', perl: '' });
 }
