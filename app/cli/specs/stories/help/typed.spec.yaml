@@ -106,9 +106,9 @@ runs:
             ports undeclare: Take a declaration back.
             ports https: Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.
             servers list: List the machines marked as servers: whether each answers, and whether its health check does.
-            servers enable: Mark a machine as a server: Spwn starts it with its Mac, watches its health, and asks before anything stops it.
+            servers enable: Mark a machine as a server and keep the check asked when it is read. It is not started, restarted or kept from deletion.
             servers disable: Make a server an ordinary machine again: it keeps running, and nothing is deleted.
-            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
+            storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.
             storage free: Free what a machine can rebuild, and answer what is free after.
             storage erase: Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.
             storage move: Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.

@@ -1,6 +1,6 @@
 # servers
 
-Make a machine a server: one that is kept, reached from outside and brought back when it stops.
+Mark a machine as a server, and read whether it and its check answer.
 
 In this build, server mode records a switch and an optional check run from the machine.
 It does not start or restart the machine, expose it to others or keep it from deletion.
@@ -18,6 +18,18 @@ To keep `dev`, run `spwn machines keep dev` and check its status.
 
 - Restarts a machine in response to a failed health check.
 - Stops the machine or deletes it when server mode is disabled.
+
+## Is a server running, answering or kept?
+
+These are three separate facts.
+
+| Fact                              | Where to read it        | What the server mark changes |
+| --------------------------------- | ----------------------- | ---------------------------- |
+| The machine runs                  | `spwn machines list`    | Nothing                      |
+| The machine and its check answer  | `spwn servers list`     | The check is asked and shown |
+| Its disk is kept from upkeep      | `spwn machines keep`    | Nothing                      |
+
+The question asked by `servers enable` says so before a throwaway is marked.
 
 ## Which switch wins?
 

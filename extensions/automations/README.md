@@ -35,11 +35,13 @@ requires both `launchctl` and access to read, check and remove files on the targ
 
 Type the label again with `--confirm`. The job must be listed for the user
 and have a readable, plain, singly linked file directly under
-`~/Library/LaunchAgents`. Spwn refuses its own jobs, symlinks, missing files
+`~/Library/LaunchAgents`, and that file must give the same label. Spwn
+refuses its own jobs, symlinks, missing files, the file of another job
 and jobs outside that scope. It does not ask for administrator rights.
 
 The [removal](internal/application/automations.ts) requests `launchctl bootout`
-in the user's domain before deleting the file. If file removal fails, the
+in the user's domain before deleting the file. A file that changed since
+it was read is left. If file removal fails, the
 job can be unloaded with its file still present.
 Read [list specs](specs/automations/list/) and [removal specs](specs/automations/remove/)
 together. The [test setup](specs/automations/__setup__/ground.ts) uses a

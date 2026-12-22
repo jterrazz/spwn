@@ -23,7 +23,7 @@ export default defineConfig({
                 'an extension: the smallest one that gives one of everything, which the proofs of the core use',
             ports: 'an extension: see what listens on a machine, and share a port beyond it',
             servers:
-                'an extension: make a machine a server, one that is kept, reached from outside and brought back when it stops',
+                'an extension: mark a machine as a server, and read whether it and its check answer',
             storage:
                 'an extension: see what a machine keeps, free what it can rebuild, and erase or move what This Mac keeps',
         },

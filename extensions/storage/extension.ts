@@ -14,6 +14,7 @@ import {
 } from '@spwn/core/extension';
 import type { Call, Command, Extension } from '@spwn/core/extension';
 
+import { rebuilt } from './contract/acts.ts';
 import { configuration, erase, free, move, usageOf, wanted } from './contract/storage.ts';
 import { erase as erasing, move as moving } from './internal/application/acts.ts';
 import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
@@ -41,8 +42,8 @@ const freeing: Commanded = {
     on: onMachine,
     plans: true,
     question: {
-        detail: 'What the machine can rebuild is deleted from its disk.',
-        loses: 'Caches and downloads, which are fetched or built again.',
+        detail: `Everything in ${rebuilt.join(', ')} of the home is deleted.`,
+        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache.',
         title: 'Free this space?',
     },
     refuses: ['storage.unreadable', 'storage.not-freed', 'storage.home-cache'],
