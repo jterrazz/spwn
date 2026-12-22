@@ -8,7 +8,8 @@
         ".": "./store.ts"
     },
     "scripts": {
-        "record": "bun specs/plugins/worded/__setup__/record.ts"
+        "record": "bun specs/plugins/worded/__setup__/record.ts",
+        "recorded": "bun specs/plugins/worded/__setup__/recorded.ts"
     },
     "dependencies": {
         "@spwn/core": "workspace:*"
