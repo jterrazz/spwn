@@ -160,7 +160,7 @@ describe('signing', () => {
             signedIn.add(LAB);
             faulty.add(LAB);
             here.back();
-            await visitor.see(content('Another check needs a look.'));
+            await visitor.see(content('disk-used needs a look.'));
             await visitor.see(button('See the checks'));
             end = document.querySelector('main')?.textContent ?? '';
         });

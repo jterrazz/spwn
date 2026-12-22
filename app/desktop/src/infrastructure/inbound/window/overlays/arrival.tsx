@@ -14,7 +14,7 @@ import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer, Vitals } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
-import { checking } from './next.ts';
+import { checking, needing } from './next.ts';
 import { Sampled, useSample } from './sample.tsx';
 import type { Trial } from './sample.tsx';
 import { SignIns } from './signins.tsx';
@@ -78,11 +78,17 @@ function useAgain(props: Arrived): Again {
     return { busy, lost, run, tried };
 }
 
-// value: what else needs its owner on a ready computer, without a word on what it is: its full page says it.
-function Other({ open }: { readonly open: () => void }): ReactElement {
+// value: what else needs its owner on a ready computer, on one line: its full page says the rest.
+function Other({
+    open,
+    says,
+}: {
+    readonly open: () => void;
+    readonly says: string;
+}): ReactElement {
     return (
         <p className="t3">
-            <span role="status">Another check needs a look.</span>{' '}
+            <span role="status">{says}</span>{' '}
             <button className="lnk" onClick={open} type="button">
                 See the checks
             </button>
@@ -248,7 +254,9 @@ export function Arrival(props: Arrived): ReactElement {
                 }
                 title={machine.name}
             />
-            {setup.other === true ? <Other open={leave} /> : null}
+            {setup.other === undefined ? null : (
+                <Other open={leave} says={needing(setup.other, library)} />
+            )}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
                 <div>

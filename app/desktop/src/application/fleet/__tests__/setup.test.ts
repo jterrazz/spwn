@@ -161,12 +161,13 @@ describe('setup', () => {
             },
             'lab-2',
         );
-        const checks = { installed: ['ruff'], machine: 'lab-2', ready: false };
+        const wrong = ['disk-used'];
+        const checks = { installed: ['ruff'], machine: 'lab-2', ready: false, wrong };
         const ran = { kind: 'done', said: '1 differs', checks } as const;
 
         // Then - ready, with the other need beside, and nothing changes on a look at another computer
         expect(lookedAgain(ran, 'lab-2', before)).toMatchObject({
-            other: true,
+            other: wrong,
             ready: true,
             signed: [],
             waits: [{ name: 'Claude', unknown: true }],

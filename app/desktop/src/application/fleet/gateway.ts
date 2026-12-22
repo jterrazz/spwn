@@ -79,6 +79,8 @@ export type Ran =
               // value: the accounts read as signed in, and those no look could tell, when nothing else is wrong.
               readonly signed?: readonly string[];
               readonly unread?: readonly string[];
+              // value: what is neither in order nor an account, by the names the engine gives.
+              readonly wrong?: readonly string[];
           };
       }
     | {
