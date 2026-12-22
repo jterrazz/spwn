@@ -58,6 +58,7 @@ export type Cache = {
 export const caches: readonly Cache[] = [
     { folder: 'Library/Developer/Xcode/DerivedData', goes: 'derived data', plugin: 'xcode' },
     { folder: '.npm/_cacache', goes: 'npm cache', plugin: 'npm' },
+    { folder: '.cache', goes: 'the whole .cache', plugin: 'every program' },
 ];
 
 // value: what one read of a folder's size said: its megabytes, that it is not there, that it could not be read, or

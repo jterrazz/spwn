@@ -8,3 +8,7 @@ accounts:
 start:
     waits: [claude]
     sample: 'Makes a four-second video from two drawings and a clip.'
+skills:
+    - hyperframes
+    - hyperframes-cli
+    - hyperframes-registry

@@ -125,7 +125,7 @@ describe('activity', () => {
             expect([
                 command.includes(`Load Last read ${read}`) && !command.includes('No reading'),
                 activity.includes(`No reading Last read ${read}`),
-                command.includes('Free memory unknown'),
+                command.includes('— No reading of free memory.'),
                 activity.includes(time),
                 activity.includes('Peak 171%'),
             ]).toStrictEqual([true, true, true, true, true]);

@@ -13,11 +13,11 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for your yes to what it does: the caches of the machine, which its tools rebuild at their next run
+          nothing ran: the call waits for your yes to what it does: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache
             repair: read what it does, then run it again with --yes
     - command: storage free --yes --on dev
       exit: 1
       stdout: ''
       stderr: |
-          the machine did not let its caches go: dev: exit 64
-            repair: check what holds them on the machine, then run it again
+          the disk of the machine, or the folder of its images, could not be read: dev: `printenv HOME` answered exit 64
+            repair: check that the machine is running, then run it again
