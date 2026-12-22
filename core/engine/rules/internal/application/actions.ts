@@ -82,15 +82,15 @@ export class Actions {
         });
     }
 
-    async denied(context: Context, bench: Probe): Promise<boolean> {
+    async denied(context: Context, bench: Probe, machine = ''): Promise<boolean> {
         return (
-            (await this.#rules.on(context, 'accounts')) &&
+            (await this.#rules.forMachine(context, 'accounts', machine)) &&
             (await this.#record(context, 'accounts', bench))
         );
     }
 
-    async findings(context: Context, differs: Probe) {
-        return (await this.#rules.on(context, 'difference')) && (await differs())
+    async findings(context: Context, differs: Probe, machine = '') {
+        return (await this.#rules.forMachine(context, 'difference', machine)) && (await differs())
             ? [
                   {
                       says: 'This machine differs from its Machinefile.',
@@ -120,14 +120,14 @@ export class Actions {
 
     async night(parent: Context, target: Target): Promise<void> {
         const context = withheld(parent);
-        const ids: Id[] = ['difference', 'security'];
-        if (target.host) {
-            ids.push('old-benches', 'images');
-        }
+        const ids: Id[] = target.host
+            ? ['difference', 'security', 'old-benches', 'images']
+            : ['difference', 'security'];
         let window: ReturnType<typeof windowOf>;
         const failed: Id[] = [];
+        const guest = await guestOf(context, target);
         for (const id of ids) {
-            if (context.signal.aborted || !(await this.#rules.on(context, id))) {
+            if (context.signal.aborted || !(await this.#rules.on(context, id, guest))) {
                 continue;
             }
             if (!window) {
@@ -139,7 +139,7 @@ export class Actions {
             }
             if (
                 (id !== 'images' || window.sunday) &&
-                (await this.#run(context, target, id, window.date))
+                (await this.#run(context, target, id, { date: window.date, guest }))
             ) {
                 failed.push(id);
             }
@@ -151,7 +151,12 @@ export class Actions {
         }
     }
 
-    async #run(context: Context, target: Target, id: Id, date: string): Promise<boolean> {
+    async #run(
+        context: Context,
+        target: Target,
+        id: Id,
+        { date, guest }: { readonly date: string; readonly guest: string },
+    ): Promise<boolean> {
         const exclusive = id === 'images' || id === 'old-benches';
         const release = exclusive ? target.alone() : undefined;
         if (exclusive && release === undefined) {
@@ -159,8 +164,12 @@ export class Actions {
         }
         try {
             if (
-                (await this.#take(context, `${await target.creation(context)}/${id}`, date)) &&
-                (await this.#rules.on(context, id))
+                (await this.#take(
+                    context,
+                    `${guest || (await target.creation(context))}/${id}`,
+                    date,
+                )) &&
+                (await this.#rules.on(context, id, guest))
             ) {
                 const start = this.#now();
                 const ended: unknown = await run(context, target, id).catch(
@@ -174,6 +183,10 @@ export class Actions {
             release?.();
         }
     }
+}
+
+async function guestOf(context: Context, target: Target): Promise<string> {
+    return target.host ? '' : await target.creation(context);
 }
 
 async function run(context: Context, target: Target, id: Id): Promise<void> {

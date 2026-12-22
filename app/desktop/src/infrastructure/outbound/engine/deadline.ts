@@ -5,6 +5,9 @@ import type { Request } from './transport.ts';
 import { parsed } from './watched.ts';
 import type { Heard, Link, Told } from './watched.ts';
 
+// value: how long a read is waited for before it is unread.
+export const DEADLINE = 30_000;
+
 type Stop = () => void;
 type Options = {
     readonly report?: ((read: Pending) => void) | undefined;
@@ -67,7 +70,7 @@ function alarms(
                 : { kind: 'waiting', retry },
         );
     });
-    const limit = link.timer.after(30_000, () => {
+    const limit = link.timer.after(DEADLINE, () => {
         if (act) {
             show({
                 kind: 'waiting',

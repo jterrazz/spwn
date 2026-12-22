@@ -29,6 +29,7 @@ import { clean, disk, find, lines, room, runs, start } from '../domain/machine.t
 import type { Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
+import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
@@ -42,8 +43,7 @@ export class Machines {
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
-    // value: the guest's own program brought to this build's in a machine that just started, by the name and system
-    // of the machine; none on a host whose machines Spwn did not make.
+    // value: bring a new guest to this build by name and system, only on hosts Spwn manages.
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;
@@ -63,19 +63,19 @@ export class Machines {
         this.unshared = given.unshared;
     }
 
-    // invariant: a machine shown says the size what runs it holds now, read at this showing and kept nowhere (plan
-    // amendment 151); a size that cannot be read leaves the show whole, saying none.
+    // invariant: missing measurements leave a machine visible.
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
-        const { cpus, memory } = await this.host
-            .sized(context, machine.id)
-            .catch((): Sized => ({}));
+        const { id, name, state } = machine;
+        const leftover = await leftoverOf(this.host, context, machine);
+        const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
-            id: machine.id,
-            name: machine.name,
-            state: machine.state,
+            id,
+            name,
+            state,
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
+            ...leftover,
             pages: this.pages.map(ordered),
         };
     }

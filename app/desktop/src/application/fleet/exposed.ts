@@ -60,3 +60,12 @@ export type Secret = {
     readonly name: string;
     readonly purpose: Served<string>;
 };
+
+// value: the measured capacity and creation of a stopped temporary guest's disk, when its origin is known.
+export type Disk = { readonly origin: string; readonly creation: string; readonly disk: number };
+export type Leftover = {
+    readonly review?: Disk;
+    readonly device: string;
+    readonly machine: string;
+    readonly size: Served<number>;
+};

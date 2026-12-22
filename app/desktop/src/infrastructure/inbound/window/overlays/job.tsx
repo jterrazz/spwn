@@ -1,0 +1,155 @@
+import { useEffect, useState } from 'react';
+import type { ReactElement } from 'react';
+
+import type { Command } from '../../../../application/fleet/commands.ts';
+import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
+import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
+import { unlisted } from '../../../../application/fleet/setup.ts';
+import { CommandLine } from './command.tsx';
+import { NameFields, OnField } from './fields.tsx';
+import { Head } from './notice.tsx';
+import { Hardware, Sizes } from './resources.tsx';
+import type { Spawning } from './spawn.tsx';
+import { sourceOf, weighed } from './spawning.ts';
+import { Steps, stepsOf } from './steps.tsx';
+
+export function useJob(sheet: Spawning, entry: LibraryEntry) {
+    const { job, begin } = sheet;
+    const available = entry.source === 'spwn' && entry.kind === 'machinefile' ? job : undefined;
+    const [read, set] = useState<Job | null>();
+    useEffect(() => {
+        if (!available || !begin) {
+            return;
+        }
+        let active = true;
+        const show = (value?: Job): void => {
+            if (active) {
+                set(value ?? null);
+            }
+        };
+        begin(async () => {
+            try {
+                show(await available(entry.id));
+            } catch {
+                show();
+            }
+        });
+        return () => {
+            active = false;
+        };
+    }, [available, begin, entry.id]);
+    if (!available || !begin) {
+        return null;
+    }
+    const again = sheet.spawn.reread;
+    return again?.file === entry.id ? (again.job ?? null) : read;
+}
+
+type Props = {
+    readonly sheet: Spawning;
+    readonly entry: LibraryEntry;
+    readonly device: Device;
+    readonly command: Command;
+    readonly job: Job | null | undefined;
+    readonly closed: boolean;
+    readonly go: () => void;
+};
+
+function said(entry: LibraryEntry, job: Job | null | undefined): string {
+    if (job) {
+        return unlisted(job).length > 0
+            ? 'One click covers this. You then review the rest:'
+            : 'One click covers this list. Spwn asks before anything else.';
+    }
+    if (entry.kind === 'image') {
+        return 'This image has no setup file. Add one later from its page.';
+    }
+    return job === null
+        ? 'Spwn cannot verify what this file installs. You review it after creation.'
+        : 'Reading the tools in this file…';
+}
+
+type Detail = Props & { readonly known: CreationDefaults };
+
+export function JobDetail(props: Detail): ReactElement {
+    const { device, sheet, entry, go, job, known } = props;
+    const { change, spawn, view } = sheet;
+    const weighs = weighed(view, entry, spawn);
+    const steps = stepsOf({
+        count: spawn.count,
+        device: device.name,
+        images: view.images,
+        job,
+        values: { ...known, ...spawn.options },
+    });
+    return (
+        <div className="det job">
+            <Head entry={entry} says={entry.sentence} />
+            <NameFields
+                change={change}
+                entered={(event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        go();
+                    }
+                }}
+                entry={entry}
+                spawn={spawn}
+                view={view}
+                weighs={weighs}
+            />
+            <div className="job-plan">
+                <Steps steps={steps.filter((one) => !one.later)} />
+                <p className="hint">{said(entry, job)}</p>
+                {steps.some((one) => one.later) ? (
+                    <Steps label="After your review" steps={steps.filter((one) => one.later)} />
+                ) : null}
+            </div>
+            <Details {...props} />
+        </div>
+    );
+}
+
+function Details({ sheet, entry, device, command, known, job, closed }: Detail): ReactElement {
+    const { change, spawn, view } = sheet;
+    const weighs = weighed(view, entry, spawn);
+    return (
+        <details className="job-details">
+            <summary className="lnk">Details</summary>
+            <div className="job-fields">
+                <label className="fld">
+                    <span>Source</span>
+                    <input readOnly value={sourceOf(entry, spawn, sheet.source)} />
+                </label>
+                <OnField
+                    change={change}
+                    device={device}
+                    entry={entry}
+                    spawn={spawn}
+                    view={view}
+                    weighs={weighs}
+                />
+                {device.local && sheet.hardware ? <Hardware follow={sheet.hardware} /> : null}
+                <Sizes known={known} sheet={sheet} />
+                <CommandLine command={command} copy={sheet.copy} />
+                {entry.kind === 'machinefile' ? (
+                    <p className="hint">
+                        The computer follows this file. Its schedule may run later.
+                    </p>
+                ) : null}
+                {job ? (
+                    <button
+                        className="btn"
+                        disabled={closed}
+                        onClick={() => {
+                            sheet.go();
+                        }}
+                        type="button"
+                    >
+                        Create only
+                    </button>
+                ) : null}
+            </div>
+        </details>
+    );
+}

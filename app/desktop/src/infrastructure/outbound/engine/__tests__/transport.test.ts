@@ -39,6 +39,7 @@ const calls: Record<string, unknown> = {
     'images.list': { images: [] },
     'journal.show': { lines: [] },
     'library.list': { sources: [] },
+    'machinefile.explain': { values: [{ key: 'size', value: { cpus: 4 } }] },
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
     'machines.show': { cpus: 2, memory: 4096 },
@@ -61,6 +62,11 @@ const failure = {
     code: 'machinefile.unseen',
     when: 'Review',
     subject: `${plan.digest}, remove old`,
+};
+// value: a source that asks several at once is stalled on this one alone.
+const one: Record<string, readonly [string, string]> = {
+    'machinefile.explain': ['key', 'size'],
+    'machines.show': ['name', 'm1'],
 };
 function answer(call: string) {
     if (call === removal) {
@@ -95,6 +101,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
         'servers.list': fleet.servers('m1'),
         'storage.show': fleet.storage('m1'),
         'vault.list': fleet.passwords('m1'),
+        'machinefile.explain': fleet.defaults?.('web'),
         'machinefile.list': fleet.machinefile('m1'),
         'machinefile.plan': fleet.machinefile('m1'),
     };
@@ -137,7 +144,8 @@ function exercise(call: string) {
     const timer = clock();
     const engine = holding();
     const transport: typeof engine.transport = (name, input, tell, word) => {
-        if (name === call && (call !== 'machines.show' || input.name === 'm1')) {
+        const [key, value] = one[call] ?? [];
+        if (name === call && (key === undefined || input[key] === value)) {
             return engine.transport(name, input, tell, word);
         }
         tell(answer(name));

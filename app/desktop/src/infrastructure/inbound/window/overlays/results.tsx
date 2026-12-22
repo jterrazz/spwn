@@ -7,7 +7,9 @@ import { useAttempt } from '../parts/review.ts';
 
 // invariant: a renewed read or navigation cannot remove the latest answer. A digest challenge
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
-export function useResults(source: Fleet): readonly [Fleet, null | ReactElement] {
+export function useResults(
+    source: Fleet,
+): readonly [Fleet, null | ReactElement, (message: string) => void] {
     const { start } = useAttempt();
     const [said, show] = useState('');
     const { begin } = useMemo(
@@ -20,7 +22,10 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
     const fleet = useMemo<Fleet>(
         () => ({
             ...source,
-            run: async (call, answer) => {
+            run: async (call, answer, given, progress) => {
+                if (progress) {
+                    return await source.run(call, answer, given, progress);
+                }
                 const attempt =
                     call.name === 'checks.run' || call.name === 'devices.reach'
                         ? start(() => {
@@ -58,5 +63,6 @@ export function useResults(source: Fleet): readonly [Fleet, null | ReactElement]
                 </button>
             </aside>
         ),
+        show,
     ];
 }
