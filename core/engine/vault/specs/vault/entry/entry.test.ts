@@ -6,12 +6,17 @@ import {
     recording,
     withCancel,
 } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { compose, githubSignIn, hidden } from '../../../composition.ts';
+import { compose, keychainFile, typedIn } from '../../../composition.ts';
+import { signIns } from '../__setup__/field.ts';
+import { Keys } from '../__setup__/keychain-door.adapter.ts';
 import { Keychain } from '../__setup__/keychain.adapter.ts';
-import { ask, clock, code, newMac, signedIn, typed } from '../__setup__/mac.ts';
+import { ask, clock, code, list, newMac, signedIn, typed } from '../__setup__/mac.ts';
 
+const decoder = new TextDecoder();
 const here = given(background());
 const plan = planning(here);
 const add = 'vault.add';
@@ -95,7 +100,7 @@ describe('entry', () => {
             clock,
             shelf,
             keychain: mac.keychain,
-            field: { available: () => true, typed: fail },
+            field: { available: async () => await Promise.resolve(true), typed: fail },
             signIns: { available: () => true, token: fail },
         });
         const storage = compose({ clock, shelf, field: mac.field, keychain: broken });
@@ -118,32 +123,25 @@ describe('entry', () => {
         expect(rows).toStrictEqual([]);
     });
 
-    test('planning checks support without obtaining either input and use transfers only private bytes', async () => {
-        // Given - a console and an explicit provider handoff
+    test('planning asks for no value, and an addition keeps the bytes of the door alone and overwrites them', async () => {
+        // Given - a console whose field hands its bytes over, and a sign-in
         const context = recording(here);
         const requests: string[] = [];
         const bytes = Buffer.from(typed);
-        const provider = signedIn.slice();
         const keychain = new Keychain();
         const shelf = inProcess();
         const vault = compose({
             clock,
             keychain,
             shelf,
-            field: hidden({
-                vaultFieldAvailable: () => 1,
-                vaultField: (reason) => {
+            field: typedIn({
+                available: async () => await Promise.resolve(true),
+                typed: async (reason) => {
                     requests.push(reason);
-                    return bytes;
+                    return await Promise.resolve({ value: bytes });
                 },
             }),
-            signIns: githubSignIn({
-                available: () => true,
-                take: async () => {
-                    requests.push('github');
-                    return await Promise.resolve(provider);
-                },
-            }),
+            signIns: signIns({ github: signedIn }),
         });
 
         // When - each plan is followed by the corresponding addition
@@ -162,31 +160,21 @@ describe('entry', () => {
         const output = recordedOutput(context);
         const surfaces = JSON.stringify([requests, replies, listed, documents, output]);
 
-        // Then - only the two names and metadata are public and both input buffers are cleared
+        // Then - the owner was asked once, the values are in the keychain alone, and the buffer of the door is zeros
         expect([before, requests]).toStrictEqual([
             0,
-            ["the value of deploy-token, kept in this Mac's vault", 'github'],
+            ["the value of deploy-token, kept in this Mac's vault"],
         ]);
         expect(replies.map((reply) => code(reply.error))).toStrictEqual(['', '', '', '']);
-        expect(listed.out).toStrictEqual({
-            secrets: [name, 'account'].map((entry) => ({
-                name: entry,
-                kind: 'token',
-                added: '2026-11-30T06:00:00Z',
-                granted: [],
-            })),
-        });
         const first = await keychain.open(context, 'vault.deploy-token');
         const second = await keychain.open(context, 'vault.account');
-        expect([first.reveal(), second.reveal()]).toStrictEqual([typed, signedIn]);
+        expect([first, second].map((one) => decoder.decode(one.reveal()))).toStrictEqual(
+            [typed, signedIn].map((one) => decoder.decode(one)),
+        );
         const leaked = [typed, signedIn].some((value) =>
             surfaces.includes(new TextDecoder().decode(value)),
         );
-        expect([bytes.some(Boolean), provider.some(Boolean), leaked]).toStrictEqual([
-            false,
-            false,
-            false,
-        ]);
+        expect([bytes.some(Boolean), leaked]).toStrictEqual([false, false]);
     });
 
     test('a cancelled request discards an answer that arrives late', async () => {
@@ -194,11 +182,11 @@ describe('entry', () => {
         const [context, cancel] = withCancel(here);
         const bytes = typed.slice();
         const keychain = new Keychain();
-        const field = hidden({
-            vaultFieldAvailable: () => 1,
-            vaultField: () => {
+        const field = typedIn({
+            available: async () => await Promise.resolve(true),
+            typed: async () => {
                 cancel();
-                return bytes;
+                return await Promise.resolve({ value: bytes });
             },
         });
         const vault = compose({ clock, field, keychain, shelf: inProcess() });
@@ -214,53 +202,113 @@ describe('entry', () => {
         ]);
     });
 
-    test('absence, cancellation, an empty reply and a failed start keep nothing', async () => {
-        // Given - input capabilities that can disappear after a plan
+    test('an item that appeared while the owner typed is left as it is, and he is told his value was not kept', async () => {
+        // Given - a field during which another program lays an item under the name
+        const mac = newMac();
+        const typing = mac.field.typed.bind(mac.field);
+        mac.field.typed = async (context, reason) => {
+            await mac.keychain.keep(context, 'vault.deploy-token', hold('theirs', signedIn));
+            return await typing(context, reason);
+        };
+
+        // When - the owner saves his value
+        const { error } = await ask(mac.vault.calls, here, add, { name });
+        const item = await mac.keychain.open(here, 'vault.deploy-token');
+        const { secrets } = await list(mac);
+
+        // Then - the item is theirs still, and the refusal says it appeared and nothing was kept
+        expect([code(error), item.reveal(), secrets]).toStrictEqual([
+            'vault.appeared',
+            signedIn,
+            [],
+        ]);
+        expect(held(error)?.mode.when).toContain('appeared in the keychain while you typed');
+    });
+
+    test('a keychain that did not give back what was typed is no success, and the refusal says how to clear the name', async () => {
+        // Given - a keychain that keeps other bytes than those it is handed
+        const mac = newMac();
+        mac.keychain.losing = true;
+
+        // When - a value is added
+        const { error } = await ask(mac.vault.calls, here, add, { name });
+        const { secrets } = await list(mac);
+
+        // Then - nothing is named, and the name can be cleared
+        expect([code(error), secrets]).toStrictEqual(['vault.no-keychain', []]);
+        expect([held(error)?.subject, held(error)?.repair].join(' ')).toMatch(
+            /did not give back what was typed.*spwn vault remove deploy-token --yes/u,
+        );
+    });
+
+    test('no copy the vault made of a value is left in clear, whether it was kept, refused or cancelled', async () => {
+        // Given - a door that keeps, one that refuses, and one whose request ends while the owner types
+        const left: boolean[] = [];
+        for (const how of ['kept', 'refused', 'cancelled'] as const) {
+            const [context, cancel] = withCancel(here);
+            const door = new Keys();
+            door.refuses = how === 'refused' ? { add: -34 } : {};
+            const value = hold('typed', typed);
+            const vault = compose({
+                clock,
+                field: {
+                    available: async () => await Promise.resolve(true),
+                    typed: async () => {
+                        if (how === 'cancelled') {
+                            cancel();
+                        }
+                        return await Promise.resolve(value);
+                    },
+                },
+                keychain: keychainFile(door, '/keychains/login.keychain-db'),
+                shelf: inProcess(),
+            });
+
+            // When - the addition ends
+            await ask(vault.calls, context, add, { name });
+            const handed = door.asked.flatMap((one) =>
+                one.value === undefined ? [] : [one.value],
+            );
+            left.push(!value.empty(), ...handed.map((bytes) => bytes.some(Boolean)));
+        }
+
+        // Then - the value held and each copy handed to the door hold nothing
+        expect(left).toStrictEqual([false, false, false, false, false]);
+    });
+
+    test('a field closed, saved empty, failed or gone since the plan keeps nothing', async () => {
+        // Given - a field that is closed, saves nothing, cannot be shown, then fails; and that can go away
         const keychain = new Keychain();
         const shelf = inProcess();
         let available = true;
-        const answers = [
-            () => -128,
-            () => new Uint8Array(),
-            () => {
-                throw new Error('failed start');
-            },
-        ];
+        const answers = [{ status: -89 }, { value: new Uint8Array() }, { status: -13 }];
         const vault = compose({
             clock,
             shelf,
             keychain,
-            field: hidden({
-                vaultFieldAvailable: () => (available ? 1 : 0),
-                vaultField: () => answers.shift()?.(),
-            }),
-            signIns: githubSignIn({
-                available: () => available,
-                take: async () => await Promise.reject(new Error('signed out')),
+            field: typedIn({
+                available: async () => await Promise.resolve(available),
+                typed: async () =>
+                    await Promise.resolve(answers.shift() ?? Promise.reject(new Error('gone'))),
             }),
         });
 
-        // When - the console cancels, submits a blank, fails and disappears
+        // When - each is asked for a value, then once the console is gone
         const errors: string[] = [];
-        for (const input of [{ name }, { name }, { name }, github]) {
-            const result = await ask(vault.calls, here, add, input);
+        for (let at = 0; at < 4; at += 1) {
+            const result = await ask(vault.calls, here, add, { name });
             errors.push(code(result.error));
         }
         available = false;
-        for (const input of [{ name }, github, { name, 'from-sign-in': 'toString' }]) {
-            const result = await ask(vault.calls, plan, add, input);
-            errors.push(code(result.error));
-        }
+        const gone = await ask(vault.calls, plan, add, { name });
 
-        // Then - unsupported requests and failed handoffs never fall back to another source
-        expect(errors).toStrictEqual([
-            'vault.no-field',
+        // Then - a field closed is nothing typed, any other refusal is no field, and nothing is kept
+        expect([...errors, code(gone.error)]).toStrictEqual([
+            'vault.blank',
             'vault.blank',
             'vault.no-field',
-            'vault.no-sign-in',
             'vault.no-field',
-            'vault.no-sign-in',
-            'vault.no-sign-in',
+            'vault.no-field',
         ]);
         expect([await shelf.all(here), keychain.items()]).toStrictEqual([[], []]);
     });

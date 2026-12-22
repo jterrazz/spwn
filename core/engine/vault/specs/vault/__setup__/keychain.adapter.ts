@@ -1,6 +1,8 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
+import { different, kept, taken } from '../../../composition.ts';
+import type { Added } from '../../../composition.ts';
 import { noKeychain } from '../../../contract/modes.ts';
 
 // value: a keychain held in memory; it keeps each item of the program's service as the bytes it was handed, beside the
@@ -8,10 +10,31 @@ import { noKeychain } from '../../../contract/modes.ts';
 // keeps and opens nothing yet still lets an item go, as macOS does with a locked keychain; or make it refuse every
 // act, as a keychain the program cannot reach does.
 export class Keychain {
+    // value: whether it keeps another value than the one handed, as a store that lost its bytes does.
+    losing = false;
     locked = false;
     readonly others = new Map<string, Map<string, Uint8Array>>();
     refusing = false;
     readonly #items = new Map<string, Uint8Array>();
+
+    async add(context: Context, item: string, value: Value): Promise<Added> {
+        if (this.#items.has(item)) {
+            return taken;
+        }
+        await this.keep(context, item, value);
+        if (this.losing) {
+            this.#items.get(item)?.fill(0);
+            return different;
+        }
+        return kept;
+    }
+
+    async has(_context: Context, item: string): Promise<boolean> {
+        if (this.locked || this.refusing) {
+            throw noKeychain.of(item);
+        }
+        return await Promise.resolve(this.#items.has(item));
+    }
 
     async forget(_context: Context): Promise<number> {
         if (this.refusing) {

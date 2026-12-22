@@ -1,9 +1,11 @@
 import { fstatSync, lstatSync, readFileSync } from 'node:fs';
 
+import type { FieldDoor } from '../../../contract/field.ts';
 import type { Account, Answer, Numbers, Refused } from '../../../contract/kernel.ts';
 import { fixed } from './digest.ts' with { type: 'macro' };
 import { enclaveOf } from './enclave.ts';
 import type { EnclaveActs } from './enclave.ts';
+import { fieldOf } from './field.ts';
 import { keychainOf } from './keychain.ts';
 import type { KeychainActs } from './keychain.ts';
 
@@ -35,6 +37,7 @@ const verbs = [
     'linkat',
     'getpwuid',
     'keychainFind',
+    'keychainAdd',
     'keychainKeep',
     'keychainDelete',
     'keychainForget',
@@ -42,6 +45,8 @@ const verbs = [
     'enclavePublic',
     'enclaveSign',
     'presenceAsk',
+    'vaultField',
+    'vaultFieldAvailable',
 ] as const;
 
 const numbers = [
@@ -149,6 +154,7 @@ export type Door = {
     readonly fchdir: (fd: number) => Answer<undefined>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
     readonly writer: (fd: number) => Answer<number>;
+    readonly field: FieldDoor;
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
     readonly fstatat: (dir: number, path: string, flags: number) => Answer<Stat>;
     readonly getpgid: (pid: number) => Answer<number>;
@@ -221,6 +227,7 @@ function faced(native: Native, constants: Numbers): Door {
         fchdir: (fd) => done(native.fchdir(fd)),
         fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
         writer: (fd) => counted(native.writer(fd)),
+        field: fieldOf(native),
         flock: (fd, operation) => done(native.flock(fd, operation)),
         fstatat: (dir, path, flags) => {
             const told = native.fstatat(dir, path, flags);
