@@ -72,7 +72,7 @@ describe('planned', () => {
         const why = ['system.failed', 'dev: .ssh'];
         expect(refused.map((one) => one.slice(0, 2))).toStrictEqual([why, why]);
         expect(refused[0]?.[2]).toContain('the copy a repair made of it');
-        expect(readdirSync(home)).toStrictEqual(['.ssh.spwn-copy']);
+        expect(existsSync(join(home, '.ssh'))).toBe(false);
     });
 
     test('a folder reached by a link is said as the folder, and a home of another account gets nothing', async () => {

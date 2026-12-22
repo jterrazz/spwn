@@ -1,3 +1,4 @@
+import { link } from '../../../../../engine/system/contract/errors.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { managedText } from '../text.ts';
 import { unread } from '../ways.ts';
@@ -43,6 +44,15 @@ describe('ways', () => {
         // Then - only the line at fault is to be retyped
         expect(said).toContain('retype the accented letters of line 2 alone');
         expect(said).not.toContain('iconv');
+    });
+
+    test('the repair of a linked folder cannot be parted by a hang-up, and says what to look at when an entry stays', () => {
+        // Given - the folder of the keys reached by a link
+        const way = held(unread('key', file, link.of('dev: .ssh')))?.repair ?? '';
+
+        // Then - the link goes and the folder takes its name where no hang-up reaches, and a way on is said
+        expect(way).toContain("( trap '' HUP INT TERM; rm .ssh && mv .ssh.spwn-copy .ssh )");
+        expect(way).toContain('look at that entry, a link that leads nowhere');
     });
 
     test('a file in UTF-16 is said as such, converted once and only when it is UTF-16 to its end', () => {

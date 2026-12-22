@@ -76,11 +76,16 @@ function cut(home: string, command: string): number {
     return ran(home, 'mv .ssh .ssh.spwn-copy') + ran(home, command);
 }
 
+// value: the command a refusal names.
+function commandOf(answer: string): string | undefined {
+    return /run `(?<command>[^`]+)`, then ask again/u.exec(answer)?.groups?.command;
+}
+
 // value: what a refusal tells a person to do, done: the command it names, run twice as a person who doubts runs it; the
 // marker line it says is missing after the block's start, put back after the line of the block; or the lines it names,
 // typed again.
 function followed(home: string, answer: string): number {
-    const command = /run `(?<command>[^`]+)`, then ask again/u.exec(answer)?.groups?.command;
+    const command = commandOf(answer);
     const marker = /the line `(?<line>[^`]+)` is missing after it/u.exec(answer)?.groups?.line;
     const lines = /letters of lines? (?<lines>[\d, ]+) alone/u.exec(answer)?.groups?.lines;
     if (command !== undefined) {
@@ -152,7 +157,7 @@ describe('followed', () => {
         );
     }, 180_000);
 
-    test('a linked folder with an entry nobody can copy is left whole, says what to look at, and is mended once that is gone', async () => {
+    test('a linked folder with an entry nobody can copy is left whole, and is mended once that is gone', async () => {
         // Given - his keys in a folder reached by a link, beside a link that leads nowhere
         const { engine, place } = await openedOver('linux');
         const seen: unknown[] = [];
@@ -168,9 +173,8 @@ describe('followed', () => {
 
             // When - the sentence is followed as it is, then once the entry is taken away
             const [, refused] = applied(place, 'next');
-            const command = /run `(?<command>[^`]+)`/u.exec(refused.stderr)?.groups?.command ?? '';
+            const command = commandOf(refused.stderr) ?? '';
             seen.push(
-                refused.stderr.includes('look at that entry, a link that leads nowhere'),
                 ran(home, command) !== 0,
                 readdirSync(home).filter((name) => name.endsWith('.spwn-copy')),
                 ran(home, '[ -L .ssh ] && rm dot/gone'),
@@ -185,6 +189,6 @@ describe('followed', () => {
         }
 
         // Then - it failed and changed nothing, then mended the folder with every line of his
-        expect(seen).toStrictEqual([true, true, [], 0, 0, 0, []]);
+        expect(seen).toStrictEqual([true, [], 0, 0, 0, []]);
     }, 120_000);
 });
