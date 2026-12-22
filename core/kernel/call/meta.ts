@@ -3,7 +3,7 @@ import type { Context } from '../confirmation/context.ts';
 import { failed, notFound, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
 import type { Wired } from '../schema/schema.ts';
-import { documentOf, inputsOf, once } from './inputs.ts';
+import { documentOf, inputsOf, nameRefusal, once } from './inputs.ts';
 import type { Input, Inputs } from './inputs.ts';
 import { fold, keys } from './json.ts';
 
@@ -252,13 +252,6 @@ export function markRefusal(d: Shape, plans: boolean): string {
             : 'is marked plans, and is bound with no plan';
     }
     return paths && !d.here ? 'takes a path of the Mac that answers, and says no `here`' : '';
-}
-
-function nameRefusal(name: string): string {
-    const dot = name.indexOf('.');
-    return dot <= 0 || dot === name.length - 1
-        ? `${JSON.stringify(name)} is not named <brick>.<verb>`
-        : '';
 }
 
 // invariant: a declaration that cannot be derived from is refused when the program is composed, never when a user

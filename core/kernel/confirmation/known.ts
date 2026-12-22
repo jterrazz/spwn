@@ -66,6 +66,11 @@ export function answered(context: Context, name?: string): string {
     return given && seen.startsWith(doubting) ? seen : '';
 }
 
+// value: what is known by one word alone.
+export function itself(word: string): Known {
+    return { id: word, name: word, others: [], seen: '' };
+}
+
 // invariant: a word typed gives the word when it is the very name the thing has now, or its id, for a script; never
 // another case of the name. A name two things have is refused with their ids, and a thing renamed or made again since
 // the question was opened is asked again, by the name it has now, whatever is typed. A face that sends no mark keeps

@@ -3,6 +3,7 @@ import type { Meta } from '../call/call.ts';
 import { given, mismatch, named, typedOf, typed as typedAs } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { shownAs } from '../confirmation/known.ts';
+import type { Asked } from './asked.ts';
 import { confirmedBy, namesLeftOut } from './usage.ts';
 
 // value: the word a face gives a call: the yes, the text typed after `--confirm` when it was typed, and the mark of
@@ -13,6 +14,12 @@ export type Word = {
     readonly typed: string;
     readonly yes: boolean;
 };
+
+// value: the word a line of the wire carries.
+export function wordOf(asked: Asked): Word {
+    const { confirmed, seen = '', typed } = asked;
+    return { named: typed !== '', seen, typed, yes: confirmed };
+}
 
 // value: what a name typed is held against: the word the call declares, or else the name read from its input, and
 // whether that name is the machine's, which an erasing switch, or a name the call may leave out and left out, asks.

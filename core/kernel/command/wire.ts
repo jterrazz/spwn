@@ -15,7 +15,7 @@ import { encoder, lines } from './lines.ts';
 import type { Connection, Dialled, Lines } from './lines.ts';
 import { broke, lost } from './modes.ts';
 import { operatingOn } from './operation.ts';
-import { worded } from './word.ts';
+import { worded, wordOf } from './word.ts';
 
 // value: one line of what that program answers: a document of a watch, the answer, the failure, or none of them.
 export type Heard =
@@ -95,12 +95,7 @@ async function answered(
     try {
         writtenOnce(meta.name, asked.input);
         const input = targeted(meta, asked.input, asked.target);
-        const word = {
-            named: asked.typed !== '',
-            seen: asked.seen ?? '',
-            typed: asked.typed,
-            yes: asked.confirmed,
-        };
+        const word = wordOf(asked);
         const confirmed = worded(context, meta, input, word);
         const asking = asked.planned ? planning(confirmed) : confirmed;
         return { answer: await invoked(asking, handler, input, each), kind: 'answer' };

@@ -15,7 +15,7 @@ import {
 } from '../../kernel/confirmation/confirmation.ts';
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { recognised } from '../../kernel/confirmation/known.ts';
+import { itself, recognised } from '../../kernel/confirmation/known.ts';
 import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { noMachine, unreachable } from './modes.ts';
@@ -200,11 +200,6 @@ async function thisMacNamed(
     return found && given === written;
 }
 
-// value: a machine a fleet knows by one word alone.
-function itself(word: string): Known {
-    return { id: word, name: word, others: [], seen: '' };
-}
-
 // invariant: This Mac also answers to its first-run name (plan amendment 157, LA-L8 F7).
 // If a guest shares that name, refuse the call before acting on either (LA-L9B read 4).
 async function reaching(
@@ -284,11 +279,7 @@ function onMachine(
                 if (own.erases !== '' && failure?.mode.code === nameNeeded.code) {
                     throw nameNeeded.of(`${failure.subject} on ${written}`);
                 }
-                if (
-                    failure !== undefined &&
-                    failure.mode.code === needed.code &&
-                    namesMachine(e, own)
-                ) {
+                if (failure?.mode.code === needed.code && namesMachine(e, own)) {
                     throw nameNeeded.of(failure.subject);
                 }
                 throw reached(error);
