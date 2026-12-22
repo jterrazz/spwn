@@ -29,7 +29,7 @@ import {
 import { foretold } from './foretold.ts';
 import { Ports } from './ports.ts';
 import type { Bound } from './runner.ts';
-import { brief, kept } from './table.ts';
+import { brief, kept, stillServed } from './table.ts';
 
 // value: what the declaration is handed by the composition: the bound each program is cut off at, and the presenter
 // that draws the page.
@@ -165,6 +165,7 @@ export function declared(handed: Handed): Extension {
                     'The ports of the machine Spwn shares and was told of, and the entries of the private network it owes a removal, its last word alone.',
                 keeps: 1,
                 name: kept,
+                owes: stillServed,
             },
         ],
         jobs: [

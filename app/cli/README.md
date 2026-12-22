@@ -81,12 +81,13 @@ fails, the rename notice can repeat.
   It uses no shell and receives at most `HOME`, `TERM` and `LANG`.
 - For `init` supply `--name` when needed. The executable has no retry question
   configured for a missing name.
-- [Status, doctor, logs and uninstall](../engine/alone.ts) have handlers that can
+- [Status, doctor, logs, memory dump and uninstall](../engine/alone.ts) have handlers that can
   answer without the engine. A status read can report `open: false` successfully.
   Uninstall requires the engine to be closed and still checks confirmation.
 - When no engine is listening, ordinary calls such as `spwn machines list`
-  report the closed app and exit 3. This includes `memory dump` despite its
-  `closed` mark. The [socket adapter](infrastructure/outbound/engine/engine.ts)
+  report the closed app and exit 3. `memory dump` reads the
+  [saved rows](../../core/engine/memory/README.md#can-i-inspect-rows-with-the-engine-closed)
+  itself. The [socket adapter](infrastructure/outbound/engine/engine.ts)
   can reject an unknown command from the declarations alone with exit 2.
   See [closed command cases](specs/command/closed/).
 

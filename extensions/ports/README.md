@@ -88,10 +88,10 @@ and that record remains. A failed audience change, even to `local`, or a
 failed HTTPS change can leave the old entry in place without saving a retry.
 Check the serving network and retry the requested change explicitly.
 
-Resolve outstanding shares **before** disabling this extension or resetting
-Spwn. A [normal reset](../../core/engine/memory/README.md#what-does-reset-erase)
-clears `ports.ports`, including pending withdrawals, without taking down the
-network configuration. Spwn keeps only the last table for each machine.
+Resolve outstanding shares **before** disabling this extension. A
+[normal reset](../../core/engine/memory/README.md#what-does-reset-erase) keeps
+`ports.ports`, including pending withdrawals. A [fresh start](../../core/engine/memory/README.md#before-a-fresh-start)
+is refused while a share is served or waits to be withdrawn. Spwn keeps only the last table for each machine.
 When a beat can verify an entry has gone, it forgets the share without
 automatically serving it again. Removing a declaration never withdraws the
 external service. Declarations live in the table alone, outside the Machinefile.

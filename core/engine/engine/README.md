@@ -76,7 +76,8 @@ does not arrange [delivery](../vault/README.md) at machine start.
   `<part>.<history>` store. A collision blocks composition. It keeps only the
   declared number of recent documents per machine creation. The outer record
   checks a list of JSON texts. The part must interpret each text. A normal
-  reset clears these refillable records.
+  reset clears them, except a history that keeps one document. Its optional
+  `owes` says what a [fresh start](../memory/README.md#before-a-fresh-start) must not forget.
 
 ## Why did a part disappear?
 
