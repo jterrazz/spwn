@@ -1,5 +1,6 @@
 import { guardAt } from '@spwn/test/guard';
 import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import {
     chmodSync,
     mkdtempSync,
@@ -124,11 +125,8 @@ async function askedToEnd(): Promise<{ readonly code: null | number; readonly sa
         }
         said.push(part.toString());
     });
-    return await new Promise((done) => {
-        starter.on('close', (code) => {
-            done({ code, said: said.join('') });
-        });
-    });
+    await once(starter, 'close');
+    return { code: starter.exitCode, said: said.join('') };
 }
 
 describe('bounded', () => {

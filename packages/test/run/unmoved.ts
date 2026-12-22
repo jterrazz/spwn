@@ -14,7 +14,9 @@ const guard = guardAt(resolve(import.meta.dirname, '../../../.artifacts/unmoved/
 const [program = '', ...given] = guard === undefined ? argv : [guard, '--unmoved', ...argv];
 const child = spawn(program, given, { stdio: 'inherit' });
 for (const signal of ['SIGHUP', 'SIGTERM'] as const) {
-    process.on(signal, () => child.kill(signal));
+    process.on(signal, () => {
+        child.kill(signal);
+    });
 }
 process.on('SIGINT', () => undefined);
 child.on('exit', (code, signal) => {

@@ -50,7 +50,9 @@ const references = onDisk('specs/website/window/reference/*/*.json').map((path) 
 });
 const measured = new Set(passed.map(({ name }) => name));
 const missing = [
-    ...files.filter((file) => !passed.some((one) => one.file === file)).map((file) => `ran no test: ${file}`),
+    ...files
+        .filter((file) => !passed.some((one) => one.file === file))
+        .map((file) => `ran no test: ${file}`),
     ...references.filter((name) => !measured.has(name)).map((name) => `not measured: ${name}`),
     ...told
         .filter(({ status }) => status !== 'passed')
