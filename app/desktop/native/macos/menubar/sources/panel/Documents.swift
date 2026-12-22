@@ -83,6 +83,7 @@ struct Needs: Decodable {
             "fix": .object(["call": .value, "arguments": .map(.value)]),
         ])),
         "counts": .list(.object(["machine": .value, "needs": .value])),
+        "at": .value,
     ])
 }
 

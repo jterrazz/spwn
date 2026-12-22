@@ -1,4 +1,5 @@
 import type { EnclaveDoor } from './enclave.ts';
+import type { FieldDoor } from './field.ts';
 
 // value: what a verb of the kernel answers: its value, or the system's number for why not.
 export type Refused = { readonly errno: number };
@@ -83,8 +84,10 @@ export type Kept<Value> = { readonly status: number } | { readonly value: Value 
 
 // value: the keychain's acts of the door, each on the keychain file at a whole path, each item a generic password of
 // spwn's own service named by its account, and none drawing a prompt: an item's value read, kept (changed, or added
-// when there is none), deleted, and every item of the service deleted, counted.
+// when there is none), added (never changed, and read back and compared by the door itself: errSecDuplicateItem -25299
+// where one is there, errSecDecode -26275 where the keychain holds another value than the one handed), deleted, and every item of the service deleted, counted.
 export type KeychainDoor = {
+    readonly add: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
     readonly delete: (path: string, item: string) => Promise<Kept<undefined>>;
     readonly forget: (path: string) => Promise<Kept<number>>;
     readonly keep: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
@@ -103,6 +106,7 @@ export type Door = {
     readonly enclave: EnclaveDoor;
     readonly fchmodat: (dir: number, name: string, mode: number) => Promise<Answer<undefined>>;
     readonly writer?: (fd: number) => Promise<Answer<number>>;
+    readonly field: FieldDoor;
     readonly flock: (fd: number, operation: number) => Promise<Answer<undefined>>;
     readonly fstatat: (dir: number, path: string, flags: number) => Promise<Answer<Stat>>;
     readonly getpgid: (pid: number) => Promise<Answer<number>>;

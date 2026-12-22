@@ -34,6 +34,8 @@ function asked(given: Partial<CreateInput>): CreateInput {
         mount: '',
         name: 'dev',
         network: '',
+        press: '',
+        preview: '',
         ...given,
     };
     return input;
@@ -52,6 +54,7 @@ function files(
             await Promise.resolve();
         },
         followed,
+        promised: async () => await Promise.resolve<'unread' | undefined>(undefined),
         resolved: async (_context, file) => {
             const found = declared[file];
             if (found === undefined) {
@@ -192,6 +195,36 @@ describe('instance', () => {
             [],
             [],
         ]);
+    });
+
+    // invariant: a create tied to a preview is refused before it makes anything, when the preview is not the engine's of
+    // that file as it stands, when its word is not its own, and when it names no file at all.
+    test.each([
+        ['a preview nobody read', 'base', 'unread', 'machine.preview-unread'],
+        ['a word already used', 'base', 'spent', 'machine.press-needed'],
+        ['a preview and no file', '', undefined, 'machine.preview-unread'],
+    ] as const)('%s makes nothing', async (_said, from, why, code) => {
+        // Given - a host and a reader that ties no create to a preview, for that reason
+        const host = new Ordered();
+        const read = {
+            ...files({ base: linuxDev }),
+            promised: async () => await Promise.resolve(why),
+        };
+        const machines = new Machines({ host, pages: [], unshared });
+
+        // When - a machine is made with a preview and a word
+        const refused = await instance(
+            machines,
+            read,
+            context,
+            asked({ from, press: 'mine', preview: 'shown' }),
+        ).then(
+            () => undefined,
+            (error: unknown) => held(error)?.mode.code,
+        );
+
+        // Then - it is refused by its mode, and nothing was made or followed
+        expect([refused, host.orders, read.followed]).toStrictEqual([code, [], []]);
     });
 
     test('a build that reads no Machinefile makes nothing from one', async () => {

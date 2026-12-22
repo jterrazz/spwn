@@ -1,3 +1,4 @@
+title: Bookkeeper
 tags: [Finance, Accounting, Receipts, Spreadsheets]
 icon: calc
 system: linux
@@ -6,3 +7,6 @@ accounts:
     claude: 'vault:claude-token'
     accounting: 'vault:accounting'
     bank: 'vault:bank-readonly'
+start:
+    waits: [claude]
+    sample: 'Compares a made-up statement with its receipts.'

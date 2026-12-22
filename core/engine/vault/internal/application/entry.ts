@@ -11,25 +11,28 @@ type Inputs = {
     readonly signIns: SignIns;
 };
 
-function supported(check: () => unknown): boolean {
+async function supported(check: () => unknown): Promise<boolean> {
     try {
-        return check() === true;
+        return (await check()) === true;
     } catch {
         return false;
     }
 }
 
-export function supportedInput(given: Inputs, context: Context, input: AddInput): void {
+export async function supportedInput(
+    given: Inputs,
+    context: Context,
+    input: AddInput,
+): Promise<void> {
     const { field, signIns, keychain } = given;
     const service = input['from-sign-in'];
     const local = presentedBy(context) === undefined && !context.signal.aborted;
-    if (
-        !local ||
-        !supported(() => (service === '' ? field.available() : signIns.available(service)))
-    ) {
+    const asked = async (): Promise<boolean> =>
+        service === '' ? await field.available() : signIns.available(service);
+    if (!local || !(await supported(asked))) {
         throw service === '' ? noField.of('this Mac') : noSignIn.of(service);
     }
-    if (!supported(() => keychain.available?.() ?? true)) {
+    if (!(await supported(() => keychain.available?.() ?? true))) {
         throw noKeychain.of(input.name);
     }
 }
@@ -44,7 +47,10 @@ export async function entered(given: Inputs, context: Context, input: AddInput):
                       `the value of ${input.name}, kept in this Mac's vault`,
                   )
                 : await given.signIns.token(context, service);
-        context.signal.throwIfAborted();
+        if (context.signal.aborted) {
+            value.wipe();
+            context.signal.throwIfAborted();
+        }
         return value;
     } catch {
         throw service === '' ? noField.of('this Mac') : noSignIn.of(service);

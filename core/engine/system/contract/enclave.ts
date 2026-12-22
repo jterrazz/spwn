@@ -1,5 +1,5 @@
 // value: what an act of the enclave answers: its value, or the framework's number for why not, below zero.
-type Kept<Value> = { readonly status: number } | { readonly value: Value };
+export type Kept<Value> = { readonly status: number } | { readonly value: Value };
 
 // value: what the owner answered the sheet of this Mac: he was recognised, he refused, or nobody could be asked.
 export type Asked = 'absent' | 'accepted' | 'declined';

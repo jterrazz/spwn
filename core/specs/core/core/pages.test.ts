@@ -59,7 +59,7 @@ const paged: readonly Step[] = [
     [
         ['needs', 'list'],
         0,
-        '{"needs":[],"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":0}]}',
+        '{"needs":[],"counts":[{"machine":"dev","needs":0},{"machine":"lab","needs":0}],"at":"2026-11-30T00:00:00.000Z"}',
         '',
     ],
     [
