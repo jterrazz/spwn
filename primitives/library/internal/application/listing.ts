@@ -16,6 +16,7 @@ import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
 import { all, entriesOf, found, pinnedOf, sourced, textOf } from './reading.ts';
 import type { Read } from './reading.ts';
+import { shownSkills } from './skills.ts';
 
 const decoder = new TextDecoder();
 
@@ -130,6 +131,7 @@ export async function shownOf(sources: Sources, context: Context, written: strin
         usedBy: await usedBy(sources, context, name),
         text: decoder.decode(raw),
         ...(card === undefined ? {} : { start: card.start }),
+        ...(await shownSkills(sources, context, raw, card?.skills ?? [])),
     };
 }
 
