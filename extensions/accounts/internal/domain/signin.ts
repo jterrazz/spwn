@@ -87,6 +87,12 @@ export function read(
     return [unread, ''];
 }
 
+// invariant: a program whose entry marks how it says someone is signed in is believed by that mark alone: an exit 0
+// without its words says nothing of the sign-in.
+export function unsaid(exit: number, printed: string, inside: Mark | undefined): boolean {
+    return exit === 0 && inside !== undefined && !marks(inside, exit, printed);
+}
+
 // value: the exit a shell gives a command it finds no program for.
 const noProgram = 127;
 
