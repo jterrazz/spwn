@@ -109,17 +109,21 @@ function ownerOf(folder: string): string {
 // process, is swept: one a killed run could not remove. A folder that only bears such a name, a run beside this one, or
 // another account's, is left as it is.
 export function sweep(root: string): readonly string[] {
-    const swept: string[] = [];
-    for (const name of readdirSync(root)) {
-        const pid = Number(run.exec(name)?.groups?.pid ?? '0');
+    return readdirSync(root).filter((name) => {
         const at = join(root, name);
-        const stat = pid === 0 || alive(pid) ? undefined : lstatSync(at, { throwIfNoEntry: false });
-        const own = stat?.isDirectory() === true && stat.uid === process.getuid?.();
-        if (own && ownerOf(at) === String(pid) && removed(at)) {
-            swept.push(name);
-        }
+        return isGone(name, at) && removed(at);
+    });
+}
+
+function isGone(name: string, at: string): boolean {
+    const pid = run.exec(name)?.groups?.pid;
+    if (pid === undefined || alive(Number(pid))) {
+        return false;
     }
-    return swept;
+    const stat = lstatSync(at, { throwIfNoEntry: false });
+    return (
+        stat?.isDirectory() === true && stat.uid === process.getuid?.() && ownerOf(at) === pid
+    );
 }
 
 export function opened(root: string): string {

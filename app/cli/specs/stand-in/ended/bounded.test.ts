@@ -131,7 +131,8 @@ describe('bounded', () => {
 
         // Then - the story passes, and the child is gone with it where a guard stands
         expect(run).toStrictEqual({ said: [''], status: 0, stdout: '' });
-        expect(ended(Number(readFileSync(pid, 'utf8')))).toBe(process.platform !== 'linux');
+        const child = Number(readFileSync(pid, 'utf8'));
+        expect(ended(child)).toBe(process.platform !== 'linux');
     });
 
     test('lets a program that may start nothing start none by its open file either', () => {
