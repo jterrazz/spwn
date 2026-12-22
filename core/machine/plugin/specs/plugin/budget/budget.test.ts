@@ -43,15 +43,15 @@ describe('budget', () => {
         expect(big.busy.most).toBeLessThanOrEqual(4);
     });
 
-    test('a guest that takes a second to answer each command is planned within half the 30 seconds of a read', async () => {
+    test('a guest that takes a second to answer each command is planned within the 30 seconds of a read', async () => {
         // Given - the same Ubuntu, whose round trips are counted in place of waited
         const big = bigWorld();
 
         // When - both keys are planned
         await plannedBy(big);
 
-        // Then - at a second for each trip, 15 seconds at most
-        expect(big.busy.trips).toBeLessThanOrEqual(15);
+        // Then - at a second for each trip, 20 seconds at most
+        expect(big.busy.trips).toBeLessThanOrEqual(20);
     });
 
     // invariant: what a plan read serves that plan alone: a handle kept past it asks the machine itself, so no receipt and

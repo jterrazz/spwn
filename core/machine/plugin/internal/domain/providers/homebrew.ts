@@ -1,6 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
-import type { Dumped, Exact, Provider } from '../../../contract/provider.ts';
+import type { Asking, Dumped, Exact, Provider } from '../../../contract/provider.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, held, lines, printed, text } from './read.ts';
 
@@ -140,8 +140,18 @@ type Kind = {
     readonly rank: number;
 };
 
+// value: how Homebrew is asked of one name, and what an answer of several says of each.
+function askedAlone({ apart, climbs, holds, one }: Kind): Asking {
+    return {
+        apart,
+        asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name],
+        climbs,
+        holds,
+    };
+}
+
 function homebrew(kind: Kind): Provider {
-    const { apart, climbs, holds, key, one, rank, written } = kind;
+    const { key, one, rank, written } = kind;
     return {
         answers: 'brew',
         can: { batch: false, behind: true, root: 'never', versions: 'latest' },
@@ -158,12 +168,7 @@ function homebrew(kind: Kind): Provider {
             ],
             holds: bundled(key),
         },
-        exact: {
-            apart,
-            asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name],
-            climbs,
-            holds,
-        },
+        exact: askedAlone(kind),
         newest: {
             asks: (names) => ['brew', 'info', `--${one}`, '--json=v2', ...names],
             holds: newestOf(one === 'cask' ? 'cask' : 'formula'),

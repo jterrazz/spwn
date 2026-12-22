@@ -65,7 +65,7 @@ describe('shell', () => {
                     await Promise.resolve([
                         {
                             app: { 'installed-if': signs[Number(name)] ?? {} },
-                            kind: 'plugin',
+                            internal: false,
                             summary: 'One.',
                         } as const,
                         true,

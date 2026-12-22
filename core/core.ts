@@ -13,7 +13,6 @@ import { thisMac } from './extension/machine.ts';
 import type { Handler } from './kernel/call/call.ts';
 import { hosts, leaf } from './kernel/configuration/place.ts';
 import type { Context } from './kernel/confirmation/context.ts';
-import { counted } from './kernel/confirmation/counting.ts';
 import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
@@ -288,7 +287,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         names: async (context) => await fleet.names(context).catch(noneUnplaced),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
-        run: async (context, name, command) => await said(name, counted(context, name, command, ranOn)),
+        run: async (context, name, command) => await said(name, ranOn(context, name, command)),
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),

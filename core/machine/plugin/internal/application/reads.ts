@@ -42,8 +42,7 @@ export class Reads {
     constructor(machine: Machine, over: () => boolean = () => false) {
         this.#asked = machine;
         this.#over = over;
-        const run: Machine['run'] = async (context, ...words) =>
-            await this.#answer(context, words);
+        const run: Machine['run'] = async (context, ...words) => await this.#answer(context, words);
         const own = new Map<string | symbol, unknown>([
             ['run', run],
             [handle, this],

@@ -46,8 +46,7 @@ function kindOf(words: Words): readonly [kind: string, looked: string] {
     return [words[2]?.startsWith('test ') === true ? 'home' : 'command', looked];
 }
 
-// value: whether a status says a probe found what it looks for or did not: a shell says 127 of a command it does not
-// find, and any other status is a probe that could not be made.
+// value: whether a status is an answer: a shell says 127 of a command it does not find.
 function clear(words: Words, status: string): boolean {
     return status === '0' || status === '1' || (status === '127' && kindOf(words)[0] === 'command');
 }
@@ -100,7 +99,10 @@ export async function foreseeHeld(
     const manifests = await closure(context, library, given.wanted);
     const apps = manifests.map((one) => one.app ?? {});
     const ways = apps.flatMap((app) => entries(app).filter((one) => fits(one, given.system)));
-    const signs = [...apps.map((app) => app['installed-if']), ...ways.map((one) => one.installedIf)];
+    const signs = [
+        ...apps.map((app) => app['installed-if']),
+        ...ways.map((one) => one.installedIf),
+    ];
     reads.foresee(
         signs
             .filter((one): one is InstalledIf => one !== undefined)
@@ -204,24 +206,15 @@ function foreseeNames(
     }
     const asks = (name: string): Words => inC(exact.asks(name, options));
     const byKey = new Map(names.map((name) => [JSON.stringify(asks(name)), name]));
-    reads.foresee(
-        names.map(asks),
-        async (context, machine, open) => {
-            const still = open.flatMap((words) => byKey.get(JSON.stringify(words)) ?? []);
-            const asked = await missing(context, machine, provider, still);
-            if (exact.apart === undefined) {
-                return await apiece(
-                    context,
-                    machine,
-                    asked.map(asks),
-                );
-            }
-            const answered = await several(context, machine, provider, { names: asked, options });
-            return [...answered].map(
-                ([name, output]): Answer => [asks(name), { exit: 0, output }],
-            );
-        },
-    );
+    reads.foresee(names.map(asks), async (context, machine, open) => {
+        const still = open.flatMap((words) => byKey.get(JSON.stringify(words)) ?? []);
+        const asked = await missing(context, machine, provider, still);
+        if (exact.apart === undefined) {
+            return await apiece(context, machine, asked.map(asks));
+        }
+        const answered = await several(context, machine, provider, { names: asked, options });
+        return [...answered].map(([name, output]): Answer => [asks(name), { exit: 0, output }]);
+    });
 }
 
 // invariant: the names of the plugins a plan may install are foreseen by manager; apt's once its lists are read, since

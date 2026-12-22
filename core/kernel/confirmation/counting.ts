@@ -37,16 +37,20 @@ export function counting(context: Context): readonly [Context, () => string] {
     return [withValue(context, answers, kept), () => kept.said()];
 }
 
+type Runs<T> = {
+    readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<T>;
+};
+
 // invariant: a command is counted by its program alone, never by its words, which may hold what is the owner's.
-export async function counted<T>(
-    context: Context,
-    machine: string,
-    command: readonly string[],
-    run: (context: Context, machine: string, command: readonly string[]) => Promise<T>,
-): Promise<T> {
-    const kept = value(context, answers);
-    const ran = run(context, machine, command);
-    return kept instanceof Answers
-        ? await kept.waited(machine, command[0]?.split('/').at(-1) ?? '', ran)
-        : await ran;
+export function counted<T, R extends Runs<T>>(reached: R): R {
+    return {
+        ...reached,
+        run: async (context: Context, machine: string, command: readonly string[]) => {
+            const kept = value(context, answers);
+            const ran = reached.run(context, machine, command);
+            return kept instanceof Answers
+                ? await kept.waited(machine, command[0]?.split('/').at(-1) ?? '', ran)
+                : await ran;
+        },
+    };
 }

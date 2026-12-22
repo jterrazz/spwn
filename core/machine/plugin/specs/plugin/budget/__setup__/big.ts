@@ -8,8 +8,8 @@ import { inWorld } from '../../__setup__/store.ts';
 
 type Part = readonly (readonly [name: string, file: string])[];
 
-function part(count: number, kind: string, app: (at: string) => string): Part {
-    return Array.from({ length: count }, (_, at) => {
+function part(many: number, kind: string, app: (at: string) => string): Part {
+    return Array.from({ length: many }, (_, at) => {
         const own = String(at + 1);
         return [`@big/${kind}-${own}`, `kind: plugin\nsummary: 'One.'\napp: ${app(own)}\n`];
     });
@@ -18,7 +18,11 @@ function part(count: number, kind: string, app: (at: string) => string): Part {
 // value: the plugins of a full computer, by manager: enough of each that one question per plugin shows. The home
 // manager of the system installs the first ones: apt on an Ubuntu, Homebrew's formulae and casks on a Mac.
 export const parts = {
-    apps: part(24, 'app', (at) => `{ install: { apt: [deb-${at}, deb-${at}-data], brew: keg-${at} } }`),
+    apps: part(
+        24,
+        'app',
+        (at) => `{ install: { apt: [deb-${at}, deb-${at}-data], brew: keg-${at} } }`,
+    ),
     bun: part(5, 'bun', (at) => `{ install: { bun: js-${at} } }`),
     casks: part(8, 'cask', (at) => `{ install: { apt: [win-${at}], cask: win-${at} } }`),
     mise: part(14, 'mise', (at) => `{ install: { mise: tool-${at} } }`),
@@ -31,7 +35,8 @@ export const parts = {
     seen: part(
         6,
         'seen',
-        (at) => `{ installed-if: { command: seen-${at} }, install: { apt: [seen-${at}], brew: seen-${at} } }`,
+        (at) =>
+            `{ installed-if: { command: seen-${at} }, install: { apt: [seen-${at}], brew: seen-${at} } }`,
     ),
 };
 
@@ -74,11 +79,11 @@ export function bigWorld(system: 'linux' | 'macos' = 'linux', bend: Bend = (ran)
         value: async (...given: Parameters<typeof run>): Promise<Ran> => {
             busy.now += 1;
             busy.most = Math.max(busy.most, busy.now);
-            trip ??= new Promise((back) => {
+            trip ??= new Promise((resolve) => {
                 setImmediate(() => {
                     trip = undefined;
                     busy.trips += 1;
-                    back();
+                    resolve();
                 });
             });
             await trip;

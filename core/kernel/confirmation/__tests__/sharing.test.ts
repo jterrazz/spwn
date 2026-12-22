@@ -17,7 +17,8 @@ describe('sharing', () => {
         });
 
         // Then - its failure is its own, its end was done, and its context shares nothing after
-        await expect(work).rejects.toThrow('cut');
+        const failed: unknown = await work.catch((error: unknown) => error);
+        expect(String(failed)).toContain('cut');
         expect(seen).toStrictEqual(['shared', 'ended']);
         expect(sharedOf(left)).toBeUndefined();
         expect(sharedOf(background())).toBeUndefined();

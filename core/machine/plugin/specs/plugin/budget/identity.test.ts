@@ -1,15 +1,26 @@
 import { settled } from '@spwn/test/double';
 
+import { pointed } from '../__setup__/bench.ts';
 import { alone, bigWorld, count, plannedBy } from './__setup__/big.ts';
 import type { Bend } from './__setup__/big.ts';
 
 const systems = ['linux', 'macos'] as const;
+
+// value: the bytes a run keeps of what a guest prints; it drops the rest and says nothing of it.
+const mostKept = 1_048_576;
 
 // value: the ways a machine answers a grouped question that says less than each question asked alone, or says it unclearly.
 const bends: Readonly<Record<string, Bend>> = {
     'an answer cut in the middle of a version': (ran) => ({
         ...ran,
         output: ran.output.slice(0, ran.output.lastIndexOf('.')),
+    }),
+    'an answer past the mebibyte a run keeps': (ran) => ({
+        ...ran,
+        output: `${'\n'.repeat(mostKept - Math.floor(ran.output.length / 2))}${ran.output}`.slice(
+            0,
+            mostKept,
+        ),
     }),
     'an answer of which half came': (ran) => ({
         ...ran,
@@ -19,6 +30,7 @@ const bends: Readonly<Record<string, Bend>> = {
         ...ran,
         output: `Package: other\nVersion: 9\n\n${ran.output}`,
     }),
+    'a line of a greeting before the answer': (ran) => ({ ...ran, output: `0\n${ran.output}` }),
     'an empty answer that says it went well': () => ({ exit: 0, output: '' }),
     'a command that never answered': () => {
         throw new Error('the connection was lost');
@@ -48,22 +60,23 @@ describe('identity', () => {
         expect(single.dev.ran.length).toBeGreaterThan(together.dev.ran.length * 2);
     });
 
-    test.each(systems.flatMap((system) => Object.keys(bends).map((bend) => [system, bend] as const)))(
-        'on %s, %s changes nothing of the plan',
-        async (system, bend) => {
-            // Given - the machine as it is, and one whose grouped answers are bent
-            const [whole, bent] = [bigWorld(system, alone), bigWorld(system, bends[bend])];
+    test.each(
+        systems.flatMap((system) => Object.keys(bends).map((bend) => [system, bend] as const)),
+    )('on %s, %s changes nothing of the plan', async (system, bend) => {
+        // Given - the machine as it is, and one whose grouped answers are bent
+        const [whole, bent] = [bigWorld(system, alone), bigWorld(system, bends[bend])];
 
-            // Then - one plan
-            expect(await plannedBy(bent)).toStrictEqual(await plannedBy(whole));
-        },
-    );
+        // Then - one plan
+        const [one, other] = [await plannedBy(bent), await plannedBy(whole)];
+        expect(one).toStrictEqual(other);
+    });
 
     test('a name its manager does not hold is refused as it is alone, and found in few reads', async () => {
         // Given - an archive that holds every name but one
         const [together, single] = [bigWorld(), bigWorld('linux', alone)];
         for (const { dev } of [together, single]) {
             dev.unknown.add('deb-13');
+            dev.fails.add(`apt-cache ${pointed.join(' ')} show --no-all-versions deb-13`);
         }
 
         // When - the file is planned on each

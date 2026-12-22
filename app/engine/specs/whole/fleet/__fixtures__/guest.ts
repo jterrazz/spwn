@@ -430,7 +430,8 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 
 
 // value: the probes a plan asks in one run of the shell, each answered as it is asked alone; one with no answer alone is
-// written down as refused.
+// written down as refused. An absolute path is there: asked alone, `test` is no program this guest emulates, and its
+// hypervisor answers such a program as done.
 function together(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const [, flag, line = '', , ...looked] = argv;
     if (flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {
@@ -439,8 +440,12 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
     const exits: number[] = [];
     for (let at = 0; at + 1 < looked.length; at += 2) {
         const [kind, name = ''] = looked.slice(at);
+        if (kind === 'path') {
+            exits.push(0);
+            continue;
+        }
         const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
-        const words = kind === 'path' ? ['test', '-e', name] : ['/bin/sh', '-c', alone, 'sh', name];
+        const words = ['/bin/sh', '-c', alone, 'sh', name];
         const ran = answered(state, where, words);
         if (ran === undefined) {
             state.refused.push(words.join(' '));

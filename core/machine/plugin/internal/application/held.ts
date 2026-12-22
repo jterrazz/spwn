@@ -140,9 +140,7 @@ export function signProbe(sign: InstalledIf): readonly string[] | undefined {
     if (path !== undefined) {
         return pathProbe(path);
     }
-    return command === undefined
-        ? undefined
-        : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command];
+    return command === undefined ? undefined : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command];
 }
 
 // invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and

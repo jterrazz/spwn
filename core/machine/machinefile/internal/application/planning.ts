@@ -274,7 +274,11 @@ export async function planned(
                 wanted: wanted ?? '',
             };
             const kept = recorded === undefined ? undefined : (recorded.get(name) ?? '');
-            const read = await keyedOf({ context: reading, declared, machine, owner, record }, k, kept);
+            const read = await keyedOf(
+                { context: reading, declared, machine, owner, record },
+                k,
+                kept,
+            );
             if (planning(read, record)) {
                 keys.push(read);
             }
