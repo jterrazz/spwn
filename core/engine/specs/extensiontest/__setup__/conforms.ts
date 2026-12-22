@@ -46,7 +46,11 @@ const called: Refusals = async (e) => {
             );
         }
         for (const mode of meta.errors) {
-            if (!(mode === changed || mode.code.startsWith(`${e.name}.`)) || mode.when === '' || mode.repair === '') {
+            if (
+                !(mode === changed || mode.code.startsWith(`${e.name}.`)) ||
+                mode.when === '' ||
+                mode.repair === ''
+            ) {
                 refused.push(
                     `${meta.name}: the failure ${mode.code} is not the extension's own, or has no repair`,
                 );
