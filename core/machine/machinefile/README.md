@@ -320,8 +320,9 @@ the latest occurrence as passed. It runs nothing. Subsequent missed nights
 count as one run at the next eligible beat, even if you reopen the app during
 the day. An [interrupted run](internal/application/nightly.ts) can retry once
 before the next scheduled occurrence. The list shows unfinished work
-and calls for daytime review after two interruptions. A completed
-failure or refusal ends that night.
+and calls for daytime review if a second attempt has started without
+a recorded finish. It may still be running. A completed failure or
+refusal ends that night.
 
 Set `update-at: never` to turn the schedule off in the file. The
 [nightly cases](specs/machinefile/nightly/) cover timing and refusals.

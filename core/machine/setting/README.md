@@ -139,12 +139,24 @@ The settings key checks each managed block in its scoped home before
 planning, even when the saved and requested values agree. A hand edit,
 missing recorded block or damaged marker refuses the plan, including
 a removal. A matching block can be taken back. Direct unset leaves
-edited or missing blocks alone. A file with invalid UTF-8 or a NUL
-cannot be safely rewritten as text.
+edited or missing blocks alone.
+
+An apply runs what its plan showed. If the saved value or the block
+changed since, it gives `settings.not-applied` and touches neither.
+Lines the owner edits outside the block are kept. A shared level change
+refuses a machine the same way. Changes to one machine take turns.
+
+Reading and writing share [one text rule](internal/application/blocks.ts).
+The whole file must be UTF-8 of at most 1 MiB with no NUL. A value that
+would break it, or that holds a marker line of its own, gives
+`settings.bad-value` before anything is written.
 
 `machinefile diff --files` shows the changed managed lines up to
 2,048 bytes per setting, including the description. Larger or unsafe
-edits give an unknown reason. Plugin JSON merges belong to the
+edits give an unknown reason. No field of the plan, its JSON or its
+history then carries the text, and the command shows a SHA-256 in its
+place. The record of the file keeps only the names of managed settings.
+Plugin JSON merges belong to the
 [plugin installer](../plugin/README.md#where-can-plugin-files-land).
 
 The [composition](composition.ts) accepts a scoped `homes` reader.

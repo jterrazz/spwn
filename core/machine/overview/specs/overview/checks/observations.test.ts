@@ -12,6 +12,35 @@ describe('observations', () => {
     afterEach(settled);
 
     test.each([
+        ['[OK] test passed', 'as expected'],
+        ['{failed} test', 'needs a look'],
+        ['{"ok":false}', 'needs a look'],
+        ['extra {"ok":false}', 'unknown'],
+    ] as const)('a mixed check reads %s according to each declaration', async (output, state) => {
+        // Given - legacy literals and a structured result share a check
+        const shelf = library({
+            '@spwn/job': `kind: plugin
+summary: Job.
+checks:
+    - name: job
+      summary: Read the result.
+      read: [job, status]
+      values: { ready: '[OK]', failed: '{failed}', stopped: '{"ok":false}' }
+      fix: Repair it.
+`,
+        });
+        const dev = newMachine('dev', part).answer(output, 0, 'job', 'status');
+        const result = await judging({
+            ...shelf,
+            plugins: async () => await Promise.resolve(['@spwn/job']),
+            declared: expecting({ job: 'ready' }),
+        })(context, dev);
+
+        // Then - only the valid object requires a complete JSON result
+        expect(result.rows[0]?.state).toBe(state);
+    });
+
+    test.each([
         ['AC Power:\n sleep 0\n', 0, 'as expected'],
         ['Battery Power:\n sleep 5\nAC Power:\n sleep 0\n', 0, 'needs a look'],
         ['AC Power:\n displaysleep 0\n', 0, 'unknown'],

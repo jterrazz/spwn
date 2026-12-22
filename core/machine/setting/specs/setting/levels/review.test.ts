@@ -1,7 +1,7 @@
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { atHome } from '../__setup__/proofs.ts';
-import { fleet, seen } from './__setup__/fleet.ts';
+import { confirmed, fleet, seen } from './__setup__/fleet.ts';
 
 async function equal(): Promise<void> {
     const { mac, dev, values } = fleet();
@@ -135,6 +135,39 @@ async function staleShared(): Promise<void> {
     expect(after).toStrictEqual(before);
 }
 
+// value: a level change overtaken by the apply of a Machinefile, once it has reviewed dev and before it writes there.
+async function overtaken(level: 'local' | 'shared'): Promise<void> {
+    const { mac, dev, part, values, memory } = fleet();
+    await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    const local = level === 'local';
+    if (local) {
+        await dev.command('settings', 'set', 'timezone', 'paris', '--on', 'dev');
+    }
+    const [wanted, gone] = local ? ['{}', ['timezone']] : ['{"timezone":"paris"}', []];
+    const plan = await part.keys?.[0]?.prepare?.(background(), dev, wanted, gone);
+    const put = memory.put.bind(memory);
+    let landed = false;
+    Object.assign(memory, {
+        put: async (...input: Parameters<typeof put>) => {
+            if (!landed && input[2] === 'intent:timezone/dev') {
+                landed = true;
+                await plan?.carry?.(
+                    background(),
+                    async () => await Promise.reject(new Error('no root')),
+                );
+            }
+            await put(...input);
+        },
+    });
+    const answer = local
+        ? await confirmed(dev, 'timezone', '--on', 'dev')
+        : await confirmed(mac, 'timezone', '--all');
+    const after = await values.get('dev', 'timezone');
+    expect(landed).toBe(true);
+    expect(answer[local ? 2 : 1]).toContain('settings.not-applied');
+    expect(after).toStrictEqual(local ? ['', false] : ['paris', true]);
+}
+
 describe('review', () => {
     test(
         'a shared review binds both values and equal override ownership and still needs yes',
@@ -148,6 +181,11 @@ describe('review', () => {
     test('terminal B cannot widen the digest shown to terminal A', terminals);
 
     test('a direct yes first shows the plan', direct);
+
+    test.each(['local', 'shared'] as const)(
+        'a %s removal refuses a value changed since its review',
+        overtaken,
+    );
 
     test('a local reply cannot approve another fallback value', staleValue);
 });

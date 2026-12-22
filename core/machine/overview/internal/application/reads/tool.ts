@@ -42,9 +42,16 @@ export async function readTool(
     return await machine.run(context, `${home}/${file}`, ...args);
 }
 
-function structured(text: string): boolean {
+function structured(text: string): unknown {
     const first = text.trimStart()[0];
-    return first === '{' || first === '[';
+    if (first !== '{' && first !== '[') {
+        return;
+    }
+    try {
+        return JSON.parse(text);
+    } catch {
+        return;
+    }
 }
 
 export function matched(
@@ -54,22 +61,21 @@ export function matched(
     if (answer === undefined || large(answer.output)) {
         return;
     }
-    const entries = Object.entries(values);
-    if (!entries.some(([, text]) => structured(text))) {
-        return entries.find(([, text]) => answer.output.includes(text))?.[0];
+    const result = answer.exit === 0 ? structured(answer.output) : undefined;
+    for (const [name, text] of Object.entries(values)) {
+        if (large(text)) {
+            continue;
+        }
+        const expected = structured(text);
+        if (
+            expected === undefined
+                ? answer.output.includes(text)
+                : isDeepStrictEqual(expected, result)
+        ) {
+            return name;
+        }
     }
-    if (answer.exit !== 0) {
-        return;
-    }
-    try {
-        const result: unknown = JSON.parse(answer.output);
-        return entries.find(
-            ([, text]) =>
-                !large(text) && structured(text) && isDeepStrictEqual(JSON.parse(text), result),
-        )?.[0];
-    } catch {
-        return;
-    }
+    return;
 }
 
 export function problem(

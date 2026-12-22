@@ -7,7 +7,8 @@ import type { Effect } from '../../../../plugin/plugin.ts';
 import { deletedBlock, ownersBlock } from '../../contract/errors.ts';
 import { absent, owners } from '../domain/block.ts';
 import { placement, withdrawal } from './blocks.ts';
-import type { At, Change, Last } from './blocks.ts';
+import type { At, Last } from './blocks.ts';
+import type { Change } from './text.ts';
 
 const limit = 2048;
 
@@ -51,15 +52,22 @@ function checked(effect: Effect, changes: readonly Change[]): readonly Change[] 
     return changes;
 }
 
-export async function managed(at: At, effect: Effect, last: Last, value?: string): Promise<Step> {
+// invariant: when the lines cannot be shown, no field of the step carries them or the value: its words name the whole
+// SHA-256 of the change in place of the value, so its digest still binds it, and the act is handed the value apart.
+export async function managed(
+    at: At,
+    effect: Effect,
+    last: Last,
+    value?: string,
+): Promise<readonly [step: Step, changes: readonly Change[]]> {
     const changes =
         value === undefined
             ? checked(effect, await withdrawal(at, effect, last.last))
             : await placement(at, effect, value, last);
-    const words =
-        value === undefined
+    const words = (said: string | undefined): readonly string[] =>
+        said === undefined
             ? ['settings', 'unset', effect.name]
-            : ['settings', 'set', effect.name, value];
+            : ['settings', 'set', effect.name, said];
     const action = value === undefined ? `take back ${effect.name}` : `set ${effect.name}`;
     const does = value === undefined ? action : `${action} to ${value}`;
     const text = [does, ...changes.flatMap(difference)].join('\n');
@@ -68,8 +76,13 @@ export async function managed(at: At, effect: Effect, last: Last, value?: string
         const why = large
             ? 'managed text is too large to show'
             : 'managed text cannot be shown safely';
-        const sum = createHash('sha256').update(text).digest('hex').slice(0, 16);
-        return writesUnknown(`${action} (unknown changes ${sum})`, words, why);
+        const sum = createHash('sha256').update(text).digest('hex');
+        const run = words(value === undefined ? undefined : `sha256:${sum}`);
+        return [
+            writesUnknown(`${action} (unknown changes ${sum.slice(0, 16)})`, run, why),
+            changes,
+        ];
     }
-    return writes(text, words, ...changes.filter((c) => c.was !== c.is).map((c) => c.block.file));
+    const files = changes.filter((c) => c.was !== c.is).map((c) => c.block.file);
+    return [writes(text, words(value), ...files), changes];
 }

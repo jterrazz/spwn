@@ -51,10 +51,11 @@ rejects output over 64 KiB. An absent tool (exit 127), an inaccessible
 tool (126) or a failed read cannot establish success. An explicit text
 mismatch on another nonzero exit can still identify drift.
 
-When the declared values contain JSON objects or arrays, the reader
-requires a successful exit and compares the complete parsed result.
-Object field order and whitespace may vary. Extra output is unreadable.
-Other declarations match the first declared text found in the output.
+The reader tries each [declared value](../../../docs/reference/plugin-manifest.md)
+in order. A valid JSON object or array requires a successful exit and
+an exact match on the complete parsed result. Object field order and
+whitespace may vary. Other values, including literals such as `[OK]`,
+match text anywhere in the output. The first match wins.
 
 ### Which Mac supplies the evidence?
 

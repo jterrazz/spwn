@@ -125,7 +125,7 @@ export async function nightOf(
         const says =
             latest.begun === 1
                 ? 'Nightly work has not finished. An interrupted attempt can retry once.'
-                : 'Nightly work was interrupted twice. Review pending changes by day.';
+                : 'The second attempt has not finished. Review pending changes by day.';
         left.push({ key: '', says });
     }
     return {

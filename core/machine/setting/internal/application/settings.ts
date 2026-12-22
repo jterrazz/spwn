@@ -19,7 +19,9 @@ import type { Applied, Cleared, NameInput, SetInput, Setting } from '../../contr
 import { accept, atHome, effect, homeless, named } from '../domain/setting.ts';
 import type { Declared } from '../domain/setting.ts';
 import { land, takeBack, undo } from './blocks.ts';
+import type { Reviewed } from './blocks.ts';
 import type { Homes, Shelf, Values } from './gateway/contract.ts';
+import { Turns } from './turns.ts';
 
 // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store.
 export type Found = readonly [given: Effect | undefined, declared: Declared];
@@ -84,6 +86,10 @@ export function stepsOf(given: Effect, value: string): readonly Step[] {
     }
 }
 
+// value: what a change runs under: the rights of a plan for its admin steps, and what its review read, none for a
+// change asked directly.
+export type Under = { readonly reviewed?: Reviewed; readonly root?: AsRoot };
+
 async function nothing(): Promise<void> {
     await Promise.resolve();
 }
@@ -95,6 +101,7 @@ export class Settings {
     // brick.
     readonly #given: readonly Effect[];
     readonly #homes: Homes | undefined;
+    readonly #turns = new Turns();
 
     constructor(shelf: Shelf, values: Values, homes: Homes | undefined, given: readonly Effect[]) {
         this.#shelf = shelf;
@@ -103,12 +110,35 @@ export class Settings {
         this.#given = given;
     }
 
+    async #unmoved(machine: Machine, name: string, reviewed: Reviewed | undefined): Promise<void> {
+        if (reviewed === undefined) {
+            return;
+        }
+        const [last, held] = await this.#kept(machine.name(), name);
+        if (held !== reviewed.held || last !== reviewed.last) {
+            throw notApplied.of(`${name}: its value changed since the plan was made`);
+        }
+    }
+
     async set(
         context: Context,
         machine: Machine,
         input: SetInput,
-        root?: AsRoot,
+        under: Under = {},
     ): Promise<Applied> {
+        return await this.#turns.alone(
+            machine.name(),
+            async () => await this.#set(context, machine, input, under),
+        );
+    }
+
+    async #set(
+        context: Context,
+        machine: Machine,
+        input: SetInput,
+        { reviewed, root }: Under,
+    ): Promise<Applied> {
+        await this.#unmoved(machine, input.name, reviewed);
         const [given, declared] = await this.find(input.name);
         here(machine, given);
         let steps: readonly Step[] = [];
@@ -123,6 +153,7 @@ export class Settings {
             const [last, held] = await this.#kept(machine.name(), input.name);
             const home = await this.home(context, machine, input.name);
             const [landed, changes] = await land({ context, home }, given, input.value, {
+                changes: reviewed?.changes,
                 held,
                 last,
             });
@@ -158,8 +189,21 @@ export class Settings {
         context: Context,
         machine: Machine,
         input: NameInput,
-        root?: AsRoot,
+        under: Under = {},
     ): Promise<Cleared> {
+        return await this.#turns.alone(
+            machine.name(),
+            async () => await this.#unset(context, machine, input, under),
+        );
+    }
+
+    async #unset(
+        context: Context,
+        machine: Machine,
+        input: NameInput,
+        { reviewed, root }: Under,
+    ): Promise<Cleared> {
+        await this.#unmoved(machine, input.name, reviewed);
         const [given] = await this.find(input.name);
         here(machine, given);
         rooted(input.name, given?.undo ?? [], root);
@@ -168,7 +212,7 @@ export class Settings {
         let did: readonly string[] = [];
         if (given?.blocks !== undefined) {
             const home = await this.home(context, machine, input.name);
-            did = await takeBack({ context, home }, given, value);
+            did = await takeBack({ context, home }, given, value, reviewed?.changes);
         } else if (given !== undefined) {
             steps = given.undo;
         }

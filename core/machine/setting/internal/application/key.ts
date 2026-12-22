@@ -1,3 +1,4 @@
+import { recording } from '../../../../extension/filed.ts';
 import type { AsRoot, Carried, Prepared, Removal } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
@@ -7,6 +8,7 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import { restartOf } from '../../../../plugin/restart.ts';
 import { badValue, notApplied } from '../../contract/errors.ts';
 import { accept } from '../domain/setting.ts';
+import type { Reviewed } from './blocks.ts';
 import { managed } from './managed.ts';
 import { here, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
@@ -25,6 +27,7 @@ type Pending = {
     readonly admin: readonly Step[];
     readonly does: string;
     readonly restarts: readonly Step[];
+    readonly reviewed: Reviewed;
     readonly name: string;
     readonly set: boolean;
     readonly value: string;
@@ -75,6 +78,23 @@ function sortedJson(value: unknown): string {
     return JSON.stringify(value) ?? 'null';
 }
 
+// invariant: the record of the file keeps the name of a setting that writes managed text, which is all a removal
+// reads of it, and never the text; none when no such setting is wanted, and the document is recorded as it is.
+async function recordable(
+    settings: Settings,
+    wanted: Readonly<Record<string, unknown>>,
+): Promise<string | undefined> {
+    const kept: [string, unknown][] = [];
+    let managing = false;
+    for (const [name, value] of Object.entries(wanted)) {
+        const [given] = await settings.find(name);
+        const text = given?.blocks !== undefined;
+        managing ||= text;
+        kept.push([name, text ? '' : value]);
+    }
+    return managing ? JSON.stringify(Object.fromEntries(kept)) : undefined;
+}
+
 function failure(error: unknown): Error {
     return error instanceof Error ? error : new Error(String(error));
 }
@@ -96,7 +116,8 @@ export async function prepare(
     const [steps, setting] = await setsOf(settings, target, wanted ?? {});
     const [removes, taking] = await removalsOf(settings, target, gone);
     const changes = [...setting, ...taking];
-    return {
+    const recorded = changes.length === 0 ? undefined : await recordable(settings, wanted ?? {});
+    const plan: Prepared = {
         carry: async (context, root) => {
             const all = [...steps, ...removes.flatMap((one) => one.steps)];
             const byDay =
@@ -118,6 +139,7 @@ export async function prepare(
         removes,
         steps,
     };
+    return recorded === undefined ? plan : recording(plan, recorded);
 }
 
 function checkValue(name: string, structured: boolean, known: boolean) {
@@ -141,9 +163,9 @@ async function setsOf(
         checkValue(name, structured, given !== undefined);
         here(machine, given);
         const [last, held] = await settings.kept(machine.name(), name);
-        const block =
+        const [block, blocks] =
             given?.blocks === undefined
-                ? undefined
+                ? []
                 : await managed(
                       { context, home: await settings.home(context, machine, name) },
                       given,
@@ -166,6 +188,7 @@ async function setsOf(
             does: step.does(),
             name,
             restarts,
+            reviewed: { changes: blocks, held, last },
             set: true,
             value,
         };
@@ -191,9 +214,9 @@ async function removalsOf(
         here(machine, given);
         const actions = given?.blocks === undefined ? (given?.undo ?? []) : [];
         const [admin, restarts] = besideOf(actions);
-        const step =
+        const [step, blocks] =
             given?.blocks === undefined
-                ? shown(`take back ${name}`, ['settings', 'unset', name], stepped(actions))
+                ? [shown(`take back ${name}`, ['settings', 'unset', name], stepped(actions))]
                 : await managed(
                       { context, home: await settings.home(context, machine, name) },
                       given,
@@ -204,6 +227,7 @@ async function removalsOf(
             does: step.does(),
             name,
             restarts,
+            reviewed: { changes: blocks, held, last },
             set: false,
             value: '',
         };
@@ -225,16 +249,17 @@ async function carriedOne(
     { context, machine, root }: On,
     change: Pending,
 ): Promise<string> {
+    const under = { reviewed: change.reviewed, root };
     if (change.set) {
         const applied = await settings.set(
             context,
             machine,
             { name: change.name, value: change.value },
-            root,
+            under,
         );
         return applied.effect;
     }
-    const cleared = await settings.unset(context, machine, { name: change.name }, root);
+    const cleared = await settings.unset(context, machine, { name: change.name }, under);
     return cleared.effect;
 }
 
