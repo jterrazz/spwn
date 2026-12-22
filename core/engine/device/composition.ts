@@ -1,4 +1,4 @@
-import { bind } from '../../kernel/call/call.ts';
+import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
@@ -99,13 +99,25 @@ export function compose(given: Given): Device {
     return {
         admit: async (context, line, channel) => await devices.admit(context, line, channel),
         calls: [
-            bind(link, async (context, input) => await devices.link(context, input.name)),
+            bindPlan(
+                link,
+                async (context, input) => await devices.link(context, input.name),
+                async (context, input) => await devices.linkPlan(context, input.name),
+            ),
             bind(reach, async (context, input) => await devices.reach(context, input.device)),
             bind(list, async (context) => await devices.list(context)),
             bind(show, async (context, input) => await devices.show(context, input)),
             bind(key, async (context) => await devices.key(context)),
-            bind(pair, async (context, input) => await devices.pair(context, input)),
-            bind(forget, async (context, input) => await devices.forget(context, input)),
+            bindPlan(
+                pair,
+                async (context, input) => await devices.pair(context, input),
+                async (context, input) => await devices.pairPlan(context, input),
+            ),
+            bindPlan(
+                forget,
+                async (context, input) => await devices.forget(context, input),
+                async (context, input) => await devices.forgetPlan(context, input),
+            ),
         ],
         door: (handlers) => door(devices, handlers),
         named: async (context, name) => await devices.named(context, name),

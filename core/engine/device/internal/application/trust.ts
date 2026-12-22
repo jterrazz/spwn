@@ -82,22 +82,37 @@ export class Trust {
         }
     }
 
-    async own(context: Context): Promise<string> {
-        let line: string;
+    async #lineOf(read: () => Promise<string | undefined>): Promise<string | undefined> {
+        let line: string | undefined;
         try {
-            line = await this.given.key.public(context);
+            line = await read();
         } catch (error) {
             throw is(error, noKey) ? error : noKey.because('this Mac', error);
         }
-        if (publicOf(this.given.crypto, line) === undefined) {
+        if (line !== undefined && publicOf(this.given.crypto, line) === undefined) {
             throw noKey.of('this Mac');
         }
         return line;
     }
 
+    // invariant: this Mac's key, made when it holds none yet: asked by an act alone, never by a read nor a plan, since
+    // a key is this Mac to every device that pairs it.
+    async own(context: Context): Promise<string> {
+        const line = await this.#lineOf(async () => await this.given.key.public(context));
+        if (line === undefined) {
+            throw noKey.of('this Mac');
+        }
+        return line;
+    }
+
+    // value: the key this Mac holds, none when it holds none yet, and none is made.
+    async kept(context: Context): Promise<string | undefined> {
+        return await this.#lineOf(async () => await this.given.key.kept(context));
+    }
+
     async ownOrNone(context: Context): Promise<string | undefined> {
         try {
-            return await this.own(context);
+            return await this.kept(context);
         } catch {
             return undefined;
         }
