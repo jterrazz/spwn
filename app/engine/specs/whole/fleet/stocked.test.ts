@@ -52,12 +52,10 @@ function stocked(
         const ran = said(place, ['machinefile', 'preview', file, '--system', system, '--json']);
         if (ran.exit === 0) {
             const unknown = dataOf(ran.stdout, 'unknown');
-            const unread = (Array.isArray(unknown) ? unknown : []).filter(
-                (one: unknown) =>
-                    typeof one === 'object' &&
-                    one !== null &&
-                    Reflect.get(one, 'kind') === 'command',
-            );
+            const unread = (Array.isArray(unknown) ? unknown : [])
+                .filter((one: unknown): one is object => typeof one === 'object' && one !== null)
+                .filter((one) => Reflect.get(one, 'kind') === 'command')
+                .map((one): unknown => Reflect.get(one, 'says'));
             return { held: held.length, unread };
         }
         const why = /"cause":"(?<why>(?:[^"\\]|\\.)*)"/u.exec(ran.stdout + ran.stderr);
@@ -73,17 +71,21 @@ describe('stocked', () => {
     afterAll(unmade);
 
     // invariant: whatever a plan of the store's plugins asks a guest, the guest that does not exist yet knows how to
-    // answer: a read added to the planner and not to it is named here, by its command.
-    test.each(['ubuntu', 'macos'])(
-        'every plugin of the store previewed for %s leaves no command unanswered',
-        async (system) => {
+    // answer: a read added to the planner and not to it is named here, by its command. The account of a Mac, which the
+    // package of Homebrew is handed, is the one thing left to the machine.
+    test.each([
+        ['ubuntu', []],
+        ['macos', ['what the command /usr/bin/id -un answers']],
+    ] as const)(
+        'every plugin of the store previewed for %s leaves no other command unanswered',
+        async (system, left) => {
             // Given - an engine, and a file that holds every plugin of the store that system takes
             const { engine, place } = await openedOver(system === 'macos' ? 'macos' : 'linux');
             try {
                 const { held, unread } = stocked(place, system);
 
                 // Then - most of the store is held, and nothing it asks is left unanswered
-                expect([held > plugins.length / 2, unread]).toStrictEqual([true, []]);
+                expect([held > plugins.length / 2, unread]).toStrictEqual([true, [...left]]);
             } finally {
                 await engine.stdin.end();
                 await endedWithin(engine);
