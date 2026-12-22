@@ -216,6 +216,36 @@ describe('acts', () => {
         expect(act.command).toStrictEqual({ line: 'spwn-next ports share --on web --port 8080' });
     });
 
+    test.each([
+        ['npm', 'npm'],
+        ['gh', 'GitHub'],
+        ['github', 'GitHub'],
+    ])('a sign-in to %s names %s and what really happens to it', (account, service) => {
+        // Given - a service of the store
+        const act = actOf(
+            { inputs: { account, on: 'development-linux' }, name: 'accounts.sign-in' },
+            view,
+            every,
+        );
+
+        // Then - its own name, and no browser, vault or service it does not use
+        expect(act.title).toBe(`Sign development-linux in to ${service}?`);
+        expect(act.body).toBe(
+            `${service}'s own sign-in starts on development-linux, which keeps the session. Spwn shows what it prints.`,
+        );
+    });
+
+    test('an image update names the image it updates, whatever its system', () => {
+        // Given - an image of Linux
+        const act = actOf({ inputs: { image: 'ubuntu-26' }, name: 'images.update' }, view, every);
+
+        // Then - never macOS
+        expect([act.title, act.body]).toStrictEqual([
+            'Update ubuntu-26?',
+            'New machines will start from its latest version. No existing machine changes.',
+        ]);
+    });
+
     test('every act the table words is said here, in each of its forms', () => {
         // Given - the calls this proof says
         // When - their names are gathered
