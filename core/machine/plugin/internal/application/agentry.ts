@@ -20,6 +20,7 @@ import {
 import type { Given, Owner } from '../domain/agented.ts';
 import { ledgerOf } from '../domain/agents.ts';
 import type { Agent } from '../domain/agents.ts';
+import { ownPath } from '../domain/pathed.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
 import { goneOf, leftBehind, ownedOf } from './owning.ts';
@@ -48,6 +49,7 @@ const tools = ['jq', 'git'] as const;
 // since without them it is the stub that asks to install them, and it is never run to find out. What it reads stays in
 // the engine: no step and no sentence of the plan carries a byte of the owner's files.
 const reading = [
+    ownPath,
     'for p; do case $p in',
     `*'*'*) for f in "$HOME"/$p; do if [ -f "$f" ]; then printf '\\n==spwn-home== %s file\\n' "\${f#"$HOME"/}"; cat "$f"; fi; done ;;`,
     `*) f="$HOME/$p"`,

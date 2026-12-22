@@ -20,11 +20,11 @@ export async function listing(
         throw stepFailed.because('cannot read package inventory', error);
     });
     if (ran.exit !== 0) {
-        const first = words[0] ?? '';
+        const [first = ''] = words;
         const named = words[3] ?? first;
         const shell = first === '/bin/sh';
         const why = shell ? (ran.errors ?? '').split('\n')[0]?.trim().slice(0, mostWords) : '';
-        const says = `cannot read package inventory with ${shell ? named : first}`;
+        const says = `cannot read package inventory with ${shell ? named : (first.split('/').at(-1) ?? first)}`;
         throw stepFailed.of((why ?? '') === '' ? says : `${says}: ${why ?? ''}`);
     }
     return ran.output;

@@ -240,7 +240,9 @@ file the probe looks for.
   Git [fetches it](internal/domain/cloned.ts) without your Git configuration, since keys such as
   `core.fsmonitor` name programs it would run. Only `credential.*` and
   `http.*` are kept: a private source needs your credential helper, your
-  proxy and your certificates. An `insteadOf` address is not followed.
+  proxy and your certificates. The Git that runs is the system's, or
+  Homebrew's where the system has none, never one from your home folder, and it
+  finds no credential helper kept only there. An `insteadOf` address is not followed.
 
 Names alone cannot rule out manager syntax such as APT patterns.
 [Exact checks](internal/application/exact.ts) ask the configured manager
@@ -440,6 +442,10 @@ names it.
   that it does not know who installed it.
   A copy an unfinished move may have installed is said to be of unknown
   origin, unless its receipt still matches.
+- The programs of Spwn's own scripts, and the ones that read apt, come from [fixed folders](internal/domain/pathed.ts),
+  the system's first, so a `git` or `curl` you keep in your home never
+  replaces the system's. Your managers, the scripts of plugins and the scripts
+  that write macOS defaults still use your `PATH`.
 - What Spwn reads of a manager is asked in [one language](internal/domain/spoken.ts),
   whatever the machine speaks. A read runs with `LC_ALL=C`. An install sets
   `LANGUAGE=C` alone, because the package's own scripts run under it and

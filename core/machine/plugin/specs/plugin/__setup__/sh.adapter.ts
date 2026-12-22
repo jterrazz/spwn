@@ -44,14 +44,18 @@ function commandAnswers(state: State, line: string, name: string): Ran | undefin
     return word === undefined ? undefined : { exit: 0, output: found ? '' : `${word}\n` };
 }
 
-// value: what the shell named from the root answers of a path written from the home, read under `$HOME`, there when
-// the state holds it as `path:~/<path>`, and of a command (`command -v`).
+// value: what the shell named from the root answers of a path, there when the state holds it as `path:<path>`, or, written
+// from the home and read under `$HOME`, as `path:~/<path>`, and of a command (`command -v`).
 export function shellAnswers(state: State, argv: readonly string[]): Ran | undefined {
     const [program, flag, line = '', , asked] = argv;
     if (program !== '/bin/sh' || flag !== '-c' || asked === undefined) {
         return undefined;
     }
-    return /^test -[dex] "\$HOME\/\$1"$/u.test(line)
-        ? { exit: state.held.has(`path:~/${asked}`) ? 0 : 1, output: '' }
-        : commandAnswers(state, line, asked);
+    const home = /^test -[dex] "(?<home>\$HOME\/)?\$1"$/u.exec(line);
+    return home === null
+        ? commandAnswers(state, line, asked)
+        : {
+              exit: state.held.has(`path:${home[1] === undefined ? '' : '~/'}${asked}`) ? 0 : 1,
+              output: '',
+          };
 }

@@ -2,6 +2,7 @@ import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { stepFailed, stillRequired, widens } from '../../contract/modes.ts';
+import { aptGet } from '../domain/pathed.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { needing, simulation, users, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
@@ -71,7 +72,7 @@ export async function inTheWay(
     }
     const { name, version } = act.exact;
     const ran = await machine
-        .run(context, ...inC(['apt-get', '-s', 'install', `${name}=${version}`]))
+        .run(context, ...inC([aptGet, '-s', 'install', `${name}=${version}`]))
         .catch(() => undefined);
     const wider = widened(ran?.output ?? '', [name]).join(', ');
     return wider === ''
