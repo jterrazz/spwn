@@ -1,10 +1,12 @@
 import { bind } from '../../call/call.ts';
 import type { Handler } from '../../call/call.ts';
-import { given, named } from '../../confirmation/confirmation.ts';
+import { given, isGiven, named, typedOf } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
+import { shownOf } from '../../confirmation/known.ts';
 import { needsConfirmation } from '../../failure/failure.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
+import { worded } from '../word.ts';
 import { across } from './__setup__/connection.ts';
 import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './__setup__/specimens.ts';
 import type { Greeting } from './__setup__/specimens.ts';
@@ -383,5 +385,22 @@ describe('word', () => {
         expect([here, there]).toStrictEqual([wanted(published), wanted(published)]);
         expect(wordless).toBe('confirmation.word-needed');
         expect(said).toContain('  --confirm: with --to everyone, type everyone again');
+    });
+});
+
+describe('marked', () => {
+    test.each([
+        ['a yes', { named: false, seen: 'm', typed: '', yes: true }, [true, '', 'm']],
+        ['a name typed', { named: true, seen: 'm', typed: 'mini', yes: false }, [true, 'mini', 'm']],
+        ['a name no question asked', { named: true, typed: 'mini', yes: false }, [false, 'mini', '']],
+    ] as const)('a call that asks a yes reads %s with the mark it answers', (_what, said, held) => {
+        // Given - a call that asks a plain yes
+        const yes = bind({ ...base, confirm, inputs: {}, mark: 'confirm' }, nothing);
+
+        // When - a face hands its word
+        const read = worded(background(), yes.meta(), '{}', said);
+
+        // Then - the mark goes with the word, and a name typed counts only at a question that carried one
+        expect([isGiven(read), typedOf(read), shownOf(read)]).toStrictEqual([...held]);
     });
 });
