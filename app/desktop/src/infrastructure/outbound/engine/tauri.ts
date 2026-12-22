@@ -1,7 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 
 import type { Work } from '../../../application/gateway/work.ts';
-import type { Heard, Timer, Transport, Word } from './watched.ts';
+import type { Heard, Line, Timer, Word } from './watched.ts';
 
 // value: a call asked of the process, with its word: the handle it answers once it holds the connection, or why it
 // value: refused.
@@ -30,7 +30,7 @@ async function asked(
  * comes on the channel of that call, and hanging up closes the connection. A call the process refuses is the engine
  * lost, in the process's words. Each ask and each hang-up is begun in the `work` the desktop holds.
  */
-export function tauriTransport(work: Work): Transport {
+export function tauriTransport(work: Work): Line {
     return (call, input, heard, word = {}) => {
         let hung = false;
         let handle: number | undefined;

@@ -2,7 +2,17 @@ import { button, component, content, field } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Fleet, Ran } from '../../../../../application/fleet/gateway.ts';
+import type { Pending } from '../../../../../application/fleet/read.ts';
+import {
+    clock,
+    FLEET,
+    heard,
+    holding,
+    line,
+} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../outbound/engine/fleet/__tests__/told.ts';
+import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as devices } from '../../pages/devices/page.tsx';
 import { Choices } from '../../pages/extensions/choices.tsx';
 import { Overlaid, useOverlays } from '../overlaid.tsx';
@@ -120,7 +130,116 @@ function Result({ source, store }: { source: Fleet; store: (ran: Ran) => void })
     );
 }
 
+function Checks({ source, store }: { source: Fleet; store: (ran: Ran) => void }) {
+    const [fleet, result] = useResults(source);
+    const check = async (machine: string) => {
+        store(await fleet.run({ name: 'checks.run', inputs: { machine } }, { kind: 'yes' }));
+    };
+    return (
+        <>
+            {['m1', 'm2'].map((machine) => (
+                <button
+                    key={machine}
+                    onClick={() => {
+                        void check(machine);
+                    }}
+                    type="button"
+                >
+                    {`Check ${machine}`}
+                </button>
+            ))}
+            {result}
+        </>
+    );
+}
+
+// value: a fleet whose engine answers later and whose acts are wired, with the notice its window would draw.
+function answeringLater() {
+    const engine = holding();
+    const timer = clock();
+    const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
+    heard(fleet.devices);
+    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
+    for (const one of engine.of('machines.show')) {
+        one.tell(line({ answer: { cpus: 4, memory: 8192 } }));
+    }
+    let notice: Pending | undefined;
+    fleet.waiting?.((read) => {
+        notice = read;
+    });
+    return { engine, fleet, notice: () => notice, timer };
+}
+
+const verdict = (says: string) => line({ answer: { verdict: { says } } });
+
 describe('results', () => {
+    test('two checks at once each tell their own answer, whatever page is opened meanwhile', async () => {
+        // Given - a second check pressed while the first still runs, then another page
+        const { engine, fleet } = answeringLater();
+        const returned: Ran[] = [];
+        const store = (ran: Ran) => {
+            returned.push(ran);
+        };
+        const checks = () => engine.of('checks.run');
+        await component.render(<Checks source={fleet} store={store} />, async (visitor) => {
+            await visitor.click(button('Check m1'));
+            await visitor.click(button('Check m2'));
+            globalThis.dispatchEvent(new Event('hashchange'));
+            checks()[1]?.tell(verdict('2 of 2 pass'));
+            await visitor.see(content('m2 · 2 of 2 pass'));
+            checks()[0]?.tell(verdict('3 of 3 pass'));
+            await visitor.see(content('m1 · 3 of 3 pass'));
+        });
+
+        // Then - neither was cancelled
+        expect(returned).toStrictEqual([
+            { kind: 'done', said: 'm2 · 2 of 2 pass' },
+            { kind: 'done', said: 'm1 · 3 of 3 pass' },
+        ]);
+    });
+
+    test('a slow check asked again answers the one who pressed first', async () => {
+        // Given - a check slow enough to offer its retry
+        const { engine, fleet, notice, timer } = answeringLater();
+        const returned: Ran[] = [];
+        const store = (ran: Ran) => {
+            returned.push(ran);
+        };
+        await component.render(<Checks source={fleet} store={store} />, async (visitor) => {
+            await visitor.click(button('Check m1'));
+            timer.pass(4000);
+            const press = notice()?.retry;
+            press?.();
+            engine.of('checks.run')[1]?.tell(verdict('3 of 3 pass'));
+            await visitor.see(content('m1 · 3 of 3 pass'));
+        });
+
+        // Then - one answer, and no word of a review
+        expect(engine.of('checks.run').map((one) => one.hung())).toStrictEqual([true, true]);
+        expect(returned).toStrictEqual([{ kind: 'done', said: 'm1 · 3 of 3 pass' }]);
+    });
+
+    test('a check with no answer keeps its retry until another page is opened', async () => {
+        // Given - a check past its deadline
+        const { fleet, notice, timer } = answeringLater();
+        const kinds: (string | undefined)[] = [];
+        await component.render(
+            <Checks source={fleet} store={() => undefined} />,
+            async (visitor) => {
+                await visitor.click(button('Check m1'));
+                timer.pass(30_000);
+                await visitor.see(content('No response.'));
+                kinds.push(notice()?.kind);
+                globalThis.dispatchEvent(new Event('hashchange'));
+                kinds.push(notice()?.kind);
+            },
+        );
+
+        // Then - the offer leaves with the page it was made on
+        expect(kinds).toStrictEqual(['unread', undefined]);
+    });
+
     test('a stale rebuild request is refused visibly without reaching the transport', async () => {
         // Given - a formerly valid local call and exact typed word
         const { engine, fleet } = told();

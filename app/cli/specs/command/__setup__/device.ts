@@ -117,7 +117,6 @@ export class Seat {
                 },
             },
         });
-        this.#shell.terminal?.write('stty -echo\n');
     }
 
     async typed(
