@@ -21,8 +21,8 @@ const name = string(nonEmpty());
 
 const recorded = string(
     pattern(
-        '^(apt|brew|bun|cask|script|uv)$',
-        'the key of a manager that keeps a record: apt, brew, bun, cask, script or uv',
+        '^(apt|brew|bun|cask|mise|script|uv)$',
+        'the key of a manager that keeps a record: apt, brew, bun, cask, mise, script or uv',
     ),
 );
 

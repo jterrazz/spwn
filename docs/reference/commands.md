@@ -27,7 +27,7 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 | ------------------------------------- | ------------------- | ---------------- | ----------- | -------------------------------------- |
 | `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>` `--service <service>` |
 | `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>` `--attended`          |
-| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--yes`               |
+| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--plan` `--yes`      |
 
 ## activity
 
@@ -38,10 +38,10 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## automations
 
-| Command                                     | Call                 | Link eligibility | Takes     | Options                              |
-| ------------------------------------------- | -------------------- | ---------------- | --------- | ------------------------------------ |
-| `spwn automations list`, `spwn automations` | `automations.list`   | Yes              |           | `--on <machine>` `--all`             |
-| `spwn automations remove`                   | `automations.remove` | Yes              | `<label>` | `--on <machine>` `--confirm <label>` |
+| Command                                     | Call                 | Link eligibility | Takes     | Options                                       |
+| ------------------------------------------- | -------------------- | ---------------- | --------- | --------------------------------------------- |
+| `spwn automations list`, `spwn automations` | `automations.list`   | Yes              |           | `--on <machine>` `--all`                      |
+| `spwn automations remove`                   | `automations.remove` | Yes              | `<label>` | `--on <machine>` `--plan` `--confirm <label>` |
 
 ## awake
 
@@ -159,7 +159,7 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 | Command                               | Call               | Link eligibility | Takes                    | Options                                                                                                                                                                                      |
 | ------------------------------------- | ------------------ | ---------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `spwn machines cleanup`               | `machines.cleanup` | No               | `[<machine>]`            | `--plan` `--yes`                                                                                                                                                                             |
-| `spwn machines cp`                    | `machines.cp`      | Yes              | `<source> <destination>` | `--overwrite`                                                                                                                                                                                |
+| `spwn machines cp`                    | `machines.cp`      | Yes              | `<source> <destination>` | `--overwrite` `--plan`                                                                                                                                                                       |
 | `spwn machines create`                | `machines.create`  | No               | `<name>`                 | `--from <from>` `--image <image>` `--ephemeral` `--cpus <cpus>` `--memory <memory>` `--disk <disk>` `--mount <mount>` `--network <network>` `--preview <preview>` `--press <press>` `--plan` |
 | `spwn machines delete`                | `machines.delete`  | Yes              | `<name>`                 | `--plan` `--confirm <name>`                                                                                                                                                                  |
 | `spwn machines edit`                  | `machines.edit`    | No               | `<machine>`              | `--name <name>` `--cpus <cpus>` `--memory <memory>` `--disk <disk>` `--plan`                                                                                                                 |
@@ -235,11 +235,11 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## servers
 
-| Command                             | Call              | Link eligibility | Takes | Options                                                  |
-| ----------------------------------- | ----------------- | ---------------- | ----- | -------------------------------------------------------- |
-| `spwn servers disable`              | `servers.disable` | Yes              |       | `--on <machine>` `--yes`                                 |
-| `spwn servers enable`               | `servers.enable`  | Yes              |       | `--on <machine>` `--check <check>` `--confirm <machine>` |
-| `spwn servers list`, `spwn servers` | `servers.list`    | Yes              |       | `--on <machine>`                                         |
+| Command                             | Call              | Link eligibility | Takes | Options                                                           |
+| ----------------------------------- | ----------------- | ---------------- | ----- | ----------------------------------------------------------------- |
+| `spwn servers disable`              | `servers.disable` | Yes              |       | `--on <machine>` `--yes`                                          |
+| `spwn servers enable`               | `servers.enable`  | Yes              |       | `--on <machine>` `--check <check>` `--plan` `--confirm <machine>` |
+| `spwn servers list`, `spwn servers` | `servers.list`    | Yes              |       | `--on <machine>`                                                  |
 
 ## settings
 
@@ -258,7 +258,7 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 | `spwn sources add`                  | `sources.add`    | No               | `<name> [<url>]` | `--folder <folder>` `--clone <clone>` |
 | `spwn sources list`, `spwn sources` | `sources.list`   | No               |                  |                                       |
 | `spwn sources remove`               | `sources.remove` | No               | `<name>`         | `--yes`                               |
-| `spwn sources update`               | `sources.update` | No               | `[<name>]`       |                                       |
+| `spwn sources update`               | `sources.update` | No               | `[<name>]`       | `--plan`                              |
 
 ## storage
 
@@ -358,7 +358,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`engine.bad-preferences`](../../core/engine/engine/contract/preferences.ts)           | 2    | the preferences file is not one line per preference, its name then its value                                                                                                                                                                                                                                        |
 | [`engine.bad-scope`](../../core/engine/engine/contract/switches.ts)                    | 2    | the choice names one machine and every machine, so which it is for cannot be told                                                                                                                                                                                                                                   |
 | [`engine.bad-since`](../../core/engine/engine/contract/life.ts)                        | 2    | Use a positive integer with no leading zero followed by `m`, `h` or `d`.                                                                                                                                                                                                                                            |
-| [`engine.bad-switches`](../../core/engine/engine/contract/switches.ts)                 | 2    | what the key `extensions` holds is not each extension of this build by its name, `on` or `off`                                                                                                                                                                                                                      |
+| [`engine.bad-switches`](../../core/engine/host/modes.ts)                               | 2    | what the key `extensions` holds is not each extension of this build by its name, `on` or `off`                                                                                                                                                                                                                      |
 | [`engine.busy`](../../core/engine/engine/contract/status.ts)                           | 2    | the engine takes no call now                                                                                                                                                                                                                                                                                        |
 | [`engine.cancelled`](../../core/engine/engine/contract/operations.ts)                  | 2    | Cancellation reached a running operation. Check for remaining changes.                                                                                                                                                                                                                                              |
 | [`engine.cancelled-queued`](../../core/engine/engine/contract/operations.ts)           | 2    | the operation was cancelled before it ran, so it did nothing                                                                                                                                                                                                                                                        |
@@ -371,6 +371,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`engine.logs-unread`](../../core/engine/engine/contract/life.ts)                      | 1    | the log Spwn writes could not be read from a folder of its own                                                                                                                                                                                                                                                      |
 | [`engine.machine-kept`](../../core/engine/engine/contract/life.ts)                     | 2    | A machine failed to stop. Quit or restart cannot finish. Other machines may already have stopped.                                                                                                                                                                                                                   |
 | [`engine.machines-unread`](../../core/engine/engine/contract/life.ts)                  | 1    | Spwn could not list the machines to stop before quitting or restarting.                                                                                                                                                                                                                                             |
+| [`engine.no-editor`](../../core/engine/engine/contract/preferences.ts)                 | 2    | the editor your preferences name cannot be run as it is written                                                                                                                                                                                                                                                     |
 | [`engine.no-extension`](../../core/engine/engine/contract/extensions.ts)               | 2    | this build holds no extension of that name                                                                                                                                                                                                                                                                          |
 | [`engine.no-home`](../../core/engine/engine/contract/preferences.ts)                   | 2    | No usable preferences path: the account has no home. `preferences edit` stops here before opening any editor.                                                                                                                                                                                                       |
 | [`engine.no-machine-named`](../../core/engine/engine/contract/switches.ts)             | 2    | no machine was named, and this terminal works on none                                                                                                                                                                                                                                                               |
@@ -623,6 +624,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`servers.not-a-server`](../../extensions/servers/contract/servers.ts)                 | 2    | the machine is no server, so there is nothing to disable                                                                                                                                                                                                                                                            |
 | [`setting.bad-level`](../../core/machine/setting/contract/errors.ts)                   | 2    | the setting or target cannot take this level                                                                                                                                                                                                                                                                        |
 | `setting.level-unwatched`                                                              | 2    | a level change or a paired settings set requires a watched run                                                                                                                                                                                                                                                      |
+| [`setting.still-waits`](../../core/machine/setting/contract/errors.ts)                 | 1    | the machine does not have the shared choice yet, since an earlier change did not reach it, and asking again applies nothing                                                                                                                                                                                         |
 | [`settings.admin-step`](../../core/machine/setting/contract/errors.ts)                 | 2    | Admin steps require an authorized Machinefile plan that names them.                                                                                                                                                                                                                                                 |
 | [`settings.bad-value`](../../core/machine/setting/contract/errors.ts)                  | 2    | the setting does not take this value                                                                                                                                                                                                                                                                                |
 | [`settings.damaged-block`](../../core/machine/setting/contract/errors.ts)              | 2    | The block markers do not pair. Spwn refuses the block change.                                                                                                                                                                                                                                                       |

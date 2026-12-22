@@ -89,7 +89,7 @@ export const remove = {
     inputs: {
         label: { help: 'the label of the job, as automations list names it', how: 'argument' },
     },
-    mark: 'confirm',
+    mark: 'plans',
     name: 'automations.remove',
     names: 'label',
     summary: "Remove a job of a guest Mac's user: stop it, then delete its file.",
