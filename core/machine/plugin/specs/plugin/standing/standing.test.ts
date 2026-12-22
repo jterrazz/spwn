@@ -204,6 +204,45 @@ describe('standing', () => {
         expect(read).toStrictEqual([extra, extra]);
     });
 
+    // invariant: a manager that is not on the machine holds nothing, which the shell says of its program; one that is
+    // there and cannot list what it holds refuses the read, as it does a plan.
+    test.each([
+        ['uv', '@fleet/global', 'tool'],
+        ['bun', '@fleet/global', 'tool'],
+        ['mise', '@fleet/node', 'node'],
+    ])(
+        'an app of a fresh machine that waits for %s is read as one to install',
+        async (manager, plugin, pkg) => {
+            // Given - a fresh Ubuntu whose file pins an app to a manager another plugin of the file brings
+            const pinned = { name: plugin, via: manager };
+            const { read } = world({ plugins: JSON.stringify([`@spwn/${manager}`, pinned]) });
+
+            // When - its apps are read
+            const standings = await read();
+
+            // Then - the app names that manager, and nothing says it is there
+            expect(standings.find((one) => one.plugin === plugin)).toStrictEqual({
+                named: true,
+                picks: { manager, pkg },
+                plugin,
+            });
+        },
+    );
+
+    test('a manager that is there and cannot list what it holds refuses the read of the apps', async () => {
+        // Given - an Ubuntu that holds Bun, whose list fails
+        const { dev, read } = world({
+            managers: '{"prefer":["bun"]}',
+            plugins: '["@fleet/global"]',
+        });
+        dev.held.add('bun');
+        dev.listExit = 1;
+
+        // Then - the read is refused
+        const told = await read().then(() => '', String);
+        expect(told).toContain('cannot read package inventory with bun');
+    });
+
     test('testReadingTheAppsChangesNothing: no step runs and no record is written', async () => {
         // Given - an Ubuntu whose file names the tool, not installed
         const { dev, read, shelf } = world({ plugins: '["@fleet/tool"]' });

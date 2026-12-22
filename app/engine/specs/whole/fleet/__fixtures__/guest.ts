@@ -335,15 +335,23 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
-// value: what a fresh guest answers of a path a script creates, read as the user before the script ever ran: none is
-// there.
-function created(argv: readonly string[]): Ran | undefined {
-    const [program, flag, probe] = argv;
+// value: the paths from the root the files of a plugin ask for that a fresh guest holds: a Mac its zsh and its fonts, as
+// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux none.
+const shipped: Readonly<Record<State['system'], ReadonlySet<string>>> = {
+    linux: new Set(),
+    macos: new Set(['/bin/zsh', '/System/Library/Fonts', '/opt/homebrew/bin/brew']),
+};
+
+// value: what a fresh guest answers of a path: there when it ships it, and none a script creates before it ever ran.
+function created(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, probe = ''] = argv;
+    if (program === 'test' && (flag === '-e' || flag === '-x')) {
+        return { exit: shipped[state.system].has(probe) ? 0 : 1, output: '' };
+    }
     const reads =
-        (program === 'test' && flag === '-e') ||
-        ((program === 'sh' || program === '/bin/sh') &&
-            flag === '-c' &&
-            probe === 'test -e "$HOME/$1"');
+        (program === 'sh' || program === '/bin/sh') &&
+        flag === '-c' &&
+        probe === 'test -e "$HOME/$1"';
     return reads ? { exit: 1, output: '' } : undefined;
 }
 
@@ -451,7 +459,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         git(where, argv) ??
         fileHome(state.held, argv) ??
         agentHome(state.held, argv) ??
-        created(argv);
+        created(state, argv);
     if (told !== undefined) {
         return told;
     }

@@ -67,6 +67,19 @@ export async function listing(
     return ran.output;
 }
 
+// invariant: a manager is said absent only by the shell, which finds no program of its name: never by a list that
+// failed, whose reason is not known.
+export async function absent(
+    context: Context,
+    machine: Machine,
+    program: string,
+): Promise<boolean> {
+    const ran = await machine
+        .run(context, '/bin/sh', '-c', 'command -v "$1"', 'sh', program)
+        .catch(() => undefined);
+    return ran?.exit === 1;
+}
+
 export async function inventoryOf(
     context: Context,
     machine: Machine,
