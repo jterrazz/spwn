@@ -270,3 +270,17 @@ export const unavailable = new Mode({
     type: refused,
     when: 'rebuild is not available yet: it needs identity-bound hypervisor ports',
 });
+
+export const previewUnread = new Mode({
+    code: 'machine.preview-unread',
+    repair: 'read it again with `machinefile preview <file>`, then create with the digest it answers',
+    type: refused,
+    when: 'this engine showed no such preview of that file as it stands now, so nothing was made',
+});
+
+export const pressNeeded = new Mode({
+    code: 'machine.press-needed',
+    repair: 'give `--press` a word no other create was given: one word ties one machine to its preview',
+    type: refused,
+    when: 'a create with --preview was given no word of its own, or one already used, so nothing was made',
+});

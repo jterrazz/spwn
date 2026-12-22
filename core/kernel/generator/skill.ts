@@ -1,4 +1,4 @@
-import { brick, verb } from '../call/call.ts';
+import { brick, told, verb } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
 import { namesLeftOut, usage, written } from '../command/usage.ts';
 import { exit } from '../failure/failure.ts';
@@ -7,7 +7,7 @@ const ask = 'ask the person first';
 
 function inputLines(meta: Meta): string {
     let lines = '';
-    for (const input of meta.inputs) {
+    for (const input of told(meta.inputs)) {
         const name = input.short === '' ? written(input) : `${written(input)}\`, \`-${input.short}`;
         lines += `- \`${name}\`: ${input.help}\n`;
     }

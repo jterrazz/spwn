@@ -1,6 +1,6 @@
 import { compose } from '@spwn/core';
 import type { Grounds, Guest } from '@spwn/core';
-import { compose as composeEngine, devicesOf, loginOf, sheetOf } from '@spwn/core/engine/engine';
+import { compose as composeEngine, devicesOf, sheetOf } from '@spwn/core/engine/engine';
 import type { Installed } from '@spwn/core/engine/engine';
 import { createSystem, judgeOf } from '@spwn/core/engine/system';
 import type { realKernel } from '@spwn/core/engine/system';
@@ -19,7 +19,7 @@ import { faces } from './faces.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
-import { keychainOf } from './keying.ts';
+import { vaultDoorsOf } from './keying.ts';
 import { socketBytes } from './modes.ts';
 import { composedOr } from './opening.ts';
 import { gitSearched, program as programOf } from './program.ts';
@@ -127,8 +127,7 @@ export function anew(given: Shipping) {
         programs: timing(created.programs, () => kernel.clock.now()),
     };
     const homed = homeOf(system, place.state, home);
-    const keys = keychainOf(system, place.state, home);
-    const login = loginOf(keys);
+    const { field, keys, login } = vaultDoorsOf(system, place.state, home);
     const enclave = enclaveOf(system, place.state, home);
     const since = stamped(kernel.clock.now());
     let journaled: Keep | undefined;
@@ -156,7 +155,7 @@ export function anew(given: Shipping) {
             ...(mac && place.keychain !== ''
                 ? { devices: devicesOf({ ...enclave, keychain: keys, login: place.keychain }) }
                 : {}),
-            ...(mac ? { presence: sheetOf(system.programs) } : {}),
+            ...(mac ? { field, presence: sheetOf(system.programs) } : {}),
         },
     };
 }

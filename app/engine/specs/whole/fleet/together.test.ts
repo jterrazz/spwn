@@ -5,8 +5,8 @@ import { homed, inTree, unmade } from '../__setup__/homes.ts';
 
 const guest = join(import.meta.dir, '__fixtures__/guest.ts');
 
-// value: a path each system ships or not, and one none does.
-const paths = ['/bin/zsh', '/opt/homebrew/bin/brew', '/usr/share/nothing'];
+// value: a path each system ships or not, a folder of a Mac's own system among them, and one none does.
+const paths = ['/bin/zsh', '/System/Library/Fonts', '/opt/homebrew/bin/brew', '/usr/share/nothing'];
 
 afterAll(async () => {
     await unmade();
@@ -35,7 +35,7 @@ describe('together', () => {
             );
 
             // Then - the same answers, the shipped paths there on a Mac alone
-            expect(alone).toStrictEqual(system === 'macos' ? [0, 0, 1] : [1, 1, 1]);
+            expect(alone).toStrictEqual(system === 'macos' ? [0, 0, 0, 1] : [1, 1, 1, 1]);
             expect(batch.stdout.trim().split('\n').map(Number)).toStrictEqual(alone);
         },
     );

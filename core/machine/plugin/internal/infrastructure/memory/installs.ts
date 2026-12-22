@@ -1,3 +1,4 @@
+import { unmade } from '../../../../../engine/host/told.ts';
 import { byBytes, marshal } from '../../../../../kernel/call/json.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book, Carry } from '../../../../../kernel/record/record.ts';
@@ -58,7 +59,7 @@ export type Born = (context: Context, machine: string) => Promise<string>;
 // another.
 export function installs(book: Book<Install>, born?: Born): Records {
     const creationOf = async (context: Context, machine: string): Promise<string> =>
-        (await born?.(context, machine)) ?? machine;
+        machine === unmade ? machine : ((await born?.(context, machine)) ?? machine);
     return {
         forget: async (context, machine, plugin) => {
             await book.delete(context, key(await creationOf(context, machine), plugin));

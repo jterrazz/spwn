@@ -27,7 +27,7 @@ const refusals = [
     [
         'a NUL',
         'a\u0000b',
-        String.raw`test ! -e .motd.new && cp -p .motd .motd.new && tr -d '\000' < .motd > .motd.new && mv -f .motd.new .motd`,
+        String.raw`rm -f .motd.spwn-copy && cp -p .motd .motd.spwn-copy && chmod u+w .motd.spwn-copy && LC_ALL=C tr -d '\000' < .motd > .motd.spwn-copy && mv -f .motd.spwn-copy .motd`,
     ],
 ] as const;
 
@@ -128,7 +128,7 @@ describe('alone', () => {
 
         // Then - it says the way out, and the target is untouched
         expect(failed?.message).toContain(
-            '`test ! -e .motd.new && cp -p .motd .motd.new && mv -f .motd.new .motd`',
+            '`rm -f .motd.spwn-copy && cp -p .motd .motd.spwn-copy && mv -f .motd.spwn-copy .motd`',
         );
         const [after] = await kept();
         expect([read(home, 'target')[0], after]).toStrictEqual([block('hi'), ['hi', true]]);
