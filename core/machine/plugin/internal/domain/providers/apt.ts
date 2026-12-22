@@ -20,6 +20,23 @@ function moves(output: string): readonly Moved[] | undefined {
     });
 }
 
+// value: the packages a dry run of apt would remove: a line `Remv <name> …`, or, when it refuses to, the indented names
+// under the line that says they would be, each without its architecture or the mark of a purge.
+function removes(output: string): readonly string[] {
+    const found = new Set<string>();
+    let listing = false;
+    for (const line of output.split('\n')) {
+        const simulated = /^Remv (?<name>\S+)/u.exec(line)?.groups?.name;
+        const listed: readonly string[] =
+            listing && line.startsWith(' ') ? line.trim().split(/\s+/u) : [];
+        for (const name of simulated === undefined ? listed : [simulated]) {
+            found.add(name.replace(/(?::\S+)?\*?$/u, ''));
+        }
+        listing = listed.length > 0 || line === 'The following packages will be REMOVED:';
+    }
+    return [...found];
+}
+
 const written = ['/usr', '/etc', '/var/lib/dpkg'];
 
 // value: the version apt holds a name at, when every package `apt-cache show` answers is named that very name: a
@@ -80,6 +97,7 @@ export const apt: Provider = {
             ...asked.map((one) => `${one.name}=${one.version}`),
         ],
         moves,
+        removes,
     },
     dump: {
         asks: ['apt-mark', 'showmanual'],

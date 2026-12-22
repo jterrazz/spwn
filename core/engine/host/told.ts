@@ -48,6 +48,7 @@ export function summed(bytes: Uint8Array): string {
 export class Witness {
     readonly #asked = new Map<Step, Asked>();
     readonly #owners = new Map<Step, string>();
+    readonly #copies = new Set<string>();
     readonly #plugins = new Map<string, Brought>();
     readonly #sources = new Map<string, Source>();
 
@@ -68,6 +69,15 @@ export class Witness {
     // value: the plugin a step of the plan is of, told by that very step.
     owned(step: Step, plugin: string): void {
         this.#owners.set(step, plugin);
+    }
+
+    // value: a sentence of the plan about copies Spwn did not install that a step may replace, and nothing else.
+    replaces(says: string): void {
+        this.#copies.add(says);
+    }
+
+    copies(): ReadonlySet<string> {
+        return this.#copies;
     }
 
     owner(step: Step): string | undefined {

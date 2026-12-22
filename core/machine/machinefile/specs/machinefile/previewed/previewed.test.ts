@@ -66,7 +66,7 @@ describe('previewed', () => {
 
         // Then - the three kinds that leave a step unread are each a difference, and so is a new sentence
         expect(kinds.filter((kind) => unreadOf(seen(kind).unknown).length > 0)).toStrictEqual(
-            kinds.filter((kind) => unsaid(seen(kind), []).length > 0),
+            kinds.filter((kind) => unsaid(seen(kind), [], new Set()).length > 0),
         );
         expect(kinds.filter((kind) => unreadOf(seen(kind).unknown).length > 0)).toStrictEqual([
             'command',
@@ -74,10 +74,15 @@ describe('previewed', () => {
             'script',
         ]);
         expect(
-            unsaid(seen('held'), [
-                { key: 'words', says: 'said before' },
-                { key: 'words', says: 'said since' },
-            ]).map((one) => one.says),
+            unsaid(
+                seen('held'),
+                [
+                    { key: 'words', says: 'said before' },
+                    { key: 'words', says: 'said since' },
+                    { key: 'words', says: 'of its image' },
+                ],
+                new Set(['of its image']),
+            ).map((one) => one.says),
         ).toStrictEqual(['words: said since: the preview did not say it']);
     });
 });
