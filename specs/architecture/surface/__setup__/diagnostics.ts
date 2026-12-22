@@ -65,7 +65,7 @@ const guidance = new Map(
         'engine.machines-unread':
             'Spwn could not list the machines to stop before quitting or restarting.',
         'engine.no-home':
-            'No usable preferences path. The shipped CLI supplies none even with a valid home. With a terminal, `preferences edit` stops here before opening any editor.',
+            'No usable preferences path: the account has no home. `preferences edit` stops here before opening any editor.',
         'engine.no-terminal':
             'Choosing a machine needs a terminal: input or errors must be one, so a script has no choice to keep. Use `--on` where offered.',
         'engine.off':

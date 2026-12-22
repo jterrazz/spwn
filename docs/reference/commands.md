@@ -6,7 +6,7 @@ Use `spwn-next` for [Spwn Next](../../README.md). For detailed help, add `--help
 
 - Angle brackets mark values and square brackets mark optional arguments. A short option takes the same value as its long form. The tables omit `--json`. Use `--on`, `--plan` and consent flags only where listed. For live updates, look for a command such as `machines watch`.
 - Name the machine explicitly. The [executable](../../app/cli/README.md#which-machine-will-change) otherwise uses the one this terminal chose with `use`, and says it first.
-- `preferences edit` needs a terminal. Even there the executable supplies no preferences path and stops before opening an editor. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) before relying on them.
+- `preferences edit` needs a terminal, and opens the editor `cli.editor` names. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) for what runs with the app closed.
 - **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.
 - [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. The app supplies no address for `machines unlock` or `machines wake` and cannot notify you of a return.
 - [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI, even though the help describes an empty input. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.
