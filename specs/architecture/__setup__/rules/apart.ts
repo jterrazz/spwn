@@ -139,11 +139,16 @@ function placed(tree: Tree, file: string, name: string): boolean {
     );
 }
 
-// value: the root's proofs, the emulator, the cell's harness, and the builder of the specifications with the port its
-// services implement, which a proof imports from outside the skeleton.
+// value: the root's proofs, the emulator, the cell's harness, the folder of a run, and the builder of the specifications
+// with the port its services implement, which a proof imports from outside the skeleton.
 function forProofs(path: string): boolean {
     return (
-        within(path, marker) || withinEmulator(path) || withinSandbox(path) || portOrBuilder(path)
+        within(path, marker) ||
+        withinEmulator(path) ||
+        withinSandbox(path) ||
+        portOrBuilder(path) ||
+        path === 'packages/test/run/folder.ts' ||
+        path === 'packages/test/run/guard.ts'
     );
 }
 

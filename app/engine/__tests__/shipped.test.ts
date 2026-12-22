@@ -2,12 +2,11 @@ import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
+import { heldFolder } from '@spwn/test/run';
 import {
     existsSync,
     lstatSync,
     mkdirSync,
-    mkdtempSync,
-    realpathSync,
     renameSync,
     rmSync,
     symlinkSync,
@@ -59,10 +58,10 @@ function opening(line: string): readonly unknown[] {
     );
 }
 
-// value: a Mac of the proof's own under `/tmp` resolved: a folder of the apps holding the app with its engine and its
+// value: a Mac of the proof's own under the short folder of the run: a folder of the apps holding the app with its engine and its
 // command line inside it, and a home where the installer linked the command to that command line.
 function installed(): { readonly apps: string; readonly home: string; readonly program: string } {
-    const root = realpathSync(mkdtempSync('/tmp/u'));
+    const root = heldFolder('u');
     folders.push(root);
     const apps = join(root, 'Applications');
     const home = join(root, 'home');
@@ -125,7 +124,7 @@ const newTools = ['library', 'new', 'plugin', 'tools', '--json'];
 describe('shipped', () => {
     test("an engine started in the root of the computer keeps the owner's own Library in its data folder, made when a file of his is first made there", async () => {
         // Given - a fresh home, and the engine started in `/`, as the app starts it
-        const home = realpathSync(mkdtempSync('/tmp/y'));
+        const home = heldFolder('y');
         folders.push(home);
         const library = join(home, '.local', 'share', 'spwn-next', 'library');
 
@@ -157,7 +156,7 @@ describe('shipped', () => {
 
     test("an engine started inside a project keeps the owner's own Library in the project, as the oracle does", async () => {
         // Given - a fresh home and a project folder of his, the engine's entry started in the project
-        const home = realpathSync(mkdtempSync('/tmp/y'));
+        const home = heldFolder('y');
         folders.push(home);
         const project = join(home, 'project');
         mkdirSync(project, { mode: 0o700 });
@@ -302,7 +301,7 @@ describe('shipped', () => {
 
     test('a restart composes the engine anew: the run after it opened at its own moment, in the same process', async () => {
         // Given - the engine's entry started in a home, its status read, then a second later a restart asked
-        const home = realpathSync(mkdtempSync('/tmp/c'));
+        const home = heldFolder('c');
         folders.push(home);
         const opened = startedIn(home, home);
         const first = await statusAnswered(home);
@@ -335,7 +334,7 @@ describe('shipped', () => {
 
     test('an answer still waiting for a reader that reads nothing as the engine ends is handed whole once it reads', async () => {
         // Given - a home whose preferences file names many keys Spwn does not read, and the engine's entry started in it
-        const home = realpathSync(mkdtempSync('/tmp/c'));
+        const home = heldFolder('c');
         folders.push(home);
         const folder = join(home, '.config', 'spwn-next');
         mkdirSync(folder, { mode: 0o700, recursive: true });

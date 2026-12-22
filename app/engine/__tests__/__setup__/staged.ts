@@ -1,3 +1,4 @@
+import { besideOf } from '@spwn/core/kernel/call/beside';
 import { bind } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { phased } from '@spwn/core/kernel/call/phased';
@@ -50,8 +51,13 @@ export const lasts = {
     mark: 'acts',
 } as const;
 
-// value: a make in the three phases its context hands it, each holding at its own gate, saying in `ran` what it did.
-export function making(at: { readonly claim: Gate; readonly make: Gate }, ran: string[]): Handler {
+// value: a make in the three phases its context hands it, each holding at its own gate, saying in `ran` what it did;
+// one whose image is `held` fetches none.
+export function making(
+    at: { readonly claim: Gate; readonly make: Gate },
+    ran: string[],
+    held = false,
+): Handler {
     return bind(
         { ...lasts, example: 'machines create', name: 'machines.create', summary: 'Make.' },
         async (context, input) => {
@@ -61,7 +67,9 @@ export function making(at: { readonly claim: Gate; readonly make: Gate }, ran: s
                 await at.claim.through();
                 return input.name;
             });
-            await phases.fetched(input.image);
+            if (!held) {
+                await phases.fetched(input.image);
+            }
             return await phases.made({ id, image: input.image }, async () => {
                 ran.push(`make ${id}`);
                 await at.make.through();
@@ -111,6 +119,22 @@ export function fetching(at: Gate, runs: string[]): Handler {
             runs.push(`fetch ${input.image}`);
             await at.through();
             return { fetched: [input.image] };
+        },
+    );
+}
+
+// value: an update that makes its copy beside the image, holding at its gate, then swaps the two.
+export function replacing(at: Gate, ran: string[]): Handler {
+    return bind(
+        { ...lasts, example: 'images update', name: 'images.update', summary: 'Replace.' },
+        async (context, input) => {
+            ran.push(`read ${input.image}`);
+            await besideOf(context)(async () => {
+                ran.push(`copy ${input.image}`);
+                await at.through();
+            });
+            ran.push(`swap ${input.image}`);
+            return input.image;
         },
     );
 }

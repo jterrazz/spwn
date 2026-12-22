@@ -3,7 +3,8 @@ import { toldLine } from '@spwn/core/kernel/command/wire';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { failed } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { keyOf } from '../keyed.ts';
@@ -64,9 +65,9 @@ afterAll(() => {
     }
 });
 
-// invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
+// invariant: a home of the proof's own under the short folder of the run, so the engine's socket path stays under 104 bytes.
 function homed(): string {
-    const home = realpathSync(mkdtempSync('/tmp/k'));
+    const home = heldFolder('k');
     homes.push(home);
     return home;
 }

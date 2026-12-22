@@ -44,7 +44,7 @@ pins it. Refillable stores are outside that table.
 Only a build matching the last stamp in the release ledger migrates earlier
 listed versions. An empty unstamped file can be initialised. A development
 build with a different stamp cannot migrate an old database. The steps
-through ledger entry 0.11 leave earlier rows unchanged. Old plugin rows
+through ledger entry 0.12 leave earlier rows unchanged. Old plugin rows
 have no package receipts and cannot authorize removal. Older journal
 entries can omit the target and failure sentence. Earlier migrations also
 leave missing guest identities and completion times unset. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
@@ -130,6 +130,7 @@ keychain is asked anything. A record that cannot be read counts as one.
   that one alone. Spwn then no longer knows what it set outside for it, such
   as a share in Tailscale or a lid kept awake. Take that back by hand. A
   record that can be read is refused with `memory.readable`.
+- `memory.two-resets` means `--fresh` and `--record` were asked together.
 - `memory.half-fresh` means the keychain items are gone and the rows are
   not. The same command finishes the work.
 - Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed).

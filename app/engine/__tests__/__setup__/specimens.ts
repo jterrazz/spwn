@@ -13,6 +13,7 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 export const names = {
     built: (image: string) => `build-${image.replaceAll('.', '-')}`,
     idOf: (name: string) => name.toLowerCase(),
+    next: (image: string) => `next-${image}`,
     pinned: ['macos'],
 };
 

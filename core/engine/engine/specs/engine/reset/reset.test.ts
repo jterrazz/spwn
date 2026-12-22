@@ -90,6 +90,22 @@ async function engine(): Promise<
 const reset = ['memory', 'reset', '--confirm', 'reset'];
 
 describe('reset', () => {
+    test('a fresh start and one record asked together are refused, planned or not, and nothing is emptied', async () => {
+        // Given - a machine a part set something on
+        const run = await engine();
+        await run('outside', 'held', '--on', 'dev');
+
+        // When - both are asked, then planned
+        const both = [...reset, '--fresh', '--record', 'outside.word/dev'];
+        const told = [await run(...both), await run(...both, '--plan')];
+
+        // Then - each is told to ask for one, and what the part set is still remembered
+        const refused = [2, '', 'memory.two-resets: outside.word/dev'] as const;
+        expect(told).toStrictEqual([refused, refused]);
+        const last = await run('outside', 'last', '--on', 'dev');
+        expect(last[1]).toContain('held');
+    });
+
     test('a reset leaves what a part must still take back, and a switch that was off off', async () => {
         // Given - a machine a part set something on, and the specimen turned off there
         const run = await engine();

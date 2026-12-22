@@ -1,5 +1,5 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
@@ -26,10 +26,7 @@ async function taken(_context: unknown, name: string): Promise<boolean> {
 }
 
 function folder(): string {
-    const made = mkdtempSync(join(tmpdir(), 'setup-'));
-    process.once('exit', () => {
-        rmSync(made, { force: true, recursive: true });
-    });
+    const made = lastingFolder('setup');
     return made;
 }
 
