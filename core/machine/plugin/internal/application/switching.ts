@@ -24,7 +24,7 @@ import { takings } from './taking.ts';
 
 type At = { readonly handed: Handed; readonly machine: Machine };
 
-type Moving = {
+export type Moving = {
     readonly app: App;
     readonly old: Install;
     readonly records: readonly Install[];
@@ -109,13 +109,8 @@ function startedOf(
     return besides(besides(known, { names: [], receipts: [], way: by }), given.behind);
 }
 
-async function installed(
-    context: Context,
-    at: At,
-    moving: Moving,
-    behind: Copies,
-): Promise<Installed> {
-    const { handed, machine } = at;
+// value: the steps that bring the new copy of a move, the names they bring, and what the machine holds of it already.
+async function bringing(context: Context, { machine }: At, moving: Moving) {
     const { app, old, source, to } = moving;
     const { plugin } = old;
     const by = way(to);
@@ -137,8 +132,21 @@ async function installed(
               });
     const acts = acted(plugin, steps, { fetched: false, held, names: missing, way: by });
     const before = heldBefore({ names: names(to), way: by }, old, inventory);
+    return { acts, before, found, missing };
+}
+
+async function installed(
+    context: Context,
+    at: At,
+    moving: Moving,
+    behind: Copies,
+): Promise<Installed> {
+    const { handed, machine } = at;
+    const { old, to } = moving;
+    const by = way(to);
+    const { acts, before, found, missing } = await bringing(context, at, moving);
     const started = startedOf(moving, { before, behind, receipts: found.receipts });
-    const draft = drafted(handed, plugin);
+    const draft = drafted(handed, old.plugin);
     try {
         const carried = await run(context, draft.handed, machine, {
             acts: refreshed(acts),
@@ -167,13 +175,8 @@ async function installed(
     }
 }
 
-// invariant: a move removes nothing before the new copy is installed, seen on the machine and recorded. What it would
-// take back is judged first, so a removal the manager refuses stops the move before anything runs, and each copy is
-// checked once more by its receipt just before its removal. A package another plugin needs stays, and its receipt passes
-// to that plugin before the record names the new copy.
-export async function switched(context: Context, at: At, moving: Moving): Promise<Changed> {
-    const { handed, machine } = at;
-    const { old, records, to } = moving;
+// value: the steps that take the old copy back, the names the move leaves there, and what says why each other one stays.
+async function takingBack(context: Context, at: At, { old, records, to }: Moving) {
     const others = shared(
         old,
         records.filter((one) => one.plugin !== old.plugin),
@@ -181,6 +184,32 @@ export async function switched(context: Context, at: At, moving: Moving): Promis
     const kept = (name: string) => old.way === way(to) && names(to).includes(name);
     const leaves = (name: string) => kept(name) || others(name);
     const { acts, stays } = await takings(context, at, alone(old), leaves);
+    const staying = async (): Promise<readonly string[]> => {
+        const left = stays.filter((one) => !kept(one.name));
+        const said = await saidStays(context, at.machine, left, acts);
+        return said.map((one) => one.says);
+    };
+    return { acts, leaves, staying };
+}
+
+// value: what a move would do, in its order: the new copy brought, then the old one taken back.
+export async function foreseen(context: Context, at: At, moving: Moving) {
+    const { acts, staying } = await takingBack(context, at, moving);
+    const brought = await bringing(context, at, moving);
+    return {
+        acts: [...refreshed(brought.acts), ...acts],
+        notices: [...brought.found.says, ...(await staying())],
+    };
+}
+
+// invariant: a move removes nothing before the new copy is installed, seen on the machine and recorded. What it would
+// take back is judged first, so a removal the manager refuses stops the move before anything runs, and each copy is
+// checked once more by its receipt just before its removal. A package another plugin needs stays, and its receipt passes
+// to that plugin before the record names the new copy.
+export async function switched(context: Context, at: At, moving: Moving): Promise<Changed> {
+    const { handed, machine } = at;
+    const { old, to } = moving;
+    const { acts, leaves, staying } = await takingBack(context, at, moving);
     const { changed, row, says } = await installed(context, at, moving, leaving(old, leaves));
     const instead = { names: names(to), way: way(to) };
     const replacing = acts.map((act) =>
@@ -207,13 +236,7 @@ export async function switched(context: Context, at: At, moving: Moving): Promis
     if (taken.length > 0) {
         await save(context, handed, without(row, old.way, new Set(taken))).catch(() => undefined);
     }
-    const stayed = await saidStays(
-        context,
-        machine,
-        stays.filter((one) => !kept(one.name)),
-        acts,
-    );
-    const notices = [...says, ...already, ...stayed.map((one) => one.says)];
+    const notices = [...says, ...already, ...(await staying())];
     return {
         ...changed,
         steps: [...changed.steps, ...(carried?.changed.steps ?? [])],

@@ -62,7 +62,7 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
 - `--preview`: with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own
 - `--press`: with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -99,7 +99,7 @@ spwn-next machines start dev
 Usage: `spwn-next machines start <name> [--plan] [--json]`
 
 - `<name>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -127,7 +127,7 @@ spwn-next machines stop dev --yes
 Usage: `spwn-next machines stop <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -182,7 +182,7 @@ spwn-next machines delete dev --confirm dev
 Usage: `spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]`
 
 - `<name>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<name>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -210,7 +210,7 @@ Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--mem
 - `--cpus`: processors; unchanged when left out
 - `--memory`: memory, like 16G; unchanged when left out
 - `--disk`: disk, like 300G; it only grows
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -235,7 +235,7 @@ spwn-next machines restart dev --yes
 Usage: `spwn-next machines restart <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -256,7 +256,7 @@ spwn-next machines cleanup --yes
 Usage: `spwn-next machines cleanup [<machine>] [--plan] [--yes] [--json]`
 
 - `<machine>`: only this throwaway
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

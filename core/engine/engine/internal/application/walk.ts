@@ -103,7 +103,6 @@ const homeRefusals: ReadonlyMap<number, Mode> = new Map([
     [76, tooLarge],
     [77, claimed],
     [78, notOwner],
-    [79, otherDisk],
     [80, taken],
     [81, changed],
     [83, openFolder],
@@ -134,5 +133,11 @@ export async function inHome(machine: string, run: Run, context: Context, act: A
 }
 
 export function refusedAs(where: string, exit: number): Error {
+    if (exit === 79) {
+        return otherDisk.of(`${where}: something is mounted in it`);
+    }
+    if (exit === 89) {
+        return otherDisk.of(`${where}: what is mounted there could not be read`);
+    }
     return homeRefusals.get(exit)?.of(where) ?? failed.of(`${where} answered exit ${String(exit)}`);
 }

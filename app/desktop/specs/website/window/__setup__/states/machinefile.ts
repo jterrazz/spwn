@@ -2,15 +2,16 @@ import type { Part, State } from '../state.ts';
 
 // value: the Machinefile tab's body, each part drawn by the same selector on both sides: the ring line, the areas, the
 // value: setting rows and their cells, the folds, the hand-installed programs and the technical detail; then the whole
-// value: body under the header and the tab bar, whose words are compared too.
+// value: body under the header and the tab bar, whose words are compared too. The page of a guest is held in one more
+// value: element, inert while its list is asked.
 const PARTS: readonly Part[] = [
     ['line', '.mfline', '.mfline'],
     ['facts', '.mfline .tt', '.mfline .tt'],
     ['ring', '.mfline .ring', '.mfline .ring'],
     ['line-verb', '.mfline .acts .btn', '.mfline .acts .btn'],
-    ['area', '.in > .sx', '.in > .sx'],
-    ['area-head', '.in > .sx .sxh', '.in > .sx .sxh'],
-    ['area-block', '.in > .sx .blk', '.in > .sx .blk'],
+    ['area', '.in > .sx', '.in > .sx, .in > .held > .sx'],
+    ['area-head', '.in > .sx .sxh', '.in > .sx .sxh, .in > .held > .sx .sxh'],
+    ['area-block', '.in > .sx .blk', '.in > .sx .blk, .in > .held > .sx .blk'],
     ['row', '.srow', '.srow'],
     ['name', '.srow .sn', '.srow .sn'],
     ['value', '.srow .sv', '.srow .sv'],
@@ -23,7 +24,12 @@ const PARTS: readonly Part[] = [
     ['detail', '.sdet', '.sdet'],
     ['disclose', '.disc', '.disc'],
     ['code', 'pre.code', 'pre.code'],
-    ['body', '.in > :not(.headwrap, style)', '.in > :not(.headwrap, style)', 'words'],
+    [
+        'body',
+        '.in > :not(.headwrap, style)',
+        '.in > :not(.headwrap, .held, style), .in > .held > :not(.headwrap, style)',
+        'words',
+    ],
 ];
 
 // invariant: the tab is drawn inside lot UI-7's machine page with every tab registered, so nothing is decided: the

@@ -1,9 +1,12 @@
 import { operation } from '@spwn/core/engine/engine/contract/operations';
+import { answered, stopped, unanswered } from '@spwn/core/engine/link/contract';
 import { bind } from '@spwn/core/kernel/call/call';
 import { progressOf } from '@spwn/core/kernel/call/progress';
+import { unexpected } from '@spwn/core/kernel/failure/mode';
 import { describe as described, wire } from '@spwn/core/kernel/schema/schema';
 
 import { Operations } from '../registry.ts';
+import { endedAs } from '../stepped.ts';
 import { store } from './__setup__/kept.ts';
 import { asker, engine, fieldOf, found, made, reading } from './__setup__/lasting.ts';
 
@@ -218,5 +221,28 @@ describe('stepped', () => {
             progressOf(asker([], reading)).step('fetch macos');
             progressOf(asker([], reading)).measure({ kind: 'percent', value: 1 });
         }).not.toThrow();
+    });
+
+    // invariant: an operation is never said cancelled on the word of a far Mac that may have gone on, or that failed by
+    // itself, however deep its handler holds that word.
+    test.each([
+        [unanswered.of('mini'), 'failed'],
+        [unexpected.because('making', unanswered.of('mini')), 'failed'],
+        [new Error('making', { cause: unanswered.of('mini') }), 'failed'],
+        [unexpected.because('making', answered.of('mini')), 'failed'],
+        [unexpected.because('making', stopped.of('mini')), 'cancelled'],
+        [new Error('cancelled'), 'cancelled'],
+    ])('a cancelled operation that ended with %s is %s', (error, state) => {
+        // Given - an operation whose cancel was asked
+        const registry = new Operations({ now: () => 1 });
+        const { id } = registry.begun({ ...fetchOf, cancel: () => undefined });
+        registry.cancel(id);
+        const one = registry.find(id);
+
+        // When - its work ends with that error
+        const ended = endedAs(one, { by: 'work', error, kind: 'threw' }, 2);
+
+        // Then - it is cancelled only when nothing of it may go on
+        expect(ended.state).toBe(state);
     });
 });

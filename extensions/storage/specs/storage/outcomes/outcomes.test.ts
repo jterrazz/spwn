@@ -1,6 +1,6 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import { changed } from '@spwn/core/extension';
+import { changed, mountedIn } from '@spwn/core/extension';
 import type { Extension } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { symlinkSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { rebuilt } from '../../../contract/acts.ts';
 import { storage } from '../../../extension.ts';
-import { clearing, mountedIn } from '../../../internal/domain/clearing.ts';
+import { clearing } from '../../../internal/domain/clearing.ts';
 import {
     broken,
     brokenLeaving,

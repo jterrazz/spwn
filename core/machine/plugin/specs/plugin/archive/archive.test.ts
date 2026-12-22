@@ -12,6 +12,7 @@ import {
     installing,
     pointed,
     readsTheArchive,
+    simulating,
 } from '../__setup__/bench.ts';
 
 // value: how many times a machine of the proofs asked apt-cache for one name, from the archive a plan reads or from
@@ -84,7 +85,15 @@ describe('archive', () => {
             archiveRan(dev.ran),
             names.map((name) => asksLists(dev.ran, name)),
             root.asked,
-        ]).toStrictEqual([0, '', true, false, [archiveRead.update], [0, 0, 0], []]);
+        ]).toStrictEqual([
+            0,
+            '',
+            true,
+            false,
+            [archiveRead.update, simulating('tool=1.0', 'tool-data=1.0', 'git=1.0')],
+            [0, 0, 0],
+            [],
+        ]);
     });
 
     test('a fresh machine whose lists are stale installs on its first try the version its plan showed: the carry refreshes the lists as root, then pins that version', async () => {

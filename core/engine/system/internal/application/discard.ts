@@ -1,5 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { changed, notOwner, otherDisk } from '../../contract/errors.ts';
+import { changed, failed, notOwner, otherDisk } from '../../contract/errors.ts';
 import type { Answer } from '../../contract/kernel.ts';
 import type { Identity } from '../../contract/local.ts';
 import { same } from './identity.ts';
@@ -36,9 +36,22 @@ async function judged(reach: Reach, fd: number, device: bigint, name: string): P
     }
 }
 
+// invariant: a disk mounted since the folder was judged is never entered.
+async function sameDisk(reach: Reach, fd: number, device: bigint, name: string): Promise<void> {
+    const { dev } = await reach.fstat(fd, name);
+    if (dev !== device) {
+        throw otherDisk.of(name);
+    }
+}
+
 // invariant: a folder held open is emptied through its descriptor: a folder under it is opened with no link followed
 // and emptied in turn, anything else, a link included, is unlinked and never followed. The first refusal is answered.
-async function emptied(reach: Reach, fd: number, name: string): Promise<Answer<undefined>> {
+async function emptied(
+    reach: Reach,
+    fd: number,
+    device: bigint,
+    name: string,
+): Promise<Answer<undefined>> {
     const numbers = reach.door.constants;
     for (const each of await reach.entries(fd, name)) {
         if (!each.folder) {
@@ -52,10 +65,15 @@ async function emptied(reach: Reach, fd: number, name: string): Promise<Answer<u
         if ('errno' in child) {
             return child;
         }
-        const inner = await emptied(reach, child.value, `${name}/${each.name}`);
-        await reach.close(child.value);
-        if ('errno' in inner) {
-            return inner;
+        const said = `${name}/${each.name}`;
+        try {
+            await sameDisk(reach, child.value, device, said);
+            const inner = await emptied(reach, child.value, device, said);
+            if ('errno' in inner) {
+                return inner;
+            }
+        } finally {
+            await reach.close(child.value);
         }
         const gone = await reach.door.unlinkat(fd, each.name, numbers.AT_REMOVEDIR);
         if ('errno' in gone) {
@@ -124,11 +142,19 @@ export async function discarded(
                 await reach.door.renameat(dir, away, base, numbers.RENAME_EXCLUSIVE);
                 throw changed.of(folder);
             }
-            const empty = await emptied(reach, fd, folder);
-            if ('errno' in empty) {
-                throw reach.failed(folder, empty.errno);
+            try {
+                const empty = await emptied(reach, fd, stat.dev, folder);
+                if ('errno' in empty) {
+                    throw reach.failed(folder, empty.errno);
+                }
+                reach.sure(folder, await reach.door.unlinkat(dir, away, numbers.AT_REMOVEDIR));
+            } catch (error) {
+                const now = `${folder.slice(0, folder.lastIndexOf('/') + 1)}${away}`;
+                throw failed.because(
+                    `${folder}: what is left of it is ${now}; remove it by hand once nothing holds it`,
+                    error,
+                );
             }
-            reach.sure(folder, await reach.door.unlinkat(dir, away, numbers.AT_REMOVEDIR));
             await reach.kernel.boot.fsync(dir);
         } finally {
             await reach.door.flock(dir, numbers.LOCK_UN);

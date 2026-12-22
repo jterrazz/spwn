@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
+import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
 import { carries, changed, imported, planned, shown } from './documents.ts';
 import type { Carries, Changed, Imported, Planned, Shown } from './documents.ts';
 import {
@@ -151,7 +151,7 @@ export const plan: Reads<typeof pluginsInput, Planned> = {
         "Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, fetches a script to name what it reads and never runs it, runs no step, touches none of the machine's lists and asks no root.",
 };
 
-export const installOf: Confirms<typeof installInput, Changed> = {
+export const installOf: Plans<typeof installInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence: `${input.plugin} and what it requires is installed on the machine, a script among them running what it alone says`,
@@ -160,7 +160,7 @@ export const installOf: Confirms<typeof installInput, Changed> = {
     example: 'plugins install @spwn/git --confirm @spwn/git',
     inputs: installInput,
     lasts: 'operation',
-    mark: 'confirm',
+    mark: 'plans',
     name: 'plugins.install',
     names: 'plugin',
     summary:
@@ -169,7 +169,7 @@ export const installOf: Confirms<typeof installInput, Changed> = {
 
 // invariant: an update runs on the name typed again, the engine's word: the plugins it names, or, none named, the
 // machine's, since it then updates every plugin the machine holds; a yes never runs it (plan amendment 150 (b)).
-export const update: Confirms<typeof updateInput, Changed> = {
+export const update: Plans<typeof updateInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence:
@@ -180,14 +180,14 @@ export const update: Confirms<typeof updateInput, Changed> = {
     errors: acting,
     example: 'plugins update @spwn/git --confirm @spwn/git',
     inputs: updateInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'plugins.update',
     names: 'plugin',
     summary:
         'Update the plugins that have a newer version; bare, all of them, on the machine named again.',
 };
 
-export const remove: Confirms<typeof pluginsInput, Changed> = {
+export const remove: Plans<typeof pluginsInput, Changed> = {
     answers: changed,
     confirm: (input) => ({
         consequence: `what ${input.plugin} installed is removed from the machine`,
@@ -195,18 +195,18 @@ export const remove: Confirms<typeof pluginsInput, Changed> = {
     errors: acting,
     example: 'plugins remove @spwn/zed --confirm @spwn/zed',
     inputs: pluginsInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'plugins.remove',
     names: 'plugin',
     summary: 'Uninstall plugins from a machine. What you changed by hand in their files stays.',
 };
 
-export const move: Acts<typeof moveInput, Changed> = {
+export const move: Plans<typeof moveInput, Changed> = {
     answers: changed,
     errors: [noWay, managerForbidden, ...acting],
     example: 'plugins move @spwn/git --to brew',
     inputs: moveInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'plugins.move',
     summary:
         'Switch install methods. Spwn removes the old copy first. If installation fails, check both managers.',

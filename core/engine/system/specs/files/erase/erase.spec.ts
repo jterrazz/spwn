@@ -152,6 +152,35 @@ describe('erase', () => {
     );
 
     test.each(kernels(marked))(
+        `${hazards}: an erase that stops halfway names the folder it leaves (%s)`,
+        async (kernelName) => {
+            const result = await integration.call(async (machines) => {
+                // Given - a folder that cannot be emptied
+                const [files, home] = await hazardous(kernelName, machines);
+                await home.lay('.npm/_logs/kept/a.log', 'log', 0o644);
+                await home.ground.chmod(home.at('.npm/_logs'), 0o500);
+
+                // When - it is erased
+                const said = await files.erase(context, '.npm').then(() => '', String);
+                const names = await home.names('.');
+                const left = names.find((name) => name.startsWith('..npm.spwn-'));
+                if (left !== undefined) {
+                    await home.ground.chmod(home.at(`${left}/_logs`), 0o700);
+                }
+                return [
+                    said === '',
+                    left === undefined,
+                    said.includes(`what is left of it is ${left}`),
+                ];
+            });
+
+            // Then - it went whole, or what it left is named
+            const [gone, none, named] = result.value;
+            expect([none, named]).toStrictEqual([gone, gone !== true]);
+        },
+    );
+
+    test.each(kernels(marked))(
         `${hazards}: a folder is known by what it is: a name under it is under a link to it, and never under a folder it only names (%s)`,
         async (kernelName) => {
             const result = await integration.call(async (machines) => {

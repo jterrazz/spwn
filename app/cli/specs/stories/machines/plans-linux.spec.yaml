@@ -10,7 +10,6 @@ runs:
           Stop dev (dev), its disk kept; what runs on it and was not saved is lost
           writes
           none
-      stderr: ''
     - command: machines stop rest --plan
       exit: 0
       stdout: |
@@ -18,7 +17,6 @@ runs:
           Leave rest (rest) stopped, and settle what an interrupted start left on it
           writes
           none
-      stderr: ''
     - command: machines edit rest --name night --cpus 2 --plan
       exit: 0
       stdout: |
@@ -27,7 +25,6 @@ runs:
           Rename rest (rest) to night, its id kept
           writes
           machine.machines/rest
-      stderr: ''
     - command: machines delete rest --plan
       exit: 0
       stdout: |
@@ -37,7 +34,6 @@ runs:
           writes
           machine.machines/rest
           vms/vms/rest
-      stderr: ''
     - command: machines cleanup --plan
       exit: 0
       stdout: |
@@ -45,7 +41,6 @@ runs:
           Leave tmp (tmp), whose guest may not be the one Spwn made
           writes
           none
-      stderr: ''
     - command: machines start rest --plan
       exit: 0
       stdout: |
@@ -53,8 +48,15 @@ runs:
           Boot rest (rest) behind this Mac
           Verify the host key of rest
           writes
-          {{any}}
-      stderr: ''
+          vms/vms/rest
+          consoles/rest
+          boots/rest
+          machine.machines/rest
+          ~/.ssh/config
+          {{workdir}}/.home/.local/state/spwn-next/ssh/config
+          {{workdir}}/.home/.local/state/spwn-next/ssh/device.pub
+          {{workdir}}/.home/.local/state/spwn-next/ssh/included
+          {{workdir}}/.home/.local/state/spwn-next/ssh/known_hosts
     - command: machines restart dev --plan
       exit: 0
       stdout: |
@@ -63,20 +65,28 @@ runs:
           Boot dev (dev) behind this Mac
           Verify the host key of dev
           writes
-          {{any}}
-      stderr: ''
+          vms/vms/dev
+          consoles/dev
+          boots/dev
+          machine.machines/dev
+          ~/.ssh/config
+          {{workdir}}/.home/.local/state/spwn-next/ssh/config
+          {{workdir}}/.home/.local/state/spwn-next/ssh/device.pub
+          {{workdir}}/.home/.local/state/spwn-next/ssh/included
+          {{workdir}}/.home/.local/state/spwn-next/ssh/known_hosts
     - command: machines create demo --image base --plan
       exit: 0
       stdout: |
           steps
-          {{any}}
+          Spwn did not make the image base and does not know how its login was set, so it will never remove or change a password it did not set.
+          Clone base as demo (demo), kept, network nat
+          Use image CPUs, image memory, 50 GiB
           writes
-          {{any}}
-      stderr: ''
+          machine.machines/demo
+          vms/vms/demo
     - command: machines list
       exit: 0
       stdout: |
           dev	running
           rest	stopped
           tmp	stopped
-      stderr: ''

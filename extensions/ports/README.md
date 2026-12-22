@@ -80,6 +80,16 @@ It cannot grant itself admin rights or read home files. Real listener output
 and signed-in Serve and Funnel cases, including HTTP, remain
 [pending](../../packages/test/systems/pending.txt).
 
+## What does `--plan` read?
+
+`share`, `unshare` and `https` answer their [plan](internal/application/plans.ts)
+with `--plan`: who would reach the port, on which port of which machine, and
+which link stops working. A plan asks for no word. It runs only commands that
+read, such as `tailscale status`, and opens, closes and records nothing. It is
+[refused](specs/ports/plans/) where the change would be. The full link is known
+only once Tailscale serves it. What the plan read can change before you run the
+command, and the command reads it again.
+
 ## What if a change fails?
 
 **The port may still be live.** If `ports unshare` saves a

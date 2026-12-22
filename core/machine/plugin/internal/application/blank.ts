@@ -57,6 +57,21 @@ function archive(command: readonly string[]): Ran | undefined {
     return program === 'dpkg-query' ? done : undefined;
 }
 
+// value: the words of each manager's dry run, but the names it is asked and the options that say which lists it reads. A
+// blank guest holds nothing an install could replace.
+const rehearsals = [...providers.values()].flatMap((one) =>
+    one.dry === undefined ? [] : [one.dry.asks([], { options: [], update: false })],
+);
+
+function rehearsal(command: readonly string[]): Ran | undefined {
+    return rehearsals.some(
+        ([program, ...words]) =>
+            command[0] === program && words.every((word) => command.includes(word)),
+    )
+        ? { exit: 0, output: 'nothing is replaced\n' }
+        : undefined;
+}
+
 // value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
 // step that holds it says what it waits for and never matches the step of the guest that read the address.
 function served(command: readonly string[]): Ran | undefined {
@@ -122,6 +137,7 @@ function homeFile(command: readonly string[]): string | undefined {
 function tabled(command: readonly string[]): Ran | undefined {
     return (
         archive(command) ??
+        rehearsal(command) ??
         presence(command) ??
         emptyHome(command) ??
         (detected.has(spelt(command)) ? missing : undefined) ??

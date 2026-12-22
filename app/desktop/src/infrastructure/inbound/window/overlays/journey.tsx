@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import type { ReactNode } from 'react';
 
 import type { Machine, Operation } from '../../../../application/fleet/model.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../application/routes/route.ts';

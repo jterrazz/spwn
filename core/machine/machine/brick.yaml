@@ -13,6 +13,7 @@ needs:
     - core/kernel/record
     - core/kernel/schema
     - core/kernel/secret
+    - core/kernel/step
     - core/machine/hypervisor
 handed:
     - clock

@@ -1,0 +1,8 @@
+kind: plugin
+summary: Say it again
+app:
+    install:
+        script:
+            - run: echo held
+              installed-if: { path: ~/.held }
+        apt: held

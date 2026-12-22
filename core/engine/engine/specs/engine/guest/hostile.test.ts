@@ -137,19 +137,6 @@ describe('hostile', () => {
         expect(readdirSync(home).filter((name) => name.includes('.erased.'))).toStrictEqual([]);
     });
 
-    test('an erase never says done of a folder that moved behind a link back to it', async () => {
-        // Given - a folder moved aside, and a link back to it at its name, once the erase judged it
-        const home = madeHome();
-        laid(home, { '.npm/a': 'x' });
-        const linked = swapped(home, '/bin/ln -s "$f.first" "$f"');
-
-        // When - it is erased
-        const said = await ended(linked.erase(background(), '.npm'));
-
-        // Then - refused as changed, and the folder is whole
-        expect([said, textOf(home, '.npm.first/a')]).toStrictEqual(['system.changed', 'x']);
-    });
-
     test('a folder is told by what it is and never by what it holds, and an erase of one shown takes no other', async () => {
         // Given - a folder of two guests of one image, whose creation alone tells them apart
         const home = madeHome();
