@@ -69,7 +69,7 @@ export class Host {
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
     // value: whether Spwn fetched or built the image of that name.
     knows: ((context: Context, image: string) => Promise<boolean>) | undefined;
-    // value: what follows a machine by its name outside the memory, told each rename.
+    // value: what follows a machine by its name outside the memory, told each rename, and each machine made, from no name.
     follow: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.

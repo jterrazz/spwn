@@ -1,4 +1,4 @@
-import type { Door, Kernel } from '../../contract/kernel.ts';
+import type { Answer, Door, Kernel } from '../../contract/kernel.ts';
 import type { Sessions as Read, Session } from '../../contract/terminal.ts';
 
 // value: the streams a session is read from, standard input then the stream of errors: standard output is the one a
@@ -28,23 +28,22 @@ export class Sessions implements Read {
     async here(): Promise<Session | undefined> {
         for (const fd of sessionStreams) {
             const terminal = await this.#kernel.isatty(fd);
-            const described =
-                'value' in terminal && terminal.value
-                    ? await this.#kernel.boot.fstat(fd)
-                    : undefined;
-            if (described !== undefined && 'value' in described) {
+            if ('value' in terminal && terminal.value) {
+                const described = this.#told(await this.#kernel.boot.fstat(fd), 'its terminal');
                 const door = await this.#door();
-                const id = await door.getsid(this.#kernel.self.pid);
-                return 'errno' in id
-                    ? undefined
-                    : {
-                          booted: await this.booted(),
-                          device: described.value.rdev,
-                          id: id.value,
-                      };
+                const id = this.#told(await door.getsid(this.#kernel.self.pid), 'its session');
+                return { booted: await this.booted(), device: described.rdev, id };
             }
         }
         return undefined;
+    }
+
+    // invariant: a process in a terminal whose numbers the system does not say is refused, never one in no terminal.
+    #told<Value>(answer: Answer<Value>, what: string): Value {
+        if ('errno' in answer) {
+            throw new Error(`the system does not say ${what}: ${this.#kernel.named(answer.errno)}`);
+        }
+        return answer.value;
     }
 
     // invariant: a session runs while a process of its number does: the system's leave to signal it or its refusal to

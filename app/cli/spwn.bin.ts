@@ -71,6 +71,13 @@ const err = {
     },
 };
 
+// value: the terminal this process runs in, whatever its streams are sent to; one that cannot be written says nothing.
+const screen = {
+    write: (text: string): void => {
+        kernel.self.shown(new TextEncoder().encode(text));
+    },
+};
+
 type Standard = ReturnType<typeof kernel.self.standard>;
 
 // value: one line typed at this terminal, read from the process's standard input, taken from the kernel at the first
@@ -254,7 +261,7 @@ async function runOf(): Promise<Run> {
             program: engineProgram,
             uid: kernel.self.uid,
         }),
-        header: new Header({ err, hour, reader, said }),
+        header: new Header({ err, hour, reader, said, screen }),
         name: named,
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),

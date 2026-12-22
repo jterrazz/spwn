@@ -119,6 +119,20 @@ describe('rename', () => {
         ]);
     });
 
+    test('a machine made under a name another had is no longer taken for the one renamed', async () => {
+        // Given - a home that keeps a rename no choice could follow
+        const { home, kept } = await choosing();
+        const renamed = join(kept, '..', 'renamed.json');
+        writeFileSync(renamed, '{"web":"forge"}\n', { mode: 0o600 });
+        const on = await fleet([{ name: 'dev', running: false }], { world: { home } });
+
+        // When - a machine is made under the old name
+        const [exit, , refused] = await on.run('machines', 'create', 'web', '--image', 'dev');
+
+        // Then - the rename is kept no more
+        expect([exit, refused, readFileSync(renamed, 'utf8')]).toStrictEqual([0, '', '{}\n']);
+    });
+
     test('a machine asked by its name, or by its id in another case, is keyed by its creation: a switch and a beat write their rows under dev made at its time alone', async () => {
         // Given - the core over dev, running, named Build Box
         const on = await fleet([{ name: 'dev', running: true }], { extensions: [example()] });

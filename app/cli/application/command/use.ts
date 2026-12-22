@@ -13,6 +13,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Output } from '../gateway/output.ts';
 import { terminalName } from '../gateway/uses.ts';
+import type { Uses } from '../gateway/uses.ts';
 import { known } from './existing.ts';
 import { answeredHere } from './local.ts';
 import { refuse, say } from './refused.ts';
@@ -50,7 +51,9 @@ function said(terminal: string, choice: Choice | undefined): Used {
 // runs, and a machine named is refused before anything is read. Bare, `use` answers the machine the terminal uses,
 // This Mac when it chose none. A machine named is kept as it is typed, This Mac as no machine, once it is known to be
 // there; `-` takes the one used before, by its new name when it was renamed, which the machine it leaves becomes in
-// turn, and is refused when the terminal used no other. The choice is kept whole.
+// turn, and is refused when the terminal used no other. The choice is kept whole. A choice that cannot be read is
+// refused bare, and is replaced by the machine named: `-` and This Mac both bring the terminal back to This Mac, since
+// the one used before cannot be read either.
 async function chose(run: Run, context: Context, typed: string): Promise<Used> {
     const { now = () => new Date(), uses } = run.composed;
     const terminal = (await run.composed.terminal?.()) ?? '';
@@ -60,17 +63,31 @@ async function chose(run: Run, context: Context, typed: string): Promise<Used> {
         }
         throw noTerminal.of(terminal);
     }
-    const kept = await uses.read(context, terminal);
     if (typed === '') {
-        return said(terminal, kept);
+        return said(terminal, await uses.read(context, terminal));
     }
-    const named = machineFor(typed, kept, terminal);
+    const { kept, lost } = await leaving(uses, context, terminal);
+    const named = machineFor(lost && typed === back ? here : typed, kept, terminal);
     const renamed = typed === back && named !== '' ? await uses.renamed(context, named) : '';
     const machine = renamed === undefined || renamed === '' ? named : renamed;
     await judged(run, context, machine);
     const next = choiceOf(machine, kept, now());
     await uses.write(context, terminal, next);
     return said(terminal, next);
+}
+
+// value: the choice a terminal leaves for another, and whether it was lost: a file there that cannot be read, which the
+// new choice replaces, or which refuses to be written as it refused to be read.
+async function leaving(
+    uses: Uses,
+    context: Context,
+    terminal: string,
+): Promise<{ readonly kept: Choice | undefined; readonly lost: boolean }> {
+    try {
+        return { kept: await uses.read(context, terminal), lost: false };
+    } catch {
+        return { kept: undefined, lost: true };
+    }
 }
 
 // invariant: a machine the engine does not know is refused with the names it does, and nothing is kept; with no engine to
