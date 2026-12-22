@@ -1,3 +1,5 @@
+import { recorded } from './recorded.js';
+
 // value: how the short home stands for the runner's: a link to it, or a copy of it written back whole when the run
 // ends, for an engine that refuses a home reached through a link. A ground that holds `own-tart` is always copied:
 // the engine runs its own `tart` only by a path no link stands on.
@@ -163,23 +165,6 @@ function ownTart(tart: string, sum: string): string {
                 ;;
         esac
     done < own-tart
-fi
-`;
-}
-
-// invariant: once the engine of a ground that holds `own-records` answers, each line of the file, a record of the
-// store `machine.machines` written as the engine writes one, is put in the memory of the engine at its one place, under
-// the id the record holds, so the engine knows the machine as its own; a record already there is left as it is. The
-// oracle's record has no id, its name being its id (plan amendment 157), so for the oracle the record is put without it.
-// A memory not there, a line that is no record, an insert refused, or a count of the records found under those ids that
-// is not the count of lines, refuses the run, loudly, before the command is asked anything.
-const RECORDED = `const [memory, file, nameIsId] = process.argv.slice(1); const fs = require("node:fs"); const lines = fs.readFileSync(file, "utf8").split("\\n").filter((line) => line.trim() !== ""); const records = lines.map((line) => JSON.parse(line)); if (records.some((one) => one.kind !== "machine-record" || typeof one.id !== "string")) { throw new Error(file + " holds a line that is no machine record"); } const { DatabaseSync } = require("node:sqlite"); const kept = new DatabaseSync(memory); kept.exec("PRAGMA busy_timeout = 5000"); const put = kept.prepare("INSERT OR IGNORE INTO row (store, key, document) VALUES (?, ?, ?)"); for (const [at, one] of records.entries()) { const written = nameIsId === "yes" ? JSON.stringify(Object.fromEntries(Object.entries(one).filter(([key]) => key !== "id"))) : lines[at].trim(); put.run("machine.machines", one.id, Buffer.from(written)); } const found = kept.prepare("SELECT COUNT(*) AS n FROM row WHERE store = ? AND key IN (" + records.map(() => "?").join(", ") + ")").get("machine.machines", ...records.map((one) => one.id)).n; kept.close(); if (Number(found) !== records.length) { throw new Error("the memory holds " + String(found) + " of the " + String(records.length) + " records of " + file); }`;
-
-function recorded(node: string, oracle: boolean): string {
-    return `if [ -e own-records ]; then
-    memory="$HOME/.local/state/spwn-next/memory.db"
-    [ -f "$memory" ] || unlaid "the ground lays records, and no memory stands at $memory"
-    '${node}' -e '${RECORDED}' "$memory" own-records ${oracle ? 'yes' : 'no'} || unlaid "the records of own-records were not laid"
 fi
 `;
 }

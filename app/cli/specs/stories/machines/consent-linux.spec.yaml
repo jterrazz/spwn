@@ -1,0 +1,41 @@
+description: stopping or restarting without consent and deleting without a name leave dev running
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines stop dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: what runs on the machine dev and was not saved
+            repair: read what it does, then run it again with --yes
+    - command: machines restart dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: what runs on the machine dev and was not saved
+            repair: read what it does, then run it again with --yes
+    - command: machines delete dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine dev, its disk and everything on it
+            repair: read what it does, then run it again with --confirm and that name
+    - command: machines show dev
+      exit: 0
+      stdout: |
+          id	dev
+          name	dev
+          state	running
+          pages
+          overview	Overview	grid	1	dashboard	overview.read
+          machinefile	Machinefile	checklist	2	object	machinefile.plan
+          plugins	Plugins	plug	3	table	plugins.list
+          sign-ins	Accounts	key	4	table	accounts.list
+          activity	Activity	pulse	1	dashboard	activity.show
+          awake	Awake	sun	5	dashboard	awake.show
+          automations	Automations	layers	6	table	automations.list
+          ports	Ports	arrows	3	table	ports.list
+          servers	Servers	server	8	table	servers.list
+          storage	Storage	database	2	dashboard	storage.show
+      stderr: ''

@@ -1,0 +1,19 @@
+description: a missing library recipe leaves the image inventory unchanged
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: images build absent
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn could not read an image recipe from this Machinefile: absent: the project holds no file of that name: absent
+            repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest
+    - command: images list
+      exit: 0
+      stdout: |
+          images
+          macos	macos	ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd	absent
+          macos-xcode	macos	ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317	absent
+          ubuntu-24.04	linux	ghcr.io/cirruslabs/ubuntu@sha256:acb335175e2af99d50a57d57d18e1369a90edff3e7e6badb097b5e84cfe3acd8	absent
+      stderr: ''
