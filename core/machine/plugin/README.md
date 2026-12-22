@@ -351,7 +351,7 @@ can finish a record. Previewing that apply leaves the record alone.
 
 ### What will removal leave?
 
-For APT, Homebrew formulae, casks and uv tools, Spwn saves a [receipt](internal/application/receipts.ts)
+For APT, Homebrew formulae, casks, uv tools and Bun packages, Spwn saves a [receipt](internal/application/receipts.ts)
 when its own command reports installing a new package. A package already
 present gets no receipt. An interrupted install or an unfamiliar manager
 response can leave a working package without a receipt. A package that
@@ -370,10 +370,18 @@ names it.
   receipt is taken when the tool was absent just before the command and is
   there after it, never from uv's words. `uv tool upgrade` rewrites the first
   file even when no version moved: the tool is then left to you.
-- A tool uv already holds with no record is [left as it is](internal/application/sighted.ts).
+- Bun uses the version with the inode and change time of the package's folder,
+  read only while Bun lists the package. Bun can remove or move your other
+  global packages when its own `package.json` or lock is missing. When its
+  list, file and lock [do not agree](internal/domain/providers/kept.ts), an
+  update leaves the package, and an install is refused.
+- Bun links a package's commands over whatever has their names. Spwn asks
+  [which commands it brings](internal/application/beside.ts) first, and runs
+  nothing when one is already there as something else.
+- A tool uv or Bun already holds with no record is [left as it is](internal/application/sighted.ts).
   The plan, `plugins list`, an update, a removal and the night say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.
-  Spwn never passes `--force`: a command of that name already there refuses
+  Spwn never passes `--force` to uv: a command of that name already there refuses
   the install.
 - Spwn checks each receipt again just before the removal command, and just
   before [each update command](internal/application/sharing.ts), by hand or by night.
@@ -437,7 +445,7 @@ names it.
 - Homebrew install, upgrade and removal steps set `HOMEBREW_NO_AUTO_UPDATE=1`
   and `HOMEBREW_NO_AUTOREMOVE=1`. The record names requested items.
   Dependencies installed by Homebrew or APT can remain.
-- Bun, mise, pkg and mas [keep no package install record](internal/domain/steps.ts).
+- Mise, pkg and mas [keep no package install record](internal/domain/steps.ts).
   A record-based removal, update or check for outdated software can miss
   those installs. Review [file marks](specs/plugin/files/) separately.
 

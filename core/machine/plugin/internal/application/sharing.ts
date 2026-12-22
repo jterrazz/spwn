@@ -1,8 +1,10 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { renewedBeside } from './alongside.ts';
 import type { Beside } from './alongside.ts';
+import { besideOf, whyBeside } from './beside.ts';
 import type { Exact } from './exact.ts';
 import { copyOf } from './identity.ts';
 import type { Act } from './planning.ts';
@@ -17,9 +19,8 @@ async function holderOf(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     record: Install,
-    exact: Exact,
+    { name, way }: Pick<Exact, 'name' | 'way'>,
 ): Promise<Install | undefined> {
-    const { name, way } = exact;
     const holds = (one: Install) => one.receipts?.find((receipt) => receipt.name === name)?.copy;
     if (holds(record) !== undefined) {
         return undefined;
@@ -63,12 +64,45 @@ export async function claimed(
         return {};
     }
     const { name } = exact;
-    const why = await whyLeft(context, at.machine, record, name);
-    if (why === undefined) {
-        return {};
+    const mine = await whyLeft(context, at.machine, record, name);
+    const holder = mine === undefined ? undefined : await holderOf(context, at, record, exact);
+    const why =
+        mine === undefined || holder !== undefined
+            ? await besideOf(context, at.machine, exact)
+            : await whyBeside(context, at.machine, exact.way, mine);
+    if (why !== undefined) {
+        return { left: { name, plugin, way: record.way, why } };
     }
-    const holder = await holderOf(context, at, record, exact);
-    return holder === undefined ? { left: { name, plugin, way: record.way, why } } : { holder };
+    return holder === undefined ? {} : { holder };
+}
+
+// invariant: a manager that lists its own globals may be gone with its receipts, or hold a copy that is no longer
+// Spwn's. What an update would leave whole is known before that manager is asked for a version, so it is said as left,
+// never as a package the manager does not hold.
+export async function owned(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    records: readonly Install[],
+): Promise<{ readonly records: readonly Install[]; readonly left: readonly LeftCopy[] }> {
+    const mine: Install[] = [];
+    const left: LeftCopy[] = [];
+    for (const record of records) {
+        const { names, plugin, way } = record;
+        const copies: LeftCopy[] = [];
+        for (const name of providerOf(way)?.globals === undefined ? [] : names) {
+            const now = await whyLeft(context, at.machine, record, name);
+            const why = await whyBeside(context, at.machine, way, now);
+            if (why !== undefined && !(await holderOf(context, at, record, { name, way }))) {
+                copies.push({ name, plugin, way, why });
+            }
+        }
+        if (copies.length > 0 && copies.length === names.length) {
+            left.push(...copies);
+        } else {
+            mine.push(record);
+        }
+    }
+    return { left, records: mine };
 }
 
 // value: the acts of an update that take the place of a copy Spwn installed, and the copies it leaves.

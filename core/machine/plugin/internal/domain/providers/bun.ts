@@ -1,5 +1,7 @@
+import type { Ran } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
-import type { Dumped, Provider } from '../../../contract/provider.ts';
+import type { Provider } from '../../../contract/provider.ts';
+import { brings, globals, holding, packages, refuses, taken, there } from './kept.ts';
 import { exactly, printed, text } from './read.ts';
 
 const written = ['.bun'];
@@ -10,28 +12,35 @@ function holds(name: string, output: string): string {
     return text(one, 'name') === name ? text(one, 'version') : '';
 }
 
-// value: the names of the global packages Bun holds, as `bun pm ls -g` prints them: each line after the branch of its tree
-// read as `name@version`, a scoped `@scope/name` whole (plan amendment 204 (c)).
-function held(output: string): readonly Dumped[] {
-    return output.split('\n').flatMap((line) => {
-        const entry = /^[└├]── (?<entry>\S+)$/u.exec(line.trim())?.groups?.entry ?? '';
-        const at = entry.lastIndexOf('@');
-        return at > 0 ? [{ name: entry.slice(0, at), version: entry.slice(at + 1) }] : [];
-    });
+// invariant: Bun ends 1 for a package its registry does not hold, which it says in these words (Bun 1.5.0, and an
+// earlier one after `error: `), and for a
+// registry it could not ask. Only the first says that there is no such package.
+function unheard(name: string, { errors = '', exit, output }: Ran): string | undefined {
+    const absent = /^(?:error: )?404 Not Found: |"No matching version found"/mu.test(
+        `${errors}\n${output}`,
+    );
+    if (exit === 0 || absent) {
+        return undefined;
+    }
+    return exit === 127
+        ? 'the shell finds no Bun on the machine'
+        : `Bun could not read ${name} from its registry`;
 }
 
-function globals(output: string): readonly string[] {
-    return held(output).map((one) => one.name);
-}
-
-// value: Bun, which installs a command written for it into the user's home, at the very version the plan named; it
-// keeps no install record, since it answers itself what it holds (plan amendment 204 (c)).
+// value: Bun, which installs a command written for it into the user's home, at the very version the plan named. It
+// links the commands of a package over those of another, so it is asked first what is there.
 export const bun: Provider = {
     can: { batch: false, behind: true, root: 'never', versions: 'names' },
+    commands: {
+        asks: (name, version) => ['bun', 'pm', 'view', `${name}@${version}`, '--json'],
+        brings,
+        taken,
+        there: (name, commands) => ['/bin/sh', '-c', there, 'bun', name, ...commands],
+    },
     detect: ['bun', '--version'],
-    dump: { asks: ['bun', 'pm', 'ls', '-g'], holds: held },
-    globals: { asks: ['bun', 'pm', 'ls', '-g'], names: globals },
-    exact: { asks: (name) => ['bun', 'pm', 'view', name, '--json'], holds },
+    dump: { asks: ['bun', 'pm', 'ls', '-g'], holds: packages },
+    globals: { asks: ['/bin/sh', '-c', holding, 'bun'], names: globals, refuses },
+    exact: { asks: (name) => ['bun', 'pm', 'view', name, '--json'], holds, unheard },
     install: ({ pkg, plugin, version }) =>
         writes(
             `install ${exactly(pkg, version)} with bun for ${plugin}`,
@@ -47,8 +56,22 @@ export const bun: Provider = {
         ),
     one: 'package',
     rank: 30,
-    records: false,
+    records: true,
+    remove: (pkgs, plugin) =>
+        pkgs.map((pkg) =>
+            writes(
+                `remove ${pkg} with bun for ${plugin}`,
+                ['bun', 'remove', '-g', pkg],
+                ...written,
+            ),
+        ),
     runs: { os: ['linux', 'macos'] },
     says: 'Bun',
+    update: ({ pkg, plugin, version }) =>
+        writes(
+            `update ${exactly(pkg, version)} with bun for ${plugin}`,
+            ['bun', 'add', '-g', `${pkg}@${version}`],
+            ...written,
+        ),
     writes: written,
 };

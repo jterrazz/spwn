@@ -15,31 +15,83 @@ function bunList(packages: readonly string[]): string {
     return `${head}${packages.map((one, at) => `${at === packages.length - 1 ? '└──' : '├──'} ${one}\n`).join('')}`;
 }
 
+function listed(held: ReadonlySet<string>): readonly string[] {
+    return [...held].filter((one) => one.startsWith('bun:')).map((one) => one.slice(4));
+}
+
+// value: what Spwn's two reads of Bun's folders answer, as Bun 1.5.0 does in a real Ubuntu: the list with the lock and
+// the `package.json` beside it, unless the machine is marked without one (`bun-no-lock`, with which Bun lists nothing,
+// and `bun-no-file`) or with one that
+// asks for a package more (`bun-asks:<name>`); and the commands named that something else holds (`bun-command:<name>`).
+function folders(state: Bunned, body: string, named: readonly string[]): Ran {
+    const { held } = state;
+    if (body.includes('taken/')) {
+        const taken = named.slice(1).filter((one) => held.has(`bun-command:${one}`));
+        return { exit: 0, output: taken.map((one) => `taken/${one}\n`).join('') };
+    }
+    const there = listed(held);
+    const packages = held.has('bun-no-lock') ? [] : there;
+    const more = [...held].filter((one) => one.startsWith('bun-asks:')).map((one) => one.slice(9));
+    const asked = [...there.map((one) => one.slice(0, one.lastIndexOf('@'))), ...more];
+    const file = JSON.stringify({
+        dependencies: Object.fromEntries(asked.map((one) => [one, '*'])),
+    });
+    const parts = [
+        bunList(packages),
+        packages.length === 0 || held.has('bun-no-lock') ? '' : '==lock==\n',
+        there.length === 0 ? '' : '==kept==\n',
+        asked.length === 0 || held.has('bun-no-file') ? '' : `==file==\n${file}\n`,
+    ];
+    return { exit: state.listExit, output: parts.join('') };
+}
+
+// value: what `bun add -g` and `bun remove -g` do to a name: a version in the place of another, nothing to a package held
+// at that version, and exit 0 for a package it lacks.
+function changing({ held }: Bunned, verb: string, asked: string): Ran {
+    const name = asked.replace(/(?<=.)@[^@/]*$/u, '');
+    const key = `bun:${asked}`;
+    if (verb === 'remove' || !held.has(key)) {
+        for (const one of [...held].filter((each) => each.startsWith(`bun:${name}@`))) {
+            held.delete(one);
+        }
+    }
+    if (verb === 'add' && !held.has(key)) {
+        held.add(key);
+    }
+    return { exit: 0, output: '' };
+}
+
 // value: what Bun answers, once it is on the machine: its registry's one package of the name asked, an install at a
-// version, which puts the package on the machine, and the list of its global packages, read with the exit the state
-// gives. With no Bun, a shell finds no program `bun`.
-export function bunAnswers(state: Bunned, argv: readonly string[]): Ran {
+// version, a removal, and the list of its global packages, read with the exit the state gives. With no Bun, a shell
+// finds no program `bun`.
+export function bunAnswers(state: Bunned, argv: readonly string[]): Ran | undefined {
+    const [program, , body = '', first, ...named] = argv;
+    const shell = program === '/bin/sh' && first === 'bun';
+    if (program !== 'bun' && !shell) {
+        return undefined;
+    }
     if (!state.held.has('bun')) {
         return { exit: 127, output: 'bun: command not found\n' };
     }
-    const [, verb, ...rest] = argv;
-    if (verb === 'pm' && rest.join(' ') === 'ls -g') {
-        const listed = [...state.held].filter((one) => one.startsWith('bun:'));
-        return {
-            exit: state.listExit,
-            output: bunList(listed.map((one) => one.slice('bun:'.length))),
-        };
+    if (shell) {
+        return folders(state, body, named);
     }
-    if (verb === 'pm' && rest[0] === 'view' && rest[2] === '--json' && rest[1] !== undefined) {
-        const name = rest[1];
-        return {
-            exit: 0,
-            output: state.registry.get(name) ?? `{"name":"${name}","version":"1.0.0"}\n`,
-        };
+    return worded(state, argv.join(' '));
+}
+
+// value: what the words of Bun itself answer.
+function worded(state: Bunned, line: string): Ran {
+    const viewed = /^bun pm view (?<name>@?[^@\s]+)\S* --json$/u.exec(line)?.groups?.name;
+    if (viewed !== undefined) {
+        if (state.held.has('bun-offline')) {
+            const errors = 'ConnectionRefused: could not send the request to the registry\n';
+            return { errors, exit: 1, output: '' };
+        }
+        const plain = `{"name":"${viewed}","version":"1.0.0"}\n`;
+        return { exit: 0, output: state.registry.get(viewed) ?? plain };
     }
-    if (verb === 'add' && rest[0] === '-g' && rest[1] !== undefined) {
-        state.held.add(`bun:${rest[1]}`);
-        return { exit: 0, output: '' };
-    }
-    return { exit: 1, output: '' };
+    const asked = /^bun (?<verb>add|remove) -g (?<name>\S+)$/u.exec(line)?.groups;
+    return asked === undefined
+        ? { exit: 1, output: '' }
+        : changing(state, asked.verb ?? '', asked.name ?? '');
 }

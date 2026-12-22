@@ -22,7 +22,11 @@ function written(way: string | undefined, id: string): string {
     if (way === 'uv') {
         return `1.0\n${id}\n${id}\n`;
     }
-    return `${way === 'apt' ? '1.0' : '1700000000'}\n${id}\n`;
+    const versions = new Map([
+        ['apt', '1.0'],
+        ['bun', '1.0.0'],
+    ]);
+    return `${versions.get(way ?? '') ?? '1700000000'}\n${id}\n`;
 }
 
 // value: each install or reinstall creates new manager metadata, even at the same version
@@ -53,27 +57,42 @@ export class Copies extends Set<string> {
             : { exit: 1, output: '' };
     }
 
+    // value: the entry of a package Bun lists, which is none while its lock is missing.
+    #bunned(name: string): string {
+        const listed = this.has('bun-no-lock') ? [] : [...this];
+        return listed.find((one) => one.startsWith(`bun:${name}@`)) ?? '';
+    }
+
+    // value: the entry of a copy: Bun's holds its version.
+    #entry(way: string | undefined, name: string): string {
+        return way === 'bun' ? this.#bunned(name) : keyOf(way, name);
+    }
+
+    // value: the identity of a copy, in the format its reader asks `stat` for.
+    #id(key: string, body: string): string {
+        const inode = this.#inodes.get(key);
+        return (/stat -[cf] "(?<format>[^"]+)"/u.exec(body)?.groups?.format ?? '')
+            .replace('%d', String(this.device))
+            .replace('%i', String(inode))
+            .replace(/%\.9(?:Z|Fc)/u, '1700000000.123456789')
+            .replace('%z', `2023-11-14 22:13:20.123456789 ${this.zone}`);
+    }
+
     receipt(argv: readonly string[]): Ran | undefined {
         const [shell, flags, body = '', , way, name] = argv;
         if (
-            shell !== '/bin/sh' ||
-            flags !== '-ec' ||
+            `${shell ?? ''} ${flags ?? ''}` !== '/bin/sh -ec' ||
             !body.includes('stat ') ||
             name === undefined
         ) {
             return undefined;
         }
-        const key = keyOf(way, name);
-        // invariant: uv's reader asks uv for its folder, so it fails on a machine that lost uv.
-        if (!this.has(key) || (way === 'uv' && !this.has('uv'))) {
+        const key = this.#entry(way, name);
+        // invariant: the readers of uv and Bun ask them for their folder, so each fails on a machine that lost it.
+        const asked = way === 'uv' || way === 'bun' ? way : key;
+        if (!this.has(key) || !this.has(asked)) {
             return { exit: 1, output: '' };
         }
-        const inode = this.#inodes.get(key);
-        const id = (/stat -[cf] "(?<format>[^"]+)"/u.exec(body)?.groups?.format ?? '')
-            .replace('%d', String(this.device))
-            .replace('%i', String(inode))
-            .replace(/%\.9(?:Z|Fc)/u, '1700000000.123456789')
-            .replace('%z', `2023-11-14 22:13:20.123456789 ${this.zone}`);
-        return { exit: 0, output: written(way, id) };
+        return { exit: 0, output: written(way, this.#id(key, body)) };
     }
 }

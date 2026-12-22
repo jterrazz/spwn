@@ -55,6 +55,20 @@ const uv = [
     'fi',
 ].join('\n');
 
+// invariant: a package's folder is the one thing of it that only an install of it writes anew. Its files and its command
+// are not: Bun links the files from a cache other projects share, so one of theirs moves them. It is read only while
+// Bun lists the package as one that was asked for.
+const bun = [
+    'PATH="$PATH:$HOME/.bun/bin"',
+    'list=$(bun pm ls -g)',
+    `root=$(printf '%s\\n' "$list" | sed -n '1s/ node_modules (.*//p')`,
+    `version=$(printf '%s\\n' "$list" | awk -v own="$2@" 'NR > 1 && index($2, own) == 1 { print substr($2, length(own) + 1) }')`,
+    'dir="$root/node_modules/$2"',
+    '[ -n "$root" ] && [ -n "$version" ] && [ -d "$dir" ] && [ ! -L "$dir" ] || exit 1',
+    'echo "$version"',
+    'if [ "$(uname)" = Darwin ]; then /usr/bin/stat -f "%i:%.9Fc" "$dir"; else stat -c "%i:%.9Z" -- "$dir"; fi',
+].join('\n');
+
 const one = /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u;
 
 // value: how a manager is read for the identity of a copy, and the commands a person runs for themselves. A manager of
@@ -71,6 +85,13 @@ const managers = {
         repair: 'brew uninstall --formula',
         script: homebrew,
         update: { says: 'brew upgrade --formula' },
+    },
+    bun: {
+        evident: true,
+        id: one,
+        repair: 'bun remove -g',
+        script: bun,
+        update: { each: '@latest', says: 'bun add -g' },
     },
     cask: {
         id: one,

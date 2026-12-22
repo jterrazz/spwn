@@ -102,7 +102,7 @@ async function answerOf(
     const ran = await machine
         .run(context, ...inC(of.manager.asks(name, options)))
         .catch(() => undefined);
-    const cut = ran === undefined ? undefined : of.manager.unheard?.(name, ran.exit);
+    const cut = ran === undefined ? undefined : of.manager.unheard?.(name, ran);
     if (cut !== undefined) {
         throw stepFailed.of(`${of.plugin}: ${cut}`);
     }
