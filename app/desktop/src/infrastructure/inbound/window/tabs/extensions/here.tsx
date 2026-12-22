@@ -1,4 +1,3 @@
-import { Dot } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { Resolved } from '../../../../../application/fleet/levels.ts';
@@ -25,18 +24,6 @@ export function Unserved({ sentence }: { readonly sentence: string }): ReactElem
         <div className="empty quiet-answer">
             <Icon name="host" />
             <span>{sentence}</span>
-        </div>
-    );
-}
-
-// invariant: a read the engine could not answer says the engine's own sentence in place, beside a red dot.
-export function Unread({ said }: { readonly said: string }): ReactElement {
-    return (
-        <div className="row">
-            <Dot tone="bad" />
-            <span className="tx">
-                <b>{said}</b>
-            </span>
         </div>
     );
 }

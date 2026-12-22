@@ -58,7 +58,7 @@ function Failing(): ReactElement {
     );
 }
 
-const rows = () => Array.from(document.querySelectorAll('.row.waiting'), (one) => one.textContent);
+const rows = () => Array.from(document.querySelectorAll('.notice'), (one) => one.textContent);
 
 function composed(
     Page: () => ReactElement,
@@ -154,7 +154,7 @@ describe('context', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('an act that lasts and a read that fails are two notices, and the button names the read', async () => {
+    test('an act that lasts and a read that fails are one line, the read behind a count', async () => {
         // Given - the devices read, an act sent, and one read of the page that never answers
         globalThis.history.replaceState(null, '', '#/machines');
         const timer = fakeClock();
@@ -179,10 +179,14 @@ describe('context', () => {
                 heard(fleet.extensions);
                 void fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
                 timer.pass(4000);
+                await visitor.click(button('1 more'));
                 await visitor.see(button('Read again'));
                 drawn.push(rows());
                 timer.pass(28_000);
                 await visitor.see(content('The engine did not answer', { exact: false }));
+                drawn.push(rows());
+                await visitor.click(button('1 more'));
+                await visitor.gone(button('Read again'));
                 drawn.push(rows());
             },
         );
@@ -190,13 +194,14 @@ describe('context', () => {
         // Then - nothing offers to try again beside the words of the act
         expect(drawn).toStrictEqual([
             [
-                'Waiting for the engine to finish.',
+                'Waiting for the engine to finish.1 more',
                 'This page is taking longer than usual to read.Read again',
             ],
             [
-                'Still waiting. The action may be running. Do not repeat it.',
+                'Still waiting. The action may be running. Do not repeat it.1 more',
                 'The engine did not answer for all of this page.Read again',
             ],
+            ['Still waiting. The action may be running. Do not repeat it.1 more'],
         ]);
     });
 

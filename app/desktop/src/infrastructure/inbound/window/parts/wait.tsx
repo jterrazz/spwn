@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Pending, Read } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
 import { usePage } from '../shell/context.tsx';
 import { againOf, Stale } from '../shell/stale.tsx';
+import { Owning } from './unread.tsx';
 
 function useWaiting(except?: readonly string[]): Pending | undefined {
     const { fleet } = usePage();
@@ -13,38 +14,83 @@ function useWaiting(except?: readonly string[]): Pending | undefined {
     return waiting;
 }
 
-export function Waiting(): null | ReactElement {
+export function Waiting({
+    except,
+}: {
+    readonly except?: readonly string[];
+}): null | ReactElement {
     const { clock } = usePage();
-    return notice(useWaiting(), clock());
+    return <Line said={noticesOf(useWaiting(except), clock())} />;
+}
+
+type Notice = { readonly key: string; readonly said: ReactElement };
+
+// invariant: whatever waits, a page has one line of it: the act first, for it may be waiting for its person, and the
+// invariant: rest behind a count.
+function Line({ said }: { readonly said: readonly Notice[] }): null | ReactElement {
+    const [open, show] = useState(false);
+    const [first, ...others] = said;
+    if (first === undefined) {
+        return null;
+    }
+    return (
+        <div className="notices">
+            <div className="notice">
+                {first.said}
+                {others.length === 0 ? null : (
+                    <button
+                        aria-expanded={open}
+                        className="lnk small t3"
+                        onClick={() => {
+                            show(!open);
+                        }}
+                        type="button"
+                    >
+                        {`${String(others.length)} more`}
+                    </button>
+                )}
+            </div>
+            {open
+                ? others.map((one) => (
+                      <div className="notice" key={one.key}>
+                          {one.said}
+                      </div>
+                  ))
+                : null}
+        </div>
+    );
 }
 
 // invariant: an act that waits and a read to ask again are two notices: no button that says to try again stands beside
 // invariant: the words of an act that must not be repeated.
-function notice(read: Pending | undefined, now: number): null | ReactElement {
-    if (!read || (!read.retry && read.acting === undefined)) {
-        return null;
-    }
+function noticesOf(read: Pending | undefined, now: number): readonly Notice[] {
+    return [
+        ...(read?.acting === undefined ? [] : [{ key: 'act', said: acting(read) }]),
+        ...(read?.retry === undefined ? [] : [{ key: 'read', said: asking(read, now) }]),
+    ];
+}
+
+function acting({ acting: words, leave }: Pending): ReactElement {
     return (
         <>
-            {read.acting === undefined ? null : (
-                <div className="row waiting" role="status">
-                    {read.acting}
-                    {read.leave === undefined ? null : (
-                        <button className="btn sm" onClick={read.leave} type="button">
-                            Stop waiting
-                        </button>
-                    )}
-                </div>
+            <span role="status">{words}</span>
+            {leave === undefined ? null : (
+                <button className="btn sm" onClick={leave} type="button">
+                    Stop waiting
+                </button>
             )}
-            {read.retry ? (
-                <div className="row waiting" role="status">
-                    {wordsOf(read)}
-                    {read.last === undefined ? null : ` Last read at ${stamp(read.last, now)}.`}
-                    <button className="btn sm" onClick={read.retry} type="button">
-                        {againOf(read.acting)}
-                    </button>
-                </div>
-            ) : null}
+        </>
+    );
+}
+
+function asking(read: Pending, now: number): ReactElement {
+    const dated = read.last === undefined ? '' : ` Last read at ${stamp(read.last, now)}.`;
+    return (
+        <>
+            <span role="status">{`${wordsOf(read)}${dated}`}</span>
+            <button className="btn sm" onClick={read.retry} type="button">
+                {againOf(read.acting)}
+            </button>
         </>
     );
 }
@@ -67,23 +113,41 @@ const DEVICES = ['machines.watch', 'machines.show', 'devices.list'];
 // invariant: a stale list has its own notice, and every other read shares one: a chart and a meter waiting on the same
 // invariant: request never offer two retries. A list that offers its retry presses the other's too, so an engine gone
 // invariant: silent is one button, and an act still running is said beside it.
-function Refreshing({ read }: { readonly read: Read<unknown> }): ReactElement {
+function Refreshing({
+    except,
+    read,
+}: {
+    readonly except: readonly string[];
+    readonly read: Read<unknown>;
+}): ReactElement {
     const { clock } = usePage();
     const now = clock();
-    const other = useWaiting(DEVICES);
+    const other = useWaiting(except);
     const state = read.kind === 'read' ? read.refresh : read;
-    const acting = other?.acting;
-    const only: Pending | undefined =
-        acting === undefined ? undefined : { acting, kind: 'waiting', leave: other?.leave };
-    return (
-        <>
-            <Stale again={againOf(acting)} also={other?.retry} now={now} read={read} />
-            {notice(state?.retry === undefined ? other : only, now)}
-        </>
-    );
+    const notices = noticesOf(other, now);
+    const list = {
+        key: 'list',
+        said: <Stale again={againOf(other?.acting)} also={other?.retry} now={now} read={read} />,
+    };
+    const act = notices.filter((one) => one.key === 'act');
+    const rest = notices.filter((one) => one.key === 'read' && state?.retry === undefined);
+    return <Line said={[...act, list, ...rest]} />;
 }
 
-// invariant: only the page of a guest is inert, while the list is asked.
+// value: the calls the parts of a page say themselves, and what gives them one.
+function useOwned() {
+    const [owned, setOwned] = useState<readonly string[]>([]);
+    const own = useCallback((call: string) => {
+        setOwned((calls) => [...calls, call]);
+        return () => {
+            setOwned((calls) => calls.toSpliced(calls.indexOf(call), 1));
+        };
+    }, []);
+    return [owned, own] as const;
+}
+
+// invariant: the line of what waits stands in the column of its page, and stays within reach while the page of a guest
+// invariant: is inert, which it is only while the list is asked.
 export function PageReads({
     children,
     guest,
@@ -96,15 +160,27 @@ export function PageReads({
     readonly refreshing: Read<unknown> | undefined;
 }): ReactElement {
     const waiting = refreshing?.kind === 'read' && refreshing.refresh?.kind !== 'unread';
+    const [owned, own] = useOwned();
+    const except = useMemo(() => [...DEVICES, ...owned], [owned]);
     return (
-        <>
-            {refreshing === undefined ? <Waiting /> : <Refreshing read={refreshing} />}
+        <Owning value={own}>
             <div aria-busy={waiting} className="pg" ref={page}>
-                <div className="in" inert={waiting && guest}>
-                    {children}
+                <div className="in">
+                    {refreshing === undefined ? (
+                        <Waiting except={owned} />
+                    ) : (
+                        <Refreshing except={except} read={refreshing} />
+                    )}
+                    {guest ? (
+                        <div className="held" inert={waiting}>
+                            {children}
+                        </div>
+                    ) : (
+                        children
+                    )}
                 </div>
             </div>
-        </>
+        </Owning>
     );
 }
 

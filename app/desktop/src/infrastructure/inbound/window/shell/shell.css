@@ -592,11 +592,19 @@
     height: 32px;
     width: 40%;
 }
-.waiting {
-    gap: 16px;
+.notices {
+    display: grid;
+    gap: var(--sp2);
+    color: var(--t2);
 }
-.row.waiting {
-    padding-inline: var(--gutter);
+.notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp2);
+}
+.held {
+    display: contents;
 }
 
 .in:has(.setrow),

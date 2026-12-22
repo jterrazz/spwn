@@ -170,6 +170,21 @@ describe('images', () => {
         expect(wayOutOf({ ...image, repair, state: 'interrupted' })).toBeUndefined();
     });
 
+    test('a copy whose maker is unknown is never put in place, only deleted by its own name', () => {
+        // Given - a sentence that would finish it
+        const image = { name: 'next-macos', size: UNSERVED, system: '', usedBy: UNSERVED };
+        const repair = 'Run `spwn images update macos`, which finishes it.';
+        const way = wayOutOf({ ...image, repair, state: 'interrupted', unproved: true });
+
+        // Then - the deletion of that copy, with the doubt said
+        expect(way?.verb).toBe('Delete…');
+        expect(way?.call).toStrictEqual({
+            inputs: { image: 'next-macos' },
+            name: 'images.delete',
+            unproved: true,
+        });
+    });
+
     test('no room leads to the deletion of the image, which says what it risks', async () => {
         // Given - an update refused for want of room
         const { drawn, engine, tell } = windowAt('#/library/images');

@@ -1,4 +1,4 @@
-import { Dot, PageHead, Section } from '@spwn/components/graphite';
+import { PageHead, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
@@ -7,6 +7,7 @@ import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
+import { Unread } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, usePost } from './acting.ts';
@@ -26,17 +27,6 @@ function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
         }
     }
     return named;
-}
-
-function Unread({ said }: { readonly said: string }): ReactElement {
-    return (
-        <div className="row">
-            <Dot tone="bad" />
-            <span className="tx">
-                <b>{said}</b>
-            </span>
-        </div>
-    );
 }
 
 // invariant: the needs band says only what was read: bones while waiting, the engine's sentence when it could not be
@@ -63,7 +53,7 @@ function Needs({
     if (needs.kind !== 'read') {
         return (
             <Section title="Needs you">
-                {needs.kind === 'unread' ? <Unread said={needs.said} /> : <div className="row" />}
+                {needs.kind === 'unread' ? <Unread read={needs} said={needs.said} /> : <div className="row" />}
             </Section>
         );
     }

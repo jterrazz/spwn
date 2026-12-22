@@ -77,10 +77,18 @@ const on = (name: string, image: Image): Call => ({
 
 // invariant: what an interrupted build or update left has the button its own `repair` names: the deletion of that name
 // alone, or the update that finishes its whole copy, which is never deleted. A repair that names another image, or
-// neither act, has none.
+// neither act, has none. A guest whose maker is unknown is never put in place: its own deletion is its one way out.
 export function wayOutOf(image: Image): undefined | WayOut {
     if (image.state === 'older') {
         return { call: on('images.update', image), verb: 'Update…' };
+    }
+    const deletion = {
+        call: on('images.delete', image),
+        verb: 'Delete…',
+        words: 'Check that nothing of yours is in it, then delete it. Your images and machines stay.',
+    };
+    if (image.state === 'interrupted' && image.unproved) {
+        return deletion;
     }
     const named = /`\S+ images (?<act>delete|update) (?<name>[^\s`]+)/u.exec(
         image.repair ?? '',
@@ -92,13 +100,7 @@ export function wayOutOf(image: Image): undefined | WayOut {
             words: 'The new copy is whole. Finish puts it in place.',
         };
     }
-    return named?.act === 'delete' && named.name === image.name
-        ? {
-              call: on('images.delete', image),
-              verb: 'Delete…',
-              words: 'Check that nothing of yours is in it, then delete it. Your images and machines stay.',
-          }
-        : undefined;
+    return named?.act === 'delete' && named.name === image.name ? deletion : undefined;
 }
 
 // value: the way out of what was left: in words with the button beside them, its command under details; the engine's

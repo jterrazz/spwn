@@ -12,9 +12,10 @@ import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { Unread } from '../../parts/unread.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
-import { capital, powerOf, Unread, Unserved } from './here.tsx';
+import { capital, powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 
 // value: what is said under the figure: what the setting's value says comes after it ("Until 18:00, then while
@@ -94,7 +95,7 @@ export function Awake({ here }: { readonly here: Here }): ReactElement {
         return <div aria-busy="true" className="bones" />;
     }
     if (read.kind === 'unread') {
-        return <Unread said={read.said} />;
+        return <Unread read={read} said={read.said} />;
     }
     return <Kept awake={servedOf(read.value)} here={here} stamp={agedOf(read, now)} />;
 }
