@@ -38,9 +38,15 @@ function shelf(): Shelf {
     };
 }
 
-// value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, and a
-// path they hold.
-export type Guest = { arch: string; holds?: string; release: string; version: string };
+// value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, a path they
+// hold, and how apt ends its dry run.
+export type Guest = {
+    arch: string;
+    dry?: Ran;
+    holds?: string;
+    release: string;
+    version: string;
+};
 
 const reader =
     (held: ReadonlyMap<string, string>) =>
@@ -63,6 +69,9 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         }
         if (command[0] === 'apt-cache') {
             return said(`Package: tool\nVersion: ${guest.version}\n`);
+        }
+        if (guest.dry !== undefined && command[0] === 'apt-get' && command.includes('-s')) {
+            return guest.dry;
         }
         if (guest.holds !== undefined && line === `test -e ${guest.holds}`) {
             return said('');
@@ -135,6 +144,7 @@ export type Covered = {
     readonly differences: readonly string[];
     readonly plan: {
         readonly digest: string;
+        readonly notices?: readonly { readonly key: string; readonly says: string }[];
         readonly steps: readonly { readonly does: string }[];
     };
 };

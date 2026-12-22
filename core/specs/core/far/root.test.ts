@@ -359,7 +359,7 @@ describe('root', () => {
         const told = await on.run('machinefile', 'apply', '--on', 'dev', '--seen', digest, '--yes');
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
-        const at = on.asked.findIndex((args) => args.includes('install'));
+        const at = on.asked.findIndex((args) => args.includes('sudo') && args.includes('install'));
         const ended = on.asked[at]?.slice(-8).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
@@ -382,7 +382,7 @@ describe('root', () => {
         const told = await on.run('plugins', 'install', 'tool', '--on', 'dev', '--confirm', 'tool');
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
-        const at = on.asked.findIndex((args) => args.includes('install'));
+        const at = on.asked.findIndex((args) => args.includes('sudo') && args.includes('install'));
         const ended = on.asked[at]?.slice(-8).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([

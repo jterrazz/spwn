@@ -46,7 +46,7 @@ Usage: `spwn-next settings refresh <name> [--on <machine>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<name>`: the public setting to read and bring up to date
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -85,7 +85,7 @@ Usage: `spwn-next settings set <name> <value> [--on <machine>] [--all] [--with-m
 - `<value>`: the value it takes
 - `--all`: change the level for all machines of the answering engine
 - `--with-machines`: change the level for the device and its machines
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -148,7 +148,7 @@ Usage: `spwn-next settings unset <name> [--on <machine>] [--all] [--with-machine
 - `--all`: change the level for all machines of the answering engine
 - `--with-machines`: change the level for the device and its machines
 - `--seen`: the digest shown for this level removal, required with --yes
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

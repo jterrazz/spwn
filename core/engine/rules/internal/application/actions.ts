@@ -191,8 +191,20 @@ async function guestOf(context: Context, target: Target): Promise<string> {
     return target.host ? '' : await target.creation(context);
 }
 
-// invariant: what a clean-up of machines could not prove is named in its failure, every one, and the first is the
-// machine of its line in the journal, which holds one.
+// value: the longest name the journal keeps, in letters.
+const longest = 64;
+
+// value: the first of several machines and how many more there are, so it never passes for the only one; its name is cut
+// before the count is.
+function amongst(first: string, others: number): string {
+    const more = others === 0 ? '' : ` and ${others} other${others === 1 ? '' : 's'}`;
+    const letters = Array.from(first);
+    const room = longest - more.length;
+    return `${letters.length > room ? `${letters.slice(0, room - 1).join('')}…` : first}${more}`;
+}
+
+// invariant: every machine a clean-up could not prove is named in its failure, and its line in the journal names the
+// first and says how many more.
 async function run(
     context: Context,
     target: Target,
@@ -215,7 +227,7 @@ async function run(
                 .filter((one) => one.manual === true)
                 .map((one) => one.name ?? one.id);
             if (doubted[0] !== undefined) {
-                about(doubted[0]);
+                about(amongst(doubted[0], doubted.length - 1));
                 throw unproved.of(doubted.join(', '));
             }
         } else if (id === 'images') {

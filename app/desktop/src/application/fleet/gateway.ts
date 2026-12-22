@@ -1,4 +1,5 @@
 import type { EngineLine } from '../gateway/engine.ts';
+import type { Change } from './changed.ts';
 import type {
     Account,
     Awake,
@@ -30,7 +31,7 @@ import type {
     Span,
     ThisDevice,
 } from './model.ts';
-import type { Attempt, Follow, Served, Waiting } from './read.ts';
+import type { Attempt, Follow, Hearing, Served, Waiting } from './read.ts';
 
 // value: an account a computer is ready to use and nobody signed in to yet, with the command its own check gives.
 export type SignIn = { readonly name: string; readonly command?: string };
@@ -124,7 +125,7 @@ export type Job = {
 // value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
 export type Covered = {
     readonly covered: boolean;
-    readonly differences: readonly string[];
+    readonly differences: readonly Change[];
     readonly plan: Preview;
 };
 export type Progress = (operation: Operation, index: number) => void;
@@ -134,7 +135,7 @@ export type Fleet = {
     readonly covered?: (
         machine: string,
         seen: { readonly digest: string; readonly press: string },
-        attempt?: Attempt,
+        attempt?: Attempt | Hearing,
     ) => Promise<Covered>;
     readonly about?: (file: string) => Follow<About>;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
@@ -168,7 +169,7 @@ export type Fleet = {
         machine: string,
         only: string | undefined,
         remove: boolean,
-        attempt?: Attempt,
+        attempt?: Attempt | Hearing,
     ) => Promise<Preview>;
     readonly rules: Follow<Served<Rules>>;
     readonly waiting?: Waiting;

@@ -29,6 +29,8 @@ async function foreseen(answer: object, image = 'ubuntu-24.04') {
     return { asked: engine.of('machinefile.preview')[0]?.input, seen: await read };
 }
 
+const bare = (says: string) => ({ kind: '', about: '', says });
+
 async function covered(answer: object) {
     const engine = holding();
     const link = { timer: clock(), transport: engine.transport };
@@ -53,7 +55,7 @@ describe('foreseen', () => {
         expect(named.seen).toMatchObject({
             coverable: true,
             digest: 'sha256:1',
-            unknown: ['what the image already holds'],
+            unknown: [{ kind: 'held', says: 'what the image already holds' }],
         });
     });
 
@@ -91,6 +93,22 @@ describe('foreseen', () => {
         // Then - with the plan an apply would run
         expect(same).toMatchObject({ covered: true, plan: { digest: plan.digest } });
         expect(odd.covered).toBe(false);
+    });
+
+    test('a difference keeps its kind only beside the sentence it repeats', async () => {
+        // Given - one row in its place, one that repeats another sentence, and an engine with no rows
+        const row = { kind: 'source', key: '', about: '@spwn/setup', says: 'edited' };
+        const base = { machine: 'lab', preview: 'sha256:1', absent: [], plan, covered: false };
+        const differences = ['edited', 'moved'];
+        const told = await covered({ answer: { ...base, differences, changes: [row, row] } });
+        const older = await covered({ answer: { ...base, differences } });
+
+        // Then - no sentence is lost, and none is given a kind that is not its own
+        expect(told.differences).toStrictEqual([
+            { kind: 'source', about: '@spwn/setup', says: 'edited' },
+            bare('moved'),
+        ]);
+        expect(older.differences).toStrictEqual(differences.map(bare));
     });
 
     test.each([

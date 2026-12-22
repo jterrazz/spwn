@@ -56,7 +56,7 @@ async function night(machines: readonly ReturnType<typeof bench>[]) {
 }
 
 describe('doubted', () => {
-    test('a clean-up that leaves machines names each in its failure, and the first in its line', async () => {
+    test('a clean-up that leaves machines names each in its failure, and says in its line that there are more', async () => {
         // Given - one proved throwaway between two that are not
         const machines = [
             bench('box', 'Build Box', true),
@@ -74,7 +74,7 @@ describe('doubted', () => {
                 call: 'machines.cleanup',
                 code: 'rules.machine-unproved',
                 subject: 'Build Box, Lab',
-                target: 'Build Box',
+                target: 'Build Box and 1 other',
             },
         ]);
     });
@@ -89,5 +89,21 @@ describe('doubted', () => {
         // Then - it went, and the line holds no machine
         expect(gone).toStrictEqual(['old']);
         expect(lines).toStrictEqual([{ call: 'machines.cleanup', target: undefined }]);
+    });
+
+    test.each([
+        [['Build Box'], 'Build Box'],
+        [['Build Box', 'Lab', 'Old'], 'Build Box and 2 others'],
+        [['b'.repeat(64), 'Lab'], `${'b'.repeat(51)}… and 1 other`],
+    ])('a line about %j says %s', async (names, says) => {
+        // Given - that many throwaways nothing proves
+        const machines = names.map((name, at) => bench(`m${at}`, name, true));
+
+        // When - the night cleans up
+        const { lines } = await night(machines);
+
+        // Then - one name is never taken for the only one, and the line stays within what the journal keeps
+        expect(lines).toMatchObject([{ subject: names.join(', '), target: says }]);
+        expect(Array.from(says).length).toBeLessThanOrEqual(64);
     });
 });

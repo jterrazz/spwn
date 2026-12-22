@@ -1,7 +1,9 @@
 import { bind, bindFollow, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Plan } from '../../../../kernel/call/call.ts';
+import { isPanic } from '../../../../kernel/call/panic.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { FailureError, refused } from '../../../../kernel/failure/failure.ts';
+import { FailureError, held as heldBy, refused } from '../../../../kernel/failure/failure.ts';
+import { unexpected } from '../../../../kernel/failure/mode.ts';
 import { beatOf, jobFailed } from '../../contract/beat.ts';
 import type { Beat } from '../../contract/beat.ts';
 import {
@@ -65,9 +67,26 @@ const unwritten: Log = {
     },
 };
 
+function sofar(ran: readonly string[], unasked: readonly string[]): string {
+    return [
+        ...(ran.length === 0 ? [] : [`already stopped: ${ran.join(', ')}`]),
+        ...(unasked.length === 0 ? [] : [`not asked: ${unasked.join(', ')}`]),
+    ].join('; ');
+}
+
+// value: why a stop ended the quit: the machine kept when it was refused, the failure it declares, and for any other
+// error one that can name the machines already stopped; the words of a slip of the code are never said.
+function unstopped(name: string, error: unknown): FailureError {
+    if (error instanceof FailureError && error.mode.type === refused) {
+        return machineKept.of(name);
+    }
+    return heldBy(error) ?? (isPanic(error) ? unexpected.of('') : unexpected.because('', error));
+}
+
 // invariant: asked to stop the machines, the quit lists them, and each one that runs is stopped first, its disk kept:
 // machines that cannot be listed, or one that cannot be stopped, refuse the quit, so Spwn stays open; one whose stop is
-// refused is said as kept. The process is asked to end once the call answered.
+// refused is said as kept. The quit is off from there, so no other is stopped for it: the failure names the ones
+// already stopped, which stay so, and the ones never asked. The process is asked to end once the call answered.
 async function stopped(context: Context, life: Life): Promise<readonly string[]> {
     let names: readonly string[];
     try {
@@ -76,16 +95,17 @@ async function stopped(context: Context, life: Life): Promise<readonly string[]>
         throw machinesUnread.because('machines', error);
     }
     const ran: string[] = [];
-    for (const name of names.toSorted()) {
+    const sorted = names.toSorted();
+    for (const [at, name] of sorted.entries()) {
         try {
             if (await life.machines.stop(context, name)) {
                 ran.push(name);
             }
         } catch (error) {
-            if (error instanceof FailureError && error.mode.type === refused) {
-                throw machineKept.of(name);
+            if (heldBy(error) === undefined && ran.length === 0) {
+                throw error;
             }
-            throw error;
+            throw unstopped(name, error).adding(sofar(ran, sorted.slice(at + 1)));
         }
     }
     return ran;

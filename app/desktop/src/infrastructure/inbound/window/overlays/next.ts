@@ -1,7 +1,7 @@
 import type { Call, Machine, MachineMachinefile } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { awaiting } from '../../../../application/fleet/setup.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
+import { awaiting } from '../../../../application/fleet/stage.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 
 export const matching = (file: MachineMachinefile | undefined): boolean =>
     file !== undefined && servedOf(file.matches) === true;

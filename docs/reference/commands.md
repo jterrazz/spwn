@@ -140,19 +140,19 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## machinefile
 
-| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                 |
-| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--yes` or `--remove --confirm <machine>` |
-| `spwn machinefile covered`                  | `machinefile.covered`  | No               | `<preview>`        | `--on <machine>` `--press <press>`                                                                                      |
-| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                              |
-| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                        |
-| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                          |
-| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                        |
-| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                      |
-| `spwn machinefile preview`                  | `machinefile.preview`  | No               | `<machinefile>`    | `--system <system>` `--release <release>` `--arch <arch>`                                                               |
-| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                |
-| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--yes`                                                                                |
-| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                        |
+| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                          |
+| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--plan` `--yes` or `--remove --confirm <machine>` |
+| `spwn machinefile covered`                  | `machinefile.covered`  | No               | `<preview>`        | `--on <machine>` `--press <press>`                                                                                               |
+| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                                       |
+| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                                 |
+| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                                   |
+| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                                 |
+| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                               |
+| `spwn machinefile preview`                  | `machinefile.preview`  | No               | `<machinefile>`    | `--system <system>` `--release <release>` `--arch <arch>`                                                                        |
+| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                         |
+| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--plan` `--yes`                                                                                |
+| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                                 |
 
 ## machines
 
@@ -195,27 +195,27 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## plugins
 
-| Command                             | Call              | Link eligibility | Takes           | Options                                                                              |
-| ----------------------------------- | ----------------- | ---------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `spwn plugins import`               | `plugins.import`  | No               | `<folder>`      | `--on <machine>`                                                                     |
-| `spwn plugins install`              | `plugins.install` | No               | `<plugin...>`   | `--on <machine>` `--seen <seen>` `--confirm <plugin>`                                |
-| `spwn plugins list`, `spwn plugins` | `plugins.list`    | No               |                 | `--on <machine>` `--all`                                                             |
-| `spwn plugins move`                 | `plugins.move`    | No               | `<plugin>`      | `--on <machine>` `--to <to>`                                                         |
-| `spwn plugins plan`                 | `plugins.plan`    | No               | `<plugin...>`   | `--on <machine>`                                                                     |
-| `spwn plugins remove`               | `plugins.remove`  | No               | `<plugin...>`   | `--on <machine>` `--confirm <plugin>`                                                |
-| `spwn plugins show`                 | `plugins.show`    | No               | `<plugin>`      | `--on <machine>`                                                                     |
-| `spwn plugins update`               | `plugins.update`  | No               | `[<plugin...>]` | `--on <machine>` `--manager <manager>` `--confirm <plugin>` or `--confirm <machine>` |
+| Command                             | Call              | Link eligibility | Takes           | Options                                                                                       |
+| ----------------------------------- | ----------------- | ---------------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `spwn plugins import`               | `plugins.import`  | No               | `<folder>`      | `--on <machine>`                                                                              |
+| `spwn plugins install`              | `plugins.install` | No               | `<plugin...>`   | `--on <machine>` `--seen <seen>` `--plan` `--confirm <plugin>`                                |
+| `spwn plugins list`, `spwn plugins` | `plugins.list`    | No               |                 | `--on <machine>` `--all`                                                                      |
+| `spwn plugins move`                 | `plugins.move`    | No               | `<plugin>`      | `--on <machine>` `--to <to>` `--plan`                                                         |
+| `spwn plugins plan`                 | `plugins.plan`    | No               | `<plugin...>`   | `--on <machine>`                                                                              |
+| `spwn plugins remove`               | `plugins.remove`  | No               | `<plugin...>`   | `--on <machine>` `--plan` `--confirm <plugin>`                                                |
+| `spwn plugins show`                 | `plugins.show`    | No               | `<plugin>`      | `--on <machine>`                                                                              |
+| `spwn plugins update`               | `plugins.update`  | No               | `[<plugin...>]` | `--on <machine>` `--manager <manager>` `--plan` `--confirm <plugin>` or `--confirm <machine>` |
 
 ## ports
 
-| Command                         | Call              | Link eligibility | Takes     | Options                                                           |
-| ------------------------------- | ----------------- | ---------------- | --------- | ----------------------------------------------------------------- |
-| `spwn ports declare`            | `ports.declare`   | Yes              | `<port>`  | `--on <machine>` `--via <via>` `--url <url>`                      |
-| `spwn ports https`              | `ports.https`     | Yes              | `<state>` | `--on <machine>`                                                  |
-| `spwn ports list`, `spwn ports` | `ports.list`      | Yes              |           | `--on <machine>` `--all`                                          |
-| `spwn ports share`              | `ports.share`     | Yes              | `<port>`  | `--on <machine>` `--to <to>` `--confirm public` for `--to public` |
-| `spwn ports undeclare`          | `ports.undeclare` | Yes              | `<port>`  | `--on <machine>`                                                  |
-| `spwn ports unshare`            | `ports.unshare`   | Yes              | `<port>`  | `--on <machine>`                                                  |
+| Command                         | Call              | Link eligibility | Takes     | Options                                                                    |
+| ------------------------------- | ----------------- | ---------------- | --------- | -------------------------------------------------------------------------- |
+| `spwn ports declare`            | `ports.declare`   | Yes              | `<port>`  | `--on <machine>` `--via <via>` `--url <url>`                               |
+| `spwn ports https`              | `ports.https`     | Yes              | `<state>` | `--on <machine>` `--plan`                                                  |
+| `spwn ports list`, `spwn ports` | `ports.list`      | Yes              |           | `--on <machine>` `--all`                                                   |
+| `spwn ports share`              | `ports.share`     | Yes              | `<port>`  | `--on <machine>` `--to <to>` `--plan` `--confirm public` for `--to public` |
+| `spwn ports undeclare`          | `ports.undeclare` | Yes              | `<port>`  | `--on <machine>`                                                           |
+| `spwn ports unshare`            | `ports.unshare`   | Yes              | `<port>`  | `--on <machine>` `--plan`                                                  |
 
 ## preferences
 
@@ -464,7 +464,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`link.refused`](../../core/engine/link/contract/link.ts)                              | 2    | the two Macs do not say hello the same way, or a channel of security differs between them, so nothing passes                                                                                                                                                                                                        |
 | [`link.replayed`](../../core/engine/link/contract/link.ts)                             | 2    | the frame was already received, or follows an earlier hello, so it is not answered again                                                                                                                                                                                                                            |
 | [`link.stopped`](../../core/engine/link/contract/link.ts)                              | 2    | the far Mac was told to stop the call, and the call ended there without finishing                                                                                                                                                                                                                                   |
-| [`link.unanswered`](../../core/engine/link/contract/link.ts)                           | 1    | the far Mac was sent the call, and the link ended before its answer came                                                                                                                                                                                                                                            |
+| [`link.unanswered`](../../core/engine/link/contract/link.ts)                           | 1    | the far Mac was sent the call, and did not say for sure what became of it                                                                                                                                                                                                                                           |
 | [`link.unbegun`](../../core/engine/link/contract/link.ts)                              | 2    | the call was stopped before it left this Mac, so the far Mac was asked nothing                                                                                                                                                                                                                                      |
 | [`link.undescribed`](../../core/engine/link/contract/link.ts)                          | 2    | the channel asked is not one this build describes, so there is no description of it to give                                                                                                                                                                                                                         |
 | [`link.unopened`](../../core/engine/link/contract/link.ts)                             | 2    | the device asked a call before it said hello, so nothing is answered                                                                                                                                                                                                                                                |

@@ -38,7 +38,7 @@ Usage: `spwn-next memory reset [--fresh] [--record <record>] [--plan] [--confirm
 
 - `--fresh`: start fresh: empty the whole memory and take the items Spwn keeps in the keychain; the disks of your machines and your preferences stay
 - `--record`: drop one record that cannot be read, `<store>/<key>` as the refusal names it, and nothing else
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `reset` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
