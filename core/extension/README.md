@@ -187,7 +187,7 @@ instead of a private state file. Keep irreplaceable owner records elsewhere.
 
 [Checks](concepts.ts) read state and report findings with repairs. They
 should make no changes. The engine passes a time to [jobs](../engine/engine/README.md#when-can-work-be-refused).
-Use that time. A [beat](../engine/engine/internal/application/beats.ts) can
+Use that time. A call that dates its answer asks `machine.now`, the same clock. A [beat](../engine/engine/internal/application/beats.ts) can
 skip a job. By default the minimum interval is 60 seconds. A read gets at
 most the lesser of that interval and 30 seconds. An act declares its own
 bound. A tick at or past the deadline signals cancellation and stops waiting.

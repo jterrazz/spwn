@@ -16,8 +16,9 @@ function guest() {
     const fake = (name: string, script: string) => {
         writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
     };
+    // value: an installer looks in the system's folders first, so the doubles stand in the first of them.
     const run = (script: string) =>
-        Bun.spawnSync(['sh', '-ec', script], {
+        Bun.spawnSync(['sh', '-ec', script.replace('PATH="/usr/local/bin:', `PATH="${bin}:`)], {
             env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
         }).exitCode;
     return { bin, fake, home, run, sample };
