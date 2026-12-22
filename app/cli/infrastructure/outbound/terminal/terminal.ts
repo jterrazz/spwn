@@ -81,8 +81,9 @@ export class Drawn implements Output {
         this.said = drawn.said;
     }
 
-    // invariant: a watch draws its whole document again at each change, a blank line between two.
-    answer(answer: Answer): void {
+    // invariant: a watch draws its whole document again at each change, a blank line between two. A drawing says itself
+    // which machines were not done.
+    answer(answer: Answer, undone?: Refusal): void {
         if (answer.call === '') {
             this.out.write(renamed(answer.words, this.program));
             return;
@@ -93,7 +94,7 @@ export class Drawn implements Output {
         }
         const view = this.present(answer.call, answer.document);
         if (view === undefined) {
-            this.data.answer(answer);
+            this.data.answer(answer, undone);
             return;
         }
         this.out.write(write(this.answers, view));

@@ -118,14 +118,16 @@ const beyond = new Set([
 // engine's clock, which dates a reading; `Machine.runGiven`, a command handed a secret on its input, never in its words; `Machine.mark`,
 // how a digest names that input; `Prepared.notices`, what a key's plan says with no step (the
 // setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
-// says beside them, and what a step says it left; and `History.owes`, what a fresh start must not forget.
+// says beside them, and what a step says it left; `Machine.fileNaming`, the file that decides a switch, which a plan
+// reads and `turn` alone answered; `Machine.turnedHere`, whether a machine has a switch of its own, which a plan reads to
+// name the one `turn` would write; and `History.owes`, what a fresh start must not forget.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['History', ['owes']],
     ['Job', ['acts', 'every']],
     ['Key', ['left', 'notices']],
-    ['Machine', ['address', 'facts', 'mark', 'now', 'runGiven']],
+    ['Machine', ['address', 'facts', 'fileNaming', 'mark', 'now', 'runGiven', 'turnedHere']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it

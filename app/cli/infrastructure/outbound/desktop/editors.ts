@@ -1,4 +1,4 @@
-import { editorKey } from '@spwn/core/engine/engine/contract/preferences';
+import { editorKey, noEditor } from '@spwn/core/engine/engine/contract/preferences';
 import { preferences } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { isAbsolute, join, relative } from 'node:path';
@@ -39,9 +39,10 @@ async function runnable({ kernel }: Given, path: string): Promise<boolean> {
     );
 }
 
-// value: the first program of a name in the folders this terminal searches, those named from the root alone.
+// invariant: the first program of a name in the folders this terminal searches; the kernel reads nothing by a path from
+// where the terminal stands, so a folder named from no root holds none.
 async function lookedFor(given: Given, name: string): Promise<string | undefined> {
-    for (const folder of given.path.split(':').filter((one) => isAbsolute(one))) {
+    for (const folder of given.path.split(':')) {
         const path = join(folder, name);
         if (await runnable(given, path)) {
             return path;
@@ -107,9 +108,7 @@ async function program(given: Given, context: Context, name: string): Promise<Pa
     }
     const path = await lookedFor(given, name);
     if (path === undefined) {
-        throw new Error(
-            `no editor \`${name}\` is in the folders this terminal searches: correct \`editor\` in ${join(given.home, preferences())}`,
-        );
+        throw noEditor.of(`${name} is in none of the folders this terminal searches`);
     }
     await keep(given, context, { name, path });
     return { editor: [path], found: path };

@@ -102,6 +102,8 @@ export function watching(
         },
         runGiven: held.runGiven,
         turn: held.turn,
+        fileNaming: held.fileNaming,
+        turnedHere: held.turnedHere,
         turnedOn: held.turnedOn,
     };
 }
