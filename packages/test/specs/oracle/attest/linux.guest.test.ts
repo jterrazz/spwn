@@ -11,7 +11,13 @@ import type { Container } from './__setup__/container.ts';
 const answers = resolve(import.meta.dir, '../../../../../.artifacts/attest');
 const listed = readFileSync(join(import.meta.dir, '__setup__/ubuntu/cases.txt'), 'utf8');
 
-let container: Container;
+let held: Container | undefined;
+
+// value: the one container of this file, opened by the first test that asks for it.
+function here(): Container {
+    held ??= opened();
+    return held;
+}
 
 // value: three averages, the tasks that run among all, and the last process.
 const loads = /^(?:\d+\.\d\d ){3}\d+\/\d+ \d+\n$/u;
@@ -20,6 +26,11 @@ const loads = /^(?:\d+\.\d\d ){3}\d+\/\d+ \d+\n$/u;
 function columns(text = ''): readonly number[] {
     const lines = text.trimEnd().split('\n');
     return [...new Set(lines.map((line) => line.replace(':', ': ').trim().split(/\s+/u).length))];
+}
+
+// value: the two lines a table of the kernel opens with.
+function head(text = ''): string {
+    return text.split('\n').slice(0, 2).join('\n');
 }
 
 // value: a line with each number in it replaced by a mark as wide as the number and the blanks before it.
@@ -34,19 +45,15 @@ function containers(): string {
 }
 
 describe('linux.guest', () => {
-    beforeAll(() => {
-        container = opened();
-    }, 240_000);
+    afterEach(settled);
 
     afterAll(() => {
-        container.close();
+        held?.close();
     });
-
-    afterEach(settled);
 
     test('every case listed for a container agrees with the real programs of Ubuntu', () => {
         // Given - the cases a container can hold, run each in a home of its own
-        const done = attesting(packageData(), container.standing(listed), container.host);
+        const done = attesting(packageData(), here().standing(listed), here().host);
         mkdirSync(answers, { recursive: true });
         writeFileSync(join(answers, 'ubuntu-24.04.yaml'), done.rows);
 
@@ -54,17 +61,17 @@ describe('linux.guest', () => {
         expect(done.missing).toStrictEqual([]);
         expect(done.findings).toStrictEqual([]);
         expect(done.rows.match(/^- case: /gmu)?.length).toBe(listed.trim().split('\n').length);
-        expect(container.inside(['sh', '-c', 'ls -d /home/guest/tmp.* | wc -l']).stdout.trim()).toBe(
-            '0',
-        );
-    }, 120_000);
+        expect(
+            here().inside(['sh', '-c', 'ls -d /home/guest/tmp.* | wc -l']).stdout.trim(),
+        ).toBe('0');
+    }, 300_000);
 
     test('the memory and the load of a real kernel are written as the model writes them', () => {
         // Given - the two files as the kernel says them now, and as the model does
         const model = ubuntu(packageData()).boot({});
         const [memory, load] = ['/proc/meminfo', '/proc/loadavg'].map((file) => ({
             model: model.run(['cat', file]).stdout,
-            real: container.inside(['cat', file]).stdout,
+            real: here().inside(['cat', file]).stdout,
         }));
         const heads = (memory?.model ?? '').trimEnd().split('\n').map(shape);
 
@@ -80,9 +87,8 @@ describe('linux.guest', () => {
         const model = ubuntu(packageData()).boot({});
         const [network, disks] = ['/proc/net/dev', '/proc/diskstats'].map((file) => ({
             model: model.run(['cat', file]).stdout,
-            real: container.inside(['cat', file]).stdout,
+            real: here().inside(['cat', file]).stdout,
         }));
-        const head = (text = ''): string => text.split('\n').slice(0, 2).join('\n');
 
         // Then - the head of the network is the same text, and each table counts the same columns
         expect(head(network?.real)).toBe(head(network?.model));
@@ -92,14 +98,15 @@ describe('linux.guest', () => {
 
     test('the disk of the root is said under the same head, in kibibytes, its share rounded up', () => {
         // Given - the real answer of `df`
-        const { exit, stdout } = container.inside(['df', '-Pk', '/']);
-        const [head = '', line = ''] = stdout.split('\n');
-        const [, , used, free, share] = line.split(/\s+/u).map((word) => Number.parseInt(word, 10));
+        const { exit, stdout } = here().inside(['df', '-Pk', '/']);
+        const [titles = '', line = ''] = stdout.split('\n');
+        const numbers = line.split(/\s+/u).slice(2, 5);
+        const [used = 0, free = 0, share] = numbers.map((word) => Number.parseInt(word, 10));
         const model = ubuntu(packageData()).boot({}).run(['df', '-Pk', '/']).stdout.split('\n');
 
         // Then - the words of the head are the model's, and the share is of what is used and free
-        expect([exit, head.split(/\s+/u)]).toStrictEqual([0, (model[0] ?? '').split(/\s+/u)]);
-        expect(share).toBe(Math.ceil(((used ?? 0) * 100) / ((used ?? 0) + (free ?? 0))));
+        expect([exit, titles.split(/\s+/u)]).toStrictEqual([0, (model[0] ?? '').split(/\s+/u)]);
+        expect(share).toBe(Math.ceil((used * 100) / (used + free)));
     });
 
     // value: the model writes `[::]:8080` with an address in a column of 27, a guess of 2026-11-30 no real run had met.
@@ -109,7 +116,7 @@ describe('linux.guest', () => {
             { listening: { ADDRESS: '::', PORT: '8080' } },
             { listening: { ADDRESS: '::1', PORT: '5432' } },
         ];
-        const home = container.host.home({ env: [], files: {}, serve });
+        const home = here().host.home({ env: [], files: {}, serve });
         const lines = home.ask('ss', ['-Hltn'], '').stdout.trimEnd().split('\n');
         home.remove();
 
@@ -122,10 +129,10 @@ describe('linux.guest', () => {
 
     test('a folder its user can not read is said by both, exit 1', () => {
         // Given - a folder closed by its mode, on the real Ubuntu
-        const home = container.inside(['mktemp', '-d', '-p', '/home/guest']).stdout.trim();
-        container.inside(['sh', '-c', 'mkdir -p kept/closed && chmod 0 kept/closed'], { home });
-        const real = container.inside(['du', '-skPx', 'kept'], { home });
-        container.inside(['sh', '-c', `chmod 700 kept/closed; rm -rf '${home}'`], { home });
+        const home = here().inside(['mktemp', '-d', '-p', '/home/guest']).stdout.trim();
+        here().inside(['sh', '-c', 'mkdir -p kept/closed && chmod 0 kept/closed'], { home });
+        const real = here().inside(['du', '-skPx', 'kept'], { home });
+        here().inside(['sh', '-c', `chmod 700 kept/closed; rm -rf '${home}'`], { home });
 
         // Then - its own block is counted, and the refusal is the model's words
         expect(real).toStrictEqual({
@@ -137,9 +144,13 @@ describe('linux.guest', () => {
 
     test('a run killed midway takes its container away', async () => {
         // Given - another run, killed outright once its container stands
-        const run = Bun.spawn(['bun', join(import.meta.dir, '__setup__/held.ts')], { stdout: 'pipe' });
+        const run = Bun.spawn(['bun', join(import.meta.dir, '__setup__/held.ts')], {
+            stdout: 'pipe',
+        });
         const said = await run.stdout.getReader().read();
-        const other = Buffer.from(said.value ?? []).toString().trim();
+        const other = Buffer.from(said.value ?? [])
+            .toString()
+            .trim();
         const before = containers().split('\n').length;
         run.kill('SIGKILL');
         await run.exited;

@@ -1,3 +1,4 @@
+import { onTestFinished } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -195,10 +196,12 @@ describe('asked', () => {
         // Given - a repository whose package is committed, then the same with an ignored file in a fixture
         const at = mkdtempSync(join(tmpdir(), 'committed-'));
         onTestFinished(() => {
-            delete process.env.GIT_DIR;
             rmSync(at, { force: true, recursive: true });
         });
-        const held = join(at, 'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt');
+        const held = join(
+            at,
+            'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt',
+        );
         mkdirSync(dirname(held), { recursive: true });
         writeFileSync(held, 'one');
         writeFileSync(join(at, '.gitignore'), '*.log\n');
@@ -206,8 +209,7 @@ describe('asked', () => {
         git(['add', '.'], at);
         git(['-c', 'user.name=a', '-c', 'user.email=a@a.invalid', 'commit', '-qm', 'one'], at);
         const clean = committed(at);
-        process.env.GIT_DIR = join(at, 'elsewhere');
-        const named = committed(at);
+        const named = committed(at, { ...process.env, GIT_DIR: join(at, 'elsewhere') });
         writeFileSync(join(dirname(held), 'extra.log'), 'two');
 
         // Then - only the ignored file is a difference, and the variable changes nothing
@@ -227,7 +229,9 @@ describe('asked', () => {
             { stdout: 'pipe' },
         );
         const { value } = await run.stdout.getReader().read();
-        const homes = Buffer.from(value ?? []).toString().trim();
+        const homes = Buffer.from(value ?? [])
+            .toString()
+            .trim();
         const stood = existsSync(homes);
 
         // When - it is stopped

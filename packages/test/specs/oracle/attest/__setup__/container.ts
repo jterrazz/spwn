@@ -39,7 +39,11 @@ export interface Container {
     readonly host: Host;
     readonly inside: (
         words: readonly string[],
-        given?: { readonly env?: readonly string[]; readonly home?: string; readonly stdin?: string },
+        given?: {
+            readonly env?: readonly string[];
+            readonly home?: string;
+            readonly stdin?: string;
+        },
     ) => Printed;
     readonly name: string;
     readonly standing: (request: string) => Standing;
@@ -124,16 +128,12 @@ export function opened(): Container {
     const limits = ['--network', 'none', '--cpuset-cpus', '0,1', '--pids-limit', '256'];
     const six = ['--sysctl', 'net.ipv6.conf.all.disable_ipv6=0'];
     const close = living(['--init', '--label', label, ...limits, ...six], name);
-    const inside: Container['inside'] = (words, { env = [], home = '/home/guest', stdin } = {}) =>
-        started(
-            [
-                ...['docker', 'exec', '-i', '-u', 'guest', '-w', home, '-e', 'LC_ALL=C'],
-                ...[`HOME=${home}`, ...env].flatMap((one) => ['-e', one]),
-                name,
-                ...words,
-            ],
-            stdin,
-        );
+    const inside: Container['inside'] = (words, given = {}) => {
+        const { env = [], home = '/home/guest', stdin } = given;
+        const variables = ['LC_ALL=C', `HOME=${home}`, ...env].flatMap((one) => ['-e', one]);
+        const as = ['docker', 'exec', '-i', '-u', 'guest', '-w', home];
+        return started([...as, ...variables, name, ...words], stdin);
+    };
     const image = told(['docker', 'image', 'inspect', '-f', '{{.Id}}', 'spwn-real-run']);
     return {
         close,

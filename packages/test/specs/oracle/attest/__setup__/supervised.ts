@@ -12,11 +12,12 @@ const run = Bun.spawn(process.argv.slice(2), {
     stdio: ['ignore', 'inherit', 'inherit'],
 });
 let stopped = false;
+const stop = (): void => {
+    stopped = true;
+    process.kill(-run.pid, 'SIGKILL');
+};
 for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM'] as const) {
-    process.on(signal, () => {
-        stopped = true;
-        process.kill(-run.pid, 'SIGKILL');
-    });
+    process.on(signal, stop);
 }
 const ended = await run.exited;
 rmSync(folder, { force: true, recursive: true });

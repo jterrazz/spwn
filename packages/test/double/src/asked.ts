@@ -66,7 +66,9 @@ const privileged = /(?:^|\s)sudo(?:\s|$)/u;
 
 // value: the programs that run any other one, or as another user: no real run starts them, whatever their case says.
 const starters = new Set(
-    'bash csh dash doas env fish ksh nohup pkexec runuser setsid sh su tcsh timeout xargs zsh'.split(' '),
+    'bash csh dash doas env fish ksh nohup pkexec runuser setsid sh su tcsh timeout xargs zsh'.split(
+        ' ',
+    ),
 );
 
 function needsAdministrator(path: string, found: Case): boolean {
