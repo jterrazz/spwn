@@ -48,7 +48,13 @@ const guestFolders =
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
 // words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
-const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+const inFolders = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127;`;
+const guestShell = `${inFolders} exec "$0" "$@"`;
+
+// value: the words of a program a person answers at their terminal. The shell stays beside it, so 255, which ssh says
+// for itself when it reaches no machine or loses it, is never the program's: its own 255 is said 254, and one
+// interrupted at its terminal ends 130 as at any.
+const seatedShell = `${inFolders} trap : INT QUIT; "$0" "$@"; ended=$?; [ "$ended" -ne 255 ] || ended=254; exit "$ended"`;
 
 // value: what a guest's shell says, and the status it ends with, when no input reached a command that is handed one.
 const unfed = 'spwn: no input reached this command, so it did not run';
@@ -70,11 +76,18 @@ function opened(input: Value): Value {
     );
 }
 
+// invariant: a command of a guest is run one way: as it is, handed a private input, or answered by a person at their
+// terminal. One name says it, so none is both: a terminal and an input would share the one standard input.
+const shells = { fed: fedShell, plain: guestShell, seated: seatedShell } as const;
+
 // invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
 // and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with
 // nothing said, which a page would read as a failed run, so the shell says 127 itself.
-export function inGuest(command: readonly string[], fed = false): readonly string[] {
-    return ['/bin/sh', '-c', fed ? fedShell : guestShell, ...command];
+export function inGuest(
+    command: readonly string[],
+    way: keyof typeof shells = 'plain',
+): readonly string[] {
+    return ['/bin/sh', '-c', shells[way], ...command];
 }
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.
@@ -100,7 +113,7 @@ async function inside(
     if (input === undefined) {
         return await running(context, name, inGuest(command));
     }
-    const ran = await running(context, name, inGuest(command, true), opened(input));
+    const ran = await running(context, name, inGuest(command, 'fed'), opened(input));
     if (ran.exit === unfedExit && (ran.errors ?? '').includes(unfed)) {
         throw noInput.of(name);
     }
