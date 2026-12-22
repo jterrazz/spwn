@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-import { planning } from '../../../../../kernel/call/call.ts';
-import { help, index } from '../../../../../kernel/command/usage.ts';
+import { planning, told } from '../../../../../kernel/call/call.ts';
+import type { Meta } from '../../../../../kernel/call/call.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
@@ -21,13 +21,19 @@ const planned = planning(here);
 
 const grant = { secret: 'token', to: 'dev' };
 
-function helpOf(mac: Mac, name: string): string {
-    const meta = mac.vault.calls.find((one) => one.meta().name === name)?.meta();
-    return meta === undefined ? '' : help('spwn', meta);
+function metaOf(mac: Mac, name: string): Meta {
+    const found = mac.vault.calls.find((one) => one.meta().name === name);
+    if (found === undefined) {
+        throw new Error(`no call ${name}`);
+    }
+    return found.meta();
 }
 
-function line(text: string, start: string): string {
-    return text.split('\n').find((one) => one.trim().startsWith(start)) ?? '';
+// value: every word a call declares, which the help, the reference and the skill print as they are.
+function wordsOf(meta: Meta): string {
+    const inputs = meta.inputs.map((one) => one.help);
+    const failures = meta.errors.map((mode) => `${mode.when} ${mode.repair}`);
+    return [meta.summary, ...inputs, ...failures].join('\n');
 }
 
 async function granting(): Promise<Mac> {
@@ -43,20 +49,18 @@ describe('told', () => {
         const mac = await granting();
 
         // When - the help, the plan, the sheet, the answer, the second try and the lists are read
-        const written = helpOf(mac, 'vault.grant');
+        const { inputs, summary } = metaOf(mac, 'vault.grant');
         const plan = await ask(mac.vault.calls, planned, 'vault.grant', grant);
         const answered = await must(mac, 'vault.grant', grant);
         const again = await asked(mac, 'vault.grant', grant);
-        const listed = index('spwn', mac.vault.calls);
         const places = {
             again: held(again.error)?.mode.when ?? '',
             answer: JSON.stringify(answered),
-            help: line(written, 'Record your approval'),
-            index: line(listed, 'vault grant'),
-            list: line(listed, 'vault list'),
+            help: summary,
+            list: metaOf(mac, 'vault.list').summary,
             plan: JSON.stringify(plan.out),
             sheet: mac.presence.asked.join('\n'),
-            to: line(written, '--to:'),
+            to: inputs.find((one) => one.name === 'to')?.help ?? '',
         };
 
         // Then - each says the truth, and none says the machine has it
@@ -82,7 +86,7 @@ describe('told', () => {
             from: 'dev',
             secret: 'token',
         });
-        const all = mac.vault.calls.map((one) => helpOf(mac, one.meta().name));
+        const all = mac.vault.calls.map((one) => wordsOf(one.meta()));
 
         // Then - both say nothing was recorded, and no page promises
         expect(refusals.map((one) => one.includes('no approval was recorded'))).toStrictEqual([
@@ -94,17 +98,17 @@ describe('told', () => {
         expect(read.slice(-2).map((one) => one.includes('approv'))).toStrictEqual([true, true]);
     });
 
-    test('the sign-in no build reads is offered by no help, and is still refused when it is typed', async () => {
+    test('the sign-in no build reads is kept out of what a person is told, and is still refused when it is typed', async () => {
         // Given - the vault of this Mac
         const mac = newMac();
 
-        // When - its help is read, and the flag is sent all the same
-        const written = `${helpOf(mac, 'vault.add')}${index('spwn', mac.vault.calls)}`;
+        // When - what a person is told of its inputs is read, and the flag is sent all the same
+        const names = told(metaOf(mac, 'vault.add').inputs).map((one) => one.name);
         const sent = await asked(mac, 'vault.add', { 'from-sign-in': 'gitlab', name: 'token' });
 
         // Then - it is said nowhere, and refused by its own words
-        expect([written.includes('--from-sign-in'), sent.error?.message]).toStrictEqual([
-            false,
+        expect([names, sent.error?.message]).toStrictEqual([
+            ['name', 'kind'],
             'vault.no-sign-in: gitlab',
         ]);
     });
