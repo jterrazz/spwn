@@ -129,7 +129,7 @@ test: bun door door-test ## Every test: cargo test of the door, bun test of the 
 
 stories: ## The desktop as a visitor meets it, in a real browser: its stories, and each built state measured against the reference
 	rm -f .artifacts/port/stories-build
-	pnpm --filter @spwn/desktop run test:stories
+	pnpm --filter @spwn/desktop run test:stories --reporter=verbose
 
 check: lint test stories ## Everything of the TypeScript
 

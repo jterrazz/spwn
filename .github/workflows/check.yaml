@@ -68,6 +68,20 @@ jobs:
                   path: .artifacts/turbo
                   key: ${{ steps.turbo.outputs.cache-primary-key }}-${{ github.run_id }}
 
+    stories:
+        name: Stories
+        runs-on: ubuntu-24.04-arm
+        steps:
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+              with:
+                  persist-credentials: false
+            - run: bash .github/release/setup.sh
+            - run: bash .github/release/packages.sh
+            - run: pnpm install --frozen-lockfile
+            - working-directory: app/desktop
+              run: pnpm exec playwright install --with-deps --only-shell chromium webkit
+            - run: make stories
+
     build:
         name: Build
         runs-on: ubuntu-24.04-arm
