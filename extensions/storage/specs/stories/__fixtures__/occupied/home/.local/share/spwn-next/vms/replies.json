@@ -34,7 +34,7 @@
     "argv": [
       "/bin/sh",
       "-c",
-      "/bin/mv -- \"$f\" \"$d\" || exit 82; /bin/rm -rf -- \"$d\"",
+      "cd / && /bin/rm -rf -- \"$d\"",
       "spwn-door",
       ".npm"
     ],

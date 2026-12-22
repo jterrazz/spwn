@@ -2,7 +2,8 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { Receipt } from '../domain/record.ts';
-import { copyOf, heldBy } from './receipts.ts';
+import { copyOf } from './identity.ts';
+import { heldBy } from './receipts.ts';
 
 // value: the copies of a plugin by a manager its record does not name: those a move began to install, or left behind.
 export type Copies = NonNullable<Install['elsewhere']>[number];

@@ -25,8 +25,33 @@ function listed(output: string): readonly Dumped[] {
     });
 }
 
+// value: the tools uv lists, then a line `folder/<name>` for each folder it keeps one in. uv leaves a tool whose own file
+// is broken out of its list, and still ends 0. Its usual folder closes the PATH, so a uv a short PATH misses is found.
+const holding = [
+    'PATH="$PATH:$HOME/.local/bin"',
+    'uv tool list || exit 1',
+    'root=$(uv tool dir) && [ -n "$root" ] || exit 1',
+    'for one in "$root"/*/; do',
+    '    [ ! -d "$one" ] || echo "folder/$(basename "$one")"',
+    'done',
+].join('\n');
+
+function folders(output: string): readonly string[] {
+    return output.split('\n').flatMap((line) => {
+        const folder = /^folder\/(?<name>\S+)$/u.exec(line.trim())?.groups?.name;
+        return folder === undefined ? [] : [folder];
+    });
+}
+
+// invariant: a tool with a folder is held, whether the list names it or not: it is never taken for one to install.
 function tools(output: string): readonly string[] {
-    return listed(output).map((one) => one.name);
+    return [...new Set([...listed(output).map((one) => one.name), ...folders(output)])];
+}
+
+// invariant: a tool uv keeps a folder of and does not list is neither there nor absent.
+function broken(output: string): readonly string[] {
+    const names = new Set(listed(output).map((one) => normal(one.name)));
+    return folders(output).filter((one) => !names.has(normal(one)));
 }
 
 // value: what the Python index may take to answer of one project, whose every release it lists.
@@ -38,8 +63,12 @@ function indexOf(name: string): string {
 
 // value: uv, which installs a tool written in Python into the user's home, each in its own environment, at the very
 // version the plan named (`<name>==<version>`); the version is read from the Python index uv installs from, asked as
-// the user over https. It keeps no install record, as Bun does not.
+// the user over https.
 export const uv: Provider = {
+    taken: (said) =>
+        /^error: Executables? already exists?: (?<names>[^(\n]+)/mu
+            .exec(said)
+            ?.groups?.names?.trim(),
     can: { batch: false, behind: true, root: 'never', versions: 'names' },
     detect: ['uv', '--version'],
     dump: { asks: ['uv', 'tool', 'list'], holds: listed },
@@ -48,7 +77,7 @@ export const uv: Provider = {
         unheard: (name, exit) => unheard(indexOf(name), exit, index),
         holds,
     },
-    globals: { asks: ['uv', 'tool', 'list'], names: tools, normal },
+    globals: { asks: ['/bin/sh', '-c', holding, 'uv'], broken, names: tools, normal },
     install: ({ pkg, plugin, version }) =>
         writes(
             `install ${exactly(pkg, version)} with uv for ${plugin}`,
@@ -64,8 +93,22 @@ export const uv: Provider = {
         ),
     one: 'tool',
     rank: 30,
-    records: false,
+    records: true,
+    remove: (pkgs, plugin) =>
+        pkgs.map((pkg) =>
+            writes(
+                `remove ${pkg} with uv for ${plugin}`,
+                ['uv', 'tool', 'uninstall', pkg],
+                ...written,
+            ),
+        ),
     runs: { os: ['linux', 'macos'] },
     says: 'uv',
+    update: ({ pkg, plugin, version }) =>
+        writes(
+            `update ${exactly(pkg, version)} with uv for ${plugin}`,
+            ['uv', 'tool', 'install', `${pkg}==${version}`],
+            ...written,
+        ),
     writes: written,
 };
