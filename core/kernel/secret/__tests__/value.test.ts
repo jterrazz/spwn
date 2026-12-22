@@ -1,4 +1,6 @@
-import { hold, marker, Value } from '../value.ts';
+import { createHash } from 'node:crypto';
+
+import { givenPrivately, hold, known, marker, sameInput, Value } from '../value.ts';
 
 const plain = 'hunter2-the-plain-text';
 const bytes = new TextEncoder().encode(plain);
@@ -103,5 +105,62 @@ describe('value', () => {
 
         // Then - the value opens to what was handed
         expect(new TextDecoder().decode(value.reveal())).toBe('typed');
+    });
+
+    test('two inputs share a mark when their bytes are the same, and the mark is no sum anyone else can take', () => {
+        // Given - a short secret held twice, another, and the plain sum of the first
+        const [one, twin, other] = ['7391', '7391', '7392'].map((said) =>
+            hold('', new TextEncoder().encode(said)),
+        );
+        const sum = createHash('sha256').update('7391').digest('hex');
+
+        // Then - alike only for the same bytes, never the sum, and none for no input
+        expect([
+            sameInput(one, twin),
+            sameInput(one, other),
+            sameInput(one, undefined),
+        ]).toStrictEqual([true, false, false]);
+        expect(one?.mark()).not.toBe(sum);
+        expect([
+            hold('', undefined).mark(),
+            sameInput(hold('', undefined), undefined),
+        ]).toStrictEqual(['', true]);
+    });
+
+    test('another process marks the same input otherwise', () => {
+        // Given - the mark of an input, here and in a process of its own
+        const at = new URL('../value.ts', import.meta.url).pathname;
+        const code = `import { hold } from '${at}'; process.stdout.write(hold('', Buffer.from('7391')).mark());`;
+        const there = Bun.spawnSync([process.execPath, '-e', code]).stdout.toString();
+
+        // Then - two marks of one length that are not the same
+        const here = hold('', Buffer.from('7391')).mark();
+        expect(there).toHaveLength(here.length);
+        expect(there).not.toBe(here);
+    });
+
+    test('an input a person is shown whole keeps its mark from one process to the next, and a secret does not', () => {
+        // Given - one text, as a secret and as an input that is none
+        const said = Buffer.from('7391');
+
+        // Then - the second alone is marked by a sum anyone can take, and lasts
+        expect(known(said).mark()).toBe(createHash('sha256').update('7391').digest('hex'));
+        expect(
+            [known(said), hold('', said), hold('', undefined)].map((one) => one.lasting()),
+        ).toStrictEqual([true, false, true]);
+    });
+
+    test('a command handed an input says so and never what it holds', () => {
+        // Given - a command with an input, an empty one and none
+        const said = [hold('', bytes), hold('', undefined), undefined].map((one) =>
+            givenPrivately('curl -K -', one),
+        );
+
+        // Then - the first alone says it
+        expect(said).toStrictEqual([
+            'curl -K - (its input given privately)',
+            'curl -K -',
+            'curl -K -',
+        ]);
     });
 });

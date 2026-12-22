@@ -64,6 +64,7 @@ export function named(name: string): Machine {
         remove: unreached,
         root: unreached,
         run: unreached,
+        runGiven: unreached,
         turn: unreached,
         turnedOn: unreached,
     };

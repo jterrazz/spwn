@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, homed, unmade } from '../__setup__/homes.ts';
@@ -82,5 +82,28 @@ describe('scripts', () => {
             update: [2, own, ''],
         });
         expect(repaired.map((ran) => refusal(ran))).toStrictEqual([done, done]);
+    }, 240_000);
+
+    test('the engine hands curl the address of a script on its input, and no word of the command holds it', async () => {
+        // Given - an Ubuntu whose curl writes down its words and what it reads
+        const { engine, place } = await openedOver('linux');
+        await started(place);
+        followed(place, files);
+        const [words, read] = ['words', 'read'].map((name) => join(homed(), name));
+        const [said, fed] = [words ?? '', read ?? ''];
+        const heard = `printf '%s\\n' "$@" > '${said}'\ncat > '${fed}'\necho 'echo short'\n`;
+        const back = replaced(place, 'curl', heard);
+
+        // When - a plugin that fetches its script is planned
+        const plan = asked(place, 'plugins', 'plan', '@fleet/asked', '--on', 'dev');
+        back();
+        await engine.stdin.end();
+        const ended = await endedWithin(engine);
+
+        // Then - the address came on its input alone
+        expect([refusal(plan), ended]).toStrictEqual([done, 0]);
+        expect(readFileSync(fed, 'utf8')).toContain('url = "https://example.com/asked.sh"');
+        expect(readFileSync(said, 'utf8')).toMatch(/\n-K\n-\n$/u);
+        expect(readFileSync(said, 'utf8')).not.toContain('example.com');
     }, 240_000);
 });

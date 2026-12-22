@@ -80,7 +80,7 @@ function guestRoot(
             const ran = await bounded(
                 context,
                 { clock, command, name },
-                async (stepping) => await run(stepping, argv(command, 'sudo', '-n')),
+                async (stepping) => await run(stepping, argv(command, 'sudo', '-n'), command.input),
             );
             refusedBySudo(name, command, ran);
             return ran;

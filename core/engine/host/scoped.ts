@@ -124,5 +124,10 @@ export function scoped(e: Extension, machine: Machine): Machine {
                 granted(e, runOnMachine),
                 async () => await machine.run(context, ...command),
             ),
+        runGiven: async (context, input, ...command) =>
+            await after(
+                granted(e, runOnMachine),
+                async () => await machine.runGiven(context, input, ...command),
+            ),
     };
 }

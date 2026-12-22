@@ -33,6 +33,7 @@ export function machineOf(
         remove: refused,
         root: refused,
         run: refused,
+        runGiven: refused,
         turn: refused,
         turnedOn: async () => true,
     };

@@ -355,7 +355,11 @@ describe('address', () => {
 
         // Then - planned and failed, the step handed the whole address, the secret in neither answer
         expect([plan[0], told[0] === 0]).toStrictEqual([0, false]);
-        expect(mac.ran.some((line) => line.endsWith(` sh ${from}`))).toBe(true);
+        expect(
+            mac.ran.some((line) =>
+                line.endsWith(` sh https://get.example/app.pkg?withheld < url = "${from}"`),
+            ),
+        ).toBe(true);
         expect(JSON.stringify([plan, told])).not.toContain(planted);
         expect(plan[1]).toContain('https://get.example/app.pkg?withheld');
     });

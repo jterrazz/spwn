@@ -61,6 +61,7 @@ function hungOn(hung: string): { readonly handle: Handle; readonly machine: Mach
             }
             return await machine.run(context, ...command);
         },
+        runGiven: machine.runGiven,
         turn: machine.turn,
         turnedOn: machine.turnedOn,
     };

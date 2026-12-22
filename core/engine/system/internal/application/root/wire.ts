@@ -1,13 +1,21 @@
 import { marshal } from '../../../../../kernel/call/json.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
+import type { Command } from '../../../contract/local.ts';
 import type { Admin, Reader, Writer } from '../../../contract/root.ts';
 
-// value: one step of a plan as the engine writes it to the child: its words, and the program and the words it runs.
-type Step = { readonly does: string; readonly run: readonly string[] };
+// value: one step of a plan as the engine writes it to the child: its words, the program and the words it runs, and the
+// input it is handed, in base64.
+type Step = {
+    readonly does: string;
+    readonly input?: string | undefined;
+    readonly run: readonly string[];
+};
 
 // value: one line the engine writes to the child of a plan: first the plan's admin steps and the program that asks,
 // then one admin step to run.
 export type Request = {
     readonly askpass?: string;
+    readonly input?: string | undefined;
     readonly run?: readonly string[];
     readonly steps?: readonly Step[];
 };
@@ -22,21 +30,35 @@ export type Answer = {
     readonly unsupervised?: boolean;
 };
 
+// invariant: the input of a command crosses to the child on this pipe alone, which no other process reads, and never in
+// the words of a process.
+export function inputOf({ input }: Command): Pick<Step, 'input'> {
+    return input === undefined || input.empty()
+        ? {}
+        : { input: Buffer.from(input.reveal() ?? []).toString('base64') };
+}
+
+// value: a command as the child runs it, from the words and the input it read.
+export function commandOf({ input, run }: Pick<Step, 'input' | 'run'>): Command {
+    const [program = '', ...args] = run;
+    return {
+        ...(run.length === 0 ? {} : { args }),
+        ...(input === undefined ? {} : { input: hold('', Buffer.from(input, 'base64')) }),
+        program,
+    };
+}
+
 // value: the admin steps of a plan as the engine writes them to the child, and back as the child reads them.
 export function toWire(steps: readonly Admin[]): readonly Step[] {
     return steps.map((admin) => ({
         does: admin.does,
+        ...inputOf(admin.command),
         run: [admin.command.program, ...(admin.command.args ?? [])],
     }));
 }
 
 export function fromWire(read: readonly Step[]): readonly Admin[] {
-    return read.map((one) => {
-        const [program, ...args] = one.run;
-        return program === undefined
-            ? { command: { program: '' }, does: one.does }
-            : { command: { args, program }, does: one.does };
-    });
+    return read.map((one) => ({ command: commandOf(one), does: one.does }));
 }
 
 const encoder = new TextEncoder();
@@ -53,6 +75,7 @@ export async function asked(to: Writer, line: Request): Promise<void> {
         ...(line.askpass === undefined || line.askpass === '' ? {} : { askpass: line.askpass }),
         ...(line.steps === undefined || line.steps.length === 0 ? {} : { steps: line.steps }),
         ...(line.run === undefined || line.run.length === 0 ? {} : { run: line.run }),
+        ...(line.input === undefined ? {} : { input: line.input }),
     });
 }
 
@@ -151,12 +174,18 @@ export function request(value: unknown): Request {
     }
     const askpass = text(read.askpass, 'askpass');
     const run = words(read.run, 'run');
+    const input = text(read.input, 'input');
     return {
         ...(askpass === undefined ? {} : { askpass }),
+        ...(input === undefined ? {} : { input }),
         ...(run === undefined ? {} : { run }),
         steps: (Array.isArray(steps) ? (steps as readonly unknown[]) : []).map((one) => {
             const step = record(one);
-            return { does: text(step.does, 'does') ?? '', run: words(step.run, 'run') ?? [] };
+            return {
+                does: text(step.does, 'does') ?? '',
+                input: text(step.input, 'input'),
+                run: words(step.run, 'run') ?? [],
+            };
         }),
     };
 }

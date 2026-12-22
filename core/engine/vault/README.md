@@ -89,7 +89,10 @@ were asked. A machine deleted meanwhile gives `vault.unknown-machine`.
 The internal [delivery](internal/application/vault.ts) checks the caller, the
 machine, the [accounts rule](../rules/README.md), the grant and the creation,
 and the creation again once the value is read. A revoke asked first is written
-first. It cannot take back a copy already delivered. A grant an older build
+first. It cannot take back a copy already delivered. No build hands the
+value to a machine yet; the first must hand it as the
+[private input](../../extension/machine.ts) of a command, never as one of its words
+or its environment. A grant an older build
 wrote without a creation reaches no machine. Grant it again.
 
 ## What survives a change?

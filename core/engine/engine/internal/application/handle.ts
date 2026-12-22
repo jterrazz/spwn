@@ -4,6 +4,7 @@ import type { Home, Machine, Ran, Traits } from '../../../../extension/machine.t
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../../kernel/secret/value.ts';
 import {
     entries,
     homeless,
@@ -29,7 +30,12 @@ export type Port = (context: Context, machine: Machine) => Promise<RootPort>;
 export type Fleet = {
     readonly address: (context: Context, machine: string) => Promise<string>;
     readonly locate: (context: Context, machine: string) => Promise<string>;
-    readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<Ran>;
+    readonly run: (
+        context: Context,
+        machine: string,
+        command: readonly string[],
+        input?: Value,
+    ) => Promise<Ran>;
 };
 
 // value: the machine a part of the program is handed: its name, a way to run a command on it, the entries its kinds
@@ -145,6 +151,8 @@ export function handle(given: Handed): Machine {
             return await root(context, await port(context, opened), declared);
         },
         run: async (context, ...command) => await run(context, command),
+        runGiven: async (context, input, ...command) =>
+            await fleet.run(context, machine, command, input),
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };

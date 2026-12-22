@@ -130,15 +130,20 @@ function lsof(listening: ReadonlySet<number>): string {
     return ['p1', ...[...listening].map((port) => `n*:${String(port)}`)].join('\n');
 }
 
+// value: the address of each guest This Mac runs, which a proof may change.
+function addresses(): Map<string, string> {
+    return new Map([
+        ['dev', address],
+        ['other', neighbour],
+    ]);
+}
+
 // value: This Mac signed in to a tailnet that serves what `served` holds.
 export function signedInMac(): Mac {
     const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }), 'macos');
     const served = new Map<number, Served>();
     const listening = new Set<number>();
-    const guests = new Map([
-        ['dev', address],
-        ['other', neighbour],
-    ]);
+    const guests = addresses();
     const ran: string[] = [];
     let out = false;
     let bare = false;
@@ -174,6 +179,7 @@ export function signedInMac(): Mac {
         remove: machine.remove,
         root: machine.root,
         run,
+        runGiven: machine.runGiven,
         turn: machine.turn,
         turnedOn: machine.turnedOn,
     };

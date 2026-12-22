@@ -127,6 +127,13 @@ export const unbooted = new Mode({
     when: 'the hypervisor could not boot the guest',
 });
 
+export const noInput = new Mode({
+    code: 'hypervisor.no-input',
+    repair: "update the guest's agent in the machine, or make the machine again from a current image, then run it again",
+    type: failed,
+    when: "the machine did not take the private input of a command, so the command did not run; the input was given in no other way, since a command's words are read by other programs and kept in the machine's log",
+});
+
 export const silent = new Mode({
     code: 'hypervisor.silent',
     repair: 'open a session on the machine (a Mac at its login window answers no command until someone logs in at its screen), check that `machines exec` reaches it, then run it again',

@@ -3,6 +3,7 @@ import {
     rootUnsupervised as unsupervisedBySystem,
 } from '../../../../engine/system/contract/errors.ts';
 import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
+import { ranStep } from '../../../../extension/given.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
@@ -115,7 +116,7 @@ async function ranOf(
     p: Planned,
 ): Promise<Ran> {
     if (!p.step.root()) {
-        return await machine.run(context, ...p.step.run());
+        return await ranStep(context, machine, p.step);
     }
     if (authorized === undefined) {
         throw rootRefused.of(`${p.key}: ${p.step.does()}`);

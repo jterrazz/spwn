@@ -45,6 +45,10 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
             reached.push(runOnMachine);
             return await Promise.resolve({ exit: 127, output: '' });
         },
+        runGiven: async () => {
+            reached.push(runOnMachine);
+            return await Promise.resolve({ exit: 127, output: '' });
+        },
         turn: async () => await Promise.resolve(''),
         turnedOn: async () => await Promise.resolve(true),
     };

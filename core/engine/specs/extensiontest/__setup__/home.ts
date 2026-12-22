@@ -43,6 +43,7 @@ export function shut(name: string, base: Handle): Handle {
         },
         root: async () => await Promise.resolve(unheld(name)),
         run: base.run,
+        runGiven: base.runGiven,
         turn: base.turn,
         turnedOn: base.turnedOn,
     };

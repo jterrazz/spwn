@@ -99,6 +99,7 @@ export function watching(
             }
             return await ran(context, command);
         },
+        runGiven: held.runGiven,
         turn: held.turn,
         turnedOn: held.turnedOn,
     };

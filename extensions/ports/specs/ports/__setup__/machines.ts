@@ -57,6 +57,7 @@ function flaky(machine: Machine): Flaky {
             }
             return await machine.run(context, ...command);
         },
+        runGiven: machine.runGiven,
         turn: machine.turn,
         turnedOn: machine.turnedOn,
     };

@@ -70,7 +70,7 @@ export async function unconsumed(machine: Machine): Promise<void> {
             const ran = asked.slice(start);
             deepStrictEqual(
                 ran.filter(([program]) => program === 'curl').map((argv) => argv.at(-1)),
-                record.names,
+                record.names.map((name) => `url = "${name}"`),
             );
             deepStrictEqual(
                 ran.filter((argv) => argv.includes('/bin/sh')).map((argv) => argv.slice(-3)),

@@ -4,7 +4,7 @@ import type { Command, Ran } from '../../../contract/local.ts';
 import type { Admin, Authorized, Child } from '../../../contract/root.ts';
 import type { Held } from './held.ts';
 import { authorized, program } from './steps.ts';
-import { answer, asked, Lines } from './wire.ts';
+import { answer, asked, inputOf, Lines } from './wire.ts';
 import type { Answer, Request } from './wire.ts';
 
 function said(error: unknown): string {
@@ -79,7 +79,10 @@ export class HostRoot implements Authorized {
         }
         let told: Answer;
         try {
-            told = await this.ask({ run: [command.program, ...(command.args ?? [])] });
+            told = await this.ask({
+                ...inputOf(command),
+                run: [command.program, ...(command.args ?? [])],
+            });
         } catch (error) {
             throw failed.because(command.program, error);
         }

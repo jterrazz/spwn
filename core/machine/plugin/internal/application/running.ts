@@ -2,6 +2,7 @@ import {
     tooLong,
     rootUnsupervised as unsupervisedBySystem,
 } from '../../../../engine/system/contract/errors.ts';
+import { ranStep } from '../../../../extension/given.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
@@ -99,9 +100,9 @@ async function started(context: Context, given: Execution, act: Act): Promise<Ra
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        return await given.machine.run(context, ...confine(act.step.run()));
+        return await ranStep(context, given.machine, act.step, confine(act.step.run()));
     }
-    return await given.machine.run(context, ...act.step.run());
+    return await ranStep(context, given.machine, act.step);
 }
 
 async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran> {

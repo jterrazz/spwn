@@ -142,12 +142,20 @@ function runInstaller(state: Held, body: string): Ran {
     return { exit: 0, output: '' };
 }
 
+// value: the address a fetch of a script reads on its input; none for any other command.
+function fetchedAt([program, ...args]: readonly string[]): string | undefined {
+    return program === 'curl' && args[3] === '=https' && args[5] === '=https'
+        ? /^url = "(?<at>.*)"$/u.exec(args.at(-1) ?? '')?.groups?.at
+        : undefined;
+}
+
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
 // ends well, and the store's written script of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
-    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[12] ?? '') };
+    const from = fetchedAt(argv);
+    if (from !== undefined) {
+        return { exit: 0, output: served(from) };
     }
     if (
         (program === '/bin/sh' || program === '/bin/bash') &&

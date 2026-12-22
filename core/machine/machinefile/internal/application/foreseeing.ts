@@ -29,11 +29,12 @@ import type { Files } from './gateway/files.ts';
 import type { Foresee } from './gateway/foresee.ts';
 import { fileOf, lastFollowed, recordOf } from './history.ts';
 import { updateAt } from './night.ts';
-import { flat, noticesOf, ownersOf, planned, shown, summed } from './planning.ts';
+import { flat, noticesOf, ownersOf, planned, shown } from './planning.ts';
 import type { Keyed, Owners } from './planning.ts';
 import { lasting } from './presses.ts';
 import type { Press, Presses, Shown } from './presses.ts';
 import { planDocument, valuesOf } from './shown.ts';
+import { summed } from './summing.ts';
 import { archOf, elsewhere, systems, unspoken } from './targets.ts';
 
 // value: whether a key was refused because it plans on the machine alone, somewhere down its reasons.

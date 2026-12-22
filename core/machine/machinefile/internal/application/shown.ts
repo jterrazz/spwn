@@ -4,14 +4,17 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Plan as Foretold } from '../../../../kernel/call/call.ts';
 import { byBytes, Raw } from '../../../../kernel/call/json.ts';
 import { fitsEcho } from '../../../../kernel/failure/failure.ts';
+import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { unread } from '../../../../kernel/failure/unread.ts';
 import { changed, present } from '../../contract/documents.ts';
 import type { Given, Plan, Row, Step as Shown, Value } from '../../contract/documents.ts';
 import { planChanged, previewTooLarge, unseen, updateChanged } from '../../contract/modes.ts';
 import { digested, phaseOf, told, under } from '../domain/machinefile.ts';
 import type { Pin } from './chain.ts';
 import type { Selection } from './picking.ts';
-import { flat, noticesOf, shown, summed } from './planning.ts';
+import { flat, noticesOf, shown } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
+import { summed } from './summing.ts';
 
 // invariant: the digest names one plan: the first 8 bytes of the SHA-256 of the machine, whether it is a plan or an
 // update, the file and every step in its order with its command as a list of words, written as JSON, so two plans that
@@ -97,6 +100,11 @@ function namedOf(machine: Machine, read: Unseen, what: 'plan' | 'update'): strin
     return digest({ file, machine: machine.name(), phase, selection }, flat(keys), what, pins);
 }
 
+function refusedAs(read: Unseen, what: 'plan' | 'update'): Mode {
+    const inputs = flat(read.keys).map(({ step }) => step.input());
+    return unread(what === 'update' ? updateChanged : planChanged, inputs);
+}
+
 // invariant: the plan of an apply or of an update says the very steps it runs, in their order, and the digest it is
 // given back with; one asked with a digest that is no longer its own is refused as the act is.
 export function foretold(
@@ -107,7 +115,7 @@ export function foretold(
 ): Foretold {
     const named = namedOf(machine, read, what);
     if (seen !== null && seen !== named) {
-        throw (what === 'update' ? updateChanged : planChanged).of(seen);
+        throw refusedAs(read, what).of(seen);
     }
     const steps = flat(read.keys);
     const says = steps.map(({ key, removes, step }) => {
@@ -150,7 +158,7 @@ export function seenOf(
         }
     }
     if (seen !== null && seen !== named) {
-        throw (what === 'update' ? updateChanged : planChanged).of(seen);
+        throw refusedAs(read, what).of(seen);
     }
     return { ...read, digest: named, said };
 }

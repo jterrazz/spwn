@@ -32,6 +32,7 @@ const nowhere: Machine = {
     remove: nothing,
     root: nothing,
     run: nothing,
+    runGiven: nothing,
     turn: nothing,
     turnedOn: nothing,
 };

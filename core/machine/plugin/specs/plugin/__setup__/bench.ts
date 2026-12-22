@@ -289,9 +289,9 @@ export const fetchedPlugin = `kind: plugin\nsummary: 'A fetched script.'\napp:\n
 
 // value: the words of a fetch of an address, as a machine runs them.
 export function fetchOf(from: string): readonly string[] {
-    return `curl -fsSL --globoff --proto =https --proto-redir =https --connect-timeout 20 --max-time 60 --max-filesize 131072 ${from}`.split(
-        ' ',
-    );
+    return `curl -fsSL --globoff --proto =https --proto-redir =https --connect-timeout 20 --max-time 60 --max-filesize 131072 -K - < url_=_"${from}"`
+        .split(' ')
+        .map((word) => word.replace('url_=_', 'url = '));
 }
 
 // value: what the address serves, and the script that runs it, on a machine of the proofs.

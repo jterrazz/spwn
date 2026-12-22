@@ -1,5 +1,13 @@
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+
 // value: the word a withheld secret reads as, on every surface.
 export const marker = 'withheld';
+
+// value: what this process alone knows, and keeps nowhere: the key of every mark (`Value.mark`).
+const own = randomBytes(32);
+
+// value: the most a command of a machine is handed on its standard input.
+export const mostInput = 64 * 1024;
 
 // invariant: a secret prints, formats and marshals as the name it was held under, or as the marker with none, never
 // in clear; it opens through `reveal` alone, and it is never read from a document. The clear bytes and the name live
@@ -8,9 +16,11 @@ export const marker = 'withheld';
 // empties.
 export class Value {
     #clear: Uint8Array | undefined;
+    readonly #known: boolean;
     #name: string;
 
-    constructor(name = '', plain?: Uint8Array) {
+    constructor(name = '', plain?: Uint8Array, shown = false) {
+        this.#known = shown;
         this.#name = name;
         this.#clear = plain === undefined ? undefined : Uint8Array.from(plain);
     }
@@ -21,6 +31,27 @@ export class Value {
 
     empty(): boolean {
         return (this.#clear?.length ?? 0) === 0;
+    }
+
+    size(): number {
+        return this.#clear?.length ?? 0;
+    }
+
+    // invariant: two values of one process share a mark when their bytes are the same, and a mark tells nothing to
+    // whoever has not the key of that process, which ends with it: a plain sum of a short secret is guessed from the sum
+    // alone. So a digest a person is shown binds a secret by its mark, never by a sum of its own. An
+    // input that is none (`known`) is marked by its sum, the same for every process.
+    mark(): string {
+        if (this.empty()) {
+            return '';
+        }
+        const sum = this.#known ? createHash('sha256') : createHmac('sha256', own);
+        return sum.update(this.#clear ?? '').digest('hex');
+    }
+
+    // value: whether the mark says the same of the same bytes once the engine started again: never for a secret.
+    lasting(): boolean {
+        return this.#known || this.empty();
     }
 
     // value: the end of a secret: its bytes are overwritten, and it holds nothing after. A copy `reveal` handed out is
@@ -64,6 +95,21 @@ export class Value {
         this.wipe();
         this.#name = '';
     }
+}
+
+// value: an input that is no secret, since a person is shown it whole beside the command.
+export function known(plain: Uint8Array): Value {
+    return new Value('', plain, true);
+}
+
+// value: whether two commands are handed the same input, none and an empty one alike.
+export function sameInput(one: undefined | Value, other: undefined | Value): boolean {
+    return (one?.mark() ?? '') === (other?.mark() ?? '');
+}
+
+// value: the words of a command as a person reads them, saying that it is handed an input, never what it holds.
+export function givenPrivately(words: string, input: undefined | Value): string {
+    return input === undefined || input.empty() ? words : `${words} (its input given privately)`;
 }
 
 export function hold(name: string, plain: Uint8Array | undefined): Value {

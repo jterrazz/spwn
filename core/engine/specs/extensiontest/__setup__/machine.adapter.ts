@@ -219,6 +219,8 @@ export class Machine implements Handle {
         }
         return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };
+    readonly runGiven: Handle['runGiven'] = async (context, input, ...given) =>
+        await this.run(context, ...given, '<', new TextDecoder().decode(input.reveal()).trim());
 
     readonly entries = async (context: Context, kind: string): Promise<readonly Entry[]> => {
         const declared = (this.#of.kinds ?? []).find((one) => one.name === kind);
