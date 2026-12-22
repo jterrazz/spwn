@@ -314,10 +314,12 @@ describe('exact', () => {
     });
 
     test('a move asks the manager it moves to for each name first: one it does not hold as one package is refused before the old copy is removed', async () => {
-        // Given - tool installed, then its data gone from the archive, where a pattern now answers for it
+        // Given - tool installed, then its plugin asks for one more name, which a pattern answers for in the archive
         const { dev, root, shelf } = bench();
         await dev.command(...installing('tool'));
-        aptAnswers(dev, 'Package: tool-database\nVersion: 1.0\n', 0, 'tool-data');
+        const wanted = root.library.get('tool') ?? '';
+        root.library.set('tool', wanted.replace('git]', 'git, other]'));
+        aptAnswers(dev, 'Package: other-tool\nVersion: 1.0\n', 0, 'other');
         const ran = root.ran.length;
 
         // When - it is moved to apt
@@ -326,11 +328,7 @@ describe('exact', () => {
 
         // Then - refused by name; nothing was removed, and its record is as its install left it
         expect([told, root.ran.length - ran, record?.added, record?.begun]).toStrictEqual([
-            [
-                2,
-                '',
-                'plugins.no-such-package: tool: apt holds no package named exactly "tool-data"',
-            ],
+            [2, '', 'plugins.no-such-package: tool: apt holds no package named exactly "other"'],
             0,
             ['tool'],
             undefined,

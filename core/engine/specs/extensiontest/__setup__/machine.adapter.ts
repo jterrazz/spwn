@@ -13,6 +13,7 @@ import { doorOf, heldAt, laid, roleOnly } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
+import { spoken } from './spoken.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
 export interface Answered {
@@ -205,7 +206,8 @@ export class Machine implements Handle {
         return resolved.get(declared.name) ?? new Map();
     };
 
-    readonly run = async (_context: Context, ...command: readonly string[]): Promise<Ran> => {
+    readonly run = async (_context: Context, ...given: readonly string[]): Promise<Ran> => {
+        const command = spoken(given).argv;
         if (this.#unplugged) {
             throw new Error('the machine does not answer');
         }
@@ -214,10 +216,7 @@ export class Machine implements Handle {
         const system = this.#booted();
         if (system !== undefined) {
             const answer = system.run(command);
-            return await Promise.resolve({
-                exit: answer.exit,
-                output: answer.stdout + answer.stderr,
-            });
+            return { exit: answer.exit, output: answer.stdout + answer.stderr };
         }
         return await Promise.resolve(this.#answers.get(line) ?? { exit: 127, output: '' });
     };

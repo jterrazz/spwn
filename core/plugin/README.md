@@ -43,10 +43,12 @@ plugin by name. Its contents belong in the plugin.
 - `internal: true` marks a dependency such as [Bun](../../store/plugins/bun.yaml).
   It excludes the plugin from the [main import draft](../machine/plugin/README.md#what-does-import-write).
   The flag is no access restriction.
-- `permissions` declares what a plugin needs on the target. The
-  [installer](../machine/plugin/internal/application/planning.ts) does
-  not request those permissions. Spwn's own [Mac permissions](../engine/permissions/README.md)
+- `permissions` tells a reader what a plugin needs on the target. Installing
+  it grants nothing: the [installer](../machine/plugin/internal/application/planning.ts)
+  neither requests nor checks them. Grant them on that machine yourself. Spwn's own [Mac permissions](../engine/permissions/README.md)
   are separate.
+- `app.bundle` and `app.updates` are notes too. No install, check or
+  update reads them yet.
 - A [service declaration](contents.ts) can name cookie domains and
   names. Omitting names describes every cookie on the listed domains.
   Never put cookie values or secrets in the manifest. This build has

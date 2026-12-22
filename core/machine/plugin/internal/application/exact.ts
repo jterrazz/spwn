@@ -5,6 +5,7 @@ import { climbsOnHost, noSuchPackage, storeSignedOut } from '../../contract/mode
 import type { Asking } from '../../contract/provider.ts';
 import { named } from '../domain/places.ts';
 import { providerOf } from '../domain/providers/registry.ts';
+import { inC } from '../domain/spoken.ts';
 import { quoted } from '../domain/written.ts';
 import { own, reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -56,7 +57,7 @@ async function signedIn(
     if (account === undefined || of.names.length === 0) {
         return;
     }
-    const ran = await machine.run(context, ...account.asks).catch(() => undefined);
+    const ran = await machine.run(context, ...inC(account.asks)).catch(() => undefined);
     if (ran !== undefined && account.out(ran.output)) {
         throw signedOutOf(machine, of);
     }
@@ -110,7 +111,7 @@ export async function exactly(
                 ? await of.lists.options(context, of.plugin)
                 : [];
         const ran = named(of.way, name)
-            ? await machine.run(context, ...manager.asks(name, options)).catch(() => undefined)
+            ? await machine.run(context, ...inC(manager.asks(name, options))).catch(() => undefined)
             : undefined;
         const at = ran?.exit === 0 ? manager.holds(name, ran.output) : '';
         if (!version.test(at)) {
@@ -140,7 +141,7 @@ export async function newest(
     if (batch !== undefined && asking.length > 0) {
         const options = of.way === 'apt' ? await of.lists.options(context, of.plugin) : [];
         const ran = await machine
-            .run(context, ...batch.asks(asking, options))
+            .run(context, ...inC(batch.asks(asking, options)))
             .catch(() => undefined);
         if (ran?.exit === 0) {
             return new Map(

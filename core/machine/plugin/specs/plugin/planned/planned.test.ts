@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { installOf } from '../../../contract/plugins.ts';
+import { digestOf, planning, seeing } from '../__setup__/asked.ts';
 import {
     archivedAt,
     archiveRead,
@@ -17,14 +18,6 @@ import {
 
 const context = background();
 
-const planning = (...named: readonly string[]): readonly string[] => [
-    'plugins',
-    'plan',
-    '--on',
-    'dev',
-    ...named,
-];
-
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
 }
@@ -37,19 +30,6 @@ function stepsOf(answered: string): readonly (readonly [unknown, boolean])[] {
         isRecord(step) ? ([step.does, step.root === true] as const) : (['', false] as const),
     );
 }
-
-// value: the digest an answer of a plan names its steps by.
-function digestOf(told: readonly [unknown, string, string]): string {
-    const read: unknown = JSON.parse(told[1]);
-    return isRecord(read) && typeof read.digest === 'string' ? read.digest : '';
-}
-
-// value: the install of a plugin on dev, on the owner's word typed again, handed the digest of the plan shown.
-const seeing = (digest: string, ...named: readonly string[]): readonly string[] => [
-    ...installing(...named),
-    '--seen',
-    digest,
-];
 
 describe('planned', () => {
     afterEach(settled);
@@ -268,7 +248,7 @@ describe('planned', () => {
         expect(dev.ran).not.toContain('/bin/sh -c install-it');
     });
 
-    test('a plan of a fetched script names its address and the plugin sum, and runs nothing on the machine, not even the fetch', async () => {
+    test('a plan of a fetched script names its address and the plugin sum, reads the script once, and runs nothing of it', async () => {
         // Given - dev, the plugin that fetches its script, and the body its address serves
         const { dev, root } = bench();
         root.library.set('fetched', fetchedPlugin);
@@ -277,15 +257,16 @@ describe('planned', () => {
         // When - its install is planned
         const told = await dev.command(...planning('fetched'));
 
-        // Then - its one step names the address it is fetched from at the install and the plugin's sum; no curl ran, nothing as root
+        // Then - its one step names the address it is fetched from at the install and the plugin's sum; it was read once and never run, nothing as root
         expect([told[0], told[2]]).toStrictEqual([0, '']);
         const named =
             /^run the install script of fetched, fetched from https:\/\/get\.example\/install\.sh as the install runs, of the plugin sha256:[0-9a-f]{64}$/u;
         expect(stepsOf(told[1]).map(([does]) => named.test(String(does)))).toStrictEqual([true]);
-        expect([dev.ran.filter((line) => line.startsWith('curl ')), root.asked]).toStrictEqual([
-            [],
-            [],
-        ]);
+        expect([
+            dev.ran.filter((line) => line.startsWith('curl ')).length,
+            dev.ran.some((line) => line.includes('fetched-body')),
+            root.asked,
+        ]).toStrictEqual([1, false, []]);
     });
 
     test('an install handed the digest of a fetched script plan fetches the script as it runs, and runs the plan shown', async () => {
@@ -298,13 +279,13 @@ describe('planned', () => {
         // When - it is installed on the owner's word, handed the digest of that plan
         const carried = await dev.command(...seeing(digestOf(shown), 'fetched'));
 
-        // Then - the very steps shown ran, the script fetched once at the install and run as fetched
+        // Then - the very steps shown ran, the script fetched once by the plan and once by the install, and run as fetched
         expect([carried[0], carried[2]]).toStrictEqual([0, '']);
         expect(stepsOf(carried[1])).toStrictEqual(stepsOf(shown[1]));
         expect([
             dev.ran.filter((line) => line.startsWith('curl ')).length,
             dev.ran.includes('/bin/sh -c echo fetched-body'),
-        ]).toStrictEqual([1, true]);
+        ]).toStrictEqual([2, true]);
     });
 
     test('a bare name one source alone holds is that plugin, for the plan and the install alike (LA-L8 F4)', async () => {

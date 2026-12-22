@@ -9,6 +9,7 @@ import {
 import { lastSaid } from '../../../internal/domain/said.ts';
 import { installing, plugins } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
+import { rootOf } from '../__setup__/sudo.adapter.ts';
 
 describe('said', () => {
     afterEach(settled);
@@ -50,6 +51,95 @@ describe('said', () => {
         expect(said).toEndWith('tool: move it aside');
         expect(said).not.toContain('body');
         expect(said).not.toContain('k3k3');
+    });
+
+    test('a line the script wrote is told though it starts as a trace does', () => {
+        // Given - a script that writes such a line, and the trace of a command
+        const script = 'echo "+ added $tool, then failed" >&2; false';
+        const errors = '+ curl https://body.example\n+ added jq, then failed\n';
+
+        // Then - its own line is left
+        expect(lastSaid(errors, script)).toBe('+ added jq, then failed');
+    });
+
+    test('the sentence of the script stays before the last lines of a tool', () => {
+        // Given - a sentence, then seven lines, or one long line
+        const script = 'echo "tool: move $file aside" >&2; cleanup';
+        const sentence = 'tool: move /x aside';
+        const noise = Array.from({ length: 7 }, (_, at) => `noise ${String(at)}`);
+
+        // Then - it comes first, and the end of the rest after it
+        expect(lastSaid([sentence, ...noise].join('\n'), script)).toBe(
+            `${sentence}; noise 3; noise 4; noise 5; noise 6`,
+        );
+        const long = lastSaid([sentence, 'n'.repeat(900)].join('\n'), script);
+        expect([Array.from(long).length, long.startsWith(`${sentence}; …n`)]).toStrictEqual([
+            600,
+            true,
+        ]);
+    });
+
+    // value: a trace that carries a value over two lines, under the shell's own mark or the script's.
+    test.each([
+        ['quoted', 'set -x', "+ KEY='one\ntwo'\n+ false"],
+        ['bare', 'set -x', '+ KEY=one\ntwo\n+ false'],
+        ['given to a command', 'set -x', "+ send 'one\ntwo\nthree'\n+ false"],
+        ["under the script's mark", "PS4='>> '; set -x", ">> KEY='one\ntwo'\n>>> false"],
+        [
+            'under a mark that names its place',
+            "PS4='at $LINENO: '; set -x",
+            'at 3: KEY=one\ntwo\nat 4: false',
+        ],
+        ['under a mark that cannot be read', 'PS4=$(mark); set -x', '% KEY=one\ntwo\n% false'],
+    ])('no line of a traced value is told: %s', (_how, script, traced) => {
+        // Given - the trace, around the sentence the script wrote
+        const told = lastSaid(
+            `${traced}\ntool: move it aside\n${traced}`,
+            `${script}\necho 'tool: move it aside' >&2`,
+        );
+
+        // Then - the sentence alone is left
+        expect(told).toBe('tool: move it aside');
+    });
+
+    test('a script that fails as root in a guest tells its errors the same way', async () => {
+        // Given - a script whose plugin asks for root, and a guest that hands both streams
+        const climbing = new Map([
+            [
+                '@fleet/rooted',
+                "kind: plugin\nsummary: 'As root.'\napp:\n    sudo: true\n    install:\n        script:\n            - run: install-it\n              installed-if: { path: ~/.it }\n",
+            ],
+        ]);
+        const dev = inWorld('linux', { beside: climbing, store: false });
+        const asked: string[] = [];
+        dev.scripts.set('install-it', () => ({
+            errors: 'rooted: move /opt/it aside\n',
+            exit: 4,
+            output: 'HOME=/root\n',
+        }));
+        const context = recording(given(background()), 'plugins.install');
+        const keyOf = dev.part.keys?.find((one) => one.name === 'plugins');
+        const plan = await keyOf?.prepare?.(context, dev, '["@fleet/rooted"]', []);
+
+        // When - it is carried, its one admin step through root
+        const port = await rootOf(context, dev);
+        const admin = await port.authorize(
+            context,
+            (plan?.steps ?? []).map((step) => ({
+                command: { args: step.run().slice(1), program: step.run()[0] ?? '' },
+                does: step.does(),
+            })),
+        );
+        const [, failed] = (await plan?.carry?.(context, async (rooted, step) => {
+            asked.push(step.does());
+            const [program = '', ...args] = step.run();
+            return await admin.run(rooted, { args, program });
+        })) ?? [[], undefined];
+
+        // Then - its own words, never its output
+        expect(asked).toHaveLength(1);
+        expect(failed?.message).toEndWith('exit 4: rooted: move /opt/it aside');
+        expect(recordedOutput(context)).toBe('rooted: move /opt/it aside');
     });
 
     test('a failed script tells its errors in the answer and in the journal, never its output or its body', async () => {

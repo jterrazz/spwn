@@ -10,7 +10,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { installing, recordOf } from '../__setup__/bench.ts';
@@ -88,6 +88,9 @@ describe('conversion', () => {
             writeFileSync(target, edit, { mode: 0o755 });
             if (plugin === 'uv') {
                 writeFileSync(`${target}x`, edit, { mode: 0o755 });
+            }
+            for (const proxy of plugin === 'rustup' ? ['cargo', 'rustc'] : []) {
+                writeFileSync(join(dirname(target), proxy), edit, { mode: 0o755 });
             }
 
             // When - the approved replacement runs against the same home
@@ -192,13 +195,23 @@ describe('conversion', () => {
         expect(existsSync(join(home, 'calls'))).toBe(true);
     });
 
-    test('uv refuses half an installation and keeps it', () => {
-        // Given - uv without uvx
-        const { home, run, target } = fixture('uv', '.local/bin/uv');
+    // value: a run cut between two programs: the plugin, the one that is there, the one that is not.
+    test.each([
+        ['uv', '.local/bin/uv', '.local/bin/uvx'],
+        ['uv', '.local/bin/uvx', '.local/bin/uv'],
+        ['rustup', '.cargo/bin/rustup', '.cargo/bin/cargo'],
+    ])('%s cut in half names %s, the file to move, and keeps it', (plugin, there, missing) => {
+        // Given - one program of the two
+        const { home, run } = fixture(plugin, there);
+        const target = join(home, there);
         writeFileSync(target, 'owner', { mode: 0o755 });
 
-        // Then - nothing is fetched over the owner's program
-        expect(run().exit).toBe(1);
+        // Then - the sentence names that file, never its folder, and nothing is fetched over it
+        expect(run()).toStrictEqual({
+            errors: `${plugin}: ${target} is there without ${basename(missing)}: move that file aside, then plan again\n`,
+            exit: 1,
+            output: '',
+        });
         expect([readFileSync(target, 'utf8'), existsSync(join(home, 'calls'))]).toStrictEqual([
             'owner',
             false,

@@ -26,7 +26,7 @@ export async function rootOf(_context: Context, machine: Handle): Promise<RootPo
                         command.program,
                         ...(command.args ?? []),
                     );
-                    return { errors: '', exit: ran.exit, output: ran.output };
+                    return { errors: ran.errors ?? '', exit: ran.exit, output: ran.output };
                 },
             }),
     });

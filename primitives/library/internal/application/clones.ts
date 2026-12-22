@@ -129,6 +129,27 @@ export async function listedClone(
     return { name, url, folder, commit, clone, moved: head !== commit, dirty: notCounted };
 }
 
+// invariant: a clone is followed at the address its record holds: one whose origin now names another repository is
+// another source, refused before its new commit is read, and the record stays as it was.
+async function sameOrigin(
+    sources: Sources,
+    context: Context,
+    one: Source & { clone: string },
+): Promise<void> {
+    let origin: string;
+    try {
+        origin = await sources.clones.origin(context, one.clone);
+    } catch (error) {
+        throw cloneFailure(one.name, one, error);
+    }
+    const address = originOf(one.name, one.clone, origin);
+    if (!same(address, one.address)) {
+        throw taken.of(
+            `${one.name}: ${one.clone} now comes from ${address}, and it was followed from ${one.address}`,
+        );
+    }
+}
+
 // invariant: an update of a clone takes its HEAD and fetches nothing: what changed is read between the two commits
 // through git's objects, the new commit holds the layout of the Library, and only then is the record written.
 export async function movedClone(
@@ -136,6 +157,7 @@ export async function movedClone(
     context: Context,
     one: Source & { clone: string },
 ): Promise<Moved> {
+    await sameOrigin(sources, context, one);
     let commit: string;
     let changed: readonly string[];
     try {

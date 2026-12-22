@@ -70,7 +70,7 @@ function refusalOf(stdout: string): readonly [string, string] {
 const refresh =
     "plugins: refresh the lists of apt: each version shown below was read from apt's archive when the plan was read, and one that moved since refuses the rest";
 const moved = 'update tool (1.1) with apt for @fleet/tool';
-const shownSteps = `${refresh} (as root: apt-get update -qq); plugins: ${moved} (as root: apt-get install -y -qq --no-remove --only-upgrade tool=1.1)`;
+const shownSteps = `${refresh} (as root: apt-get update -qq); plugins: ${moved} (as root: env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove --only-upgrade tool=1.1)`;
 
 describe('updated', () => {
     // invariant: by day, `machinefile update` moves a recorded apt package its archive names a newer version of through
@@ -140,7 +140,7 @@ describe('updated', () => {
         ]).toStrictEqual([
             [
                 'root: apt-get update -qq',
-                'root: apt-get install -y -qq --no-remove --only-upgrade tool=1.1',
+                'root: env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove --only-upgrade tool=1.1',
             ],
             [],
         ]);
