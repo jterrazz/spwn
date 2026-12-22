@@ -38,7 +38,10 @@ export function watched(
             if (finished) {
                 return;
             }
-            hang = request(link, asked, answer, { ...options, ...(every === undefined ? {} : { resumeAfter }) });
+            hang = request(link, asked, answer, {
+                ...options,
+                ...(every === undefined ? {} : { resumeAfter }),
+            });
         }
         function resumeAfter(): number {
             pace = every;

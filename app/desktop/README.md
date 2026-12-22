@@ -64,11 +64,17 @@ Until a list arrives it refuses actions that name a guest. This Mac,
 operations, needs, rules, upkeep and settings stay available. An action
 already sent can still finish.
 
+Every read has one [bounded reader](src/infrastructure/outbound/engine/deadline.ts).
+It says it is slow after four seconds and stops after thirty. The machine
+list is then asked again on its own. A linked device can be unlinked while
+the list of devices is fresh, even if the machine list fails.
+
 While no engine answers, a visible window looks for it at least every four
 seconds. A list that fails on a running engine backs off to a minute.
 Readers share the fleet, operations and engine watches. The status check
 backs off from ten seconds to a minute. CPU and memory charts for one
-machine and span share an Activity read and refresh once a minute.
+machine and span share an Activity read and refresh once a minute. Their
+figures stay through a normal refresh and leave when it is slow.
 The engine keeps collecting history independently of the window.
 
 ## How do I check an action?

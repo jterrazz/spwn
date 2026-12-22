@@ -29,7 +29,10 @@ export type Attempt = {
     readonly report?: (read?: Pending) => void;
 };
 // value: the shared notice of the reads that wait, but those of the calls the window already draws a notice for.
-export type Waiting = (heard: (read: Pending | undefined) => void, except?: readonly string[]) => () => void;
+export type Waiting = (
+    heard: (read: Pending | undefined) => void,
+    except?: readonly string[],
+) => () => void;
 export type Pending = (
     | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
     | { readonly kind: 'waiting'; readonly retry?: () => void }

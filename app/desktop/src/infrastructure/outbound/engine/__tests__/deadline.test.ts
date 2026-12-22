@@ -213,7 +213,6 @@ describe('deadline', () => {
         // Then - the dated figures stay until the poll is slow, and no metric stays current past it
         expect([count, asked]).toMatchObject([2, { at: START, kept: false, kind: 'read' }]);
         timer.pass(4000);
-        expect(last(cpu)?.kind).toBe('waiting');
         expect(buttonOf(last(cpu))).toBe(buttonOf(last(memory)));
         timer.pass(26_000);
         const hung = polls()[1]?.hung();

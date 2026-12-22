@@ -60,10 +60,10 @@ export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
             }
         };
         // invariant: a poll in time leaves the dated answer before it in place; a slow one withdraws it.
-        const report = (read: Pending) => {
-            if (!held || read.retry) {
+        const report = (wait: Pending) => {
+            if (!held || wait.retry) {
                 held = false;
-                heard(read);
+                heard(wait);
             }
         };
         return whenAvailable(link, { call, input, word: {} }, answer, { report, every, at });

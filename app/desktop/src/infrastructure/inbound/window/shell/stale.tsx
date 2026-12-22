@@ -21,9 +21,11 @@ function words(read: Read<unknown>, now: number): string {
 
 // invariant: a kept list says it is being read again, or how old it is, why, and how to ask it again.
 export function Stale({
+    also,
     now,
     read,
 }: {
+    readonly also?: (() => void) | undefined;
     readonly now: number;
     readonly read: Read<unknown>;
 }): ReactElement {
@@ -37,7 +39,14 @@ export function Stale({
             )}
             <span>{words(read, now)}</span>{' '}
             {state?.retry ? (
-                <button className="btn sm" onClick={state.retry} type="button">
+                <button
+                    className="btn sm"
+                    onClick={() => {
+                        state.retry?.();
+                        also?.();
+                    }}
+                    type="button"
+                >
                     Try again
                 </button>
             ) : null}

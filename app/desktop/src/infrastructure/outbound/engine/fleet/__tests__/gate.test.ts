@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import { ABSENT, FLEET, heard, last, line } from '../fleet/__tests__/bench.ts';
-import { windowed } from './windowed.ts';
+import { windowed } from '../../__tests__/windowed.ts';
+import { ABSENT, FLEET, heard, last, line } from './bench.ts';
 
 const FAILED = line({ failure: { code: 'machine.host-failed', when: 'the list broke' } });
 const REFUSED = line({
@@ -29,7 +29,7 @@ const GUESTS = [
     { name: 'machinefile.apply', inputs: { machines: ['m2', 'm1'], seen: ['a', 'b'] } },
 ] as const;
 
-describe('stale', () => {
+describe('gate', () => {
     test('a list that fails while the engine answers keeps its long backoff', () => {
         // Given - ten minutes of an engine whose hypervisor cannot list its guests
         const { engine, fleet, timer } = windowed();
