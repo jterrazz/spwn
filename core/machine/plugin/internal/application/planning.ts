@@ -19,7 +19,7 @@ import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
-import { noted, silences } from './noting.ts';
+import { journaled, noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -192,7 +192,7 @@ export async function installs(
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
-                const theirs = told(one.name, yours);
+                const theirs = told(one.name, yours).map((each) => journaled(context, each));
                 besides.push(...theirs);
                 notices.push(...theirs, ...told(one.name, said));
                 for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {

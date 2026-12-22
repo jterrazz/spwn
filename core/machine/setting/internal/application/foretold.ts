@@ -4,9 +4,8 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { screen } from '../../../../kernel/secret/screen.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { SetInput } from '../../contract/settings.ts';
-import { accept } from '../domain/setting.ts';
 import { placement, said, withdrawal } from './blocks.ts';
-import { here, rooted, stepsOf } from './settings.ts';
+import { toSet, toUnset } from './judged.ts';
 import type { Settings } from './settings.ts';
 import type { Change } from './text.ts';
 
@@ -72,17 +71,10 @@ export async function setting(
     { context, machine }: On,
     { name, value }: SetInput,
 ): Promise<Plan> {
-    const [given, declared] = await settings.find(name);
-    here(machine, given);
+    const { given, steps } = await toSet(settings, machine, { name, value });
     const [last, held] = await settings.kept(machine.name(), name);
-    let does: Plan = { steps: [], writes: [] };
-    if (given === undefined) {
-        accept(declared, value);
-    } else if (given.blocks === undefined) {
-        const steps = stepsOf(given, value);
-        rooted(name, steps, undefined);
-        does = stepped(machine, steps, value);
-    } else {
+    let does = stepped(machine, steps, value);
+    if (given?.blocks !== undefined) {
         const home = await settings.home(context, machine, name);
         const changes = await placement({ context, home }, given, value, { held, last });
         does = blocked(machine, changes, 'land');
@@ -100,11 +92,8 @@ export async function taking(
     { context, machine }: On,
     name: string,
 ): Promise<Plan> {
-    const [given] = await settings.find(name);
-    here(machine, given);
-    rooted(name, given?.undo ?? [], undefined);
-    const value = await settings.value(machine, name);
-    let does = stepped(machine, given?.undo ?? [], value);
+    const { given, steps, value } = await toUnset(settings, machine, name);
+    let does = stepped(machine, steps, value);
     if (given?.blocks !== undefined) {
         const home = await settings.home(context, machine, name);
         does = blocked(machine, await withdrawal({ context, home }, given, value), 'take');
