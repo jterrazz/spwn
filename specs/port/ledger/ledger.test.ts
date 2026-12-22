@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { declared as declaredBy } from '../../../app/engine/declared.ts';
+import { onBase } from '../../__setup__/branch.ts';
 import { divergences, engines, lots, untranslated } from '../../__setup__/ledger.ts';
 import { lotsFile, mergedBy, planned } from '../../__setup__/lots.ts';
 import { sumsOf, unmoved } from '../../__setup__/sum.ts';
@@ -18,24 +19,6 @@ function programCalls(): readonly string[] {
             throw new Error('the process was asked to end', { cause: code });
         }),
     ).map((handler) => handler.meta().name);
-}
-
-// value: a file as the base branch of the port keeps it, or nothing while the base does not have that file yet; a
-// base branch the clone lacks is a failure of the proof, never a skip.
-function onBase(path: string): string | undefined {
-    const base = Bun.spawnSync(
-        ['git', 'rev-parse', '--verify', '--quiet', 'origin/rework/skeleton^{commit}'],
-        {
-            cwd: root,
-        },
-    );
-    if (base.exitCode !== 0) {
-        throw new Error(
-            'origin/rework/skeleton is not in this clone: fetch it before the proof runs',
-        );
-    }
-    const shown = Bun.spawnSync(['git', 'show', `origin/rework/skeleton:${path}`], { cwd: root });
-    return shown.exitCode === 0 ? shown.stdout.toString() : undefined;
 }
 
 // value: the dropped calls the engine declares, so a dropped family cannot come back half-ported.
@@ -259,8 +242,8 @@ describe('ledger', () => {
         });
     });
 
-    test('the kept source sum never moves from the base branch', () => {
-        // Given - the reader's attack: the oracle's source sum rewritten; then the sum as the base branch keeps it
+    test('the kept source sum never moves from main', () => {
+        // Given - the reader's attack: the oracle's source sum rewritten; then the sum as main keeps it
         const sums = { fixture: 'f', source: 'a' };
         const wrong = [
             unmoved(sums, { fixture: 'g', source: 'b' }),

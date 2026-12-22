@@ -49,6 +49,7 @@ and I-08. A repository check alone does not run the toolchain's checks.
 | [W-01 and W-04](__setup__/rules/root.ts)            | Use the system root port for administrator work. Keep the SSH agent in the link.                                                                                               |
 | [R-01 to R-03 and R-07](__setup__/rules/sandbox.ts) | Keep the cell harness out of the product and independent of workspace members. Only the harness reads its box. Only the designated workflow can mark a runner.                 |
 | [R-04 to R-06](__setup__/rules/realtests.ts)        | Keep real suite work inside the suite, give each cell test a distinct name and use the folders provided by the test service.                                                   |
+| [R-08](__setup__/rules/leftovers.ts)                | Remove what a proof makes with something that runs: no `exit` listener, no hook of a shared module and no folder outside the one of its run.                                   |
 
 ### Which files have special restrictions?
 
@@ -88,11 +89,19 @@ for byte. A name exported by both extension entry points must be the same
 declaration or a [listed pair](surface/twins.txt). Check the [change cases](surface/changes.test.ts)
 before changing a type or literal. Run `make generate` and review the diff.
 
+## Is the tree ready to release?
+
+A ceiling says a debt does not grow. `make readiness` says whether one remains. It lists
+[each gap](readiness/__setup__/readiness.ts) and stays red until none is left.
+What a decision dropped is counted apart. Pass the reports of `make real` in
+`REPORTS` so the suites of another host count as run. It is a local check,
+outside `make check` and CI.
+
 ## Which counts may change?
 
-[The measurements](ceilings/__setup__/ceilings.ts) must match every
+[The measurements](__setup__/ceilings.ts) must match every
 `<name> <ceiling|floor> <count>` in `ceilings.txt`. The [comparison](../__setup__/branch.ts)
-requires `origin/rework/skeleton`. If the file is absent there,
+reads it where the branch last took `origin/main`. If the file is absent there,
 [the test](ceilings/ceilings.test.ts) skips the direction comparison.
 
 - [Baseline entries](__setup__/bites.ts) give the rule, file, count,
@@ -103,7 +112,7 @@ requires `origin/rework/skeleton`. If the file is absent there,
   can fall. The floors for compared calls and passing story files can
   rise. Do not reverse a direction or remove a count still measured.
   The sum of ordinary debt cannot grow, even across renames.
-- [Exceptions](ceilings/__setup__/debts.ts) let specified counts of
+- [Exceptions](__setup__/debts.ts) let specified counts of
   dropped cases, stories, entries and documented differences rise with
   the required citations. These and patches are outside the sum. The
   retired-name and channel lists also sit outside it and cannot grow.
