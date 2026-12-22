@@ -5,9 +5,11 @@ import type { Value } from '../../../../../kernel/secret/value.ts';
 // service and the item's name alone. A locked keychain is an error, never an empty item, to keep and open; it still
 // lets an item go, as macOS deletes from a locked keychain. A keychain that is not there is an error to every act,
 // never one that holds nothing. Forget takes away every item of the program's service together, those the book names
-// and any other, says how many, and reaches no item of another service.
+// and any other, says how many, and reaches no item of another service. Has
+// says whether an item is there, and answers no value; a keychain that gives none is never asked it.
 export type Keychain = {
     readonly available?: () => boolean;
+    readonly has?: (context: Context, item: string) => Promise<boolean>;
     readonly drop: (context: Context, item: string) => Promise<void>;
     readonly forget: (context: Context) => Promise<number>;
     readonly keep: (context: Context, item: string, value: Value) => Promise<void>;
@@ -17,7 +19,7 @@ export type Keychain = {
 // value: the field this Mac shows its owner to type a value in, hidden as it is typed; the reason says the secret by
 // its name. A value never comes from a call's input, so it is in no argument, no frame and no log.
 export type Field = {
-    readonly available: () => boolean;
+    readonly available: () => Promise<boolean>;
     readonly typed: (context: Context, reason: string) => Promise<Value>;
 };
 

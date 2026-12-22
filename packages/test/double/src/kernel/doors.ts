@@ -57,6 +57,13 @@ const enclave = {
         await Promise.resolve(unimplemented),
 };
 
+// value: the hidden field of the emulated door: the emulated machine has no console, so it can show none and answers
+// errSecUnimplemented, as the real door does on Linux.
+const field = {
+    available: async () => await Promise.resolve(false),
+    typed: async (_reason: string) => await Promise.resolve(unimplemented),
+};
+
 // value: the door's verbs that name files in a folder, each answered as a promise through a branch named by its verb.
 function namesOf(way: Doorway, { answered, done }: Answers) {
     return {
@@ -126,6 +133,7 @@ export function doorOf(
         getsid: async (pid: number) =>
             await carried(() => groupOf(bin.processes, bin.own, pid, 'sid')),
         enclave,
+        field,
         keychain,
         openat: async (dir: number, name: string, flags: number, mode: number) =>
             await answered('openat', () => openat(way, dir, name, { flags, mode })),

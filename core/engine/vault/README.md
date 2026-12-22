@@ -14,31 +14,51 @@ The secrets this Mac keeps, and the grant of a name to a machine, never of a val
 - Returns a secret value in the public listing.
 - Treats a paired Mac as the owner present here.
 
+## How do I keep a secret?
+
+On the Mac that runs Spwn, with the app open:
+
+1. `spwn vault add deploy-token` shows a field on this Mac. Type or paste the
+   value and choose Save. The field hides it. Nothing is typed in the terminal.
+2. `spwn vault list` names it. No command shows a value.
+3. `spwn vault grant deploy-token --to build` asks for Touch ID or the account
+   password, then records the grant for the machine `build` that exists now.
+4. `spwn vault revoke deploy-token --from build --yes` ends it.
+
+No shipped part of Spwn hands a value to a machine yet. A grant records your
+approval and nothing uses it at start. Check [what this leaves open](#what-does-the-vault-not-protect-against)
+before you keep a real value.
+
 ## Where can a value go?
 
-Vault calls are local. Delivery rejects a request from a link and checks the
-local machine and its grant again before opening a value. The value is never
-a CLI argument. An add plan checks the input and storage
-capabilities without prompting or requesting a value. A build without
-the requested input refuses both plan and use with `vault.no-field` or
-`vault.no-sign-in`. A build without a store refuses with `vault.no-keychain`.
+Vault calls are local. The value is never an argument, an answer, a row of the
+memory or a line of the log. It goes from the field to the keychain.
 
-The [input adapters](internal/infrastructure/entry/entry.ts) accept a
-secure field on the local console or an explicit `github` handoff from
-a local provider. The provider must offer a separate availability check
-and transfer a private byte buffer. Neither path runs a command. An
-empty submission is refused. Cancellation and unavailable input keep
-nothing. The [engine](../engine/composition.ts) must supply each adapter
-before the corresponding input can be used.
+The [field](internal/infrastructure/entry/entry.ts) is shown by the
+[native door](../../../native/door/README.md#how-does-local-entry-work) to the person at the
+console. It closes itself after a minute. Until you answer a field or an
+approval, the other changes you ask of Spwn wait and can give `engine.busy`.
+A field closed or saved empty gives `vault.blank` and keeps nothing.
+
+A plan checks that a field and a keychain are
+there and asks for nothing. Without a field, as on Linux or away from the
+console, plan and use refuse with `vault.no-field`. Without a keychain they
+refuse with `vault.no-keychain`. No shipped build reads a sign-in, so
+`--from-sign-in` gives `vault.no-sign-in`.
 
 The [book](internal/application/store.ts) in `vault.book` and its dump
 hold names, kinds, addition times and grants. They contain no vault
-value. Use a name in commands, never the secret itself. The value comes
-from a local adapter outside the request and response. An opened
+value. Use a name in commands, never the secret itself. An opened
 [value](../../kernel/secret/README.md) normally prints and serializes
 as its label. Keep names and grant lists private too.
 
 ## What does a grant authorize?
+
+A grant is of **one creation** of a machine, its id and when it was made. A
+machine deleted and made again under the same id is another one. It holds
+no grant, even if the cleanup of the first failed. The listing shows only the
+grants of machines that still exist. Granting again asks you and replaces what
+the earlier machine left.
 
 Every new grant needs a known local machine and a fresh approval here.
 A duplicate is refused. The [presence prompt](internal/infrastructure/presence/presence.ts)
@@ -47,12 +67,14 @@ an argument. It can appear under a generic program name. Check the
 requested secret and machine before approving with Touch ID or the
 account password. Reject an unexpected prompt. Cancellation or failed
 authentication can decline the grant. An unavailable or unrecognised
-answer can cause `vault.no-presence`.
+answer can cause `vault.no-presence`. So does a machine replaced while you
+were asked. A machine deleted meanwhile gives `vault.unknown-machine`.
 
-The [engine](../engine/composition.ts) exposes delivery internally.
-No shipped startup path requests it. Revocation stops the next grant
-check from succeeding. It cannot retrieve a copy already delivered.
-The [accounts rule](../rules/README.md) can also refuse delivery.
+The internal [delivery](internal/application/vault.ts) checks the caller, the
+machine, the [accounts rule](../rules/README.md), the grant and the creation,
+and the creation again once the value is read. A revoke asked first is written
+first. It cannot take back a copy already delivered. A grant an older build
+wrote without a creation reaches no machine. Grant it again.
 
 ## What survives a change?
 
@@ -75,33 +97,48 @@ could not be reached.
 
 ### What if one write fails?
 
-With input adapters supplied, `vault add` validates the name and kind,
-rejects duplicates and refuses an empty value. It stores the keychain
-item first and then records it with no grants. `vault remove <secret> --yes`
-also changes the keychain first. A refusal there stops the book write.
-A later failure or interruption can leave an item without a record or
-a record and grants without an item. Check both before retrying.
+An add stores the item first, then records it with no grants. If the
+book write fails, the name can be absent from the listing. Retrying gives
+`vault.duplicate` and cannot overwrite the item. A book entry missing its item
+cannot receive a new grant or supply a value.
+
+Removal first marks the name in `vault.book` with an empty document
+under `removing.<name>`. It drops that item, writes the remaining
+entries and clears the marker last. Until then, grants still in the
+listing cannot release the item, even if it reappears. A failed
+operation can leave a change behind. Check the listing after a failure.
+
+To discard the affected item and its grants, review
+`spwn vault remove <name> --plan`. Confirm with `--yes` for that
+name only, even if only the item or marker remains. Retry that removal
+after an interruption. If both stores are clear, removal reports
+`vault.unknown`. Add the value again and approve new grants as needed.
+See the [restart cases](specs/vault/interruption/).
 
 ## Before reusing a machine id
 
 Deletion can succeed even when [cleanup fails](../../machine/machine/internal/infrastructure/own/forget.ts).
-The **“some of its records kept”** warning means that grants may remain. Cleanup also
-[skips an id already in use again](../../kernel/record/forgotten.ts).
-Run `spwn vault list` and resolve any remaining grants before reusing the id.
-Use the id from the list in `spwn vault revoke <secret> --from <id> --plan`.
-Use the entry name, never its value. Revoke with `--yes` in place of `--plan`
-and check the list again.
+The **“some of its records kept”** warning means that grants may remain in the
+book. Cleanup also [skips an id already in use again](../../kernel/record/forgotten.ts).
+Such a grant reaches no machine and the listing leaves it out. To take it out
+of the book, run `spwn vault revoke <secret> --from <id> --yes`. Use the entry
+name, never its value.
+
+Creations are told apart by the second they were recorded in. Setting the
+clock of the Mac back could give two machines the same one.
 
 See [revocation](internal/application/vault.ts) and the [cleanup specs](specs/vault/forgotten/).
 [Trust boundaries](../../../docs/concepts/trust.md) explains what depends on local state.
 
 ## What can the keychain refuse?
 
-Spwn targets `Library/Keychains/login.keychain-db` under the configured
+The [adapter](internal/infrastructure/keychain/keychain.ts) targets `Library/Keychains/login.keychain-db` under the configured
 home. Each value is a generic password named `vault.<name>` under the
 channel's service. [Native access](../../../native/door/README.md#what-does-the-keychain-keep)
 passes the bytes in-process without asking to unlock the keychain.
-The shipped adapters for keychain and presence require macOS.
+The field, the keychain and presence require macOS. The adapter looks
+for an existing item by reading it and clearing the returned buffer,
+including during a plan.
 
 - Reads and writes can fail with `keychain.locked`. A lock need not
   prevent deletion. A missing item can count as removed. A missing
@@ -111,9 +148,6 @@ The shipped adapters for keychain and presence require macOS.
   Access failures can appear as `keychain.untrusted`. Before replacing
   an item, the adapter tries to read it and stops on a refusal other
   than item absence.
-- That check cannot prevent another program running as you from
-  replacing or deleting an item. It can also change the book. Access
-  to a value can then follow a grant you never gave.
 - The [error screen](internal/infrastructure/keychain/screened.ts)
   removes known values and matching words of at least four bytes.
   Shorter fragments can survive. Keep diagnostics private.
@@ -122,9 +156,29 @@ The internal forget operation used by uninstall and fresh reset targets
 **every matching item of the channel service**, including non-vault
 items. It can fail partway through. A remote request cannot invoke it.
 
-[Contract](specs/vault/contract/) and [screening](specs/vault/secrets/)
-tests use doubles. The [adapter case](../../../specs/adapters/security/keychain.guest.test.ts)
+## What does the vault not protect against?
+
+**Any program running as you.** Treat every value here as readable by the other
+programs of your account. The items lie in your login keychain, and Spwn has no
+signed helper that alone could open them. macOS may ask before another
+program reads an item. Do not count on it. Such a program can also:
+
+- replace or delete an item, which the engine then takes for yours;
+- write a grant in the book, which the engine then trusts;
+- ask the open app for a field or an approval, or draw a window that looks like either.
+
+Answer a field or a prompt only when you just asked for it.
+
+The vault does not protect either:
+
+- a value you pasted, which stays on the clipboard;
+- the copies the runtime and macOS leave in memory until it is reused;
+- anything from an administrator of the Mac;
+- a value a machine was given, which it can keep or send on.
+
+[Contract](specs/vault/contract/), [entry](specs/vault/entry/), [creation](specs/vault/living/)
+and [screening](specs/vault/secrets/) tests use doubles. The [adapter case](../../../specs/adapters/security/keychain.guest.test.ts)
 and `make mac-real` need isolated guests and disposable keychains.
 Real prompts and the hidden field remain [manual acceptance cases](../../../specs/acceptance/vault/).
-A passing model test establishes neither the prompt's identity nor the
-availability of a field in the app.
+A passing model test establishes neither the prompt's identity nor that
+the field appears on a real screen.

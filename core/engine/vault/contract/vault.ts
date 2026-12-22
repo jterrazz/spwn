@@ -170,7 +170,15 @@ export const remove: Plans<typeof removeInput, Removed> = {
 
 export const grant: Plans<typeof grantInput, Granted> = {
     answers: granted,
-    errors: [unknown, unknownMachine, benchDenied, alreadyGranted, presenceRefused, noPresence],
+    errors: [
+        unknown,
+        unknownMachine,
+        benchDenied,
+        alreadyGranted,
+        noKeychain,
+        presenceRefused,
+        noPresence,
+    ],
     example: 'vault grant deploy-token --to build',
     inputs: grantInput,
     mark: 'plans',

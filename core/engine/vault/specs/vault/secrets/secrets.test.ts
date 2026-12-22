@@ -139,6 +139,7 @@ describe('secrets', () => {
         // Given - a vault that keeps a secret granted to build, through the fake door
         const vault = compose({
             clock,
+            creation: async () => await Promise.resolve('build@20261130T000000Z'),
             field: new Field(typed),
             keychain: keychainFile(new Keys(), file),
             machines: async () => await Promise.resolve(['build']),

@@ -226,6 +226,35 @@ describe('keychain', () => {
         expect(said).toStrictEqual(said.map(() => `keychain.locked: ${file}`));
     });
 
+    test('an item looked for is there or not, its bytes are overwritten at once, and a refusal is never an absence', async () => {
+        // Given - a door that hands the bytes of an item, then none, then refuses to read one
+        const door = new Keys();
+        const handed = encoder.encode('v');
+        const answers = [
+            { value: handed },
+            { status: -25_300 },
+            { status: authFailed },
+            { status: noAccessForItem },
+        ];
+        door.read = async () =>
+            await Promise.resolve(answers.shift() ?? { status: interactionNotAllowed });
+        const keys = keychainFile(door, file);
+
+        // When - it is looked for
+        const found = [await keys.has?.(context, 'vault.a'), await keys.has?.(context, 'vault.a')];
+        const refused = [
+            await failure(async () => await keys.has?.(context, 'vault.a')),
+            await failure(async () => await keys.has?.(context, 'vault.a')),
+        ];
+
+        // Then - it was there, then not, then nothing was told, and the bytes read are zeros
+        expect([found, [...handed]]).toStrictEqual([[true, false], [0]]);
+        expect(refused).toStrictEqual([
+            `keychain.locked: ${file}`,
+            `keychain.untrusted: vault.a in ${file}`,
+        ]);
+    });
+
     test('an item another build kept fails as untrusted on every act, never as locked, and a keep leaves it as it was', async () => {
         // Given - a door answering as the real one of an item another build kept: read and delete refused, keep let
         const door = new Keys();

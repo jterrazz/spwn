@@ -42,7 +42,7 @@ When it fails:
 - `vault.blank` (refused, exit 2): nothing was typed, so nothing was kept. Repair: add it again and type its value in the field this Mac shows.
 - `vault.no-field` (failed, exit 1): this Mac could not show the field a value is typed in, so nothing was kept. Repair: add it from a build of Spwn that shows the field at this Mac.
 - `vault.no-sign-in` (failed, exit 1): this Mac holds no sign-in to that service that Spwn can read, so nothing was kept. Repair: sign this Mac in to the service, or add the secret by typing it.
-- `vault.no-keychain` (failed, exit 1): this Mac's keychain could not keep or give the value, so nothing changed. Repair: unlock this Mac's login keychain, then ask again, from a build of Spwn that reaches it.
+- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
 
 ## vault remove
 
@@ -61,7 +61,7 @@ Usage: `spwn-next vault remove <secret> [--plan] [--yes] [--json]`
 When it fails:
 
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
-- `vault.no-keychain` (failed, exit 1): this Mac's keychain could not keep or give the value, so nothing changed. Repair: unlock this Mac's login keychain, then ask again, from a build of Spwn that reaches it.
+- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
 
 ## vault grant
 
@@ -83,6 +83,7 @@ When it fails:
 - `vault.unknown-machine` (not-found, exit 2): this Mac runs no machine of that name, and a secret of this Mac goes to its own machines alone. Repair: run `spwn machines list` to read the name of each machine of this Mac.
 - `vault.bench-denied` (refused, exit 2): the rule for benches prevents this grant or delivery. Repair: choose a kept machine for this account.
 - `vault.already-granted` (refused, exit 2): the machine already has the use of that secret. Repair: nothing to do: run `spwn vault list` to read every grant.
+- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
 - `vault.presence-refused` (refused, exit 2): you declined at this Mac, so the machine was not given the secret. Repair: grant it again and accept at this Mac.
 - `vault.no-presence` (failed, exit 1): this Mac could not ask you to accept, so the machine was not given the secret. Repair: grant it again at this Mac, where it can ask you.
 

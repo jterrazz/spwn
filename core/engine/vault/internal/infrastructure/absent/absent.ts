@@ -28,7 +28,7 @@ export const keychain: KeychainDoor = {
 };
 
 export const field: FieldDoor = {
-    available: () => false,
+    available: async () => await Promise.resolve(false),
     typed: async (_context: Context, _reason: string): Promise<Value> =>
         await Promise.reject(noField.of('this Mac')),
 };

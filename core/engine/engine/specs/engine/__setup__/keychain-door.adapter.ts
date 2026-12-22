@@ -1,10 +1,10 @@
-import type { Kept, KeychainDoor } from '../../../../../system/contract/local.ts';
+import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 
 const notFound = { status: -25_300 } as const;
 const authFailed = { status: -25_293 } as const;
 
 // value: the door's keychain acts on one file, held in the memory of the process; locked, a read and a keep answer
-// errSecAuthFailed.
+// errSecAuthFailed. A read hands a copy, as the addon does, for the asker to overwrite.
 export class Keychain implements KeychainDoor {
     readonly items = new Map<string, Uint8Array>();
     locked = false;
@@ -33,6 +33,8 @@ export class Keychain implements KeychainDoor {
         if (this.locked) {
             return await Promise.resolve(authFailed);
         }
-        return await Promise.resolve(value === undefined ? notFound : { value });
+        return await Promise.resolve(
+            value === undefined ? notFound : { value: Uint8Array.from(value) },
+        );
     }
 }

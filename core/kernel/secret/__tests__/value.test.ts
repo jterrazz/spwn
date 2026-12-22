@@ -75,4 +75,16 @@ describe('value', () => {
         ]);
         expect([fromText.empty(), fromText.toString()]).toStrictEqual([true, marker]);
     });
+
+    test('a value keeps the bytes of a Buffer once whoever handed it overwrites it', () => {
+        // Given - the bytes of a native addon, a Buffer, whose own slice is a view of it
+        const handed = Buffer.from('typed');
+
+        // When - they are held, then overwritten
+        const value = hold('token', handed);
+        handed.fill(0);
+
+        // Then - the value opens to what was handed
+        expect(new TextDecoder().decode(value.reveal())).toBe('typed');
+    });
 });

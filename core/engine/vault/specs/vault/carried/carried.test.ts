@@ -6,7 +6,7 @@ const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
 describe('carried', () => {
-    test('a machine renamed takes every grant of the book, once, and a book that names it not is left', async () => {
+    test('a change of id moves the bare grants of an older build, once, never the grant of a creation, and leaves a book that names none', async () => {
         // Given - a Mac that granted two secrets to build, one of them to ci already, and one to web alone
         const mac = newMac();
         mac.machines = ['build', 'ci', 'web'];
@@ -20,26 +20,33 @@ describe('carried', () => {
                 await must(mac, 'vault.grant', { secret, to });
             }
         }
-        const [row] = await mac.shelf.list(background(), store.name);
+        const granted = await mac.shelf.list(background(), store.name);
+        const scoped = granted[0]?.document ?? new Uint8Array();
+        const bare = encoder.encode(decoder.decode(scoped).replaceAll('@20261130T000000Z', ''));
         const move = carried('build', 'ci');
 
         // When - build is renamed ci, and a book with no grant of build, another row and a document no book is offered
-        const [key, document, moved] = move.row('book', row?.document ?? new Uint8Array());
+        const [key, document, moved] = move.row('book', bare);
+        const unmoved = move.row('book', scoped);
         mac.shelf.plant(store.name, 'book', document);
         const listing = await list(mac);
         const left = [
             move.row('book', encoder.encode('{"kind":"vault-book","secrets":[]}'))[2],
-            move.row('other', row?.document ?? new Uint8Array())[2],
+            move.row('other', bare)[2],
             move.row('book', encoder.encode('not a document'))[2],
             move.row('book', encoder.encode('{"secrets":[{"name":1}]}'))[2],
         ];
 
-        // Then - the book moved under its own key, each grant of build is ci's once, and nothing else moved
+        // Then - each bare grant of build is ci's once and is no grant, and no grant of a creation moved
         expect([key, moved, store.name]).toStrictEqual(['book', true, 'vault.book']);
-        expect(listing.secrets.map((one) => [one.name, one.granted])).toStrictEqual([
-            ['deploy-token', ['ci']],
-            ['npm', ['ci']],
-            ['other', ['web']],
+        expect(decoder.decode(document).match(/"granted":[^\]]*\]/gu)).toStrictEqual([
+            '"granted":["ci"]',
+            '"granted":["ci"]',
+            '"granted":["web"]',
+        ]);
+        expect([listing.secrets.map((one) => one.granted), unmoved]).toStrictEqual([
+            [[], [], []],
+            ['book', scoped, false],
         ]);
         expect(decoder.decode(document)).toStartWith(
             '{"kind":"vault-book","secrets":[{"name":"deploy-token"',

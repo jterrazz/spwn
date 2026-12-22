@@ -71,6 +71,18 @@ export class File implements Keychain {
         }
     }
 
+    // invariant: an item is looked for by reading it, which draws no prompt and also refuses an item this build may not
+    // open; what it read is overwritten at once.
+    async has(_context: Context, item: string): Promise<boolean> {
+        this.#sound(item);
+        const told = await this.#asked(async (door) => await door.read(this.#path, item));
+        if ('status' in told && told.status === notFound) {
+            return false;
+        }
+        this.#answered('check', item, told).fill(0);
+        return true;
+    }
+
     // invariant: macOS lets any program change the value of an item it may not read, so a keep first reads the item:
     // one that does not trust this program is refused as untrusted and left as it was, and the value read is
     // overwritten at once.

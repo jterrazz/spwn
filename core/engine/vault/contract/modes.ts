@@ -52,9 +52,9 @@ export const noSignIn = new Mode({
 
 export const noKeychain = new Mode({
     code: 'vault.no-keychain',
-    repair: "unlock this Mac's login keychain, then ask again, from a build of Spwn that reaches it",
+    repair: 'use a build that can access the unlocked keychain and review `spwn vault list` before retrying',
     type: failed,
-    when: "this Mac's keychain could not keep or give the value, so nothing changed",
+    when: 'the vault operation failed and may be incomplete, check the affected name',
 });
 
 // invariant: a keychain that is locked is never waited on: the door asks it with the user interaction off, so it

@@ -20,7 +20,7 @@ import { compose as composeMemory, disk } from '../memory/composition.ts';
 import type { Memory, Place } from '../memory/composition.ts';
 import type { Held, Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
-import type { Keychain, Presence } from '../vault/composition.ts';
+import type { Field, Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
 import { judged } from './internal/application/channels.ts';
 import type { Doors } from './internal/application/doors.ts';
@@ -30,7 +30,7 @@ import type { Log } from './internal/application/gateway/log.ts';
 import type { Names } from './internal/application/gateway/preferences.ts';
 import type { Process } from './internal/application/gateway/process.ts';
 import { homedOf } from './internal/application/handle.ts';
-import { forgettingOf, keychainOf } from './internal/application/installed.ts';
+import { forgettingOf, keychainOf, vaultDoors } from './internal/application/installed.ts';
 import type { Home, Installed } from './internal/application/installed.ts';
 import { beaten } from './internal/application/listed.ts';
 import type { Listing } from './internal/application/listed.ts';
@@ -66,7 +66,7 @@ export type { Mac, Standing, Wrapped } from './internal/infrastructure/devices/d
 export { keyAsked } from '../device/composition.ts';
 export type { Port } from './internal/application/handle.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
-export { loginOf, sheetOf } from './internal/application/installed.ts';
+export { fieldOf, loginOf, sheetOf } from './internal/application/installed.ts';
 export type {
     Deliver,
     Fleet,
@@ -91,7 +91,8 @@ export { terminalPath } from './internal/infrastructure/process/environment.ts';
 export { fileConfiguration } from './internal/infrastructure/process/configuration.ts';
 
 // value: what the composition root hands the engine: the process it serves as, the one clock, the door to the
-// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the sheet that asks its owner,
+// programs of this Mac, and on a Mac alone the keychain the vault keeps its values in, the hidden field one is typed in,
+// the sheet that asks its owner,
 // and the doors of the devices; none of them for a program composed for its declarations alone, whose devices hold no
 // key and let no device in.
 // The sections of the file of the configuration, as the composition root read them, and the sections the faces of the
@@ -106,6 +107,7 @@ export type World = {
     // value: the effects of the plugins of the store, which the engine holds for the spaces; none when none is handed.
     readonly effects?: readonly Effect[];
     readonly faces?: readonly Section[];
+    readonly field?: Field;
     readonly home?: Home;
     // value: where the program is installed, which `uninstall` takes away; none for a program that runs from no app.
     readonly install?: Installed;
@@ -194,10 +196,10 @@ export function over(
     const secrets = composeVault({
         denied: spaces?.denied,
         clock,
+        creation: held.creation,
         machines: held.machines,
         shelf: remembered.shelf,
-        ...(keychain === undefined ? {} : { keychain }),
-        ...(world.presence === undefined ? {} : { presence: world.presence }),
+        ...vaultDoors(world, keychain),
     });
     let last: Link | undefined;
     const needs = composeFindings({

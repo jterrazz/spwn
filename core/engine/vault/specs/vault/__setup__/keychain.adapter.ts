@@ -13,6 +13,13 @@ export class Keychain {
     refusing = false;
     readonly #items = new Map<string, Uint8Array>();
 
+    async has(_context: Context, item: string): Promise<boolean> {
+        if (this.locked || this.refusing) {
+            throw noKeychain.of(item);
+        }
+        return await Promise.resolve(this.#items.has(item));
+    }
+
     async forget(_context: Context): Promise<number> {
         if (this.refusing) {
             throw noKeychain.of('a keychain out of reach');

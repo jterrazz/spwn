@@ -21,6 +21,7 @@ describe('composition', () => {
                     'compose',
                     'devicesOf',
                     'errTaken',
+                    'fieldOf',
                     'fileConfiguration',
                     'followed',
                     'forgetRoot',
