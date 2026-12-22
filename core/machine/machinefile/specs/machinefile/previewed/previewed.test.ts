@@ -203,6 +203,22 @@ describe('previewed', () => {
         expect(differences).toStrictEqual([expect.stringContaining('was created to follow')]);
     });
 
+    test('a step handed another input than the preview showed is a difference, said without what it holds', () => {
+        // Given - a step handed an input, known by its mark, and the same step handed another or none
+        const step = { does: 'fetch tool', key: 'plugins', run: ['curl', '-K', '-'] };
+        const said = (input?: string) =>
+            uncovered([{ ...step, input: 'one' }], [{ ...step, input }], '').strange.map(
+                (one) => one.says.split('a difference in ')[1],
+            );
+
+        // Then - the very input is covered, and any other is said by its name alone
+        expect([said('one'), said('two'), said()]).toStrictEqual([
+            [],
+            ['what it is handed'],
+            ['what it is handed'],
+        ]);
+    });
+
     test('a guest fills a version only with the words of one', () => {
         // Given - a step whose version was left to the guest
         const mark = 'chosen-at-install';
