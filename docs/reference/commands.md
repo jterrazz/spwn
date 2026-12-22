@@ -23,11 +23,11 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## accounts
 
-| Command                               | Call                | Link eligibility | Takes       | Options                  |
-| ------------------------------------- | ------------------- | ---------------- | ----------- | ------------------------ |
-| `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>`         |
-| `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>`         |
-| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--yes` |
+| Command                               | Call                | Link eligibility | Takes       | Options                           |
+| ------------------------------------- | ------------------- | ---------------- | ----------- | --------------------------------- |
+| `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>`                  |
+| `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>`                  |
+| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--plan` `--yes` |
 
 ## activity
 
@@ -38,10 +38,10 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## automations
 
-| Command                                     | Call                 | Link eligibility | Takes     | Options                              |
-| ------------------------------------------- | -------------------- | ---------------- | --------- | ------------------------------------ |
-| `spwn automations list`, `spwn automations` | `automations.list`   | Yes              |           | `--on <machine>` `--all`             |
-| `spwn automations remove`                   | `automations.remove` | Yes              | `<label>` | `--on <machine>` `--confirm <label>` |
+| Command                                     | Call                 | Link eligibility | Takes     | Options                                       |
+| ------------------------------------------- | -------------------- | ---------------- | --------- | --------------------------------------------- |
+| `spwn automations list`, `spwn automations` | `automations.list`   | Yes              |           | `--on <machine>` `--all`                      |
+| `spwn automations remove`                   | `automations.remove` | Yes              | `<label>` | `--on <machine>` `--plan` `--confirm <label>` |
 
 ## awake
 
@@ -159,7 +159,7 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 | Command                               | Call               | Link eligibility | Takes                    | Options                                                                                                                                                                                      |
 | ------------------------------------- | ------------------ | ---------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `spwn machines cleanup`               | `machines.cleanup` | No               | `[<machine>]`            | `--plan` `--yes`                                                                                                                                                                             |
-| `spwn machines cp`                    | `machines.cp`      | Yes              | `<source> <destination>` | `--overwrite`                                                                                                                                                                                |
+| `spwn machines cp`                    | `machines.cp`      | Yes              | `<source> <destination>` | `--overwrite` `--plan`                                                                                                                                                                       |
 | `spwn machines create`                | `machines.create`  | No               | `<name>`                 | `--from <from>` `--image <image>` `--ephemeral` `--cpus <cpus>` `--memory <memory>` `--disk <disk>` `--mount <mount>` `--network <network>` `--preview <preview>` `--press <press>` `--plan` |
 | `spwn machines delete`                | `machines.delete`  | Yes              | `<name>`                 | `--plan` `--confirm <name>`                                                                                                                                                                  |
 | `spwn machines edit`                  | `machines.edit`    | No               | `<machine>`              | `--name <name>` `--cpus <cpus>` `--memory <memory>` `--disk <disk>` `--plan`                                                                                                                 |
@@ -235,11 +235,11 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## servers
 
-| Command                             | Call              | Link eligibility | Takes | Options                                                  |
-| ----------------------------------- | ----------------- | ---------------- | ----- | -------------------------------------------------------- |
-| `spwn servers disable`              | `servers.disable` | Yes              |       | `--on <machine>` `--yes`                                 |
-| `spwn servers enable`               | `servers.enable`  | Yes              |       | `--on <machine>` `--check <check>` `--confirm <machine>` |
-| `spwn servers list`, `spwn servers` | `servers.list`    | Yes              |       | `--on <machine>`                                         |
+| Command                             | Call              | Link eligibility | Takes | Options                                                           |
+| ----------------------------------- | ----------------- | ---------------- | ----- | ----------------------------------------------------------------- |
+| `spwn servers disable`              | `servers.disable` | Yes              |       | `--on <machine>` `--yes`                                          |
+| `spwn servers enable`               | `servers.enable`  | Yes              |       | `--on <machine>` `--check <check>` `--plan` `--confirm <machine>` |
+| `spwn servers list`, `spwn servers` | `servers.list`    | Yes              |       | `--on <machine>`                                                  |
 
 ## settings
 
@@ -258,7 +258,7 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 | `spwn sources add`                  | `sources.add`    | No               | `<name> [<url>]` | `--folder <folder>` `--clone <clone>` |
 | `spwn sources list`, `spwn sources` | `sources.list`   | No               |                  |                                       |
 | `spwn sources remove`               | `sources.remove` | No               | `<name>`         | `--yes`                               |
-| `spwn sources update`               | `sources.update` | No               | `[<name>]`       |                                       |
+| `spwn sources update`               | `sources.update` | No               | `[<name>]`       | `--plan`                              |
 
 ## storage
 

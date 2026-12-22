@@ -2,7 +2,15 @@ import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { CopyInput } from '../../contract/inputs.ts';
 import { badPath, exists, hostFailed } from '../../contract/modes.ts';
-import { landed, looker, mostCopied, mostEntries, noFile, placer, readName } from '../domain/copy.ts';
+import {
+    landed,
+    looker,
+    mostCopied,
+    mostEntries,
+    noFile,
+    placer,
+    readName,
+} from '../domain/copy.ts';
 import { joined } from '../domain/mac.ts';
 import { base, folderOf } from '../domain/paths.ts';
 import { ran, words } from './copy.ts';

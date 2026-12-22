@@ -75,7 +75,11 @@ describe('plans', () => {
             'servers.declared: mac.yaml: servers: off',
         ]);
         expect(named).toMatchObject({
-            steps: ['Leave web marked as a server, by mac.yaml', 'Ask it no check: whether it answers is all Spwn says of it', nothing],
+            steps: [
+                'Leave web marked as a server, by mac.yaml',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                nothing,
+            ],
             writes: [],
         });
     });

@@ -17,7 +17,11 @@ import {
 import type { Command, Extension } from '@spwn/core/extension';
 
 import { list, noJobManager, remove } from './contract/automations.ts';
-import { list as listJobs, removal, remove as removeJob } from './internal/application/automations.ts';
+import {
+    list as listJobs,
+    removal,
+    remove as removeJob,
+} from './internal/application/automations.ts';
 import { automations as drawn } from './internal/application/page.ts';
 import { folder } from './internal/domain/automations.ts';
 
