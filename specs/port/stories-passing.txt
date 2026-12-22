@@ -12,6 +12,7 @@ app/cli/specs/stories/devices/forget-unknown.spec.yaml
 app/cli/specs/stories/devices/key-unavailable-linux.spec.yaml
 app/cli/specs/stories/devices/link-planned.spec.yaml
 app/cli/specs/stories/devices/none-paired.spec.yaml
+app/cli/specs/stories/devices/not-open.spec.yaml
 app/cli/specs/stories/devices/pair-planned-linux.spec.yaml
 app/cli/specs/stories/devices/pair-refused.spec.yaml
 app/cli/specs/stories/doctor/closed.spec.yaml
@@ -28,6 +29,7 @@ app/cli/specs/stories/extensions/off-and-on.spec.yaml
 app/cli/specs/stories/extensions/scopes.spec.yaml
 app/cli/specs/stories/extensions/show-no-extension.spec.yaml
 app/cli/specs/stories/extensions/switch-no-machine.spec.yaml
+app/cli/specs/stories/extensions/switch-not-open.spec.yaml
 app/cli/specs/stories/help/typed.spec.yaml
 app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/fetch-linux.spec.yaml
@@ -36,6 +38,7 @@ app/cli/specs/stories/images/leftovers-linux.spec.yaml
 app/cli/specs/stories/images/recipes-linux.spec.yaml
 app/cli/specs/stories/images/unknown-image-linux.spec.yaml
 app/cli/specs/stories/init/names-this-mac.spec.yaml
+app/cli/specs/stories/init/not-open.spec.yaml
 app/cli/specs/stories/init/refused.spec.yaml
 app/cli/specs/stories/internal/configuration.spec.yaml
 app/cli/specs/stories/internal/database.spec.yaml
@@ -44,6 +47,7 @@ app/cli/specs/stories/internal/held.spec.yaml
 app/cli/specs/stories/internal/store.spec.yaml
 app/cli/specs/stories/internal/unplaced.spec.yaml
 app/cli/specs/stories/journal/bad-since.spec.yaml
+app/cli/specs/stories/journal/not-open.spec.yaml
 app/cli/specs/stories/journal/starts-empty.spec.yaml
 app/cli/specs/stories/library/closed-catalogue.spec.yaml
 app/cli/specs/stories/library/files.spec.yaml
@@ -75,6 +79,7 @@ app/cli/specs/stories/machinefile/review-update-linux.spec.yaml
 app/cli/specs/stories/machinefile/selection-linux.spec.yaml
 app/cli/specs/stories/machines/absent-target-linux.spec.yaml
 app/cli/specs/stories/machines/cleanup-consent-linux.spec.yaml
+app/cli/specs/stories/machines/cleanup-doubt-linux.spec.yaml
 app/cli/specs/stories/machines/closed-machine-details.spec.yaml
 app/cli/specs/stories/machines/closed-machine-lifecycle.spec.yaml
 app/cli/specs/stories/machines/consent-linux.spec.yaml
@@ -87,10 +92,12 @@ app/cli/specs/stories/machines/create-inputs-linux.spec.yaml
 app/cli/specs/stories/machines/create-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/delete-asks-the-name.spec.yaml
 app/cli/specs/stories/machines/edit-sizes-linux.spec.yaml
+app/cli/specs/stories/machines/exec-not-open.spec.yaml
 app/cli/specs/stories/machines/identity-linux.spec.yaml
 app/cli/specs/stories/machines/interrupted-linux.spec.yaml
 app/cli/specs/stories/machines/limits-linux.spec.yaml
 app/cli/specs/stories/machines/missing-guest-linux.spec.yaml
+app/cli/specs/stories/machines/not-open.spec.yaml
 app/cli/specs/stories/machines/plans-linux.spec.yaml
 app/cli/specs/stories/machines/rebuild-unavailable.spec.yaml
 app/cli/specs/stories/machines/rename-running-linux.spec.yaml
@@ -99,6 +106,7 @@ app/cli/specs/stories/machines/running-linux.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unanswered-linux.spec.yaml
 app/cli/specs/stories/machines/unlock-needs-terminal.spec.yaml
+app/cli/specs/stories/machines/wake-not-open.spec.yaml
 app/cli/specs/stories/needs/cleared-linux.spec.yaml
 app/cli/specs/stories/needs/closed-permissions.spec.yaml
 app/cli/specs/stories/needs/manual-repair-linux.spec.yaml
@@ -116,6 +124,7 @@ app/cli/specs/stories/plugins/closed-plugin-reads.spec.yaml
 app/cli/specs/stories/plugins/confirm-by-name-linux.spec.yaml
 app/cli/specs/stories/plugins/cycle-linux.spec.yaml
 app/cli/specs/stories/plugins/empty-linux.spec.yaml
+app/cli/specs/stories/plugins/import-not-open.spec.yaml
 app/cli/specs/stories/plugins/import-unknown-machine.spec.yaml
 app/cli/specs/stories/plugins/inline-linux.spec.yaml
 app/cli/specs/stories/plugins/missing-library-entry-linux.spec.yaml
@@ -128,8 +137,10 @@ app/cli/specs/stories/preferences/format.spec.yaml
 app/cli/specs/stories/quit/asks-then-ends.spec.yaml
 app/cli/specs/stories/quit/closes-unread.spec.yaml
 app/cli/specs/stories/quit/machines-unread.spec.yaml
+app/cli/specs/stories/quit/not-open.spec.yaml
 app/cli/specs/stories/quit/plans.spec.yaml
 app/cli/specs/stories/quit/stops-machines.spec.yaml
+app/cli/specs/stories/reset/not-open.spec.yaml
 app/cli/specs/stories/reset/refills-linux.spec.yaml
 app/cli/specs/stories/reset/word-linux.spec.yaml
 app/cli/specs/stories/restart/plans.spec.yaml
@@ -139,6 +150,7 @@ app/cli/specs/stories/rules/turned-off.spec.yaml
 app/cli/specs/stories/settings/closed-timezone.spec.yaml
 app/cli/specs/stories/settings/damaged-linux.spec.yaml
 app/cli/specs/stories/settings/inaccessible-linux.spec.yaml
+app/cli/specs/stories/settings/not-open.spec.yaml
 app/cli/specs/stories/settings/plans-linux.spec.yaml
 app/cli/specs/stories/settings/target-linux.spec.yaml
 app/cli/specs/stories/settings/unset-consent.spec.yaml
@@ -158,10 +170,12 @@ app/cli/specs/stories/unknown/spelling-linux.spec.yaml
 app/cli/specs/stories/use/closed.spec.yaml
 app/cli/specs/stories/use/no-terminal.spec.yaml
 app/cli/specs/stories/vault/add-refused.spec.yaml
+app/cli/specs/stories/vault/not-open.spec.yaml
 app/cli/specs/stories/vault/preview-grant-linux.spec.yaml
 app/cli/specs/stories/vault/preview-linux.spec.yaml
 app/cli/specs/stories/vault/revoke-linux.spec.yaml
 app/cli/specs/stories/vault/unknown.spec.yaml
+extensions/accounts/specs/stories/closed.spec.yaml
 extensions/accounts/specs/stories/guest.spec.yaml
 extensions/accounts/specs/stories/not-open.spec.yaml
 extensions/accounts/specs/stories/provider.spec.yaml
@@ -169,11 +183,13 @@ extensions/accounts/specs/stories/sessions-linux.spec.yaml
 extensions/accounts/specs/stories/sign-out-linux.spec.yaml
 extensions/accounts/specs/stories/stopped-linux.spec.yaml
 extensions/accounts/specs/stories/unsupported.spec.yaml
+extensions/activity/specs/stories/closed.spec.yaml
 extensions/activity/specs/stories/span.spec.yaml
 extensions/automations/specs/stories/absent-linux.spec.yaml
 extensions/automations/specs/stories/agents-linux.spec.yaml
 extensions/automations/specs/stories/jobs.spec.yaml
 extensions/automations/specs/stories/not-open.spec.yaml
+extensions/awake/specs/stories/closed.spec.yaml
 extensions/awake/specs/stories/guest.spec.yaml
 extensions/awake/specs/stories/unsupported.spec.yaml
 extensions/ports/specs/stories/asleep-linux.spec.yaml
@@ -190,12 +206,14 @@ extensions/ports/specs/stories/share.spec.yaml
 extensions/ports/specs/stories/signed-out-linux.spec.yaml
 extensions/ports/specs/stories/undeclare-linux.spec.yaml
 extensions/ports/specs/stories/unshare-linux.spec.yaml
+extensions/servers/specs/stories/closed.spec.yaml
 extensions/servers/specs/stories/health.spec.yaml
 extensions/servers/specs/stories/policy.spec.yaml
 extensions/servers/specs/stories/switch.spec.yaml
 extensions/servers/specs/stories/unsupported.spec.yaml
 extensions/storage/specs/stories/cache.spec.yaml
 extensions/storage/specs/stories/changed-linux.spec.yaml
+extensions/storage/specs/stories/closed.spec.yaml
 extensions/storage/specs/stories/elsewhere.spec.yaml
 extensions/storage/specs/stories/not-open.spec.yaml
 extensions/storage/specs/stories/occupied-linux.spec.yaml
