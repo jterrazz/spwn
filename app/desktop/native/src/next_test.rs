@@ -134,6 +134,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "engine.status",
             "extensions.list",
             "hypervisor.show",
+            "images.delete",
             "images.list",
             "images.update",
             "journal.show",
@@ -192,14 +193,13 @@ fn of_the_acts_the_program_declares_only_those_the_window_forms_leave() {
 }
 
 // invariant: the calls only the old window asked are refused now, whatever word they carry: its pages, its tree's
-// places, its plans of an install, its switches of an extension, its Images' delete and its follow of one operation.
+// places, its plans of an install, its switches of an extension and its follow of one operation.
 #[test]
 fn the_calls_only_the_old_window_asked_never_leave() {
     let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
     for call in [
         "extensions.off",
         "extensions.on",
-        "images.delete",
         "machines.list",
         "operations.follow",
         "pages.list",
@@ -224,6 +224,12 @@ fn the_images_are_read_and_fetched_and_this_mac_named_as_acts() {
         Some(String::from("images.list is a read, and a read carries no word"))
     );
     assert_eq!(refusal("images.update", &json!({ "image": "ubuntu-24.04" }), &none), None);
+    assert_eq!(refusal("images.delete", &json!({}), &deleted), None);
+    assert_eq!(refusal("images.delete", &json!({ "image": "ubuntu-24.04" }), &deleted), None);
+    let yes = Word { confirmed: true, target: Some(String::from("ubuntu-24.04")), typed: None };
+    for (input, word) in [(json!({}), &none), (json!({}), &yes), (json!({ "image": "macos" }), &deleted)] {
+        assert_eq!(refusal("images.delete", &input, word), Some(String::from("images.delete requires the matching approval")));
+    }
     assert_eq!(refusal("setup.init", &json!({ "name": "mac-mini" }), &none), None);
     assert_eq!(refusal("images.build", &json!({}), &none), Some(String::from("images.build is no call this desktop asks the engine")));
 }

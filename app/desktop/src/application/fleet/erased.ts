@@ -93,3 +93,35 @@ export function unlinked(view: View, name: string, id = name): Said {
         },
     );
 }
+
+// value: what a delete under that name takes, as the engine's contract says it (core/machine/image/contract/images.ts,
+// value: `remove`): what an interrupted build or update left, or the image, with a guest made by hand under a name
+// value: Spwn fetches.
+function losing(image: string): string {
+    if (/^(?:build|next)-/u.test(image)) {
+        return `What has the name ${image} goes, with its disk. Check that nothing of yours is in it. This cannot be undone.`;
+    }
+    const byHand = ['macos', 'macos-xcode'].includes(image)
+        ? ` A guest named ${image} that Spwn did not make goes too, with its disk.`
+        : '';
+    return `If it cannot be fetched or built again, no image is left. Machines already made keep their own disks.${byHand}`;
+}
+
+// value: what an interrupted build or update left, as a person says it; its own name is what the delete asks typed.
+export function leftName(image: string): string {
+    return image.startsWith('build-')
+        ? `Unfinished build of ${image.slice('build-'.length)}`
+        : image.replace(/^next-/u, 'New copy of ');
+}
+
+export function imageDeleted(image: string, view: View): Said {
+    const left = view.images?.find((one) => one.name === image)?.state === 'interrupted';
+    const name = left
+        ? leftName(image).replace(/^./u, (first) => `the ${first.toLowerCase()}`)
+        : image;
+    return plain(
+        image,
+        { body: losing(image), title: `Delete ${name}?`, verb: 'Delete' },
+        { danger: true, typed: image },
+    );
+}

@@ -55,7 +55,7 @@ describe('progress', () => {
         // Given - an engine that starts the computer and then stops listing any
         const { engine, header } = await spawn('silent', async (visitor, { time }) => {
             await visitor.see(content('Preparing the installation'));
-            time.pass(30_000);
+            time.pass(32_000);
             await visitor.see(button('Continue'));
         });
 

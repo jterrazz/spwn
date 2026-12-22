@@ -100,7 +100,7 @@ describe('context', () => {
                 await visitor.see(heading('1 devices at 7 on machines in no app'));
                 const page = document.querySelector('main h1');
                 acts.answered();
-                timer.pass(30_000);
+                timer.pass(32_000);
                 await visitor.see(button('Try again'));
                 states.push(page?.closest('[inert]') !== null, fleet.built('machines.start'));
                 await visitor.click(button('Try again'));
@@ -180,7 +180,7 @@ describe('context', () => {
                 timer.pass(4000);
                 await visitor.see(button('Read again'));
                 drawn.push(rows());
-                timer.pass(26_000);
+                timer.pass(28_000);
                 await visitor.see(content('No response.', { exact: false }));
                 drawn.push(rows());
             },

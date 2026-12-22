@@ -93,16 +93,7 @@ function Opened(opened: Acting): ReactElement {
 function Drawn(drawn: Acting): ReactElement {
     const { act, docs, filter, heard, now, open, route, spawn } = drawn;
     if (route.page === 'images') {
-        return (
-            <Images
-                images={heard.images}
-                now={now}
-                open={open}
-                update={(image) => {
-                    act({ inputs: { image: image.name }, name: 'images.update' });
-                }}
-            />
-        );
+        return <Images act={act} images={heard.images} now={now} open={open} />;
     }
     if (route.page === 'machinefile') {
         return <Opened {...drawn} />;

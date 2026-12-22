@@ -3,10 +3,11 @@ import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import { acts } from './transport.ts';
 import type { Request } from './transport.ts';
 import { parsed } from './watched.ts';
-import type { Heard, Link, Told } from './watched.ts';
+import type { Failure, Heard, Link, Told } from './watched.ts';
 
-// value: how long a read is waited for before it is unread.
-export const DEADLINE = 30_000;
+// value: how long a read is waited for before it is unread: the 30 s the engine gives one (app/engine/bounded.ts,
+// value: `readWait`), and 2 s for its word to arrive, since it alone knows what it waited for.
+export const DEADLINE = 32_000;
 
 type Stop = () => void;
 // value: the one stream that may stay silent for good: it tells changes, and there may be none.
@@ -192,6 +193,12 @@ export async function once(
     });
 }
 
+// value: a read the engine cut, in its words: the machine and the program it waited for, when it names them.
+function cutOf({ subject }: Failure): string {
+    const waited = subject?.split(' ms: ')[1]?.replaceAll('`', '');
+    return `The engine did not finish the read in time${waited === undefined ? '' : `: ${waited}`}.`;
+}
+
 // invariant: stopping the request silences even a synchronous reply during hang-up.
 function channel(link: Link, asked: Request, options: Options) {
     let closed = false;
@@ -207,7 +214,7 @@ function channel(link: Link, asked: Request, options: Options) {
                 return;
             }
             if (first && told.kind === 'failure' && told.failure.code === refusals.readTimeout) {
-                expire('The engine did not finish the read in time.');
+                expire(cutOf(told.failure));
                 return;
             }
             first = false;

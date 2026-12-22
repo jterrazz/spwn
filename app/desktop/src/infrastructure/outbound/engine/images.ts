@@ -20,7 +20,15 @@ function imageIn(value: unknown): Image | undefined {
     ) {
         return undefined;
     }
-    return { name, state, system, size: UNSERVED, usedBy: UNSERVED };
+    const repair = textOf(value, 'repair');
+    return {
+        ...(repair === undefined ? {} : { repair }),
+        name,
+        state,
+        system,
+        size: UNSERVED,
+        usedBy: UNSERVED,
+    };
 }
 
 // invariant: one unreadable image makes the whole list unreadable.

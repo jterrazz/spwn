@@ -209,7 +209,7 @@ async function stall(on: ReturnType<typeof exercise>, expire: boolean) {
     on.timer.pass(1);
     const slow = on.notice();
     if (expire) {
-        on.timer.pass(26_000);
+        on.timer.pass(28_000);
     }
     const expired = on.notice()?.kind;
     const cancelled = stale.hung();

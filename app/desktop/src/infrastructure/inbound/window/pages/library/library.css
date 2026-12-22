@@ -5,6 +5,13 @@
 .seg :focus-visible {
     outline-offset: -2px;
 }
+.tbl td.way {
+    padding-block: var(--sp2);
+    white-space: normal;
+}
+.way summary {
+    cursor: pointer;
+}
 .pgrid,
 .shelves {
     --c: 2;

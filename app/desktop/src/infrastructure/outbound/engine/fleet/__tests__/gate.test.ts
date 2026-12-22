@@ -170,7 +170,7 @@ describe('gate', () => {
         show(false);
         show(true);
         const early = last(reads);
-        timer.pass(30_000);
+        timer.pass(32_000);
         const expired = last(reads);
         const late = engine.of('machines.watch')[1];
         late?.tell(line({ each: FLEET }));

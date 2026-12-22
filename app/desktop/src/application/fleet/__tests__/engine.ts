@@ -110,6 +110,7 @@ export const CALLS: readonly Call[] = [
     call('devices.forget', { device: 'mac-mini' }),
     call('devices.link', { name: 'mini' }),
     call('devices.reach', { device: 'mac-mini' }),
+    call('images.delete', { image: 'an-image' }),
     call('images.update', { image: 'an-image' }),
     call('machinefile.apply', { machines: ['development-linux'] }),
     call('machinefile.apply', { machines: ['development-linux', 'studio-web'] }),

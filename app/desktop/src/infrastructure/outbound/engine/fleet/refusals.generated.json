@@ -1,6 +1,8 @@
 {
     "badMachinefile": "machine.bad-machinefile",
+    "interrupted": "machine.interrupted",
     "needed": "confirmation.needed",
+    "noRoom": "image.no-room",
     "readTimeout": "engine.read-timeout",
     "unseen": "machinefile.unseen"
 }

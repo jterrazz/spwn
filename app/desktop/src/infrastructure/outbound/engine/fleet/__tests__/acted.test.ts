@@ -133,7 +133,7 @@ describe('acted', () => {
             // Then - the owner reads it, and can go on
             await expect(run).resolves.toStrictEqual({
                 kind: 'done',
-                said: `The sign-in to npm ran on m1${tail}`,
+                said: `The sign-in to npm ran on development-linux${tail}`,
             });
         },
     );

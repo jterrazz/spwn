@@ -1,7 +1,7 @@
 import { applied, followersOf, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
-import { deleted, rebuilding, unlinked } from './erased.ts';
+import { deleted, imageDeleted, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
@@ -14,6 +14,7 @@ import {
     deviceName,
     drawn,
     guestRule,
+    machineName,
     placed,
     plain,
     ruled,
@@ -52,7 +53,7 @@ function restarted(view: View, id: string): Said {
         : 'Nothing on its disk is lost.';
     return plain(
         id,
-        { body, title: `Restart ${id}?`, verb: 'Restart' },
+        { body, title: `Restart ${machineName(view, id)}?`, verb: 'Restart' },
         { sentence, ...drawn(view, id, 'on') },
     );
 }
@@ -62,7 +63,7 @@ function started(view: View, id: string): Said {
     const body = `It boots from its disk and takes ${size(view, id)} of ${host}'s memory. Nothing else changes.`;
     return plain(
         id,
-        { body, title: `Start ${id}?`, verb: 'Start' },
+        { body, title: `Start ${machineName(view, id)}?`, verb: 'Start' },
         { sentence: 'It boots from its disk.', ...drawn(view, id, 'on') },
     );
 }
@@ -194,6 +195,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Try now',
             'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),
+    'images.delete': (call, view) => imageDeleted(text(call, 'image'), view),
     'images.update': (call) =>
         simple(text(call, 'image'), [
             `Update ${text(call, 'image')}?`,

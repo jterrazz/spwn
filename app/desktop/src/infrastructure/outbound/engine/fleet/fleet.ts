@@ -186,7 +186,6 @@ export function engineFleet(source: Link): Fleet {
             read: hypervisorOf,
             what: 'the hypervisor',
         }),
-        images: askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
         journal: journalOf(link),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
@@ -212,7 +211,7 @@ export function engineFleet(source: Link): Fleet {
         usual: () => UNSERVED,
     };
 }
-function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'rulesFor' | 'upkeep'> {
+function reports(link: Link): Pick<Fleet, 'health' | 'images' | 'rules' | 'rulesFor' | 'upkeep'> {
     return {
         health: renewed(
             link,
@@ -222,6 +221,10 @@ function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'rulesFor' | 'upk
                 read: healthOf,
                 at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
             }),
+        ),
+        images: renewed(
+            link,
+            askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
         ),
         rulesFor: (machine) =>
             renewed(

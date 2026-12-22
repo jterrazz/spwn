@@ -11,6 +11,8 @@ import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
+import { nextOf, wayOutOf } from './offered.ts';
+import { placedOf } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { wiredOf } from './wired.ts';
@@ -42,6 +44,16 @@ function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | u
         : undefined;
 }
 
+type Unanswered = Exclude<Told, { kind: 'answer' }>;
+
+// value: what an act asks, each saying its machine as its person calls it.
+function askingsOf(call: Call, known: Known): readonly Asking[] | undefined {
+    return wiredOf(call, known)?.map((one) => ({
+        ...one,
+        said: placedOf(known, one.said)?.names[1] ?? one.said,
+    }));
+}
+
 const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unknown) => {
     const operation = claimed(raw, asking.call);
     if (operation) {
@@ -69,7 +81,7 @@ export async function run(
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: rebuildUnavailable };
     }
-    const askings = wiredOf(call, known);
+    const askings = askingsOf(call, known);
     if (askings === undefined || askings.some((one) => !ENGINE_ACTS.has(one.call))) {
         return { kind: 'refused', said: 'not built yet' };
     }
@@ -92,7 +104,7 @@ export async function run(
             const asked = { call: asking.call, input: asking.input, word: wordOf(answer, asking) };
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
-                return failureOf(asking, told, done.length);
+                return refusedOf(call, asking, told, done.length);
             }
             proof = evidence(asking.call, told.answer, guests, progress);
             const result = answerOf(asking, told.answer);
@@ -107,6 +119,7 @@ export async function run(
     return {
         kind: 'done',
         said: done.join('; '),
+        ...nextOf(call),
         ...proof,
     };
 }
@@ -132,11 +145,12 @@ function reason(failure: Failure): string {
     return failure.repair === undefined ? words : [words, failure.repair].join(' · ');
 }
 
-function failureOf(
-    asking: Asking,
-    told: Exclude<Told, { kind: 'answer' }>,
-    completed: number,
-): Ran {
+function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
+    const way = told.kind === 'failure' ? wayOutOf(call, told.failure) : undefined;
+    return way ?? failureOf(asking, told, completed);
+}
+
+function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (told.kind === 'failure' && keptMachine(asking, told.failure.code)) {
         return {
             kind: 'refused',
@@ -164,7 +178,7 @@ function failureOf(
         : failure;
 }
 
-function refusalOf(told: Exclude<Told, { kind: 'answer' }>): Ran {
+function refusalOf(told: Unanswered): Ran {
     if (told.kind !== 'failure') {
         return { kind: 'refused', said: unreadOf(told, 'an answer') };
     }

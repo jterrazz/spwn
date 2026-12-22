@@ -159,6 +159,9 @@ export function placed(
 // value: the name of the device a machine runs on, or of the device itself.
 export const deviceName = (view: View, id: string): string => placed(view, id).device?.name ?? id;
 
+// value: a machine as its person calls it: the engine is asked by its id, which a question never says.
+export const machineName = (view: View, id: string): string => placed(view, id).machine?.name ?? id;
+
 export const running = (view: View, id: string): Operation | undefined =>
     view.operations.find((one) => one.target === id && one.ended === undefined);
 
