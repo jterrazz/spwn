@@ -1,0 +1,8 @@
+kind: sign-in
+label: Claude
+terminal: true
+who: [claude, auth, status]
+signed-in: { exit: 0, says: '"loggedIn": true' }
+signed-out: { exit: 1, says: '"loggedIn": false' }
+sign-in: [claude, auth, login]
+sign-out: [claude, auth, logout]
