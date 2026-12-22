@@ -2,6 +2,9 @@ import type { Acts } from '../../../kernel/call/call.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
+import { noMachine } from '../../host/host.ts';
+
+export { noMachine } from '../../host/host.ts';
 
 // value: the folder of the choices below the folder of Spwn's state, each the machine one terminal chose with `use`,
 // and the file beside them that keeps the renames a choice could not follow, each old name by its newest.
@@ -63,7 +66,7 @@ export const noneBefore = new Mode({
 
 export const unkept = new Mode({
     code: 'engine.use-unkept',
-    repair: "check that the folder of Spwn's state is below your home and yours, then run it again",
+    repair: 'bring this terminal back to This Mac with `spwn use -` or `spwn use "This Mac"`. If that is refused too, check that the folder of Spwn’s state is below your home and yours',
     type: failed,
     when: "the machine this terminal uses could not be read or kept in the folder of Spwn's state",
 });
@@ -73,8 +76,8 @@ export const unkept = new Mode({
 // it, as it reads every command.
 export const useOf: Acts<typeof useInput, Used> = {
     answers: used,
-    errors: [noTerminal, noneBefore, unkept],
-    example: 'use mini/build',
+    errors: [noTerminal, noneBefore, noMachine, unkept],
+    example: 'use build',
     inputs: useInput,
     mark: 'acts',
     name: 'engine.use',

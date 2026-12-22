@@ -11,6 +11,17 @@ export function reads(meta: Meta): boolean {
     return !meta.acts && !meta.confirms && !meta.plans;
 }
 
+// invariant: a read that could not finish ends with why, never with what its parts made of it: a key refused, or a file
+// said valid that no plan read.
+async function ended<T>(work: Promise<T>, unfinished: () => Error | undefined): Promise<T> {
+    await Promise.allSettled([work]);
+    const why = unfinished();
+    if (why !== undefined) {
+        throw why;
+    }
+    return await work;
+}
+
 // invariant: a read runs beside the call that holds the engine, and one that passes its bound is cancelled and refused
 // `engine.read-timeout` by its name, its bound and what it was waiting for.
 export function beside(
@@ -24,9 +35,9 @@ export function beside(
                 if (bound === undefined) {
                     return await handler.invoke(context, input, each);
                 }
-                const [counted, waits] = counting(context);
+                const [counted, waits, unfinished] = counting(context);
                 const [asking, cancel] = withCancel(counted);
-                const work = handler.invoke(asking, input, each);
+                const work = ended(handler.invoke(asking, input, each), unfinished);
                 if (!(await within(work, bound))) {
                     const waitsFor = waits();
                     cancel();

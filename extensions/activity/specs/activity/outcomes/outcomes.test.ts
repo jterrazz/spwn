@@ -48,6 +48,9 @@ function refusing(
 const calm = '"overloaded":false,"limit":90}';
 const unknown = '"limit":90}';
 
+// value: why a machine that is not overloaded is: nothing was read of it.
+const calmed = '{"machine":"dev","cause":"not-overloaded"}\n';
+
 function shownOfAMac(name: string): string {
     return `{"machine":"${name}","span":"6m","system":"macos","cores":8,"now":20,"peak":20,"mean":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"samples":[${macSample}],"rates":[],${unknown}\n`;
 }
@@ -105,6 +108,17 @@ async function prepared(
                 exit: 2,
                 said: 'activity.unknown-span: 2d: the spans are [6m 1h 24h]',
             }),
+            {
+                ...done(dev, ['activity', 'cause', '--on', 'dev'], 'done', calmed),
+                call: 'activity.cause',
+            },
+            {
+                ...refusing(torn, ['activity', 'cause', '--on', 'torn'], 'activity.unreadable', {
+                    exit: 1,
+                    said: 'activity.unreadable: torn: samples: json: unknown field "load"',
+                }),
+                call: 'activity.cause',
+            },
         ],
     };
 }

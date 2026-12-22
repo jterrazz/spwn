@@ -10,7 +10,7 @@ import { temporaryFolder } from '../../../../internal/infrastructure/local/__tes
 const [, , answered = ''] = process.argv;
 const kernel = realKernel((code) => process.exit(code));
 const { door, state } = await kernelDoor(kernel, temporaryFolder);
-const found = await sessions(kernel, door).here();
+const found = await sessions(kernel, async () => await Promise.resolve(door)).here();
 rmSync(state, { force: true, recursive: true });
 const listed = Bun.spawn(['ps', '-o', 'sid=', '-p', String(process.pid)], { stdout: 'pipe' });
 const said = await new Response(listed.stdout).text();

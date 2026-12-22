@@ -1,8 +1,9 @@
 import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { current } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Handed, Unfinished } from './build.ts';
+import { judged, outOf } from './verdict.ts';
+import type { Verdict } from './verdict.ts';
 
 // value: what this engine alone knows of the build guests: the ones it builds in now, and the ones it tried to remove
 // and could not.
@@ -19,7 +20,11 @@ export type Leaving = Partial<Pick<Handed, 'underway' | 'unfinished' | 'unmark'>
 
 // value: a guest a build was cut in: whether it is still the one the build made, by the identity kept with its record,
 // and whether it runs.
-export type Left = Unfinished & { readonly ours: boolean; readonly running: boolean };
+export type Left = Unfinished & {
+    readonly ours: boolean;
+    readonly running: boolean;
+    readonly verdict: Verdict;
+};
 
 // invariant: a build this engine runs now is never one left. A record whose guest is not there leaves nothing.
 export async function leftOf(context: Context, at: Leaving): Promise<readonly Left[]> {
@@ -29,13 +34,13 @@ export async function leftOf(context: Context, at: Leaving): Promise<readonly Le
         return [];
     }
     const opened = await at.open(context);
-    const guests = await opened.guests(context);
     const left: Left[] = [];
     for (const row of cut) {
-        const found = guests.find((one) => one.name.trim().toLowerCase() === row.guest);
-        if (found !== undefined) {
-            const same = await current(opened, context, row.guest, row.identity);
-            left.push({ ...row, ours: same !== undefined, running: found.running });
+        const kept = { record: { guest: row.identity }, recorded: true };
+        const verdict = await judged(context, opened, row.guest, kept);
+        if (verdict.is !== 'absent') {
+            const { running } = verdict.guest;
+            left.push({ ...row, ours: verdict.is === 'ours', running, verdict });
         }
     }
     return left;
@@ -103,15 +108,18 @@ export async function settled(
 }
 
 // value: a guest a build left, as it is said to the owner, with its way out.
-function said({ base, guest, ours }: Left, stuck: boolean) {
+function said({ base, guest, ours, verdict }: Left, stuck: boolean) {
     return {
         name: guest,
-        repair: `If nothing of yours is in ${guest}, run \`spwn images delete ${guest} --confirm ${guest}\`. It removes that guest alone. Your images and machines stay.`,
+        repair: ours
+            ? `Run \`spwn images delete ${guest} --confirm ${guest}\`. It removes that guest alone. Your images and machines stay.`
+            : `${outOf(guest, verdict)} Your images and machines stay.`,
         says: ours
             ? `An interrupted image build left the guest ${guest}, and Spwn could not remove it.`
             : `An interrupted image build may have left the guest ${guest}. Spwn cannot prove it made it, so it left it alone.`,
         source: base,
         urgent: !ours || stuck,
+        ...(verdict.is === 'doubtful' ? { unproved: verdict.why } : {}),
     };
 }
 
