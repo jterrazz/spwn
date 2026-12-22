@@ -22,7 +22,7 @@ function Consequences({
     return (
         <ul className="conseq">
             {items.map((one) => (
-                <li key={one.text}>
+                <li key={`${one.text} ${one.note ?? ''}`}>
                     {one.tone === undefined ? null : <Dot tone={one.tone} />}
                     <span>{one.text}</span>
                     {one.note === undefined ? null : <span className="vh-only">{one.note}</span>}

@@ -30,26 +30,35 @@ const FETCHED =
 const ADDRESS = /(?<address>https:\/\/[^\s,]+)/u;
 const FOLDED = new Set(['chosen', 'held', 'script', 'target']);
 
-function scriptFrom(text: string, written: RegExp): string {
-    const address = written.exec(text)?.groups?.address;
-    return address !== undefined && URL.canParse(address)
-        ? `Runs a script from ${new URL(address).host}.`
-        : 'Runs a script that can be read only once the computer exists.';
+const addressOf = (text: string, written: RegExp): string => {
+    const address = written.exec(text)?.groups?.address ?? '';
+    return URL.canParse(address) ? address : '';
+};
+
+// value: the scripts a job runs, by the host each comes from. One the engine names twice is one.
+function scriptsOf({ steps, unknown }: Foreseen): readonly string[] {
+    const addresses = new Set([
+        ...steps.filter(({ does }) => FETCHED.test(does)).map(({ does }) => addressOf(does, FETCHED)),
+        ...unknown
+            .filter(({ kind }) => kind === 'script')
+            .map(({ says }) => addressOf(says, ADDRESS)),
+    ]);
+    const hosts = [...addresses].map((one) => (one === '' ? '' : new URL(one).host));
+    return [...new Set(hosts)].map((host) => {
+        const count = hosts.filter((one) => one === host).length;
+        const scripts = count === 1 ? 'a script' : `${String(count)} scripts`;
+        return host === ''
+            ? 'Runs a script that can be read only once the computer exists.'
+            : `Runs ${scripts} from ${host}.`;
+    });
 }
 
 // invariant: a script from an address is always said, by its address. A kind this window does not know is said whole.
-export function aheadOf({ notices, steps, unknown }: Foreseen): readonly string[] {
-    const scripts = [
-        ...steps
-            .filter(({ does }) => FETCHED.test(does))
-            .map(({ does }) => scriptFrom(does, FETCHED)),
-        ...unknown
-            .filter(({ kind }) => kind === 'script')
-            .map(({ says }) => scriptFrom(says, ADDRESS)),
-    ];
+export function aheadOf(seen: Foreseen): readonly string[] {
+    const { notices, unknown } = seen;
     return [
         ...new Set([
-            ...scripts,
+            ...scriptsOf(seen),
             ...(unknown.some(({ kind }) => kind === 'chosen')
                 ? ['Some versions are chosen when it installs.']
                 : []),

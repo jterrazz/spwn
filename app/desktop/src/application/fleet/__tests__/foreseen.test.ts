@@ -36,6 +36,15 @@ describe('foreseen', () => {
         ]);
     });
 
+    test('two scripts of one host are counted', () => {
+        // Given - two addresses of the same host
+        const other = { ...fetched, does: fetched.does.replaceAll('install.sh', 'other.sh') };
+        const lines = aheadOf({ ...seen, steps: [fetched, other], unknown: [script] });
+
+        // Then - none hides behind the other
+        expect(lines).toStrictEqual(['Runs 2 scripts from tools.example.']);
+    });
+
     test('versions are one line, and what is for a technician waits in the details', () => {
         // Given - what every preview leaves to the computer
         const unknown = [

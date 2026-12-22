@@ -79,6 +79,25 @@ describe('coming', () => {
         expect(engine.of(CALL)).toHaveLength(2);
     });
 
+    test('an act refused for that list is told so, and never sent twice', async () => {
+        // Given - an installation refused because the list still comes
+        const engine = holding();
+        const timer = clock();
+        const read = once(
+            { timer, transport: engine.transport, waits: waitsOf() },
+            { call: 'machinefile.apply', input: { machine: 'lab' }, word: { yes: true } },
+        );
+        timer.pass(1500);
+        engine.of('machinefile.apply')[0]?.tell(coming);
+        timer.pass(60_000);
+
+        // Then - only a person repeats an act
+        await expect(read).resolves.toMatchObject({
+            failure: { code: 'plugins.list-downloading' },
+        });
+        expect(engine.of('machinefile.apply')).toHaveLength(1);
+    });
+
     test('an engine that answers at once is not asked in a loop', () => {
         // Given - a try refused with no wait
         const { asked, refuse, timer } = reading();
