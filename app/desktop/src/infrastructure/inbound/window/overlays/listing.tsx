@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import type { LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
-import { identity } from '../pages/library/title.ts';
+import { Sign } from '../pages/library/sign.tsx';
 import { Icon } from '../parts/icons.tsx';
 import type { PlanLine } from './spawning.ts';
 import { fitOf, jobName, spawnable, targetOf } from './spawning.ts';
@@ -68,7 +68,7 @@ function Entry({
             role="option"
             type="button"
         >
-            <Icon name={identity(entry).icon} />
+            <Sign entry={entry} />
             <span className="tx">
                 <b>{jobName(entry)}</b>
                 {said === undefined ? null : <span className="no">{said}</span>}

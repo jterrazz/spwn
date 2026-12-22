@@ -1,6 +1,6 @@
 import type { Grounds } from '@spwn/core';
 import type { Extension } from '@spwn/core/extension';
-import { unfollowed } from '@spwn/core/machine/machine/contract/modes';
+import { previewUnread, unfollowed } from '@spwn/core/machine/machine/contract/modes';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { declared } from '../../declared.ts';
 import { extensions } from '../../extensions.ts';
 
-// value: the engine code the window needs to distinguish an existing machine from a failed create.
+// value: the codes of the engine the window tells apart after a create: a machine that exists all the same, and a
+// preview the engine no longer holds.
 export const createFile = fileURLToPath(
     new URL(
         '../../../desktop/src/infrastructure/outbound/engine/fleet/create.generated.json',
@@ -17,7 +18,7 @@ export const createFile = fileURLToPath(
 );
 
 export function emitCreate(): string {
-    return `${JSON.stringify({ unfollowed: unfollowed.code }, null, 4)}\n`;
+    return `${JSON.stringify({ unfollowed: unfollowed.code, unread: previewUnread.code }, null, 4)}\n`;
 }
 
 // value: the two modules the window imports in place of a read of the program, which `make generate` writes.
