@@ -13,6 +13,7 @@ import {
 import type { Followed, Following } from '../../contract/documents.ts';
 import { followsAnother, followsNone } from '../../contract/modes.ts';
 import type { Keyed } from './planning.ts';
+import { allow } from './sharing.ts';
 
 // invariant: the file a machine follows is the last one remembered for it; none remembered, or the last one empty,
 // is none.
@@ -59,6 +60,7 @@ export async function unfollowed(context: Context, machine: Machine): Promise<Fo
     const { file: was } = await lastFollowed(context, machine);
     if (was !== '') {
         await remember(context, machine, follows, { file: '' });
+        await allow(context, machine, '', []);
     }
     return { machine: machine.name(), file: '', was };
 }

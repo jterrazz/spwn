@@ -35,7 +35,7 @@ const ids = ['difference', 'security', 'old-benches', 'disk', 'accounts', 'image
 export type Detail = {
     readonly actor: (typeof actors)[number];
     readonly rule?: (typeof ids)[number];
-    readonly took: number;
+    readonly took?: number;
 };
 
 export type Line = Partial<Detail> & {

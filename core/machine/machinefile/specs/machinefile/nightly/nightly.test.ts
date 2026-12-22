@@ -21,6 +21,7 @@ import {
     shownDigest,
     words,
 } from '../__setup__/proofs.ts';
+import { repository } from '../__setup__/repository.ts';
 import { Held } from '../__setup__/root.adapter.ts';
 
 // value: a key of the proof that carries its one step itself, as the key `plugins` carries a plugin changed since its
@@ -94,8 +95,9 @@ describe('nightly', () => {
 
     test('testTheNightlyUpdateTakesEachNightOnceAtABeat: setting the hour runs nothing, each night runs once, missed nights once', async () => {
         // Given - a machine that follows no file yet
-        const project = await projectOf({ Machinefile: 'words: [hello]\n' });
-        const part = compose(project.files, [words], undefined);
+        const project = await projectOf();
+        const library = repository('words: [hello]\n');
+        const part = compose(project.files, [words], undefined, library);
         const dev = machineOf('dev', part);
         const unfollowed = await beat(part, dev, at('2026-12-01T03:30'));
 
@@ -106,7 +108,7 @@ describe('nightly', () => {
                 'follow',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--nightly',
                 '03:00',
             ),
@@ -128,7 +130,7 @@ describe('nightly', () => {
                 'follow',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--no-nightly',
             ),
         );
@@ -148,8 +150,9 @@ describe('nightly', () => {
 
     test('testANightThatFailsIsNotRunAgain: a night that failed ran to its end, and is not run again', async () => {
         // Given - a machine that follows a file whose step fails, with an hour
-        const project = await projectOf({ Machinefile: 'chores: shout\n' });
-        const part = compose(project.files, [chores], undefined);
+        const project = await projectOf();
+        const library = repository('chores: shout\n');
+        const part = compose(project.files, [chores], undefined, library);
         const dev = machineOf('dev', part);
         const followed = refusedOf(
             await dev.command(
@@ -157,7 +160,7 @@ describe('nightly', () => {
                 'follow',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--nightly',
                 '03:00',
             ),
@@ -185,8 +188,9 @@ describe('nightly', () => {
     // (the VM night of SETUP-L6, R2: apt's archive read took about 5 s).
     test('the job nightly acts, under a bound of three hours', async () => {
         // Given - the brick composed
-        const project = await projectOf({ Machinefile: 'words: [hello]\n' });
-        const part = compose(project.files, [words], undefined);
+        const project = await projectOf();
+        const library = repository('words: [hello]\n');
+        const part = compose(project.files, [words], undefined, library);
 
         // When - its job nightly is read
         const nightly = (part.jobs ?? []).find((job) => job.name === 'nightly');
@@ -197,15 +201,16 @@ describe('nightly', () => {
 
     test("the night hands a key's carry no word, where a day's apply --seen hands it a person's: a key that runs only on a person's word runs nothing at night and throws, and runs by day", async () => {
         // Given - a machine that follows a file whose key carries its step only on a person's word, with an hour
-        const project = await projectOf({ Machinefile: 'consenting: hi\n' });
-        const part = compose(project.files, [consenting], undefined);
+        const project = await projectOf();
+        const library = repository('consenting: hi\n');
+        const part = compose(project.files, [consenting], undefined, library);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--nightly',
             '03:00',
         );
@@ -214,7 +219,7 @@ describe('nightly', () => {
         await beat(part, dev, at('2026-12-01T12:00'));
         const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
         const shown = refusedOf(
-            await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes'),
+            await dev.command('machinefile', 'apply', '--on', 'dev', '@studio/dev', '--yes'),
         );
         const before = dev.ran.length;
         const applied = await dev.command(
@@ -222,7 +227,7 @@ describe('nightly', () => {
             'apply',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--seen',
             shownDigest(shown),
             '--yes',
@@ -244,15 +249,16 @@ describe('nightly', () => {
         'a beat %s the word still hands the night none: a key that runs only on the word runs nothing and throws',
         async (_how, worded) => {
             // Given - a machine that follows a file whose key carries its step only on the word, with an hour
-            const project = await projectOf({ Machinefile: 'consenting: hi\n' });
-            const part = compose(project.files, [consenting], undefined);
+            const project = await projectOf();
+            const library = repository('consenting: hi\n');
+            const part = compose(project.files, [consenting], undefined, library);
             const dev = machineOf('dev', part);
             await dev.command(
                 'machinefile',
                 'follow',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--nightly',
                 '03:00',
             );
@@ -271,22 +277,23 @@ describe('nightly', () => {
 
     test('a plan of notices alone is a machine that matches its file: the plan shows the notices and no step, and the night carries nothing', async () => {
         // Given - a machine that follows a file whose key only says what it leaves, with an hour
-        const project = await projectOf({ Machinefile: 'noting: hi\n' });
+        const project = await projectOf();
+        const library = repository('noting: hi\n');
         const noted = noting();
-        const part = compose(project.files, [noted.key], undefined);
+        const part = compose(project.files, [noted.key], undefined, library);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--nightly',
             '03:00',
         );
 
         // When - the plan is read, then the night comes
-        const [, planned] = await dev.command('machinefile', 'plan', '--on', 'dev', 'Machinefile');
+        const [, planned] = await dev.command('machinefile', 'plan', '--on', 'dev', '@studio/dev');
         await beat(part, dev, at('2026-12-01T12:00'));
         const [ran, refused] = await beat(part, dev, at('2026-12-02T03:00'));
 
@@ -303,16 +310,17 @@ describe('nightly', () => {
 
     test('testANightWithAnAdminStepRunsNothing: nobody is there to give the rights', async () => {
         // Given - a machine that follows a file with an admin step, with an hour
-        const project = await projectOf({ Machinefile: 'greeting: hello\nadmin: git\n' });
+        const project = await projectOf();
+        const library = repository('greeting: hello\nadmin: git\n');
         const root = new Held();
-        const part = compose(project.files, [greeting, admin], root.port);
+        const part = compose(project.files, [greeting, admin], root.port, library);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--nightly',
             '03:00',
         );
@@ -324,7 +332,7 @@ describe('nightly', () => {
         // Then - it is refused, nothing ran and no right was asked
         expect([
             ran,
-            refused.startsWith('machinefile.night-refused: Machinefile on dev'),
+            refused.startsWith('machinefile.night-refused: @studio/dev on dev'),
             root.asked,
         ]).toStrictEqual([[], true, []]);
     });
@@ -345,16 +353,17 @@ describe('nightly', () => {
                     ]).asRoot(),
                 ]),
         });
-        const project = await projectOf({ Machinefile: 'rooted: git\n' });
+        const project = await projectOf();
+        const library = repository('rooted: git\n');
         const root = new Held();
-        const part = compose(project.files, [rooted], root.port);
+        const part = compose(project.files, [rooted], root.port, library);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--nightly',
             '03:00',
         );

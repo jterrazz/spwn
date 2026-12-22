@@ -71,21 +71,20 @@ async function morningAfter(
 describe('broken', () => {
     afterEach(settled);
 
-    // invariant: an update the night cannot read leaves its failure for the morning, and the plan of the file still
-    // runs: one key's update that fails never keeps the machine from its file.
-    test("a night whose update fails still runs the file's plan, and says the failure the next morning", async () => {
+    test('a failed update stops the night and the listing explains why', async () => {
         // Given - a machine that follows a file whose key plans one step, and whose update cannot be read, with an hour
         const broken = brokenBy('the archive could not be read');
 
         // When - the night comes, then the machine is listed in the morning
         const [ran, thrown, left] = await morningAfter(broken);
 
-        // Then - the plan ran, nothing was thrown, and the failure is said the next morning
-        expect([ran, thrown]).toStrictEqual([['say hello'], '']);
+        // Then - the plan waited, the failure was thrown, and the failure is said the next morning
+        expect(ran).toStrictEqual([]);
+        expect(thrown).toContain('machinefile.key-refused');
         expect(left).toStrictEqual([
             {
                 key: '',
-                says: "the night's update failed, and the night still ran the plan of the file: machinefile.key-refused: broken: the archive could not be read; run `spwn machinefile update` by day to see it again",
+                says: "the night's update failed, leaving the plan for review: machinefile.key-refused: broken: the archive could not be read; run `spwn machinefile update` by day to see it again",
             },
         ]);
     });
@@ -99,13 +98,42 @@ describe('broken', () => {
         // When - the night comes, then the machine is listed in the morning
         const [ran, thrown, left] = await morningAfter(broken);
 
-        // Then - the plan ran, and the words said end cut, after the code of the failure
-        expect([ran, thrown]).toStrictEqual([['say hello'], '']);
+        // Then - the plan waited, and the words said end cut, after the code of the failure
+        expect(ran).toStrictEqual([]);
+        expect(thrown).toContain('machinefile.key-refused');
         expect(left).toStrictEqual([
             {
                 key: '',
-                says: `the night's update failed, and the night still ran the plan of the file: machinefile.key-refused: ${`broken: ${'x'.repeat(echo + 100)}`.slice(0, echo)}…; run \`spwn machinefile update\` by day to see it again`,
+                says: `the night's update failed, leaving the plan for review: machinefile.key-refused: ${`broken: ${'x'.repeat(echo + 100)}`.slice(0, echo)}…; run \`spwn machinefile update\` by day to see it again`,
             },
         ]);
+    });
+
+    test('a failed transfer keeps the pending work and the failure visible together', async () => {
+        // Given - the update prepared a move and left a separate item for daytime
+        const base = defineKey({
+            name: 'broken',
+            wanted: wire.text(),
+            items: (wanted: string) => [wanted],
+            prepare: async () => await Promise.resolve({ steps: [], removes: [] }),
+        });
+        const key = moving(
+            base,
+            async () =>
+                await Promise.resolve({
+                    notices: ['review the pending package'],
+                    steps: [writes('move the installed tool', ['move'])],
+                    removes: [],
+                    carry: async () =>
+                        await Promise.resolve([[], new Error('transfer failed')] as const),
+                }),
+        );
+
+        // Then - the beat fails and both reasons survive until morning
+        const [ran, thrown, left] = await morningAfter(key);
+        expect(ran).toStrictEqual([]);
+        expect(thrown).toContain('machinefile.step-failed');
+        expect(JSON.stringify(left)).toContain('review the pending package');
+        expect(JSON.stringify(left)).toContain('transfer failed');
     });
 });

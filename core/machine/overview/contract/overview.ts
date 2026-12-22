@@ -1,5 +1,7 @@
 import type { Reads } from '../../../kernel/call/call.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
+import { verdict } from './rows.ts';
+import type { Verdict } from './rows.ts';
 
 // value: one thing a machine needs from its owner, as the needs brick read it on this Mac: its id, the check that
 // found it, its tone, what it says, the repair in words, and whether `needs fix` runs a call for it.
@@ -35,6 +37,7 @@ const line = wire.document('Line', { page: wire.text(), title: wire.text(), says
 export type Overview = {
     readonly machine: string;
     readonly needs: readonly Need[];
+    readonly verdict?: Verdict;
     readonly lines: readonly Line[];
     readonly stopped?: boolean;
     readonly cpus?: number;
@@ -45,6 +48,7 @@ export type Overview = {
 export const overviewDocument = wire.document('Overview', {
     machine: wire.text(),
     needs: wire.list(need),
+    verdict: wire.sometimes(verdict),
     lines: wire.list(line),
     stopped: wire.sometimes(wire.bool()),
     cpus: wire.sometimes(wire.integer()),
@@ -52,9 +56,17 @@ export const overviewDocument = wire.document('Overview', {
     title: wire.sometimes(wire.text()),
 });
 
-export type Briefs = { readonly machine: string; readonly lines: readonly Line[] };
+export type Briefs = {
+    readonly verdict?: Verdict;
+    readonly machine: string;
+    readonly lines: readonly Line[];
+};
 
-const briefs = wire.document('Briefs', { machine: wire.text(), lines: wire.list(line) });
+const briefs = wire.document('Briefs', {
+    verdict: wire.sometimes(verdict),
+    machine: wire.text(),
+    lines: wire.list(line),
+});
 
 const noInput = {} as const;
 
