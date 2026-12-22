@@ -1,5 +1,6 @@
 import { fieldsOf, parsed } from '../../../../kernel/channel/strict.ts';
 import type { Value } from '../../../../kernel/channel/strict.ts';
+import { always } from '../../../../kernel/schema/shape.ts';
 import type { Shape } from '../../../../kernel/schema/shape.ts';
 
 const number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
@@ -124,9 +125,10 @@ function record(value: unknown): Readonly<Record<string, unknown>> {
         : {};
 }
 
-// invariant: a document read strictly is the value its shape describes with what the document left out filled in as
-// Go's strict decoder fills it: a null, or a key left out, is the empty value of its shape, an empty text, zero, no,
-// an empty list or map, a document of the empty values of its fields.
+// invariant: a document read strictly is the value its shape describes. A field the shape always holds, left out or
+// null, is the empty value of its shape, as Go's strict decoder fills it: an empty text, zero, no, an empty list or
+// map, a document of the empty values of its fields. A field that may be left out, left out or null, stays absent: the
+// other Mac did not say it, and an empty value would read as said.
 export function filled(value: unknown, shape: null | Shape): unknown {
     if (shape === null) {
         return value;
@@ -155,10 +157,12 @@ export function filled(value: unknown, shape: null | Shape): unknown {
             return shape.limits.some((one) => one.rule === 'again')
                 ? entries
                 : Object.fromEntries(
-                      shape.fields.map((field) => [
-                          field.key,
-                          filled(entries[field.key], field.shape),
-                      ]),
+                      shape.fields
+                          .filter(
+                              ({ key, presence }) =>
+                                  presence === always || (entries[key] ?? null) !== null,
+                          )
+                          .map(({ key, shape: of }) => [key, filled(entries[key], of)]),
                   );
         }
         default: {
