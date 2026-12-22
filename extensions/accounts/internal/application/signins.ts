@@ -96,7 +96,7 @@ export async function list(
     signins: { provider: string; label: string; state: string; who: string; why?: string }[];
     at: string;
 }> {
-    const at = machine.now().toISOString();
+    const at = machine.now();
     const readings = await read(context, machine);
     return {
         machine: machine.name(),

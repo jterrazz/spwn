@@ -53,7 +53,7 @@ export class Ports {
         machine: Machine,
         input: { readonly all: string },
     ): Promise<Answered> {
-        const at = machine.now().toISOString();
+        const at = machine.now();
         const table = await tableOf(context, machine);
         const heard = await this.#runner.listeners(context, machine);
         const widest = (await this.#networks.behind(context, machine)) ? onTailnet : onNetwork;

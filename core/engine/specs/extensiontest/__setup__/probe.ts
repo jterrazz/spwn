@@ -25,7 +25,7 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
             return await Promise.reject(new Error('the probe holds no program'));
         },
         name: () => 'probe',
-        now: () => new Date(0),
+        now: () => '1970-01-01T00:00:00.000Z',
         read: async () => {
             reached.push(homeFiles);
             return await Promise.reject(new Error('the probe holds no file'));

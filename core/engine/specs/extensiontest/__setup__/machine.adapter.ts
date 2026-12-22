@@ -151,7 +151,7 @@ export class Machine implements Handle {
     readonly name = (): string => this.#name;
     readonly engine = (): number => this.#engine;
     readonly guest = (): boolean => this.#guest;
-    readonly now = (): Date => new Date(0);
+    readonly now = (): string => '1970-01-01T00:00:00.000Z';
 
     readonly facts: Handle['facts'] = () => ({ ...roleOnly(this.#guest), system: this.#says });
     readonly address = async (context: Context, machine: string): Promise<string> =>

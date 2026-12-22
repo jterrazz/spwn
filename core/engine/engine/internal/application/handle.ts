@@ -123,7 +123,7 @@ export function handle(given: Handed): Machine {
                 ? await Promise.reject(noDoor.of(machine))
                 : await door.installed(context, path),
         name: () => machine,
-        now: given.now,
+        now: () => given.now().toISOString(),
         read: async (context, folder, name) =>
             door === undefined
                 ? await Promise.reject(noDoor.of(machine))

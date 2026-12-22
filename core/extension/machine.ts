@@ -112,9 +112,9 @@ export type Machine = {
     // invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
     // that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
     readonly engine: () => number;
-    // value: the moment the engine's one clock says, which dates a reading the extension answers. An extension reads no
-    // clock of its own.
-    readonly now: () => Date;
+    // value: the moment the engine's one clock says, as an answer writes it (ISO 8601, UTC), which dates a reading the
+    // extension answers. An extension reads no clock of its own.
+    readonly now: () => string;
     // invariant: whether the machine is a virtual machine a Mac runs, which sleeps and wakes with that Mac: every
     // machine of the fleet but `This Mac`, the computer the engine runs on.
     readonly guest: () => boolean;
