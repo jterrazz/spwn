@@ -3,7 +3,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Machine } from '../../domain/machine.ts';
 import type { Host } from './host.ts';
-import { listed } from './record.ts';
+import { listed, notMade, unread } from './record.ts';
 import { watched } from './said.ts';
 
 const lookup = Symbol('fleet lookup');
@@ -24,6 +24,14 @@ async function fleet(host: Host, context: Context): Promise<readonly Machine[]> 
     const guests = await opened.guests(context);
     const [records] = await host.book.list(context);
     return listed(guests, records);
+}
+
+// value: the machines the records name, none of their guests asked: one whose make is not finished is not made.
+export async function recorded(host: Host, context: Context): Promise<readonly Machine[]> {
+    const [records] = await host.book.list(context);
+    return records.map(({ document: one }) =>
+        one.system === unread ? notMade(one) : { ...notMade(one), state: 'unread' },
+    );
 }
 
 export async function sampled(host: Host, context: Context): Promise<readonly Machine[]> {

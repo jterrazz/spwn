@@ -1,19 +1,28 @@
 description: with Spwn Next closed, every automations command is refused in one sentence, exit 3
 
 runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{workdir}}/.home/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
     - command: automations
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: automations list --all
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: automations remove com.example.sync --confirm com.example.sync
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open
     - command: automations remove com.example.sync --plan
       exit: 3
       stderr: |
-          Spwn{{any}} is not open. Open it: spwn-next open
+          Spwn{{any}} is not open
+            repair: open it: spwn-next open

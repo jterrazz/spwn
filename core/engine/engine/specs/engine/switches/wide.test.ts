@@ -32,7 +32,10 @@ describe('wide', () => {
 
         // Then - This Mac alone changes, dev keeps its own and is told so; without it dev follows, then both come back
         expect(planned).toMatchObject({
-            steps: [`${thisMac}: example turns off`, 'dev: stays on, its own choice is kept'],
+            steps: [
+                `${thisMac}: example turns off: its pages, calls, jobs and checks stop there, and it lets go of what it keeps alive there; nothing it holds is deleted`,
+                'dev: stays on, its own choice is kept',
+            ],
             writes: ['the choice for every machine, example: off'],
         });
         expect([unwritten, rows, left]).toStrictEqual([
@@ -73,27 +76,23 @@ describe('wide', () => {
         });
     });
 
-    test('the choice of this Mac and its machines wins over the one for every machine, and the file over both', async () => {
-        // Given - the probe off for every machine, on for this Mac and its machines
-        const on = none();
-        const { run } = await composed(on);
-        await run('extensions', 'off', 'probe', '--all');
-        await run('extensions', 'on', 'probe', '--with-machines');
-        const nearest = await toldOf(run, 'probe', 'turned', '--on', 'dev');
+    test('the file a machine follows wins over the choice for every machine, which says so and never touches it', async () => {
+        // Given - dev follows a file that keeps the probe on
+        const { run } = await composed({ declared: '{"probe":"on"}', follows: 'Machinefile' });
 
-        // When - dev follows a file that turns it off, and the wider choices are removed under it
-        Object.assign(on, { declared: '{"probe":"off"}', follows: 'Machinefile' });
-        const filed = await read(run, 'extensions', 'unset', 'probe', '--with-machines');
+        // When - it is turned off for every machine, then asked on dev
+        const off = await read(run, 'extensions', 'off', 'probe', '--all');
+        const dev = await toldOf(run, 'probe', 'turned', '--on', 'dev');
 
-        // Then - on by the nearer choice; the file keeps dev off, which the answer says, and is never touched
-        expect(nearest).toStrictEqual([0, '{"on":true}', '']);
-        expect(filed).toHaveProperty('widely.machines.1', {
+        // Then - the answer names dev as kept by its file, and dev has it on
+        expect(off).toHaveProperty('widely.machines.1', {
             changes: false,
             from: 'file',
             machine: 'dev',
             says: 'Machinefile names it there, and the file wins',
-            state: 'off',
+            state: 'on',
         });
+        expect(dev).toStrictEqual([0, '{"on":true}', '']);
     });
 
     test('a choice made on this Mac alone never reaches its machines', async () => {
@@ -114,36 +113,52 @@ describe('wide', () => {
         await run('extensions', 'on', 'watcher', '--machine', 'dev');
         watched.splice(0);
 
-        // When - it is turned off everywhere, then again once dev lost its own choice, its hold refusing to end
+        // When - it is turned off everywhere, then again once dev has its own off
         await run('extensions', 'off', 'watcher', '--all');
         const first = [...watched];
-        await run('extensions', 'unset', 'watcher', '--machine', 'dev');
+        await run('extensions', 'off', 'watcher', '--machine', 'dev');
+        watched.splice(0);
+        await run('extensions', 'off', 'watcher', '--all');
+
+        // Then - This Mac alone each time: what dev holds is its own choice's to let go
+        expect([first, watched]).toStrictEqual([[`leaves ${thisMac}`], [`leaves ${thisMac}`]]);
+    });
+
+    test('a wide off that one machine does not let go is answered whole, with why on that machine, and planned again as asked again', async () => {
+        // Given - the watcher whose hold refuses to end
+        const { run } = await composed(none());
         watched.splice(0);
         holds(true);
-        const kept = await toldOf(run, 'extensions', 'off', 'watcher', '--all');
-        holds(false);
 
-        // Then - This Mac alone the first time, then both, each one that still holds named
-        expect([first, watched]).toStrictEqual([
-            [`leaves ${thisMac}`],
-            [`leaves ${thisMac}`, 'leaves dev'],
-        ]);
-        expect(kept).toStrictEqual([
-            1,
-            '',
-            `engine.not-let-go: watcher: ${thisMac}: the hold did not answer; dev: the hold did not answer`,
-        ]);
+        // When - it is turned off everywhere, then planned once more
+        const off = await read(run, 'extensions', 'off', 'watcher', '--all');
+        holds(false);
+        const planned = await read(run, 'extensions', 'off', 'watcher', '--all', '--plan');
+
+        // Then - each machine was asked, is off, and says what it may still hold; the plan says it is asked again
+        const held = 'the hold did not answer';
+        expect(watched).toStrictEqual([`leaves ${thisMac}`, 'leaves dev']);
+        expect(off).toMatchObject({
+            widely: {
+                machines: [
+                    { changes: true, held, machine: thisMac, state: 'off' },
+                    { changes: true, held, machine: 'dev', state: 'off' },
+                ],
+            },
+        });
+        const again =
+            'stays off, by the choice for every machine; it is asked again to let go of anything it still keeps alive there';
+        expect(planned).toMatchObject({ steps: [`${thisMac}: ${again}`, `dev: ${again}`] });
     });
 
     test('a reach that contradicts another is refused, and writes nothing', async () => {
         // Given - the engine over dev and This Mac
         const { run } = await composed(none());
 
-        // When - two reaches are asked together, in each way
+        // When - one machine and every machine are asked together, and a name of no extension
         const refused = [
-            await toldOf(run, 'extensions', 'off', 'example', '--all', '--with-machines'),
             await toldOf(run, 'extensions', 'on', 'example', '--all', '--machine', 'dev'),
-            await toldOf(run, 'extensions', 'unset', 'example', '--with-machines', '-m', 'dev'),
+            await toldOf(run, 'extensions', 'unset', 'example', '--all', '-m', 'dev'),
             await toldOf(run, 'extensions', 'off', 'absent', '--all'),
         ];
         const rows = keysOf(await dumped(run));
@@ -151,7 +166,6 @@ describe('wide', () => {
         // Then - each is refused before anything is written
         expect([refused, rows]).toStrictEqual([
             [
-                [2, '', 'engine.bad-scope: example'],
                 [2, '', 'engine.bad-scope: example'],
                 [2, '', 'engine.bad-scope: example'],
                 [2, '', 'engine.no-extension: absent'],

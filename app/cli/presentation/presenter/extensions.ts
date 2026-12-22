@@ -1,7 +1,7 @@
 import { cell, plain } from '../ui/view.ts';
-import type { Block, View } from '../ui/view.ts';
+import type { Block, Cell, View } from '../ui/view.ts';
 import { drawn } from './document.ts';
-import { held, list, text } from './read.ts';
+import { held, list, text, yes } from './read.ts';
 
 // value: what one extension alone is told with: what turning it off there would do, then the choice at each level.
 function alone(one: unknown): readonly Block[] {
@@ -58,5 +58,56 @@ export function stood(document: unknown): View {
             ...(why.length === 0 ? [] : [{ kind: 'lines' as const, lines: why }]),
             ...(extensions.length === 1 ? alone(extensions[0]) : []),
         ],
+    };
+}
+
+// value: one machine of a choice for every machine: what changed there or stays, then why, and what it still holds.
+function reached(one: unknown): readonly Cell[] {
+    const state = text(one, 'state');
+    const stays = state === 'on' || state === 'off' ? `stays ${state}` : state;
+    const holds = text(one, 'held');
+    const why = [text(one, 'says'), holds === '' ? '' : `still holds: ${holds}`];
+    return [
+        cell(text(one, 'machine'), 'strong'),
+        plain(yes(one, 'changes') ? `turned ${state}` : stays),
+        cell(why.filter((said) => said !== '').join('; '), holds === '' ? 'muted' : 'warn'),
+    ];
+}
+
+// invariant: a choice for every machine is one short row for each, and each linked Mac it leaves out. It ends well even
+// when a machine still holds what it was to let go, so the command that asks it again is the last line. The answer for
+// one machine is drawn as it is.
+export function chosen(verb: 'off' | 'on' | 'unset'): (document: unknown, program: string) => View {
+    return (document, program) => {
+        const widely = held(document, 'widely');
+        if (widely === undefined) {
+            return drawn(document);
+        }
+        const extension = text(document, 'extension');
+        const machines = list(widely, 'machines');
+        const says = text(widely, 'says');
+        const again = machines.some((one) => text(one, 'held') !== '')
+            ? [cell(`ask again: \`${program} extensions ${verb} ${extension} --all\``, 'warn')]
+            : [];
+        const lines = [...(says === '' ? [] : [plain(says)]), ...again];
+        const left = list(widely, 'beyond').map((mac) => [
+            cell(String(mac), 'strong'),
+            plain('left out'),
+            cell('a linked Mac keeps its own choices', 'muted'),
+        ]);
+        return {
+            blocks: [
+                {
+                    fields: [{ label: 'extension', value: cell(extension, 'strong') }],
+                    kind: 'fields',
+                },
+                {
+                    columns: ['machine', 'now', ''],
+                    kind: 'table',
+                    rows: [...machines.map((one) => reached(one)), ...left],
+                },
+                ...(lines.length === 0 ? [] : [{ kind: 'lines' as const, lines }]),
+            ],
+        };
     };
 }

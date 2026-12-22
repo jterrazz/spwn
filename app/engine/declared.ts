@@ -4,6 +4,7 @@ import { createSystem } from '@spwn/core/engine/system';
 import type { Files } from '@spwn/core/engine/system';
 import type { Extension } from '@spwn/core/extension';
 import type { Handler } from '@spwn/core/kernel/call/call';
+import { unread } from '@spwn/primitives/library';
 
 import { extensions } from './extensions.ts';
 import { program } from './program.ts';
@@ -100,6 +101,7 @@ function declaring(
         state: '',
         stores: composed.stores,
         system,
+        unread,
     };
     return compose({ started: { pid: 0, since: '', socket: '' } }, grounds, ...listed);
 }
