@@ -1,5 +1,5 @@
-import type { Change } from './changed.ts';
 import type { EngineLine } from '../gateway/engine.ts';
+import type { Change } from './changed.ts';
 import type {
     Account,
     Awake,

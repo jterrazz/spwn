@@ -39,7 +39,9 @@ describe('coming', () => {
         refuse(15_000);
         timer.pass(5000);
         const shown = said.at(-1);
-        asked().at(-1)?.tell(line({ answer: { steps: [] } }));
+        asked()
+            .at(-1)
+            ?.tell(line({ answer: { steps: [] } }));
 
         // Then - one line with no button, one call at a time, and the answer
         expect(shown).toMatchObject({ kind: 'waiting', acting: WORDS });

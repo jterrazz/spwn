@@ -69,7 +69,12 @@ export function foresees(fault: string, plan: () => object, machine: string) {
             preview: seenDigest,
             covered: differences.length === 0,
             differences,
-            changes: differences.map((says) => ({ about: '@spwn/setup', key: 'plugins', kind: 'command', says })),
+            changes: differences.map((says) => ({
+                about: '@spwn/setup',
+                key: 'plugins',
+                kind: 'command',
+                says,
+            })),
             absent: [],
             plan: plan(),
         }),

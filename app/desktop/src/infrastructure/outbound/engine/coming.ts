@@ -1,0 +1,54 @@
+import type { Pending } from '../../../application/fleet/read.ts';
+import refusals from './fleet/refusals.generated.json' with { type: 'json' };
+import type { Link, Told } from './watched.ts';
+
+// value: what is said while Ubuntu's list of software comes to a new computer, how long that is waited for in all, and
+// value: the least time between two tries, each of which the engine holds for about fifteen seconds.
+const COMING: Pending = {
+    kind: 'waiting',
+    acting: "Downloading Ubuntu's list of software.",
+};
+const LONGEST = 30 * 60_000;
+const APART = 1000;
+
+type Stop = () => void;
+type Notice = {
+    readonly act: boolean;
+    readonly hold: () => void;
+    readonly show: (read?: Pending) => void;
+};
+
+// invariant: a plan that waits for the list of software is asked again by itself, one try at a time, until it passes,
+// invariant: fails for another reason, takes too long, or its reader leaves.
+export function triesOf(link: Link, notice: Notice, ready: () => boolean) {
+    const now = (): number => link.timer.now?.().getTime() ?? Date.now();
+    let first: number | undefined;
+    let last = 0;
+    function begin(): void {
+        last = now();
+        first ??= last;
+    }
+    function again(told: Told, start: Stop, resting: (stop: Stop) => void): boolean {
+        const comes = told.kind === 'failure' && told.failure.code === refusals.listDownloading;
+        if (!comes || notice.act || now() - (first ?? last) >= LONGEST) {
+            return false;
+        }
+        if (!ready()) {
+            return true;
+        }
+        notice.hold();
+        notice.show(COMING);
+        const rest = last + APART - now();
+        if (rest <= 0) {
+            start();
+            return true;
+        }
+        const wake = link.timer.after(rest, start);
+        resting(() => {
+            wake();
+            notice.show();
+        });
+        return true;
+    }
+    return { again, begin };
+}

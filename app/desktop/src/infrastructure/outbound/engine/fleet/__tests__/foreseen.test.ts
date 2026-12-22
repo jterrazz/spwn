@@ -29,6 +29,8 @@ async function foreseen(answer: object, image = 'ubuntu-24.04') {
     return { asked: engine.of('machinefile.preview')[0]?.input, seen: await read };
 }
 
+const bare = (says: string) => ({ kind: '', about: '', says });
+
 async function covered(answer: object) {
     const engine = holding();
     const link = { timer: clock(), transport: engine.transport };
@@ -102,7 +104,6 @@ describe('foreseen', () => {
         const older = await covered({ answer: { ...base, differences } });
 
         // Then - no sentence is lost, and none is given a kind that is not its own
-        const bare = (says: string) => ({ kind: '', about: '', says });
         expect(told.differences).toStrictEqual([
             { kind: 'source', about: '@spwn/setup', says: 'edited' },
             bare('moved'),

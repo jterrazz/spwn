@@ -26,7 +26,10 @@ describe('changed', () => {
     });
 
     test('an engine that says no kind leaves the count to the page', () => {
+        // Given - a sentence alone
+        const said = changesSaid([row('', '', 'plugins: x')], named);
+
         // Then - no name is made up
-        expect(changesSaid([row('', '', 'plugins: x')], named)).toStrictEqual([]);
+        expect(said).toStrictEqual([]);
     });
 });
