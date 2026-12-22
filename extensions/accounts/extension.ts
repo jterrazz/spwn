@@ -21,6 +21,7 @@ import { kind, provider } from './contract/provider.ts';
 import { list, signIn, signOut } from './contract/signins.ts';
 import {
     expired,
+    signingOut as foretold,
     list as listed,
     plan,
     signIn as signingIn,
@@ -95,6 +96,7 @@ function signOutCall(): Call {
             refuses: ['accounts.no-provider', 'accounts.not-signed-in', 'accounts.machine-off', 'accounts.machine-failed'],
         },
         declaration: signOut,
+        plan: foretold,
         run: signingOut,
     });
 }
