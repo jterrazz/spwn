@@ -13,22 +13,57 @@ const ledger: readonly Release[] = [
 
 const formed = (number: number) => ({ formed: true, number, objects: 1 });
 
+// invariant: these entries are on people's Macs. A new release goes after them; none of them is ever restamped, moved,
+// repeated or taken out, or a memory already stamped by one finds no way forward.
+const shipped: readonly Pick<Release, 'release' | 'stamp'>[] = [
+    { release: '0.1', stamp: 458_718_312 },
+    { release: '0.2', stamp: 200_704_365 },
+    { release: '0.3', stamp: 484_085_861 },
+    { release: '0.4', stamp: 157_050_867 },
+    { release: '0.5', stamp: 1_405_154_838 },
+    { release: '0.6', stamp: 220_679_002 },
+    { release: '0.7', stamp: 303_869_782 },
+    { release: '0.8', stamp: 108_223_761 },
+    { release: '0.9', stamp: 74_867_634 },
+    { release: '0.10', stamp: 1_154_421_698 },
+    { release: '0.11', stamp: 1_490_653_364 },
+];
+
+// value: whether a ledger only adds after what shipped: the same entries first, and no name or stamp said twice, so a
+// return to an earlier shape is refused as well.
+function appended(over: readonly Release[]): boolean {
+    const distinct = (['release', 'stamp'] as const).every(
+        (field) => new Set(over.map((one) => one[field])).size === over.length,
+    );
+    return (
+        distinct &&
+        shipped.every(
+            ({ release, stamp }, at) => over[at]?.release === release && over[at].stamp === stamp,
+        )
+    );
+}
+
+function frozen(): void {
+    const next: Release = { release: '0.13', stamp: 12, step: second };
+    const [first, other, ...rest] = releases;
+    if (first === undefined || other === undefined) {
+        throw new Error('the ledger holds no release');
+    }
+    expect([releases, [...releases, next]].map(appended)).toStrictEqual([true, true]);
+    expect(
+        [
+            [first, { ...other, stamp: 12 }, ...rest],
+            [other, first, ...rest],
+            [first, ...rest],
+            [first, next, other, ...rest],
+            [...releases, first],
+            [...releases, { ...next, stamp: first.stamp }],
+        ].map(appended),
+    ).toStrictEqual([false, false, false, false, false, false]);
+}
+
 function upgradeJournal(): void {
     expect(releases[1]?.step).toBeTypeOf('function');
-    expect(releases.map(({ release, stamp }) => ({ release, stamp }))).toStrictEqual([
-        { release: '0.1', stamp: 458_718_312 },
-        { release: '0.2', stamp: 200_704_365 },
-        { release: '0.3', stamp: 484_085_861 },
-        { release: '0.4', stamp: 157_050_867 },
-        { release: '0.5', stamp: 1_405_154_838 },
-        { release: '0.6', stamp: 220_679_002 },
-        { release: '0.7', stamp: 303_869_782 },
-        { release: '0.8', stamp: 108_223_761 },
-        { release: '0.9', stamp: 74_867_634 },
-        { release: '0.10', stamp: 1_154_421_698 },
-        { release: '0.11', stamp: 1_490_653_364 },
-        { release: '0.12', stamp: 1_187_370_051 },
-    ]);
     expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
     expect([
         typeof releases[4]?.step,
@@ -85,6 +120,11 @@ function upgradeAddresses(): void {
 }
 
 describe('releases', () => {
+    test(
+        'a new release is added after the ones that shipped, which are never restamped, moved, repeated or taken out',
+        frozen,
+    );
+
     test('adding device addresses preserves the previous release', upgradeAddresses);
 
     test(

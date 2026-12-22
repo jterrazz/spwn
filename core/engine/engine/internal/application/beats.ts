@@ -227,9 +227,14 @@ export class Beats {
         if (last !== undefined && when.at - last < every) {
             return;
         }
-        const applies = await (job.applies?.(context, machine) ?? Promise.resolve(true)).catch(
-            () => false,
-        );
+        let applies = true;
+        try {
+            applies = (await job.applies?.(context, machine)) ?? true;
+        } catch (error) {
+            this.#ran.set(key, when.at);
+            when.tell(`${job.name} on ${machine} was not run: ${causeOf(error)}`);
+            return;
+        }
         if (!applies) {
             return;
         }

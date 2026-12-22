@@ -1,5 +1,5 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import { bind } from '../../../../kernel/call/call.ts';
+import { bind, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -214,8 +214,12 @@ export function composeParts(given: Holding): Parts {
         wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
-            bind(on, switches.turn(true)),
-            bind(off, leaving(switches.turn(false), parts, opened, gateOf(known, switches))),
+            bindPlan(on, switches.turn(true), switches.foretold(true)),
+            bindPlan(
+                off,
+                leaving(switches.turn(false), parts, opened, gateOf(known, switches)),
+                switches.foretold(false),
+            ),
             bind(extensionsOf, async () => await Promise.resolve(build(held))),
             bind(
                 extensionOf,

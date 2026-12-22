@@ -6,6 +6,7 @@ import type { Shelf } from '../../../../kernel/record/record.ts';
 import type { Open } from '../../../host/host.ts';
 import { notHere } from '../../contract/facts.ts';
 import { switchedOff } from '../../contract/switches.ts';
+import { switchedOn } from './active.ts';
 import { Known } from './facts.ts';
 import { noFleet } from './handle.ts';
 import type { Opened } from './planned.ts';
@@ -22,8 +23,8 @@ export type Openers = {
 
 // invariant: a page or a call of a part named for a machine it does not apply to, or of a part switched off there, is
 // refused before it runs, in the engine's words (plan amendment 159); its jobs and its checks are the beat's and the
-// needs' to skip. A part marked `opt` answers while off, its calls being what turns it on; a switch that cannot be
-// read lets the part be, as the tree does.
+// needs' to skip. A part marked `opt` answers while off, its calls being what turns it on; for any other, a switch that
+// cannot be read refuses the call too, saying why.
 export function hereOnly(
     handed: (part: Extension) => Open,
     switches: Pick<Switches, 'holds' | 'turnedOn'>,
@@ -34,7 +35,7 @@ export function hereOnly(
             throw notHere.of(`${part.name} on ${machine}`);
         }
         if (part.opt !== true && switches.holds(part.name)) {
-            const on = await switches.turnedOn(context, opened.name(), part.name).catch(() => true);
+            const on = await switchedOn(switches, context, part.name, opened.name());
             if (!on) {
                 throw switchedOff.of(`${part.name} on ${machine}`);
             }

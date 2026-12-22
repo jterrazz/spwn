@@ -148,11 +148,11 @@ Reads start with the older file. Following polls every 200 ms by default,
 continues from the last whole line and starts over on replacement or truncation.
 
 [Closed commands](../cli/README.md#what-works-with-the-app-closed) can read
-the log and run doctor. The [offline memory reader](recall.ts) is separate.
+the log, run doctor and dump the memory through the [offline reader](recall.ts).
 It takes a shared lock, refuses a held exclusive lock and creates no missing
 state directory or lock. Without either there is nothing to read. It uses
 a temporary native addon outside the home and releases the lock and directory
-when done. The shipped CLI does not use this reader for `memory dump`.
+when done.
 
 ## Which actions reach the journal?
 
@@ -169,5 +169,7 @@ Those entries name `upkeep`, the rule and its duration. An act can
 record a resolved machine name and the declared reason for a failure. Older rows can
 lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
 runs after the turn is released. The engine normally waits up to five seconds
-for it. A failure or timeout leaves the action's result unchanged. Check the
-machine before repeating work missing from the [journal](../../primitives/journal/README.md).
+for it. A failure or timeout leaves the action's result unchanged. The log
+says so, and [`needs list`](../../core/engine/findings/README.md) shows the
+action as finished or failed with its [journal](../../primitives/journal/README.md)
+line in doubt. That warning lasts until it is cleared or the engine stops.

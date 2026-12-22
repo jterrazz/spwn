@@ -285,11 +285,12 @@ export function guarded(one: One, watching: Context, asked: Guards): readonly Ha
             ? journaled(answering, {
                   bound: asked.bound,
                   keep,
-                  late: (name, grace) => {
+                  lost: (name, { done, grace }) => {
                       write(asked.log, asked.now(), {
                           about: brick(meta),
-                          says: `${name} ended, and its line of the journal was not kept within ${String(grace)} ms`,
+                          says: `${name} ended, and its line of the journal was not kept${grace === undefined ? '' : ` within ${String(grace)} ms`}`,
                       });
+                      asked.unwritten?.(name, done);
                   },
               })
             : answering;
