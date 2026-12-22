@@ -6,7 +6,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { changed } from '../../../contract/documents.ts';
 import { digestOf, installing, planning, removal, updating } from '../__setup__/asked.ts';
 import { recordOf } from '../__setup__/bench.ts';
-import { inWorld } from '../__setup__/store.ts';
+import { following, inWorld } from '../__setup__/store.ts';
 
 const context = background();
 
@@ -100,7 +100,8 @@ describe('foretold', () => {
 
     test('an update that leaves a manager taken off by hand says so in its plan, as once done', async () => {
         // Given - a machine whose uv was brought by Spwn, then taken off it by hand
-        const dev = inWorld('linux', { store: true });
+        const follows = following({ plugins: JSON.stringify(['@spwn/uv']) });
+        const dev = inWorld('linux', { beside: new Map(), store: true }, new Map(), follows);
         const [installed] = await dev.command(...installing('@spwn/uv'));
         dev.held.delete('uv');
 
