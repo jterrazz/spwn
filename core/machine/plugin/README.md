@@ -211,7 +211,7 @@ controlling terminal for an interactive password prompt.
 ### Can a probe skip an install?
 
 An [`installed-if` check](internal/application/held.ts) can look for a command
-or path. [Validation](internal/domain/probes.ts) refuses `app.installed-if.script`.
+or path, or for any one of several paths. [Validation](internal/domain/probes.ts) refuses `app.installed-if.script`.
 A script installer nested under `app.install.script` can declare its own
 `installed-if.script`. The reader ignores that check. With only that check and
 no record the installer may run again.
@@ -221,6 +221,10 @@ unrecorded install without starting a record. If the check fails and
 there is no method for this system, planning can fail. A `begun`
 script record can trigger a retry even if the script already left the
 file the probe looks for.
+
+A plugin that others require can say `why`. Its step repeats that sentence. Where
+nothing it names can install it, as apt on a Linux that has none, the plan
+refuses with `plugins.needed-by-hand` and the same sentence.
 
 ## Which package can a step request?
 
