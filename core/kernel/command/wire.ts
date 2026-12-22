@@ -1,7 +1,7 @@
 import { badInput, isPanic, isPlanning, planning, unknown, writtenOnce } from '../call/call.ts';
 import type { Handler, Meta } from '../call/call.ts';
 import { marshal } from '../call/json.ts';
-import { isGiven, isNamed, namedOf, typedOf } from '../confirmation/confirmation.ts';
+import { isGiven, namedOf, typedOf } from '../confirmation/confirmation.ts';
 import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
 import { shownOf } from '../confirmation/known.ts';
@@ -260,7 +260,7 @@ async function remotely(
         planned: isPlanning(context),
         seen: shownOf(context),
         target: '',
-        typed: isNamed(context) ? namedOf(context) : typedOf(context),
+        typed: typedOf(context) || namedOf(context),
     });
     try {
         send(connection, line);

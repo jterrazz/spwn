@@ -2,11 +2,14 @@ import { completionOf, noShell } from '@spwn/core/engine/engine/contract/complet
 import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
 import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
+import { typed as typedAs } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { shownAs } from '@spwn/core/kernel/confirmation/known';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
+import type { Seat } from '../gateway/terminal.ts';
 import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
 
@@ -110,15 +113,43 @@ export async function local(
     return edited;
 }
 
+// value: a command asked again: its words, and the context that holds what the person typed.
+type Again = { readonly args: readonly string[]; readonly context: Context };
+
+const itsName = { help: 'Type its name to go on, or nothing to leave it as it is.', name: 'name' };
+
+// value: what the person typed; nothing when their input ended.
+async function answer(
+    seat: Seat,
+    input: Parameters<Seat['ask']>[0],
+    about: string,
+): Promise<string> {
+    try {
+        return await seat.ask(input, about);
+    } catch {
+        return '';
+    }
+}
+
+// invariant: a refusal that carries a mark is a question about the very thing it names: the name typed here goes back
+// with that mark, as no option of the command, so a script has no words for it.
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
 // `init` on a Mac with no name asks its name. With no person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
 export async function asked(
     run: Run,
+    context: Context,
     error: unknown,
     args: readonly string[],
-): Promise<readonly string[] | undefined> {
+): Promise<Again | undefined> {
     const { inputs, named, questions = [], seat } = run.composed;
+    const { seen, subject } = from(error);
+    if (seen !== '' && seat?.here() === true) {
+        const typed = await answer(seat, itsName, subject);
+        return typed === ''
+            ? undefined
+            : { args, context: shownAs(typedAs(context, typed), seen) };
+    }
     if (named === undefined || seat === undefined || inputs === undefined) {
         return undefined;
     }
@@ -135,11 +166,6 @@ export async function asked(
     if (input === undefined) {
         return undefined;
     }
-    let typed = '';
-    try {
-        typed = await seat.ask(input, from(error).subject);
-    } catch {
-        return undefined;
-    }
-    return typed === '' ? undefined : [...args, `--${input.name}`, typed];
+    const typed = await answer(seat, input, from(error).subject);
+    return typed === '' ? undefined : { args: [...args, `--${input.name}`, typed], context };
 }

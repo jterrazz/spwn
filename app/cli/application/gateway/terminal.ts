@@ -6,7 +6,7 @@ import type { Mode } from '@spwn/core/kernel/failure/mode';
 // run on a file and the program run with its words, each at this terminal and ending with its status. Every program
 // is run from its words alone, never through a shell.
 export type Seat = {
-    readonly ask: (input: Input, about?: string) => Promise<string>;
+    readonly ask: (input: Pick<Input, 'help' | 'name'>, about?: string) => Promise<string>;
     readonly edit: (context: Context, editor: string, file: string) => Promise<number>;
     readonly here: () => boolean;
     readonly session: (

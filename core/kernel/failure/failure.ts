@@ -65,14 +65,24 @@ export class FailureError extends Error {
     readonly mode: Mode;
     readonly subject: string;
     readonly repair: string;
+    // value: the mark of what the refusal asks a person about, which goes back with the name typed; empty when it asks
+    // nothing.
+    readonly seen: string;
     readonly #cause: unknown;
 
-    constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string) {
+    constructor(
+        mode: Mode,
+        subject: string,
+        cause?: unknown,
+        more: { readonly seen?: string; readonly suggestion?: string } = {},
+    ) {
+        const { seen = '', suggestion } = more;
         const said = cause === undefined ? '' : `: ${kept(words(cause))}`;
         super(`${mode.code}${subject === '' ? '' : `: ${kept(echoed(subject))}`}${said}`);
         this.name = 'FailureError';
         this.mode = mode;
         this.subject = kept(subject);
+        this.seen = seen;
         this.repair =
             suggestion === undefined ? mode.repair : `try ${kept(suggestion)}, or ${mode.repair}`;
         this.#cause = cause;

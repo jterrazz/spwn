@@ -24,7 +24,18 @@ export class Mode {
 
     // invariant: the subject of a failure is screened as it is made, so no secret a caller put in it is held.
     of(subject: string, suggestion?: string): FailureError {
-        return new FailureError(this, kept(subject), undefined, suggestion);
+        return new FailureError(
+            this,
+            kept(subject),
+            undefined,
+            suggestion === undefined ? {} : { suggestion },
+        );
+    }
+
+    // invariant: a refusal only a person lifts, by typing a name for the very thing it showed: the mark of that thing
+    // goes with it, and no command to copy does.
+    asking(subject: string, seen: string): FailureError {
+        return new FailureError(this, kept(subject), undefined, { seen });
     }
 
     because(subject: string, cause: unknown): FailureError {

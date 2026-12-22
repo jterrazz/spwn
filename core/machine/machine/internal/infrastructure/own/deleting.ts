@@ -1,8 +1,10 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/known.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active } from '../../../../hypervisor/contract/modes.ts';
-import { noMachine, running } from '../../../contract/modes.ts';
+import { noMachine, running, strange, unproved } from '../../../contract/modes.ts';
 import { deletable, find } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
@@ -22,6 +24,40 @@ type Deleting = {
     readonly open: (context: Context) => Promise<Hypervisor>;
 };
 
+// invariant: a guest whose identity is the one kept is deleted. One of another identity never is, whatever is typed. One
+// nothing can tell, as a machine made before identities were kept, goes only once a person typed its name for the guest
+// they were shown, so neither a clean-up, a night, a script nor a paired device takes it. It answers the identity the
+// hypervisor checks again as it deletes.
+async function owned(
+    context: Context,
+    host: Deleting,
+    opened: Hypervisor,
+    { disk = 0, id, name }: Machine,
+): Promise<string | undefined> {
+    const [kept] = await host.book.get(context, id);
+    const now = await identityOf(opened, context, id);
+    const proof = provedBy(kept?.guest ?? '', now);
+    if (proof === 'other') {
+        throw strange.of(name);
+    }
+    const guest = now === '' ? await stamped(context, opened, id) : now;
+    const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
+    const word = answered(context);
+    if (proof === 'same' ? word !== '' && word !== mark : word !== mark) {
+        throw proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
+    }
+    return now === '' ? undefined : now;
+}
+
+// value: what tells one guest from the next where its identity cannot be read.
+async function stamped(context: Context, opened: Hypervisor, id: string): Promise<string> {
+    return (await opened.stamp?.(context, id).catch(() => undefined)) ?? '';
+}
+
+function asked(name: string, disk: number): string {
+    return `${name}: the guest there may not be the one Spwn made. It would go for good with its disk of ${disk} GB`;
+}
+
 // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone.
 export async function deleted(context: Context, host: Deleting, name: string): Promise<void> {
     const machine = find(await host.machines(context), name);
@@ -31,8 +67,9 @@ export async function deleted(context: Context, host: Deleting, name: string): P
         await unclaimed(context, host.book, machine.id);
     } else {
         const opened = await host.open(context);
+        const identity = await owned(context, host, opened, machine);
         await host.benches.beforeDelete(context, name);
-        await opened.delete(context, name).catch((error: unknown) => {
+        await opened.delete(context, name, identity).catch((error: unknown) => {
             throw is(error, active) ? running.of(name) : error;
         });
         await host.book.delete(context, name);

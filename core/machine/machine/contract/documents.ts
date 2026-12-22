@@ -43,6 +43,8 @@ const space = wire.document('Space', {
 });
 
 export type Cleaned = {
+    // value: the throwaways that stay because nothing proves Spwn made their guest; a delete of each by its name asks.
+    readonly left?: readonly string[];
     readonly space?: readonly Space[];
     readonly deleted: readonly string[];
     readonly running: readonly string[];
@@ -51,6 +53,7 @@ export type Cleaned = {
 export const cleaned = wire.document('Cleaned', {
     deleted: wire.list(wire.text()),
     running: wire.list(wire.text()),
+    left: wire.sometimes(wire.list(wire.text())),
     space: wire.sometimes(wire.list(space)),
 });
 

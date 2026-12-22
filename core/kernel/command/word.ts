@@ -1,6 +1,6 @@
 import { worded as asksItsWord, field } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
-import { given, mismatch, named, typed as typedAs } from '../confirmation/confirmation.ts';
+import { given, mismatch, named, typedOf, typed as typedAs } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { shownAs } from '../confirmation/known.ts';
 import { confirmedBy, namesLeftOut } from './usage.ts';
@@ -27,10 +27,12 @@ function heldAgainst(
 }
 
 // invariant: a name typed for what a person knows by its name is carried as typed, for the call that knows that name
-// to judge: until it does, one that is not the id gives no word.
+// to judge: until it does, one that is not the id gives no word. The name a person typed at a question asked since is
+// the word, never the one the command was written with.
 function carried(context: Context, said: Word, matched: string): Context {
-    const carrying = typedAs(shownAs(context, said.seen ?? ''), said.typed);
-    return said.typed === matched && matched !== '' ? named(carrying, said.typed) : carrying;
+    const typed = typedOf(context) || said.typed;
+    const carrying = typedAs(shownAs(context, said.seen ?? ''), typed);
+    return typed === matched && matched !== '' ? named(carrying, typed) : carrying;
 }
 
 // invariant: the one place a name typed is matched, for the command line in this process and for every line the
@@ -46,7 +48,7 @@ export function worded(context: Context, meta: Meta, input: string, said: Word):
     const asks = asksItsWord(meta, input);
     if (meta.names === '' && !asks && !erases) {
         const yes = said.yes ? given(context) : context;
-        return said.named ? typedAs(yes, said.typed) : yes;
+        return said.named ? typedAs(shownAs(yes, said.seen ?? ''), said.typed) : yes;
     }
     const [matched, machine] = heldAgainst(meta, input, asks, erases);
     if (!said.named) {
@@ -61,5 +63,5 @@ export function worded(context: Context, meta: Meta, input: string, said: Word):
             erases ? `${said.typed}, where the command acts on ${matched}` : said.typed,
         );
     }
-    return named(context, said.typed);
+    return named(shownAs(context, said.seen ?? ''), said.typed);
 }

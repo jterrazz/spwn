@@ -1,4 +1,5 @@
 import type { Acts, Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
+import { changed } from '../../../kernel/confirmation/known.ts';
 import {
     cleaned,
     copied,
@@ -54,6 +55,7 @@ import {
     resizeRunning,
     running,
     smallDisk,
+    strange,
     taken,
     thisMacName,
     twoMacs,
@@ -61,6 +63,7 @@ import {
     unlocked,
     unpinned,
     unreached,
+    unproved,
 } from './modes.ts';
 
 // value: a name a machine of this Mac may hold, as an end of a copy writes it before its colon.
@@ -219,7 +222,7 @@ export const remove: Confirms<typeof nameInput, Deleted> = {
     confirm: (input) => ({
         consequence: `the machine ${input.name}, its disk and everything on it`,
     }),
-    errors: [badName, noMachine, running, hostFailed],
+    errors: [badName, noMachine, running, strange, unproved, changed, hostFailed],
     example: 'machines delete dev --confirm dev',
     far: true,
     inputs: nameInput,

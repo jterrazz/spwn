@@ -74,6 +74,18 @@ async function asked(on: Fleet, line: object): Promise<string> {
     return told;
 }
 
+// value: the same line, sent again with the mark of the question the engine answered it by, as a window does: these
+// guests are of before identities were kept.
+async function answered(on: Fleet, line: object): Promise<string> {
+    const told = await asked(on, line);
+    const { failure } = JSON.parse(told) as {
+        readonly failure?: { readonly code: string; readonly seen?: string };
+    };
+    return failure?.code === 'machine.unproved'
+        ? await asked(on, { ...line, seen: failure.seen })
+        : told;
+}
+
 // value: dev under the name Build Box beside lab, both stopped, and the mark a window was served of dev.
 async function ground(): Promise<readonly [Fleet, string]> {
     const laid = ['dev', 'lab'].map((name) => ({ name, running: false }));
@@ -122,7 +134,7 @@ describe('typed', () => {
         const [on, seen] = await ground();
 
         // When - a window asks the act on its id, with that typed
-        const told = await asked(on, { call, seen, target: 'dev', typed });
+        const told = await answered(on, { call, seen, target: 'dev', typed });
         const [, listed] = await on.run('machines', 'list');
 
         // Then - the name shown and the id alone are its word, and a refusal says the name to type
@@ -164,7 +176,7 @@ describe('typed', () => {
 
         // When - the name is typed, then the id
         const told = await asked(on, { call, target: 'dev', typed: 'Build Box' });
-        const byId = await asked(on, { call, target: 'dev', typed: 'dev' });
+        const byId = await answered(on, { call, target: 'dev', typed: 'dev' });
         const [, listed] = await on.run('machines', 'list');
 
         // Then - the name is refused with both ids, and the id is the word for that one alone
@@ -183,14 +195,14 @@ describe('typed', () => {
             const [on] = await ground();
 
             // When - a face of before asks it by a word that finds it, the same typed again
-            const told = await asked(on, { call, target: word, typed: word });
+            const told = await answered(on, { call, target: word, typed: word });
 
             // Then - it is its word, as before a name was judged
             expect(JSON.parse(told)).toStrictEqual(call === 'machines.delete' ? deleted : struck);
         },
     );
 
-    test('a command takes the name a list shows, and a name given before a rename no longer', async () => {
+    test('a command takes the name a list shows, and a script never answers the doubt of a guest', async () => {
         // Given - dev, shown as Build Box
         const [on] = await ground();
 
@@ -198,14 +210,14 @@ describe('typed', () => {
         const lines = [
             await on.run('aimed', 'strike', '--on', 'dev', '--confirm', 'Build Box'),
             await on.run('machines', 'delete', 'dev', '--confirm', 'Old Box'),
-            await on.run('machines', 'delete', 'dev', '--confirm', 'Build Box'),
+            (await on.run('machines', 'delete', 'dev', '--confirm', 'Build Box')).slice(0, 2),
         ];
 
-        // Then - the name it has is the word of both
+        // Then - the name it has is the word, and the delete then waits for a person
         expect(lines).toStrictEqual([
             [0, '{"id":"dev"}', ''],
             [2, '', 'confirmation.mismatch: Old Box, where the command acts on Build Box'],
-            [0, '{"id":"dev","name":"Build Box"}', ''],
+            [2, ''],
         ]);
     });
 });

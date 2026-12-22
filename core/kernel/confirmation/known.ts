@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { needsConfirmation, refused } from '../failure/failure.ts';
 import { Mode } from '../failure/mode.ts';
-import { isNamed, mismatch, named, typedOf } from './confirmation.ts';
+import { isNamed, mismatch, named, namedOf, typedOf } from './confirmation.ts';
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
@@ -41,25 +41,44 @@ export function shownOf(context: Context): string {
     return typeof seen === 'string' ? seen : '';
 }
 
+function digest(parts: readonly string[]): string {
+    return createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
+}
+
 export function markOf(id: string, name: string, made: string): string {
-    return createHash('sha256')
-        .update(JSON.stringify([id, name, made]))
-        .digest('hex')
-        .slice(0, 16);
+    return digest([id, name, made]);
+}
+
+const doubting = 'doubt:';
+
+// value: the mark of a guest nothing proves, as a refusal shows it to a person: what it is of, then the guest as it is
+// read now, so one swapped since has another.
+export function doubtOf(...parts: readonly string[]): string {
+    return `${doubting}${digest(parts)}`;
+}
+
+// value: the doubt the word given now answers, by its mark: any word one judged before, or that very name when it is
+// said; empty when it answers none.
+export function answered(context: Context, name?: string): string {
+    const seen = shownOf(context);
+    const word = typedOf(context) || namedOf(context);
+    const given = name === undefined ? word !== '' : word === name;
+    return given && seen.startsWith(doubting) ? seen : '';
 }
 
 // invariant: a word typed gives the word when it is the very name the thing has now, or its id, for a script; never
 // another case of the name. A name two things have is refused with their ids, and a thing renamed or made again since
 // the question was opened is asked again, by the name it has now, whatever is typed. A face that sends no mark keeps
-// the word it always had: the very text it asked the call by. With nothing typed, nothing is judged.
+// the word it always had: the very text it asked the call by. The mark of a doubt is judged by who raised it. With
+// nothing typed, nothing is judged.
 export function recognised(context: Context, known: Known): Context {
     const typed = typedOf(context);
     if (typed === '') {
         return context;
     }
     const seen = shownOf(context);
-    if (seen !== '' && seen !== known.seen) {
-        throw changed.of(`${known.name}, whose id is ${known.id}`);
+    if (seen !== '' && seen !== known.seen && answered(context) === '') {
+        throw changed.asking(`${known.name}, whose id is ${known.id}`, known.seen);
     }
     if (typed === known.id) {
         return named(context, typed);
