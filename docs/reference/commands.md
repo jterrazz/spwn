@@ -137,17 +137,17 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## machinefile
 
-| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                 |
-| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--yes` or `--remove --confirm <machine>` |
-| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                              |
-| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                        |
-| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                          |
-| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                        |
-| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                      |
-| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                |
-| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--yes`                                                                                |
-| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                        |
+| Command                                     | Call                   | Link eligibility | Takes              | Options                                                                                                                          |
+| ------------------------------------------- | ---------------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `spwn machinefile apply`                    | `machinefile.apply`    | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>` `--remove` `--seen <seen>` `--plan` `--yes` or `--remove --confirm <machine>` |
+| `spwn machinefile diff`                     | `machinefile.diff`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--files`                                                                                                       |
+| `spwn machinefile explain`                  | `machinefile.explain`  | No               | `[<key>]`          | `--on <machine>` `--file <file>`                                                                                                 |
+| `spwn machinefile follow`                   | `machinefile.follow`   | Yes              | `<machinefile>`    | `--on <machine>` `--nightly <nightly>` `--no-nightly` `--plan`                                                                   |
+| `spwn machinefile list`, `spwn machinefile` | `machinefile.list`     | Yes              |                    | `--on <machine>`                                                                                                                 |
+| `spwn machinefile plan`                     | `machinefile.plan`     | Yes              | `[<machinefile>]`  | `--on <machine>` `--only <only>` `--phase <phase>`                                                                               |
+| `spwn machinefile unfollow`                 | `machinefile.unfollow` | Yes              |                    | `--on <machine>` `--yes`                                                                                                         |
+| `spwn machinefile update`                   | `machinefile.update`   | Yes              | `[<machinefile>]`  | `--on <machine>` `--seen <seen>` `--plan` `--yes`                                                                                |
+| `spwn machinefile validate`                 | `machinefile.validate` | No               | `<machinefile...>` | `--on <machine>`                                                                                                                 |
 
 ## machines
 
@@ -190,16 +190,16 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## plugins
 
-| Command                             | Call              | Link eligibility | Takes           | Options                                                                              |
-| ----------------------------------- | ----------------- | ---------------- | --------------- | ------------------------------------------------------------------------------------ |
-| `spwn plugins import`               | `plugins.import`  | No               | `<folder>`      | `--on <machine>`                                                                     |
-| `spwn plugins install`              | `plugins.install` | No               | `<plugin...>`   | `--on <machine>` `--seen <seen>` `--confirm <plugin>`                                |
-| `spwn plugins list`, `spwn plugins` | `plugins.list`    | No               |                 | `--on <machine>` `--all`                                                             |
-| `spwn plugins move`                 | `plugins.move`    | No               | `<plugin>`      | `--on <machine>` `--to <to>`                                                         |
-| `spwn plugins plan`                 | `plugins.plan`    | No               | `<plugin...>`   | `--on <machine>`                                                                     |
-| `spwn plugins remove`               | `plugins.remove`  | No               | `<plugin...>`   | `--on <machine>` `--confirm <plugin>`                                                |
-| `spwn plugins show`                 | `plugins.show`    | No               | `<plugin>`      | `--on <machine>`                                                                     |
-| `spwn plugins update`               | `plugins.update`  | No               | `[<plugin...>]` | `--on <machine>` `--manager <manager>` `--confirm <plugin>` or `--confirm <machine>` |
+| Command                             | Call              | Link eligibility | Takes           | Options                                                                                       |
+| ----------------------------------- | ----------------- | ---------------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `spwn plugins import`               | `plugins.import`  | No               | `<folder>`      | `--on <machine>`                                                                              |
+| `spwn plugins install`              | `plugins.install` | No               | `<plugin...>`   | `--on <machine>` `--seen <seen>` `--plan` `--confirm <plugin>`                                |
+| `spwn plugins list`, `spwn plugins` | `plugins.list`    | No               |                 | `--on <machine>` `--all`                                                                      |
+| `spwn plugins move`                 | `plugins.move`    | No               | `<plugin>`      | `--on <machine>` `--to <to>` `--plan`                                                         |
+| `spwn plugins plan`                 | `plugins.plan`    | No               | `<plugin...>`   | `--on <machine>`                                                                              |
+| `spwn plugins remove`               | `plugins.remove`  | No               | `<plugin...>`   | `--on <machine>` `--plan` `--confirm <plugin>`                                                |
+| `spwn plugins show`                 | `plugins.show`    | No               | `<plugin>`      | `--on <machine>`                                                                              |
+| `spwn plugins update`               | `plugins.update`  | No               | `[<plugin...>]` | `--on <machine>` `--manager <manager>` `--plan` `--confirm <plugin>` or `--confirm <machine>` |
 
 ## ports
 

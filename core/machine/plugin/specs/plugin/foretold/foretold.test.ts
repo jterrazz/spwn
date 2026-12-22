@@ -1,0 +1,135 @@
+import { settled } from '@spwn/test/double';
+
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { digestOf, installing, planning, removal, updating } from '../__setup__/asked.ts';
+import { recordOf } from '../__setup__/bench.ts';
+import { inWorld } from '../__setup__/store.ts';
+
+const context = background();
+
+const files = new Map([
+    ['@team/tool', "kind: plugin\nsummary: 'One.'\napp: { install: { apt: [tool, tool-data] } }\n"],
+    [
+        '@team/set-up',
+        "kind: plugin\nsummary: 'One.'\nrequires: ['@team/tool']\napp: { install: { script: [{ run: set-up, installed-if: { path: '~/.set-up' } }] } }\n",
+    ],
+]);
+
+type Done = { does: string; plugin: string; root?: boolean; unknown?: string };
+
+function stepsOf(answered: string): readonly unknown[] {
+    const read: unknown = JSON.parse(answered);
+    return typeof read === 'object' && read !== null && 'steps' in read && Array.isArray(read.steps)
+        ? read.steps
+        : [];
+}
+
+// value: the steps an act says it ran, in the words its plan says them.
+function said(answered: string): readonly string[] {
+    return (stepsOf(answered) as readonly Done[]).map(
+        ({ does, plugin, root, unknown }) =>
+            `${plugin}: ${does}${root === true ? ', as root' : ''}${unknown === undefined ? '' : ` (${unknown})`}`,
+    );
+}
+
+function machine() {
+    const dev = inWorld('linux', { beside: files, store: false });
+    dev.scripts.set('set-up', () => ({ exit: 0, output: '' }));
+    return dev;
+}
+
+// value: the words of a command asked for its plan: its own, with no word given.
+function planOf(words: readonly string[]): readonly string[] {
+    return [...words.slice(0, words.indexOf('--confirm')), '--plan'];
+}
+
+// value: a command that installs, updates or removes a package, or runs a script: neither the simulation of one, the
+// lists read in a folder of the plan's own, nor the look for what a script leaves.
+function changes(line: string): boolean {
+    return (
+        /apt-get (?:-y )?(?:install|remove|update)|(?<!\.)set-up$/u.test(line) &&
+        !/ -s |Dir::/u.test(line)
+    );
+}
+
+// invariant: the plan of an act on the plugins says the very steps the act then runs, in their order, and runs none:
+// nothing changes on the machine, no root is asked and no record is written.
+describe('foretold', () => {
+    afterEach(settled);
+
+    test('an install says the steps it then runs, what it requires first', async () => {
+        // Given - a machine that holds neither plugin
+        const dev = machine();
+
+        // When - the install is asked for its plan, then runs
+        const plan = await dev.command(...planOf(installing('@team/set-up')));
+        const [before, record] = [[...dev.ran], await recordOf(dev.shelf, context, '@team/tool')];
+        const done = await dev.command(...installing('@team/set-up'));
+
+        // Then - the same steps, and none ran for the plan
+        expect([plan[0], plan[2], done[0]]).toStrictEqual([0, '', 0]);
+        expect(before.filter(changes)).toStrictEqual([]);
+        expect(record).toBeUndefined();
+        expect(stepsOf(plan[1])).toStrictEqual(said(done[1]));
+        expect(said(done[1]).length).toBeGreaterThan(2);
+    });
+
+    test.each([
+        { act: 'an update', words: updating('@team/tool') },
+        { act: 'a removal', words: removal('@team/set-up', '@team/tool') },
+    ])('$act says the steps it then runs', async ({ words }) => {
+        // Given - a machine that holds both, and an archive that moved
+        const dev = machine();
+        await dev.command(...installing('@team/set-up'));
+        dev.archive.set('tool', '2.0');
+        dev.answer(
+            'Remv tool [1.0]\nRemv tool-data [1.0]\n',
+            0,
+            'apt-get',
+            '-s',
+            'remove',
+            'tool',
+            'tool-data',
+        );
+        const ran = dev.ran.length;
+        const records = JSON.stringify(await dev.shelf.all(context));
+
+        // When - the act is asked for its plan, then runs
+        const plan = await dev.command(...planOf(words));
+        const foretold = dev.ran.slice(ran);
+        const kept = JSON.stringify(await dev.shelf.all(context));
+        const done = await dev.command(...words);
+
+        // Then - the same steps, and none ran for the plan
+        expect([plan[0], plan[2], done[0], done[2]]).toStrictEqual([0, '', 0, '']);
+        expect(foretold.filter(changes)).toStrictEqual([]);
+        expect(dev.ran.slice(ran + foretold.length).filter(changes)).not.toStrictEqual([]);
+        expect(kept).toBe(records);
+        expect(stepsOf(plan[1])).toStrictEqual(said(done[1]));
+    });
+
+    test('an install asked for its plan with a digest that is another plan refuses as the install does', async () => {
+        // Given - the digest of a plan, and an archive that moved since
+        const dev = machine();
+        const digest = digestOf(await dev.command(...planning('@team/tool')));
+        const words = [...installing('@team/tool'), '--seen', digest];
+        const asked = [
+            'plugins',
+            'install',
+            '--on',
+            'dev',
+            '@team/tool',
+            '--seen',
+            digest,
+            '--plan',
+        ];
+        const same = await dev.command(...asked);
+        dev.archive.set('tool', '2.0');
+
+        // Then - the plan it names is answered, and another is refused by both
+        expect(same[0]).toBe(0);
+        const [plan, done] = [await dev.command(...asked), await dev.command(...words)];
+        expect([plan[0], plan[2].split(':')[0]]).toStrictEqual([done[0], done[2].split(':')[0]]);
+        expect(plan[2]).toContain('plugins.plan-changed');
+    });
+});

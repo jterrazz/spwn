@@ -112,7 +112,7 @@ describe('picked', () => {
         // Given - the same selection and total with a different command
         const { read, run, project, dev } = await ground();
         const before = await read('--only', 'words');
-        const preview = apply.confirm({
+        const preview = apply.confirm?.({
             machinefile: 'Machinefile',
             only: 'words',
             phase: '',

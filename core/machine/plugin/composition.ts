@@ -188,6 +188,42 @@ function handedOf(given: Given): Handed {
 // overview judges into the rows of a machine.
 export type Standings = (context: Context, machine: Machine) => Promise<readonly Standing[]>;
 
+// value: the calls that change the plugins of a machine, each bound with the plan it then runs.
+function changing(plugins: Plugins): Extension['calls'] {
+    return [
+        knownFirst(
+            defineCall({
+                declaration: installOf,
+                plan: async (context, machine, input) =>
+                    await plugins.foreseeing(machine).install(context, input),
+                run: async (context, machine, input) =>
+                    await plugins.install(context, machine, input),
+            }),
+            plugins,
+        ),
+        defineCall({
+            declaration: update,
+            plan: async (context, machine, input) =>
+                await plugins.foreseeing(machine).update(context, input),
+            run: async (context, machine, input) =>
+                await plugins.update(context, machine, input),
+        }),
+        defineCall({
+            declaration: remove,
+            plan: async (context, machine, input) =>
+                await plugins.foreseeing(machine).remove(context, input),
+            run: async (context, machine, input) =>
+                await plugins.remove(context, machine, input),
+        }),
+        defineCall({
+            declaration: move,
+            plan: async (context, machine, input) =>
+                await plugins.foreseeing(machine).move(context, input),
+            run: async (context, machine, input) => await plugins.move(context, machine, input),
+        }),
+    ];
+}
+
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
 // plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
@@ -214,28 +250,7 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
                 declaration: plan,
                 run: async (context, machine, input) => await plugins.plan(context, machine, input),
             }),
-            knownFirst(
-                defineCall({
-                    declaration: installOf,
-                    run: async (context, machine, input) =>
-                        await plugins.install(context, machine, input),
-                }),
-                plugins,
-            ),
-            defineCall({
-                declaration: update,
-                run: async (context, machine, input) =>
-                    await plugins.update(context, machine, input),
-            }),
-            defineCall({
-                declaration: remove,
-                run: async (context, machine, input) =>
-                    await plugins.remove(context, machine, input),
-            }),
-            defineCall({
-                declaration: move,
-                run: async (context, machine, input) => await plugins.move(context, machine, input),
-            }),
+            ...changing(plugins),
             defineCall({
                 declaration: importOf,
                 run: async (context, machine, input) =>

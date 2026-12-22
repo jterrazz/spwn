@@ -129,6 +129,28 @@ describe('move', () => {
     );
 
     test.each(sides)(
+        'from %s, a move asked for its plan says both steps it then runs, and moves nothing',
+        async (from) => {
+            // Given - a tool Spwn installed
+            const one = await mover(from);
+            one.failAt(0);
+
+            // When - the move is asked for its plan, then runs
+            const words = ['plugins', 'move', '--on', 'dev', one.tool, '--to', one.to];
+            const [exit, plan] = await one.dev.command(...words, '--plan');
+            const during = one.calls.filter((line) => line === 'put' || verb(line) !== '');
+            const stood = [one.has(from), one.has(one.to)];
+            const [, output] = await one.move();
+
+            // Then - the steps the move says it ran, the old copy untouched by the plan
+            expect([exit, during, stood]).toStrictEqual([0, [], [true, false]]);
+            expect(JSON.parse(plan).steps).toStrictEqual(
+                strict(output, changed).steps.map((step) => `${step.plugin}: ${step.does}`),
+            );
+        },
+    );
+
+    test.each(sides)(
         'from %s, one failure at any call leaves a working copy, and a retry finishes the move',
         async (from) => {
             // Given - every call of a move that succeeds
