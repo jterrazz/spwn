@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-12-19
 
-**Status note (2026-12-22):** parked by the owner on 2026-12-19. This build checks a disk identity in some places, such as [image cleanup](../../core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. The full contract below is not built, and machine rebuild stays closed.
+**Status note (2026-12-22):** the owner answered "Later" on 2026-12-19. This build checks a disk identity in some places, such as [image cleanup](../../core/machine/hypervisor/README.md#when-does-an-image-receipt-permit-cleanup) and automatic deletion. The full contract below is not built, and machine rebuild stays closed.
 
 ## Context
 

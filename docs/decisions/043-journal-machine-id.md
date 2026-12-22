@@ -3,7 +3,7 @@
 **Status:** Proposed
 **Date:** 2026-12-16
 
-**Status note (2026-12-22):** parked by the owner on 2026-12-19. No stable id is kept. A line can now hold the [resolved machine name](../../primitives/journal/README.md) as `target`, which a later machine can reuse.
+**Status note (2026-12-22):** the owner answered "Later" on 2026-12-19. No stable id is kept. A line can now hold the [resolved machine name](../../primitives/journal/README.md) as `target`, which a later machine can reuse.
 
 ## Context
 

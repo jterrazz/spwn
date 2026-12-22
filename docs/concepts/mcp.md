@@ -1,6 +1,6 @@
 # One MCP server per machine
 
-This proposal lets an agent on your Mac ask one machine which guides and tools it offers.
+This proposal would let an agent on your Mac ask one machine which guides and tools it offers.
 
 | Question                            | Part of the design                                 |
 | ----------------------------------- | -------------------------------------------------- |
