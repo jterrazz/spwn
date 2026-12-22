@@ -65,8 +65,36 @@ function motion(page: Page, visible: boolean): void {
     page.dispatchEvent(new Event('spwn-window-change'));
 }
 
-function pageMotion(page: Page, work: Work) {
-    const timer = countedTimer(windowTimer);
+// value: how often a seen window reads its clock, and how late that reading says the Mac slept.
+const BEAT = 4000;
+const SLEPT = 30_000;
+
+const now = (timer: Timer): number => timer.now?.().getTime() ?? Date.now();
+
+// invariant: a sleep stops this clock with the others and may raise no event, so its first late beat says the wake.
+function beating(timer: Timer, woke: () => void) {
+    let stop: (() => void) | undefined;
+    function beat() {
+        const due = now(timer) + BEAT;
+        stop = timer.after(BEAT, () => {
+            if (now(timer) - due > SLEPT) {
+                woke();
+            } else {
+                beat();
+            }
+        });
+    }
+    return (shown: boolean): void => {
+        stop?.();
+        stop = undefined;
+        if (shown) {
+            beat();
+        }
+    };
+}
+
+function pageMotion(page: Page, work: Work, clock: Timer) {
+    const timer = countedTimer(clock);
     const listeners = new Set<(value: boolean) => void>();
     let visible = false;
     motion(page, false);
@@ -101,8 +129,9 @@ export async function windowVisibility(
     page: Page,
     work: Work,
     observe: (report: Report) => Promise<() => void> = native,
+    clock: Timer = windowTimer,
 ): Promise<Visibility & { readonly close: () => void; readonly timer: Timer }> {
-    const { timer, current, listen: subscribe, update } = pageMotion(page, work);
+    const { timer, current, listen: subscribe, update } = pageMotion(page, work, clock);
     let onScreen = false;
     let serial = 0;
     let probe: Probe | undefined;
@@ -125,6 +154,12 @@ export async function windowVisibility(
             update(onScreen && !page.hidden, probe);
         }
     };
+    // invariant: a wake is a hide then a reveal, so every reader starts again as it does for a window seen again.
+    const beats = beating(timer, () => {
+        update(false, undefined);
+        refresh();
+    });
+    const still = subscribe(beats);
     const off = await observe((value, fresh, sample) => {
         onScreen = value;
         confirm = fresh;
@@ -138,6 +173,8 @@ export async function windowVisibility(
         listen: subscribe,
         close: () => {
             serial += 1;
+            still();
+            beats(false);
             off();
             page.removeEventListener('visibilitychange', refresh);
         },
