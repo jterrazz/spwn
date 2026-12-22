@@ -3,8 +3,10 @@ import { describe, expect, test } from 'vitest';
 import type { Job } from '../gateway.ts';
 import type { Operation } from '../model.ts';
 import { UNSERVED } from '../read.ts';
-import { checkedSetup, finishSetup } from '../setup.ts';
-import type { Engine, Setup } from '../setup.ts';
+import { finishSetup, imaged } from '../setup.ts';
+import type { Engine } from '../setup.ts';
+import { checkedSetup } from '../stage.ts';
+import type { Setup } from '../stage.ts';
 import { engine } from './engine.ts';
 
 const guest = { id: 'lab-2', name: 'Lab', state: 'stopped' };
@@ -92,6 +94,38 @@ describe('setup', () => {
 
         // Then - no moment is left without a word
         expect(said[0]?.label).toBe('Starting');
+    });
+
+    test('an image the owner typed drops the preview of the other one', () => {
+        // Given - a job read whole before the press
+        const foreseen = {
+            coverable: true,
+            digest,
+            notices: [],
+            plugins: [],
+            steps: [],
+            unknown: [],
+        };
+        const seen = { ...job, foreseen };
+
+        // Then - nothing said of one image stands for another
+        expect(imaged(seen, undefined).foreseen).toBe(foreseen);
+        expect(imaged(seen, 'debian').foreseen).toBeUndefined();
+    });
+
+    test('an installation that stops says so in plain words, and keeps the words of the engine', async () => {
+        // Given - an engine that refuses the installation half way
+        const { approval, fleet } = moving();
+        const said = 'a command failed during planning or installation';
+        const run: Engine['run'] = async (call, ...rest) =>
+            call.name === 'machinefile.apply'
+                ? await Promise.resolve({ kind: 'refused', said })
+                : await fleet.run(call, ...rest);
+        const end = await finishSetup({ ...fleet, run }, approval);
+
+        // Then - both are there, the plain one first
+        expect(end.label).toBe('The installation stopped before its end');
+        expect(end.failed).toStrictEqual({ act: 'machinefile.apply', said });
     });
 
     test('a computer that only waits for a sign-in is ready and says which', () => {

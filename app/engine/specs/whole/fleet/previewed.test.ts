@@ -24,7 +24,7 @@ describe('previewed', () => {
     test.each(jobs)(
         'the job %s is previewed with no machine, and the plan of its new machine is covered',
         async (job) => {
-            // Given - an isolated fleet with just the Ubuntu image
+            // Given - an isolated fleet with just the Ubuntu image, whose guest says it is Ubuntu 24.04
             const { engine, place } = await openedOver('linux');
             const image = join(place.machines, 'vms', 'ubuntu-24.04');
             mkdirSync(image, { mode: 0o700 });
@@ -36,7 +36,8 @@ describe('previewed', () => {
             const file = `@spwn/${job}`;
             try {
                 // When - it is previewed, created with that preview and started, and its plan held to it
-                const seen = run('machinefile', 'preview', file, '--system', 'linux', '--json');
+                const target = ['--system', 'ubuntu', '--release', '24.04'];
+                const seen = run('machinefile', 'preview', file, ...target, '--json');
                 const digest = digestOf(seen.stdout);
                 const made = [
                     run(

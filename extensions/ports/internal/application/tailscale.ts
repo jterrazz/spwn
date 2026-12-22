@@ -126,6 +126,15 @@ export function throughMac(asked: Through): Entry {
     return table.plain ? { ...entry, plain: true } : entry;
 }
 
+// value: what a share asks of a network: the table of the machine, its port, its audience, and the entry it leaves
+// first, when it is not taken back yet.
+export type Sharing = {
+    readonly leaving?: Entry | undefined;
+    readonly shared: number;
+    readonly table: Table;
+    readonly to: string;
+};
+
 // value: a promise that rejects once the signal ends, for a run that would not end by itself.
 export async function ended(signal: AbortSignal): Promise<never> {
     return await new Promise((_resolve, reject) => {
