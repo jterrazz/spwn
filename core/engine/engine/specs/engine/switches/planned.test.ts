@@ -46,8 +46,8 @@ describe('planned', () => {
 
             // Then - both are refused in the same words, which name the line, and no switch is written
             expect(plan).toStrictEqual(asked);
-            expect(plan[0]).not.toBe(0);
-            expect(plan[2]).toContain('engine.bad-switches');
+            expect(plan[0]).toBe(2);
+            expect(plan[2]).toStartWith('engine.bad-switches');
             expect(after).toBe(before);
         },
     );

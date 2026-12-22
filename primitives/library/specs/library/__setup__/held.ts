@@ -13,7 +13,11 @@ const errOnFire = new Error('the disk is on fire');
 
 // value: the owner's files in memory, rooted at `/yours`, with the folders he names. A write to a path that holds
 // anything is errExists, and the path is left as it was; broken fails every write.
-export function yoursOf(files: Mapped, folders: ReadonlyMap<string, Filesystem>, broken: boolean): Yours {
+export function yoursOf(
+    files: Mapped,
+    folders: ReadonlyMap<string, Filesystem>,
+    broken: boolean,
+): Yours {
     return {
         create: async (context, file, text) => {
             if (broken) {

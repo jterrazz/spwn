@@ -131,10 +131,10 @@ function lsof(listening: ReadonlySet<number>): string {
 }
 
 // value: where each guest of the Mac runs.
-const addresses = [
+const addresses: readonly (readonly [string, string])[] = [
     ['dev', address],
     ['other', neighbour],
-] as const;
+];
 
 // value: This Mac signed in to a tailnet that serves what `served` holds.
 export function signedInMac(): Mac {

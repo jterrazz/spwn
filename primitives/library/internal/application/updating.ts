@@ -35,11 +35,7 @@ function counted(files: number): string {
 
 // invariant: an update foretold fetches nothing: it names the files of a clone the owner keeps, which is read where it
 // lies, and says of a copy that what changed is known only once it is fetched. It touches no machine.
-export async function updating(
-    sources: Sources,
-    context: Context,
-    name: string,
-): Promise<Plan> {
+export async function updating(sources: Sources, context: Context, name: string): Promise<Plan> {
     const steps: string[] = [];
     const writes: string[] = [];
     for (const one of await chosen(sources, context, name)) {

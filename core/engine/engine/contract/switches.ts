@@ -3,7 +3,7 @@ import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { bool, Document, label, object, required, wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
-import { noMachine, unreachable } from '../../host/host.ts';
+import { badSwitches, noMachine, unreachable } from '../../host/host.ts';
 import { noExtension } from './extensions.ts';
 
 // value: the extension a switch turns, by the name it gives itself, and what it is turned for: one machine, or several.
@@ -98,13 +98,6 @@ export const badScope = new Mode({
     repair: 'use --all alone, or --machine for one machine',
     type: refused,
     when: 'the choice names one machine and every machine, so which it is for cannot be told',
-});
-
-export const badSwitches = new Mode({
-    code: 'engine.bad-switches',
-    repair: 'write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them',
-    type: refused,
-    when: 'what the key `extensions` holds is not each extension of this build by its name, `on` or `off`',
 });
 
 // invariant: a name this build does not have is refused where its writer is, at a plan or an apply: a misspelt name

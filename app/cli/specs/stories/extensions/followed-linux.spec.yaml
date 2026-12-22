@@ -46,12 +46,12 @@ runs:
           {"error":{"code":"engine.bad-switches","type":"refused","subject":"storage: maybe","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
       stderr: ''
     - command: servers enable --on dev --plan --json
-      exit: 1
+      exit: 2
       stdout: |
-          TODO
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
       stderr: ''
     - command: servers enable --on dev --confirm dev --json
-      exit: 1
+      exit: 2
       stdout: |
-          TODO
+          {"error":{"code":"engine.bad-switches","type":"refused","subject":"servers: perhaps","when":"what the key `extensions` holds is not each extension of this build by its name, `on` or `off`","repair":"write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them"}}
       stderr: ''
