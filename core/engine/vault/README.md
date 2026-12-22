@@ -22,11 +22,12 @@ On the Mac that runs Spwn, with the app open:
    value and choose Save. The field hides it. Nothing is typed in the terminal.
 2. `spwn vault list` names it. No command shows a value.
 3. `spwn vault grant deploy-token --to build` asks for Touch ID or the account
-   password, then records the grant for the machine `build` that exists now.
+   password, then records your approval for the machine `build` that exists now.
 4. `spwn vault revoke deploy-token --from build --yes` ends it.
 
-No shipped part of Spwn hands a value to a machine yet. A grant records your
-approval and nothing uses it at start. Check [what this leaves open](#what-does-the-vault-not-protect-against)
+**No build of Spwn hands the value to a machine yet.** A grant records your
+approval and nothing uses it at start. The help, the plan, the prompt and the
+answer say so. Check [what this leaves open](#what-does-the-vault-not-protect-against)
 before you keep a real value.
 
 ## Where can a value go?
@@ -43,8 +44,14 @@ A field closed or saved empty gives `vault.blank` and keeps nothing.
 A plan checks that a field and a keychain are
 there and asks for nothing. Without a field, as on Linux or away from the
 console, plan and use refuse with `vault.no-field`. Without a keychain they
-refuse with `vault.no-keychain`. No shipped build reads a sign-in, so
-`--from-sign-in` gives `vault.no-sign-in`.
+refuse with `vault.no-keychain`. No build reads a sign-in yet. The call still
+accepts `--from-sign-in`, refuses it with `vault.no-sign-in`, and no help offers it.
+
+The [door](../../../native/door/README.md#what-does-the-keychain-keep) reads the item back
+and compares it with what you typed before `vault add` reports success. The
+value read back stays in the door. A difference gives `vault.no-keychain`.
+An item that appeared under the name while you typed is left as it is and
+`vault.appeared` says so. Your value is not kept.
 
 The [book](internal/application/store.ts) in `vault.book` and its dump
 hold names, kinds, addition times and grants. They contain no vault
@@ -172,9 +179,21 @@ Answer a field or a prompt only when you just asked for it.
 The vault does not protect either:
 
 - a value you pasted, which stays on the clipboard;
-- the copies the runtime and macOS leave in memory until it is reused;
+- the [copies left in memory](#what-stays-in-memory);
 - anything from an administrator of the Mac;
 - a value a machine was given, which it can keep or send on.
+
+## What stays in memory?
+
+The vault overwrites its own copies of a value once the keychain answered:
+the bytes the field handed over, the value it held and the copy it gave the
+door. It does the same with the bytes it reads from the keychain.
+
+It cannot overwrite the rest. The runtime may move or copy a buffer and leaves
+the old bytes until it reuses them. macOS holds the text of the field and the
+data of the keychain in objects Spwn can only release. Memory can also reach
+swap or a crash dump of the engine. A value delivered is for its receiver to
+overwrite.
 
 [Contract](specs/vault/contract/), [entry](specs/vault/entry/), [creation](specs/vault/living/)
 and [screening](specs/vault/secrets/) tests use doubles. The [adapter case](../../../specs/adapters/security/keychain.guest.test.ts)

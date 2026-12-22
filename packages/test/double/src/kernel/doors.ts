@@ -38,6 +38,8 @@ export const doorDigest = createHash('sha256').update(doorBytes).digest('hex');
 const unimplemented = { status: -4 } as const;
 
 const keychain = {
+    add: async (_path: string, _item: string, _value: Uint8Array) =>
+        await Promise.resolve(unimplemented),
     delete: async (_path: string, _item: string) => await Promise.resolve(unimplemented),
     forget: async (_path: string) => await Promise.resolve(unimplemented),
     keep: async (_path: string, _item: string, _value: Uint8Array) =>

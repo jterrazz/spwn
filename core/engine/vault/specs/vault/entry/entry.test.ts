@@ -6,12 +6,15 @@ import {
     recording,
     withCancel,
 } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
 import { presenting } from '../../../../device/contract/presented.ts';
-import { compose, typedIn } from '../../../composition.ts';
+import { compose, keychainFile, typedIn } from '../../../composition.ts';
 import { signIns } from '../__setup__/field.ts';
+import { Keys } from '../__setup__/keychain-door.adapter.ts';
 import { Keychain } from '../__setup__/keychain.adapter.ts';
-import { ask, clock, code, newMac, signedIn, typed } from '../__setup__/mac.ts';
+import { ask, clock, code, list, newMac, signedIn, typed } from '../__setup__/mac.ts';
 
 const decoder = new TextDecoder();
 const here = given(background());
@@ -197,6 +200,80 @@ describe('entry', () => {
             false,
             [],
         ]);
+    });
+
+    test('an item that appeared while the owner typed is left as it is, and he is told his value was not kept', async () => {
+        // Given - a field during which another program lays an item under the name
+        const mac = newMac();
+        const typing = mac.field.typed.bind(mac.field);
+        mac.field.typed = async (context, reason) => {
+            await mac.keychain.keep(context, 'vault.deploy-token', hold('theirs', signedIn));
+            return await typing(context, reason);
+        };
+
+        // When - the owner saves his value
+        const { error } = await ask(mac.vault.calls, here, add, { name });
+        const item = await mac.keychain.open(here, 'vault.deploy-token');
+        const { secrets } = await list(mac);
+
+        // Then - the item is theirs still, and the refusal says it appeared and nothing was kept
+        expect([code(error), item.reveal(), secrets]).toStrictEqual([
+            'vault.appeared',
+            signedIn,
+            [],
+        ]);
+        expect(held(error)?.mode.when).toContain('appeared in the keychain while you typed');
+    });
+
+    test('a keychain that did not give back what was typed is no success, and the refusal says how to clear the name', async () => {
+        // Given - a keychain that keeps other bytes than those it is handed
+        const mac = newMac();
+        mac.keychain.losing = true;
+
+        // When - a value is added
+        const { error } = await ask(mac.vault.calls, here, add, { name });
+        const { secrets } = await list(mac);
+
+        // Then - nothing is named, and the name can be cleared
+        expect([code(error), secrets]).toStrictEqual(['vault.no-keychain', []]);
+        expect([held(error)?.subject, held(error)?.repair].join(' ')).toMatch(
+            /did not give back what was typed.*spwn vault remove deploy-token --yes/u,
+        );
+    });
+
+    test('no copy the vault made of a value is left in clear, whether it was kept, refused or cancelled', async () => {
+        // Given - a door that keeps, one that refuses, and one whose request ends while the owner types
+        const left: boolean[] = [];
+        for (const how of ['kept', 'refused', 'cancelled'] as const) {
+            const [context, cancel] = withCancel(here);
+            const door = new Keys();
+            door.refuses = how === 'refused' ? { add: -34 } : {};
+            const value = hold('typed', typed);
+            const vault = compose({
+                clock,
+                field: {
+                    available: async () => await Promise.resolve(true),
+                    typed: async () => {
+                        if (how === 'cancelled') {
+                            cancel();
+                        }
+                        return await Promise.resolve(value);
+                    },
+                },
+                keychain: keychainFile(door, '/keychains/login.keychain-db'),
+                shelf: inProcess(),
+            });
+
+            // When - the addition ends
+            await ask(vault.calls, context, add, { name });
+            const handed = door.asked.flatMap((one) =>
+                one.value === undefined ? [] : [one.value],
+            );
+            left.push(!value.empty(), ...handed.map((bytes) => bytes.some(Boolean)));
+        }
+
+        // Then - the value held and each copy handed to the door hold nothing
+        expect(left).toStrictEqual([false, false, false, false, false]);
     });
 
     test('a field closed, saved empty, failed or gone since the plan keeps nothing', async () => {

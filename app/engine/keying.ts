@@ -46,6 +46,8 @@ export function vaultDoorsOf(
         return field;
     };
     const keys: KeychainDoor = {
+        add: async (path, item, value) =>
+            await through(async (door) => await door.add(path, item, value)),
         delete: async (path, item) => await through(async (door) => await door.delete(path, item)),
         forget: async (path) => await through(async (door) => await door.forget(path)),
         keep: async (path, item, value) =>

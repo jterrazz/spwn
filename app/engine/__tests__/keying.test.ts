@@ -32,6 +32,7 @@ function refusingOnce(): { readonly asked: string[]; readonly system: Opens } {
                                       await Promise.resolve({ value: encoder.encode(reason) }),
                               },
                               keychain: {
+                                  add: async (path) => await said('add', path),
                                   delete: async (path) => await said('delete', path),
                                   forget: async (path) => await said('forget', path),
                                   keep: async (path) => await said('keep', path),
@@ -68,6 +69,7 @@ describe('keying', () => {
             await failed(async () => await keys.read(file, 'vault.a')),
             await failed(async () => await keys.read(file, 'vault.a')),
             await failed(async () => await keys.keep(file, 'vault.a', Uint8Array.of(1))),
+            await failed(async () => await keys.add(file, 'vault.a', Uint8Array.of(1))),
             await failed(async () => await keys.delete(file, 'vault.a')),
             await failed(async () => await keys.forget(file)),
             await failed(async () => await field.available()),
@@ -82,6 +84,7 @@ describe('keying', () => {
             [
                 'the folder of state is not yours',
                 { status: -25_300, value: file },
+                { status: -25_293, value: file },
                 { status: -25_293, value: file },
                 { status: -25_293, value: file },
                 { status: -25_293, value: file },

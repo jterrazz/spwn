@@ -3,10 +3,11 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Book as Stored } from '../../../../kernel/record/record.ts';
 import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
-import { duplicate, noKeychain, unknown } from '../../contract/modes.ts';
+import { appeared, duplicate, noKeychain, unknown } from '../../contract/modes.ts';
 import type { BookDocument, Removed } from '../../contract/vault.ts';
 import { Book, held, item, validName } from '../domain/book.ts';
-import type { Keychain } from './gateway/gateway.ts';
+import { different, taken } from './gateway/gateway.ts';
+import type { Added, Keychain } from './gateway/gateway.ts';
 import { bookKey, rowOf, written } from './store.ts';
 
 function removing(name: string): string {
@@ -48,6 +49,28 @@ export class Items {
         }
     }
 
+    // invariant: the value is kept only where nothing stood under its name, and said kept only once the keychain was read
+    // back and held it whole; the vault's own copy is overwritten then, whatever the keychain answered.
+    async keep(context: Context, name: string, value: Value): Promise<void> {
+        let told: Added;
+        try {
+            told = await this.#keys.add(context, item(name), value);
+        } catch {
+            throw noKeychain.of(name);
+        } finally {
+            value.wipe();
+        }
+        if (told === taken) {
+            throw appeared.of(name);
+        }
+        if (told === different) {
+            throw noKeychain.of(
+                `${name}: the keychain did not give back what was typed`,
+                `run \`spwn vault remove ${name} --yes\`, then add it again`,
+            );
+        }
+    }
+
     // invariant: a secret whose value is gone, or whose removal was cut, is granted to no machine.
     async grantable(context: Context, name: string): Promise<void> {
         if (
@@ -62,15 +85,20 @@ export class Items {
         if (await this.#pending(context, name)) {
             throw incomplete(name);
         }
+        let read: Value;
         try {
-            const value = await this.#keys.open(context, item(name));
-            if (!value.empty()) {
-                return hold(held(name), value.reveal());
-            }
+            read = await this.#keys.open(context, item(name));
         } catch {
             throw noKeychain.of(name);
         }
-        throw noKeychain.of(name);
+        const plain = read.reveal() ?? new Uint8Array();
+        read.wipe();
+        if (plain.length === 0) {
+            throw noKeychain.of(name);
+        }
+        const value = hold(held(name), plain);
+        plain.fill(0);
+        return value;
     }
 
     async removal(context: Context, book: Book, name: string): Promise<Removed> {

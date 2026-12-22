@@ -3,6 +3,7 @@ import type { Value } from '../../../../../kernel/secret/value.ts';
 import { noField, noKeychain, noSignIn } from '../../../contract/modes.ts';
 import { absent } from '../../application/gateway/gateway.ts';
 import type {
+    Added,
     Answer,
     Field as FieldDoor,
     Keychain as KeychainDoor,
@@ -14,6 +15,8 @@ import type {
 // it: it keeps no value, so it keeps no secret, and gives none. The real adapters are the acceptance cases of
 // `specs/acceptance/vault/`, each waiting in `specs/acceptance/pending.txt`.
 export const keychain: KeychainDoor = {
+    add: async (_context: Context, _item: string, _value: Value): Promise<Added> =>
+        await Promise.reject(noKeychain.of('this Mac')),
     available: () => false,
     drop: async (_context: Context, _item: string): Promise<void> => {
         await Promise.reject(noKeychain.of('this Mac'));

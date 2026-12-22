@@ -84,8 +84,10 @@ export type Kept<Value> = { readonly status: number } | { readonly value: Value 
 
 // value: the keychain's acts of the door, each on the keychain file at a whole path, each item a generic password of
 // spwn's own service named by its account, and none drawing a prompt: an item's value read, kept (changed, or added
-// when there is none), deleted, and every item of the service deleted, counted.
+// when there is none), added (never changed, and read back and compared by the door itself: errSecDuplicateItem -25299
+// where one is there, errSecDecode -26275 where the keychain holds another value than the one handed), deleted, and every item of the service deleted, counted.
 export type KeychainDoor = {
+    readonly add: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;
     readonly delete: (path: string, item: string) => Promise<Kept<undefined>>;
     readonly forget: (path: string) => Promise<Kept<number>>;
     readonly keep: (path: string, item: string, value: Uint8Array) => Promise<Kept<undefined>>;

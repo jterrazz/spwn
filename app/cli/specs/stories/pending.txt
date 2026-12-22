@@ -207,6 +207,7 @@ failure system.too-much-output
 failure system.two-names
 failure system.unsigned
 failure vault.already-granted
+failure vault.appeared
 failure vault.blank
 failure vault.duplicate
 failure vault.far

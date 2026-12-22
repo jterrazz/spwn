@@ -23,6 +23,13 @@ export class Value {
         return (this.#clear?.length ?? 0) === 0;
     }
 
+    // value: the end of a secret: its bytes are overwritten, and it holds nothing after. A copy `reveal` handed out is
+    // for whoever asked it to overwrite.
+    wipe(): void {
+        this.#clear?.fill(0);
+        this.#clear = undefined;
+    }
+
     toString(): string {
         return this.#name === '' ? marker : this.#name;
     }
@@ -54,7 +61,7 @@ export class Value {
     // invariant: a document that crossed holds the place of a secret, never one: whatever it says there is read as a
     // value that holds nothing and says the marker, so no byte sent is ever held.
     #forgotten(): void {
-        this.#clear = undefined;
+        this.wipe();
         this.#name = '';
     }
 }

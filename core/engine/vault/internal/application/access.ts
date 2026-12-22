@@ -3,6 +3,7 @@ import { held, notFound } from '../../../../kernel/failure/failure.ts';
 import { isCreation } from '../../../../kernel/record/forgotten.ts';
 import { presentedBy } from '../../../device/contract/presented.ts';
 import { benchDenied, noPresence, presenceRefused, unknownMachine } from '../../contract/modes.ts';
+import { undelivered } from '../../contract/vault.ts';
 import type { GrantInput } from '../../contract/vault.ts';
 import { grantee } from '../domain/book.ts';
 import { accepted, declined } from './gateway/gateway.ts';
@@ -86,7 +87,7 @@ export async function approved(
     const subject = `${input.secret} to ${input.to}`;
     const answer = await given.presence.ask(
         context,
-        `give ${input.to} the use of the secret ${input.secret}`,
+        `record your approval for ${input.to} to use the secret ${input.secret}; ${undelivered}`,
     );
     if (answer !== accepted || context.signal.aborted) {
         throw answer === declined ? presenceRefused.of(subject) : noPresence.of(subject);

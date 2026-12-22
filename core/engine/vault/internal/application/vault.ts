@@ -5,6 +5,7 @@ import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts'
 import type { Value } from '../../../../kernel/secret/value.ts';
 import { presentedBy } from '../../../device/contract/presented.ts';
 import { blank, duplicate, far, noKeychain, notGranted, unknown } from '../../contract/modes.ts';
+import { undelivered } from '../../contract/vault.ts';
 import type {
     AddInput,
     BookDocument,
@@ -18,7 +19,7 @@ import type {
     RevokeInput,
     Row,
 } from '../../contract/vault.ts';
-import { Book, fromDocument, item, kind, named } from '../domain/book.ts';
+import { Book, fromDocument, kind, named } from '../domain/book.ts';
 import { approved, askable, grantedNow, living } from './access.ts';
 import type { Machines } from './access.ts';
 import { unnamed } from './carried.ts';
@@ -119,11 +120,7 @@ export class Vault {
             if (value.empty()) {
                 throw blank.of(input.name);
             }
-            try {
-                await this.#given.keychain.keep(context, item(input.name), value);
-            } catch {
-                throw noKeychain.of(input.name);
-            }
+            await this.#items.keep(context, input.name, value);
             const book = await this.#read(context);
             const entry: Entry = {
                 name: input.name,
@@ -150,7 +147,9 @@ export class Vault {
         return {
             steps: [
                 `remove the value of ${input.secret} from this Mac's keychain`,
-                ...entry.ended.map((machine) => `end the use of ${input.secret} by ${machine}`),
+                ...entry.ended.map(
+                    (machine) => `end your approval for ${machine} to use ${input.secret}`,
+                ),
                 `remove ${input.secret} from the book of the vault`,
             ],
             writes: [],
@@ -183,8 +182,9 @@ export class Vault {
         await this.#granting(context, input);
         return {
             steps: [
-                `ask you at this Mac to give ${input.to} the use of ${input.secret}`,
-                'write the grant in the book of the vault',
+                `ask you at this Mac to approve ${input.to} for ${input.secret}`,
+                'write your approval in the book of the vault',
+                `hand nothing to ${input.to}: ${undelivered}`,
             ],
             writes: [],
         };
@@ -198,7 +198,11 @@ export class Vault {
             await approved(this.#given, context, input, creation);
             await this.#items.grantable(context, input.secret);
             await this.#write(context, next);
-            return { secret: input.secret, to: input.to };
+            return {
+                note: `your approval is recorded; ${undelivered}`,
+                secret: input.secret,
+                to: input.to,
+            };
         });
     }
 
@@ -206,7 +210,9 @@ export class Vault {
         const book = await this.#read(context);
         book.revoke(input.secret, input.from);
         return {
-            steps: [`end the use of ${input.secret} by ${input.from} in the book of the vault`],
+            steps: [
+                `end your approval for ${input.from} to use ${input.secret} in the book of the vault`,
+            ],
             writes: [],
         };
     }
@@ -259,6 +265,7 @@ export class Vault {
             book.grants(name, creation);
             const value = await this.#items.open(context, name);
             if ((await living(this.#given, context, machine)) !== creation) {
+                value.wipe();
                 throw notGranted.of(`${name} to ${machine}`);
             }
             return value;

@@ -37,6 +37,7 @@ const verbs = [
     'linkat',
     'getpwuid',
     'keychainFind',
+    'keychainAdd',
     'keychainKeep',
     'keychainDelete',
     'keychainForget',

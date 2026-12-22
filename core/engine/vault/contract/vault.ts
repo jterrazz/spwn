@@ -13,6 +13,7 @@ import {
 } from '../../../kernel/schema/schema.ts';
 import {
     alreadyGranted,
+    appeared,
     badKind,
     badName,
     benchDenied,
@@ -28,14 +29,19 @@ import {
     unknownMachine,
 } from './modes.ts';
 
+// invariant: a grant is the owner's approval and nothing more until a build hands a machine its secrets: every place a
+// person reads of one says so in these words, never that the machine receives anything.
+export const undelivered = 'no build of Spwn hands the value to a machine yet';
+
 const listInput = {} as const;
 
 const addInput = {
     name: { help: 'the name you give the secret', how: 'argument' },
     kind: { help: 'what it is: password, token or key; token when none', how: 'flag' },
     'from-sign-in': {
-        help: "take this Mac's own sign-in to that service, and ask nothing",
+        help: "this Mac's own sign-in to that service, which no build reads yet",
         how: 'flag',
+        unsaid: true,
     },
 } as const;
 
@@ -48,12 +54,12 @@ const removeInput = { secret: secretInput } as const;
 
 const grantInput = {
     secret: secretInput,
-    to: { help: 'a machine of this Mac, which receives it', how: 'flag' },
+    to: { help: `the machine of this Mac you approve; ${undelivered}`, how: 'flag' },
 } as const;
 
 const revokeInput = {
     secret: secretInput,
-    from: { help: 'the machine of this Mac that loses it', how: 'flag' },
+    from: { help: 'the machine of this Mac your approval names', how: 'flag' },
 } as const;
 
 export type AddInput = InputOf<typeof addInput>;
@@ -87,9 +93,14 @@ const removed = wire.document('Removed', { name: wire.text(), ended: wire.list(w
 
 export type Removed = { readonly ended: readonly string[]; readonly name: string };
 
-const granted = wire.document('Granted', { secret: wire.text(), to: wire.text() });
+// value: an approval recorded, and in `note` what it does not do yet.
+const granted = wire.document('Granted', {
+    secret: wire.text(),
+    to: wire.text(),
+    note: wire.text(),
+});
 
-export type Granted = { readonly secret: string; readonly to: string };
+export type Granted = { readonly note: string; readonly secret: string; readonly to: string };
 
 const revoked = wire.document('Revoked', { secret: wire.text(), from: wire.text() });
 
@@ -140,19 +151,17 @@ export const list: Reads<typeof listInput, Listing> = {
     inputs: listInput,
     mark: 'reads',
     name: 'vault.list',
-    summary:
-        'List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.',
+    summary: `List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: ${undelivered}.`,
 };
 
 export const add: Plans<typeof addInput, Row> = {
     answers: row,
-    errors: [badName, badKind, duplicate, blank, noField, noSignIn, noKeychain],
+    errors: [badName, badKind, duplicate, appeared, blank, noField, noSignIn, noKeychain],
     example: 'vault add deploy-token --kind token',
     inputs: addInput,
     mark: 'plans',
     name: 'vault.add',
-    summary:
-        "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.",
+    summary: "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.",
 };
 
 export const remove: Plans<typeof removeInput, Removed> = {
@@ -183,19 +192,19 @@ export const grant: Plans<typeof grantInput, Granted> = {
     inputs: grantInput,
     mark: 'plans',
     name: 'vault.grant',
-    summary:
-        "Give one of this Mac's machines the use of a secret, until revoked; you are asked at this Mac every time.",
+    summary: `Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and ${undelivered}.`,
 };
 
 export const revoke: Plans<typeof revokeInput, Revoked> = {
     answers: revoked,
     confirm: (input) => ({
-        consequence: `the use of ${input.secret} by ${input.from}, until it is granted again`,
+        consequence: `your approval for ${input.from} to use ${input.secret}, until you grant it again`,
     }),
     errors: [unknown, notGranted],
     example: 'vault revoke deploy-token --from build --yes',
     inputs: revokeInput,
     mark: 'plans',
     name: 'vault.revoke',
-    summary: "End a machine's use of a secret; the secret stays in the vault.",
+    summary:
+        'Take back your approval for a machine to use a secret; the secret stays in the vault.',
 };

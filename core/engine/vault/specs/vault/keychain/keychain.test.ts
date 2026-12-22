@@ -9,6 +9,7 @@ import {
     Keys,
     noAccessForItem,
     noKeychain,
+    unlike,
 } from '../__setup__/keychain-door.adapter.ts';
 
 const context = background();
@@ -224,6 +225,33 @@ describe('keychain', () => {
 
         // Then - every act fails as a locked keychain
         expect(said).toStrictEqual(said.map(() => `keychain.locked: ${file}`));
+    });
+
+    test('an item added is kept, taken or different as the door says, and its value read is overwritten once held', async () => {
+        // Given - a door over which a value is added, added again, then unlike what is read back, and one that is locked
+        const door = new Keys();
+        const keys = keychainFile(door, file);
+        const value = hold('a', encoder.encode('v'));
+        const read = encoder.encode('v');
+
+        // When - each is added, and the item opened
+        const first = await keys.add(context, 'vault.a', value);
+        const second = await keys.add(context, 'vault.a', value);
+        door.refuses = { add: unlike };
+        const third = await keys.add(context, 'vault.b', value);
+        door.refuses = { add: authFailed };
+        const refused = await failure(async () => await keys.add(context, 'vault.b', value));
+        door.read = async () => await Promise.resolve({ value: read });
+        const opened = await keys.open(context, 'vault.a');
+
+        // Then - no answer hides another, the value opened is whole and the bytes read are zeros
+        expect([first, second, third, refused]).toStrictEqual([
+            'kept',
+            'taken',
+            'different',
+            `keychain.locked: ${file}`,
+        ]);
+        expect([opened.reveal(), read]).toStrictEqual([encoder.encode('v'), new Uint8Array(1)]);
     });
 
     test('an item looked for is there or not, its bytes are overwritten at once, and a refusal is never an absence', async () => {

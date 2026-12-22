@@ -123,11 +123,11 @@ runs:
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
             devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
-            vault list: List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.
-            vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.
+            vault list: List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: no build of Spwn hands the value to a machine yet.
+            vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.
             vault remove: Remove a secret from the vault, with every grant made from it.
-            vault grant: Give one of this Mac's machines the use of a secret, until revoked; you are asked at this Mac every time.
-            vault revoke: End a machine's use of a secret; the secret stays in the vault.
+            vault grant: Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and no build of Spwn hands the value to a machine yet.
+            vault revoke: Take back your approval for a machine to use a secret; the secret stays in the vault.
             completion: Print the script that makes Tab complete Spwn's commands and their options in your shell; add it to your shell yourself, since Spwn edits no file of yours.
             open: Open Spwn: the app starts, and with it everything the command line needs.
             use: Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.

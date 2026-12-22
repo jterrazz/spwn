@@ -7,8 +7,9 @@ runs:
       exit: 0
       stdout: |
           steps
-          ask you at this Mac to give dev the use of example
-          write the grant in the book of the vault
+          ask you at this Mac to approve dev for example
+          write your approval in the book of the vault
+          hand nothing to dev: no build of Spwn hands the value to a machine yet
           writes
           none
       stderr: ''

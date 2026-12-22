@@ -54,7 +54,7 @@ function stop(): never {
 
 function interrupt(mac: Mac, at: 'add' | 'remove', when: 'after' | 'before', book: boolean): void {
     const put = mac.shelf.put.bind(mac.shelf);
-    const keep = mac.keychain.keep.bind(mac.keychain);
+    const add = mac.keychain.add.bind(mac.keychain);
     const drop = mac.keychain.drop.bind(mac.keychain);
     if (book) {
         mac.shelf.put = async (context, store, key, document) => {
@@ -70,13 +70,13 @@ function interrupt(mac: Mac, at: 'add' | 'remove', when: 'after' | 'before', boo
             stop();
         };
     } else if (at === 'add') {
-        mac.keychain.keep = async (context, item, value) => {
-            mac.keychain.keep = keep;
+        mac.keychain.add = async (context, item, value) => {
+            mac.keychain.add = add;
             if (when === 'before') {
                 stop();
             }
-            await keep(context, item, value);
-            stop();
+            await add(context, item, value);
+            return stop();
         };
     } else {
         mac.keychain.drop = async (context, item) => {

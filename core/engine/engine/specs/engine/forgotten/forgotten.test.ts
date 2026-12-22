@@ -18,6 +18,7 @@ const firstDev = 'dev@20261130T000000Z';
 
 // value: a keychain held in memory that keeps every item it is handed and opens it again.
 function keychain(): {
+    readonly add: (context: Context, item: string, value: Value) => Promise<'kept'>;
     readonly drop: (context: Context, item: string) => Promise<void>;
     readonly forget: (context: Context) => Promise<number>;
     readonly keep: (context: Context, item: string, value: Value) => Promise<void>;
@@ -30,6 +31,10 @@ function keychain(): {
             await Promise.resolve();
         },
         forget: async () => await Promise.resolve(items.size),
+        add: async (_context, item, value) => {
+            items.set(item, value.reveal() ?? new Uint8Array());
+            return await Promise.resolve('kept');
+        },
         keep: async (_context, item, value) => {
             items.set(item, value.reveal() ?? new Uint8Array());
             await Promise.resolve();

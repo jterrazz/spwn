@@ -9,6 +9,10 @@ export class Keychain implements KeychainDoor {
     readonly items = new Map<string, Uint8Array>();
     locked = false;
 
+    async add(path: string, item: string, value: Uint8Array): Promise<Kept<undefined>> {
+        return this.items.has(item) ? { status: -25_299 } : await this.keep(path, item, value);
+    }
+
     async delete(_path: string, item: string): Promise<Kept<undefined>> {
         this.items.delete(item);
         return await Promise.resolve({ value: undefined });

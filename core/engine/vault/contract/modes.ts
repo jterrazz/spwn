@@ -22,6 +22,13 @@ export const duplicate = new Mode({
     when: 'the vault already keeps a secret of that name',
 });
 
+export const appeared = new Mode({
+    code: 'vault.appeared',
+    repair: 'read that item in Keychain Access, then add the secret under another name, or remove this name with `spwn vault remove <name> --yes` first',
+    type: refused,
+    when: 'an item of that name appeared in the keychain while you typed, so it was left as it is and your value was not kept',
+});
+
 export const unknown = new Mode({
     code: 'vault.unknown',
     repair: 'run `spwn vault list` to read the name of each secret',
@@ -45,9 +52,9 @@ export const noField = new Mode({
 
 export const noSignIn = new Mode({
     code: 'vault.no-sign-in',
-    repair: 'sign this Mac in to the service, or add the secret by typing it',
+    repair: 'add the secret by typing it',
     type: failed,
-    when: 'this Mac holds no sign-in to that service that Spwn can read, so nothing was kept',
+    when: 'no build of Spwn reads a sign-in yet, so nothing was kept',
 });
 
 export const noKeychain = new Mode({
@@ -80,7 +87,7 @@ export const keychainUntrusted = new Mode({
 export const benchDenied = new Mode({
     code: 'vault.bench-denied',
     type: refused,
-    when: 'the rule for benches prevents this grant or delivery',
+    when: 'the rule for benches keeps this machine from every secret, so nothing was recorded',
     repair: 'choose a kept machine for this account',
 });
 
@@ -88,40 +95,40 @@ export const unknownMachine = new Mode({
     code: 'vault.unknown-machine',
     repair: 'run `spwn machines list` to read the name of each machine of this Mac',
     type: notFound,
-    when: 'this Mac runs no machine of that name, and a secret of this Mac goes to its own machines alone',
+    when: 'this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets',
 });
 
 export const alreadyGranted = new Mode({
     code: 'vault.already-granted',
     repair: 'nothing to do: run `spwn vault list` to read every grant',
     type: refused,
-    when: 'the machine already has the use of that secret',
+    when: 'your approval of that machine for that secret is already recorded; no build of Spwn hands the value to a machine yet',
 });
 
 export const notGranted = new Mode({
     code: 'vault.not-granted',
-    repair: 'give it with `spwn vault grant <secret> --to <machine>`, asked at this Mac',
+    repair: 'approve it with `spwn vault grant <secret> --to <machine>`, asked at this Mac',
     type: refused,
-    when: 'the machine was not given the use of that secret, so nothing reaches it',
+    when: 'no approval of that machine for that secret is recorded',
 });
 
 export const presenceRefused = new Mode({
     code: 'vault.presence-refused',
     repair: 'grant it again and accept at this Mac',
     type: refused,
-    when: 'you declined at this Mac, so the machine was not given the secret',
+    when: 'you declined at this Mac, so no approval was recorded',
 });
 
 export const noPresence = new Mode({
     code: 'vault.no-presence',
     repair: 'grant it again at this Mac, where it can ask you',
     type: failed,
-    when: 'this Mac could not ask you to accept, so the machine was not given the secret',
+    when: 'this Mac could not ask you to accept, so no approval was recorded',
 });
 
 export const far = new Mode({
     code: 'vault.far',
-    repair: 'ask for it from the machine of this Mac it is granted to',
+    repair: 'ask it at this Mac',
     type: refused,
-    when: 'a secret is given to a machine of this Mac alone, and was asked for from another device',
+    when: 'the vault of this Mac answers this Mac alone, and was asked from another device',
 });

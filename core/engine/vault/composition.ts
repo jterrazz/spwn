@@ -28,6 +28,7 @@ import { sheetOf } from './internal/infrastructure/presence/presence.ts';
 // value: the doors of the vault to this Mac, as whoever composes it hands them: the keychain that keeps each value,
 // the field a value is typed in, this Mac's own sign-in to each service, and the sheet that asks its owner.
 export type {
+    Added,
     Answer,
     Clock,
     Field,
@@ -36,7 +37,14 @@ export type {
     SignIns,
 } from './internal/application/gateway/gateway.ts';
 
-export { absent, accepted, declined } from './internal/application/gateway/gateway.ts';
+export {
+    absent,
+    accepted,
+    declined,
+    different,
+    kept,
+    taken,
+} from './internal/application/gateway/gateway.ts';
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
 export { store } from './internal/application/store.ts';

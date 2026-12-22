@@ -76,6 +76,23 @@ describe('value', () => {
         expect([fromText.empty(), fromText.toString()]).toStrictEqual([true, marker]);
     });
 
+    test('a value wiped holds nothing and keeps its name', () => {
+        // Given - a value that holds a secret, opened once
+        const value = hold('token', bytes);
+        const copy = value.reveal();
+
+        // When - it is wiped
+        value.wipe();
+
+        // Then - it opens to nothing under its name, and the copy handed out is its holder's
+        expect([value.reveal(), value.empty(), String(value)]).toStrictEqual([
+            undefined,
+            true,
+            'token',
+        ]);
+        expect(copy).toStrictEqual(bytes);
+    });
+
     test('a value keeps the bytes of a Buffer once whoever handed it overwrites it', () => {
         // Given - the bytes of a native addon, a Buffer, whose own slice is a view of it
         const handed = Buffer.from('typed');

@@ -47,7 +47,10 @@ export async function entered(given: Inputs, context: Context, input: AddInput):
                       `the value of ${input.name}, kept in this Mac's vault`,
                   )
                 : await given.signIns.token(context, service);
-        context.signal.throwIfAborted();
+        if (context.signal.aborted) {
+            value.wipe();
+            context.signal.throwIfAborted();
+        }
         return value;
     } catch {
         throw service === '' ? noField.of('this Mac') : noSignIn.of(service);
