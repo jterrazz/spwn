@@ -99,7 +99,9 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 switches,
                 values: settled.configuration?.values(part.name) ?? new Map(),
             });
-            return name === undefined ? opened : { ...opened, display: name, known: { id: machine, name, others, seen } };
+            return name === undefined
+                ? opened
+                : { ...opened, display: name, known: { id: machine, name, others, seen } };
         };
     const named = (part: Extension): Open => opening(part, reached.resolve);
     const handed = (part: Extension): Open => opening(part, reached.locateBuilding);

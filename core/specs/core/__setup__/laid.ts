@@ -59,7 +59,7 @@ const nonce = new Uint8Array(32).fill(7);
 
 // value: the identity of a guest laid in the engine's folder of guests, as the engine kept it when it made that guest.
 function identityIn(data: string, name: string): string {
-    const folder = join(data, 'vms', name);
+    const folder = join(data, 'vms/vms', name);
     const [directory, disk] = [statSync(folder), statSync(join(folder, 'disk.img'))];
     const sum = createHash('sha256').update(nonce).digest('hex');
     return [sum, directory.dev, directory.ino, disk.dev, disk.ino].join('/');
@@ -77,8 +77,8 @@ export function guestsOf(data: string, laid: readonly Laid[]): Machine {
     );
     for (const one of laid) {
         lay(join(data, 'vms', one.name, 'config.json'), '{}\n');
-        lay(join(data, 'vms', one.name, 'disk.img'), '');
-        lay(join(data, 'vms', one.name, '.spwn-guest'), nonce);
+        lay(join(data, 'vms/vms', one.name, 'disk.img'), '');
+        lay(join(data, 'vms/vms', one.name, '.spwn-guest'), nonce);
     }
     const seed = defineSeed({ files: Object.fromEntries(configs) });
     const double = composeMachine(macos, { data: packageData(), seeds: [seed] });
@@ -120,7 +120,12 @@ export async function plant(
     }
     const context = background();
     for (const one of laid.filter((guest) => guest.recorded !== false)) {
-        await shelf.put(context, 'machine.machines', one.name, recordOf(one, identityIn(data, one.name)));
+        await shelf.put(
+            context,
+            'machine.machines',
+            one.name,
+            recordOf(one, identityIn(data, one.name)),
+        );
     }
     for (const row of planted) {
         await shelf.put(context, row.store, row.key, row.document);

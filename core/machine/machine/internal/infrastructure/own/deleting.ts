@@ -5,7 +5,8 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active } from '../../../../hypervisor/contract/modes.ts';
-import { noMachine, running, strange, unproved } from '../../../contract/modes.ts';
+import { strange, unproved } from '../../../contract/guests.ts';
+import { noMachine, running } from '../../../contract/modes.ts';
 import { deletable, find } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
@@ -43,7 +44,10 @@ async function owned(
     }
     const guest = now === '' ? await stamped(context, opened, id) : now;
     const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
-    worded(context, proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark));
+    worded(
+        context,
+        proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark),
+    );
     return now === '' ? undefined : now;
 }
 

@@ -133,7 +133,12 @@ describe('worded', () => {
             bare[2].startsWith('confirmation.name-needed'),
             plugin[2],
             asked - before,
-        ]).toStrictEqual([true, true, 'confirmation.mismatch: tool, where the command acts on dev', 0]);
+        ]).toStrictEqual([
+            true,
+            true,
+            'confirmation.mismatch: tool, where the command acts on dev',
+            0,
+        ]);
         expect([named[0], named[2], root.asked.length - asked]).toStrictEqual([0, '', 1]);
     });
 

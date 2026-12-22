@@ -6,6 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
+import { strange, unproved as unidentified } from '../../../contract/guests.ts';
 import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
@@ -14,9 +15,7 @@ import {
     lowSpace,
     noKey,
     noMachine,
-    strange,
     unpinned,
-    unproved as unidentified,
     unreached,
 } from '../../../contract/modes.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';

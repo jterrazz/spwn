@@ -20,6 +20,7 @@ import type {
     Machine,
     Reached,
 } from './documents.ts';
+import { strange, unproved } from './guests.ts';
 import {
     cleanupInput,
     copyInput,
@@ -58,14 +59,12 @@ import {
     resizeRunning,
     running,
     smallDisk,
-    strange,
     taken,
     thisMacName,
     twoMacs,
     unfollowed,
     unlocked,
     unpinned,
-    unproved,
     unreached,
 } from './modes.ts';
 

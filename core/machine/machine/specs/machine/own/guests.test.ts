@@ -86,11 +86,9 @@ describe('guests', () => {
         // Then - only the proved one went at once, and only a doubtful one at the question
         const asks = takes === 'a name typed';
         const says = first.subject.includes('Build Box') && first.subject.includes('40 GB');
-        expect([after, asks ? says : true, first.repair.includes('machines delete')]).toStrictEqual([
-            takes !== 'its delete',
-            true,
-            false,
-        ]);
+        expect([after, asks ? says : true, first.repair.includes('machines delete')]).toStrictEqual(
+            [takes !== 'its delete', true, false],
+        );
         expect([first.code, first.seen !== '', second.code, await stands()]).toStrictEqual(
             {
                 'a name typed': ['machine.unproved', true, '', false],
@@ -98,7 +96,9 @@ describe('guests', () => {
                 nothing: ['machine.not-ours', false, 'machine.not-ours', true],
             }[takes],
         );
-        expect(wrong.code).toBe(takes === 'its delete' ? 'machine.no-machine' : 'confirmation.mismatch');
+        expect(wrong.code).toBe(
+            takes === 'its delete' ? 'machine.no-machine' : 'confirmation.mismatch',
+        );
     });
 
     test.each(rows)('machines cleanup of a throwaway over %s', async (_what, one) => {

@@ -28,13 +28,13 @@ import { created, marked } from './create.ts';
 import { deleted, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
-import { forgettable, retain } from './forget.ts';
+import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, lockedHere, lockedStart, networkFor } from './locked.ts';
-import { creationIn, document, store, systemOf, verified } from './record.ts';
+import { document, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -251,8 +251,7 @@ export class Host {
         if (!(await this.made(context, name))) {
             throw noMachine.of(name);
         }
-        const opened = await this.open(context);
-        return await opened.console(context, name, lines);
+        return await (await this.open(context)).console(context, name, lines);
     }
 
     async mark(context: Context, name: string, image: string): Promise<void> {
@@ -276,13 +275,11 @@ export class Host {
     }
 
     async creation(context: Context, id: string): Promise<string> {
-        const [kept] = await this.book.get(context, id);
-        return kept === undefined ? '' : creationIn(kept);
+        return await creationHeld(context, this.book, id);
     }
 
     async made(context: Context, name: string): Promise<boolean> {
-        const [, found] = await this.book.get(context, name);
-        return found;
+        return (await this.book.get(context, name))[1];
     }
 
     async spell(context: Context): Promise<void> {
