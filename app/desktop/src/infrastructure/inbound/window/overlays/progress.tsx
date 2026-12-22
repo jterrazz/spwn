@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import { awaiting } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { Ahead } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
@@ -75,6 +76,14 @@ function More({ machine }: { readonly machine: Machine }): ReactNode {
     );
 }
 
+// value: the one way forward, named by what it opens.
+function onward({ setup }: ReturnType<typeof useResume>, { label }: Status): string {
+    if (setup?.differs !== undefined) {
+        return 'Review the change…';
+    }
+    return label === awaiting ? 'Review the plan…' : 'Continue';
+}
+
 function Actions({
     props,
     state,
@@ -91,7 +100,7 @@ function Actions({
         <>
             {status.active === true || status.held === true ? null : (
                 <Button press={state.resume} weight="primary">
-                    {state.setup?.differs === undefined ? 'Continue' : 'Review the change…'}
+                    {onward(state, status)}
                 </Button>
             )}
             {status.active !== true && retry ? (

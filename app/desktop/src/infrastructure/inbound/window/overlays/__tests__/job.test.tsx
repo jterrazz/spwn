@@ -62,20 +62,20 @@ describe('job', () => {
         expect(header).toContain('Ready.');
     });
 
-    test('declining a step stops the rest and keeps Continue', async () => {
+    test('declining a step stops the rest and keeps the way to it', async () => {
         // Given - an owner who starts the computer and then declines its plan
         const { engine, header } = await spawn('relaunch', async (visitor) => {
             await visitor.click(button('Continue'));
             await visitor.click(button('Start', { exact: false }));
             await visitor.see(button('Apply 1 step', { exact: false }));
             await visitor.press('Escape');
-            await visitor.see(button('Continue'));
+            await visitor.see(button('Review the plan…'));
         });
 
         // Then - nothing follows the refusal
         expect(engine.of('machinefile.apply')).toHaveLength(0);
         expect(engine.of('checks.run')).toHaveLength(0);
-        expect(header).toContain('Continue');
+        expect(header).toContain('Review the plan…');
     });
 
     test('a computer that matches its file has no setup to continue', async () => {
@@ -132,7 +132,7 @@ describe('job', () => {
 
             // Then - starting a guest never approves any later surprise
             expect(engine.of('machines.start')).toHaveLength(1);
-            expect(header).toContain('Continue');
+            expect(header).toMatch(/Continue|Review the plan…/u);
             expect(engine.of('machinefile.apply')).toHaveLength(0);
             expect(engine.of('checks.run')).toHaveLength(0);
         },
@@ -160,7 +160,7 @@ describe('job', () => {
 
             // Then - the neutral review, and nothing installed
             expect(engine.of('machinefile.apply')).toHaveLength(0);
-            expect(header).toContain('Running · Review the installation planContinue');
+            expect(header).toContain('Running · Review the installation planReview the plan…');
         },
     );
 
@@ -237,7 +237,7 @@ describe('job', () => {
         expect(engine.of('machines.start')).toHaveLength(1);
         expect(engine.of('machinefile.apply')).toHaveLength(0);
         expect(engine.of('checks.run')).toHaveLength(0);
-        expect(header).toContain('Running · Review the installation planContinue');
+        expect(header).toContain('Running · Review the installation planReview the plan…');
     });
 
     test('nothing left to install goes straight to checks', async () => {

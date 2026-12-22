@@ -12,13 +12,22 @@ export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>
 
 const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in']);
 
+const REVIEWED = new Set(['command', 'foreseen open', 'packs', 'packs met', 'root', 'script']);
+
+function next(fault: string): string {
+    if (READY.has(fault)) {
+        return 'Open terminal';
+    }
+    return REVIEWED.has(fault) ? 'Review the plan…' : 'Continue';
+}
+
 // invariant: the press is over when the page offers the next thing to do.
 async function rested(visitor: Visitor, fault: string): Promise<void> {
     if (fault === 'held') {
         await visitor.see(content('Starting'));
         return;
     }
-    await visitor.see(button(READY.has(fault) ? 'Open terminal' : 'Continue'));
+    await visitor.see(button(next(fault)));
 }
 
 // value: the sheet opened from the Library, its press, then what the page of the guest shows.
