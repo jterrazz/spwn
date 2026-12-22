@@ -53,6 +53,7 @@ export function selfOf(
         releaseAtExit: (handle: Releasable) => {
             releasing.push(handle);
         },
+        shown: () => unheld('the terminal of a process'),
         signalled: (_among: readonly string[], _handler: (signal: never) => void) => () =>
             undefined,
         standard: () => unheld('the standard streams of a process'),

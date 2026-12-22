@@ -47,6 +47,7 @@ export function summed(bytes: Uint8Array): string {
 // the plan of one set of sources.
 export class Witness {
     readonly #asked = new Map<Step, Asked>();
+    readonly #owners = new Map<Step, string>();
     readonly #plugins = new Map<string, Brought>();
     readonly #sources = new Map<string, Source>();
 
@@ -62,6 +63,15 @@ export class Witness {
 
     step(step: Step, asked: Asked): void {
         this.#asked.set(step, asked);
+    }
+
+    // value: the plugin a step of the plan is of, told by that very step.
+    owned(step: Step, plugin: string): void {
+        this.#owners.set(step, plugin);
+    }
+
+    owner(step: Step): string | undefined {
+        return this.#owners.get(step);
     }
 
     asked(step: Step): Asked | undefined {
