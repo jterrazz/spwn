@@ -8,4 +8,4 @@ export type Plan = {
 };
 
 // value: what a call sees as it asks for its word: the words that say it, and its mark, for the word to answer.
-export type Seen = { readonly now: string; readonly seen: string };
+export type Marked = { readonly now: string; readonly seen: string };

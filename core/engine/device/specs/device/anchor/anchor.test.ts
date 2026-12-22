@@ -5,7 +5,7 @@ import { Anchor } from '../__setup__/anchor.adapter.ts';
 const context = background();
 
 // value: what one case saw: the head read, whether one is kept, and the failures met, each as whether it was thrown.
-type Seen = readonly unknown[];
+type Marked = readonly unknown[];
 
 // value: an anchor of the adapter under proof, never written, and the lock that locks it as a keychain is locked.
 type Opened = () => readonly [anchor: AnchorDoor, lock: () => void];
@@ -25,7 +25,7 @@ async function failed(act: () => Promise<unknown>): Promise<boolean> {
 // answers an anchor never written, and lock locks it as a keychain is locked.
 const anchorSuite = {
     'a head written is the head read back': {
-        async run(open: Opened): Promise<Seen> {
+        async run(open: Opened): Promise<Marked> {
             const [anchor] = open();
             const written: Head = {
                 digest: '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945',
@@ -34,10 +34,10 @@ const anchorSuite = {
             await anchor.write(context, written);
             return [await anchor.read(context), written];
         },
-        wants: (seen: Seen): Seen => [[seen[1], true], seen[1]],
+        wants: (seen: Marked): Marked => [[seen[1], true], seen[1]],
     },
     'a locked anchor is an error, never no head': {
-        async run(open: Opened): Promise<Seen> {
+        async run(open: Opened): Promise<Marked> {
             const [anchor, lock] = open();
             await anchor.write(context, { digest: '00', generation: 2n });
             lock();
@@ -48,14 +48,14 @@ const anchorSuite = {
                 }),
             ];
         },
-        wants: (): Seen => [true, true],
+        wants: (): Marked => [true, true],
     },
     'an anchor never written keeps no head': {
-        async run(open: Opened): Promise<Seen> {
+        async run(open: Opened): Promise<Marked> {
             const [anchor] = open();
             return [await anchor.read(context)];
         },
-        wants: (): Seen => [[none, false]],
+        wants: (): Marked => [[none, false]],
     },
 } as const;
 

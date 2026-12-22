@@ -1,4 +1,4 @@
-import type { Plan, Seen } from '../../../../kernel/call/meta.ts';
+import type { Plan, Marked } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Entry, ForgetInput, PairInput } from '../../contract/device.ts';
 import { ambiguous, duplicate, unchecked, unknown } from '../../contract/modes.ts';
@@ -41,7 +41,7 @@ export function asking({ entry, standing }: Admitting): string {
 }
 
 // value: what a pairing is about, for the word that answers it.
-export function pairSeen(crypto: Crypto, pairing: Admitting): Seen {
+export function pairSeen(crypto: Crypto, pairing: Admitting): Marked {
     return seenOf(crypto, pairing.entry.name, asking(pairing));
 }
 
@@ -125,7 +125,7 @@ export async function keyPlan(trust: Trust, context: Context): Promise<Plan> {
 type Taken = { readonly channels: readonly string[]; readonly left: Book };
 
 // value: what a forgetting takes, none for a route alone, and what its person is asked about.
-export type Forgetting = Seen & { readonly taken: Taken | undefined };
+export type Forgetting = Marked & { readonly taken: Taken | undefined };
 
 // value: what a forgetting would take: the route of a linked Mac, or a paired device and the book left without it.
 export async function forgetting(
@@ -162,7 +162,7 @@ export async function forgetting(
 
 // value: the mark of what a forgetting would take, for the question that asks its name; none for a forgetting that will
 // be refused, which its act says once the name is typed.
-export async function forgetAsked(asked: Promise<Forgetting>): Promise<Seen> {
+export async function forgetAsked(asked: Promise<Forgetting>): Promise<Marked> {
     const { seen } = await asked.catch(() => ({ seen: '' }));
     return { now: '', seen };
 }

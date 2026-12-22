@@ -1,4 +1,4 @@
-import type { Plan, Seen } from '../../../../kernel/call/meta.ts';
+import type { Plan, Marked } from '../../../../kernel/call/meta.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Listing } from '../../contract/device.ts';
@@ -23,7 +23,7 @@ export async function linkable(
 }
 
 // value: what a link is about: the host it would reach.
-export function linkSeen(crypto: Crypto, name: string, target: string): Seen {
+export function linkSeen(crypto: Crypto, name: string, target: string): Marked {
     return seenOf(crypto, name, `the other Mac is ${target}`);
 }
 
@@ -42,7 +42,7 @@ export function linkPlan(crypto: Crypto, name: string, target: string): Plan {
 
 // invariant: a link asks once, naming the host, which its words do not say: this Mac keeps it. A script is told the
 // command that accepts it.
-export function linkAsked(crypto: Crypto, name: string, target: string): Seen {
+export function linkAsked(crypto: Crypto, name: string, target: string): Marked {
     const { now, seen } = linkSeen(crypto, name, target);
     return { now: `${now}. In a script: spwn devices link ${name} --yes`, seen };
 }

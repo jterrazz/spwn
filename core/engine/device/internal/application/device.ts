@@ -1,5 +1,5 @@
 import { marshal } from '../../../../kernel/call/json.ts';
-import type { Plan, Seen } from '../../../../kernel/call/meta.ts';
+import type { Plan, Marked } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Address, Reached } from '../../contract/address.ts';
 import { bookOf } from '../../contract/device.ts';
@@ -91,7 +91,7 @@ export class Devices {
         return linkPlan(this.#given.crypto, name, await this.#linkable(context, name));
     }
 
-    async linkSeen(context: Context, name: string): Promise<Seen> {
+    async linkSeen(context: Context, name: string): Promise<Marked> {
         return linkAsked(this.#given.crypto, name, await this.#linkable(context, name));
     }
 
@@ -184,7 +184,7 @@ export class Devices {
         return await forgetPlan(this.#given, this.#trust, context, input);
     }
 
-    async forgetSeen(context: Context, input: ForgetInput): Promise<Seen> {
+    async forgetSeen(context: Context, input: ForgetInput): Promise<Marked> {
         return await forgetAsked(forgetting(this.#given, this.#trust, context, input.device));
     }
 

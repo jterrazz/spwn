@@ -178,18 +178,15 @@ function same(one: Uint8Array, other: Uint8Array): boolean {
     return one.length === other.length && one.every((byte, at) => byte === other[at]);
 }
 
+type Chosen = { readonly held: Uint8Array; readonly name: string; readonly uid: string };
+
 // invariant: a job is removed only when its label is one the job manager lists for the machine's user and is not
 // Spwn's own, refused before anything runs, and when its file is a plain file of one name right in the user's
 // `~/Library/LaunchAgents`, read through the one door of files with no link followed, before anything runs: a job of
 // every user from `/Library/LaunchAgents`, a link, a linked folder or a file that is not there is refused, and nothing
 // is stopped; so is a file that gives another label, which is another job's. Then it is taken out of the user's own
 // domain, and its file removed through the same door as it was read, unless it changed since. Nothing runs as root: a job of the whole system is refused with the line its administrator types.
-export async function remove(
-    context: Context,
-    machine: Machine,
-    input: { readonly label: string },
-): Promise<{ readonly machine: string; readonly label: string }> {
-    const { label } = input;
+async function chosen(context: Context, machine: Machine, label: string): Promise<Chosen> {
     if (own(label)) {
         throw spwnsOwn.of(label);
     }
@@ -208,7 +205,34 @@ export async function remove(
     if (labelled(plist) !== label) {
         throw outside.of(`${machine.name()}: ${label}: ${folder}/${name} ${notOf(plist)}`);
     }
-    const uid = await said(context, machine, numbered);
+    return { held, name, uid: await said(context, machine, numbered) };
+}
+
+// invariant: a removal foretold is refused where the removal is, by the same reads, and stops nothing.
+export async function removal(
+    context: Context,
+    machine: Machine,
+    { label }: { readonly label: string },
+): Promise<{ readonly steps: readonly string[]; readonly writes: readonly string[] }> {
+    const { held, name, uid } = await chosen(context, machine, label);
+    const at = `${folder}/${name}`;
+    const runs = program(new TextDecoder().decode(held));
+    const what = runs === '' ? '' : `, which runs ${runs}`;
+    return {
+        steps: [
+            `Stop ${label} on ${machine.name()}${what}, by \`launchctl bootout gui/${uid}/${label}\``,
+            `Delete its file ~/${at}, so it no longer starts by itself`,
+        ],
+        writes: [`${machine.name()}:~/${at}`],
+    };
+}
+
+export async function remove(
+    context: Context,
+    machine: Machine,
+    { label }: { readonly label: string },
+): Promise<{ readonly machine: string; readonly label: string }> {
+    const { held, name, uid } = await chosen(context, machine, label);
     await ran(context, machine, 'launchctl', 'bootout', `gui/${uid}/${label}`);
     try {
         if (!same(held, await machine.read(context, folder, name))) {

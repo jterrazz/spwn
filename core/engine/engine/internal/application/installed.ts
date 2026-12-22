@@ -7,7 +7,8 @@ import type { FieldDoor, KeychainDoor, Runner } from '../../../system/contract/l
 import { keychainFile, sheet, typedIn } from '../../../vault/composition.ts';
 import type { Field, Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
-import { uninstall, uninstallPlan } from './uninstall.ts';
+import type { Whose } from './owned.ts';
+import { uninstall, uninstallPlan, uninstallSeen } from './uninstall.ts';
 import type { Apps, Install } from './uninstall.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached through the door's keychain acts alone.
@@ -47,6 +48,8 @@ export type Installed = {
     // value: the folder that holds the folder of the apps, which tells whether that folder is itself a link.
     readonly parent?: Files;
     readonly program: string;
+    // value: whose the app is, by its signature, with every other copy of it; none takes the app as it was found.
+    readonly whose?: (context: Context) => Promise<Whose>;
 };
 
 // value: the process the program runs in, as an uninstall asks it: whether an engine answers on its socket.
@@ -139,13 +142,15 @@ export function uninstallCalls(
         forget,
         program: installed.program,
         unled,
+        whose: installed.whose,
         ...homeOf(given.home),
     };
     return [
         bindPlan(
             uninstallOf,
             async (context) => await uninstall(context, install),
-            async () => await Promise.resolve(uninstallPlan(install)),
+            async (context) => await uninstallPlan(context, install),
+            async (context) => await uninstallSeen(context, install),
         ),
     ];
 }

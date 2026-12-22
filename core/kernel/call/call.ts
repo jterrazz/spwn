@@ -33,7 +33,7 @@ type Bound = {
         input: Document,
         each: (document: unknown) => void,
     ) => Promise<unknown>;
-    readonly sees?: ((context: Context, input: Document) => Promise<Seen | string>) | undefined;
+    readonly sees?: ((context: Context, input: Document) => Promise<Seen>) | undefined;
 };
 
 // invariant: decode fills every declared input and nothing else, each with its declared kind.
@@ -64,17 +64,24 @@ function declared(meta: Meta, thrown: unknown): unknown {
     return undeclared.because(meta.name, thrown);
 }
 
+// value: what a call sees as it asks its word: words said after what it is about to do, with their mark where it holds
+// the word to them, or the action itself where what it is about to do is other than its declaration says.
+export type Seen = Action | Marked | string;
+
 // invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
 // only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came.
 // The mark of what it sees goes with the question, for the call to hold the word to it.
 async function unanswered(
     bound: Bound,
-    context: Context,
-    document: Document,
+    { context, document, raw }: { context: Context; document: Document; raw: string },
     [mode, consequence]: NonNullable<ReturnType<typeof awaited>>,
 ): Promise<unknown> {
-    const said = (await bound.sees?.(context, document)) ?? '';
-    const { now, seen } = typeof said === 'string' ? { now: said, seen: '' } : said;
+    const found = (await bound.sees?.(context, document)) ?? '';
+    if (typeof found !== 'string' && 'consequence' in found) {
+        const [, instead] = awaited({ ...bound, confirm: () => found }, context, raw, document) ?? [];
+        return mode.of(instead ?? consequence);
+    }
+    const { now, seen } = typeof found === 'string' ? { now: found, seen: '' } : found;
     return mode.asking(now === '' ? consequence : `${consequence}; ${now}`, seen);
 }
 
@@ -96,7 +103,7 @@ async function invoked(
     }
     const waits = awaited(bound, context, raw, document);
     if (waits !== undefined) {
-        throw await unanswered(bound, context, document, waits);
+        throw await unanswered(bound, { context, document, raw }, waits);
     }
     return await bound.run(context, document, each ?? (() => undefined)).catch((error: unknown) => {
         throw declared(meta, error);
@@ -164,7 +171,11 @@ function composed<I extends Inputs>(
 
 function seeing<I extends Inputs>(
     d: Declaration<I, unknown>,
-    sees: ((context: Context, input: InputOf<I>) => Promise<Seen | string>) | undefined,
+<<<<<<< HEAD
+    sees: ((context: Context, input: InputOf<I>) => Promise<Seen>) | undefined,
+=======
+    sees: ((context: Context, input: InputOf<I>) => Promise<Seen>) | undefined,
+>>>>>>> 673f025f4708d9bb065c6a3b7c8a8e89df1d6666
 ): Bound['sees'] {
     return sees === undefined
         ? undefined
@@ -176,7 +187,11 @@ const once: How = { follows: false, plans: false, watch: false };
 export function bind<const I extends Inputs, Out>(
     d: Unplanned<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
-    sees?: (context: Context, input: InputOf<I>) => Promise<Seen | string>,
+<<<<<<< HEAD
+    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
+=======
+    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
+>>>>>>> 673f025f4708d9bb065c6a3b7c8a8e89df1d6666
 ): Handler {
     return composed(
         d,
@@ -191,7 +206,11 @@ export function bindPlan<const I extends Inputs, Out>(
     d: Plans<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
     plan: (context: Context, input: InputOf<I>) => Promise<Plan>,
-    sees?: (context: Context, input: InputOf<I>) => Promise<Seen | string>,
+<<<<<<< HEAD
+    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
+=======
+    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
+>>>>>>> 673f025f4708d9bb065c6a3b7c8a8e89df1d6666
 ): Handler {
     return composed(
         d,
