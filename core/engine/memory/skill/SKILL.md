@@ -23,7 +23,7 @@ Usage: `spwn-next memory dump [--store <store>] [--json]`
 
 When it fails:
 
-- `memory.no-store` (not-found, exit 2): the memory keeps no store of that name. Repair: print the whole memory to read the name of each store.
+- `memory.no-store` (not-found, exit 2): the memory keeps no store of that name. Repair: omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`.
 - `memory.closed` (failed, exit 1): the memory is not open: only the engine opens it, once it holds its folder. Repair: open Spwn, then ask again.
 
 ## memory reset

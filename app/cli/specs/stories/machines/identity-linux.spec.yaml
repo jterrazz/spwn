@@ -1,0 +1,20 @@
+description: a remote guest and a local guest without a verified host key both refuse a session
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: machines exec dev --json echo
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.unpinned","type":"refused","subject":"dev","when":"Spwn could not verify the identity of this machine, so it refused the connection","repair":"if the saved host key differs, stop and investigate with the owner. If no key was saved, verify the guest with its owner, save your work, stop it if running and use `machines start <machine>` so Spwn can read the key through Tart"}}
+      stderr: ''
+    - command: machines exec mini/build --json -- uname
+      exit: 2
+      stdout: |
+          {"error":{"code":"machine.elsewhere","type":"refused","subject":"mini","when":"the machine is one of another Mac, whose machines trust that Mac's key alone, and no session crosses the link yet","repair":"reach it from that Mac: run the same command there, with the machine's own name"}}
+      stderr: ''
+    - command: machines list --json
+      exit: 0
+      stdout: |
+          {"data":{"machines":[{"id":"dev","name":"dev","state":"running","disk":50}]},"citation":null,"machine":null}
+      stderr: ''
