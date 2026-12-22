@@ -1,6 +1,10 @@
+title: Video editor
 tags: [Video, HyperFrames, FFmpeg, Captions]
 icon: film
 system: linux
 proof: preview
 accounts:
     claude: 'vault:claude-token'
+start:
+    waits: [claude]
+    sample: 'Makes a four-second video from two drawings and a clip.'

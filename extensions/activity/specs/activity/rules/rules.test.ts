@@ -66,19 +66,23 @@ describe('rules', () => {
         expect(read).toStrictEqual([{ mean: 50, peak: 90 }, undefined]);
     });
 
-    test('testOverloadedIsThreeSamplesReadInARowOverTheLimit: three samples in a row, each read, over the limit', () => {
+    test('testOverloadedIsThreeSamplesReadInARowOverTheLimit: three samples in a row, each read, over the limit, and no verdict unless the last three were read', () => {
         // Given - histories and what they say of the machine
         const cases: readonly {
             readonly busy: readonly (number | undefined)[];
-            readonly overloaded: boolean;
+            readonly overloaded: boolean | undefined;
         }[] = [
             { busy: [95, 96, 97], overloaded: true },
             { busy: [10, 95, 96, 97], overloaded: true },
             { busy: [95, 96, 90], overloaded: false },
             { busy: [95, 20, 97, 98], overloaded: false },
-            { busy: [95, 96], overloaded: false },
-            { busy: [95, undefined, 97, 98], overloaded: false },
-            { busy: [95, 96, undefined], overloaded: false },
+            { busy: [], overloaded: undefined },
+            { busy: [20, 20], overloaded: undefined },
+            { busy: [95, 96], overloaded: undefined },
+            { busy: [95, undefined, 97, 98], overloaded: undefined },
+            { busy: [undefined, 20, 20, 20], overloaded: false },
+            { busy: [95, 96, undefined], overloaded: undefined },
+            { busy: [20, 20, 20, undefined], overloaded: undefined },
         ];
 
         // Then - each is judged over 90

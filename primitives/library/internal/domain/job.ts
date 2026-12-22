@@ -1,7 +1,7 @@
 import { plain } from '@spwn/core/kernel/schema/schema';
 import type { Plain } from '@spwn/core/kernel/schema/schema';
 
-import type { File } from '../../contract/documents.ts';
+import type { File, Start } from '../../contract/documents.ts';
 
 function mapping(value: Plain | undefined): value is ReadonlyMap<string, Plain> {
     return value instanceof Map;
@@ -34,31 +34,52 @@ function accountsOf(value: Plain | undefined): Readonly<Record<string, string>> 
     return accounts;
 }
 
+function textOf(value: Plain | undefined): value is string {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
+// invariant: a job waits only for accounts its card names, so a person is never told to sign in to something else.
+function startOf(value: Plain | undefined, accounts: Readonly<Record<string, string>>): Start {
+    const waits = mapping(value) ? value.get('waits') : undefined;
+    const sample = mapping(value) ? value.get('sample') : undefined;
+    if (
+        !Array.isArray(waits) ||
+        !waits.every((one) => typeof one === 'string' && Object.hasOwn(accounts, one)) ||
+        !textOf(sample)
+    ) {
+        throw new TypeError(
+            'a job says which of its accounts it waits for and what its sample does',
+        );
+    }
+    return { waits: waits.map(String), sample };
+}
+
+// value: a job card as it is read: what the tree lists of it, and how the job starts, which its own page says.
+export type Job = { readonly listed: Omit<File, 'name' | 'summary'>; readonly start: Start };
+
 // value: the job card beside a shipped Machinefile. The first tag is the sector.
-export function jobOf(raw: Uint8Array): Omit<File, 'name' | 'summary'> {
+export function jobOf(raw: Uint8Array): Job {
     const card = plain(raw);
     if (!mapping(card)) {
         throw new TypeError('a job card must be a mapping');
     }
+    const title = card.get('title');
     const icon = card.get('icon');
     const system = card.get('system');
     const proof = card.get('proof');
     const tags = card.get('tags');
     if (
-        typeof icon !== 'string' ||
-        icon === '' ||
+        !textOf(title) ||
+        !textOf(icon) ||
         (system !== 'linux' && system !== 'macos') ||
         (proof !== 'preview' && proof !== 'proven') ||
         !tagsOf(tags)
     ) {
-        throw new TypeError('a job needs an icon, a system, a proof status and tags');
+        throw new TypeError('a job needs a title, an icon, a system, a proof status and tags');
     }
+    const accounts = accountsOf(card.get('accounts'));
     return {
-        icon,
-        system,
-        proof,
-        tags,
-        sector: tags[0],
-        accounts: accountsOf(card.get('accounts')),
+        listed: { title, icon, system, proof, tags, sector: tags[0], accounts },
+        start: startOf(card.get('start'), accounts),
     };
 }

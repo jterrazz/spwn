@@ -136,7 +136,7 @@ check: lint test stories ## Everything of the TypeScript
 memory-released: bun ## Refuse a release whose memory moved with no step: the stamp of this build must head the ledger of releases
 	bun specs/architecture/memory/__setup__/released.ts
 
-readiness: bun door ## What still stands between this tree and a release: every line owed, case only a closed Spwn answers, story counted nowhere, proof not run (REPORTS=<JUnit files of make real>) and generated file that drifted; red while one is left
+readiness: bun door ## What still stands between this tree and a release: every line owed, case only a closed Spwn answers, story counted nowhere, proof not run, failed or skipped (REPORTS=<JUnit files of make test and make real>) and generated file that drifted; red while one is left
 	bun specs/architecture/readiness/__setup__/run.ts $(REPORTS)
 
 skeleton: bun darwin door-test ## The TypeScript of the tree: the toolchain's gates, the programs built for macOS, the door's cargo test, the rules with their fixtures, every bun test

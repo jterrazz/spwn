@@ -16,4 +16,5 @@ runs:
           signins
           gh	GitHub	unread		`gh api user --jq .login` answered exit 64, which its entry reads as neither signed in nor out
           npm	npm	unread		`npm whoami --logs-max=0` answered exit 64, which its entry reads as neither signed in nor out
+          at	{{any}}
       stderr: ''

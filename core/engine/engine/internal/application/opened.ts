@@ -16,10 +16,11 @@ import type { Fleet, Made, Spaces } from './spaces.ts';
 import type { Declared, Switches } from './switches.ts';
 
 // value: what a part's handle is opened with: the histories and the shelf of the memory, each read once the memory is
-// composed, the home of This Mac, the process the engine runs as, and the spaces.
+// composed, the home of This Mac, the engine's one clock, the process the engine runs as, and the spaces.
 export type Opening = {
     readonly histories: () => Histories;
     readonly homed: (() => Promise<Home>) | undefined;
+    readonly now: () => Date;
     readonly process: number;
     readonly shelf: () => Shelf;
     readonly spaces: Spaces | undefined;
@@ -90,6 +91,7 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 histories: given.histories(),
                 homed: given.homed,
                 machine,
+                now: given.now,
                 of: part,
                 port,
                 process: given.process,
