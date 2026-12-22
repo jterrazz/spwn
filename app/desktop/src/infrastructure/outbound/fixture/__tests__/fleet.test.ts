@@ -4,7 +4,7 @@ import { pinnedToUtc } from '../../../../application/fleet/__tests__/zone.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { machineState } from '../../../../application/fleet/rules.ts';
 import { fixtureFleet } from '../fleet.ts';
-import { clock, fieldsOf, machinesOf, pick, value } from './bench.ts';
+import { clock, fieldsOf, machinesOf, pick, tight, value } from './bench.ts';
 import DEMO from './demo.json' with { type: 'json' };
 
 const DEVICE_KEYS = ['name', 'model', 'cpus', 'mem', 'sysmem', 'disk', 'ver', 'reach'] as const;
@@ -120,7 +120,7 @@ describe('fleet', () => {
         // Then - the demo's st() of each, but the word, the date and the next step of a Mac that is away
         const away = [
             'Away since Dec 10',
-            'Mac mini (old) is away. Check that it is on, awake and connected to the network.',
+            'Mac mini (old) is away. Check that it is on, awake and connected to the network, then try again.',
         ];
         expect(Object.fromEntries(words)).toStrictEqual(
             Object.fromEntries(
@@ -161,7 +161,7 @@ describe('fleet', () => {
                     band: raw.band,
                     id: raw.id,
                     sub: raw.sub,
-                    text: raw.text,
+                    text: tight(raw.text),
                     verb: raw.verb,
                     where: raw.where,
                     ...(raw.loc === undefined ? {} : { loc: raw.loc }),

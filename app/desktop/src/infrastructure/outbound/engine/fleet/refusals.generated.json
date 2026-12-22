@@ -8,6 +8,7 @@
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
     "readTimeout": "engine.read-timeout",
+    "unknownCall": "call.unknown",
     "unproved": "image.unproved",
     "unseen": "machinefile.unseen"
 }

@@ -6,6 +6,7 @@ import type { Acting } from '../../pages/machine/acting.ts';
 import { barStyle } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { isUnknown } from './body.ts';
 import type { Body, Widget } from './widgets.ts';
 
 function Spark({
@@ -143,7 +144,6 @@ function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): Rea
                 {body.figure}
                 <small>{body.unit}</small>
             </div>
-            {body.line === undefined ? null : <div className="mt">{body.line}</div>}
             <div className="share big">
                 {body.segments.map((one) => (
                     <i
@@ -192,6 +192,7 @@ export function WidgetBox({
     readonly widget: Widget;
 }): ReactElement {
     const { open } = usePage();
+    const unknown = isUnknown(widget.body);
     const spans: CSSProperties & Record<'--w' | '--wm' | '--wp', number> = {
         '--w': widget.w,
         '--wm': widget.wm,
@@ -200,7 +201,9 @@ export function WidgetBox({
     return (
         <section
             aria-label={widget.title}
-            className={widget.figure ? 'wg fw' : 'wg'}
+            className={['wg', widget.figure && 'fw', widget.dim && 'dim', unknown && 'bare']
+                .filter(Boolean)
+                .join(' ')}
             data-widget={widget.key}
             style={spans}
         >
@@ -215,11 +218,17 @@ export function WidgetBox({
                 >
                     {widget.title}
                 </button>
-                {widget.by === undefined && widget.aged === undefined ? null : (
+                {unknown ? (
+                    <span className="by" title={`${widget.title}: unknown`}>
+                        —
+                    </span>
+                ) : widget.by === undefined && widget.aged === undefined ? null : (
                     <span className="by">{widget.aged ?? widget.by}</span>
                 )}
             </div>
-            <BodyOf acting={acting} body={widget.body} load={widget.title === 'Load'} />
+            {unknown ? null : (
+                <BodyOf acting={acting} body={widget.body} load={widget.title === 'Load'} />
+            )}
         </section>
     );
 }

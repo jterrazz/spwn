@@ -22,7 +22,7 @@ export type Load = {
     readonly memory: Gauge | undefined;
 };
 
-// value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86 % full").
+// value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86% full").
 
 export const MEMORY_HIGH = 0.9;
 const DISK_HIGH = 0.85;

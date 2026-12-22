@@ -34,7 +34,13 @@ export type Waiting = (
     except?: readonly string[],
 ) => () => void;
 export type Pending = (
-    | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
+    | {
+          readonly kind: 'unread';
+          // value: the engine knows no such call: it is older than what the window asks of it.
+          readonly older?: true;
+          readonly said: string;
+          readonly retry?: () => void;
+      }
     | { readonly kind: 'waiting'; readonly retry?: () => void }
 ) & {
     readonly last?: number;
@@ -53,6 +59,10 @@ export type Read<T> =
           readonly value: T;
           readonly refresh?: Pending;
       };
+
+// invariant: an engine is said older only when it does not know the call, never when a read failed or has not come.
+export const isOlder = (read: Read<unknown>): boolean =>
+    read.kind === 'unread' && read.older === true;
 
 // value: one read followed: `heard` is told each answer; what it returns stops it.
 export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;

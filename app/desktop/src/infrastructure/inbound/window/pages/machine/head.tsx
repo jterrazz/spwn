@@ -1,11 +1,15 @@
 import { Button } from '@spwn/components/graphite';
+import { useContext } from 'react';
 import type { ReactElement } from 'react';
 
 import type { LibraryEntry, Operation } from '../../../../../application/fleet/model.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
+import { stamp } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { machineIcon } from '../../parts/machine-icon.ts';
 import { StateWord } from '../../parts/state.tsx';
+import { TriesGiven } from '../../parts/tries.ts';
+import type { Tried } from '../../parts/tries.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Differ } from '../../tabs/machinefile/picked.ts';
 import type { Acting } from './acting.ts';
@@ -37,17 +41,20 @@ function PrimaryVerb({
     busy,
     place,
     primary,
+    trying,
 }: {
     readonly acting: Acting;
     readonly busy: boolean;
     readonly place: string;
     readonly primary: Primary;
+    readonly trying: boolean;
 }): ReactElement {
     const openers = useOpeners();
     return (
         <Button
             disabled={
                 busy ||
+                trying ||
                 (primary.kind === 'act' && (primary.none === true || acting.closed(primary.call)))
             }
             {...(primary.icon === undefined ? {} : { icon: <Icon name={primary.icon} /> })}
@@ -58,9 +65,9 @@ function PrimaryVerb({
                     acting.run(primary.call);
                 }
             }}
-            weight="primary"
+            weight={trying ? 'secondary' : 'primary'}
         >
-            {` ${primary.label}`}
+            {trying ? ' Trying…' : ` ${primary.label}`}
         </Button>
     );
 }
@@ -71,12 +78,14 @@ function Verbs({
     operation,
     seat,
     state,
+    trying,
 }: {
     readonly acting: Acting;
     readonly differ: Differ;
     readonly operation: Operation | undefined;
     readonly seat: Seat;
     readonly state: Word;
+    readonly trying: boolean;
 }): ReactElement {
     const openers = useOpeners();
     const id = idOf(seat);
@@ -86,7 +95,13 @@ function Verbs({
     return (
         <div className="acts">
             {primary === undefined ? null : (
-                <PrimaryVerb acting={acting} busy={busy} place={id} primary={primary} />
+                <PrimaryVerb
+                    acting={acting}
+                    busy={busy}
+                    place={id}
+                    primary={primary}
+                    trying={trying}
+                />
             )}
             {away ? null : (
                 <Button
@@ -115,6 +130,24 @@ function Verbs({
     );
 }
 
+// value: what to do about a place, and when its Mac was last tried in vain.
+function Next({
+    state,
+    tried,
+}: {
+    readonly state: Word;
+    readonly tried: Tried | undefined;
+}): null | ReactElement {
+    const { clock } = usePage();
+    if (state.sub === undefined) {
+        return null;
+    }
+    const last = tried?.failed === undefined ? '' : ` Last tried ${stamp(tried.failed, clock())}.`;
+    return (
+        <div className="away2">{`${capital(state.sub)}${state.key === 'away' ? last : ''}`}</div>
+    );
+}
+
 export function Head({
     acting,
     differ,
@@ -131,6 +164,7 @@ export function Head({
     readonly state: Word;
 }): ReactElement {
     const facts = factsOf(seat, state, library);
+    const tried = useContext(TriesGiven)[seat.device.id];
     return (
         <header className="mh">
             <div className="ph">
@@ -152,9 +186,7 @@ export function Head({
                             />
                         ))}
                     </div>
-                    {state.sub === undefined ? null : (
-                        <div className="away2">{capital(state.sub)}</div>
-                    )}
+                    <Next state={state} tried={tried} />
                 </div>
                 <Verbs
                     acting={acting}
@@ -162,6 +194,7 @@ export function Head({
                     operation={operation}
                     seat={seat}
                     state={state}
+                    trying={state.key === 'away' && tried?.trying === true}
                 />
             </div>
         </header>

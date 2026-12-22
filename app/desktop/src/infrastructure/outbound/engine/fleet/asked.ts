@@ -1,7 +1,8 @@
-import type { Follow } from '../../../../application/fleet/read.ts';
+import type { Follow, Pending } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
 import { watched as whenAvailable } from '../watch.ts';
 import type { Link, Told } from '../watched.ts';
+import refusals from './refusals.generated.json' with { type: 'json' };
 
 // value: the instant a read was heard, on the clock of the link.
 export const heardAt = (link: Link): number => link.timer.now?.().getTime() ?? Date.now();
@@ -10,6 +11,13 @@ export const heardAt = (link: Link): number => link.timer.now?.().getTime() ?? D
 export function unreadOf(told: Told, what: string): string {
     return told.kind === 'absent' ? 'no engine answers' : why(told, what);
 }
+
+// value: a read this engine knows no call for.
+export const OLDER: Pending = {
+    kind: 'unread',
+    older: true,
+    said: 'This Spwn is older and does not give this. Install the latest Spwn to see it.',
+};
 
 export function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -73,7 +81,11 @@ export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
         const answer = (told: Told) => {
             const value = told.kind === 'answer' ? read(told.answer) : undefined;
             if (value === undefined || told.kind !== 'answer') {
-                heard({ kind: 'unread', said: unreadOf(told, what) });
+                heard(
+                    told.kind === 'failure' && told.failure.code === refusals.unknownCall
+                        ? OLDER
+                        : { kind: 'unread', said: unreadOf(told, what) },
+                );
             } else {
                 heard({
                     at: at?.(told.answer) ?? takenAt(link, told.answer),

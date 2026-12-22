@@ -6,22 +6,26 @@ import { becauseOf } from '../because.tsx';
 const AT = Date.parse('2026-12-13T10:00:00Z');
 
 const said = (value: Cause, sampled = AT) =>
-    becauseOf({ at: AT, kept: false, kind: 'read', value }, sampled);
+    becauseOf({ at: AT, kept: false, kind: 'read', value }, sampled, 'this Mac');
 
 const program = (name: string, share: number) => ({ name, share });
 
 describe('because', () => {
     test.each([
-        [60, [program('Xcode', 48)], 'Mostly Xcode, using half of its power for the last minute.'],
+        [
+            60,
+            [program('Xcode', 48)],
+            "Mostly Xcode, using half of this Mac's power for the last minute.",
+        ],
         [
             3,
             [program('Xcode', 62), program('node', 21), program('Docker', 6)],
-            'Mostly Xcode, using two thirds of its power right now.',
+            "Mostly Xcode, using two thirds of this Mac's power right now.",
         ],
         [
             60,
             [program('Xcode', 25), program('node', 24), program('Docker', 23)],
-            'Xcode, node and Docker, together using three quarters of its power for the last minute.',
+            "Xcode, node and Docker, together using three quarters of this Mac's power for the last minute.",
         ],
     ])('programs read over %i s are said in plain words', (over, programs, expected) => {
         // Given - what the engine names, the heaviest first
@@ -32,6 +36,18 @@ describe('because', () => {
         expect(typeof because === 'object' ? because.figures : '').toContain(
             programs.map((one) => `${one.name} ${String(one.share)}%`).join(', '),
         );
+    });
+
+    test('on a machine, the power is said to be the machine its page is about', () => {
+        // Given - the same program, read on a machine
+        const value = { over: 60, programs: [program('Xcode', 48)] };
+
+        // Then - it is the power of that machine
+        expect(
+            becauseOf({ at: AT, kept: false, kind: 'read', value }, AT, 'this machine'),
+        ).toMatchObject({
+            said: "Mostly Xcode, using half of this machine's power for the last minute.",
+        });
     });
 
     test('without a program, a plain sentence stands above the words of the engine', () => {
@@ -67,8 +83,8 @@ describe('because', () => {
 
     test('a look still waiting or lost says so', () => {
         // Given - no answer yet, then none
-        const waiting = becauseOf({ kind: 'waiting' }, AT);
-        const unread = becauseOf({ kind: 'unread', said: 'The engine left.' }, AT);
+        const waiting = becauseOf({ kind: 'waiting' }, AT, 'this machine');
+        const unread = becauseOf({ kind: 'unread', said: 'The engine left.' }, AT, 'this machine');
 
         // Then - no program is named
         expect([waiting, unread]).toStrictEqual([

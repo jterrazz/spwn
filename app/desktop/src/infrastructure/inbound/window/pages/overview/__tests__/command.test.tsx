@@ -8,7 +8,7 @@ import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { fixture, hosted, NOW } from '../../journal/__tests__/hosted.tsx';
 import { inOrder } from '../command.tsx';
 import { module } from '../page.tsx';
-import { asking, flat, windowAt } from './drawn.tsx';
+import { asking, flat, postGiven, windowAt } from './drawn.tsx';
 
 async function unmeasured() {
     const result = await component.render(windowAt('#/overview', 'unserved'), async (visitor) => {
@@ -16,9 +16,13 @@ async function unmeasured() {
     });
 
     const text = flat(result.content.text);
-    expect(text).toContain('Checks Check results unavailable. Rules Rules unavailable.');
+    expect(text).toContain(
+        'This Spwn is older: it does not give check results, rules or free memory. Install the latest Spwn to see them.',
+    );
     expect(result.html.text).not.toContain('class="sbar"');
-    expect(text).not.toMatch(/\/ 43 pass|\/ 6 on|Last night|Software developer/u);
+    expect(text).not.toMatch(
+        /unavailable|No reading of|\/ 43 pass|\/ 6 on|Last night|Software developer/u,
+    );
     expect(text).toContain('Open the Library');
     expect([text.includes('Other…'), result.html.text.includes('class="hi"')]).toStrictEqual([
         false,
@@ -108,7 +112,7 @@ describe('command', () => {
         // Then - three needs of now in their order, four later, the tiles' figures and lines
         const text = flat(result.content.text);
         expect(text).toMatch(
-            /Needs you · 3 tmp-desktop1-build: stopped answering[\s\S]*development-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86 % full/u,
+            /Needs you · 3 tmp-desktop1-build: stopped answering[\s\S]*development-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86% full/u,
         );
         expect(text).toContain('4 later');
         expect(text).toContain(
@@ -306,5 +310,43 @@ describe('command', () => {
         expect(result.html.text).toContain('aria-label="Reading devices"');
         expect(result.content.text).not.toContain('Needs you');
         expect(result.content.text).not.toContain('Nothing is checked');
+    });
+
+    test.each([
+        {
+            read: {
+                kind: 'unread',
+                older: true,
+                said: 'this Spwn is older and does not give checks',
+            },
+            says: 'This Spwn is older: it does not give check results. Install the latest Spwn to see them.',
+            state: 'an engine that does not know the call',
+        },
+        {
+            read: { kind: 'unread', said: 'the disk is locked' },
+            says: 'Checks The disk is locked.',
+            state: 'a read that failed',
+        },
+        {
+            read: { kind: 'waiting' },
+            says: 'Checks The checks are not read yet.',
+            state: 'a read that has not come',
+        },
+    ] as const)('$state is said in its own words', async ({ read, says }) => {
+        // Given - the demo's fleet, its checks alone answered so
+        const page = postGiven({
+            health: (heard) => {
+                heard(read);
+                return () => undefined;
+            },
+        });
+        const result = await component.render(page, async (visitor) => {
+            await visitor.see(heading('Command post'));
+        });
+
+        // Then - only the engine that does not know the call is called older
+        const text = flat(result.content.text);
+        expect(text).toContain(says);
+        expect(text.includes('Spwn is older')).toBe('older' in read);
     });
 });

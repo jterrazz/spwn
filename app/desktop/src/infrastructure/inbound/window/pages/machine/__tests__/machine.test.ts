@@ -89,7 +89,7 @@ describe('machine', () => {
             [
                 'away',
                 'Away since Dec 10',
-                'Mac mini (old) is away. Check that it is on, awake and connected to the network.',
+                'Mac mini (old) is away. Check that it is on, awake and connected to the network, then try again.',
             ],
         ]);
     });
@@ -106,7 +106,7 @@ describe('machine', () => {
             'studio-infrastructure',
         ];
 
-        // Then - spawn on a device that answers, try the one away again, start a stopped machine, restart a silent one, apply what differs
+        // Then - spawn on a device that answers, try the one away again, or the one a machine is on, start a stopped machine, restart a silent one, apply what differs
         expect(
             places.map((id) => {
                 const verb = primary(id);
@@ -116,12 +116,12 @@ describe('machine', () => {
             }),
         ).toStrictEqual([
             'Spawn here',
-            'Try again now… devices.reach',
+            'Try again devices.reach',
             'Start machines.start',
             'Restart machines.restart',
             'Apply 2 changes… machinefile.apply',
             '',
-            '',
+            'Try again devices.reach',
         ]);
     });
 

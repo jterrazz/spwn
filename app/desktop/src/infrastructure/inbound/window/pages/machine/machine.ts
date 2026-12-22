@@ -127,7 +127,7 @@ export function factsOf(
     ];
 }
 
-// value: the one verb a state sets first on the header: spawn on a device that answers, try one that is away again, start a stopped machine,
+// value: the one verb a state sets first on the header: spawn on a device that answers, try again the Mac that is away, start a stopped machine,
 // value: restart one that does not answer, or apply the programs that differ.
 // value: an apply with every change kept is drawn closed (`none`), as the demo's.
 export type Primary =
@@ -152,13 +152,13 @@ export function primaryOf(
     differ: Differ,
     operation: Operation | undefined,
 ): Primary | undefined {
+    if (state.key === 'away') {
+        return { call: reachCall(seat.device), icon: 'redo', kind: 'act', label: 'Try again' };
+    }
     if (seat.kind === 'device') {
-        const { device } = seat;
-        return device.reach === 'ok'
+        return seat.device.reach === 'ok'
             ? { icon: 'plus', kind: 'spawn', label: 'Spawn here' }
-            : state.key === 'away'
-              ? { call: reachCall(device), icon: 'redo', kind: 'act', label: 'Try again now…' }
-              : undefined;
+            : undefined;
     }
     const name = seat.machine.id;
     if (state.key === 'stopped' || (operation !== undefined && seat.machine.power === 'stopped')) {
@@ -177,7 +177,7 @@ export function primaryOf(
             label: 'Restart',
         };
     }
-    if (differ.count > 0 && state.key !== 'away') {
+    if (differ.count > 0) {
         return {
             call: applyCallOf(name, differ),
             kind: 'act',

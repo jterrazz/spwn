@@ -7,14 +7,12 @@ import { gb } from '../../../../../application/fleet/said.ts';
 import { capital, idOf } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import type { Around, Body } from './body.ts';
-import { lastSeen } from './vitals.ts';
 
 export function roomOf(around: Around): Body {
     const { device } = around.seat;
     const [total, kept] = [servedOf(device.memory), servedOf(device.kept)];
     const free = freeMemory(device, around.operations);
     const answers = device.reach === 'ok';
-    const line = lastSeen(around);
     const segments = (servedOf(device.machines) ?? []).flatMap((machine) => {
         const size = servedOf(machine.memory);
         const holds =
@@ -31,15 +29,16 @@ export function roomOf(around: Around): Body {
               ]
             : [];
     });
+    if (total === undefined) {
+        return { kind: 'figure' };
+    }
+    const given = segments.reduce((sum, one) => sum + one.size, 0);
     return {
-        figure: answers && free !== undefined ? String(free) : '—',
-        ...(kept === undefined || total === undefined
-            ? {}
-            : { kept: { size: kept, width: (kept / total) * 100 } }),
+        figure: String(answers && free !== undefined ? free : given),
+        ...(kept === undefined ? {} : { kept: { size: kept, width: (kept / total) * 100 } }),
         kind: 'room',
-        ...(line === undefined ? {} : { line }),
         segments,
-        unit: answers && total !== undefined ? `GB free of ${gb(total)}` : '',
+        unit: `GB ${answers && free !== undefined ? 'free' : 'given'} of ${gb(total)}`,
     };
 }
 
@@ -57,7 +56,7 @@ export function accountsOf(around: Around, resolved: Resolved): Body {
             one.resolution.kind === 'act' &&
             one.resolution.call.name === 'accounts.sign-in',
     );
-    const tone: Tone = signedOut ? 'warn' : 'off';
+    const tone: Tone = signedOut && around.seat.device.reach === 'ok' ? 'warn' : 'off';
     return { kind: 'said', line: ORIGIN[resolved.from](around.seat), text: resolved.value, tone };
 }
 
@@ -81,5 +80,5 @@ export function awakeOf(around: Around, resolved: Resolved): Body {
             verdict: true,
         };
     }
-    return { kind: 'figure', line: lastSeen(around) ?? resolved.value, verdict: true };
+    return { figure: resolved.value, kind: 'figure', verdict: true };
 }

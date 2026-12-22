@@ -165,7 +165,7 @@ describe('rules', () => {
             ['other', 'Suspended', 'off', false],
         ]);
         expect(machineState(machine({}), away).sub).toContain(
-            'is away. Check that it is on, awake and connected to the network.',
+            'is away. Check that it is on, awake and connected to the network, then try again.',
         );
     });
 

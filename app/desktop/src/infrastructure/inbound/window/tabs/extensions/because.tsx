@@ -38,14 +38,17 @@ const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said
 const spanOf = (over: number | undefined): string =>
     over === undefined ? '' : over >= 45 ? ' for the last minute' : ' right now';
 
-function named(programs: Cause['programs'], over: number | undefined): string {
+// value: what the page is about, as its sentences call it.
+export type Whose = 'this Mac' | 'this machine';
+
+function named({ over, programs }: Cause, whose: Whose): string {
     const [first] = programs;
     const all = programs.reduce((sum, one) => sum + one.share, 0);
     if (first !== undefined && first.share * 2 >= all) {
-        return `Mostly ${first.name}, using ${partOf(first.share)} of its power${spanOf(over)}.`;
+        return `Mostly ${first.name}, using ${partOf(first.share)} of ${whose}'s power${spanOf(over)}.`;
     }
     const names = listed(programs.map((one) => one.name));
-    return `${names}, together using ${partOf(all)} of its power${spanOf(over)}.`;
+    return `${names}, together using ${partOf(all)} of ${whose}'s power${spanOf(over)}.`;
 }
 
 function figuresOf({ over, programs }: Cause, at: number): string {
@@ -55,7 +58,11 @@ function figuresOf({ over, programs }: Cause, at: number): string {
 }
 
 // invariant: a cause read before the last sample of the graph is not said: the graph may show another overload.
-export function becauseOf(read: Read<Cause>, sampled: number): 'older' | Because | undefined {
+export function becauseOf(
+    read: Read<Cause>,
+    sampled: number,
+    whose: Whose,
+): 'older' | Because | undefined {
     if (read.kind === 'waiting') {
         return { said: 'Looking for what overloads it…' };
     }
@@ -65,9 +72,9 @@ export function becauseOf(read: Read<Cause>, sampled: number): 'older' | Because
     if (read.at < sampled) {
         return 'older';
     }
-    const { over, programs, unknown, why } = read.value;
+    const { programs, unknown, why } = read.value;
     if (programs.length > 0) {
-        return { figures: figuresOf(read.value, read.at), said: named(programs, over) };
+        return { figures: figuresOf(read.value, read.at), said: named(read.value, whose) };
     }
     return why === undefined
         ? undefined
@@ -83,12 +90,14 @@ function Said({
     again,
     follow,
     sampled,
+    whose,
 }: {
     readonly again: () => void;
     readonly follow: Follow<Cause>;
     readonly sampled: number;
+    readonly whose: Whose;
 }): null | ReactElement {
-    const because = becauseOf(useRead(follow), sampled);
+    const because = becauseOf(useRead(follow), sampled, whose);
     if (because === undefined) {
         return null;
     }
@@ -117,9 +126,11 @@ function Said({
 export function Why({
     machine,
     sampled,
+    whose,
 }: {
     readonly machine: string;
     readonly sampled: number;
+    readonly whose: Whose;
 }): null | ReactElement {
     const { fleet } = usePage();
     const [look, setLook] = useState(0);
@@ -132,6 +143,7 @@ export function Why({
             follow={follow}
             key={look}
             sampled={sampled}
+            whose={whose}
         />
     );
 }

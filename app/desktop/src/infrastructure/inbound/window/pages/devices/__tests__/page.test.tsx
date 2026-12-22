@@ -74,7 +74,7 @@ function actions() {
     ]);
     const menu = menuOf(view, 'linked:dev');
     expect(menu.map((item) => item.label)).toStrictEqual([
-        'Try again now…',
+        'Try again',
         'Its history',
         'Unlink this device…',
     ]);

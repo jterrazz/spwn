@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Metric } from '../../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
+import { gb } from '../../../../../../application/fleet/said.ts';
 import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx';
 import { seatOf, stateOf } from '../../../pages/machine/machine.ts';
 import { cpuOf } from '../vitals.ts';
@@ -13,7 +14,8 @@ function widgets(id: string, variant: 'drawn' | 'unserved' = 'drawn') {
     if (seat === undefined) {
         throw new Error(`the fixture holds ${id}`);
     }
-    const usage = (metric: Metric) => servedOf(once(fleet.usage(id, metric, '1h')));
+    const usage = (metric: Metric) =>
+        variant === 'unserved' ? undefined : servedOf(once(fleet.usage(id, metric, '1h')));
     return widgetsOf({
         cpu: usage('cpu'),
         extensions: once(fleet.extensions),
@@ -28,7 +30,7 @@ function widgets(id: string, variant: 'drawn' | 'unserved' = 'drawn') {
 
 const figures = (id: string) =>
     widgets(id).map(({ body, title }) => {
-        const line = body.line === undefined ? '' : ` (${body.line})`;
+        const line = 'line' in body && body.line !== undefined ? ` (${body.line})` : '';
         return `${title}: ${body.kind === 'said' ? body.text : (body.figure ?? '—')}${line}`;
     });
 
@@ -67,7 +69,7 @@ describe('widgets', () => {
         ]);
     });
 
-    test('date the accounts and the ports of an unreachable device, and call neither fine', () => {
+    test('say what an unreachable device last said, dimmed, and call none of it fine', () => {
         // Given - the old Mac mini, unreachable, with what it last said
         const fleet = fleetOf('drawn');
         const seat = seatOf(once(fleet.devices), 'mac-mini-old');
@@ -87,13 +89,16 @@ describe('widgets', () => {
             state: stateOf(seat, undefined),
         }).filter((one) => ['accounts', 'ports'].includes(one.key));
 
-        // Then - each says when it was checked
-        expect(shown.length).toBeGreaterThan(0);
+        // Then - each keeps its words, with no dot of a present state and no date of its own
         expect(
-            shown.map(({ body }) =>
-                body.kind === 'said' ? [body.tone, body.line.startsWith('Last checked')] : [],
-            ),
-        ).toStrictEqual(shown.map(() => ['off', true]));
+            shown.map(({ body, dim }) => [
+                dim,
+                body.kind === 'said' ? [body.tone, body.text, body.line] : [],
+            ]),
+        ).toStrictEqual([
+            [true, ['off', 'GitHub', 'Signed in']],
+            [true, ['off', 'No listeners', 'No external listeners']],
+        ]);
     });
 
     test.each([
@@ -131,29 +136,60 @@ describe('widgets', () => {
         },
     );
 
-    test('draw an unreachable device unmeasured, with when it was last read', () => {
+    test('draw of an unreachable device only what was known, and the room its machines were given', () => {
         // Given - the old Mac mini, unreachable
         const id = 'mac-mini-old';
 
         // Then - the old Mac mini
         expect(figures(id)).toStrictEqual([
-            'CPU: — (Last checked Dec 10, 10:00)',
-            'Disk: — (Last checked Dec 10, 10:00)',
-            'Capacity: — (Last checked Dec 10, 10:00)',
+            'Capacity: 8',
             'Accounts: GitHub and npm, from the vault (From All machines)',
-            'Awake: — (Last checked Dec 10, 10:00)',
+            'Awake: While machines run',
+            'CPU: —',
+            'Disk: —',
         ]);
+        expect(widgets(id).map(({ body }) => (body.kind === 'room' ? body.unit : ''))).toContain(
+            `GB given of ${gb(16)}`,
+        );
     });
 
-    test('a machine on a Mac that is away dates its memory and its disk, and is not said stopped', () => {
+    test.each([
+        ['before', -60_000, '34%'],
+        ['after', 60_000, undefined],
+    ])(
+        'a load read %s a Mac was last seen is shown only when it was a reading of it',
+        (_, ms, figure) => {
+            // Given - the old Mac mini, away since Dec 10
+            const seat = seatOf(once(fleetOf().devices), 'mac-mini-old');
+            const seen = seat === undefined ? undefined : servedOf(seat.device.lastSeen);
+            if (seat === undefined || seen === undefined) {
+                throw new Error('the fixture holds mac-mini-old, away');
+            }
+
+            // When - its load carries a sample of that time
+            const body = cpuOf({
+                cpu: { bars: [34], max: 100, sample: { at: seen + ms, value: 34 } },
+                extensions: [],
+                memory: undefined,
+                needs: [],
+                now: NOW,
+                operations: [],
+                seat,
+                state: stateOf(seat, undefined),
+            });
+
+            // Then - it is the last value known, or none
+            expect('figure' in body ? body.figure : undefined).toBe(figure);
+        },
+    );
+
+    test('a machine on a Mac that is away keeps its memory and its disk, and is not said stopped', () => {
         // Given - the machine of the old Mac mini
         const said = figures('studio-infrastructure');
 
-        // Then - both carry the day they were read
-        expect(said.filter((one) => /^(?:Memory|Disk)/u.test(one))).toStrictEqual([
-            'Memory: 8 (Last checked Dec 10, 10:00)',
-            'Disk: 25 (Last checked Dec 10, 10:00)',
-        ]);
+        // Then - both are drawn as known, the day said once above them
+        expect(said.join('\n')).toMatch(/^Memory: 8$/mu);
+        expect(said.join('\n')).toMatch(/^Disk: 25 \(\d+% used\)$/mu);
     });
 
     test('a setting alone proves neither a device awake nor an account signed in', () => {

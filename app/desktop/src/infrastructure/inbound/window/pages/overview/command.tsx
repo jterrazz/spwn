@@ -21,7 +21,7 @@ import { Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
 import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
-import { Rooms } from './rooms.tsx';
+import { Rooms, useLacking } from './rooms.tsx';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 
@@ -148,7 +148,7 @@ function checkedOf(
     needs: Read<readonly Need[]>,
     now: number,
 ): string {
-    return isUnserved(health) ? 'Checks unavailable' : verdictAge(health, needs, now);
+    return isUnserved(health) ? 'No check is read yet' : verdictAge(health, needs, now);
 }
 
 export function CommandPost(): ReactElement {
@@ -157,18 +157,23 @@ export function CommandPost(): ReactElement {
     const { act, refused } = useAct(view);
     const needs = useRead(fleet.needs);
     const results = useRead(fleet.health);
-    const health = valueOf(results);
     const ruled = useRead(fleet.rules);
-    const rules = valueOf(ruled);
     const journal = served(useRead(fleet.journal));
     const now = useNow();
-    const aged = { health: agedOf(results, now), rules: agedOf(ruled, now) };
+    const memory = useLacking();
     if (devices.kind !== 'read') {
         return <Waiting devices={devices} />;
     }
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
-    const rooms = <Rooms devices={view.devices} open={open} operations={view.operations} />;
+    const rooms = (
+        <Rooms
+            devices={view.devices}
+            lacking={memory.lacking}
+            open={open}
+            operations={view.operations}
+        />
+    );
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>
@@ -178,7 +183,7 @@ export function CommandPost(): ReactElement {
                 <Needs
                     all={all}
                     around={around}
-                    checked={checkedOf(health, needs, now)}
+                    checked={checkedOf(valueOf(results), needs, now)}
                     needs={needs}
                     now={now}
                     verified={verified}
@@ -186,18 +191,18 @@ export function CommandPost(): ReactElement {
             ) : (
                 <Unchecked
                     health={unchecked}
-                    rules={rulesTile(rules, journal, now)}
+                    rules={rulesTile(served(ruled), journal, now)}
                     started={first && startersOf(view.library).length > 0}
                 />
             )}
             {unchecked ? null : (
                 <Summary
-                    aged={aged}
-                    health={health}
+                    health={results}
                     journal={journal}
+                    memoryless={memory.some}
                     now={now}
                     open={open}
-                    rules={rules}
+                    rules={ruled}
                 />
             )}
             {first ? <Start library={view.library} /> : null}

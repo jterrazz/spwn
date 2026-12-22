@@ -12,6 +12,7 @@ import { NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { History } from './journal.tsx';
+import { lastSeen } from './vitals.ts';
 import { WidgetBox } from './widget.tsx';
 import type { Widget } from './widgets.ts';
 
@@ -97,6 +98,34 @@ function awayWord(place: Parameters<typeof idOf>[0]): string | undefined {
     return place.kind === 'device' ? 'this Mac' : place.device.name;
 }
 
+// value: the cards of a place, and above them when they were read on a Mac that is away.
+function Grid({
+    acting,
+    id,
+    seen,
+    widgets,
+}: {
+    readonly acting: Acting;
+    readonly id: string;
+    readonly seen: string | undefined;
+    readonly widgets: readonly Widget[];
+}): null | ReactElement {
+    if (widgets.length === 0) {
+        return null;
+    }
+    const histories = widgets.length === 6 && widgets.some((widget) => widget.title === 'Load');
+    return (
+        <div>
+            {seen === undefined ? null : <p className="lastseen">{seen}</p>}
+            <div className="wgrid" data-histories={histories || undefined}>
+                {widgets.map((widget) => (
+                    <WidgetBox acting={acting} key={widget.key} place={id} widget={widget} />
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export function Overview({
     acting,
     journal,
@@ -126,20 +155,7 @@ export function Overview({
             {here.length === 0 ? null : (
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}
-            {widgets.length === 0 ? null : (
-                <div
-                    className="wgrid"
-                    data-histories={
-                        (widgets.length === 6 &&
-                            widgets.some((widget) => widget.title === 'Load')) ||
-                        undefined
-                    }
-                >
-                    {widgets.map((widget) => (
-                        <WidgetBox acting={acting} key={widget.key} place={id} widget={widget} />
-                    ))}
-                </div>
-            )}
+            <Grid acting={acting} id={id} seen={lastSeen(place, now)} widgets={widgets} />
             <History
                 away={awayWord(place)}
                 journal={journal}

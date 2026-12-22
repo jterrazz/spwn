@@ -25,7 +25,7 @@ export const awayOf = (device: Device): string => {
 };
 
 // value: what to look at on a Mac that is away, before it is tried again.
-const LOOK = 'Check that it is on, awake and connected to the network';
+const LOOK = 'Check that it is on, awake and connected to the network, then try again.';
 
 export function deviceState(device: Device): StateWord {
     if (isUnserved(device.reach)) {
@@ -37,7 +37,7 @@ export function deviceState(device: Device): StateWord {
               key: 'away',
               label: awayOf(device),
               silent: false,
-              sub: `${LOOK}, then try again.`,
+              sub: LOOK,
               tone: 'off',
           };
 }
@@ -50,7 +50,7 @@ export function machineState(machine: Machine, device: Device, operation?: Opera
             key: 'away',
             label: awayOf(device),
             silent: false,
-            sub: `${device.name} is away. ${LOOK}.`,
+            sub: `${device.name} is away. ${LOOK}`,
             tone: 'off',
         };
     }

@@ -13,13 +13,14 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { Shell } from '../../../../application/gateway/shell.ts';
-import type { Begin } from '../../../../application/gateway/work.ts';
 import { parsed } from '../../../../application/routes/route.ts';
 import { Opening } from '../pages/machine/openers.tsx';
 import { Withdrawing } from '../parts/refused.tsx';
+import { TriesGiven } from '../parts/tries.ts';
 import { Composed } from '../shell/composed.tsx';
 import type { PageModule, TabModule } from '../shell/modules.ts';
 import { useVoice } from '../shell/voice.ts';
+import { useCopy } from './copy.ts';
 import { grownFrom, returned } from './focus.ts';
 import { foundIn, verbOn } from './found.ts';
 import type { Layering, MenuAt, Overlays } from './held.ts';
@@ -36,6 +37,7 @@ import { useAround } from './read.ts';
 import { useResults } from './results.tsx';
 import { useOpeners } from './terminal.tsx';
 import { Toasts, useToasts } from './toasts.tsx';
+import { useTries } from './tries.ts';
 
 import sheet from './overlays.css?inline';
 
@@ -75,22 +77,6 @@ function useLatest(around: Around): RefObject<Around> {
     const latest = useRef(around);
     latest.current = around;
     return latest;
-}
-
-function useCopy(toast: (said: string) => void, begin: Begin): (line: string) => void {
-    return useCallback(
-        (line: string): void => {
-            begin(async () => {
-                try {
-                    await navigator.clipboard.writeText(line);
-                } catch {
-                    return;
-                }
-                toast(`Copied: ${line}`);
-            });
-        },
-        [toast, begin],
-    );
 }
 
 function usePaletted({
@@ -199,7 +185,8 @@ type Drawn = {
 // invariant: shares no class with the top bar's `.top`, so it covers the whole window. One voice says what they say.
 function useWindow(props: Drawn) {
     const { children, clock, ...app } = props;
-    const [fleet, result, report, withdraw] = useResults(props.fleet);
+    const [source, tries] = useTries(props.fleet, clock);
+    const [fleet, result, report, withdraw] = useResults(source);
     const [asked, again] = useReducer((count: number) => count + 1, 0);
     const around = useAround(fleet, clock, useHere(), asked);
     const latest = useLatest(around);
@@ -251,6 +238,7 @@ function useWindow(props: Drawn) {
         opener,
         shut,
         toasts,
+        tries,
         withdraw,
     };
 }
@@ -259,21 +247,24 @@ export function Overlaid(props: Drawn): ReactElement {
     const drawn = useWindow(props);
     const { app, clock, fleet, voice, acting, palette } = drawn;
     const { children, overlays, openers, journey, ovl, layer, layered, menued } = drawn;
-    const { around, doing, layering, paletted, opener, shut, result, toasts, withdraw } = drawn;
+    const { around, doing, layering, paletted, opener, shut, result, toasts, tries, withdraw } =
+        drawn;
     return (
         <OverlaysGiven.Provider value={overlays}>
             <Opening.Provider value={openers}>
                 <JourneyGiven.Provider value={journey}>
                     <Withdrawing.Provider value={withdraw}>
-                        <Composed
-                            {...app}
-                            ask={acting.ask}
-                            clock={clock}
-                            find={palette}
-                            fleet={fleet}
-                            making={makingIn(journey)}
-                            voice={voice}
-                        />
+                        <TriesGiven.Provider value={tries}>
+                            <Composed
+                                {...app}
+                                ask={acting.ask}
+                                clock={clock}
+                                find={palette}
+                                fleet={fleet}
+                                making={makingIn(journey)}
+                                voice={voice}
+                            />
+                        </TriesGiven.Provider>
                     </Withdrawing.Provider>
                 </JourneyGiven.Provider>
             </Opening.Provider>

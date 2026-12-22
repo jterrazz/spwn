@@ -22,6 +22,7 @@ import { usePage, useRead } from '../../shell/context.tsx';
 import { Why } from './because.tsx';
 import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
+import type { Spot } from './levels.ts';
 
 const SPANS: readonly (readonly [Span, string])[] = [
     ['6m', '6 min'],
@@ -142,7 +143,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         <Charts
             cpu={cpu}
             load={load}
-            machine={here.within === true ? undefined : here.spot.id}
+            machine={here.within === true ? undefined : here.spot}
             memory={memory}
             setSpan={setSpan}
             span={span}
@@ -158,7 +159,7 @@ function Current({
     strain,
 }: {
     readonly cpu: Series;
-    readonly machine: string | undefined;
+    readonly machine: Spot | undefined;
     readonly strain: Strain | undefined;
 }): ReactElement {
     const { clock } = usePage();
@@ -185,7 +186,12 @@ function Current({
             </span>
             {under === undefined ? null : <div className="t2">{under}</div>}
             {strain === 'Overloaded' && machine !== undefined ? (
-                <Why key={machine} machine={machine} sampled={cpu.sample?.at ?? 0} />
+                <Why
+                    key={machine.id}
+                    machine={machine.id}
+                    sampled={cpu.sample?.at ?? 0}
+                    whose={machine.isDevice ? 'this Mac' : 'this machine'}
+                />
             ) : null}
         </div>
     );
@@ -201,7 +207,7 @@ function Charts({
     strain,
 }: {
     readonly strain: Strain | undefined;
-    readonly machine: string | undefined;
+    readonly machine: Spot | undefined;
     readonly cpu: Series;
     readonly memory: Series | undefined;
     readonly span: Span;

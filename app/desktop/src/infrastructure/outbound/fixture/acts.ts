@@ -87,11 +87,11 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'devices.forget': forgotten,
     'devices.link': () => said('Linked a new device'),
     'devices.reach': async (run) =>
-        await operate(run, {
-            label: `Reaching ${nameOf(run.state, text(run.call, 'device'))}…`,
-            past: 'Still no answer from',
-            steps: [['Reaching it over the tailnet', 1500]],
-            target: text(run.call, 'device'),
+        await new Promise((resolve) => {
+            run.timer.after(1500, () => {
+                const name = nameOf(run.state, text(run.call, 'device'));
+                resolve({ kind: 'refused', said: `${name} does not answer` });
+            });
         }),
     'images.update': async (run) =>
         await operate(run, {

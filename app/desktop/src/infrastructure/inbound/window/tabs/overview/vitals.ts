@@ -15,21 +15,36 @@ import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
 
-export function lastSeen(around: Around): string | undefined {
-    const seen = servedOf(around.seat.device.lastSeen);
-    return around.seat.device.reach === 'away' && seen !== undefined
-        ? `Last checked ${stamp(seen, around.now)}`
+// value: when a Mac that is away was last read, said once for all its page shows.
+export function lastSeen({ device }: Seat, now: number): string | undefined {
+    const seen = servedOf(device.lastSeen);
+    return device.reach === 'away' && seen !== undefined
+        ? `Last checked ${stamp(seen, now)}`
         : undefined;
 }
 
 export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);
 
+// invariant: a load read after its Mac was last seen is no reading of it, so none is shown.
+function knownLoad({ cpu, seat }: Around): Body {
+    const { at, value } = cpu?.sample ?? {};
+    const seen = servedOf(seat.device.lastSeen);
+    return at === undefined || value === undefined || seen === undefined || at > seen
+        ? { kind: 'figure' }
+        : { figure: percent(value), kind: 'figure' };
+}
+
 export function cpuOf(around: Around): Body {
     const cpus = around.cpu?.cores ?? servedOf(place(around.seat).cpus);
     const cores = cpus === undefined ? {} : { line: `${String(cpus)} cores` };
+    if (around.seat.device.reach === 'away') {
+        return knownLoad(around);
+    }
     if (!isRunning(around.seat) || around.state.key === 'silent') {
-        const line = around.state.key === 'stopped' ? 'Stopped' : lastSeen(around);
-        return { kind: 'figure', ...(line === undefined ? {} : { line }) };
+        return {
+            kind: 'figure',
+            ...(around.state.key === 'stopped' ? { line: 'Stopped' } : {}),
+        };
     }
     if (around.cpu === undefined) {
         return { kind: 'figure', ...cores };
@@ -81,15 +96,12 @@ export function memoryOf(around: Around): Body {
         return { kind: 'figure' };
     }
     const last = latest(around.memory);
-    const seen = lastSeen(around);
-    if (seen !== undefined) {
-        return { figure: String(size), kind: 'figure', line: seen, unit: 'GB when it runs' };
-    }
     if (!isRunning(around.seat)) {
+        const away = around.seat.device.reach === 'away';
         return {
             figure: String(size),
             kind: 'figure',
-            line: 'Holds nothing while stopped',
+            ...(away ? {} : { line: 'Holds nothing while stopped' }),
             unit: 'GB when it runs',
         };
     }
@@ -119,12 +131,8 @@ const freeing = (around: Around): boolean =>
             one.resolution.call.name === 'storage.free',
     );
 
-// value: when the disk was read on a Mac that is away, else its share, unless a need already says it is full.
+// value: the share of the disk in use, unless a need already says it is full.
 function usedLine(around: Around, used: number): { readonly line?: string } {
-    const seen = lastSeen(around);
-    if (seen !== undefined) {
-        return { line: seen };
-    }
     return used >= FULL && freeing(around) ? {} : { line: `${percent(used * 100)} used` };
 }
 
@@ -134,8 +142,7 @@ export function diskOf(around: Around): Body {
         around.cpu?.disk?.total ?? servedOf(place(around.seat).disk),
     ];
     if (free === undefined || total === undefined) {
-        const line = lastSeen(around);
-        return { kind: 'figure', ...(line === undefined ? {} : { line }) };
+        return { kind: 'figure' };
     }
     const used = 1 - free / total;
     return {
