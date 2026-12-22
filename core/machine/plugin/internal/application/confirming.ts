@@ -87,7 +87,7 @@ export async function confirming(
         return { acts: [], claims };
     }
     const names = claims.map((one) => `${one.name} ${one.version} (${one.way})`).join(', ');
-    const does = `Spwn installed these before it kept receipts: ${names}. Confirm that they are still its copies, and it will update them again`;
+    const does = `Spwn installed these before it kept receipts: ${names}. Confirm that they are still its copies, and it will update them again, and never remove them`;
     const run = claims.map((one) => `${one.way}:${one.name}:${one.copy.replaceAll('\n', ':')}`);
     return {
         acts: [{ fetched: false, plugin: first.plugin, step: writes(does, ['true', ...run]) }],

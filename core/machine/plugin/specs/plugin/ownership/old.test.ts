@@ -16,7 +16,7 @@ const day = given(background());
 const night = withheld(background());
 
 const asks =
-    'Spwn installed these before it kept receipts: jq 1.0 (brew), zed 2.0 (cask). Confirm that they are still its copies, and it will update them again';
+    'Spwn installed these before it kept receipts: jq 1.0 (brew), zed 2.0 (cask). Confirm that they are still its copies, and it will update them again, and never remove them';
 const waits =
     'Spwn installed jq (brew), zed (cask) before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again';
 
