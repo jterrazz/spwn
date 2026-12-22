@@ -23,7 +23,7 @@ import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
 import type { Policies } from './resolving.ts';
-import { saidStays } from './saying.ts';
+import { alreadyHis, saidStays } from './saying.ts';
 import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
@@ -56,6 +56,8 @@ export type Planned = {
     readonly notices: readonly Notice[];
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
+    // value: the notices of the copies of a person an install uses, which its answer says too.
+    readonly besides?: readonly Notice[] | undefined;
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -115,6 +117,26 @@ function worded(
     }));
 }
 
+// value: a sentence for each version of a person the steps of a first install take into use.
+function his(
+    one: Apped,
+    acts: readonly Act[],
+    loose: ((name: string, version: string) => boolean) | undefined,
+): readonly string[] {
+    return acts.flatMap(({ exact }) =>
+        exact !== undefined && loose?.(exact.name, exact.version) === true
+            ? [alreadyHis(one.name, exact)]
+            : [],
+    );
+}
+
+type PlannedOne = readonly [
+    acts: readonly Act[],
+    record: Install | undefined,
+    says: readonly string[],
+    besides: readonly string[],
+];
+
 // invariant: retry the missing requirements of the current method, even if an old row looks settled.
 // A deferred manager can first report inventory after its bootstrap.
 async function plannedOne(
@@ -126,10 +148,10 @@ async function plannedOne(
         readonly brought: ReadonlySet<string>;
         readonly earlier: readonly Install[];
     },
-): Promise<readonly [readonly Act[], Install | undefined, readonly string[]]> {
+): Promise<PlannedOne> {
     const at = against.records.find((record) => record.plugin === one.name);
     if (at === undefined && (await created(context, machine, one))) {
-        return [[], undefined, []];
+        return [[], undefined, [], []];
     }
     const { changed, plans } = judged(at, one, {
         lost: at !== undefined && (await lost(context, machine, one)),
@@ -141,13 +163,13 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, left, there } = await requirements(context, machine, one, {
+    const { record, method, fresh, left, loose, there } = await requirements(context, machine, one, {
         ...against,
         at,
         plans,
     });
     if (method === undefined) {
-        return [[], record, [...(await outranked(context, machine, one)), ...left]];
+        return [[], record, [...(await outranked(context, machine, one)), ...left], []];
     }
     const body = await bodyFor(context, machine, one, {
         ...against,
@@ -159,7 +181,8 @@ async function plannedOne(
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
     const steps = worded(one, acts, { ...marked, already, fresh });
-    return [steps, recorded({ at, record }, acts, notices), [...notices, ...left]];
+    const besides = at === undefined ? his(one, acts, loose) : [];
+    return [steps, recorded({ at, record }, acts, notices), [...notices, ...left], besides];
 }
 
 export async function installs(
@@ -178,6 +201,7 @@ export async function installs(
         const records: Install[] = [];
         const notices: Notice[] = [];
         const seen: LeftCopy[] = [];
+        const besides: Notice[] = [];
         const brought = new Set<string>();
         const chosen = await read(context, handed, reads.machine, {
             requiring: true,
@@ -190,7 +214,7 @@ export async function installs(
             const there = await sightedOf(context, reads.machine, [one], { ...given, brought });
             seen.push(...there);
             if (one.method !== undefined && app !== undefined && there.length === 0) {
-                const [steps, record, said] = await plannedOne(
+                const [steps, record, said, yours] = await plannedOne(
                     context,
                     reads.machine,
                     { ...one, app, brings: managersOf(one.manifest), method: one.method },
@@ -198,7 +222,9 @@ export async function installs(
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
-                notices.push(...said.map((says) => ({ plugin: one.name, says })));
+                const theirs = yours.map((says) => ({ plugin: one.name, says }));
+                besides.push(...theirs);
+                notices.push(...theirs, ...said.map((says) => ({ plugin: one.name, says })));
                 for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {
                     brought.add(each);
                 }
@@ -216,7 +242,7 @@ export async function installs(
         notices.push(...stale.map((says) => ({ plugin: '', says })));
         noted(context, chosen, acts);
         const needed = chosen.map((one) => one.name);
-        return { acts, needed, notices, records, seen };
+        return { acts, besides, needed, notices, records, seen };
     });
 }
 

@@ -25,6 +25,8 @@ type Requirements = {
     readonly method?: Method;
     readonly fresh?: (name: string) => boolean;
     readonly there?: (name: string) => boolean;
+    // value: whether a version the plugin's manager does not hold for Spwn or its owner's files is there all the same.
+    readonly loose?: (name: string, version: string) => boolean;
     readonly left: readonly string[];
 };
 
@@ -90,6 +92,11 @@ export async function requirements(
             ? {
                   fresh: (name: string) => !planned(name) && !inventory.known(name),
                   there: inventory.installed,
+                  loose: (name: string, version: string) =>
+                      providerOf(by)?.globals?.there !== undefined &&
+                      !inventory.installed(name) &&
+                      !planned(name) &&
+                      inventory.known(name, version),
               }
             : {}),
         left,

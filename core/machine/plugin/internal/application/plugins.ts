@@ -170,6 +170,7 @@ export class Plugins {
         });
         return withAgreed(await settled(context, at, carried), {
             ...yes,
+            besides: plan.besides,
             left: [...yes.left, ...(await saidLeft(context, machine, plan.seen ?? []))],
         });
     }

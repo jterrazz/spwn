@@ -5,6 +5,7 @@ import { brewed } from '../domain/method.ts';
 import { unsure } from '../domain/record.ts';
 import { needing, simulation, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
+import type { Exact } from './exact.ts';
 import { byHand } from './identity.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -182,6 +183,12 @@ export async function saidLeft(
         );
     }
     return [...said, ...(old.length === 0 ? [] : [waits(old)])];
+}
+
+// value: what a plan and its install say of a version a person had put there before, which Spwn's file now names.
+export function alreadyHis(plugin: string, { name, version, way }: Exact): string {
+    const give = `To give it to Spwn, run \`${byHand(way, [name])?.repair ?? ''}\`, then apply`;
+    return `${plugin}: ${name.replace(/(?<=.)@[^@/]+$/u, '')} ${version} was already on the machine, so it stays yours: Spwn uses it, and never updates or removes it. ${give}`;
 }
 
 const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);

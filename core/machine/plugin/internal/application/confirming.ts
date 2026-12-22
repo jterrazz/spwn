@@ -6,7 +6,7 @@ import type { Changed, Install } from '../../contract/documents.ts';
 import { unsure, withReceipts } from '../domain/record.ts';
 import { copyOf } from './identity.ts';
 import { listing } from './listed.ts';
-import type { Act } from './planning.ts';
+import type { Act, Planned } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { heldBy } from './receipts.ts';
@@ -143,9 +143,13 @@ export async function confirmed(
     };
 }
 
-// value: the answer of an install, with the act a person's word ran first and what it left.
-export function withAgreed(changed: Changed, { left, ran }: Agreed): Changed {
-    const notices = [...(changed.notices ?? []), ...left];
+// value: the answer of an install, with the act a person's word ran first, what it left, and what its plan said of the
+// copies of a person (`besides`): a plan can be skipped, and the answer is what remains.
+export function withAgreed(
+    changed: Changed,
+    { besides = [], left, ran }: Agreed & Pick<Planned, 'besides'>,
+): Changed {
+    const notices = [...besides.map((one) => one.says), ...(changed.notices ?? []), ...left];
     return {
         ...changed,
         steps: [...ran.map(doneOf), ...changed.steps],

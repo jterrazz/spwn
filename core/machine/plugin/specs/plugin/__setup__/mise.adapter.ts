@@ -67,7 +67,8 @@ function listed(tools: Tools): string {
 }
 
 // value: how Spwn finds mise's folder of configuration, first in each of its shells that read or write its own file.
-const found = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { echo "mise names no folder of its configuration" >&2; exit 1; }`;
+const found =
+    String.raw`command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }; d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}'); [ -z "$w" ] || w=": $w"; echo "mise could not read its configuration$w" >&2; exit 1; }`;
 
 // value: the words of Spwn's step that asks mise to install a tool into its own file.
 const using = `${found}; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;
@@ -88,7 +89,14 @@ export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | u
         return undefined;
     }
     if (!held.has('mise')) {
-        return { exit: 127, output: 'mise: command not found\n' };
+        return program === 'mise'
+            ? { exit: 127, output: 'mise: command not found\n' }
+            : { errors: 'the shell finds no mise on the machine\n', exit: 127, output: '' };
+    }
+    if (program !== 'mise' && held.has('mise-broken')) {
+        const why = '~/.config/mise/config.toml: TOML parse error at line 1, column 7';
+        const errors = `mise could not read its configuration: ${why}\n`;
+        return { errors, exit: 1, output: '' };
     }
     if (read) {
         const tools = byTool(held);

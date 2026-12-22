@@ -5,6 +5,9 @@ import { stepFailed } from '../../contract/modes.ts';
 import { holdsName, listsName, providerOf } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 
+// value: the most of a shell's own first line of error a refusal repeats.
+const mostWords = 240;
+
 export async function listing(
     context: Context,
     machine: Machine,
@@ -19,9 +22,10 @@ export async function listing(
     if (ran.exit !== 0) {
         const first = words[0] ?? '';
         const named = words[3] ?? first;
-        throw stepFailed.of(
-            `cannot read package inventory with ${first === '/bin/sh' ? named : first}`,
-        );
+        const shell = first === '/bin/sh';
+        const why = shell ? (ran.errors ?? '').split('\n')[0]?.trim().slice(0, mostWords) : '';
+        const says = `cannot read package inventory with ${shell ? named : first}`;
+        throw stepFailed.of(why ? `${says}: ${why}` : says);
     }
     return ran.output;
 }

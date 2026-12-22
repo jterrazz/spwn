@@ -12,9 +12,18 @@ import { exactly, held, printed, text } from './read.ts';
 // are honoured, and a mise that names none installs nothing.
 export const managedFile = 'conf.d/spwn.toml';
 
+// invariant: a mise the shell does not find, and one that cannot read a file of its own, are each said as they are, the
+// second with the file and the place mise names; mise answers nothing at all then (mise 2026.12.14).
 const found = [
+    'command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }',
     String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p')`,
-    '[ -n "$d" ] || { echo "mise names no folder of its configuration" >&2; exit 1; }',
+    [
+        String.raw`[ -n "$d" ] || { w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}')`,
+        '[ -z "$w" ] || w=": $w"',
+        'echo "mise could not read its configuration$w" >&2',
+        'exit 1',
+        '}',
+    ].join('; '),
 ].join('; ');
 
 // value: the version Spwn's own file of mise pins a tool to, a line as `mise use` writes it, in the shell's `v`; none
@@ -247,6 +256,7 @@ export const mise: Provider = {
             '/bin/sh',
             '-c',
             `${found}; /bin/cat "$d/${managedFile}" 2>/dev/null; echo '${parting}'; exec ${rooted.join(' ')} ls --json`,
+            'mise',
         ],
         meets,
         names: tools,

@@ -181,15 +181,33 @@ describe('mise', () => {
         // Given - the very version the pin resolves to, which no file asks for
         const dev = ubuntu([plugin], 'mise-other:node@22.24.0');
 
-        // When - the plugin is installed, then removed
-        const [exit] = await dev.command(...installing(plugin));
+        // When - the plugin is planned, installed, then removed
+        const [, plan] = await planOf(dev, plugin);
+        const [exit, answer] = await dev.command(...installing(plugin));
         const rows = await dev.shelf.rows(background());
         const [removed] = await dev.command(...removal(plugin));
 
-        // Then - no receipt was taken, and the version was never removed
+        // Then - the plan and the install say whose it is, no receipt was taken, and the version was never removed
+        const his = `${plugin}: node 22.24.0 was already on the machine, so it stays yours: Spwn uses it, and never updates or removes it. ${gives}`;
+        expect([strict(plan, planned).notices, noticesOf(answer)]).toStrictEqual([[his], [his]]);
         expect([exit, removed]).toStrictEqual([0, 0]);
         expect([...rows.values()].join('')).not.toContain('"receipts":[{');
         expect(acts(dev)).toStrictEqual(['use node@22.24.0']);
+    });
+
+    test('a configuration mise cannot read is said by its own line, and nothing is done', async () => {
+        // Given - the owner's file of mise, broken
+        const dev = ubuntu([plugin], 'mise-broken');
+
+        // When - the plugin is planned
+        const [exit, , said] = await planOf(dev, plugin);
+
+        // Then - the plan is refused with the file and the place mise names
+        const why = '~/.config/mise/config.toml: TOML parse error at line 1, column 7';
+        expect([exit, acts(dev)]).toStrictEqual([1, []]);
+        expect(said).toContain(
+            `cannot read package inventory with mise: mise could not read its configuration: ${why}`,
+        );
     });
 
     // invariant: the owner's own file wins: nothing is installed for the plugin, and nothing is recorded.
