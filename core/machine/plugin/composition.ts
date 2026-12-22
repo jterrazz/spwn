@@ -135,8 +135,8 @@ function policyKey(): Key {
 }
 
 // value: the keys of a Machinefile the brick gives: `plugins` and `packs`, one union in order, `packs` waiting on
-// `plugins`, its record keeping the plugins of its packs, which `recordedPlugins` reads back (`keeps`, a seam of the
-// core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
+// `plugins`, the record of each keeping its plugins until they are taken back, which `recordedPlugins` reads back
+// (`keeps`, a seam of the core off the API); and `managers`, the chain's policy over managers both read (ADR-022, ADR-030). A document of
 // `plugins` is accepted only once each entry reads as a name or a pin. `plugins` carries out the update of every
 // record of the file's plugins, of both keys (`moving`, the same seam), as `machinefile update` and the night ask it.
 function keysOf(handed: Handed): readonly Key[] {
@@ -152,13 +152,18 @@ function keysOf(handed: Handed): readonly Key[] {
     });
     return [
         moving(
-            new Key(plugins, {
-                accepts: (raw) =>
-                    plugins.accepts?.(raw) ??
-                    refusal(() =>
-                        raw === '' || raw === 'null' ? [] : namesOf(strict(raw, pluginsDocument)),
-                    ),
-            }),
+            keeps(
+                new Key(plugins, {
+                    accepts: (raw) =>
+                        plugins.accepts?.(raw) ??
+                        refusal(() =>
+                            raw === '' || raw === 'null'
+                                ? []
+                                : namesOf(strict(raw, pluginsDocument)),
+                        ),
+                }),
+                recordedPlugins,
+            ),
             async (context, machine) => await prepareUpdate(context, handed, machine),
         ),
         policyKey(),

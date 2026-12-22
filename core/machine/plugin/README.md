@@ -521,11 +521,11 @@ key. Merely listing a pack for apply does not bake its plugins.
   file, completed records and a declared `plugins` key. For APT they ask whether the archive's version [orders after](internal/domain/ordering.ts) the recorded one, as dpkg does. Homebrew's differing version counts as newer. An unknown version never does.
   Changed or forbidden installs can be skipped with notices. At night
   a script update and a plugin update with any admin step are left out.
-- The [pack record](internal/application/packs.ts) can retain dropped
-  plugin names across ordinary applies until removal is requested.
-  A plugin already installed by a pack may leave no `plugins` record
-  if that key had no steps. Removal can then depend on the pack record.
-  Check both records before editing the file.
+- The [record of each key](internal/application/packs.ts) keeps a plugin
+  whose line left the file until an apply with `--remove` takes it back.
+  Until then a plan says in one line that it stays installed, with the
+  command that shows its removal. It is no need, and the night neither
+  says it nor removes anything.
 - With `--remove` the keys preserve packages required by incoming
   plugins and packs, including their dependencies. A shared record can leave removal to
   `plugins`. Dropping a plugin does not automatically remove everything
