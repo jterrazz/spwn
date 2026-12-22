@@ -16,10 +16,11 @@ import { Refusal } from '../../parts/refused.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, usePost } from './acting.ts';
-import { Rooms, Spawn, Summary } from './blocks.tsx';
+import { Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
 import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
+import { Rooms } from './rooms.tsx';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 

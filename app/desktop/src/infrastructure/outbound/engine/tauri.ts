@@ -3,6 +3,14 @@ import { Channel, invoke } from '@tauri-apps/api/core';
 import type { Work } from '../../../application/gateway/work.ts';
 import type { Heard, Line, Timer, Word } from './watched.ts';
 
+// value: a word as the process takes it: every part it may hold, null when the owner gave none.
+export const wordSent = (word: Word) => ({
+    confirmed: word.confirmed === true,
+    shown: word.shown ?? null,
+    target: word.target ?? null,
+    typed: word.typed ?? null,
+});
+
 // value: a call asked of the process, with its word: the handle it answers once it holds the connection, or why it
 // value: refused.
 async function asked(
@@ -13,13 +21,10 @@ async function asked(
 ): Promise<number | string> {
     try {
         return await invoke<number>('next_ask', {
+            ...wordSent(word),
             call,
             channel,
-            confirmed: word.confirmed === true,
             input,
-            shown: word.shown ?? null,
-            target: word.target ?? null,
-            typed: word.typed ?? null,
         });
     } catch (error: unknown) {
         return String(error);

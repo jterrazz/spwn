@@ -124,6 +124,7 @@ function Answers({
                     <article className="answer" key={spot.id}>
                         {extension.tab ? (
                             <button
+                                aria-label={`Open ${extension.name} on ${spot.name}`}
                                 className="open-place"
                                 onClick={() => {
                                     open({ page: 'machine', machine: spot.id, tab: id });
@@ -131,7 +132,7 @@ function Answers({
                                 type="button"
                             >
                                 <Icon name={spot.isDevice ? 'host' : 'cube'} />
-                                Open {extension.name} on {spot.name}
+                                {spot.name}
                                 <Icon name="chev" />
                             </button>
                         ) : (

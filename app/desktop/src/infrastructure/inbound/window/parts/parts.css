@@ -93,9 +93,6 @@
     height: 8px;
     width: 100%;
 }
-.row.need {
-    position: relative;
-}
 .nx {
     display: grid;
     place-items: center;
@@ -112,52 +109,52 @@
     width: 12px;
     height: 12px;
 }
-.row.need .tip {
-    position: absolute;
-    z-index: 20;
-    left: var(--sp6);
-    top: calc(100% - var(--sp1));
-    max-width: 360px;
-    padding: var(--sp2) var(--sp3);
-    border-radius: var(--r-row);
-    background: var(--s0);
-    box-shadow:
-        0 0 0 1px var(--edge),
-        0 16px 40px rgb(0 0 0/60%);
-    color: var(--t2);
-    font: var(--f-label);
-    white-space: normal;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s;
-}
-.row.need:hover .tip,
-.row.need:focus-within .tip {
-    opacity: 1;
-}
-@media (max-width: 720px) {
-    .row.need .tip {
-        left: var(--sp4);
-        right: var(--sp4);
-        max-width: none;
-    }
-}
+/* invariant: the sentence opens inside its own row, under a first line that does not move, so it hides no other row and
+   no button leaves the pointer. */
 .row.need {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: 0;
     cursor: default;
 }
-.row.need.pinned .tip {
-    position: static;
-    display: block;
-    max-width: none;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    opacity: 1;
+.row.need .tx {
+    min-height: var(--row);
+    justify-content: center;
+}
+/* invariant: a long need takes a second line before its fact is cut. */
+.row.need .tx b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.row.need .tip {
+    flex: 0 0 100%;
+    max-height: 0;
+    padding: 0 0 0 calc(8px + var(--sp3));
+    overflow: hidden;
     color: var(--t2);
+    font: var(--f-label);
+    opacity: 0;
+    transition:
+        max-height 0.15s,
+        padding 0.15s,
+        opacity 0.15s;
+}
+.row.need.pinned .tip,
+.row.need:has(:focus-visible) .tip {
+    max-height: 12em;
+    padding-bottom: var(--sp3);
+    opacity: 1;
 }
 .row.need .nx {
     display: none;
+}
+@media (hover: hover) {
+    .row.need:hover .tip {
+        max-height: 12em;
+        padding-bottom: var(--sp3);
+        opacity: 1;
+        transition-delay: 0.15s;
+    }
 }
 @media (hover: none) {
     .row.need {
@@ -165,13 +162,6 @@
     }
     .row.need .nx {
         display: grid;
-    }
-    .row.need:hover .tip,
-    .row.need:focus-within .tip {
-        opacity: 0;
-    }
-    .row.need.pinned .tip {
-        opacity: 1;
     }
 }
 .okc {
@@ -206,11 +196,6 @@
         min-height: 0;
         max-height: 0;
         opacity: 0;
-    }
-}
-@media (max-width: 720px) {
-    .row.need .tx b {
-        white-space: normal;
     }
 }
 .asof .asv {
