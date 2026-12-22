@@ -254,12 +254,12 @@ describe('places', () => {
         [
             'a user and a password',
             'https://user:pw@get.example/i.sh',
-            '"https://withheld@get.example/i.sh"',
+            '"https://withheld@get.example/i.sh" (what stands before the @ is a user part, not the host: the host is get.example)',
         ],
         [
             'a user that looks like the host',
             'https://get.example@evil.example/i.sh',
-            '"https://get.example@evil.example/i.sh"',
+            '"https://withheld@evil.example/i.sh" (what stands before the @ is a user part, not the host: the host is evil.example)',
         ],
     ])(
         'a script fetched from an address with %s is refused as unfit before anything is fetched',
