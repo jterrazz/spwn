@@ -150,13 +150,13 @@ async function sameOrigin(
     }
 }
 
-// invariant: an update of a clone takes its HEAD and fetches nothing: what changed is read between the two commits
-// through git's objects, the new commit holds the layout of the Library, and only then is the record written.
-export async function movedClone(
+// value: the commit an update of a clone would take and the files that differ there, read through git's objects alone,
+// once its origin is the one followed and that commit holds the layout of the Library.
+export async function aheadOf(
     sources: Sources,
     context: Context,
     one: Source & { clone: string },
-): Promise<Moved> {
+): Promise<{ readonly changed: readonly string[]; readonly commit: string }> {
     await sameOrigin(sources, context, one);
     let commit: string;
     let changed: readonly string[];
@@ -167,6 +167,17 @@ export async function movedClone(
         throw cloneFailure(one.name, one, error);
     }
     await faulted(sources, context, { ...one, commit });
+    return { changed, commit };
+}
+
+// invariant: an update of a clone takes its HEAD and fetches nothing: what changed is read between the two commits
+// through git's objects, the new commit holds the layout of the Library, and only then is the record written.
+export async function movedClone(
+    sources: Sources,
+    context: Context,
+    one: Source & { clone: string },
+): Promise<Moved> {
+    const { changed, commit } = await aheadOf(sources, context, one);
     try {
         await sources.followed.follow(context, { ...one, commit });
     } catch (error) {

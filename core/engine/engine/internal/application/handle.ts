@@ -146,6 +146,8 @@ export function handle(given: Handed): Machine {
         },
         run: async (context, ...command) => await run(context, command),
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
+        fileNaming: async (context) => await given.switches.fileNaming(context, machine, of.name),
+        turnedHere: async (context) => await given.switches.turnedHere(context, machine, of.name),
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };
     return opened;

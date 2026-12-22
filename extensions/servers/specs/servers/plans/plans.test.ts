@@ -1,0 +1,111 @@
+import { newMachine } from '@spwn/core/engine/extensiontest';
+import type { Machine } from '@spwn/core/engine/extensiontest';
+import { servers } from '@spwn/extensions/servers';
+
+const nothing = 'Start nothing now or with the Mac, and bring nothing back when it stops';
+
+async function planned(machine: Machine, ...given: readonly string[]): Promise<unknown> {
+    const words = ['servers', 'enable', '--on', 'web', ...given, '--plan'];
+    const [exit, answered, refused] = await machine.command(...words);
+    return exit === 0 ? JSON.parse(answered) : refused;
+}
+
+describe('plans', () => {
+    test('an enable foretold says the mark and the check, never its query, and marks nothing', async () => {
+        // Given - a machine never enabled
+        const machine = newMachine('web', servers());
+
+        // When - it is foretold with a check that holds a secret, then with none
+        const checked = await planned(machine, '--check', 'https://web.example/health?key=s3cret');
+        const bare = await planned(machine);
+        const on = await machine.turnedOn();
+
+        // Then - each says what is asked and what is not done, and nothing ran or was kept
+        expect(checked).toStrictEqual({
+            steps: [
+                'Mark web as a server',
+                'Ask https://web.example/health from web each time its servers are listed',
+                nothing,
+            ],
+            writes: ['the switch of servers on web: on', 'servers.check/web'],
+        });
+        expect(bare).toStrictEqual({
+            steps: [
+                'Mark web as a server',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                nothing,
+            ],
+            writes: ['the switch of servers on web: on'],
+        });
+        expect([on, machine.ran]).toStrictEqual([false, []]);
+    });
+
+    test('a second check foretold names the one it replaces', async () => {
+        // Given - a server asked a check
+        const machine = newMachine('web', servers());
+        const enable = ['servers', 'enable', '--on', 'web', '--check', 'web:5432'];
+        await machine.command(...enable, '--confirm', 'web');
+
+        // When - another check is foretold
+        const plan = await planned(machine, '--check', 'web:80');
+
+        // Then - both are said, and the switch, on already, is no write
+        expect(plan).toMatchObject({
+            steps: [
+                'Leave web marked as a server',
+                'Ask web:80 from web each time its servers are listed, in place of web:5432',
+                nothing,
+            ],
+            writes: ['servers.check/web'],
+        });
+    });
+
+    test('a machine that is a server by the choice for every machine is given a switch of its own, and the plan says it', async () => {
+        // Given - a machine never enabled itself, where every machine is a server
+        const machine = newMachine('web', servers()).chosenEverywhere(true);
+
+        // When - it is foretold, enabled, then foretold again
+        const first = await planned(machine);
+        const before = await machine.turnedHere();
+        await machine.command('servers', 'enable', '--on', 'web', '--confirm', 'web');
+        const after = await machine.turnedHere();
+        const again = await planned(machine);
+
+        // Then - the first plan names the switch the enable then writes, and the second has none left to name
+        expect(first).toMatchObject({
+            steps: [
+                'Mark web as a server by its own switch: it is one today by a choice made for every machine',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                nothing,
+            ],
+            writes: ['the switch of servers on web: on'],
+        });
+        expect(again).toMatchObject({ writes: [] });
+        expect([before, after]).toStrictEqual([false, true]);
+    });
+
+    test('a bad check, and a file that says off, refuse the plan as they refuse the enable', async () => {
+        // Given - a machine, and one whose file says it is no server
+        const free = newMachine('web', servers());
+        const held = newMachine('web', servers()).follows('mac.yaml', false);
+
+        // When - a bad check and an enable are foretold, and one whose file says on
+        const bad = await planned(free, '--check', 'broken');
+        const off = await planned(held);
+        const named = await planned(newMachine('web', servers()).follows('mac.yaml', true));
+
+        // Then - the first two are refused, and the last writes no switch
+        expect([bad, off]).toStrictEqual([
+            'servers.bad-check: web',
+            'servers.declared: mac.yaml: servers: off',
+        ]);
+        expect(named).toMatchObject({
+            steps: [
+                'Leave web marked as a server, by mac.yaml',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                nothing,
+            ],
+            writes: [],
+        });
+    });
+});
