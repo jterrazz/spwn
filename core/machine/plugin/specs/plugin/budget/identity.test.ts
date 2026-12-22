@@ -30,6 +30,14 @@ const bends: Readonly<Record<string, Bend>> = {
         ...ran,
         output: `Package: other\nVersion: 9\n\n${ran.output}`,
     }),
+    'an answer that lists each name twice': (ran) => ({
+        ...ran,
+        output: ran.output.replaceAll(/\[(?<all>\{.*?\})\]/gu, '[$<all>,$<all>]'),
+    }),
+    'an answer of other versions that says it failed': (ran) => ({
+        exit: 100,
+        output: ran.output.replaceAll(/\b[12]\.0\b/gu, '9.9'),
+    }),
     'a line of a greeting before the answer': (ran) => ({ ...ran, output: `0\n${ran.output}` }),
     'an empty answer that says it went well': () => ({ exit: 0, output: '' }),
     'a command that never answered': () => {
@@ -86,6 +94,69 @@ describe('identity', () => {
         expect(one).toStrictEqual(other);
         expect(one).toContain('apt holds no package named exactly "deb-13"');
         expect(count(together.dev.ran, 'apt-cache')).toBeLessThanOrEqual(16);
+    });
+
+    // invariant: a grouped read is there to ask less: when it finds nothing it costs a question or two, never one a name.
+    test('a file of which no name is held is refused in no more questions than two past those of each alone', async () => {
+        // Given - an archive that holds none of the names, and refuses each read of one
+        const [together, single] = [bigWorld(), bigWorld('linux', alone)];
+        for (const { dev } of [together, single]) {
+            dev.fails.add('apt-cache');
+        }
+
+        // When - the file is planned on each
+        const [one, other] = [await plannedBy(together), await plannedBy(single)];
+
+        // Then - the same refusal
+        expect(one).toStrictEqual(other);
+        expect(one).toContain('apt holds no package named exactly');
+        expect(count(together.dev.ran, 'apt-cache')).toBeLessThanOrEqual(3);
+    });
+
+    test.each(systems)(
+        'on %s a manager whose reads of several names all fail costs two questions more at most',
+        async (system) => {
+            // Given - a machine that fails every grouped read, and one that says it cannot run them
+            const failing = bigWorld(system, () => ({ exit: 100, output: '' }));
+            const single = bigWorld(system, alone);
+
+            // When - the file is planned on each
+            const [one, other] = [await plannedBy(failing), await plannedBy(single)];
+
+            // Then - the same plan, two questions more for each manager that answers several names
+            expect(one).toStrictEqual(other);
+            const managers = system === 'linux' ? 1 : 2;
+            expect(failing.dev.ran.length).toBeLessThanOrEqual(
+                single.dev.ran.length + 2 * managers,
+            );
+        },
+    );
+
+    // invariant: a manager is read in one language, whatever the machine speaks, alone or with others.
+    test.each(
+        systems.flatMap((system) => [
+            { how: 'together', system, bend: undefined },
+            { how: 'alone', system, bend: alone },
+        ]),
+    )('on $system each name asked $how is asked in the C locale', async ({ bend, system }) => {
+        // Given - a machine that keeps the very words it is handed
+        const big = bigWorld(system, bend);
+        const { run } = big.dev;
+        const asked: string[] = [];
+        Object.defineProperty(big.dev, 'run', {
+            value: async (...given: Parameters<typeof run>) => {
+                asked.push(given.slice(1).map(String).join(' '));
+                return await run(...given);
+            },
+        });
+
+        // When - the file is planned
+        await plannedBy(big);
+
+        // Then - every question about a name opens with the locale
+        const names = asked.filter((line) => /apt-cache|brew info|bun pm view|latest /u.test(line));
+        expect(names.length).toBeGreaterThan(2);
+        expect(names.filter((line) => !line.startsWith('env LC_ALL=C '))).toStrictEqual([]);
     });
 
     test('a manager that is not there is refused as it is alone, and is not asked again for each name', async () => {
