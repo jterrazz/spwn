@@ -1,4 +1,6 @@
-import { refused as declined, failed, Mode, wire } from '@spwn/core/extension';
+import { refused as declined, failed, Mode } from '@spwn/core/extension';
+
+import { portsDocument } from './answered.ts';
 
 // value: who may reach a port of a machine, from the narrowest: the machine itself, the private network its owner's
 // machines share, or anyone on the internet. Go names them `Local`, `Private` and `Public`; the two last are words
@@ -21,74 +23,6 @@ export const schemes: readonly string[] = ['on', 'off'];
 // the machine's network reaches, which needs its owner to say whether it should; the private network alone; or the
 // machine alone.
 export const needsYou = 'needs-you';
-
-// value: one port a program of the machine listens on that is neither shared nor declared: who reaches it, the widest
-// of its addresses, and each address it listens at, `*` for every interface.
-export type Listening = {
-    readonly program?: string;
-    readonly on: readonly string[];
-    readonly port: number;
-    readonly reach: string;
-};
-
-// value: one port shared: who reaches it, and the link they reach it at.
-export type Shared = { readonly link: string; readonly port: number; readonly to: string };
-
-// value: one port declared public, what exposes it, and where it is reached, none when only its route is known: an
-// http or https URL said by its scheme, its host, its port and its path, never its query nor its fragment.
-export type Declared = { readonly port: number; readonly url?: string; readonly via: string };
-
-// value: an entry of the private network that serves a port Spwn stopped sharing, until the network takes it back.
-export type Owed = { readonly port: number; readonly served: number; readonly to: string };
-
-// value: the ports of a machine: whether its private shares are served over https or plain http; the shares, each with
-// its audience and its link; the ports declared public by something outside Spwn; each entry of the private network the
-// network did not take back yet, which Spwn asks it to remove again at every beat; and every other port a program
-// listens on, by who reaches it, which `ports.list` alone reads and every other call answers empty.
-export type Ports = {
-    readonly declared: readonly Declared[];
-    readonly https: boolean;
-    readonly listening: readonly Listening[];
-    readonly machine: string;
-    readonly owed: readonly Owed[];
-    readonly shares: readonly Shared[];
-};
-
-const sharedDocument = wire.document('', {
-    port: wire.integer(),
-    to: wire.text(),
-    link: wire.text(),
-});
-
-const declaredDocument = wire.document('', {
-    port: wire.integer(),
-    via: wire.text(),
-    url: wire.sometimes(wire.text()),
-});
-
-const owedDocument = wire.document('', {
-    port: wire.integer(),
-    served: wire.integer(),
-    to: wire.text(),
-});
-
-const addresses = wire.list(wire.text());
-
-const listeningDocument = wire.document('', {
-    port: wire.integer(),
-    reach: wire.text(),
-    on: addresses,
-    program: wire.sometimes(wire.text()),
-});
-
-export const portsDocument = wire.document('', {
-    machine: wire.text(),
-    https: wire.bool(),
-    shares: wire.list(sharedDocument),
-    declared: wire.list(declaredDocument),
-    owed: wire.list(owedDocument),
-    listening: wire.list(listeningDocument),
-});
 
 export const notAPort = new Mode({
     code: 'ports.not-a-port',
@@ -146,6 +80,15 @@ export const signedOut = new Mode({
     repair: 'run `tailscale status` on the machine and check the connection before sharing again',
     type: declined,
     when: 'Spwn could not confirm that Tailscale is signed in on this machine',
+});
+
+// invariant: a guest's Mac shares for it only when the guest clearly has no Tailscale of its own. One that is there and
+// says anything but signed in or signed out is this refusal, so no network is chosen on a doubt.
+export const unclear = new Mode({
+    code: 'ports.tailscale-unclear',
+    repair: 'run `tailscale status` on the machine, then start Tailscale there and sign it in; for a guest to be shared through its Mac instead, sign it out there or remove it',
+    type: declined,
+    when: 'Tailscale is on the machine and says neither signed in nor signed out, so nothing was shared',
 });
 
 export const taken = new Mode({
@@ -223,6 +166,7 @@ export const share = {
         unknownAudience,
         noTailscale,
         signedOut,
+        unclear,
         taken,
         noFunnelPort,
         stillShared,
@@ -240,7 +184,7 @@ export const share = {
     mark: 'confirm',
     name: 'ports.share',
     summary:
-        "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.",
+        "Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.",
     when: 'to',
     word: audience.public,
 } as const;

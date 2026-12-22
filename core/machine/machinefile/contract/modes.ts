@@ -96,7 +96,14 @@ export const nightUnpinned = new Mode({
     code: 'machinefile.night-unpinned',
     repair: 'review the shared file, then follow it again with `spwn machinefile follow <file> --on <machine>`, which keeps its hour',
     type: refused,
-    when: 'the night applied no new work, since nobody allowed it to for this shared file as it is now; `spwn machinefile follow` with the same file turns it on again',
+    when: 'the night added nothing new, since the shared file now reads a source you have not allowed; `spwn machinefile follow` with the same file allows it',
+});
+
+export const nightEnded = new Mode({
+    code: 'machinefile.night-ended',
+    repair: 'nothing to do: `spwn machinefile list --on <machine>` says what it follows now, and when',
+    type: refused,
+    when: 'you changed what the machine follows, or its hour, while the night worked, so the night stopped there',
 });
 
 export const nightWaits = new Mode({

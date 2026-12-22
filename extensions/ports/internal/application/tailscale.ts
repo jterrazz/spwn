@@ -1,11 +1,16 @@
+import type { Ran } from '@spwn/core/extension';
+
 import { audience, noFunnelPort, stillShared, taken } from '../../contract/ports.ts';
-import type { Entry } from '../domain/ports.ts';
+import type { Entry, Share } from '../domain/ports.ts';
 import { macPorts, mostPerGuest, onMac, reaching, target } from '../domain/ports.ts';
 import type { Table } from '../domain/table.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
 
 // value: the exit of a shell asked for a program it does not have.
 export const noProgram = 127;
+
+// value: the line of `tailscale status` on a machine signed in to no tailnet.
+const loggedOut = 'Logged out.';
 
 export const status: readonly string[] = ['tailscale', 'status'];
 export const served: readonly string[] = ['tailscale', 'serve', 'status', '--json'];
@@ -28,13 +33,22 @@ export function off(entry: Entry): readonly string[] {
     return ['tailscale', verb(entry), scheme(entry), String(entry.served), 'off'];
 }
 
+// invariant: a machine clearly has no Tailscale of its own when no program answers by that name, or when Tailscale says
+// it is logged out by its own line; any other failure says nothing of who would share.
+export function without(ran: Ran): boolean {
+    return (
+        ran.exit === noProgram || ran.output.split('\n').some((line) => line.trim() === loggedOut)
+    );
+}
+
 export function firstLine(output: string, exit: number): string {
     const [line = ''] = output.trim().split('\n');
     return line === '' ? `exit ${String(exit)}` : line;
 }
 
-export function still(name: string, shared: number, to: string): Error {
-    return stillShared.of(`${name}: ${String(shared)}, still reached by ${to}`);
+export function still(name: string, share: Share, through: string | undefined): Error {
+    const by = through === undefined ? share.to : `${share.to} through ${through}`;
+    return stillShared.of(`${name}: ${String(share.port)}, still reached by ${by}`);
 }
 
 // value: where a share is asked: the machine's name, what its network serves, its table, its port and its audience.
@@ -69,6 +83,11 @@ export function placed(asked: Asked): Entry {
     return table.plain ? { ...entry, plain: true } : entry;
 }
 
+// value: the machine a refusal of a guest's share is about, its Mac, and what it was asked for.
+export function instead(mac: string, guest: string, shared: number): string {
+    return `${mac}, which would share ${String(shared)} of ${guest}`;
+}
+
 // value: where a guest's share is asked of its Mac: the share as `placed` takes it, the guest's address, the Mac's
 // name, and the ports a program of the Mac itself listens on.
 export type Through = Asked & {
@@ -87,7 +106,7 @@ export function throughMac(asked: Through): Entry {
     if (to === audience.public) {
         const free = net.funnel();
         if (free === undefined) {
-            throw noFunnelPort.of(said);
+            throw noFunnelPort.of(instead(mac, name, shared));
         }
         return { ...proxied, funnel: true, served: free };
     }

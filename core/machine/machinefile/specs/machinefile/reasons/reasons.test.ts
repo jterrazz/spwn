@@ -19,9 +19,14 @@ describe('reasons', () => {
     afterEach(settled);
 
     test.each([
-        ['a step fails', 'chores: shout\n', 'machinefile.step-failed'],
-        ['a key cannot be planned', 'broken: now\n', 'machinefile.key-refused'],
-    ])('when %s, the list, the needs and the journal say so', async (_, text, code) => {
+        ['a step fails', 'chores: shout\n', 'machinefile.step-failed', 'a step did not succeed'],
+        [
+            'a key cannot be planned',
+            'broken: now\n',
+            'machinefile.key-refused',
+            'the owner of the key did not accept',
+        ],
+    ])('when %s, the list, the needs and the journal say so', async (_, text, code, says) => {
         // Given - a night allowed to apply a file that cannot be carried out
         const on = await sleeping({ keys: [chores, broken], shelf: shared(text) });
         await on.ask('follow', '@studio/dev', '--nightly', '03:00');
@@ -29,12 +34,17 @@ describe('reasons', () => {
 
         // Then - the reason outlives the beat, with the command to read what is left
         const [, thrown] = await on.night('2026-12-02T03:00');
-        expect(thrown).toContain(code);
         const left = JSON.stringify(await on.left());
-        expect(left).toContain(`the night stopped before it finished: ${code}: `);
-        expect(left).toContain('run `spwn machinefile plan --on dev` by day to see what is left');
-        expect(JSON.stringify(await on.needs())).toContain(code);
-        expect(on.journal).toStrictEqual([`machinefile.nightly dev ${code}`]);
+        expect(left).toContain(`Spwn stopped before the end: ${says}`);
+        expect(left).toMatch(/run `spwn machinefile plan --on dev` by day to see what is left/u);
+        expect(JSON.stringify(await on.needs())).toContain(
+            `Last night: Spwn stopped before the end: ${says}`,
+        );
+        expect([thrown.includes(code), left.includes(code), on.journal]).toStrictEqual([
+            true,
+            false,
+            [`machinefile.nightly dev ${code}`],
+        ]);
     });
 
     test('a source that moves during the night stops it with its reason', async () => {
@@ -55,7 +65,9 @@ describe('reasons', () => {
         // Then - neither revision is applied, and the reason stays
         const [ran] = await on.night('2026-12-02T03:00');
         expect(ran).toStrictEqual(['say done']);
-        expect(JSON.stringify(await on.left())).toContain('machinefile.plan-changed');
+        expect(JSON.stringify(await on.left())).toContain(
+            'the file or the machine changed while Spwn worked',
+        );
         expect(on.journal).toStrictEqual(['machinefile.nightly dev machinefile.plan-changed']);
     });
 
@@ -67,7 +79,9 @@ describe('reasons', () => {
         await on.night('2026-12-02T03:00');
 
         // Then - each admin step is said, and the refusal is a line
-        expect(JSON.stringify(await on.left())).toContain('install git as root: an admin step');
+        expect(JSON.stringify(await on.left())).toContain(
+            'install git as root: it needs an administrator',
+        );
         expect(on.journal).toStrictEqual(['machinefile.nightly dev machinefile.night-refused']);
     });
 
@@ -100,7 +114,7 @@ describe('reasons', () => {
         expect(left).toStrictEqual([
             {
                 key: '',
-                says: 'the night was interrupted twice before it finished; run `spwn machinefile plan --on dev` by day to see what is left',
+                says: 'Spwn was interrupted twice and left the work for you; run `spwn machinefile plan --on dev` by day to see what is left',
             },
         ]);
         const line = 'machinefile.nightly dev machinefile.night-cut';
@@ -122,6 +136,6 @@ describe('reasons', () => {
         // Then - the beat throws the step's failure, and the list keeps it
         const [, thrown] = await on.night('2026-12-02T03:00');
         expect(thrown).toContain('machinefile.step-failed');
-        expect(JSON.stringify(await on.left())).toContain('machinefile.step-failed');
+        expect(JSON.stringify(await on.left())).toContain('a step did not succeed');
     });
 });

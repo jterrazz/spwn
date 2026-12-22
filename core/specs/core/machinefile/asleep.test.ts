@@ -6,11 +6,13 @@ import { defineKey } from '../../../extension/key.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
 import type { Laid } from '../__setup__/laid.ts';
+import { debian } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { ask } from './__setup__/ask.ts';
 
 const file = '@studio/dev';
+const booted = debian([]);
 const base: Laid = { name: 'base', recorded: false, running: false, whole: true };
 
 // value: a fleet whose dev follows a shared file at 03:00, and whose next night a person interrupts once, while the
@@ -42,8 +44,11 @@ async function asleep(dev: Laid, act: (on: Fleet) => Promise<void>) {
         }),
         extensions: [poem],
         guests: {
-            answers: (_name, command) =>
-                command[0] === 'say' ? { errors: '', exit: 0, output: '' } : undefined,
+            ...booted,
+            answers: (name, command) =>
+                command[0] === 'say'
+                    ? { errors: '', exit: 0, output: '' }
+                    : booted.answers?.(name, command),
             registry: 'base',
             resizes: true,
         },
@@ -79,7 +84,7 @@ describe('asleep', () => {
     });
 
     test('a machine deleted and made again during the night never receives its plan', async () => {
-        // Given - a replacement under the same name, which follows the same file at the same hour
+        // Given - a running replacement under the same name, which follows the same file at the same hour
         const { acted, on, verbs } = await asleep(
             { name: 'dev', running: false, whole: true },
             async (fleeted) => {
@@ -95,12 +100,13 @@ describe('asleep', () => {
                     '--nightly',
                     '03:00',
                 );
+                await ask(fleeted, 'machines', 'start', 'dev');
             },
         );
 
-        // Then - nothing ran on it, nothing started it, and the old night left no trace on it
-        expect(acted).toBe(true);
-        expect(verbs.filter((verb) => verb === 'exec' || verb === 'run')).toStrictEqual([]);
+        // Then - it runs, no step of the old night reached it, and that night left no trace on it
+        expect([acted, verbs.includes('run')]).toStrictEqual([true, true]);
+        expect(on.asked).not.toContainEqual(['exec', 'dev', 'say', 'hello']);
         const rows = await on.rows();
         expect(rows.filter((row) => row.store === 'machinefile.nights')).toStrictEqual([]);
         const listed = await ask(on, 'machinefile', 'list', '--on', 'dev');
@@ -120,6 +126,6 @@ describe('asleep', () => {
         expect(acted).toBe(true);
         expect(verbs.filter((verb) => verb === 'run')).toStrictEqual([]);
         const listed = await ask(on, 'machinefile', 'list', '--on', 'dev');
-        expect(listed).toContain('the night stopped before it finished');
+        expect(listed).toContain('Spwn stopped before the end');
     });
 });
