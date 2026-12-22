@@ -3,7 +3,8 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 // value: the person at this terminal, when one is there: whether one is, the input they type when asked, after what it is about, the editor
-// run on a file and the program run with its words, each at this terminal and ending with its status. Every program
+// run on a file and the program run with its words, each at this terminal and ending with its status, and a sentence told
+// beside the answers. Every program
 // is run from its words alone, never through a shell.
 export type Seat = {
     readonly ask: (input: Input, about?: string) => Promise<string>;
@@ -14,6 +15,7 @@ export type Seat = {
         program: string,
         args: readonly string[],
     ) => Promise<number>;
+    readonly tell: (sentence: string) => void;
 };
 
 // value: one command a person may type, by its words, and the flags it takes, as Tab completes them.

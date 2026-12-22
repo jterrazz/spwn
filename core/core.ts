@@ -66,6 +66,7 @@ import { here, compose as setup, store as setups } from './machine/setup/composi
 import { naming } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
+export { seated } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { listDownloading } from './machine/plugin/contract/modes.ts';

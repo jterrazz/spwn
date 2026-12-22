@@ -42,10 +42,28 @@ sign-in code. Treat it as private, check the provider's instructions and
 list the accounts again to confirm the result. A provider waiting for input
 may never return a code through this call.
 
+## Which service asks its questions at a terminal?
+
+An entry with `terminal: true` waits for a person, so its program never runs
+inside the call. [Claude](store/sign-in/claude.yaml) is the one shipped.
+At a terminal, `spwn accounts sign-in claude --on dev` checks the status,
+then opens the declared words on `dev` and hands you the session. What you
+type goes to the service alone. The journal says that the sign-in was
+opened, never that it succeeded. Read the account again to know.
+
+- With nobody at the terminal, under `--json` or from an apply, it is refused.
+  The command line adds `--attended` itself. Leave it out.
+- It is offered on machines Spwn runs, never on This Mac.
+- A machine that is off, holds no Claude or is already signed in opens nothing.
+
+GitHub and npm keep the call above. A plugin's check can name an entry under
+[`sign-in`](../../core/plugin/check.ts), so its row serves the entry's key.
+
 ## What should a test check?
 
 [Call specs](specs/accounts/calls/) exercise how the provider answers, including a
-missing provider and an existing session. [Output specs](specs/accounts/secrets/)
+missing provider and an existing session. [Terminal specs](specs/accounts/terminal/)
+prove who may open one and what is never run. [Output specs](specs/accounts/secrets/)
 use synthetic data to check what reaches the reader. Signing out can
 end the provider session on the target. For `spwn accounts sign-out gh --on dev`,
 check the service and machine before adding bare `--yes`.

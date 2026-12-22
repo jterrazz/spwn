@@ -5,7 +5,7 @@ import type { Handler, Meta } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
-import type { Page } from './contract/documents.ts';
+import type { Page, Reached } from './contract/documents.ts';
 import { exec, ssh } from './contract/machines.ts';
 import { unlock as unlocking, wake as waking } from './contract/macs.ts';
 import { badMount } from './contract/modes.ts';
@@ -17,9 +17,11 @@ import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
+import { login } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
+import { inGuest } from './internal/infrastructure/here/local.ts';
 import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
@@ -65,6 +67,12 @@ export { place, shownBy } from './internal/application/place.ts';
 
 // value: the words the command line runs a login to a machine reached by, the system's own ssh first.
 export { login } from './internal/domain/login.ts';
+
+// invariant: a program a person answers at their terminal is run on the machine as the engine runs one there, found in
+// the machine's fixed folders and never by the shell of its user, whose PATH a session with a command never sets.
+export function seated(reached: Reached, words: readonly string[]): readonly string[] {
+    return login(reached, words.length === 0 ? words : inGuest(words), true);
+}
 
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
 export { identified } from './internal/domain/name.ts';

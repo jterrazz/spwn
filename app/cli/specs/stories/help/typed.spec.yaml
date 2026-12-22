@@ -94,7 +94,7 @@ runs:
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
             checks run: Read every check the machine expects, or just one by name. Nothing on it changes.
             accounts list: List the sign-ins a machine is offered, and who is signed in to each.
-            accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
+            accounts sign-in: Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.
             accounts sign-out: Sign a machine out of a provider.
             activity show: Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
             activity cause: Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.

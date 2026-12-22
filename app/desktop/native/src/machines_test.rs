@@ -1,10 +1,12 @@
+use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use super::{
-    command_line, exec_words, here_words, named, open_words, opener, run, ssh_words, COMMAND_LINE, OPENER, OPENERS,
-    PROGRAM, THIS_MAC,
+    asked, command_line, exec_words, here_words, named, open_words, opener, run, signable, signer, signs, ssh_words,
+    COMMAND_LINE, OPENER, OPENERS, PROGRAM, SIGNER, THIS_MAC,
 };
 use crate::engine_child::UNDER_RESOURCES;
 use crate::next::REACHED;
@@ -171,4 +173,100 @@ fn a_command_runs_as_its_words_and_is_ended_past_its_time() {
     assert!(!ran.ended && !ran.cut);
     let slow = run(&program, &words(&["slow"]), Duration::from_millis(300)).unwrap();
     assert_eq!((slow.exit, slow.ended), (None, true));
+}
+
+// invariant: a sign-in is two names and never a command, each refused before the engine is asked or anything is written;
+// This Mac is no machine a sign-in opens on.
+#[test]
+fn a_sign_in_is_two_names_and_never_a_command() {
+    let under = folder("signs");
+    let program = PathBuf::from("/x/spwn-next");
+    assert_eq!(signs("dev", "claude"), Ok(()));
+    for (machine, service) in [
+        ("dev;open -a Calculator", "claude"),
+        ("-o", "claude"),
+        (THIS_MAC, "claude"),
+        ("dev", "claude auth login"),
+        ("dev", "--yes"),
+        ("dev", "../dev"),
+        ("dev", "a.b"),
+        ("dev", ""),
+    ] {
+        assert!(signs(machine, service).is_err(), "{machine:?} {service:?}");
+        assert!(signer(&under, &program, "/h", machine, service).is_err(), "{machine:?} {service:?}");
+        assert_eq!(
+            asked(&under.join("nobody.sock"), machine, service, Duration::from_secs(1)),
+            signs(machine, service)
+        );
+    }
+    assert!(!under.join(OPENERS).exists());
+}
+
+// invariant: the opener of a sign-in is the same text whatever is signed in to, and, run as Terminal runs it, runs the
+// program with the service and the machine of its own name as whole words, the machine always named by `--on`.
+#[test]
+fn the_opener_of_a_sign_in_names_the_machine_in_full() {
+    let under = folder("signed");
+    let program = under.join("said.sh");
+    std::fs::write(&program, "#!/bin/sh\nprintf '%s|' \"$HOME\" \"$@\"\n").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let path = signer(&under, &program, "/home of me", "qa3-linux", "claude").unwrap();
+    assert_eq!(path, under.join(OPENERS).join("qa3-linux.claude.command"));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), SIGNER);
+    assert!(!SIGNER.contains("claude") && !SIGNER.contains("qa3"));
+    let ran = std::process::Command::new(&path).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "/home of me|accounts|sign-in|claude|--on|qa3-linux|");
+}
+
+fn row(state: &str, more: &str) -> String {
+    format!(r#"{{"answer":{{"machine":"dev","signins":[{{"provider":"claude","label":"Claude","state":"{state}","who":""{more}}}]}}}}"#)
+}
+
+// invariant: a sign-in opens only on a service the engine reads as signed out or expired; every
+// other answer is its own sentence, and what the service said of who is signed in is never in it.
+#[test]
+fn a_sign_in_opens_only_where_the_engine_reads_one_missing() {
+    assert_eq!(signable(&row("signed-out", ""), "dev", "claude"), Ok(()));
+    assert_eq!(signable(&row("expired", ""), "dev", "claude"), Ok(()));
+    for (line, says) in [
+        (row("signed-in", ""), "dev is already signed in to Claude"),
+        (row("unread", r#","why":"`claude` is not on this machine""#), "`claude` is not on this machine"),
+        (row("unread", ""), "Claude did not say who is signed in on dev"),
+        (String::from(r#"{"failure":{"code":"accounts.no-provider","says":"no entry: claude"}}"#), "no entry: claude"),
+        (String::from(r#"{"failure":{"code":"machine.off","when":"dev is off"}}"#), "dev is off"),
+        (String::from(r#"{"answer":{"signins":[]}}"#), "the sign-in to claude on dev could not be read"),
+        (String::from("no line of the engine"), "the sign-in to claude on dev could not be read"),
+    ] {
+        assert_eq!(signable(&line, "dev", "claude"), Err(String::from(says)), "{line}");
+    }
+}
+
+// invariant: the engine is asked one read, by the two names and no word; one that is not there, or silent past the time
+// given, opens nothing.
+#[test]
+fn a_sign_in_is_asked_of_the_engine_before_terminal_opens() {
+    let at = folder("asked").join("e.sock");
+    let absent = asked(&at, "dev", "claude", Duration::from_secs(1));
+    assert_eq!(absent, Err(String::from("the engine is not there to ask")));
+
+    let listener = UnixListener::bind(&at).unwrap();
+    let engine = std::thread::spawn(move || {
+        let (mut answering, _) = listener.accept().unwrap();
+        let mut line = String::new();
+        BufReader::new(answering.try_clone().unwrap()).read_line(&mut line).unwrap();
+        answering.write_all(format!("{}\n", row("signed-out", "")).as_bytes()).unwrap();
+        let (silent, _) = listener.accept().unwrap();
+        (line, silent)
+    });
+    let opens = asked(&at, "dev", "claude", Duration::from_secs(5));
+    let late = asked(&at, "dev", "claude", Duration::from_millis(200));
+    let (line, _silent) = engine.join().unwrap();
+
+    assert_eq!(opens, Ok(()));
+    assert_eq!(late, Err(String::from("the engine did not say in time who is signed in on dev")));
+    let read: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(
+        read,
+        serde_json::json!({ "call": "accounts.list", "input": { "machine": "dev", "service": "claude" } })
+    );
 }

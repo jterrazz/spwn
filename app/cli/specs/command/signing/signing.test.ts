@@ -1,0 +1,142 @@
+import { background } from '@spwn/core/kernel/confirmation/context';
+import { unpinned } from '@spwn/core/machine/machine/contract/modes';
+import { describe, expect, test } from 'vitest';
+
+import { Run } from '../../../application/command/run.ts';
+import type { Engine } from '../../../application/gateway/engine.ts';
+import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
+import { drawn, sayings } from '../__setup__/run.ts';
+import { Person } from '../__setup__/seat.adapter.ts';
+
+const typed = ['accounts', 'sign-in', 'lamp', '--on', 'build'] as const;
+const session = ['lamp', 'login', "it's; $(id)"] as const;
+
+// value: what the engine answers a sign-in: the words to open at the terminal, or the code of one it ran itself.
+const opens = { code: '', label: 'Lamp', machine: 'build', provider: 'lamp', session };
+const answersCode = { code: '1A2B', machine: 'build', provider: 'lamp' };
+
+// value: an engine that answers a sign-in so, then reaches `build`, or refuses it as unpinned; every words it was
+// asked.
+function engine(asked: string[][], document: unknown, reaches = true): Engine {
+    return {
+        ask: async (_context, words, each) => {
+            asked.push([...words]);
+            await Promise.resolve();
+            if (words[0] === 'accounts') {
+                each({ call: 'accounts.sign-in', document, words: '' });
+                return;
+            }
+            if (!reaches) {
+                throw unpinned.of('build');
+            }
+            each({
+                call: 'machines.exec',
+                document: {
+                    address: '192.168.64.9',
+                    config: '/state/ssh/config',
+                    machine: 'build',
+                },
+                words: '',
+            });
+        },
+    };
+}
+
+type Ended = {
+    readonly asked: readonly string[][];
+    readonly err: string;
+    readonly exit: number;
+    readonly out: string;
+    readonly ran: readonly string[];
+    readonly told: readonly string[];
+};
+
+async function signIn(
+    given: { readonly document?: unknown; readonly here: boolean; readonly reaches?: boolean },
+    ...args: readonly string[]
+): Promise<Ended> {
+    const said = sayings();
+    const { data, drawn: out, errors, out: written } = drawn(said, pipe);
+    const person = new Person({ exits: 7, here: given.here });
+    const asked: string[][] = [];
+    const run = new Run({
+        data,
+        drawn: out,
+        engine: engine(asked, given.document ?? opens, given.reaches),
+        name: 'spwn-next',
+        named: (words) =>
+            words[0] === 'accounts' && words[1] === 'sign-in'
+                ? ['accounts.sign-in', true]
+                : ['', false],
+        needsTerminal: said['needs-terminal'],
+        seat: person,
+        ssh: '/usr/bin/ssh',
+    });
+    const exit = await run.do(background(), args);
+    return { asked, err: errors.said, exit, out: written.said, ran: person.ran, told: person.told };
+}
+
+describe('signing', () => {
+    test('a sign-in runs the words the engine answered on the machine, with a terminal, and exits with what they exited with', async () => {
+        // Given - a person at the terminal, and a service that asks its questions there
+        const ended = await signIn({ here: true }, ...typed);
+
+        // Then - the engine is told a person is there, then reaches the machine as `machines exec` does
+        expect(ended.asked).toStrictEqual([
+            [...typed, '--attended'],
+            ['machines', 'exec', 'build', '--', ...session],
+        ]);
+
+        // Then - ssh ran once with a terminal, each word quoted whole
+        const [ran = ''] = ended.ran;
+        expect([
+            ended.ran.length,
+            ran.startsWith('/usr/bin/ssh -F|/state/ssh/config|-t|--|build|'),
+            ran.endsWith(String.raw`'lamp' 'login' 'it'\''s; $(id)'`),
+        ]).toStrictEqual([1, true, true]);
+
+        // Then - what is said before and after never says it signed in, and the exit is the service's
+        expect(ended.told).toStrictEqual([
+            'Signing build in to Lamp. Answer it here: nothing of what is said is kept.',
+            'Lamp closed its sign-in. To know how it ended, go back to the window or run: accounts list --service lamp --on build',
+        ]);
+        expect([ended.exit, ended.out, ended.err]).toStrictEqual([7, '', '']);
+    });
+
+    test('a sign-in is never opened with nobody there, nor for a program that reads the answer', async () => {
+        // Given - no person at the terminal, then a person whose words ask for data
+        const script = await signIn({ here: false }, ...typed);
+        const lying = await signIn({ here: false }, ...typed, '--attended');
+        const data = await signIn({ here: true }, ...typed, '--attended', '--json');
+
+        // Then - the engine is never told a person is there, and a session it answers all the same is not opened
+        expect([script.asked, script.ran, script.told]).toStrictEqual([[[...typed]], [], []]);
+
+        // Then - words that say a person is there are refused before the engine is asked
+        expect(
+            [lying, data].map((refused) => [refused.exit, refused.asked, refused.ran]),
+        ).toStrictEqual([
+            [2, [], []],
+            [2, [], []],
+        ]);
+        expect(lying.err).toContain('needs a person');
+    });
+
+    test('a sign-in runs nothing when the machine can no longer be reached', async () => {
+        // Given - a machine whose host key is no longer pinned once the sign-in was answered
+        const ended = await signIn({ here: true, reaches: false }, ...typed);
+
+        // Then - the machine is what is refused, before a word is said or ssh runs
+        expect([ended.exit, ended.ran, ended.told]).toStrictEqual([2, [], []]);
+        expect(ended.err).toContain('build');
+    });
+
+    test('a sign-in that answers a code is left as it was', async () => {
+        // Given - a service the engine runs itself, which answered a code
+        const ended = await signIn({ document: answersCode, here: true }, ...typed);
+
+        // Then - the code is drawn, and no session opens
+        expect([ended.exit, ended.ran, ended.told]).toStrictEqual([0, [], []]);
+        expect(ended.out).toContain('1A2B');
+    });
+});
