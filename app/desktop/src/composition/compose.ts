@@ -15,7 +15,7 @@ import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/t
 import { shared, whileVisible } from '../infrastructure/outbound/engine/visible.ts';
 import type { Visibility } from '../infrastructure/outbound/engine/visible.ts';
 import { actsOf } from '../infrastructure/outbound/engine/watched.ts';
-import type { Acts, Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Line, Timer } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { guiding } from './guide.ts';
 import { guidedAt, keeping, openedAt, stepsOn } from './launch.ts';
@@ -77,7 +77,7 @@ export type Reached = {
     readonly visibility?: Visibility;
     readonly timer?: Timer;
     readonly shell: Shell;
-    readonly transport?: Transport;
+    readonly transport?: Line;
     readonly unplaced?: string;
     readonly work: Work;
 };
