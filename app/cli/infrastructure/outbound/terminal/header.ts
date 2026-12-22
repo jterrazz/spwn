@@ -26,7 +26,7 @@ export class Header implements Said {
     readonly hour: (at: Date) => string;
     readonly reader: Reader;
     readonly said: Readonly<Record<string, Message>>;
-    readonly screen: Writer | undefined;
+    readonly screen: undefined | Writer;
 
     constructor(header: {
         readonly err: Writer;
