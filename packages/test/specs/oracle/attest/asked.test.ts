@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { packageData } from '../../../case/own.ts';
@@ -8,10 +9,12 @@ import type { Host } from '../../../double/src/attesting.ts';
 import { memoryPackageData } from '../../../double/src/data.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { committed, git } from './__setup__/committed.ts';
-import { temporary } from './__setup__/temporary.ts';
 
 const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
+
+// value: the folders a test made, removed as it ends.
+const made: string[] = [];
 
 // value: a throwaway Linux guest with nothing missing, asked for one case.
 const ready: Standing = {
@@ -63,7 +66,12 @@ function refused(change: Partial<Standing>): readonly string[] {
 }
 
 describe('asked', () => {
-    afterEach(settled);
+    afterEach(async () => {
+        for (const at of made.splice(0)) {
+            rmSync(at, { force: true, recursive: true });
+        }
+        await settled();
+    });
 
     test('a guest with nothing missing runs each case in a home of its own and leaves its row', () => {
         // Given - two cases asked for, the second starting from files
@@ -193,7 +201,8 @@ describe('asked', () => {
 
     test('a file git ignores beside the cases, and a repository the caller names, are no way around the commit', () => {
         // Given - a repository whose package is committed, then the same with an ignored file in a fixture
-        const at = temporary();
+        const at = mkdtempSync(join(tmpdir(), 'committed-'));
+        made.push(at);
         const held = join(
             at,
             'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt',
