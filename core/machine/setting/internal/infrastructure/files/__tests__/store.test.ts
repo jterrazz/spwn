@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
@@ -10,10 +10,7 @@ const zone: Declared = { name: 'timezone', values: ['utc', 'europe/paris'] };
 
 // value: the files of a fresh project whose store declares each setting in the file of a plugin of its name.
 async function project(...declared: readonly Declared[]): Promise<Store> {
-    const root = mkdtempSync(join(tmpdir(), 'setting-files-'));
-    process.once('exit', () => {
-        rmSync(root, { force: true, recursive: true });
-    });
+    const root = lastingFolder('setting-files');
     mkdirSync(join(root, 'store/plugins'), { recursive: true });
     for (const setting of declared) {
         writeFileSync(
@@ -29,10 +26,7 @@ async function project(...declared: readonly Declared[]): Promise<Store> {
 async function written(
     declaration: string,
 ): Promise<{ readonly at: string; readonly shelf: Store }> {
-    const root = mkdtempSync(join(tmpdir(), 'setting-files-'));
-    process.once('exit', () => {
-        rmSync(root, { force: true, recursive: true });
-    });
+    const root = lastingFolder('setting-files');
     mkdirSync(join(root, 'store/plugins'), { recursive: true });
     mkdirSync(join(root, '.spwn/settings'), { recursive: true });
     writeFileSync(join(root, 'store/plugins/p.yaml'), declaration, { mode: 0o644 });

@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -69,7 +70,7 @@ function closure(): ReadonlyMap<string, readonly string[]> {
 
 // value: a folder of the proof's own under the short temporary folder, so a socket's path stays under 104 bytes.
 function scratch(): string {
-    return mkdtempSync('/tmp/device-apart-');
+    return mkdtempSync(join(tmpdir(), 'device-apart-'));
 }
 
 async function failedBy(act: () => Promise<unknown>): Promise<unknown> {

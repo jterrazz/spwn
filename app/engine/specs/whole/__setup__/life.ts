@@ -85,6 +85,40 @@ export function guests(runs: string): string {
     ].join('\n');
 }
 
+// value: the source of an emulated `tart` with one of its lines changed; a line it does not hold is refused, so a proof
+// never runs the plain one believing it changed it.
+function changed(source: string, line: string, into: string): string {
+    if (!source.includes(line)) {
+        throw new Error(`the emulated tart holds no such line: ${line}`);
+    }
+    return source.replace(line, into);
+}
+
+// value: the emulated `tart` of a proof, whose clone of a base from the registry makes its guest at once.
+export function fetching(runs: string): string {
+    const to = "at(args[2] ?? '')";
+    return changed(
+        guests(runs),
+        "case 'clone': {",
+        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), (args[1] ?? '').includes('macos') ? '{"os":"darwin"}' : '{"os":"linux"}', { mode: 0o600 }); break; }`,
+    );
+}
+
+// value: an emulated `tart` whose guests stay up without their engine, until a stop or the end of their home.
+export function staying(source: string): string {
+    return changed(source, ' || process.ppid !== parent', '');
+}
+
+// value: an emulated `tart` whose every program asked inside a guest holds until the file `release` exists or the guest
+// is stopped: an image build is held at its first step.
+export function heldInside(source: string, release: string): string {
+    return changed(
+        source,
+        "case 'exec': {",
+        `case 'exec': { while (running(args[1] ?? '') && !existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); }`,
+    );
+}
+
 // value: the paths a machine's life may make outside the engine's four folders: the owner's folder of ssh and the
 // file the engine writes the machine's login in, and the root of state the engine's own folder lies in.
 const sshAndState = new Set(['.ssh', '.ssh/config', '.local/state']);

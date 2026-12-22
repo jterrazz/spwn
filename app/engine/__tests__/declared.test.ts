@@ -1,6 +1,7 @@
 import { realKernel } from '@spwn/core/engine/system';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { readFileSync, rmSync } from 'node:fs';
 
 import { declared, declaredActs } from '../declared.ts';
 import { anew, composing } from '../shipped.ts';
@@ -58,7 +59,7 @@ function recorder<Value extends object>(of: Value, at: string, opened: string[])
 // value: the names of the calls the shipped composition composes for a home of the proof's own, started in that home
 // as its project.
 async function shippedIn(): Promise<readonly string[]> {
-    const home = realpathSync(mkdtempSync('/tmp/d'));
+    const home = heldFolder('d');
     homes.push(home);
     const shipping = { cwd: home, executable: entry, home, kernel, mac: false };
     const made = anew(shipping);

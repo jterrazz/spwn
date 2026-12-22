@@ -1,5 +1,6 @@
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Files } from '../../../infrastructure/outbound/uses/uses.ts';
@@ -9,7 +10,7 @@ const made: string[] = [];
 
 // value: a folder of its own for a proof, under a short root, so a socket's path below it holds under 104 bytes.
 export function folder(): string {
-    const path = mkdtempSync('/tmp/spwn-cli-');
+    const path = mkdtempSync(join(tmpdir(), 'spwn-cli-'));
     made.push(path);
     return path;
 }
