@@ -81,8 +81,6 @@ type Against = {
     readonly marks?: boolean;
 };
 
-}
-
 // invariant: retry the missing requirements of the current method, even if an old row looks settled.
 // A deferred manager can first report inventory after its bootstrap.
 async function plannedOne(
