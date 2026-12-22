@@ -9,7 +9,8 @@ import type { Again } from './signins.tsx';
 // value: where a sign-in is, as far as the window can know: Terminal opening, its owner in it, or back from it.
 type Phase = 'away' | 'back' | 'opening' | 'rest';
 
-const plain = (why: string): string => `${why.charAt(0).toUpperCase()}${why.slice(1)}`;
+const plain = (why: string): string =>
+    `${why.charAt(0).toUpperCase()}${why.slice(1)}${/[.!?]$/u.test(why) ? '' : '.'}`;
 
 function saysOf(name: string, phase: Phase, why: string | undefined, unknown: boolean): string {
     if (phase === 'opening') {
