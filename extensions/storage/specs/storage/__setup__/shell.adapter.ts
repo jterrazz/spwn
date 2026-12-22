@@ -93,11 +93,43 @@ export async function released(): Promise<void> {
     }
 }
 
-// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
-export function blinded(): string {
+// value: a program of the proof that works in a folder and holds no file of it open.
+export function working(folder: string): void {
+    holders.push(Bun.spawn(['sleep', '600'], { cwd: folder, stdout: 'ignore' }));
+}
+
+const hides = [
+    'import ctypes, sys, time',
+    'ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)',
+    'kept = open(sys.argv[1])',
+    'print("ready", flush=True)',
+    'time.sleep(600)',
+].join('\n');
+
+// value: a program of the proof that holds a file open and, as Linux lets one, hides its open files from its user.
+export async function hiding(at: string): Promise<void> {
+    const holder = Bun.spawn(['python3', '-c', hides, at], { stdout: 'pipe' });
+    holders.push(holder);
+    await holder.stdout.getReader().read();
+}
+
+function tools(written: Readonly<Record<string, string>>): string {
     const folder = laid({});
-    for (const name of ['ls', 'perl']) {
-        writeFileSync(join(folder, name), '#!/bin/sh\n', { mode: 0o700 });
+    for (const [name, script] of Object.entries(written)) {
+        writeFileSync(join(folder, name), `#!/bin/sh\n${script}\n`, { mode: 0o700 });
     }
     return `${folder}:/usr/bin:/bin`;
+}
+
+// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
+export function blinded(): string {
+    return tools({ ls: '', perl: '' });
+}
+
+// value: where it finds a `mv` that lets a program in just as the folder is given its other name: `before` runs on the
+// folder, `$2`, still under its own name, and `after` once it has the other.
+export function meanwhile(before: string, after = ''): string {
+    return tools({
+        mv: `case "$2" in .spwn*) exec /bin/mv "$@";; esac\n${before}\n/bin/mv "$@"\n${after}`,
+    });
 }

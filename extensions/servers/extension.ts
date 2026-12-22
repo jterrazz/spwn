@@ -37,7 +37,7 @@ function calls(): readonly Call[] {
                 plans: true,
                 question: {
                     detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
-                    loses: 'Nothing: `servers disable` takes the mark back.',
+                    loses: 'Nothing: `servers disable` takes the mark back. The mark does not keep the machine: a stopped throwaway can still be deleted, until `machines keep` keeps it.',
                     title: 'Make this machine a server?',
                 },
                 refuses: ['servers.bad-check', 'servers.declared'],
