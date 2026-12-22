@@ -337,7 +337,8 @@ button.mx:hover {
     align-items: end;
     grid-column: 1/-1;
     height: 56px;
-    gap: 2px;
+    /* invariant: sixty bars keep a width on a phone, where fixed gaps would take the whole chart. */
+    gap: min(2px, 0.8%);
 }
 .reading .spark i {
     flex: 1;

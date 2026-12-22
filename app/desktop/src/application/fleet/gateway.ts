@@ -33,8 +33,14 @@ import type {
 } from './model.ts';
 import type { Attempt, Follow, Hearing, Served, Waiting } from './read.ts';
 
-// value: an account a computer is ready to use and nobody signed in to yet, with the command its own check gives.
-export type SignIn = { readonly name: string; readonly command?: string };
+// value: an account a computer is ready to use and nobody signed in to yet: the key of its service where the engine can
+// value: open its sign-in, the command its own check gives, and whether the last look could not say.
+export type SignIn = {
+    readonly name: string;
+    readonly command?: string;
+    readonly service?: string;
+    readonly unknown?: true;
+};
 
 // value: what the Library says of one file beyond its line: what it names, what it can do, the accounts its own work
 // value: waits for and what its sample does before any of them. An older engine leaves the last three out.
@@ -70,6 +76,9 @@ export type Ran =
               readonly ready: boolean;
               readonly installed: readonly string[];
               readonly waits?: readonly SignIn[];
+              // value: the accounts read as signed in, and those no look could tell, when nothing else is wrong.
+              readonly signed?: readonly string[];
+              readonly unread?: readonly string[];
           };
       }
     | {
@@ -77,6 +86,8 @@ export type Ran =
           readonly completed?: number;
           readonly unfollowed?: true;
           readonly offer?: Offer;
+          // value: the line to run in a terminal, when no button of the window does it.
+          readonly command?: string;
           // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
           readonly stale?: true;
           // value: refused before it was sent, on a list not read again: the same act may pass once it is.

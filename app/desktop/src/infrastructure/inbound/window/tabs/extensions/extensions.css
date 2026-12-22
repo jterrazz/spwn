@@ -531,6 +531,26 @@
 .sign-state .t3 {
     margin-left: auto;
 }
+.sign-state .tx:has(> b) {
+    display: grid;
+    gap: 2px;
+}
+.sign-state:has(.tx > b) {
+    padding-top: var(--sp3);
+    padding-bottom: var(--sp3);
+}
+.sign-state .tx > b {
+    font: var(--f-title);
+}
+.sign-state .tx > b + span {
+    color: var(--t3);
+}
+/* value: under its sentence, past the key, the dot and their two gaps. */
+@media (max-width: 720px) {
+    .sign-state .tx:has(> b) ~ .btn {
+        margin-left: calc(36px + 8px + 2 * var(--sp3));
+    }
+}
 .sign-mark,
 .awake-mark {
     display: grid;

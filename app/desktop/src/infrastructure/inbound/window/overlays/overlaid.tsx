@@ -220,7 +220,7 @@ function useWindow(props: Drawn) {
         app: { ...app, pages },
         clock,
         fleet,
-        result: result(acting.perform),
+        result: result({ copy: layered.copy, images: around.view.images, perform: acting.perform }),
         voice,
         acting,
         palette,

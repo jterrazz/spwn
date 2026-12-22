@@ -81,6 +81,8 @@ const AWAY_SAID = [
     'the sidebar\'s word for the old Mac mini: the demo says "Unreachable", the window says "Away since Dec 10", the same on every page; every other word is the demo\'s',
 ] as const;
 
+// invariant: on a phone the demo slides the images table sideways, its names out of sight beside its buttons. The page
+// invariant: folds each row instead, so that width is held to its own record.
 export const STATES: readonly State[] = [
     {
         budget: 250,
@@ -120,7 +122,18 @@ export const STATES: readonly State[] = [
         lot: 'library',
         parts: IMAGES,
         route: '#/library/images',
-        widths: [1440, 390],
+        widths: [1440],
+    },
+    {
+        budget: 250,
+        decided: [],
+        demo: '/library/images',
+        id: 'images-folded',
+        lot: 'library',
+        parts: IMAGES,
+        route: '#/library/images',
+        source: 'built',
+        widths: [390],
     },
     {
         budget: 250,
