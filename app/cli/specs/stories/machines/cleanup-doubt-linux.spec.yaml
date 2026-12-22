@@ -11,7 +11,6 @@ runs:
           running
           none
           left
-          machine	why
           tmp	Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that
       stderr: ''
     - command: machines cleanup --yes --json
