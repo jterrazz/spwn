@@ -169,6 +169,18 @@ async function received(
     }
 }
 
+// invariant: a plan stops at the first step that fails, since a later one can need it and each was approved on what the
+// ones before it leave. The failure names the plugins after it that no step was run for.
+function stoppedAt(error: Error, acts: readonly Act[], at: number): Error {
+    const begun = new Set(acts.slice(0, at + 1).map((act) => act.plugin));
+    const later = new Set(acts.slice(at + 1).map((act) => act.plugin));
+    const untried = [...later].filter((plugin) => !begun.has(plugin));
+    const failure = held(error);
+    return failure === undefined || untried.length === 0
+        ? error
+        : failure.adding(`not tried: ${untried.join(', ')}`);
+}
+
 // invariant: save the receipt before the next step. A lost guard stops all further reads.
 export async function carry(
     context: Context,
@@ -184,8 +196,10 @@ export async function carry(
     const left = [...(given.update ?? [])];
     const foretold: Foretold = new Map();
     let failed: Error | undefined;
+    let reached = 0;
     try {
         for (const [at, planned] of acts.entries()) {
+            reached = at;
             const act = await checked(context, machine, planned);
             if (planned.later === undefined && brewed(act.exact?.way ?? '')) {
                 await still(context, machine, [act]);
@@ -215,7 +229,7 @@ export async function carry(
             await renewed(context, given, records, { beside, done, exact: act.exact, holder });
         }
     } catch (error) {
-        failed = errorOf(error);
+        failed = stoppedAt(errorOf(error), acts, reached);
     }
     return {
         changed: { machine: machine.name(), steps },
@@ -257,7 +271,7 @@ export async function run(
     const listed = await carry(context, given, first);
     try {
         if (listed.failed !== undefined) {
-            throw listed.failed;
+            throw stoppedAt(listed.failed, acts, 0);
         }
         if (first.length > 0) {
             await ready();

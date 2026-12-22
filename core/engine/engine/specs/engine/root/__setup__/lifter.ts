@@ -66,6 +66,7 @@ export function named(name: string): Machine {
         run: unreached,
         turn: unreached,
         fileNaming: unreached,
+        turnedHere: unreached,
         turnedOn: unreached,
     };
 }

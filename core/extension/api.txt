@@ -1449,6 +1449,7 @@ export declare class FailureError extends Error {
     readonly subject: string;
     readonly repair: string;
     constructor(mode: Mode, subject: string, cause?: unknown, suggestion?: string);
+    adding(more: string): FailureError;
     error(): string;
     said(): string;
     unwrap(): unknown;

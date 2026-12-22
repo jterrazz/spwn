@@ -80,4 +80,25 @@ describe('planned', () => {
         // Then - the first is named, and the second is not
         expect([named, none]).toStrictEqual(['Machinefile', '']);
     });
+
+    test('a machine has a switch of its own once it is turned there, never by the choice made for every machine', async () => {
+        // Given - the extension turned on for every machine
+        const switches = reading('{}');
+        await switches.chosen.keep(context, 'all', { machine: '', name: 'chosen' }, true);
+        const read = async () => [
+            await switches.turnedOn(context, 'dev', 'chosen'),
+            await switches.turnedHere(context, 'dev', 'chosen'),
+        ];
+
+        // When - it is read before and after the machine's own switch is turned
+        const wide = await read();
+        await switches.own(context, 'dev', 'chosen', true);
+        const own = await read();
+
+        // Then - it is on both times, and by its own switch the second time alone
+        expect([wide, own]).toStrictEqual([
+            [true, false],
+            [true, true],
+        ]);
+    });
 });

@@ -60,6 +60,30 @@ describe('plans', () => {
         });
     });
 
+    test('a machine that is a server by the choice for every machine is given a switch of its own, and the plan says it', async () => {
+        // Given - a machine never enabled itself, where every machine is a server
+        const machine = newMachine('web', servers()).chosenEverywhere(true);
+
+        // When - it is foretold, enabled, then foretold again
+        const first = await planned(machine);
+        const before = await machine.turnedHere();
+        await machine.command('servers', 'enable', '--on', 'web', '--confirm', 'web');
+        const after = await machine.turnedHere();
+        const again = await planned(machine);
+
+        // Then - the first plan names the switch the enable then writes, and the second has none left to name
+        expect(first).toMatchObject({
+            steps: [
+                'Mark web as a server by its own switch: it is one today by a choice made for every machine',
+                'Ask it no check: whether it answers is all Spwn says of it',
+                nothing,
+            ],
+            writes: ['the switch of servers on web: on'],
+        });
+        expect(again).toMatchObject({ writes: [] });
+        expect([before, after]).toStrictEqual([false, true]);
+    });
+
     test('a bad check, and a file that says off, refuse the plan as they refuse the enable', async () => {
         // Given - a machine, and one whose file says it is no server
         const free = newMachine('web', servers());

@@ -55,6 +55,7 @@ export class Machine implements Handle {
     readonly #says: string;
     #called = '';
     #turned: boolean | undefined;
+    #everywhere: boolean | undefined;
     #declared: boolean | undefined;
     #follows = '';
     #on: System | undefined;
@@ -143,6 +144,12 @@ export class Machine implements Handle {
         return this;
     }
 
+    // value: a choice its owner made for every machine, which the switch of this one stands over.
+    chosenEverywhere(on: boolean): this {
+        this.#everywhere = on;
+        return this;
+    }
+
     // value: a key of the extension's configuration, set as the environment would set it; every other key is its default.
     configure(key: string, value: string): this {
         this.#configured.set(key, value);
@@ -184,12 +191,16 @@ export class Machine implements Handle {
     readonly installed = async (context: Context, path: string): Promise<boolean> =>
         await scoped(this.#of, this.#door()).installed(context, path);
 
-    // invariant: a file the machine follows wins, then the switch turned, then the default, on unless `opt`.
+    // invariant: a file the machine follows wins, then the switch turned, then the choice for every machine, then the
+    // default, on unless `opt`.
     readonly turnedOn = async (): Promise<boolean> =>
-        await Promise.resolve(this.#declared ?? this.#turned ?? !(this.#of.opt ?? false));
+        await Promise.resolve(this.#declared ?? this.#turned ?? this.#everywhere ?? !(this.#of.opt ?? false));
 
     readonly fileNaming = async (): Promise<string> =>
         await Promise.resolve(this.#declared === undefined ? '' : this.#follows);
+
+    readonly turnedHere = async (): Promise<boolean> =>
+        await Promise.resolve(this.#turned !== undefined);
 
     readonly turn = async (_context: Context, on: boolean): Promise<string> => {
         this.#turned = this.#declared === undefined ? on : this.#turned;

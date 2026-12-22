@@ -326,8 +326,9 @@ After removing guests, `space` compares the available bytes before and
 after cleanup on the device holding Tart's VM store. Clones can share
 blocks. The signed change includes concurrent writes. A zero change is
 a measurement. An empty list means no comparable pair of readings.
-A partial failure names earlier removals and gives the observed change
-when available. No capacity is inferred from a guest's logical disk size.
+A guest that cannot be removed holds back no other. The failure names the
+guests removed and each one that was not, with why, and gives the observed
+change when available. No capacity is inferred from a guest's logical disk size.
 
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).

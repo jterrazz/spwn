@@ -206,7 +206,7 @@ export class Switches {
             on: undefined,
         });
         const next: Decided = line === undefined ? beneath : { from: 'file', on: line };
-        const own = await this.#own(context, machine, extension);
+        const own = await this.turnedHere(context, machine, extension);
         return {
             steps: removalOf(line === undefined ? turning : { ...turning, now: line }, next, own),
             writes: own ? [`the choice of ${extension} made for ${machine}: removed`] : [],
@@ -214,7 +214,7 @@ export class Switches {
     }
 
     // value: whether a choice was made for that one machine; one that cannot be read was.
-    async #own(context: Context, machine: string, name: string): Promise<boolean> {
+    async turnedHere(context: Context, machine: string, name: string): Promise<boolean> {
         try {
             return (await this.chosen.at(context, 'switch', machine, name)) !== undefined;
         } catch (error) {

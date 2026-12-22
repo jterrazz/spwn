@@ -100,6 +100,23 @@ function asking(name: string, given: string, before: string): string {
         : `Ask ${check} from ${name} each time its servers are listed${instead}`;
 }
 
+// value: what an enable does of the mark: made, left as this machine's own switch or its file made it, or made this
+// machine's own when only a choice for every machine made it a server.
+function marking(mark: {
+    readonly by: string;
+    readonly kept: boolean;
+    readonly name: string;
+    readonly on: boolean;
+}): string {
+    const { by, kept, name, on } = mark;
+    if (!on) {
+        return `Mark ${name} as a server`;
+    }
+    return kept
+        ? `Leave ${name} marked as a server${by}`
+        : `Mark ${name} as a server by its own switch: it is one today by a choice made for every machine`;
+}
+
 // invariant: an enable foretold is refused where the enable is: by a check that is none, and by a file that says off.
 // It asks nothing of the machine, and says what a mark is not: nothing starts with the Mac, and nothing is brought back.
 export async function enabling(
@@ -118,14 +135,15 @@ export async function enabling(
     }
     const before = shown(await checked(context, machine));
     const by = file === '' ? '' : `, by ${file}`;
+    const kept = file !== '' || (await machine.turnedHere(context));
     return {
         steps: [
-            on ? `Leave ${name} marked as a server${by}` : `Mark ${name} as a server`,
+            marking({ by, kept, name, on }),
             asking(name, input.check === '' ? '' : shown(input.check), before),
             'Start nothing now or with the Mac, and bring nothing back when it stops',
         ],
         writes: [
-            ...(on ? [] : [`the switch of servers on ${name}: on`]),
+            ...(on && kept ? [] : [`the switch of servers on ${name}: on`]),
             ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
         ],
     };

@@ -53,6 +53,7 @@ export const nowhere: Machine = {
     run: absent,
     turn: absent,
     fileNaming: absent,
+    turnedHere: absent,
     turnedOn: absent,
 };
 
