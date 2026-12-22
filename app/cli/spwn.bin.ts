@@ -1,4 +1,4 @@
-import { libraryName, reaches } from '@spwn/core';
+import { libraryName, listDownloading, reaches } from '@spwn/core';
 import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
@@ -217,6 +217,11 @@ function announceImport(): void {
     err.write('Reading package managers and matching installed packages against the Library…\n');
 }
 
+// value: the line a person waits by, written over the last one, and wiped when it is empty.
+function waitingLine(line: string): void {
+    err.write(`\r\u001B[2K${line}`);
+}
+
 // value: the command line's run, over the program composed and the seat of this terminal, read once.
 async function runOf(): Promise<Run> {
     const { closedCommands, engineProgram, lists, program, reached, said } = composedOnce();
@@ -250,6 +255,7 @@ async function runOf(): Promise<Run> {
         name: named,
         named: (asked) => program.named(asked),
         ...(sitting ? { importing: announceImport } : {}),
+        waiting: { on: listDownloading, says: waitingLine },
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],
         notOpened: said['not-opened'],

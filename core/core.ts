@@ -65,6 +65,7 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
+export { listDownloading } from './machine/plugin/contract/modes.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {

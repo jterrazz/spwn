@@ -29,7 +29,7 @@ function bashOnly(body: string): boolean {
 
 // value: the folder the guest keeps the lists its plans read in, and how the script that refreshes them opens.
 const archive = '/tmp/spwn-apt-1000';
-const refreshing = '/bin/sh -c umask 077\nd="/tmp/spwn-apt-';
+const refreshing = '/bin/sh -c umask 077; export LC_ALL=C\nd="/tmp/spwn-apt-';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');

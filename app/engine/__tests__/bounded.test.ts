@@ -2,6 +2,7 @@ import type { Hold, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { unfinished } from '@spwn/core/kernel/confirmation/counting';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -141,6 +142,30 @@ describe('bounded', () => {
         expect(answer).toContain('"code":"engine.read-timeout"');
         expect(answer).toContain('"repair":"try the read again');
         expect(cancelled).toBe(true);
+    });
+
+    test('a read that could not finish in time ends with why, even when its parts made an answer of it', async () => {
+        // Given - a read whose part says its work goes on, then answers as if it had read everything
+        const why = new Error('the lists are still coming');
+        const half: Handler = {
+            ...read('half', deaf),
+            invoke: async (context) => {
+                await Promise.resolve();
+                unfinished(context, why);
+            },
+        };
+        const [reading] = guarded(new One(), background(), {
+            calls: [half],
+            log: kept(),
+            now: () => 0,
+            read: { grace: 1000, wait: deaf },
+        });
+
+        // When - it is asked
+        const refused: unknown = await reading?.invoke(background(), '{}').catch((error: unknown) => error);
+
+        // Then - the caller is told why
+        expect(refused).toBe(why);
     });
 
     test('a watch can keep answering without starting a read timer', async () => {

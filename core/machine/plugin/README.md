@@ -232,7 +232,9 @@ fail authorization because its approved words lacked that version.
 - [APT](internal/domain/providers/apt.ts) uses `apt-cache show --no-all-versions`.
   Planning [refreshes](internal/application/archive.ts) lists of its own
   as the user, about 60 MB in `/tmp/spwn-apt-<uid>` on the machine, and
-  never touches the system's. A download longer than the read goes on,
+  never touches the system's. The folder is that user's alone (0700), or
+  the plan is refused. A read ends after 15 seconds of download with
+  `plugins.list-downloading`; the download goes on, 30 minutes at most,
   and the next plan joins it. Installation asks for `name=version`.
   An install or update that needs another package removed is refused
   when its step runs. The answer names that package.

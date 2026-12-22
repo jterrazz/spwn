@@ -21,6 +21,7 @@ import {
     heldForbidden,
     libraryUnread,
     managerForbidden,
+    listDownloading,
     noManager,
     noMethod,
     noProgram,
@@ -60,6 +61,7 @@ const reading = [
     noSystem,
     silent,
     recordUnreadable,
+    listDownloading,
     stepFailed,
 ];
 

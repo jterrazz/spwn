@@ -4,6 +4,7 @@ import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
+import { kept } from '@spwn/core/kernel/secret/screen';
 
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
@@ -108,6 +109,35 @@ export async function local(
         out.answer({ call: '', document: undefined, words: script });
     }
     return edited;
+}
+
+// invariant: a read that ended because work it needs goes on is asked again by itself while a person waits at this
+// terminal, who reads how far it is on one line; with nobody here it is refused as it was. Each ask waits on its own,
+// so nothing is counted here, and a command interrupted asks no more.
+export async function waited(
+    run: Run,
+    context: Context,
+    error: unknown,
+    ask: () => Promise<unknown>,
+): Promise<unknown> {
+    const { seat, waiting } = run.composed;
+    let refused = error;
+    let said = false;
+    while (
+        waiting !== undefined &&
+        seat?.here() === true &&
+        !context.signal.aborted &&
+        refused !== undefined &&
+        from(refused).mode.code === waiting.on.code
+    ) {
+        waiting.says(`${waiting.on.when}: ${kept(from(refused).subject)}`);
+        said = true;
+        refused = await ask();
+    }
+    if (said) {
+        waiting?.says('');
+    }
+    return refused;
 }
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that

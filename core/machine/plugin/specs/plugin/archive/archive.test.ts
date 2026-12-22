@@ -31,6 +31,13 @@ const reached = 'Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease\n';
 const lostList =
     'Err:3 http://archive.ubuntu.com/ubuntu noble/main Packages\n  Error writing to file - write (28: No space left on device)\n';
 
+async function failed(asked: Promise<unknown>): Promise<string> {
+    return await asked.then(
+        () => '',
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+}
+
 const names = ['tool', 'tool-data', 'git'];
 
 // invariant: a plan reads apt's archive as it stands now, as the user, its lists and cache in a folder
@@ -161,25 +168,48 @@ describe('archive', () => {
         expect(exit).toBe(0);
     });
 
-    test('a read cut while the lists still download says so, by the machine, and when to ask again', async () => {
-        // Given - dev, whose refresh does not end
+    test.each([
+        ['dlstatus:25:36.5000:Retrieving file 25 of 36 (21s remaining)', 'dev, 36 % so far'],
+        ['', 'dev'],
+    ])('a read that must answer in time says the lists are still coming, and how far', async (progress, subject) => {
+        // Given - dev, whose refresh goes on past the wait
         const { dev } = bench();
-        const refreshes = Promise.withResolvers<{ exit: number; output: string }>();
-        const slow = { ...dev, name: () => 'dev', run: async () => await refreshes.promise };
-        const [context, waits] = counting(background());
+        readsTheArchive(dev, `${folder}\n${progress}\n`, 75);
+        const [context, , unfinished] = counting(background());
 
-        // When - a plan asks for the lists, then the refresh ends
-        const plan = reading(context, slow, async (lists) => await lists.options(context, 'tool'));
-        const during = waits();
-        refreshes.resolve({ exit: 0, output: archiveRead.current });
-        const options = await plan;
+        // When - a plan asks for the lists
+        const refused = await failed(
+            reading(context, dev, async (lists) => await lists.options(context, 'tool')),
+        );
 
-        // Then - it said what it waited for while it waited, and reads the folder kept after
-        expect([during, waits(), options]).toStrictEqual([
-            "Ubuntu's package list is still downloading on dev. Ask again in a moment",
-            '',
-            [...pointed],
-        ]);
+        // Then - it ends with a code of its own, by the machine, and so does the call whatever wraps it
+        expect(refused).toBe(`plugins.list-downloading: ${subject}`);
+        expect(String(unfinished())).toContain('plugins.list-downloading');
+    });
+
+    test('an act waits for the lists, on the one refresh, and never ends with their code', async () => {
+        // Given - dev, whose refresh goes on past the first wait and ends within the second
+        const { dev } = bench();
+        const answers = [
+            { exit: 75, output: `${folder}\n` },
+            { exit: 0, output: archiveRead.current },
+        ];
+        const slow = new Proxy(dev, {
+            get: (of, name): unknown =>
+                name === 'run'
+                    ? async () => await Promise.resolve(answers.shift())
+                    : Reflect.get(of, name, of),
+        });
+
+        // When - an act asks for the lists
+        const options = await reading(
+            background(),
+            slow,
+            async (lists) => await lists.options(background(), 'tool'),
+        );
+
+        // Then - it asked twice, and reads the folder kept
+        expect([options, answers.length]).toStrictEqual([[...pointed], 0]);
     });
 
     test('a plan that asks apt for nothing reads no archive', async () => {

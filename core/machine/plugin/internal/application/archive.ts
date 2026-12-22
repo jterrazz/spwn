@@ -1,9 +1,9 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { meanwhile } from '../../../../kernel/confirmation/counting.ts';
+import { unfinished } from '../../../../kernel/confirmation/counting.ts';
 import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
-import { stepFailed } from '../../contract/modes.ts';
-import { unrefreshed } from '../domain/unrefreshed.ts';
+import { listDownloading, stepFailed } from '../../contract/modes.ts';
+import { progressOf, unrefreshed } from '../domain/unrefreshed.ts';
 import { readsOf } from './reads.ts';
 
 // value: the lists a manager is asked from: the machine's own, as they stand, or apt's archive as it stands now, read
@@ -23,36 +23,56 @@ function optionsOf(at: string): readonly string[] {
     return ['-o', `Dir::State::Lists=${at}/lists`, '-o', `Dir::Cache=${at}/cache`];
 }
 
-// value: what refreshes the lists plans read, as the user, in one folder kept between plans: one refresh at a time,
-// joined by whoever asks, that outlives the read which started it, half an hour at most. It prints the folder, then
-// what apt said, and ends as apt did. Refreshed again, apt fetches only what changed and resumes what was cut.
+// value: the status the script below ends with while the refresh goes on.
+const goesOn = 75;
+
+// value: what refreshes the lists plans read, as the user, in one folder kept between plans, which is the user's alone
+// or is refused: one refresh at a time, joined by whoever asks, that outlives the read which started it and is killed
+// after half an hour. It prints the folder, then what apt said, and ends as apt did; or, 15 s later, how far apt is.
+// Refreshed again, apt fetches only what changed and resumes what was cut. apt
+// is started in the folder and names it from there, so one whose folder was emptied under it (`/tmp` cleaned) ends, and
+// never writes into the folder made after it.
 export const refreshing = [
-    'umask 077',
+    'umask 077; export LC_ALL=C',
     'd="/tmp/spwn-apt-$(id -u)"',
     'mkdir "$d" 2>/dev/null',
-    '[ -d "$d" ] && [ ! -L "$d" ] && [ -O "$d" ] || { echo "E: $d belongs to another user"; exit 1; }',
-    'mkdir -p "$d/lists/partial" "$d/cache/archives/partial" && exec 9>>"$d/lock" || { echo "E: $d cannot be written"; exit 1; }',
+    `[ "$(stat -c '%F %u %a' "$d" 2>/dev/null)" = "directory $(id -u) 700" ] || { echo "E: $d is not a folder of this user alone"; exit 1; }`,
+    'mkdir -p "$d/lists/partial" "$d/cache/archives/partial" && : >>"$d/lock" || { echo "E: $d cannot be written"; exit 1; }',
+    'exec 9<"$d/lock"',
     'if flock -n 9; then',
-    'rm -f "$d/exit"',
-    `setsid sh -c 'LC_ALL=C timeout 1800 apt-get -q -o Dir::State::Lists="$1/lists" -o Dir::Cache="$1/cache" update; echo $? >"$1/exit"' sh "$d" </dev/null >"$d/said" 2>&1 &`,
+    'rm -f "$d/exit" "$d/progress"',
+    `setsid sh -c 'cd "$1" && timeout -k 10 1800 apt-get -q -o APT::Status-Fd=3 -o Dir::State::Lists=./lists -o Dir::Cache=./cache update 3>progress; echo $? >exit' sh "$d" </dev/null >"$d/said" 2>&1 &`,
     'fi',
-    'exec 9>&- 8<"$d/lock"',
-    'flock -s 8',
+    'exec 9<&- 8<"$d/lock"',
+    `flock -s -w 15 8 || { echo "$d"; tail -n 1 "$d/progress" 2>/dev/null; exit ${String(goesOn)}; }`,
+    '[ -e "$d/exit" ] || { echo "E: $d was emptied during the refresh"; exit 1; }',
     'echo "$d"',
     'cat "$d/said"',
-    'exit "$(cat "$d/exit" 2>/dev/null || echo 1)"',
+    'exit "$(cat "$d/exit")"',
 ].join('\n');
 
-// value: the folder of the lists, refreshed now, or the refusal of a refresh that failed. A machine the first command
-// of a plan cannot reach is said as the run refused it (a stopped machine, `machine.not-running`), never as a step.
+// invariant: a read that has to answer in time says that the lists are still coming, and how far apt says it is; an act
+// waits for them. A machine the first command of a plan cannot reach is said as the run refused it (a stopped machine,
+// `machine.not-running`), never as a step.
+async function refreshed(context: Context, machine: Machine): Promise<Ran> {
+    for (;;) {
+        const ran = await machine.run(context, '/bin/sh', '-c', refreshing);
+        if (ran.exit !== goesOn) {
+            return ran;
+        }
+        const why = listDownloading.of(`${machine.name()}${progressOf(ran.output)}`);
+        if (unfinished(context, why)) {
+            throw why;
+        }
+    }
+}
+
+// value: the folder of the lists, refreshed now, or the refusal of a refresh that failed.
 async function made(context: Context, machine: Machine, plugin: string): Promise<string> {
-    const ran = await meanwhile(
-        context,
-        `Ubuntu's package list is still downloading on ${machine.name()}. Ask again in a moment`,
-        machine.run(context, '/bin/sh', '-c', refreshing),
-    );
-    const [at = '', ...said] = ran.output.split('\n');
-    const why = unrefreshed(ran.exit, ran.exit === 0 ? said : [at, ...said]);
+    const ran = await refreshed(context, machine);
+    const said = ran.output.split('\n');
+    const at = said[0] ?? '';
+    const why = unrefreshed(ran.exit, said);
     if (why !== '' || !temporary.test(at) || at.split('/').includes('..')) {
         throw stepFailed.of(`${plugin}: apt's archive could not be read as the user: ${why}`);
     }

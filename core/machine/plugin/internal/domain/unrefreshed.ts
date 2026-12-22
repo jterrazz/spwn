@@ -21,10 +21,20 @@ export function unrefreshed(exit: number, said: readonly string[]): string {
     if (exit === 0) {
         return counts?.why ?? '';
     }
+    if (exit === 124 || exit === 137) {
+        return 'it had not ended after 30 minutes, and was stopped';
+    }
     const told = said.find((line) => line.startsWith('E: '));
     return (
         counts?.why ??
         lost[0]?.why ??
         (told === undefined ? `apt-get update (exit ${String(exit)})` : bare(told.slice(3)))
     );
+}
+
+// value: how far apt says it is, from the last line of its progress (`dlstatus:25:36.5:Retrieving file 25 of 36`),
+// written after a machine's name; empty while it says nothing.
+export function progressOf(output: string): string {
+    const percent = /^dlstatus:\d+:(?<percent>\d+)/mu.exec(output)?.groups?.percent;
+    return percent === undefined ? '' : `, ${percent} % so far`;
 }

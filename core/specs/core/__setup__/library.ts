@@ -84,7 +84,7 @@ function said(output: string, exit = 0): Ran {
 const known: readonly (readonly [RegExp, Ran])[] = [
     [/^uname -s$/u, said('Linux\n')],
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],
-    [/^\/bin\/sh -c umask 077\nd="\/tmp\/spwn-apt-/u, said('/tmp/spwn-apt-1000\n')],
+    [/^\/bin\/sh -c umask 077; export LC_ALL=C\nd="\/tmp\/spwn-apt-/u, said('/tmp/spwn-apt-1000\n')],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
     [/^dpkg-query .*Status/u, said('')],
     [/^dpkg-query /u, said('', 1)],
