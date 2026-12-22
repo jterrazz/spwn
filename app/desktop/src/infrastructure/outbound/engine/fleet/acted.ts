@@ -1,7 +1,8 @@
 import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/fleet/commands.ts';
 import type { Answer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
-import { once } from '../watched.ts';
+import type { Attempt } from '../../../../application/fleet/read.ts';
+import { once } from '../deadline.ts';
 import type { Link, Told, Word } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import create from './create.generated.json' with { type: 'json' };
@@ -29,7 +30,12 @@ function keptMachine(asking: Asking, code: string): boolean {
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
 // words, or refused in the engine's sentence.
-export async function run(link: Link, known: Known, call: Call, answer: Answer): Promise<Ran> {
+export async function run(
+    link: Link,
+    known: Known,
+    call: Call,
+    { answer, attempt }: { answer: Answer; attempt?: Attempt | undefined },
+): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: rebuildUnavailable };
     }
@@ -46,10 +52,9 @@ export async function run(link: Link, known: Known, call: Call, answer: Answer):
     for (const asking of askings) {
         try {
             const told = await once(
-                link.transport,
-                asking.call,
-                asking.input,
-                wordOf(answer, asking),
+                link,
+                { call: asking.call, input: asking.input, word: wordOf(answer, asking) },
+                attempt,
             );
             if (told.kind !== 'answer') {
                 return failureOf(asking, told, done.length);

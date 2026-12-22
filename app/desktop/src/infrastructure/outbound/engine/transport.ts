@@ -1,0 +1,72 @@
+import { ENGINE_ACTS } from '../../../application/fleet/commands.ts';
+import type { Pending, Waiting } from '../../../application/fleet/read.ts';
+import type { Word } from './watched.ts';
+
+export type Request = {
+    readonly call: string;
+    readonly input: Readonly<Record<string, unknown>>;
+    readonly word?: Word;
+};
+export type Waits = ReturnType<typeof waitsOf>;
+
+// invariant: one notice per request, independent of how many pages, charts or overlays use it.
+// invariant: only dates survive the request, never answers or approval words.
+export function waitsOf() {
+    const dates = new Map<string, number>();
+    const waits = new Map<symbol, { key: string | symbol; read: Pending }>();
+    const listeners = new Set<Parameters<Waiting>[0]>();
+    function current() {
+        const all = [...waits.values()];
+        const first =
+            all.find((one) => typeof one.key === 'symbol') ??
+            all.find((one) => one.read.retry) ??
+            all[0];
+        const acting = all.find((one) => one.read.acting !== undefined)?.read.acting;
+        if (!first?.read.retry) {
+            return first?.read;
+        }
+        const same = all.filter((one) => one.key === first.key);
+        return {
+            ...first.read,
+            ...(acting === undefined ? {} : { acting }),
+            retry: () => {
+                for (const one of same) {
+                    one.read.retry?.();
+                }
+            },
+        };
+    }
+    const waiting: Waiting = (heard) => {
+        listeners.add(heard);
+        heard(current());
+        return () => {
+            listeners.delete(heard);
+        };
+    };
+    function update(id: symbol, key: string | symbol, read?: Pending) {
+        if (read) {
+            waits.set(id, { key, read });
+        } else if (!waits.delete(id)) {
+            return;
+        }
+        for (const listener of listeners) {
+            listener(current());
+        }
+    }
+    return { dates, update, waiting };
+}
+
+export function acts({ call, input, word }: Request): boolean {
+    if (call === 'machinefile.apply') {
+        return (
+            input.remove !== 'true' ||
+            input.seen !== undefined ||
+            Object.keys(word ?? {}).length > 0
+        );
+    }
+    return (
+        call === 'permissions.tell' ||
+        call === 'setup.init' ||
+        (ENGINE_ACTS.has(call) && call !== 'checks.run' && call !== 'devices.reach')
+    );
+}

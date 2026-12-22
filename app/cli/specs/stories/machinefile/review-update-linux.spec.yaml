@@ -1,0 +1,31 @@
+description: turning off a nightly schedule does not authorize an update with a stale digest
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
+
+runs:
+    - command: machinefile follow first.yaml --on dev --nightly 03:00
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/first.yaml
+          nightly	03:00
+      stderr: ''
+    - command: machinefile follow first.yaml --on dev --no-nightly
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/first.yaml
+          was	$PROJECT/first.yaml
+      stderr: ''
+    - command: machinefile update --on dev --seen 56f8546ff48a3ae7 --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: 56f8546ff48a3ae7
+            repair: run `spwn-next machinefile update` again on the same machine and file without --seen to review the update. If you approve it, repeat with --seen <update digest> and --yes
+    - command: machinefile apply --on dev --seen stale --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          the plan is no longer the one you read: the file or the machine changed since, so nothing ran: stale
+            repair: review a fresh preview on the same machine with the same options. For a normal apply, run `spwn-next machinefile plan --on <machine>` and use the new digest with --seen if you approve

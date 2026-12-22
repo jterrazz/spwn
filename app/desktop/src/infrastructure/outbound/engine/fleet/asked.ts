@@ -1,8 +1,6 @@
-import type { Follow, Pending, Read } from '../../../../application/fleet/read.ts';
-import { bounded, oneRead } from '../deadline.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
-import { whileVisible } from '../visible.ts';
-import { NEXT_BREAK } from '../watched.ts';
+import { watched as whenAvailable } from '../watch.ts';
 import type { Link, Told } from '../watched.ts';
 
 // value: the instant a read was heard, on the clock of the link.
@@ -42,86 +40,25 @@ export type Asked<T> = {
     readonly input?: Readonly<Record<string, unknown>>;
     readonly read: (answer: unknown) => T | undefined;
     readonly what: string;
+    readonly every?: number;
     readonly at?: (answer: unknown) => number;
 };
 
-// invariant: only an absent engine schedules a retry. Each attempt rechecks its target.
-export function whenAvailable(
-    link: Link,
-    asked: Parameters<typeof oneRead>[1],
-    heard: (told: Told) => void,
-    {
-        report,
-        ready,
-    }: {
-        readonly report?: ((read: Pending) => void) | undefined;
-        readonly ready?: () => boolean;
-    } = {},
-): () => void {
-    const listen = oneRead(link.transport, asked);
-    let finished = false;
-    let delay = NEXT_BREAK;
-    return whileVisible(link.visibility, () => {
-        let wait: (() => void) | undefined;
-        let hang: (() => void) | undefined;
-        function ask(): void {
-            if (finished) {
-                return;
-            }
-            hang = bounded<Told | undefined>(
-                link.timer,
-                (answer, expire) => {
-                    if (ready?.() === false) {
-                        answer(undefined);
-                        return () => undefined;
-                    }
-                    return listen(answer, expire);
-                },
-                (told) => {
-                    if (told?.kind === 'absent') {
-                        wait = link.timer.after(delay, ask);
-                        delay = Math.min(60_000, delay * 2);
-                    } else {
-                        finished = true;
-                    }
-                    if (told !== undefined) {
-                        heard(told);
-                    }
-                },
-                { report },
-            );
-        }
-        ask();
-        return () => {
-            wait?.();
-            hang?.();
-        };
-    });
-}
+export { whenAvailable };
 
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
-    const { call, input = {}, read, what } = asked;
-    return (heard) =>
-        whenAvailable(
-            link,
-            { call, input, word: {} },
-            (told) => {
-                const value = told.kind === 'answer' ? read(told.answer) : undefined;
-                const said: Read<T> =
-                    value === undefined
-                        ? { kind: 'unread', said: unreadOf(told, what) }
-                        : {
-                              at:
-                                  (told.kind === 'answer' ? asked.at?.(told.answer) : undefined) ??
-                                  heardAt(link),
-                              kept: false,
-                              kind: 'read',
-                              value,
-                          };
-                heard(said);
-            },
-            { report: heard },
-        );
+    const { call, input = {}, read, what, every, at } = asked;
+    return (heard) => {
+        const answer = (told: Told) => {
+            const value = told.kind === 'answer' ? read(told.answer) : undefined;
+            if (value === undefined || told.kind !== 'answer') {
+                heard({ kind: 'unread', said: unreadOf(told, what) });
+            } else {
+                heard({ at: at?.(told.answer) ?? heardAt(link), kept: false, kind: 'read', value });
+            }
+        };
+        return whenAvailable(link, { call, input, word: {} }, answer, { report: heard, every, at });
+    };
 }
 
 // value: a read no engine call serves: answered at once with the value the source gives for it, asking nothing.

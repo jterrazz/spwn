@@ -17,7 +17,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
-import { Bones, useRetry } from '../../parts/wait.tsx';
+import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule, TabModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
@@ -261,9 +261,9 @@ function Placed({
 // draws no false "gone" while the devices are read.
 function MachinePage({ route }: { readonly route: Route }): null | ReactElement {
     const { fleet } = usePage();
-    const [devices, slow] = useRetry(fleet.devices);
-    if (route.page !== 'machine' || devices.kind === 'waiting' || slow !== null) {
-        return <>{slow ?? <Bones />}</>;
+    const devices = useRead(fleet.devices);
+    if (route.page !== 'machine' || devices.kind === 'waiting') {
+        return <>{<Bones />}</>;
     }
     return (
         <>

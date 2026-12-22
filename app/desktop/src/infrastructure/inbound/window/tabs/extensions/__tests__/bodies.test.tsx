@@ -7,8 +7,8 @@ import { hosted } from '../../../pages/journal/__tests__/hosted.tsx';
 import { fixture } from './demo.ts';
 
 describe('bodies', () => {
-    test('the current figure and its chart share one retry on a silent read', async () => {
-        // Given - the Activity request has a single retry from the reader
+    test('the current figure and its chart leave a silent read to the one notice of the shell', async () => {
+        // Given - an Activity request slow enough to offer its retry
         const fleet = fixture('real');
         const result = await component.render(
             hosted(module, '#/extensions/activity', {
@@ -24,8 +24,8 @@ describe('bodies', () => {
                 await visitor.see(heading('Extensions'));
             },
         );
-        // Then - one way to refresh, with no stale or guessed load
-        expect(result.content.text.match(/Try again/gu)).toHaveLength(1);
+        // Then - no second retry in the page, and no stale or guessed load
+        expect(result.content.text).not.toContain('Try again');
         expect(result.content.text).not.toContain('Overloaded');
     });
 

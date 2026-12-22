@@ -152,6 +152,8 @@ function calls(at: number) {
 
 function extensions(machine: string) {
     return {
+        'engine.status': { pid: 7 },
+        'engine.judge': { compatible: true },
         'accounts.list': {
             machine,
             signins: [
@@ -278,10 +280,6 @@ export function realFleet(
     const fleet = engineFleet({ timer, transport: wrap?.(transport) ?? transport });
     return {
         ...fleet,
-        engine: (heard) => {
-            heard({ kind: 'read', at: now(), kept: false, value: { state: 'running' } });
-            return () => undefined;
-        },
         run: async () => ({ kind: 'refused', said: 'This preview is read-only.' }),
     };
 }

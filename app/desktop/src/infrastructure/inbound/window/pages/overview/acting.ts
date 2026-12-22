@@ -4,14 +4,13 @@ import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Call } from '../../../../../application/fleet/model.ts';
 import { isUnserved } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { useRetry } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { valueOf } from './post.ts';
 
 // value: the fleet as an act is said from: what the page has read of it, at the clock's instant.
 export function usePost() {
     const { clock, fleet } = usePage();
-    const [devices, slow] = useRetry(fleet.devices);
+    const devices = useRead(fleet.devices);
     const extensions = useRead(fleet.extensions);
     const images = useRead(fleet.images);
     const leftovers = useRead(fleet.leftovers);
@@ -37,7 +36,7 @@ export function usePost() {
             usual: fleet.usual,
         };
     }, [clock, devices, extensions, fleet.usual, images, leftovers, library, operations, rules]);
-    return { devices, slow, view };
+    return { devices, view };
 }
 
 // invariant: an act is asked first (ADR-023) with the words and the command line fleet forms from its call; it runs

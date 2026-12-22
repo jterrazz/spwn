@@ -7,8 +7,7 @@ import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { historyOf, latest, loadState, observed, through } from '../../parts/activity.ts';
 import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
-import { useRetry } from '../../parts/wait.tsx';
-import { usePage, useReading } from '../../shell/context.tsx';
+import { usePage, useRead } from '../../shell/context.tsx';
 import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 
@@ -98,10 +97,10 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         () => historyOf(fleet, { id: here.spot.id, metric: 'memory', span }),
         [fleet, here.spot.id, span],
     );
-    const [probed, slow] = useRetry(probe);
+    const probed = useRead(probe);
     const now = useNow();
     const cpu = observed(probed, now);
-    const memory = observed(useReading(ram).read, now);
+    const memory = observed(useRead(ram), now);
     const power = powerOf(here);
     if (power !== 'on') {
         return (
@@ -109,9 +108,6 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
                 sentence={`It is ${power === 'stopped' ? 'stopped' : 'unreachable'}: nothing to measure.`}
             />
         );
-    }
-    if (slow !== null) {
-        return slow;
     }
     if (probed.kind === 'unread') {
         return <Unread said={probed.said} />;

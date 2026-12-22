@@ -151,7 +151,6 @@ function Library(): ReactElement {
             <style href="window-library" precedence="default">
                 {sheet}
             </style>
-            {route.page === 'images' ? heard.slowImages : heard.slowLibrary}
             <Drawn
                 {...acts}
                 filter={(query) => {

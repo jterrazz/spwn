@@ -12,7 +12,6 @@ import type {
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { useRetry } from '../../parts/wait.tsx';
 import { useRead } from '../../shell/context.tsx';
 
 export const valueOf = <T>(read: Read<T>): T | undefined =>
@@ -31,13 +30,13 @@ export type Heard = {
 export function useHeard(fleet: Fleet) {
     const devices = useRead(fleet.devices);
     const health = useRead(fleet.health);
-    const [images, slowImages] = useRetry(fleet.images);
-    const [library, slowLibrary] = useRetry(fleet.library);
+    const images = useRead(fleet.images);
+    const library = useRead(fleet.library);
     const needs = useRead(fleet.needs);
     const operations = useRead(fleet.operations);
     return useMemo(
-        () => ({ devices, health, images, library, needs, operations, slowLibrary, slowImages }),
-        [devices, health, images, library, needs, operations, slowLibrary, slowImages],
+        () => ({ devices, health, images, library, needs, operations }),
+        [devices, health, images, library, needs, operations],
     );
 }
 

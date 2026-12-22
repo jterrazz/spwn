@@ -148,10 +148,12 @@ function Empty({ set }: { readonly set: Setter }): ReactElement {
 function Cards({
     acts,
     cards,
+    checked,
     selection,
 }: {
     readonly acts: Acts;
     readonly cards: readonly Card[];
+    readonly checked: string | undefined;
     readonly selection: Selecting;
 }): ReactElement {
     return (
@@ -165,6 +167,7 @@ function Cards({
                     />
                 </div>
             ))}
+            {checked === undefined ? null : <p className="mono t3 aged">{checked}</p>}
         </div>
     );
 }
@@ -227,8 +230,7 @@ function LoadNote({ rows }: { readonly rows: readonly Row[] }): null | ReactElem
 function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
     const { filter, open } = usePage();
-
-    const { checked, devices, slow, seen, view } = useFleetwide();
+    const { checked, devices, seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
     const rows = useRows(seen);
     const selection = useSelection(rows);
@@ -244,8 +246,8 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             open({ machine: row.id, page: 'machine', tab: 'overview' });
         },
     };
-    if (devices.kind === 'waiting' || slow !== null) {
-        return slow ?? <Bones />;
+    if (devices.kind === 'waiting') {
+        return <Bones />;
     }
     if (devices.kind === 'unread') {
         return <p role="alert">{devices.said}</p>;
@@ -277,8 +279,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
                 <Empty set={set} />
             ) : (
                 <>
-                    <Cards acts={acts} cards={cards} selection={selection} />
-                    {checked === undefined ? null : <p className="mono t3 aged">{checked}</p>}
+                    <Cards acts={acts} cards={cards} checked={checked} selection={selection} />
                     <LoadNote rows={rows} />
                 </>
             )}

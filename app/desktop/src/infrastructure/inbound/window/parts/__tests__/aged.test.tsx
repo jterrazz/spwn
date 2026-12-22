@@ -62,8 +62,8 @@ describe('aged', () => {
         const address = '#/machine/This%20Mac/overview';
 
         // Then - one date for each of the three, none on a fresh page
-        expect(await dates(machine, address, 'Mac Mini', aged(fleet))).toBe(3);
-        expect(await dates(machine, address, 'Mac Mini', fleet)).toBe(0);
+        await expect(dates(machine, address, 'Mac Mini', aged(fleet))).resolves.toBe(3);
+        await expect(dates(machine, address, 'Mac Mini', fleet)).resolves.toBe(0);
     });
 
     test('an extension dates its live answer without closing what is open', async () => {
@@ -71,8 +71,10 @@ describe('aged', () => {
         const fleet = fixture('real');
 
         // Then - the page says so once
-        expect(await dates(extensions, '#/extensions/ports', 'Extensions', aged(fleet))).toBe(1);
-        expect(await dates(extensions, '#/extensions/ports', 'Extensions', fleet)).toBe(0);
+        await expect(
+            dates(extensions, '#/extensions/ports', 'Extensions', aged(fleet)),
+        ).resolves.toBe(1);
+        await expect(dates(extensions, '#/extensions/ports', 'Extensions', fleet)).resolves.toBe(0);
     });
 
     test('how long this Mac has been up grows from the instant it was read', async () => {
@@ -91,24 +93,24 @@ describe('aged', () => {
 
         // Then - one hour more on the older read
         const read = await hours(fleet);
-        expect(await hours({ ...fleet, device: hourOld(fleet.device) })).toBe(read + 1);
+        await expect(hours({ ...fleet, device: hourOld(fleet.device) })).resolves.toBe(read + 1);
     });
 
-    test('Machines dates the results of its Checks column', async () => {
+    test('the Machines page dates the results of its Checks column', async () => {
         // Given - the demo fleet, its checks an hour old
         const fleet = fixture('drawn');
 
         // Then - one date under the table, none on a fresh page
-        expect(await dates(machines, '#/machines', 'Machines', aged(fleet))).toBe(1);
-        expect(await dates(machines, '#/machines', 'Machines', fleet)).toBe(0);
+        await expect(dates(machines, '#/machines', 'Machines', aged(fleet))).resolves.toBe(1);
+        await expect(dates(machines, '#/machines', 'Machines', fleet)).resolves.toBe(0);
     });
 
-    test('Command post dates old needs, checks and rules', async () => {
+    test('the Command post dates old needs, checks and rules', async () => {
         // Given - the demo fleet, its three answers an hour old
         const fleet = fixture('drawn');
 
         // Then - the needs, the checks and the rules each say when they were read
-        expect(await dates(overview, '#/overview', 'Command post', aged(fleet))).toBe(3);
-        expect(await dates(overview, '#/overview', 'Command post', fleet)).toBe(0);
+        await expect(dates(overview, '#/overview', 'Command post', aged(fleet))).resolves.toBe(3);
+        await expect(dates(overview, '#/overview', 'Command post', fleet)).resolves.toBe(0);
     });
 });

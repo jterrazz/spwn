@@ -1,9 +1,10 @@
 import type { Pending } from '../../../application/fleet/read.ts';
 import type { Fed, Operation } from '../../../application/operations/state.ts';
-import { bounded, oneRead } from './deadline.ts';
+import { request } from './deadline.ts';
+import { isObject } from './fleet/asked.ts';
 import { operationOf } from './operation.ts';
 import { retryAfter } from './watched.ts';
-import type { Heard, Link, Told } from './watched.ts';
+import type { Link, Told } from './watched.ts';
 
 // value: the calls of the feed of the operations (LONG-ACTIONS section 3.5): the list, then the watch of every change.
 export const LIST = 'operations.list';
@@ -14,95 +15,68 @@ const nothing = (): undefined => undefined;
 
 // value: the operations a list answered, each read whole; none when the answer is not a list of them.
 function listedOf(answer: unknown): readonly Operation[] | undefined {
-    const operations: unknown =
-        typeof answer === 'object' && answer !== null
-            ? Reflect.get(answer, 'operations')
-            : undefined;
-    if (!Array.isArray(operations)) {
-        return undefined;
-    }
-    return operations.flatMap((one) => {
-        const read = operationOf(one);
-        return read === undefined ? [] : [read];
-    });
+    const rows = isObject(answer) ? answer.operations : undefined;
+    return Array.isArray(rows)
+        ? rows.map(operationOf).filter((one) => one !== undefined)
+        : undefined;
 }
 
-// value: what a line the watch tells is: the watch broke, by the engine gone or a failure or a line no reader reads;
-// value: the operation of its document; or nothing to read, a document that is no operation among them.
-function watchedOf(heard: Heard): 'broke' | Operation | undefined {
-    if (heard.kind !== 'line') {
-        return 'broke';
-    }
-    try {
-        const value: unknown = JSON.parse(heard.line);
-        if (
-            typeof value !== 'object' ||
-            value === null ||
-            'failure' in value ||
-            'answer' in value
-        ) {
-            return 'broke';
-        }
-        return 'each' in value ? operationOf(value.each) : undefined;
-    } catch {
-        return 'broke';
-    }
+function watchedOf(told: Told) {
+    return told.kind === 'answer' && told.each ? operationOf(told.answer) : 'broke';
 }
 
 // invariant: recovery starts from the list. Only a watch document resets the backoff, so a watch that
 // invariant: fails immediately after each successful list cannot reconnect in a tight loop.
 export function fedOf(
-    { timer, transport }: Link,
+    link: Link,
     heard: (fed: Fed) => void,
     report?: (read: Pending) => void,
 ): () => void {
-    let [stopped, broken] = [false, 0];
+    let broken = 0;
     let listing: () => void = nothing;
     let watching: () => void = nothing;
     let wait: () => void = nothing;
     function broke(): void {
-        listing();
         watching();
-        if (!stopped) {
-            broken += 1;
-            wait = timer.after(retryAfter(broken), open);
+        broken += 1;
+        wait = link.timer.after(retryAfter(broken), open);
+    }
+    const change = (told: Told) => {
+        const read = watchedOf(told);
+        if (read === 'broke') {
+            broke();
+        } else if (read) {
+            broken = 0;
+            heard({ kind: 'changed', operation: read });
         }
-    }
-    function watch(): void {
-        let ended = false;
-        watching = transport(WATCH, {}, (told) => {
-            const read = stopped || ended ? undefined : watchedOf(told);
-            if (read === 'broke') {
-                ended = true;
-                broke();
-            } else if (read !== undefined) {
-                broken = 0;
-                heard({ kind: 'changed', operation: read });
-            }
-        });
-    }
-    function open(): void {
-        listing = bounded<Told>(
-            timer,
-            oneRead(transport, { call: LIST, input: {}, word: {} }),
-            (told) => {
-                const listed = told.kind === 'answer' ? listedOf(told.answer) : undefined;
-                if (stopped) {
-                    return;
+    };
+    const list = (told: Told) => {
+        const listed = told.kind === 'answer' ? listedOf(told.answer) : undefined;
+        if (!listed) {
+            broke();
+            return;
+        }
+        heard({ kind: 'listed', operations: listed });
+        watching = request(link, { call: WATCH, input: {} }, change, {
+            stream: true,
+            quiet: listed.length === 0,
+            resumeAfter: 60_000,
+            accept: (one) => watchedOf(one) !== undefined,
+            report: (read) => {
+                if (read.retry) {
+                    report?.(read);
                 }
-                if (listed === undefined) {
-                    broke();
-                    return;
-                }
-                heard({ kind: 'listed', operations: listed });
-                watch();
             },
-            { report, resumeAfter: 60_000 },
-        );
+        });
+    };
+    function open(): void {
+        listing = request(link, { call: LIST, input: {}, word: {} }, list, {
+            report,
+            resumeAfter: 60_000,
+        });
     }
     open();
     return () => {
-        stopped = true;
         wait();
         listing();
         watching();

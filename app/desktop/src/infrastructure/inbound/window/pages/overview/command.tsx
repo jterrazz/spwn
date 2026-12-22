@@ -138,9 +138,17 @@ function statusOf(
     return { unchecked, first: firstMac(all, unchecked), verified };
 }
 
+function checkedOf(
+    health: Served<readonly MachineChecks[]> | undefined,
+    needs: Read<readonly Need[]>,
+    now: number,
+): string {
+    return isUnserved(health) ? 'Checks unavailable' : lastChecked(lastRead(health, needs), now);
+}
+
 export function CommandPost(): ReactElement {
     const { fleet, open } = usePage();
-    const { view, devices, slow } = usePost();
+    const { view, devices } = usePost();
     const act = useAct(view);
     const needs = useRead(fleet.needs);
     const results = useRead(fleet.health);
@@ -150,8 +158,8 @@ export function CommandPost(): ReactElement {
     const journal = served(useRead(fleet.journal));
     const now = useNow();
     const aged = { health: agedOf(results, now), rules: agedOf(ruled, now) };
-    if (devices.kind !== 'read' || slow !== null) {
-        return <Waiting devices={devices} slow={slow} />;
+    if (devices.kind !== 'read') {
+        return <Waiting devices={devices} />;
     }
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
@@ -166,11 +174,7 @@ export function CommandPost(): ReactElement {
                 <Needs
                     all={all}
                     around={around}
-                    checked={
-                        isUnserved(health)
-                            ? 'Checks unavailable'
-                            : lastChecked(lastRead(health, needs), now)
-                    }
+                    checked={checkedOf(health, needs, now)}
                     needs={needs}
                     now={now}
                     verified={verified}
@@ -202,14 +206,11 @@ export function CommandPost(): ReactElement {
     );
 }
 
-function Waiting({
-    devices,
-    slow,
-}: Pick<ReturnType<typeof usePost>, 'devices' | 'slow'>): ReactElement {
+function Waiting({ devices }: Pick<ReturnType<typeof usePost>, 'devices'>): ReactElement {
     return (
         <>
             <PageHead title="Command post" />
-            {slow ?? (devices.kind === 'unread' ? <Unread said={devices.said} /> : <Bones />)}
+            {devices.kind === 'unread' ? <Unread said={devices.said} /> : <Bones />}
         </>
     );
 }
