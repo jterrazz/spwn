@@ -78,8 +78,16 @@ describe('signatures', () => {
     });
 
     test.each([
-        ['whose display names two identifiers', 0, 'Identifier=sh.spwn.next\nIdentifier=com.other\n'],
-        ['whose signature does not hold but whose display names one', 1, 'Identifier=sh.spwn.next\n'],
+        [
+            'whose display names two identifiers',
+            0,
+            'Identifier=sh.spwn.next\nIdentifier=com.other\n',
+        ],
+        [
+            'whose signature does not hold but whose display names one',
+            1,
+            'Identifier=sh.spwn.next\n',
+        ],
     ])('code %s has no identifier', async (_said, exit, shown) => {
         // Given - codesign that answers its verification by that exit, and its display by those lines
         const runner = new Recorded({

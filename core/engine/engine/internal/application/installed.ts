@@ -8,7 +8,7 @@ import { keychainFile, sheet, typedIn } from '../../../vault/composition.ts';
 import type { Field, Keychain, Presence } from '../../../vault/composition.ts';
 import { uninstallOf } from '../../contract/uninstall.ts';
 import type { Whose } from './owned.ts';
-import { uninstall, uninstallPlan } from './uninstall.ts';
+import { uninstall, uninstallPlan, uninstallSeen } from './uninstall.ts';
 import type { Apps, Install } from './uninstall.ts';
 
 // value: the keychain in a file, the login keychain the engine opens, reached through the door's keychain acts alone.
@@ -150,6 +150,7 @@ export function uninstallCalls(
             uninstallOf,
             async (context) => await uninstall(context, install),
             async (context) => await uninstallPlan(context, install),
+            async (context) => await uninstallSeen(context, install),
         ),
     ];
 }

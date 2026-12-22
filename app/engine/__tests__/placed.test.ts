@@ -136,15 +136,17 @@ describe('placed', () => {
             // When - the owner reads the plan, then confirms
             const plan = await uninstalled(mac, mac.link, '--plan');
             const made = existsSync(join(mac.home, '.local/state'));
+            const asked = await uninstalled(mac, mac.link);
             const run = await uninstalled(mac, mac.link, ...confirmed);
 
-            // Then - the plan named both and made nothing; both are gone, and the other channel's app stays
+            // Then - the word is asked for the app too, the plan named both and made nothing; both are gone, and the other channel's app stays
             expect([plan.exit, made, run.exit]).toStrictEqual([0, false, 0]);
             expect(JSON.parse(plan.said)).toMatchObject({
                 writes: expect.arrayContaining([mac.link, join(mac[where], app)]) as unknown,
             });
             expect([there(mac.link), readdirSync(mac[where])]).toStrictEqual([false, ['Spwn.app']]);
             expect(existsSync(release)).toBe(true);
+            expect(asked.said).toContain('uninstall: the app of Spwn, its command on PATH, and');
         },
     );
 
@@ -206,24 +208,27 @@ describe('placed', () => {
     test.each([
         ['cannot be read', new Error('codesign: no such file or directory')],
         ['is never answered', new Promise<string>(() => {})],
-    ])('a signature that %s is no proof: the app and its link are kept and said, and the rest goes', async (_said, answer) => {
-        // Given - the app linked, what Spwn keeps in the home, and a Mac whose reader of signatures gives no answer
-        const mac = macOf();
-        const cli = laid(mac, mac.shared);
-        mac.signed.set(join(mac.shared, app), answer);
-        const state = join(mac.home, '.local/state/spwn-next');
-        mkdirSync(state, { mode: 0o700, recursive: true });
-        symlinkSync(cli, mac.link);
+    ])(
+        'a signature that %s is no proof: the app and its link are kept and said, and the rest goes',
+        async (_said, answer) => {
+            // Given - the app linked, what Spwn keeps in the home, and a Mac whose reader of signatures gives no answer
+            const mac = macOf();
+            const cli = laid(mac, mac.shared);
+            mac.signed.set(join(mac.shared, app), answer);
+            const state = join(mac.home, '.local/state/spwn-next');
+            mkdirSync(state, { mode: 0o700, recursive: true });
+            symlinkSync(cli, mac.link);
 
-        // When - it is planned, then confirmed
-        const plan = await uninstalled(mac, mac.link, '--plan');
-        const run = await uninstalled(mac, mac.link, ...confirmed);
+            // When - it is planned, then confirmed
+            const plan = await uninstalled(mac, mac.link, '--plan');
+            const run = await uninstalled(mac, mac.link, ...confirmed);
 
-        // Then - both go through, the app and its link stand, and the state is gone
-        expect([plan.exit, run.exit]).toStrictEqual([0, 0]);
-        expect(run.said).toContain(join(mac.shared, app));
-        expect([cli, mac.link, state].map(there)).toStrictEqual([true, true, false]);
-    });
+            // Then - both go through, the app and its link stand, and the state is gone
+            expect([plan.exit, run.exit]).toStrictEqual([0, 0]);
+            expect(run.said).toContain(join(mac.shared, app));
+            expect([cli, mac.link, state].map(there)).toStrictEqual([true, true, false]);
+        },
+    );
 
     test.each([
         ['whose folder belongs to the system', '.', undefined],
@@ -247,16 +252,21 @@ describe('placed', () => {
                 chmodSync(closed, mode);
             }
 
-            // When - it is planned, then confirmed
+            // When - its word is asked, it is planned, then confirmed
+            const asked = await uninstalled(mac, mac.link);
             const plan = await uninstalled(mac, mac.link, '--plan');
             const run = await uninstalled(mac, mac.link, ...confirmed);
             chmodSync(closed, 0o700);
 
             // Then - both say the app stays and how to remove it; it stands whole with its link, and the state is gone
             const at = join(mac.shared, app);
-            expect([plan.exit, run.exit]).toStrictEqual([0, 0]);
-            expect(plan.said).toContain(`leave ${at}: `);
-            expect(plan.said).not.toContain('take away the app');
+            expect([asked.exit, plan.exit, run.exit]).toStrictEqual([2, 0, 0]);
+            expect([
+                asked.said.includes('the app of Spwn and its command on PATH stay'),
+                asked.said.includes('uninstall: the app of Spwn'),
+                plan.said.includes(`leave ${at}: `),
+                plan.said.includes('take away the app'),
+            ]).toStrictEqual([true, false, true, false]);
             expect(run.said).toMatch(/Move Spwn Next to the Trash in Finder"\s*\}\s*\]\s*\}\s*$/u);
             expect([cli, mac.link, state].map(there)).toStrictEqual([true, true, false]);
         },

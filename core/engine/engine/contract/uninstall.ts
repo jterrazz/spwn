@@ -1,5 +1,6 @@
 import type { Plans } from '../../../kernel/call/call.ts';
 import { keychain } from '../../../kernel/configuration/place.ts';
+import type { Action } from '../../../kernel/confirmation/confirmation.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -37,6 +38,11 @@ const uninstall = wire.document('Uninstall', {
     removed: wire.list(wire.text()),
     left: wire.list(left),
 });
+
+// value: what an uninstall that keeps the app is about to do, said in place of what it declares.
+export const keepingApp: Action = {
+    consequence: `what Spwn keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the app of Spwn and its command on PATH stay, and so do the disks of your machines and your preferences`,
+};
 
 export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     answers: uninstall,

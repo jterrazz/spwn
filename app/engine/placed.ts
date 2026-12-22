@@ -95,7 +95,11 @@ async function removable(kernel: Placing['kernel'], at: string): Promise<boolean
         return false;
     }
     const writable = [0o200, 0o2].map((bit) => Math.floor(told.value.mode / bit) % 2 === 1);
-    return writable[0] === true && writable[1] === false && (await ownedWhole(kernel, join(at, bundle)));
+    return (
+        writable[0] === true &&
+        writable[1] === false &&
+        (await ownedWhole(kernel, join(at, bundle)))
+    );
 }
 
 // invariant: the closed command line is installed where it runs from, every link followed: the app of its channel in

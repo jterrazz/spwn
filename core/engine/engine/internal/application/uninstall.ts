@@ -1,3 +1,4 @@
+import type { Seen } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import {
     leaf,
@@ -8,7 +9,7 @@ import {
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
-import { stillOpen, unremoved } from '../../contract/uninstall.ts';
+import { keepingApp, stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
 import { owned } from './owned.ts';
 import type { Whose } from './owned.ts';
@@ -236,6 +237,13 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
     await unled(context, install, taken);
     await forgotten(context, install, taken);
     return { removed: taken.removed, left: [...taken.left, ...left] };
+}
+
+// invariant: the word of an uninstall is asked for what will go: an app that will be kept is said to stay, and two copies
+// refuse here as they refuse the run.
+export async function uninstallSeen(context: Context, found: Install): Promise<Seen> {
+    const { left } = await owned(context, found);
+    return left.length === 0 ? '' : keepingApp;
 }
 
 // invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away: a step takes the
