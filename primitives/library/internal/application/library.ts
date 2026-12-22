@@ -1,3 +1,4 @@
+import type { Plan } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type {
@@ -26,6 +27,7 @@ import type { Titles } from '../domain/titles.ts';
 import type { Clones, Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
 import { entryOf, listed, shownOf } from './listing.ts';
 import { added, kept, removed, updated } from './sources.ts';
+import { updating } from './updating.ts';
 import { validated } from './validate.ts';
 import { copied, edited, made } from './writing.ts';
 
@@ -83,6 +85,10 @@ export class Library {
 
     async remove(context: Context, input: RemoveInput): Promise<Removed> {
         return await removed(this.#sources, context, input.name);
+    }
+
+    async updating(context: Context, input: UpdateInput): Promise<Plan> {
+        return await updating(this.#sources, context, input.name);
     }
 
     async update(context: Context, input: UpdateInput): Promise<Updated> {

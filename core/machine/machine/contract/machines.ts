@@ -235,14 +235,14 @@ export const logs: Reads<typeof logsInput, Console> = {
         "Read what a machine's last run wrote on its console, then what ran it said of that run; it changes nothing.",
 };
 
-export const copy: Acts<typeof copyInput, Copied> = {
+export const copy: Plans<typeof copyInput, Copied> = {
     answers: copied,
     errors: [badPath, badName, noMachine, notRunning, exists, unpinned, unreached, hostFailed],
     example: 'machines cp ./report.pdf build:~/Documents/',
     far: true,
     here: (input) => ofThisMac(input.source) || ofThisMac(input.destination),
     inputs: copyInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'machines.cp',
     summary:
         'Copy a file or a folder between this Mac and a machine, or between two machines; what is there is replaced whole only when it is asked.',
