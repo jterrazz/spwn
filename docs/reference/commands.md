@@ -9,8 +9,8 @@ Use `spwn-next` for [Spwn Next](../../README.md). For detailed help, add `--help
 - `preferences edit` needs a terminal, and opens the editor your preferences name. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) for what runs with the app closed.
 - **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.
 - [Paired Mac recovery](../../core/machine/machine/README.md#can-i-wake-or-unlock-a-paired-mac) is unavailable. The app supplies no address for `machines unlock` or `machines wake` and cannot notify you of a return.
-- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI, even though the help describes an empty input. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.
-- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) can remove the old copy first, despite the help text. No typed confirmation or rollback protects the switch. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin downloaded script bytes.
+- [Image builds](../../core/machine/image/README.md#which-command-changes-a-disk) require a file argument in the CLI. Building or updating makes the new copy beside the old image, and removes the old one only once the new one is whole.
+- [Plugin moves](../../core/machine/plugin/README.md#which-manager-wins) install the new copy first and can leave both copies. They ask for no typed confirmation. [A direct plugin digest](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover) does not pin downloaded script bytes.
 - Read [Approve a change](../guides/approve-a-change.md) for bare `--yes`, typed confirmation, plan digests and automatic deletion.
 
 ## What can a script rely on?
