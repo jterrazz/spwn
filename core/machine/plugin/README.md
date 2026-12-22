@@ -40,6 +40,10 @@ A plan asks a machine each question once. The [readings](internal/application/re
 are shared by the keys of one Machinefile plan and end with it, so an apply reads again.
 APT and Homebrew [answer several names](internal/application/foreseeing.ts) in one command.
 Bun, uv, mise and the App Store answer one name each, up to four at a time.
+On a guest that takes a second per command, about sixty of those tools in one
+file pass the [30 seconds of a read](../../../app/engine/bounded.ts), and the
+plan is refused with `engine.read-timeout`. Split the file, or plan it on a
+faster connection.
 The [budget specs](specs/plugin/budget/) limit the commands of a large plan.
 
 The [test setup](specs/plugin/__setup__/store.ts) can use in-memory

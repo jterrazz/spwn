@@ -76,6 +76,38 @@ describe('budget', () => {
         expect([during, count(dev.ran, 'dpkg-query')]).toStrictEqual([1, 3]);
     });
 
+    // invariant: a question that could not be asked is no answer, so the plan that asks it again is told what the machine
+    // says then.
+    test('a question lost on its way is asked again in the same plan', async () => {
+        // Given - a machine whose connection is lost for one question
+        const { dev } = bigWorld();
+        const { run } = dev;
+        let lost = false;
+        Object.defineProperty(dev, 'run', {
+            value: async (...given: Parameters<typeof run>) => {
+                if (!lost) {
+                    lost = true;
+                    throw new Error('the connection was lost');
+                }
+                return await run(...given);
+            },
+        });
+
+        // When - one plan asks it twice
+        const answers = await asOne(background(), async (context) => {
+            const { machine } = readsOf(context, dev);
+            const ask = async (): Promise<number | string> =>
+                await machine
+                    .run(context, 'bun', 'pm', 'view', 'js-1', '--json')
+                    .then((ran) => ran.exit)
+                    .catch(String);
+            return [await ask(), await ask()];
+        });
+
+        // Then - the first is lost, the second answered
+        expect(answers).toStrictEqual(['Error: the connection was lost', 0]);
+    });
+
     test('the next plan reads the machine again', async () => {
         // Given - a file planned once
         const big = bigWorld();
