@@ -1,7 +1,9 @@
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
+import { Effect } from '../../../../../plugin/plugin.ts';
 import { over } from '../../../composition.ts';
-import { fleet } from '../__setup__/fleet.ts';
+import { failMarker, fleet } from '../__setup__/fleet.ts';
 import { awake, homed, motd, painted, wallpaper } from '../__setup__/proofs.ts';
 import { Store } from '../__setup__/shelf.adapter.ts';
 
@@ -24,11 +26,18 @@ async function kept({ dev, memory, values }: Fleet): Promise<unknown> {
     return structuredClone([held, rows.map((row) => row.key), [...dev.ran]]);
 }
 
+// value: a setting whose step says the second word of its value alone, so the whole value is nowhere in its words.
+const sign = new Effect({
+    name: 'sign',
+    set: (value) => [writes(`hang ${value.split(' ')[1] ?? ''}`, ['hang'], '.sign')],
+    summary: 'The sign on the door.',
+});
+
 // value: a machine whose values are kept by the brick alone, with one home that has a door.
 async function alone() {
     const store = new Store({ name: 'timezone', values: ['utc'] });
     const homes = homed({ box: { '.motd': '# >>> spwn setting motd >>>\nhis\n' }, dev: {} });
-    const part = over(store, store, homes, [wallpaper, motd, awake]);
+    const part = over(store, store, homes, [wallpaper, motd, awake, sign]);
     await store.set('lab', 'motd', 'hi');
     return {
         box: newMachine('box', part),
@@ -149,6 +158,74 @@ describe('plans', () => {
         // Then - its length alone is said
         expect(plan).toContain('a text of 40 characters');
         expect(plan).not.toContain(secret);
+    });
+
+    test.each([
+        ['a token', `ghp_${'a1B2'.repeat(9)}`],
+        ['a long text', 'blue '.repeat(60).trim()],
+        ['a control character', 'blue\u0007sky'],
+    ])('%s that a step repeats in its own words is hidden there too', async (_name, value) => {
+        // Given - a setting whose step says the value it is given
+        const { dev } = await alone();
+
+        // When - the value is foretold
+        const plan = await planned(dev, 'set', '--on', 'dev', 'wallpaper', value);
+
+        // Then - the step says its length, as the first line does
+        const length = `a text of ${String(value.length)} characters`;
+        expect(plan).toMatchObject({
+            steps: [
+                `Set wallpaper to ${length} on dev, which has no value of it`,
+                `paint the wall ${length}`,
+            ],
+        });
+    });
+
+    test('a step that says a part of a value, and that part a secret, is not shown', async () => {
+        // Given - a setting whose step says one word of its value
+        const { dev } = await alone();
+        const secret = `ghp_${'a1B2'.repeat(9)}`;
+
+        // When - a value whose word is a token is foretold, then one that holds none
+        const hidden = await planned(dev, 'set', '--on', 'dev', 'sign', `open ${secret}`);
+        const plain = await planned(dev, 'set', '--on', 'dev', 'sign', 'open late');
+
+        // Then - the first step is withheld, and the second in its own words
+        expect(JSON.stringify(hidden)).not.toContain(secret);
+        expect(hidden).toMatchObject({
+            steps: [
+                'Set sign to a text of 45 characters on dev, which has no value of it',
+                'words that are not shown, for they hold a secret or a control character',
+            ],
+        });
+        expect(plain).toMatchObject({
+            steps: ['Set sign to "open late" on dev, which has no value of it', 'hang late'],
+        });
+    });
+
+    test('a refresh after an interrupted change says the note it repairs', async () => {
+        // Given - a choice for all that reached dev, its note of the level refused
+        const world = fleet();
+        const { dev, mac } = world;
+        failMarker(world, 'put');
+        await mac.command('settings', 'set', 'timezone', 'utc', '--all');
+        const before = await kept(world);
+
+        // When - the refresh of dev is foretold, made, then foretold again
+        const plan = await planned(dev, 'refresh', 'timezone', '--on', 'dev');
+        const after = await kept(world);
+        await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
+        const again = await planned(dev, 'refresh', 'timezone', '--on', 'dev');
+
+        // Then - the plan names the repair and makes none, and once made there is none to say
+        expect(plan).toStrictEqual({
+            steps: [
+                'Leave dev as it is, at "utc", and repair the note of its level, which an interrupted change left',
+            ],
+            writes: ['setting.levels/timezone/dev'],
+        });
+        expect(after).toStrictEqual(before);
+        expect(again).toStrictEqual({ steps: ['Leave dev as it is, at "utc"'], writes: [] });
     });
 
     test('a choice for every machine says what each one gets, and is what the choice then does', async () => {

@@ -86,7 +86,7 @@ export class Steps {
                 return { kind: 'left' };
             }
             if (file !== undefined || state.current === value) {
-                return { kind: 'settled' };
+                return { kind: 'settled', repairs: state.interrupted };
             }
             if (await stopped(context, machine)) {
                 return { kind: 'stopped' };

@@ -15,12 +15,26 @@ export type On = { readonly context: Context; readonly machine: Machine };
 
 const longest = 200;
 
+function plain(text: string): boolean {
+    return !screen(text)[1] && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(text);
+}
+
+function showable(value: string): boolean {
+    return plain(value) && value.length <= longest;
+}
+
 // invariant: a value is shown as it is only when a line can hold it and nothing in it reads as a secret.
 export function shown(value: string): string {
-    const plain = !screen(value)[1] && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
-    return plain && value.length <= longest
-        ? JSON.stringify(value)
-        : `a text of ${String(value.length)} characters`;
+    return showable(value) ? JSON.stringify(value) : `a text of ${String(value.length)} characters`;
+}
+
+// invariant: the words of a step never show a value its plan hides, whatever the setting wrote in them: the value
+// reads as its length there too, and words that still hold a secret or a control character are not shown at all.
+function worded(words: string, value: string): string {
+    const cleared = showable(value) ? words : words.replaceAll(value, shown(value));
+    return plain(cleared)
+        ? cleared
+        : 'words that are not shown, for they hold a secret or a control character';
 }
 
 function keptAt(machine: Machine, name: string): string {
@@ -28,14 +42,16 @@ function keptAt(machine: Machine, name: string): string {
 }
 
 // value: the steps an effect runs, in their own words, and each file they write, or why the files are not known.
-function stepped(machine: Machine, steps: readonly Step[]): Plan {
+function stepped(machine: Machine, steps: readonly Step[], value: string): Plan {
     const unknown = steps.flatMap((step) => {
         const [why, blind] = step.unknown();
-        return blind ? [`Which files that writes is not known: ${why}`] : [];
+        return blind ? [`Which files that writes is not known: ${worded(why, value)}`] : [];
     });
     return {
-        steps: [...steps.map((step) => step.does()), ...unknown],
-        writes: steps.flatMap((step) => step.files().map((file) => `${machine.name()}:${file}`)),
+        steps: [...steps.map((step) => worded(step.does(), value)), ...unknown],
+        writes: steps
+            .flatMap((step) => step.files())
+            .map((file) => `${machine.name()}:${worded(file, value)}`),
     };
 }
 
@@ -65,7 +81,7 @@ export async function setting(
     } else if (given.blocks === undefined) {
         const steps = stepsOf(given, value);
         rooted(name, steps, undefined);
-        does = stepped(machine, steps);
+        does = stepped(machine, steps, value);
     } else {
         const home = await settings.home(context, machine, name);
         const changes = await placement({ context, home }, given, value, { held, last });
@@ -88,7 +104,7 @@ export async function taking(
     here(machine, given);
     rooted(name, given?.undo ?? [], undefined);
     const value = await settings.value(machine, name);
-    let does = stepped(machine, given?.undo ?? []);
+    let does = stepped(machine, given?.undo ?? [], value);
     if (given?.blocks !== undefined) {
         const home = await settings.home(context, machine, name);
         does = blocked(machine, await withdrawal({ context, home }, given, value), 'take');

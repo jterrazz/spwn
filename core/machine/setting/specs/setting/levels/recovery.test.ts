@@ -1,34 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { confirmed, fleet } from '../__setup__/fleet.ts';
+import { confirmed, failMarker, fleet } from '../__setup__/fleet.ts';
 import { atHome } from '../__setup__/proofs.ts';
-
-type Local = ReturnType<typeof fleet>;
-
-function failMarker({ memory }: Local, method: 'delete' | 'put', key = 'timezone/dev'): void {
-    const put = memory.put.bind(memory);
-    const remove = memory.delete.bind(memory);
-    let failed = false;
-    const check = (name: string) => {
-        if (!failed && name === key) {
-            failed = true;
-            throw new Error('marker refused');
-        }
-    };
-    Object.assign(memory, {
-        put: async (...args: Parameters<typeof put>) => {
-            if (method === 'put') {
-                check(args[2]);
-            }
-            await put(...args);
-        },
-        delete: async (...args: Parameters<typeof remove>) => {
-            if (method === 'delete') {
-                check(args[2]);
-            }
-            await remove(...args);
-        },
-    });
-}
 
 async function recover(): Promise<void> {
     const first = fleet();

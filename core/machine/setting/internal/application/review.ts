@@ -7,11 +7,12 @@ import type { Changes } from '../../contract/levels.ts';
 import type { Shared } from '../domain/level.ts';
 
 type Change = Changes[number];
-// value: what becomes of a machine by a choice made above it: left as its own choice has it, settled already, not
-// reached while it is stopped, or changed through its handle.
+// value: what becomes of a machine by a choice made above it: left as its own choice has it, settled already, its
+// interrupted note to repair or not, not reached while it is stopped, or changed through its handle.
 export type Way =
     | { readonly handle: Machine; readonly kind: 'changes' }
-    | { readonly kind: 'left' | 'settled' | 'stopped' };
+    | { readonly kind: 'left' | 'stopped' }
+    | { readonly kind: 'settled'; readonly repairs: boolean };
 
 export type Step = {
     readonly machine: string;

@@ -165,6 +165,13 @@ export class Foretelling {
             };
         }
         const has = value === undefined ? 'with no value' : `at ${shown(value)}`;
-        return { steps: [`Leave ${machine} as it is, ${has}`], writes: [] };
+        const leave = `Leave ${machine} as it is, ${has}`;
+        // invariant: the note an interrupted change left is repaired by the command, so its plan says the repair.
+        return way.kind === 'settled' && way.repairs
+            ? joined(
+                  [`${leave}, and repair the note of its level, which an interrupted change left`],
+                  noted(`${name}/${machine}`),
+              )
+            : { steps: [leave], writes: [] };
     }
 }

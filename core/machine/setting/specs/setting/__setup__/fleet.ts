@@ -58,3 +58,34 @@ export async function confirmed(target: ReturnType<typeof newMachine>, ...args: 
     const question = await target.command('settings', 'unset', ...args);
     return await target.command('settings', 'unset', ...args, '--yes', '--seen', seen(question[2]));
 }
+
+// value: a memory that refuses one note once, as a change interrupted there leaves it.
+export function failMarker(
+    { memory }: ReturnType<typeof fleet>,
+    method: 'delete' | 'put',
+    key = 'timezone/dev',
+): void {
+    const put = memory.put.bind(memory);
+    const remove = memory.delete.bind(memory);
+    let failed = false;
+    const check = (name: string) => {
+        if (!failed && name === key) {
+            failed = true;
+            throw new Error('marker refused');
+        }
+    };
+    Object.assign(memory, {
+        put: async (...args: Parameters<typeof put>) => {
+            if (method === 'put') {
+                check(args[2]);
+            }
+            await put(...args);
+        },
+        delete: async (...args: Parameters<typeof remove>) => {
+            if (method === 'delete') {
+                check(args[2]);
+            }
+            await remove(...args);
+        },
+    });
+}
