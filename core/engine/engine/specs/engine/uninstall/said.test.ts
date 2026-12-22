@@ -16,7 +16,7 @@ import {
     uninstallable,
     uninstalling,
     untouched,
-} from './__setup__/installed.ts';
+} from '../__setup__/installed.ts';
 
 afterEach(cleaned);
 

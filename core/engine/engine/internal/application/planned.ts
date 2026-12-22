@@ -1,4 +1,5 @@
 import type { Extension } from '../../../../extension/extension.ts';
+import { stoppable } from '../../../../extension/filed.ts';
 import { Key } from '../../../../extension/key.ts';
 import type { Removal } from '../../../../extension/key.ts';
 import { thisMac } from '../../../../extension/machine.ts';
@@ -9,8 +10,9 @@ import { Effect, said } from '../../../../plugin/plugin.ts';
 import { refused } from '../../../host/host.ts';
 import { escalates } from '../../../system/composition.ts';
 import { escalates as escalating, notAdmin } from '../../../system/contract/errors.ts';
-import { active, here } from './active.ts';
+import { here, working } from './active.ts';
 import type { Gate } from './active.ts';
+import { stoppedBy } from './entries.ts';
 import type { Job } from './life.ts';
 
 // value: the handle of a part on the machine of that name, scoped by what the part declared.
@@ -33,7 +35,7 @@ export function checksOf(parts: readonly Extension[], open: Opened, gate: Gate):
         (part.checks ?? []).map((check): Check => ({
             name: check.name,
             read: async (context, machine) =>
-                (await active(gate, context, part, machine))
+                (await working(gate, context, part, machine))
                     ? await check.read(context, await open(part)(context, machine))
                     : [],
         })),
@@ -55,7 +57,7 @@ export function jobsOf(
         (part.jobs ?? []).map((job): Job => ({
             ...(job.acts === undefined ? {} : { acts: { bound: job.acts.bound } }),
             applies: async (context, machine) =>
-                await (releasing.includes(`${part.name}.${job.name}`) ? here : active)(
+                await (releasing.includes(`${part.name}.${job.name}`) ? here : working)(
                     gate,
                     context,
                     part,
@@ -193,8 +195,10 @@ function removing(
 
 // invariant: only a brick of the core carries out its own steps: an extension's key that would refuses the program.
 // Every other key of an extension is planned through the handle of the extension, opened on the machine it is planned
-// for, and a plan, an update or a removal with a step that does not run as the user is refused.
+// for, and a plan, an update or a removal with a step that does not run as the user is refused. The file that turns the
+// extension off stops its key (`stoppedBy`).
 export function heldKeys(extensions: readonly Extension[], opened: Opened): readonly Key[] {
+    const names = extensions.map((part) => part.name);
     return extensions.flatMap((part) =>
         (part.keys ?? []).map((key) => {
             if (key.prepare !== undefined) {
@@ -203,11 +207,12 @@ export function heldKeys(extensions: readonly Extension[], opened: Opened): read
                 );
             }
             const { plan, remove, update } = key;
-            return new Key(key, {
+            const held = new Key(key, {
                 plan: plan === undefined ? undefined : owned(opened, part, plan),
                 remove: remove === undefined ? undefined : removing(opened, part, remove),
                 update: update === undefined ? undefined : owned(opened, part, update),
             });
+            return stoppable(held, stoppedBy(part.name, names));
         }),
     );
 }

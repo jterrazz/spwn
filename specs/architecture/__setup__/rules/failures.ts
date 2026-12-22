@@ -8,13 +8,14 @@ import type { Tree } from '../tree.ts';
 import { refusalsOf } from './refusals.ts';
 
 // value: one `new Mode({...})` as the code declares it: its file and line, and the literals of its code, its sentence
-// and its repair, with the node its code is written in.
+// and its repair, the name of its type, with the node its code is written in.
 type DeclaredMode = {
     readonly code: string;
     readonly file: string;
     readonly line: number;
     readonly literal: ts.Node | undefined;
     readonly repair: string;
+    readonly type: string;
     readonly when: string;
 };
 
@@ -23,6 +24,20 @@ function textOfNode(node: ts.Node | undefined): string {
         (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
         ? node.text
         : '';
+}
+
+// value: the name a file imports under another, by the other: `failed` for `failed as failedType`.
+function importedAs(source: ts.SourceFile): ReadonlyMap<string, string> {
+    return new Map(
+        nodesOf(source)
+            .filter(ts.isImportSpecifier)
+            .map((one) => [one.name.text, (one.propertyName ?? one.name).text]),
+    );
+}
+
+function typeOf(node: ts.Node | undefined, imported: ReadonlyMap<string, string>): string {
+    const name = node !== undefined && ts.isIdentifier(node) ? node.text : '';
+    return imported.get(name) ?? name;
 }
 
 function isMode(node: ts.Node): node is ts.NewExpression {
@@ -51,7 +66,9 @@ function fieldNamed(fields: ts.ObjectLiteralExpression, key: string): ts.Express
 
 // value: the modes a file declares, in its order.
 export function modesOf(tree: Tree, file: string): readonly DeclaredMode[] {
-    return nodesOf(sourceOf(tree, file))
+    const source = sourceOf(tree, file);
+    const imported = importedAs(source);
+    return nodesOf(source)
         .filter(isMode)
         .flatMap((node) => {
             const fields = node.arguments?.[0];
@@ -66,6 +83,7 @@ export function modesOf(tree: Tree, file: string): readonly DeclaredMode[] {
                     line: lineOf(node),
                     literal,
                     repair: textOfNode(fieldNamed(fields, 'repair')),
+                    type: typeOf(fieldNamed(fields, 'type'), imported),
                     when: textOfNode(fieldNamed(fields, 'when')),
                 },
             ];
