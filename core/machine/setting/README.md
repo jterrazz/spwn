@@ -79,6 +79,9 @@ A shared change answers for each machine: `set`, `unchanged`, `stopped` or
 starting it applies nothing: start it, then run `settings refresh`. A
 `failed` machine could not be read or did not take the choice. Its `code` says why
 when the failure is a declared one. Solve it, then run the same refresh.
+The command [ends 1](../../../app/cli/README.md#what-does-a-command-for-several-machines-end-with)
+when a machine is `stopped` or `failed`, and its error names both. A repeated
+shared change leaves pending work to the refresh, and answers `unchanged`.
 Review the result of a watched refresh separately.
 A fallback to the same value can change ownership without rerunning the
 effect. Admin steps require an authorized Machinefile plan.

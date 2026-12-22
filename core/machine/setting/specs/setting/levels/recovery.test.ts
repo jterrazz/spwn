@@ -52,7 +52,13 @@ async function toldApart(): Promise<void> {
     const first = fleet();
     first.stopped.add('dev');
     failMarker(first, 'put', 'intent:timezone/lab');
-    const [, answer] = await first.mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    const [exit, answer, refused] = await first.mac.command(
+        'settings',
+        'set',
+        'timezone',
+        'utc',
+        '--all',
+    );
     const refreshed = await first.dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
     const body: unknown = JSON.parse(answer);
     expect(body).toMatchObject({
@@ -63,6 +69,11 @@ async function toldApart(): Promise<void> {
         ],
     });
     expect(refreshed[1]).toContain('"machine":"dev","status":"stopped"');
+    expect([exit, refused, refreshed[0]]).toStrictEqual([
+        1,
+        'call.some-not-done: dev, lab',
+        1,
+    ]);
 }
 
 async function previous(): Promise<void> {
@@ -125,7 +136,7 @@ describe('recovery', () => {
 
     test('a refused intent stops the machine write', beforeEffect);
 
-    test('a stopped machine and a machine that failed are told by two words', toldApart);
+    test('a stopped machine and one that failed are told by two words, and both end the command 1', toldApart);
 
     test('the previous inherited value stays inherited when the effect fails', previous);
 

@@ -106,7 +106,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
         '- Read [Approve a change](../guides/approve-a-change.md) for bare `--yes`, typed confirmation, plan digests and automatic deletion.\n\n';
     text += '## What can a script rely on?\n\n';
     text +=
-        'Ordinary answers go to stdout and text refusals to stderr. For ordinary call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout. Help, opening notices and completion scripts stay text.\n\n';
+        'Ordinary answers go to stdout and text refusals to stderr. For ordinary call results, `--json` writes one object per answer on stdout with `data`, `citation` (currently null) and `machine` (null when unnamed). A JSON refusal has an `error` object on stdout, alone. When a command for several machines could not do some of them, its one object holds both: `data` whole, and `error` with the code `call.some-not-done` and the machines as its `subject`. [What it counts](../../app/cli/README.md#what-does-a-command-for-several-machines-end-with) is one rule for every command. Help, opening notices and completion scripts stay text.\n\n';
     text +=
         '[Exit codes](../../app/cli/messages.yaml) distinguish success (0, even when a read finds a problem), failure or a declined question (1), a refusal, missing item or missing confirmation (2), a required app that is closed (3) and interruption (130). Work already done can remain. Before SSH starts, `--json` can format a Spwn refusal. Once SSH starts, even noninteractive `machines exec` passes through its streams and exit status without a Spwn JSON wrapper.\n\n';
     text +=

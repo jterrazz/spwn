@@ -12,7 +12,7 @@ import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local, waited } from './local.ts';
 import { reached } from './reach.ts';
-import { interrupted, refuse, say } from './refused.ts';
+import { interrupted, refusalOf, refuse, say } from './refused.ts';
 import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
@@ -137,7 +137,8 @@ export class Run {
         let sent = args;
         let machine = '';
         const answer = (one: Answer): void => {
-            out.answer(one.call === '' ? one : { ...one, machine });
+            const undone = one.undone === undefined ? undefined : refusalOf(one.undone);
+            out.answer(one.call === '' ? one : { ...one, machine }, undone);
         };
         let error = await attempted(async () => {
             [sent, machine] = await this.used(context, args);

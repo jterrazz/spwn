@@ -1,4 +1,5 @@
 import type { Plans, Reads } from '../../../kernel/call/call.ts';
+import { undoneIn } from '../../../kernel/call/undone.ts';
 import { Document, label, object, required, string, wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
 import {
@@ -41,6 +42,14 @@ export const changes = wire.list(
     }),
 );
 export type Changes = Carried<typeof changes>;
+
+// invariant: a stopped machine is not done either: starting it applies nothing (ADR-041), so its choice waits for a
+// watched refresh as a failed one does.
+export function undoneBy({ machines = [] }: { readonly machines?: Changes }): readonly string[] {
+    return machines.filter((one) => one.status === 'failed' || one.status === 'stopped').map((one) => one.machine);
+}
+export const refreshAgain =
+    '`settings refresh <name> --on <machine>` for each, once it runs and what its `code` says is solved';
 const device = wire.document('DeviceLevel', { device: wire.text(), value, with: value });
 const machine = wire.document('MachineLevel', {
     machine: wire.text(),
@@ -99,4 +108,5 @@ export const refresh: Plans<typeof one, Carried<typeof refreshed>> = {
     far: true,
     example: 'settings refresh timezone --on dev',
     summary: 'Read a machine’s setting and apply its pending level while you watch.',
+    undone: undoneIn(refreshed, refreshAgain, undoneBy),
 };

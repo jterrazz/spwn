@@ -38,7 +38,7 @@ async function checkResult(): Promise<void> {
     const current = await values.get('dev', 'timezone');
     const result3 = await mac.command('settings', 'levels');
     expect([exit, keptFirst, missing, result2[0], current]).toStrictEqual([
-        0,
+        1,
         [true, true],
         ['', false],
         0,

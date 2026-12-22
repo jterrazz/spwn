@@ -6,6 +6,8 @@ import { exit, exitOK } from '../failure/failure.ts';
 import type { Exit } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { nearest } from '../schema/wording.ts';
+import { answered } from './answered.ts';
+import type { Answer } from './answered.ts';
 import { badUsage, unknown } from './modes.ts';
 import { placedWords } from './placed.ts';
 import type { Place } from './placed.ts';
@@ -14,9 +16,7 @@ import { worded } from './word.ts';
 import { input, machinery, parse } from './words.ts';
 import type { Machinery } from './words.ts';
 
-// value: one answer of a command: the document a call answered, under the name of that call; or the words of the
-// machinery itself, the help of a command or the list of every command, which no call answers.
-export type Answer = { readonly call: string; readonly document: unknown; readonly words: string };
+export type { Answer } from './answered.ts';
 
 // value: the noun of the calls a word that stands alone is: `status` is `engine.status`.
 const own = 'engine';
@@ -96,8 +96,10 @@ export class Program {
         const out = await handler.invoke(asking, raw, (one) => {
             each({ call: meta.name, document: one, words: '' });
         });
-        if (asked.plan || (!meta.watch && !meta.follows)) {
+        if (asked.plan) {
             each({ call: meta.name, document: out, words: '' });
+        } else if (!meta.watch && !meta.follows) {
+            answered(meta, out, each);
         }
     }
 

@@ -1,3 +1,4 @@
+import { someUndone } from '@spwn/core/kernel/call/undone';
 import { exit } from '@spwn/core/kernel/failure/failure';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from, unexpected } from '@spwn/core/kernel/failure/mode';
@@ -10,7 +11,7 @@ export const interrupted = 130;
 
 // value: a failure as the command line tells it: its subject and its cause screened, a cause that is a declared
 // failure told as a refusal of its own, and the status of its type.
-function refusalOf(failure: FailureError): Refusal {
+export function refusalOf(failure: FailureError): Refusal {
     const cause = failure.unwrap();
     const told = {
         cause: cause === undefined ? '' : failure.said(),
@@ -27,9 +28,12 @@ function refusalOf(failure: FailureError): Refusal {
 }
 
 // invariant: a command refused tells why through its one output, and exits with the status of the type of the failure.
+// Machines not done were told with their answer, so only the status is left.
 export function refuse(out: Output, error: unknown): number {
     const refusal = refusalOf(from(error));
-    out.refuse(refusal);
+    if (refusal.code !== someUndone.code) {
+        out.refuse(refusal);
+    }
     return refusal.exit;
 }
 
