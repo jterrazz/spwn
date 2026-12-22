@@ -29,4 +29,7 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 - The list holds for the whole run, never for one proof. `iconv` is on it for
   [`followed.test.ts`](../../../app/engine/specs/whole/fleet/followed.test.ts) alone. That proof follows each repair
   word for word, and `iconv` reads and writes only its scratch home.
+- `test` is on it for [`shell.test.ts`](../../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
+  asks a machine whether a path is there with `test -e`, and that proof holds the answer of this computer's own `test`
+  against the one its shell gives. `test` only looks.
 - A Mac offers no such guard. Nothing is held there.

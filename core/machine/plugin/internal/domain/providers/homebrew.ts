@@ -1,6 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
-import type { Dumped, Exact, Provider } from '../../../contract/provider.ts';
+import type { Asking, Dumped, Exact, Provider } from '../../../contract/provider.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, held, lines, printed, text } from './read.ts';
 
@@ -61,6 +61,23 @@ function listedOf(
     return found;
 }
 
+// value: what one `brew info` of several names answers of one kind, parted by the full name of each it lists.
+function apartBy(
+    list: string,
+    field: string,
+): (names: readonly string[], output: string) => ReadonlyMap<string, string> {
+    return (names, output) => {
+        const listed: unknown = Reflect.get(printed(output) ?? {}, list);
+        const all: readonly unknown[] = Array.isArray(listed) ? listed : [];
+        return new Map(
+            names.flatMap((name) => {
+                const mine = all.filter((one) => text(held(one), field) === name);
+                return mine.length === 1 ? [[name, JSON.stringify({ [list]: mine })] as const] : [];
+            }),
+        );
+    };
+}
+
 // value: the versions Homebrew holds several casks or formulae at, read from one `brew info` of them all.
 function newestOf(
     kind: 'cask' | 'formula',
@@ -117,13 +134,24 @@ type Kind = {
     readonly key: string;
     readonly one: string;
     readonly written: readonly string[];
+    readonly apart: (names: readonly string[], output: string) => ReadonlyMap<string, string>;
     readonly holds: (name: string, output: string) => string;
     readonly climbs?: (output: string) => boolean;
     readonly rank: number;
 };
 
+// value: how Homebrew is asked of one name, and what an answer of several says of each.
+function askedAlone({ apart, climbs, holds, one }: Kind): Asking {
+    return {
+        apart,
+        asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name],
+        climbs,
+        holds,
+    };
+}
+
 function homebrew(kind: Kind): Provider {
-    const { climbs, holds, key, one, rank, written } = kind;
+    const { key, one, rank, written } = kind;
     return {
         answers: 'brew',
         can: { batch: false, behind: true, root: 'never', versions: 'latest' },
@@ -140,7 +168,7 @@ function homebrew(kind: Kind): Provider {
             ],
             holds: bundled(key),
         },
-        exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], climbs, holds },
+        exact: askedAlone(kind),
         newest: {
             asks: (names) => ['brew', 'info', `--${one}`, '--json=v2', ...names],
             holds: newestOf(one === 'cask' ? 'cask' : 'formula'),
@@ -183,6 +211,7 @@ function homebrew(kind: Kind): Provider {
 // value: Homebrew's formulae, the home manager of a Mac: it installs no version but the one it last answered, so it
 // is asked again just before each step.
 export const brew: Provider = homebrew({
+    apart: apartBy('formulae', 'full_name'),
     holds: formulaHolds,
     key: 'brew',
     one: 'formula',
@@ -192,6 +221,7 @@ export const brew: Provider = homebrew({
 
 // value: Homebrew's casks, the apps of a Mac, ranked after its formulae for an item both name.
 export const cask: Provider = homebrew({
+    apart: apartBy('casks', 'full_token'),
     holds: caskHolds,
     climbs: caskClimbs,
     key: 'cask',

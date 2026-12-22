@@ -12,6 +12,7 @@ import {
 } from '../../../../core/machine/overview/specs/overview/__setup__/checked.ts';
 import { source } from '../../../../core/machine/plugin/internal/application/source.ts';
 import { resolve, unruled } from '../../../../core/machine/plugin/internal/domain/resolution.ts';
+import { probesIn } from '../../../../core/machine/plugin/specs/plugin/__setup__/batch.adapter.ts';
 import {
     installing,
     recordOf,
@@ -83,7 +84,8 @@ function recording(
     const asked: string[][] = [];
     const answer = dev.run.bind(dev);
     const execute: typeof dev.run = async (call, ...argv) => {
-        asked.push([...argv]);
+        // invariant: a sign asked among others in one run is recorded in the words it is asked alone.
+        asked.push(...(probesIn(argv) ?? [argv]).map((one) => [...one]));
         if (ground.home !== undefined && argv[2]?.startsWith('act=file-') === true) {
             deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
             const paths = argv.slice(4, 6);
