@@ -146,4 +146,44 @@ describe('signed', () => {
         expect(shapes).toHaveLength(2);
         expect(shapes[1]).toBe(shapes[0]);
     });
+
+    test('returns that come while the accounts are read are answered by one more read after it', async () => {
+        // Given - accounts that take their time to be read again
+        const here = mac();
+        const answers: (() => void)[] = [];
+        const third = Promise.withResolvers<undefined>();
+        let times = 0;
+        const fleet: Fleet = {
+            ...fixture('unserved'),
+            accounts: () => (told) => {
+                times += 1;
+                if (times === 3) {
+                    third.resolve(undefined);
+                }
+                told({ at: 0, kept: times > 1, kind: 'read', value: [claude] });
+                answers.push(() => {
+                    told({ at: 0, kept: false, kind: 'read', value: [claude] });
+                });
+                return () => undefined;
+            },
+        };
+        const reads: number[] = [];
+        await component.render(tab(fleet, heard(), here), async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            here.back();
+            await visitor.see(content('Checking whether you are signed in to Claude.'));
+            here.back();
+            here.back();
+            reads.push(times);
+            answers.at(-1)?.();
+            await third.promise;
+            answers.at(-1)?.();
+            await visitor.see(button('Sign in to Claude'));
+            reads.push(times);
+        });
+
+        // Then - none beside the one that runs, then a single one for the two others
+        expect(reads).toStrictEqual([2, 3]);
+    });
 });

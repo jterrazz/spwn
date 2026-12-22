@@ -1,12 +1,12 @@
 import { Button } from '@spwn/components/graphite';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { About } from '../../../../application/fleet/gateway.ts';
 import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { serviceOf } from '../../../../application/fleet/service.ts';
 import { unreadAgain } from '../../../../application/fleet/setup.ts';
-import { checkedSetup } from '../../../../application/fleet/stage.ts';
+import { lookedAgain } from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import { Can, useAbout } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
@@ -30,34 +30,64 @@ export type Arrived = {
     readonly step: (value: Setup) => void;
 };
 
-function useAgain({ machine, setup, step }: Arrived): Again {
+// invariant: one look at a time. A look asked for meanwhile is taken once, after the one that runs.
+function useAgain(props: Arrived): Again {
     const { begin, fleet } = usePage();
     const [busy, setBusy] = useState(false);
     const [tried, setTried] = useState(false);
     const [lost, setLost] = useState(false);
+    const latest = useRef(props);
+    const looks = useRef({ more: false, runs: false });
+    useEffect(() => {
+        latest.current = props;
+    });
     const read = async (): Promise<void> => {
+        const { id } = latest.current.machine;
         const old = await unreadAgain(fleet);
         const ran = old
             ? undefined
-            : await fleet.run(checking(machine.id), { kind: 'yes' }, undefined, () => undefined);
-        const next = ran && checkedSetup(ran, machine.id, setup);
-        setLost(ran?.kind !== 'done');
-        setTried(next?.ready === true);
-        if (next?.ready === true || ran?.kind === 'done') {
-            step(next ?? setup);
+            : await fleet.run(checking(id), { kind: 'yes' }, undefined, () => undefined);
+        const { setup, step } = latest.current;
+        const next = ran && lookedAgain(ran, id, setup);
+        setLost(next === undefined);
+        setTried(next !== undefined);
+        if (next !== undefined) {
+            step(next);
         }
     };
     const run = (): void => {
+        const { current } = looks;
+        current.more = current.runs;
+        if (current.runs) {
+            return;
+        }
+        current.runs = true;
         setBusy(true);
         begin(async () => {
             try {
-                await read();
+                do {
+                    current.more = false;
+                    await read();
+                } while (current.more);
             } finally {
+                current.runs = false;
                 setBusy(false);
             }
         });
     };
     return { busy, lost, run, tried };
+}
+
+// value: what else needs its owner on a ready computer, without a word on what it is: its full page says it.
+function Other({ open }: { readonly open: () => void }): ReactElement {
+    return (
+        <p className="t3">
+            <span role="status">Another check needs a look.</span>{' '}
+            <button className="lnk" onClick={open} type="button">
+                See the checks
+            </button>
+        </p>
+    );
 }
 
 // invariant: one act leads. The sample first, for it needs no account; then the sign-in; the terminal when neither.
@@ -106,8 +136,13 @@ function Acts({
     );
 }
 
-function Rest({ setup, step }: Pick<Arrived, 'setup' | 'step'>): ReactElement {
-    const programs = setup.installed ?? [];
+function Rest({
+    installed: programs,
+    leave,
+}: {
+    readonly installed: readonly string[];
+    readonly leave: () => void;
+}): ReactElement {
     return (
         <details className="quiet">
             <summary>
@@ -123,13 +158,7 @@ function Rest({ setup, step }: Pick<Arrived, 'setup' | 'step'>): ReactElement {
                 )}
                 <dt>Everything else</dt>
                 <dd>
-                    <button
-                        className="lnk"
-                        onClick={() => {
-                            step({ ...setup, left: true });
-                        }}
-                        type="button"
-                    >
+                    <button className="lnk" onClick={leave} type="button">
                         Open its full page
                     </button>
                 </dd>
@@ -163,6 +192,9 @@ export function Arrival(props: Arrived): ReactElement {
     const opener = useOpeners();
     const terminal = (): void => {
         opener.terminal(machine.id);
+    };
+    const leave = (): void => {
+        step({ ...setup, left: true });
     };
     const lead = leadOf(about, trial, setup);
     const { signed = [], waits = [] } = setup;
@@ -208,7 +240,8 @@ export function Arrival(props: Arrived): ReactElement {
                     )}
                 </div>
             </div>
-            <Rest setup={setup} step={step} />
+            {setup.other === true ? <Other open={leave} /> : null}
+            <Rest installed={setup.installed ?? []} leave={leave} />
         </>
     );
 }

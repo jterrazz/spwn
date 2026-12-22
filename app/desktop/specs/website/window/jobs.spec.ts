@@ -11,11 +11,11 @@ afterAll(closed);
 
 // value: what the page says under one of its titles, line by line.
 async function under(page: Page, title: string, lines: string): Promise<readonly string[]> {
-    const heading = page.locator('main').getByRole('heading', { exact: true, name: title });
+    const heading = page.getByRole('heading', { exact: true, name: title });
     return await page.locator('main section').filter({ has: heading }).locator(lines).allInnerTexts();
 }
 
-describe.each(['cr', 'wk'] as const)('the jobs of the store in %s', (engine) => {
+describe.each(['cr', 'wk'] as const)('jobs — the store in %s', (engine) => {
     test.each(JOBS)('$name is told in the words of its own files', async ({ job, name }) => {
         // Given - the page of a job, on an engine that serves the store of this tree
         const route = `library/${encodeURIComponent(name)}`;

@@ -1,7 +1,7 @@
 import { button, content } from '@jterrazz/test';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { signedIn, unread } from '../../overlays/__tests__/accounts.ts';
+import { faulty, signedIn, unread } from '../../overlays/__tests__/accounts.ts';
 import { spawn } from '../../overlays/__tests__/pressed.tsx';
 import type { Visitor } from '../../overlays/__tests__/pressed.tsx';
 import { mac } from './mac.ts';
@@ -15,13 +15,13 @@ const isHeld = (): boolean | undefined =>
 
 async function visited(
     { shell }: ReturnType<typeof mac>,
-    visit: (visitor: Visitor) => Promise<void>,
+    visit: (visitor: Visitor, looks: () => number) => Promise<void>,
 ): Promise<void> {
     await spawn(
         'sign-in here',
-        async (visitor) => {
+        async (visitor, { engine }) => {
             await visitor.see(button('Sign in to Claude'));
-            await visit(visitor);
+            await visit(visitor, () => engine.of('checks.run').length);
         },
         1,
         shell,
@@ -29,6 +29,7 @@ async function visited(
 }
 
 afterEach(() => {
+    faulty.clear();
     signedIn.clear();
     unread.clear();
 });
@@ -127,5 +128,46 @@ describe('signing', () => {
         // Then - the page stays, and says neither
         expect(said).toContain('Spwn could not read whether you are signed in to Claude.');
         expect(said).not.toMatch(/Not signed in|Signed out|Signed in/u);
+    });
+
+    test('returns that come while a look runs are answered by one more look after it', async () => {
+        // Given - an owner who leaves and comes back three times in a row
+        const here = mac();
+        const looks: number[] = [];
+        await visited(here, async (visitor, looked) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            looks.push(looked());
+            here.back();
+            here.back();
+            here.back();
+            await visitor.see(content('Not signed in yet.', { exact: false }));
+            looks.push(looked());
+        });
+
+        // Then - the look of the first return, then a single one for the others
+        const [before = 0, after = 0] = looks;
+        expect(after - before).toBe(2);
+    });
+
+    test('a look that finds another check wrong keeps the computer ready, and says so beside', async () => {
+        // Given - an owner who signed in, on a computer whose disk filled meanwhile
+        const here = mac();
+        let end = '';
+        await visited(here, async (visitor) => {
+            await visitor.click(button('Sign in to Claude'));
+            await visitor.see(content('Waiting for you to finish in Terminal.'));
+            signedIn.add(LAB);
+            faulty.add(LAB);
+            here.back();
+            await visitor.see(content('Another check needs a look.'));
+            await visitor.see(button('See the checks'));
+            end = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - the page is the same one, with the account signed in
+        expect(end).toContain('Ready.');
+        expect(end).toContain('Signed in');
+        expect(end).not.toContain('Waiting for you');
     });
 });

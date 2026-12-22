@@ -35,9 +35,11 @@ function fileAt(path: string): Mapping {
     return read;
 }
 
+const listed = (value: Plain | undefined): value is readonly Plain[] => Array.isArray(value);
+
 function listIn(file: Mapping, key: string): readonly Plain[] {
     const value = file.get(key);
-    return Array.isArray(value) ? value : [];
+    return listed(value) ? value : [];
 }
 
 const wordsIn = (file: Mapping, key: string): readonly string[] =>
