@@ -2,7 +2,7 @@ import type { Input, Meta } from '../call/call.ts';
 import { marshal, marshalMap } from '../call/json.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { badUsage } from './modes.ts';
-import { on, usage, written, wrongOption } from './usage.ts';
+import { on, strayOption, usage, written } from './usage.ts';
 
 // value: the flags given, by name, each with every value typed for it in its order.
 export type Flags = Map<string, string[]>;
@@ -181,7 +181,7 @@ export function input(
     }
     const [unread] = flags.keys();
     if (unread !== undefined) {
-        throw badUsage.of(wrongOption(unread.startsWith('-') ? unread : `--${unread}`, form));
+        throw badUsage.of(strayOption(unread.startsWith('-') ? unread : `--${unread}`, form));
     }
     if (left.length > 0) {
         throw refused();

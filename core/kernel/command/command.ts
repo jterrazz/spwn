@@ -11,7 +11,7 @@ import type { Answer } from './answered.ts';
 import { badUsage, unknown } from './modes.ts';
 import { placedWords } from './placed.ts';
 import type { Place } from './placed.ts';
-import { help, index, on, typedOf, usage, wrongOption } from './usage.ts';
+import { endingOption, help, index, on, strayOption, typedOf, usage } from './usage.ts';
 import { worded } from './word.ts';
 import { input, machinery, parse, unreadOf } from './words.ts';
 import type { Machinery } from './words.ts';
@@ -109,7 +109,7 @@ export class Program {
         const meta = said.length === 0 ? undefined : this.lookup(said)[0]?.meta();
         return bare === undefined || meta === undefined
             ? undefined
-            : wrongOption(bare, usage(this.name, meta, this.typed(meta)));
+            : endingOption(bare, usage(this.name, meta, this.typed(meta)));
     }
 
     // value: the context a command's call is asked in, once its word is judged; a word the call does not ask, or a
@@ -124,7 +124,7 @@ export class Program {
         const naming = meta.names !== '' || asksItsWord(meta, raw) || erases;
         const unread = unreadOf(meta, asked, naming);
         if (unread !== undefined) {
-            throw badUsage.of(wrongOption(unread, usage(this.name, meta, this.typed(meta))));
+            throw badUsage.of(strayOption(unread, usage(this.name, meta, this.typed(meta))));
         }
         const confirmed = worded(context, meta, raw, asked);
         return asked.plan ? planning(confirmed) : confirmed;
