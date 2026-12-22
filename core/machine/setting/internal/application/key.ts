@@ -125,8 +125,8 @@ export async function prepare(
                 ];
             }
             const on = { context, machine: target.machine, root };
-            const [done, stopped] = await carried(settings, on, changes);
-            return [done, stopped ?? alone.failure()];
+            const [done, stopped] = await carried(settings, on, changes, alone);
+            return [done, alone.failure(stopped)];
         },
         notices: alone.notices,
         removes,
