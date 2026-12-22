@@ -1,0 +1,10 @@
+description: a settings file with a list in place of a mapping needs repair
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/damaged/]
+
+runs:
+    - command: settings show timezone --on dev --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"settings.store-failed","type":"failed","subject":"timezone","when":"the settings could not be read or written","repair":"check the settings file for this machine under `.spwn/settings` in the project or `settings` in the app data folder and correct the reported problem","cause":"the values of a machine are no object of texts"}}
+      stderr: ''

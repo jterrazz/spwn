@@ -16,7 +16,7 @@ export type Reset = { readonly emptied: readonly string[] };
 
 export const noStore = new Mode({
     code: 'memory.no-store',
-    repair: 'print the whole memory to read the name of each store',
+    repair: 'omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`',
     type: notFound,
     when: 'the memory keeps no store of that name',
 });
@@ -30,9 +30,9 @@ export const closed = new Mode({
 
 export const foreign = new Mode({
     code: 'memory.foreign',
-    repair: 'move aside what stands at that place, then open Spwn again: the engine makes its memory there',
+    repair: 'check the owner and permissions of memory.db and keep a backup before moving anything aside',
     type: refused,
-    when: 'what stands at the place of the memory is not a file of its own',
+    when: 'Spwn needs a private database file at this path',
 });
 
 export const otherShape = new Mode({

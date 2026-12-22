@@ -4,6 +4,7 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import { review, verified } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor, Receipt, System } from '../../../../hypervisor/contract/hypervisor.ts';
 import { unpinned as guestUnpinned } from '../../../../hypervisor/contract/modes.ts';
+import { imagePath } from '../../../../machinefile/contract/machinefile.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
 import { withdraw } from './reclaim.ts';
@@ -80,7 +81,7 @@ async function undone(
     const undo = uncancelled(context);
     const guest = recipe.guest();
     let why: unknown = is(cause, guestUnpinned)
-        ? unpinned.because(`${recipe.machinefile}: ${recipe.base}`, cause)
+        ? unpinned.because(`${imagePath(recipe.machinefile)}: ${recipe.base}`, cause)
         : buildFailed.because(`${recipe.name}: ${step}`, cause);
     if (building.recorded) {
         why = await unmade(building, undo, why);
