@@ -6,11 +6,11 @@ import { kept } from '../../../../kernel/secret/screen.ts';
 import { noExtension } from '../../contract/extensions.ts';
 import { notLetGo } from '../../contract/switches.ts';
 import type { Reached, Widely } from '../../contract/switches.ts';
-import { here } from './active.ts';
 import type { Gate } from './active.ts';
 import { levels, word } from './chosen.ts';
 import type { Decided, Level } from './chosen.ts';
 import { deciding } from './foretold.ts';
+import { standsOn } from './kind.ts';
 import type { Switches } from './switches.ts';
 
 // value: what a choice for several machines is made with: the parts and their handles, the gate, the switches, the
@@ -82,7 +82,7 @@ export class Widening {
         const { level, name, on } = wide;
         try {
             const part = parts.find((one) => one.name === name);
-            if (part !== undefined && !(await here(gate, context, part, machine))) {
+            if (part !== undefined && !(await standsOn(gate, context, part, machine))) {
                 const says = 'it does not run on that kind of machine';
                 return { changes: false, machine, says, state: 'absent' };
             }

@@ -122,7 +122,8 @@ hold on a low battery. An extension cannot claim this for its own job.
 ### What decided it?
 
 `extensions state --machine <machine>` says for each extension whether it is on,
-off, absent on that kind of machine, or not read. `from` is what decided it: the
+off, absent on that kind of machine, or not read. A machine whose system nobody
+knows is never told absent for that reason. `from` is what decided it: the
 file, the owner's choice or the default. `choices` holds each choice made, even
 one a file covers. `off` is what turning it off there would do. It writes nothing.
 

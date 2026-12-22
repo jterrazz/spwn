@@ -7,10 +7,10 @@ import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { state } from '../../contract/state.ts';
 import type { Standing, Standings, StateInput } from '../../contract/state.ts';
 import { unnamed } from '../../contract/switches.ts';
-import { here } from './active.ts';
 import type { Gate } from './active.ts';
 import { build, shownExtension } from './build.ts';
 import { word } from './chosen.ts';
+import { standsOn } from './kind.ts';
 import type { Switches } from './switches.ts';
 
 // value: what a state is read with: the gate that starts the work of a part, the machines, and the switches.
@@ -46,7 +46,7 @@ async function standingOf(
 ): Promise<Standing> {
     const { name } = part;
     try {
-        if (!(await here(given.gate, context, part, machine))) {
+        if (!(await standsOn(given.gate, context, part, machine))) {
             return { name, state: 'absent' };
         }
         const { from, on } = await given.switches.decided(context, machine, name);
