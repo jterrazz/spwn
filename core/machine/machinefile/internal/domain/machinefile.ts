@@ -262,6 +262,8 @@ export function gone(recorded: readonly string[], wanted: readonly string[]): re
 
 // value: a step as the digest sums it: its command stays a list of words, so no two argvs share one line.
 export type Sum = {
+    readonly files?: readonly string[];
+    readonly unknown?: string;
     readonly key: string;
     readonly does: string;
     readonly run: readonly string[];
@@ -269,11 +271,7 @@ export type Sum = {
     readonly removes?: boolean;
 };
 
-// invariant: the digest names one plan: the machine, whether it is a plan or an update, the file and every step in its
-// order, each by its key, its words, its command as a list of words and whether it runs as root. Two plans that differ
-// in any of them never share it, and the same plan read twice gives it twice. These are the bytes it is the sum of.
-// Each shared source the chain read is summed by its commit, so a plan shown at one commit never runs at another.
-
+// invariant: bind each ordered command, write and source revision to the reviewed machine and operation.
 export function digested(
     plan: { readonly machine: string; readonly file: string; readonly what: 'plan' | 'update' },
     steps: readonly Sum[],

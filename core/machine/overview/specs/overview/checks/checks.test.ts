@@ -280,7 +280,7 @@ describe('checks', () => {
                 kind: 'check',
                 state: 'unknown',
                 want: 'on',
-                why: '`fdesetup status` did not say it',
+                why: 'fdesetup is absent',
             },
             {
                 item: 'screen-lock',

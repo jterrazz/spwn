@@ -32,7 +32,7 @@
     align-items: center;
     align-content: flex-start;
     gap: 0 var(--sp2);
-    height: 20px;
+    min-height: 20px;
     margin-top: var(--sp1);
     color: var(--t2);
     white-space: nowrap;
@@ -76,6 +76,7 @@
         width: 100%;
     }
     .mh .facts {
+        min-height: 0;
         height: 16px;
         font: var(--f-label);
     }

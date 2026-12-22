@@ -189,9 +189,9 @@ export type JournalEntry = {
     readonly who: string;
 };
 
-// value: one Machinefile of the Library: what every source serves (its id, name, sentence, source and kind), then what
-// value: only the fixture invents.
+// value: a Library file, its source and any declared job details.
 export type LibraryEntry = {
+    readonly title?: string;
     readonly accounts: Served<readonly (readonly [id: string, name: string])[]>;
     readonly disk: Served<number>;
     readonly file: Served<string>;

@@ -162,6 +162,9 @@ const BYTES = 1024 ** 3;
 
 // value: one minute of load as a share of capacity, or memory used in GB. Missing samples stay gaps.
 function measureOf(sample: unknown, metric: Metric): number | undefined {
+    if (textOf(sample, 'unread') !== undefined) {
+        return undefined;
+    }
     if (metric === 'cpu') {
         return numberOf(sample, 'busy');
     }
@@ -169,20 +172,38 @@ function measureOf(sample: unknown, metric: Metric): number | undefined {
     return used === undefined ? undefined : used / BYTES;
 }
 
-// value: the samples told in at most `BARS` bars, each the peak of its samples, none when none of them was read.
-function bucketed(measures: readonly (number | undefined)[]): readonly (number | undefined)[] {
-    if (measures.length <= BARS) {
-        return measures;
-    }
-    return Array.from({ length: BARS }, (_, bar) => {
-        const read = measures
-            .slice(
-                Math.floor((bar * measures.length) / BARS),
-                Math.floor(((bar + 1) * measures.length) / BARS),
-            )
-            .filter((one): one is number => one !== undefined);
-        return read.length === 0 ? undefined : Math.max(...read);
+// value: the third consecutive sample above capacity and each subsequent one in the run.
+// invariant: peaks from different buckets cannot establish a run. A missing reading breaks it.
+function sustained(values: readonly (number | undefined)[], known: boolean) {
+    let run = 0;
+    return values.map((value) => {
+        run = known && value !== undefined && value > 100 ? run + 1 : 0;
+        return run >= 3;
     });
+}
+
+function bucketed(values: readonly (number | undefined)[], warnings: readonly boolean[]) {
+    const count = Math.min(BARS, values.length);
+    const bars: number[] = [];
+    const gaps: number[] = [];
+    const high: number[] = [];
+    const first = values.find((value) => value !== undefined);
+    if (first === undefined) {
+        return { bars };
+    }
+    for (let i = 0; i < count; i += 1) {
+        const start = Math.floor((i * values.length) / count);
+        const end = Math.floor(((i + 1) * values.length) / count);
+        const bucket = values.slice(start, end).filter((value) => value !== undefined);
+        if (!bucket.length) {
+            gaps.push(i);
+        }
+        if (warnings.slice(start, end).some(Boolean)) {
+            high.push(i);
+        }
+        bars.push(bucket.length ? Math.max(...bucket) : (bars.at(-1) ?? first));
+    }
+    return { bars, ...(gaps.length ? { gaps } : {}), ...(high.length ? { high } : {}) };
 }
 
 function coresOf(answer: unknown, samples: readonly unknown[]) {
@@ -190,11 +211,13 @@ function coresOf(answer: unknown, samples: readonly unknown[]) {
     return count !== undefined && count > 0 && Number.isSafeInteger(count) ? { cores: count } : {};
 }
 function volumeOf(answer: unknown, samples: readonly unknown[]) {
-    const latest = samples.at(-1);
-    if (textOf(latest, 'unread') !== undefined) {
+    const last: unknown = samples.at(-1);
+    if (last === undefined || textOf(last, 'unread') !== undefined) {
         return {};
     }
-    const volume = listOf(latest, 'disk') ?? listOf(answer, 'disk');
+    const volume =
+        listOf(last, 'disk') ??
+        (numberOf(last, 'busy') === undefined ? undefined : listOf(answer, 'disk'));
     const size = numberOf(volume, 'total');
     const used = numberOf(volume, 'used');
     return size !== undefined && size > 0 && used !== undefined && used >= 0 && used <= size
@@ -212,22 +235,21 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
     }
     const cores = coresOf(answer, samples);
     const disk = volumeOf(answer, samples);
-    const measures = bucketed(samples.map((one: unknown) => measureOf(one, metric)));
-    const first = measures.find((one) => one !== undefined);
-    if (first === undefined) {
-        return { ...cores, ...disk, bars: [], max: metric === 'cpu' ? 300 : 0 };
-    }
-    const bars: number[] = [];
-    const gaps: number[] = [];
-    for (const [at, measure] of measures.entries()) {
-        if (measure === undefined) {
-            gaps.push(at);
-        }
-        bars.push(measure ?? bars.at(-1) ?? first);
-    }
-    const totals = samples
+    const raw = samples.map((one: unknown) => measureOf(one, metric));
+    const warnings = sustained(raw, metric === 'cpu' && cores.cores !== undefined);
+    const last: unknown = samples.at(-1);
+    const time = Date.parse(textOf(last, 'at') ?? '');
+    const total = numberOf(listOf(last, 'memory'), 'total');
+    const scale = samples
         .map((one: unknown) => numberOf(listOf(one, 'memory'), 'total'))
-        .filter((one): one is number => one !== undefined);
-    const max = metric === 'cpu' ? 300 : (totals.at(-1) ?? 0) / BYTES;
-    return { ...cores, ...disk, bars, ...(gaps.length === 0 ? {} : { gaps }), max };
+        .findLast((size) => size !== undefined && size > 0);
+    const max = metric === 'cpu' ? 300 : (scale ?? 0) / BYTES;
+    const value =
+        metric === 'memory' && (total === undefined || total <= 0) ? undefined : raw.at(-1);
+    const sample = {
+        at: Number.isFinite(time) ? time : undefined,
+        value,
+        ...(warnings.at(-1) === true ? { high: true } : {}),
+    };
+    return { ...cores, ...disk, ...bucketed(raw, warnings), max, sample };
 }

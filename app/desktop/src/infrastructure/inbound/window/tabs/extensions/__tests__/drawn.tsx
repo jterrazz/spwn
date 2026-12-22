@@ -40,7 +40,7 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                 },
                 ask,
                 begin: work.begin,
-                clock: () => 0,
+                clock: () => Date.parse('2026-12-13T10:00:00Z'),
                 filter: routed,
                 fleet,
                 open: routed,

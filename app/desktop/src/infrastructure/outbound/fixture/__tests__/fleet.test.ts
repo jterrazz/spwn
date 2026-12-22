@@ -202,8 +202,16 @@ describe('fleet', () => {
         const memory = servedOf(value(fleet.usage('mac-mini', 'memory', '1h')));
 
         // Then - the demo's bars and scale
-        expect(cpu).toStrictEqual({ bars: DEMO.cpu1h.a, max: DEMO.cpu1h.max });
-        expect(memory).toStrictEqual({ bars: DEMO.mem.a, max: DEMO.mem.max });
+        expect(cpu).toStrictEqual({
+            bars: DEMO.cpu1h.a,
+            max: DEMO.cpu1h.max,
+            sample: { at: Date.parse('2026-12-13T10:00:00Z'), value: DEMO.cpu1h.a.at(-1) },
+        });
+        expect(memory).toStrictEqual({
+            bars: DEMO.mem.a,
+            max: DEMO.mem.max,
+            sample: { at: Date.parse('2026-12-13T10:00:00Z'), value: DEMO.mem.a.at(-1) },
+        });
     });
 
     test('an act refused by the variant that refuses is said in a sentence, and changes nothing', async () => {

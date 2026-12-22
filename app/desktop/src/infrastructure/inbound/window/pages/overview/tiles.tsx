@@ -9,10 +9,12 @@ function percent(share: number): string {
 
 // invariant: a tile not measured says so in its sentence alone: no figure, no bar, never a zero or a dash.
 export function SummaryTile({
+    aged,
     open,
     tile,
     title,
 }: {
+    readonly aged: string | undefined;
     readonly open: () => void;
     readonly tile: Tile;
     readonly title: string;
@@ -21,6 +23,7 @@ export function SummaryTile({
         <button className="stile" onClick={open} type="button">
             <span className="sth">
                 <b>{title}</b>
+                {aged === undefined ? null : <span className="mono t3">{aged}</span>}
                 <span className="chv">
                     <Icon name="chev" />
                 </span>
