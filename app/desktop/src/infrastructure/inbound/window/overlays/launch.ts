@@ -1,6 +1,6 @@
 import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
-import { finishSetup } from '../../../../application/fleet/setup.ts';
+import { finishSetup, STAGES } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { opened, returned } from './focus.ts';
 import type { Creation } from './journey.tsx';
@@ -12,7 +12,7 @@ function same(left: Operation, right: Operation): boolean {
     return left.id === right.id && left.target === right.target && left.started === right.started;
 }
 
-function track(around: Around, pending: ReturnType<typeof submitting>) {
+function track(around: Around, pending: ReturnType<typeof submitting>, of: Partial<Creation>) {
     const { shown } = around;
     let active: Creation | undefined;
     const claims = new Map<number, Creation>();
@@ -34,7 +34,7 @@ function track(around: Around, pending: ReturnType<typeof submitting>) {
         if (active && active.operation.id !== operation.id) {
             around.record({ ...active, done: true });
         }
-        active = { operation, name };
+        active = { ...of, operation, name };
         claims.set(index, active);
         around.record(active);
     };
@@ -57,7 +57,7 @@ async function complete(
         const tell = (setup: Setup): void => {
             around.record({ ...creation, done: true, setup });
         };
-        tell({ label: 'Verifying the new computer', busy: true });
+        tell({ label: 'Starting', busy: true, at: STAGES.start });
         try {
             tell(
                 await finishSetup(around.fleet, {
@@ -83,7 +83,10 @@ export async function launch(
     job?: Job,
 ): Promise<void> {
     const { announce, fleet, shown } = around;
-    const submission = track(around, pending);
+    const submission = track(around, pending, {
+        file: pending.machinefile,
+        ...(job ? { approved: true } : {}),
+    });
     const { accepted } = submission;
     const ran: Ran = await fleet.run(call, { kind: 'yes' }, accepted).catch((error: unknown) => ({
         kind: 'refused' as const,

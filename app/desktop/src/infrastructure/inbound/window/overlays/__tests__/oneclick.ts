@@ -91,7 +91,7 @@ function replyTo(fault: string) {
         'machines.show': () => guest,
         'machinefile.list': () => ({
             machine: guest.id,
-            files: [{ file, source: '@spwn', matches: false }],
+            files: [{ file, source: '@spwn', matches: fault === 'settled' }],
         }),
         'machinefile.plan': () => plan,
         'checks.run': () => checks(fault, guest.id),
@@ -140,7 +140,7 @@ export function workstation(fault = '') {
                     line({
                         each: {
                             machines:
-                                fault === 'existing' || fault === 'expired'
+                                ['existing', 'expired', 'settled'].includes(fault)
                                     ? [{ ...guest, name: 'Previous' }]
                                     : [],
                         },
@@ -149,6 +149,9 @@ export function workstation(fault = '') {
             } else if (call !== 'operations.watch') {
                 if (call === 'machines.create') {
                     tell(line({ operation: claim }));
+                }
+                if (call === 'machines.start' && fault === 'held') {
+                    return stop;
                 }
                 const answer = reply(call, String(input.key));
                 if (call === 'machines.create' || call === 'machines.start') {

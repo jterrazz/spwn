@@ -6,12 +6,13 @@ import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Machine, MachineMachinefile } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
-import { checkedSetup } from '../../../../application/fleet/setup.ts';
+import { checkedSetup, STAGES } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { Creation, Journey } from './journey.tsx';
+import { SetupLine } from './line.tsx';
 import { iconOf } from './listing.tsx';
 import { runningOn } from './read.ts';
 import type { Spawn } from './spawning.ts';
@@ -24,38 +25,50 @@ type Props = {
     readonly retry?: Spawn | undefined;
 };
 
+const matching = (file: MachineMachinefile | undefined): boolean =>
+    file !== undefined && servedOf(file.matches) === true;
+
 const running = 'Running · Review the installation plan';
 const installed = 'Installed · Checks remain';
+
+const applying = (id: string): Call => ({
+    name: 'machinefile.apply',
+    inputs: { machines: [id] },
+});
+const checking = (id: string): Call => ({ name: 'checks.run', inputs: { machine: id } });
 
 function nextStep(
     machine: Machine,
     file: MachineMachinefile | undefined,
     setup?: Setup,
-): { label: string; call: Call; doing: string } | { label: string; call?: never; doing?: never } {
+): { readonly label: string; readonly call?: Call } {
     const { id, power } = machine;
     if (power === 'stopped') {
         return {
             label: 'Stopped · Start to continue setup',
-            doing: 'Starting',
             call: { name: 'machines.start', inputs: { name: id } },
         };
     }
     if (file?.follows === false) {
         return { label: 'Choose a Machinefile' };
     }
-    if (setup?.check === true || file?.plan?.steps.length === 0) {
+    if (setup?.check === true || file?.plan?.steps.length === 0 || matching(file)) {
         return {
             label: installed,
-            doing: 'Checking',
-            call: { name: 'checks.run', inputs: { machine: id } },
+            call: checking(id),
         };
     }
     return {
         label: running,
-        doing: 'Installing',
-        call: { name: 'machinefile.apply', inputs: { machines: [id] } },
+        call: applying(id),
     };
 }
+
+const doing: Readonly<Record<string, Setup>> = {
+    'machines.start': { label: 'Starting', busy: true, at: STAGES.start },
+    'machinefile.apply': { label: 'Installing', busy: true, at: STAGES.install },
+    'checks.run': { label: 'Checking', busy: true, at: STAGES.check },
+};
 
 function after(ran: Ran, call: Call, id: string): Setup {
     if (ran.kind === 'refused') {
@@ -74,7 +87,8 @@ function useResume({ job, journey, machine }: Props) {
     const { view, shown, record } = journey;
     const { id } = machine;
     const setup = job?.setup ?? local;
-    const next = nextStep(machine, view.machinefiles?.[id], setup);
+    const file = view.machinefiles?.[id];
+    const next = nextStep(machine, file, setup);
     const step = (value: Setup): void => {
         if (job) {
             record({ ...job, done: true, setup: value });
@@ -82,8 +96,28 @@ function useResume({ job, journey, machine }: Props) {
             setLocal(value);
         }
     };
+    const advance = async (call: Call): Promise<Call | undefined> => {
+        const act = await reviewed(call, view, fleet);
+        if (!act) {
+            step({ label: 'Nothing to install · Checks remain', check: true });
+            return checking(id);
+        }
+        const answer = await ask(act);
+        if (!answer || !journey.alive()) {
+            return;
+        }
+        step(doing[call.name] ?? { label: next.label, busy: true });
+        const ran = await fleet.run(act.call, answer, () => undefined);
+        step(after(ran, call, id));
+        if (ran.kind === 'refused' || call.name === 'checks.run' || file?.follows === false) {
+            return;
+        }
+        return call.name === 'machines.start' ? applying(id) : checking(id);
+    };
+    // invariant: Continue carries no approval. Each remaining step is read and asked again, and the first one declined,
+    // invariant: refused or unread ends it.
     const resume = (): void => {
-        const { call, doing } = next;
+        const { call } = next;
         if (!call) {
             shown({ kind: 'machinefile', changing: { machine: id } });
             return;
@@ -91,16 +125,9 @@ function useResume({ job, journey, machine }: Props) {
         setBusy(true);
         begin(async () => {
             try {
-                const act = await reviewed(call, view, fleet);
-                if (!act) {
-                    step({ label: 'Nothing to install · Checks remain', check: true });
-                    return;
-                }
-                const answer = await ask(act);
-                if (answer && journey.alive()) {
-                    step({ label: doing, busy: true });
-                    const ran = await fleet.run(act.call, answer, () => undefined);
-                    step(after(ran, call, id));
+                let left: Call | undefined = call;
+                while (left) {
+                    left = await advance(left);
                 }
             } catch (error) {
                 step({ label: error instanceof Error ? error.message : String(error) });
@@ -178,6 +205,7 @@ function Actions({
                     press={() => {
                         terminal(id);
                     }}
+                    {...(status.ready === true ? { weight: 'primary' as const } : {})}
                 >
                     Open terminal
                 </Button>
@@ -202,11 +230,12 @@ export function SetupHeader(props: Props): ReactNode {
     const { view } = journey;
     const state = useResume(props);
     const status = statusOf(props, state);
+    const file = view.machinefiles?.[machine.id];
     if (!job && !state.setup) {
         return (
             <>
                 {children}
-                {status.active === true ? null : (
+                {status.active === true || matching(file) ? null : (
                     <button className="lnk" onClick={state.resume} type="button">
                         Continue setup
                     </button>
@@ -214,7 +243,7 @@ export function SetupHeader(props: Props): ReactNode {
             </>
         );
     }
-    const file = view.machinefiles?.[machine.id];
+    const { setup } = state;
     const entry = file && view.library.find((one) => one.id === servedOf(file.file));
     return (
         <div className="setup-overview">
@@ -224,6 +253,9 @@ export function SetupHeader(props: Props): ReactNode {
                 tile={<Icon name={entry ? iconOf(entry) : 'cube'} />}
                 title={machine.name}
             />
+            {setup?.busy === true && setup.at !== undefined ? (
+                <SetupLine at={setup.at} part={setup.part} />
+            ) : null}
             {children}
         </div>
     );

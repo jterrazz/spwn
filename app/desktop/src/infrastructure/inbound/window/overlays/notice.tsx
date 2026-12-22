@@ -43,27 +43,43 @@ export function Notice({
     );
 }
 
-export function Head({ entry }: { readonly entry: LibraryEntry }): ReactElement {
+export function Head({
+    entry,
+    says,
+}: {
+    readonly entry: LibraryEntry;
+    readonly says?: string;
+}): ReactElement {
     const words = entry.name.replace(/^@spwn\//u, '').replaceAll('-', ' ');
     const title =
         entry.source === 'spwn' ? words.charAt(0).toUpperCase() + words.slice(1) : entry.name;
     const licence = servedOf(entry.licence);
     const why = `Not proven by a real spawn yet${licence === undefined ? '' : `: needs ${licence.toLowerCase()}`}`;
+    const named = (
+        <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--sp2)', minWidth: 0 }}>
+            <h2 id="sh-t" title={entry.sentence}>
+                {title}
+            </h2>
+            {servedOf(entry.proof) === 'preview' ? (
+                <span className="chip pv" title={why}>
+                    Preview
+                </span>
+            ) : null}
+        </div>
+    );
     return (
         <div className="ph" style={{ gap: 'var(--sp3)' }}>
             <span className="htile">
                 <Icon name={iconOf(entry)} />
             </span>
-            <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--sp2)', minWidth: 0 }}>
-                <h2 id="sh-t" title={entry.sentence}>
-                    {title}
-                </h2>
-                {servedOf(entry.proof) === 'preview' ? (
-                    <span className="chip pv" title={why}>
-                        Preview
-                    </span>
-                ) : null}
-            </div>
+            {says === undefined ? (
+                named
+            ) : (
+                <div style={{ minWidth: 0 }}>
+                    {named}
+                    <p>{says}</p>
+                </div>
+            )}
         </div>
     );
 }

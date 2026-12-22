@@ -1,4 +1,4 @@
-import { Section } from '@spwn/components/graphite';
+import { RowText, Section } from '@spwn/components/graphite';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -28,7 +28,8 @@ export function useStep(view: View) {
                     return;
                 }
                 tell('Waiting for the engine…');
-                const result = await fleet.run(act.call, answer);
+                const own = act.call.name === 'operations.cancel' ? () => undefined : undefined;
+                const result = await fleet.run(act.call, answer, own);
                 announce(result.said);
                 tell(result.said);
             } catch (error) {
@@ -48,22 +49,22 @@ export function Disks({ view }: { readonly view: View }): ReactNode {
         return null;
     }
     return (
-        <Section title="Leftover disks">
-            <p>
-                Stopped temporary machines on this Mac. Removing a disk also deletes its machine.
-                Capacity can exceed space freed.
-            </p>
+        <Section
+            description="Stopped temporary machines on this Mac. Removing a disk also deletes its machine. Capacity can exceed space freed."
+            title="Leftover disks"
+        >
             {disks.map(({ machine, review, size }) => {
                 const capacity = servedOf(size);
                 return (
-                    <div className="row" key={machine}>
-                        <span>
-                            {machine} ·{' '}
-                            {capacity === undefined
-                                ? 'Size unknown'
-                                : `${String(capacity)} GiB capacity`}{' '}
-                            · {review ? `From ${review.origin}` : 'Origin unverified'}
-                        </span>
+                    <div className="row two" key={machine}>
+                        <RowText
+                            detail={`${
+                                capacity === undefined
+                                    ? 'Size unknown'
+                                    : `${String(capacity)} GiB capacity`
+                            } · ${review ? `From ${review.origin}` : 'Origin unverified'}`}
+                            title={machine}
+                        />
                         {review && !busy ? (
                             <button
                                 className="btn"
@@ -82,7 +83,11 @@ export function Disks({ view }: { readonly view: View }): ReactNode {
                     </div>
                 );
             })}
-            {message ? <p role="status">{message}</p> : null}
+            {message ? (
+                <p className="row" role="status">
+                    {message}
+                </p>
+            ) : null}
         </Section>
     );
 }

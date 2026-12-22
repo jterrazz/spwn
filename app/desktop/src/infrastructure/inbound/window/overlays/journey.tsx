@@ -1,23 +1,29 @@
 import { PageHead } from '@spwn/components/graphite';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { Machine, Operation } from '../../../../application/fleet/model.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../application/routes/route.ts';
+import { Icon } from '../parts/icons.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { PageModule } from '../shell/modules.ts';
 import type { Layering } from './held.ts';
+import { SetupLine } from './line.tsx';
+import { iconOf } from './listing.tsx';
 import { SetupHeader } from './progress.tsx';
 import { runningOn } from './read.ts';
 import { Disks, useStep } from './setup.tsx';
 import type { Spawn } from './spawning.ts';
+import { interrupted, nameOf, statusOf, Underway } from './underway.tsx';
 
 export type Creation = {
     readonly operation: Operation;
     readonly name?: string;
+    readonly file?: string;
+    readonly approved?: true;
     readonly done?: true;
     readonly setup?: Setup;
     readonly retry?: Spawn;
@@ -95,13 +101,6 @@ export function useJourneys(
     return [wrapped, { alive: () => alive.current, jobs: [...jobs.values()], view, shown, record }];
 }
 
-function interrupted(operation: Operation): boolean {
-    return (
-        operation.ended !== undefined &&
-        ['failed', 'cancelled', 'interrupted'].includes(operation.state ?? '')
-    );
-}
-
 function retryOf(job: Creation, view: View, machine: Machine | undefined): Spawn | undefined {
     const { operation, retry } = job;
     if (runningOn(view, operation.target)) {
@@ -123,20 +122,6 @@ function retryOf(job: Creation, view: View, machine: Machine | undefined): Spawn
         };
     }
     return undefined;
-}
-
-function statusOf(job: Creation, pending: boolean): string {
-    const { operation, retry } = job;
-    if (pending) {
-        return [operation.label, operation.steps[operation.step]?.name].filter(Boolean).join(' · ');
-    }
-    return (
-        retry?.refusal ??
-        operation.said ??
-        (interrupted(operation)
-            ? 'Creation stopped. Review the machine list before retrying.'
-            : 'Creation finished. Check Machines for its current status.')
-    );
 }
 
 function Progress({
@@ -172,35 +157,21 @@ function Progress({
                 Review retry
             </button>
         ) : null;
-    return (
-        <PageHead
-            actions={actions}
-            sub={<span role="status">{message || statusOf(job, pending)}</span>}
-            title={job.name ?? operation.target}
-        />
-    );
-}
-
-function Batches({ jobs }: { readonly jobs: readonly Creation[] }): ReactElement {
-    const { open } = usePage();
-    const listed = jobs.filter(
-        ({ operation, done, retry, setup }) =>
-            setup?.busy || retry !== undefined || (done !== true && operation.ended === undefined),
-    );
+    const entry = view.library.find((one) => one.id === job.file);
     return (
         <>
-            {listed.map(({ operation }) => (
-                <button
-                    className="lnk"
-                    key={operation.id}
-                    onClick={() => {
-                        open({ page: 'machine', machine: operation.target, tab: 'overview' });
-                    }}
-                    type="button"
-                >
-                    View creation · {operation.target}
-                </button>
-            ))}
+            <PageHead
+                actions={actions}
+                sub={<span role="status">{message || statusOf(job, pending)}</span>}
+                tile={<Icon name={entry ? iconOf(entry) : 'cube'} />}
+                title={nameOf(job, pending)}
+            />
+            {pending && job.approved ? (
+                <SetupLine
+                    at={0}
+                    part={operation.step / Math.max(1, operation.steps.length)}
+                />
+            ) : null}
         </>
     );
 }
@@ -221,8 +192,8 @@ function JourneyPage({
     if (route.page === 'machines') {
         return (
             <>
-                <Batches jobs={jobs} />
                 {children}
+                <Underway jobs={jobs} />
                 <Disks view={view} />
             </>
         );

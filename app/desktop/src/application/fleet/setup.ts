@@ -7,10 +7,15 @@ import { placed } from './viewed.ts';
 export type Setup = {
     readonly label: string;
     readonly busy?: true;
+    readonly at?: number;
+    readonly part?: number;
     readonly ready?: true;
     readonly installed?: readonly string[];
     readonly check?: true;
 };
+
+// value: where a setup stands on its one line: created, then started, installed and checked.
+export const STAGES = { create: 0, start: 1, install: 2, check: 3 } as const;
 
 type Approval = {
     readonly job: Job;
@@ -55,7 +60,9 @@ export function checkedSetup(result: Ran, id: string, tools: readonly string[] =
     return { label, check: true };
 }
 
-const review = { label: 'The file or computer changed or could not be verified. Review setup.' };
+const review = {
+    label: 'Paused · Spwn could not confirm the file and computer are still the ones you approved',
+};
 
 function confirmed(applied: Extract<Ran, { kind: 'done' }>['applied'], plan: Preview): boolean {
     return (
@@ -75,7 +82,7 @@ async function install(
     const { guest, tell, before, alive, job } = approval;
     const { id } = guest;
     if (!matches(plan, job, id)) {
-        return { label: 'The plan goes beyond what you approved. Review the changes.' };
+        return { label: 'Paused · The plan goes beyond what you approved' };
     }
     if (!plan.steps.length) {
         return;
@@ -85,12 +92,18 @@ async function install(
         return review;
     }
     const count = plan.steps.length;
-    tell({ label: `Installing ${String(count)} ${count === 1 ? 'tool' : 'tools'}`, busy: true });
+    tell({
+        label: `Installing ${String(count)} ${count === 1 ? 'tool' : 'tools'}`,
+        busy: true,
+        at: STAGES.install,
+    });
     const applied = await fleet.run(act.call, { kind: 'yes' }, (operation) => {
         if (operation.target === id && operation.steps.length === count && operation.step < count) {
             tell({
                 label: `Installing ${String(operation.step + 1)} of ${String(count)}`,
                 busy: true,
+                at: STAGES.install,
+                part: operation.step / count,
             });
         }
     });
@@ -124,7 +137,7 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     if (!fresh(approval) || !fleet.preview || !(await valid(fleet, approval, guest))) {
         return review;
     }
-    tell({ label: 'Starting', busy: true });
+    tell({ label: 'Starting', busy: true, at: STAGES.start });
     const start = await fleet.run(
         { name: 'machines.start', inputs: { name: id } },
         { kind: 'yes' },
@@ -137,7 +150,7 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     if (!running || !alive()) {
         return review;
     }
-    tell({ label: 'Reading the installation plan', busy: true });
+    tell({ label: 'Preparing the installation', busy: true, at: STAGES.install });
     const plan = await fleet.preview(id, undefined, false);
     if (!(await valid(fleet, approval, running))) {
         return review;
@@ -149,7 +162,7 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     if (plan.steps.length > 0 && !(await valid(fleet, approval, running))) {
         return review;
     }
-    tell({ label: 'Checking', busy: true });
+    tell({ label: 'Checking', busy: true, at: STAGES.check });
     const checks = await fleet.run(
         { name: 'checks.run', inputs: { machine: id } },
         { kind: 'yes' },

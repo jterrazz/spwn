@@ -7,9 +7,10 @@ import type { Device, LibraryEntry } from '../../../../application/fleet/model.t
 import { CommandLine } from './command.tsx';
 import { NameFields, OnField } from './fields.tsx';
 import { Head } from './notice.tsx';
-import { Hardware, preview, Sizes } from './resources.tsx';
+import { Hardware, Sizes } from './resources.tsx';
 import type { Spawning } from './spawn.tsx';
 import { sourceOf, weighed } from './spawning.ts';
+import { Steps, stepsOf } from './steps.tsx';
 
 export function useJob(sheet: Spawning, entry: LibraryEntry) {
     const { job, begin } = sheet;
@@ -49,56 +50,36 @@ type Props = {
     readonly go: () => void;
 };
 
-function JobPlan({ sheet, entry, device, job }: Props): ReactElement {
-    const many = sheet.spawn.count > 1;
-    const what = many ? `these ${String(sheet.spawn.count)} computers` : 'this computer';
-    if (!job) {
-        const missing =
-            entry.kind === 'image'
-                ? 'This image has no setup file.'
-                : job === null
-                  ? 'Spwn cannot verify the file and its tools before creation.'
-                  : 'Reading the tools in this file…';
-        return (
-            <p>
-                {missing} Create {what} on {device.name} and leave {many ? 'them' : 'it'} stopped.
-            </p>
-        );
+function said(entry: LibraryEntry, job: Job | null | undefined): string {
+    if (job) {
+        return job.packs.length > 0
+            ? 'Spwn creates and starts it, then asks you to review the installation.'
+            : 'One click covers this list. Spwn asks before anything else.';
     }
-    const tools = job.tools.map((one) =>
-        [one.name.slice(6), one.version].filter(Boolean).join(' '),
-    );
-    return (
-        <div className="job-plan">
-            <p>
-                Create {what} on {device.name}, start {many ? 'them' : 'it'}, install {tools.length}{' '}
-                {tools.length === 1 ? 'tool' : 'tools'} and run checks.
-            </p>
-            <strong>{tools.join(' · ')}</strong>
-            {job.packs.length ? (
-                <p>
-                    Spwn can’t list what’s inside{' '}
-                    {job.packs.map((name) => name.slice(6)).join(', ')}. Review any extra steps
-                    before installation.
-                </p>
-            ) : (
-                <p className="hint">Spwn will ask before any extra changes.</p>
-            )}
-        </div>
-    );
+    if (entry.kind === 'image') {
+        return 'This image has no setup file. Add one later from its page.';
+    }
+    return job === null
+        ? 'Spwn cannot verify what this file installs. You review it after creation.'
+        : 'Reading the tools in this file…';
 }
 
 type Detail = Props & { readonly known: CreationDefaults };
 
 export function JobDetail(props: Detail): ReactElement {
-    const { sheet, entry, go, known } = props;
+    const { device, sheet, entry, go, job, known } = props;
     const { change, spawn, view } = sheet;
     const weighs = weighed(view, entry, spawn);
-    const image = preview(sheet, { ...known, ...spawn.options });
+    const steps = stepsOf({
+        count: spawn.count,
+        device: device.name,
+        images: view.images,
+        job,
+        values: { ...known, ...spawn.options },
+    });
     return (
-        <div className="det">
-            <Head entry={entry} />
-            <p>{entry.sentence}</p>
+        <div className="det job">
+            <Head entry={entry} says={entry.sentence} />
             <NameFields
                 change={change}
                 entered={(event) => {
@@ -112,9 +93,10 @@ export function JobDetail(props: Detail): ReactElement {
                 view={view}
                 weighs={weighs}
             />
-
-            <span className="hint">{image.title}</span>
-            <JobPlan {...props} />
+            <div className="job-plan">
+                <Steps steps={steps} />
+                <p className="hint">{said(entry, job)}</p>
+            </div>
             <Details {...props} />
         </div>
     );
@@ -143,7 +125,9 @@ function Details({ sheet, entry, device, command, known, job, closed }: Detail):
                 <Sizes known={known} sheet={sheet} />
                 <CommandLine command={command} copy={sheet.copy} />
                 {entry.kind === 'machinefile' ? (
-                    <p>The computer follows this file. Its schedule may run later.</p>
+                    <p className="hint">
+                        The computer follows this file. Its schedule may run later.
+                    </p>
                 ) : null}
                 {job ? (
                     <button

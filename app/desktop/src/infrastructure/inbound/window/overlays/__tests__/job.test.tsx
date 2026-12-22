@@ -6,12 +6,29 @@ import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { digest, workstation } from './oneclick.ts';
 
-async function spawn(fault: string) {
+type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
+
+async function visited(fault: string) {
+    const { fleet } = workstation(fault);
+    globalThis.history.replaceState(null, '', '#/machine/lab-2/overview');
+    let page = '';
+    await component.render(
+        <Overlaid clock={() => 0} fleet={fleet} pages={[machine]} tabs={[]} />,
+        async (visitor) => {
+            await visitor.see(heading('Previous'));
+            page = document.querySelector('main')?.textContent ?? '';
+        },
+    );
+    return page;
+}
+
+async function spawn(fault: string, then?: (visitor: Visitor) => Promise<void>) {
     const { fleet, engine } = workstation(fault);
     globalThis.history.replaceState(null, '', '#/library/gallery');
     let header = '';
     let sheet = '';
     let list = false;
+    let line: null | string | undefined;
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[library, machine]} tabs={[]} />,
         async (visitor) => {
@@ -28,10 +45,14 @@ async function spawn(fault: string) {
             } else {
                 await visitor.click(button('Spawn it', { exact: false }));
             }
+            await then?.(visitor);
+            line = document
+                .querySelector('main [role=progressbar]')
+                ?.getAttribute('aria-valuetext');
             header = document.querySelector('main .setup-overview > header')?.textContent ?? '';
         },
     );
-    return { engine, header, sheet, list };
+    return { engine, header, line, sheet, list };
 }
 
 describe('job', () => {
@@ -39,12 +60,66 @@ describe('job', () => {
         // Given - one job in the Library
         const { sheet, list } = await spawn('');
 
-        // Then - preview the tools without a redundant picker or a guessed measurement
+        // Then - preview each step in order without a redundant picker or a guessed measurement
         expect(list).toBe(false);
         expect(sheet).toContain('Developer');
         expect(sheet).toContain('Build software.');
         expect(sheet).toContain('ruff');
         expect(sheet).not.toContain('Free memory unknown');
+        expect(sheet).toMatch(
+            /Download ubuntu.*Create this computer.*2 CPUs.*Start it.*Install 1 tool.*ruff.*Check/u,
+        );
+    });
+
+    test('one line names the step under way without a button to press', async () => {
+        // Given - an engine still starting the approved computer
+        const { header, line } = await spawn('held');
+
+        // Then - the header says so once
+        expect(header).toBe('LabStarting⋯');
+        expect(line).toBe('Start');
+    });
+
+    test('one Continue asks for every remaining step in turn', async () => {
+        // Given - a setup whose approval can no longer be verified
+        const { engine, header } = await spawn('relaunch', async (visitor) => {
+            await visitor.click(button('Continue'));
+            await visitor.click(button('Start', { exact: false }));
+            await visitor.click(button('Apply 1 step', { exact: false }));
+            await visitor.click(button('Check now', { exact: false }));
+        });
+
+        // Then - each step has its own approval and no second Continue
+        expect(engine.of('machines.start')).toHaveLength(1);
+        expect(engine.of('machinefile.apply').map((one) => one.input)).toStrictEqual([
+            { seen: digest },
+        ]);
+        expect(engine.of('checks.run')).toHaveLength(1);
+        expect(header).toContain('Ready · Installed ruff');
+    });
+
+    test('declining a step stops the rest and keeps Continue', async () => {
+        // Given - an owner who starts the computer and then declines its plan
+        const { engine, header } = await spawn('relaunch', async (visitor) => {
+            await visitor.click(button('Continue'));
+            await visitor.click(button('Start', { exact: false }));
+            await visitor.see(button('Apply 1 step', { exact: false }));
+            await visitor.press('Escape');
+            await visitor.see(button('Continue'));
+        });
+
+        // Then - nothing follows the refusal
+        expect(engine.of('machinefile.apply')).toHaveLength(0);
+        expect(engine.of('checks.run')).toHaveLength(0);
+        expect(header).toContain('Continue');
+    });
+
+    test('a computer that matches its file has no setup to continue', async () => {
+        // Given - a guest set up earlier
+        const page = await visited('settled');
+
+        // Then - its page offers no setup
+        expect(page).not.toContain('Continue setup');
     });
 
     test('one click approves the named tools only on the newly claimed guest', async () => {
