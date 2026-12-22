@@ -1,6 +1,16 @@
 import { deepStrictEqual, equal, ok, rejects } from 'node:assert/strict';
 
 import type { Input } from './install.ts';
+import { installer } from './machine.ts';
+
+// invariant: the Library reads the script beside the plugin, the step runs its bytes and the record's sum covers them.
+async function shipped({ machine, text }: Input): Promise<void> {
+    const { install, origin } = machine(text);
+    const { admin, record, steps } = await install();
+    deepStrictEqual(steps, [['/bin/sh', '-c', installer]]);
+    deepStrictEqual(admin, []);
+    equal(record?.source, origin(text, installer));
+}
 
 async function runtime({ machine, text }: Input): Promise<void> {
     const { dev, install } = machine(text, { held: ['mise'] });
@@ -54,6 +64,7 @@ async function chosen({ machine, text }: Input): Promise<void> {
 }
 
 export const bricks = new Map<string, (input: Input) => Promise<void>>([
+    ['Run the script the plugin keeps beside its file', shipped],
     ['Install a runtime at the version its manager names', runtime],
     ['Write a default of the Dock and restart it', preferences],
     ['Read each state of the disk as the value whose text it prints', judged],

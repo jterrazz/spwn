@@ -7,10 +7,7 @@ requires:
 app:
     install:
         script:
-            - run: |
-                  set -eu
-                  PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"
-                  HYPERFRAMES_NO_TELEMETRY=1 hyperframes telemetry disable
+            - from: scripts/install.sh
               installed-if:
                   script: 'PATH="$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"; [ "$(hyperframes telemetry status --json | jq -r .enabled)" = false ]'
 files:

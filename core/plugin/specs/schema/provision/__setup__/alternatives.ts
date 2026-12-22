@@ -11,6 +11,7 @@ export function alternatives(examples: readonly Case[]) {
         ['app.install.script.installed-if.path', '~/.clock', '~/.other'],
         ['app.install.script.run', 'install-clock', 'install-other'],
         ['app.install.script.url', 'clock.sh', 'other.sh'],
+        ['app.install.script.from', 'install-linux.sh', 'install.sh'],
         ['app.install.pkg.url', 'Homebrew.pkg', 'other.pkg'],
         ['manager.keys', 'keys: [brew]', 'keys: [mas]'],
         ['mcp.from', 'servers.json', 'settings.json'],

@@ -109,7 +109,7 @@ because no run is handed its document.
 
 | Case                                                                            | What the proof checks                                                                                      |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Apps and files](../../core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, and the machine holds what they leave.                       |
+| [Apps and files](../../core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes.                    |
 | [Defaults](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)        | The installer writes the key in a disposable home and plans the restart. The restart is recorded, not run. |
 | [Checks](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)          | A read of the machine finds the check in the Library and answers the value of each state of the tool.      |
 | [Settings](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)        | A command and a Machinefile keep each listed value and refuse any other.                                   |

@@ -111,6 +111,17 @@
                   - url: https://example.org/clock.sh
                     shell: bash
                     installed-if: {path: ~/.clock}
+- does: Run the script the plugin keeps beside its file
+  proves: [app.install.script.from effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app:
+          install:
+              script:
+                  - family: linux
+                    from: scripts/install-linux.sh
+                    installed-if: {command: clock}
 - does: Select the Mac script on Darwin only
   proves: [app.install.script.os effect]
   given: |

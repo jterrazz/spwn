@@ -6,11 +6,15 @@ import { join } from 'node:path';
 export const name = '@case/clock';
 export const pkg = 'https://get.example/Homebrew.pkg';
 export const server = '{"mcpServers":{"clock":{"command":"npx","args":["-y","clock-mcp@1.2.3"]}}}';
+// value: the script the plugin keeps beside its file for Linux, its last newline included.
+export const installer = 'install-clock on-linux\n';
 export const files = new Map([
     ['clock.txt', 'Time: 09:00\nπ'],
     ['clock.ini', '[clock]\n\tzone = UTC\n'],
     ['settings.json', '{"theme":"light","clock":true}'],
     ['servers.json', server],
+    ['scripts/install.sh', 'install-clock anywhere\n'],
+    ['scripts/install-linux.sh', installer],
 ]);
 export const formula = 'kind: plugin\nsummary: A tool.\napp: {install: {brew: clock}}\n';
 export type Ground = {
