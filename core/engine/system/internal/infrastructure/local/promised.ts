@@ -49,6 +49,7 @@ export function promised(
         fchmodat: async (dir, name, mode) =>
             await Promise.resolve(native.fchmodat(dir, name, mode)),
         writer: async (fd) => await Promise.resolve(native.writer(fd)),
+        field: native.field,
         flock: async (fd, operation) => await Promise.resolve(native.flock(fd, operation)),
         fstatat: async (dir, path, flags) =>
             await Promise.resolve(kinded(native.fstatat(dir, path, flags))),

@@ -95,13 +95,22 @@ function passedOver(folder: string, error: unknown): void {
     process.stderr.write(`left as it is, a folder of a run that is gone: ${folder}: ${why}\n`);
 }
 
-// value: the process a folder's mark names; none when it holds no mark or cannot be read, which is said.
-function ownerOf(folder: string): string {
+// invariant: a folder closed by its mode is opened to read its mark, and one that proves not to be the run's gets its
+// mode back. One whose mark cannot be read, or that another sweep took meanwhile, is said and left.
+function isMarked(folder: string, pid: string, mode: number): boolean {
+    const shut = Math.floor(mode / 0o100) % 0o10 !== 0o7;
     try {
-        return markedIn(folder)[0] ?? '';
+        if (shut) {
+            chmodSync(folder, 0o700);
+        }
+        const marked = markedIn(folder)[0] === pid;
+        if (shut && !marked) {
+            chmodSync(folder, mode);
+        }
+        return marked;
     } catch (error) {
         passedOver(folder, error);
-        return '';
+        return false;
     }
 }
 
@@ -121,7 +130,10 @@ function isGone(name: string, at: string): boolean {
         return false;
     }
     const stat = lstatSync(at, { throwIfNoEntry: false });
-    return stat?.isDirectory() === true && stat.uid === process.getuid?.() && ownerOf(at) === pid;
+    if (stat?.isDirectory() !== true || stat.uid !== process.getuid?.()) {
+        return false;
+    }
+    return isMarked(at, pid, stat.mode);
 }
 
 export function opened(root: string): string {

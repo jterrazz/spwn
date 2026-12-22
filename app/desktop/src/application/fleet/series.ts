@@ -10,6 +10,13 @@ export type Series = {
         readonly at: number | undefined;
         readonly value: number | undefined;
         readonly high?: boolean;
+        // value: the engine's own word on a lasting overload, and when the present run over its line began.
+        readonly overloaded?: boolean;
+        // value: nobody can say yet whether the load lasts: no word of the engine, and too few samples read in a row.
+        readonly unjudged?: true;
+        readonly since?: number;
+        // value: when a figure was last read, told when the last sample holds none.
+        readonly read?: number;
     };
     readonly high?: readonly number[];
     readonly disk?: { readonly free: number; readonly total: number };

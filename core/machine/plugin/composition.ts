@@ -13,6 +13,7 @@ import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import { blank, unchosen } from './internal/application/blank.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
@@ -47,6 +48,9 @@ import type { Born } from './internal/infrastructure/memory/installs.ts';
 import { plugins as drawn } from './internal/infrastructure/page/plugins.ts';
 
 export type { Root } from './internal/application/gateway/gateway.ts';
+
+// value: a guest that does not exist yet, and the version its managers answer, which a preview is planned with.
+export const blanks = { blank, unchosen } as const;
 
 // value: the store of the install records, which the engine keeps in its memory: only the owner's installs could
 // fill it again, so a reset never empties it.

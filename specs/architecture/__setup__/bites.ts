@@ -1,4 +1,4 @@
-import { filesOf } from '../../__setup__/files.ts';
+import { filesOf, readOnce } from '../../__setup__/files.ts';
 import type { Rule } from './rule.ts';
 import { load } from './tree.ts';
 import type { Run, Tree } from './tree.ts';
@@ -89,7 +89,7 @@ export function owed(
     return [...grown, ...stale];
 }
 
-// value: what the rule a fixture crosses says of the files given, changed by the fixture.
+// value: what the rule a fixture crosses says of the files given, changed by the fixture, read as the repository is.
 export function said(
     rules: readonly Rule[],
     files: Readonly<Record<string, string>>,
@@ -104,7 +104,7 @@ export function said(
         }
     }
     const rule = rules.find((candidate) => candidate.id === fixture.rule);
-    const tree = load(filesOf(changed));
+    const tree = load(readOnce(filesOf(changed)));
     const handed = fixture.effects === undefined ? tree : { ...tree, effects: fixture.effects };
     return rule === undefined ? [`${fixture.rule}: a fixture of no rule`] : rule.check(handed);
 }

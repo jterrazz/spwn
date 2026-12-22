@@ -74,17 +74,24 @@ const commands = {
     cask: { repair: 'brew uninstall --cask' },
 };
 
-function manual(way: string, name: string): string {
+const unknown = 'no receipt, so Spwn does not know who installed it';
+
+function manual(way: string, name: string, why = unknown): string {
     if (way !== 'apt' && way !== 'brew' && way !== 'cask') {
-        return 'no receipt';
+        return why;
     }
-    return `no receipt. To remove it yourself, run \`${commands[way].repair} ${name}\``;
+    return `${why}. To remove it yourself, run \`${commands[way].repair} ${name}\``;
 }
 
 // value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
 export function heldBy(record: Install): readonly string[] {
     const old = record.receipts === undefined && record.begun !== true;
     return record.before ?? (old ? record.names.filter((one) => !record.added.includes(one)) : []);
+}
+
+// value: whether an unfinished move of the plugin asked that manager for a name, so nothing says it was there before.
+function movedTo(at: Install | undefined, way: string, name: string): boolean {
+    return at?.elsewhere?.some((one) => one.way === way && one.names.includes(name)) === true;
 }
 
 // value: the same for a new record, keeping what an earlier record by the same manager says of a name.
@@ -96,7 +103,7 @@ export function heldBefore(
     return names.filter((name) =>
         at?.way === way && at.names.includes(name)
             ? heldBy(at).includes(name)
-            : inventory?.installed(name) === true,
+            : inventory?.installed(name) === true && !movedTo(at, way, name),
     );
 }
 
@@ -117,7 +124,7 @@ export async function leftBecause(
 ): Promise<string | undefined> {
     const receipt = record.receipts?.find((one) => one.name === name);
     if (!receipt && heldBy(record).includes(name)) {
-        return 'it was already on the machine before this plugin';
+        return 'it was there when this plugin was installed, and Spwn does not know who installed it';
     }
     if (!receipt) {
         return manual(record.way, name);
@@ -131,6 +138,23 @@ export async function leftBecause(
 
 // value: a package a removal leaves, by its manager and name, and what is said of it.
 export type Left = Notice & { readonly pkg: string };
+
+// value: what a removal says of the copies a move left by another manager, each only while it can be read there.
+async function behind(context: Context, machine: Machine, record: Install): Promise<Left[]> {
+    const left: Left[] = [];
+    for (const { names, receipts, way } of record.elsewhere ?? []) {
+        for (const name of names) {
+            const now = await copyOf(context, machine, way, name);
+            const ours = receipts.some((one) => one.name === name && one.copy === now);
+            if (now !== undefined) {
+                const why = manual(way, name, ours ? 'an unfinished move left it' : unknown);
+                const says = `${record.plugin}: left ${name} by ${way}, ${why}`;
+                left.push({ pkg: `${way}:${name}`, plugin: record.plugin, says });
+            }
+        }
+    }
+    return left;
+}
 
 export async function copies(
     context: Context,
@@ -151,7 +175,7 @@ export async function copies(
             stays.push({ pkg: `${way}:${name}`, plugin, says: `${plugin}: left ${name}, ${why}` });
         }
     }
-    return { taken, stays };
+    return { taken, stays: [...stays, ...(await behind(context, machine, record))] };
 }
 
 // invariant: a package one record takes back in this call is never also said to be left by another.

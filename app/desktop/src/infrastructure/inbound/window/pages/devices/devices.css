@@ -24,6 +24,10 @@
 .dev tbody > tr:only-child .nbtn {
     font: var(--f-title);
 }
+
+.dev .whole {
+    white-space: nowrap;
+}
 .device-space {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
@@ -45,6 +49,13 @@
     font: var(--f-page);
     color: var(--t1);
 }
+.space-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--sp3);
+}
 .device-space .share {
     height: 6px;
 }
@@ -53,8 +64,15 @@
     .tbl.dev :is(td, th) {
         padding-inline: var(--sp2);
     }
-    .tbl.dev td:nth-child(3) {
+    .tbl.dev td:nth-child(3),
+    .tbl.dev td:nth-child(6) {
         white-space: normal;
         text-wrap: balance;
+    }
+    .tbl.dev .free {
+        display: none;
+    }
+    .tbl.dev tbody td {
+        padding-block: var(--sp2);
     }
 }

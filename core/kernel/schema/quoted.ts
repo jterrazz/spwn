@@ -61,7 +61,7 @@ export function joined(into: Gathered): void {
         fold(into.text, into.leadingBreak, into.trailingBreaks);
         into.trailingBreaks.length = 0;
         into.leadingBreak.length = 0;
-    } else {
+    } else if (into.whitespaces.length > 0) {
         append(into.text, into.whitespaces);
         into.whitespaces.length = 0;
     }
