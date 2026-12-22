@@ -157,12 +157,13 @@ export class Foretelling {
                     : await setting(this.#over.settings, on, { name, value });
             return joined([], plan, noted(`${name}/${machine}`));
         }
-        if (way.kind === 'stopped') {
+        if (way.kind === 'stopped' || way.kind === 'waits') {
             const later = `\`settings refresh ${name} --on ${machine}\``;
-            return {
-                steps: [`Leave ${machine}, which is stopped, until ${later} once it runs`],
-                writes: [],
-            };
+            const left =
+                way.kind === 'stopped'
+                    ? `which is stopped, until ${later} once it runs`
+                    : `which did not take it yet, until ${later}`;
+            return { steps: [`Leave ${machine}, ${left}`], writes: [] };
         }
         const has = value === undefined ? 'with no value' : `at ${shown(value)}`;
         const leave = `Leave ${machine} as it is, ${has}`;

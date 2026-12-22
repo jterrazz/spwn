@@ -373,7 +373,7 @@ When it fails:
 
 ## machines unlock
 
-Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
+Not available yet: reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
 
 ```sh
 spwn-next machines unlock mini
@@ -391,7 +391,7 @@ When it fails:
 
 ## machines wake
 
-Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
+Not available yet: wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
 
 ```sh
 spwn-next machines wake mini --tell

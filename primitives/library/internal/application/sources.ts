@@ -2,7 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failureOf } from '@spwn/core/kernel/failure/failure';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { several } from '@spwn/core/kernel/failure/several';
+import { became, several } from '@spwn/core/kernel/failure/several';
 
 import type {
     Followed,
@@ -211,15 +211,12 @@ function partly(
     if (first !== undefined && more.length === 0 && moves.length + untried.length === 0) {
         return first;
     }
-    const told: readonly (readonly [readonly string[], string])[] = [
+    const subject = became(
         [moves.map((one) => one.name), 'updated'],
         [[...missed.keys()], 'not updated'],
         [untried.map((one) => one.name), 'not tried'],
-    ];
-    const subject = told
-        .filter(([names]) => names.length > 0)
-        .map(([names, became]) => `${names.join(', ')} ${became}`);
-    return several([...missed.values()], subject.join(', '));
+    );
+    return several([...missed.values()], subject);
 }
 
 // value: the sources an update moves: the one named, or every one followed, each checked as the record holds it.
