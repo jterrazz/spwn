@@ -126,6 +126,12 @@ type Previewed = {
 export type Covered = {
     readonly absent: readonly string[];
     readonly covered: boolean;
+    readonly changes: readonly {
+        readonly about: string;
+        readonly key: string;
+        readonly kind: string;
+        readonly says: string;
+    }[];
     readonly differences: readonly string[];
     readonly plan: {
         readonly digest: string;

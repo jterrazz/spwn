@@ -48,6 +48,14 @@ const documents: Readonly<Record<string, unknown>> = {
     },
     'machinefile.covered': {
         absent: ['plugins: install fonts'],
+        changes: [
+            {
+                about: 'kit',
+                key: '',
+                kind: 'source',
+                says: 'the pack kit changed since the preview',
+            },
+        ],
         covered: false,
         differences: ['the pack kit changed since the preview'],
         machine: 'dev',
