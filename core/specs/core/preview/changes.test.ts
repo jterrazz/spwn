@@ -41,7 +41,7 @@ describe('changes', () => {
         const kinds = said.changes.map((one) => [one.kind, one.key, one.about]);
         expect(kinds).toContainEqual(['press', '', 'dev']);
         expect(kinds).toContainEqual(['source', '', 'kit']);
-        expect(kinds).toContainEqual(['added', 'plugins', 'asked']);
+        expect(kinds).toContainEqual(['added', 'packs', 'asked']);
         expect(kinds).toContainEqual(['command', 'plugins', 'setup']);
         expect(said.changes.map((one) => one.says)).toStrictEqual([...said.differences]);
     });
