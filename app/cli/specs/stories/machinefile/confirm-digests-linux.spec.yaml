@@ -1,0 +1,29 @@
+description: validating the file and supplying a digest still require consent for boot and update
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
+
+runs:
+    - command: machinefile validate --on dev first.yaml
+      exit: 0
+      stdout: |
+          valid	yes
+          $PROJECT/first.yaml	nothing refused
+      stderr: ''
+    - command: machinefile apply first.yaml --on dev --phase boot --seen 6d55d0231084787d
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the machine is changed by the plan 6d55d0231084787d of $PROJECT/first.yaml, and by nothing else
+            repair: read what it does, then run it again with --yes
+    - command: machinefile update first.yaml --on dev --seen 95920ce2be086e8d
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the machine is changed by the update 95920ce2be086e8d of $PROJECT/first.yaml, and by nothing else; the file is not written
+            repair: read what it does, then run it again with --yes
+    - command: machinefile apply absent.yaml --on dev --phase dusk
+      exit: 2
+      stdout: ''
+      stderr: |
+          the phase named is no part of a machine's life: dusk
+            repair: name image, boot or apply, or leave --phase out for apply
