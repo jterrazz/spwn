@@ -16,7 +16,7 @@ const sshCall = 'machines.ssh';
 const execCall = 'machines.exec';
 
 // value: the two calls of a paired Mac no build can make yet: no pairing gives the address nor the sender they need.
-const unmade = ['machines.unlock', 'machines.wake'];
+const unmade = new Set(['machines.unlock', 'machines.wake']);
 
 // value: what the engine answers of a machine reached, as the login of the machine brick reads it.
 type Reached = Parameters<typeof login>[0];
@@ -117,7 +117,7 @@ function personless(
 // value: whether the words name a call of a paired Mac no build can make yet.
 function recovers(run: Run, args: readonly string[]): boolean {
     const [call, found] = run.composed.named?.(args) ?? ['', false];
-    return found && unmade.includes(call);
+    return found && unmade.has(call);
 }
 
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run

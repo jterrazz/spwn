@@ -49,7 +49,7 @@ describe('validating', () => {
         const { key = 'words', plan, read }: Wrong = wrong;
 
         // When - it is validated
-        const error = await validation(
+        const refusal = await validation(
             ['team.yaml'],
             { owned: ['words'], owner: (name) => (name === 'words' ? words : undefined) },
             {
@@ -66,11 +66,11 @@ describe('validating', () => {
             },
         ).then(
             () => undefined,
-            (thrown: unknown) => held(thrown),
+            (error: unknown) => held(error),
         );
 
         // Then - the code is the same, and the repair is the one of what is wrong
-        expect([error?.mode.code, error?.repair]).toStrictEqual([invalid.code, repair]);
+        expect([refusal?.mode.code, refusal?.repair]).toStrictEqual([invalid.code, repair]);
     });
 
     // invariant: a file a validation passes is one a plan passes: a key its owner refuses as it plans is said by the

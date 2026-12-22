@@ -124,7 +124,8 @@ export class Program {
         const naming = meta.names !== '' || asksItsWord(meta, raw) || erases;
         const unread = unreadOf(meta, asked, naming);
         if (unread !== undefined) {
-            throw badUsage.of(strayOption(unread, usage(this.name, meta, this.typed(meta))));
+            const form = usage(this.name, meta, this.typed(meta));
+            throw badUsage.of(strayOption(unread, form));
         }
         const confirmed = worded(context, meta, raw, asked);
         return asked.plan ? planning(confirmed) : confirmed;
