@@ -4,7 +4,7 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
-import { refreshing } from './archive.ts';
+import { refreshing, refreshingAnew } from './archive.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
 
@@ -43,7 +43,7 @@ const listings = new Set([
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
-    if (spelt(command) === spelt(['/bin/sh', '-c', refreshing])) {
+    if (command[0] === '/bin/sh' && [refreshing, refreshingAnew].includes(command[2] ?? '')) {
         return { exit: 0, output: `${folder}\n` };
     }
     const [program, ...args] = command;
