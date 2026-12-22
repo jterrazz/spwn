@@ -19,7 +19,7 @@ import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
-import { noted } from './noting.ts';
+import { noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -94,7 +94,7 @@ function recorded(
     return his ? undefined : record;
 }
 
-// value: the sentences said of one plugin, or of the whole plan when it is named by nothing.
+// value: the sentences said of one plugin.
 function told(plugin: string, says: readonly string[]): readonly Notice[] {
     return says.map((one) => ({ plugin, says: one }));
 }
@@ -168,7 +168,6 @@ export async function installs(
         readonly beside?: Beside | undefined;
     },
 ): Promise<Planned> {
-    const { policies, wanted } = given;
     const reads = readsOf(context, machine);
     return await reading(context, machine, async (archive) => {
         const acts: Act[] = [];
@@ -177,11 +176,8 @@ export async function installs(
         const seen: LeftCopy[] = [];
         const besides: Notice[] = [];
         const brought = new Set<string>();
-        const chosen = await read(context, handed, reads.machine, {
-            requiring: true,
-            wanted,
-            policies,
-        });
+        const asked = { requiring: true, wanted: given.wanted, policies: given.policies };
+        const chosen = await read(context, handed, reads.machine, asked);
         const lists = foreseeing(reads, archive, { chosen, records: given.records });
         for (const one of chosen) {
             const { app } = one.manifest;
@@ -205,7 +201,7 @@ export async function installs(
             }
         }
         const agented = await agentActs(context, handed, reads.machine, {
-            accounts: policies?.accounts ?? [],
+            accounts: given.policies?.accounts ?? [],
             read: chosen,
             records: given.records,
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
@@ -215,7 +211,7 @@ export async function installs(
         besides.push(...replaced);
         notices.push(...replaced, ...agented.notices);
         acts.push(...agented.acts);
-        notices.push(...told('', await archive.stale()));
+        notices.push(...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
         return { acts, besides, needed, notices, records, seen };
