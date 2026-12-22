@@ -17,16 +17,7 @@ export { told } from './inputs.ts';
 export type { Handler, Meta, Plan } from './meta.ts';
 export { isPanic } from './panic.ts';
 export { isPlanning, planning, reading } from './planning.ts';
-export {
-    badInput,
-    brick,
-    field,
-    undeclared,
-    unknown,
-    verb,
-    worded,
-    writtenOnce,
-} from './meta.ts';
+export { badInput, brick, field, undeclared, unknown, verb, worded, writtenOnce } from './meta.ts';
 
 type Document = Readonly<Record<string, unknown>>;
 

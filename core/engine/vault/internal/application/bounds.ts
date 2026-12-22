@@ -11,8 +11,7 @@ export function here(context: Context, subject: string): void {
     }
 }
 
-// invariant: the journal is told a secret by its name, and the machine by its own, once the vault knows both: a word it
-// does not know may be a value typed in the wrong place, so it is never repeated. No value is handed here, nor its size.
+// invariant: told only names the vault knows: any other word may be a value typed in the wrong place.
 export function noted(context: Context, call: string, secret: string, machine?: string): void {
     recordSecret(context, call, { machine, secret });
 }

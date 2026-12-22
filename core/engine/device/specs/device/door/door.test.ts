@@ -58,15 +58,16 @@ function probe(
     );
 }
 
-// value: a declaration of a proof that takes nothing and answers anything a paired Mac may read.
+const lines = wire.document('Lines', { lines: wire.list(wire.map(wire.text())) });
+
+// value: a declaration of a proof that takes nothing and answers the lines of a journal.
 function read(name: string) {
-    const answers = wire.text();
     return {
-        answers,
+        answers: lines,
         errors: [],
         example: name,
-        far: true,
         inputs: {},
+        mark: 'reads',
         name,
         summary: 'a probe',
     } as const;
@@ -77,26 +78,27 @@ describe('door', () => {
         // Given - a phone, a call declared to name a secret, and lines of it that a list and a follow hand out
         const mac = newMac();
         const phone = device();
-        await paired(mac, 'phone', phone, 'board');
+        await paired(mac, 'phone', phone, 'machines');
         const line = { call: 'vault.grant', outcome: 'done', output: 'token', target: 'build' };
-        const held = JSON.stringify({ lines: [line] });
+        const held = { lines: [line] };
+        const answer = async () => await Promise.resolve(held);
         const behind = mac.brick.door([
-            bind({ ...read('vault.grant'), far: false, mark: 'reads', secret: true }, async () =>
-                await Promise.resolve(''),
-            ),
-            bind({ ...read('board.list'), mark: 'reads' }, async () => JSON.parse(held)),
-            bindFollow({ ...read('board.follow'), mark: 'reads' }, async (_context, _in, each) => {
-                each(JSON.parse(held));
-                await Promise.resolve();
+            bind({ ...read('vault.grant'), secret: true }, answer),
+            bind({ ...read('machines.list'), far: true }, answer),
+            bindFollow({ ...read('machines.follow'), far: true }, async (_context, _in, each) => {
+                each(await answer());
             }),
         ]);
 
         // When - the phone asks the list, and follows
         const told: unknown[] = [];
         const far = presenting(context, phone);
-        for (const name of ['board.list', 'board.follow']) {
+        for (const name of ['machines.list', 'machines.follow']) {
             const handler = behind.find((one) => one.meta().name === name);
-            told.push(await handler?.invoke(far, '{}', (document) => told.push(document)));
+            const out = await handler?.invoke(far, '{}', (document) => {
+                told.push(document);
+            });
+            told.push(out);
         }
 
         // Then - both hold the line, its outcome, and the sentence in place of each name

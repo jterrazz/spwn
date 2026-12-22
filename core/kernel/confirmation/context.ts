@@ -63,8 +63,7 @@ class Transcript {
     }
 }
 
-// value: a context that keeps what an act says of itself for its line of the journal; `secret` for a call declared to
-// name one.
+// value: a context that keeps what an act says for its line; `secret` for a call declared to name one.
 export function recording(context: Context, call?: string, secret = false): Context {
     return withValue(context, transcript, new Transcript(call, secret));
 }

@@ -169,9 +169,9 @@ describe('vaulted', () => {
         for (const [name, input] of Object.entries(inputs)) {
             await asked(calls, name, input);
         }
-        const here = await asked(calls, 'journal.show', {});
+        const read = await asked(calls, 'journal.show', {});
         const secret = new Set(metas.filter((one) => one.secret).map((one) => one.name));
-        const far = JSON.stringify(withoutSecrets(here, secret));
+        const far = JSON.stringify(withoutSecrets(read, secret));
 
         // Then - no call is left out, no line is lost, and no name is told
         expect(changing.map((one) => one.name).toSorted()).toStrictEqual(

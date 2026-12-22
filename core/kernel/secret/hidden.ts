@@ -31,7 +31,7 @@ export function withoutSecrets(document: unknown, calls: ReadonlySet<string>): u
     if (!isPlain(document)) {
         return document;
     }
-    const fields = Object.entries(document).map(([name, held]) => [
+    const fields = Object.entries(document).map(([name, held]): [string, unknown] => [
         name,
         withoutSecrets(held, calls),
     ]);

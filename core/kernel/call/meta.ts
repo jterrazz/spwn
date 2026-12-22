@@ -244,6 +244,14 @@ function nameRefusal(name: string): string {
         : '';
 }
 
+function said({ lasts, secret, yesFor }: Shape): Pick<Meta, 'lasts' | 'secret' | 'yesFor'> {
+    return {
+        ...(yesFor === undefined ? {} : { yesFor }),
+        ...(lasts === undefined ? {} : { lasts }),
+        ...(secret === undefined ? {} : { secret }),
+    };
+}
+
 // invariant: a declaration that cannot be derived from is refused when the program is composed, never when a user
 // runs the call.
 export function metaOf(
@@ -280,8 +288,6 @@ export function metaOf(
         watch: how.watch,
         when: d.when ?? '',
         word: d.word ?? '',
-        ...(d.yesFor === undefined ? {} : { yesFor: d.yesFor }),
-        ...(d.lasts === undefined ? {} : { lasts: d.lasts }),
-        ...(d.secret === undefined ? {} : { secret: d.secret }),
+        ...said(d),
     };
 }
