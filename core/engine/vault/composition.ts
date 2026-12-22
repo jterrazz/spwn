@@ -44,6 +44,7 @@ export {
     different,
     kept,
     taken,
+    unread,
 } from './internal/application/gateway/gateway.ts';
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.

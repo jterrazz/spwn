@@ -17,8 +17,9 @@ import {
 import type { Strain } from '../../parts/activity.ts';
 import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
+import { Unread } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
-import { powerOf, Unread, Unserved } from './here.tsx';
+import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 
 const SPANS: readonly (readonly [Span, string])[] = [
@@ -120,7 +121,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         );
     }
     if (probed.kind === 'unread') {
-        return <Unread said={probed.said} />;
+        return <Unread read={probed} said={probed.said} />;
     }
     if (probed.kind === 'waiting') {
         return <div aria-busy="true" className="bones" />;

@@ -24,6 +24,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'devices.forget',
     'devices.link',
     'devices.reach',
+    'images.delete',
     'images.update',
     'machinefile.apply',
     'machinefile.follow',
@@ -54,6 +55,10 @@ const one = (call: Call, key: string): string => many(call.inputs[key]).join(','
 function shell(value: string): string {
     return /^[\w@./:,+…-]+$/u.test(value) ? value : quoted(value);
 }
+
+// value: the name typed again for a guest whose maker the engine cannot tell.
+const doubted = (call: Call): string =>
+    call.unproved ? ` --unproved ${shell(one(call, 'image'))}` : '';
 
 // invariant: inside double quotes the shell still reads a quote, a dollar, a backtick and a backslash: each is escaped.
 function quoted(value: string): string {
@@ -130,7 +135,9 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
         `devices forget ${shell(one(call, 'device'))} --confirm ${shell(one(call, 'device'))}`,
     'devices.link': (call) => `devices link ${shell(one(call, 'name'))}`,
     'devices.reach': (call) => `devices reach ${shell(one(call, 'device'))}`,
-    'images.update': (call) => `images update ${one(call, 'image')}`,
+    'images.delete': (call) =>
+        `images delete ${shell(one(call, 'image'))} --confirm ${shell(one(call, 'image'))}${doubted(call)}`,
+    'images.update': (call) => `images update ${one(call, 'image')}${doubted(call)}`,
     'machinefile.apply': applying,
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,
@@ -235,6 +242,7 @@ export const PAST: Readonly<Record<string, string>> = {
     'devices.forget': 'Unlinked',
     'devices.link': 'Linked',
     'devices.reach': 'Reached',
+    'images.delete': 'Deleted',
     'images.update': 'Updated the system image',
     'machinefile.apply': 'Applied its Machinefile to',
     'machinefile.follow': 'Now following the Machinefile on',

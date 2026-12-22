@@ -4,9 +4,11 @@ import { describe, expect, test } from 'vitest';
 
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { nextEngine } from '../engine.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
 import { LINE_EVERY, TREE_EVERY } from '../watch.ts';
 import { actsOf } from '../watched.ts';
-import type { Heard, Timer, Transport, Word } from '../watched.ts';
+import type { Heard, Timer, Word } from '../watched.ts';
 
 // value: one call asked of the engine, with its word, held until a proof tells it what to say.
 type Held = {
@@ -22,7 +24,7 @@ function bench(): {
     readonly asked: Held[];
     readonly move: (ms: number) => void;
     readonly timer: Timer;
-    readonly transport: Transport;
+    readonly transport: Lined;
 } {
     let now = 0;
     const waits: { at: number; run: () => void; stopped: boolean }[] = [];
@@ -46,13 +48,13 @@ function bench(): {
             },
             now: () => new Date(Date.UTC(2026, 11, 4, 9, 0, 0) + now),
         },
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             const held = { call, hung: false, input, tell, word };
             asked.push(held);
             return () => {
                 held.hung = true;
             };
-        },
+        }),
     };
 }
 
@@ -369,13 +371,13 @@ async function refreshSchedule(): Promise<void> {
         told = on.asked.length;
     };
     const count = (call: string): number => on.asked.filter((one) => one.call === call).length;
+    const polls = () => ['engine.status', 'engine.judge', 'navigation.read'].map(count);
     answerAll();
-
     on.move(LINE_EVERY - 1);
-    const early = [count('engine.status'), count('engine.judge'), count('navigation.read')];
+    const early = polls();
     on.move(1);
     answerAll();
-    const lined = [count('engine.status'), count('engine.judge'), count('navigation.read')];
+    const later = polls();
     on.move(TREE_EVERY - LINE_EVERY);
     answerAll();
     const minute = count('navigation.read');
@@ -388,7 +390,7 @@ async function refreshSchedule(): Promise<void> {
     await acted;
     const after = count('navigation.read');
 
-    expect([LINE_EVERY >= 10_000, TREE_EVERY >= 60_000, early, lined, minute, after]).toStrictEqual(
+    expect([LINE_EVERY >= 10_000, TREE_EVERY >= 60_000, early, later, minute, after]).toStrictEqual(
         [true, true, [1, 1, 1], [2, 2, 1], 2, 3],
     );
 }

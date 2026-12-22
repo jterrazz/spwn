@@ -43,6 +43,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
         new Map<string, Ran>([
             ['uname -s', { exit: 0, output: 'Linux\n' }],
             [archiveRead.update, { exit: 0, output: archiveRead.current }],
+            [archiveRead.anew, { exit: 0, output: archiveRead.current }],
             ['apt-get update -qq', { exit: 0, output: '' }],
         ]),
     ],
@@ -179,6 +180,9 @@ function listedOrInstalled(state: Held, brewed: readonly string[]): Ran | undefi
         const listed = [...state.held].filter((one) => one.startsWith(of));
         return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
     }
+    if (verb === 'uses' || kind === '--dry-run') {
+        return { exit: 0, output: '' };
+    }
     if (['install', 'upgrade'].includes(String(verb))) {
         if (verb === 'install' && state.held.has(`${of}${name}`)) {
             return { exit: 0, output: '' };
@@ -272,7 +276,10 @@ export class World extends Machine {
                 const [, ...words] = given;
                 const { argv, english } = spoken(words);
                 this.ran.push(argv.join(' '));
-                const ran = this.held.receipt(argv) ?? answered(this, told, argv);
+                const ran =
+                    this.held.receipt(argv) ??
+                    this.held.versions(argv) ??
+                    answered(this, told, argv);
                 return await Promise.resolve(this.french && !english ? translated(ran) : ran);
             },
         });

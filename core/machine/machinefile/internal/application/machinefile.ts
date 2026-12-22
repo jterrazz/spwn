@@ -163,7 +163,7 @@ export class Machinefiles {
                 },
                 apply: async (machinefile, same, seen) => {
                     const input = { ...every, machinefile, remove: '', same, seen };
-                    await scoped.apply(context, machine, input);
+                    return await scoped.apply(context, machine, input);
                 },
                 hour,
                 plan: async (machinefile) =>
@@ -175,7 +175,9 @@ export class Machinefiles {
                     const seen = nightDigest({ file, keys, machine: machine.name(), pins });
                     if (seen !== '') {
                         await same();
-                        await scoped.update(context, machine, { machinefile: file, same, seen });
+                        const input = { machinefile: file, same, seen };
+                        const { notices = [] } = await scoped.update(context, machine, input);
+                        leave(notices);
                     }
                     return source.shared();
                 },
