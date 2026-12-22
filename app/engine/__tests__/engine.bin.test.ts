@@ -114,7 +114,7 @@ describe('engine.bin', () => {
         ]).toStrictEqual([
             2,
             '',
-            `a folder the engine works in is not its own: ${state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
+            `a folder the engine works in is not its own: ${state}: ${home}/.local may be written by others, mode 0770: every folder the engine's lies in must be yours or root's, and no one else may write in it\n  repair: move aside what stands at that place, then open Spwn again: the engine makes its own folder there\n`,
             false,
         ]);
     });

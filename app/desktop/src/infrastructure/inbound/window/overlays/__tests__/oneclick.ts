@@ -1,11 +1,12 @@
 import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
-import refusals from '../../../../outbound/engine/fleet/refusals.generated.json' with { type: 'json' };
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
+import { accounted } from './accounts.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
+import { refusalOf } from './refusing.ts';
 
 const file = '@spwn/developer';
 export const digest = '0123456789abcdef';
@@ -67,12 +68,6 @@ function explanation(key: string, fault: string, changed: boolean) {
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }
 
-// value: the computers whose owner signed in to Claude in their terminal.
-export const signedIn = new Set<string>();
-
-// value: the computers whose engine cannot read that account.
-export const unread = new Set<string>();
-
 // value: how the engine says a job, its sample and its skills, and an older one that serves only what it names.
 function shown(fault: string) {
     const names = ['@spwn/ruff'];
@@ -83,29 +78,6 @@ function shown(fault: string) {
               skills: [{ name: 'review', summary: 'Review a change before it ships.' }],
           }
         : { names };
-}
-
-const claude = {
-    kind: 'check',
-    item: 'claude-auth',
-    state: 'needs a look',
-    have: 'signed-out',
-    want: 'signed-in',
-    fix: 'In the machine run `claude auth login`.',
-};
-
-// value: the checks of a computer whose account is signed out, signed in, or cannot be read. `here` is an engine that
-// value: opens the sign-in itself.
-function accounted(fault: string, machine: string) {
-    const { have, fix, ...bare } = claude;
-    const signin = fault === 'sign-in here' ? { signin: 'claude' } : {};
-    const [says, differ, lost, row] = unread.has(machine)
-        ? ['1 not read', 0, 1, { ...bare, state: 'unknown', why: 'it did not say it' }]
-        : signedIn.has(machine)
-          ? ['In order', 0, 0, { ...bare, have: 'signed-in', state: 'as expected' }]
-          : ['1 differs', 1, 0, { ...bare, have, fix, ...signin }];
-    const rows = [{ kind: 'item', item: 'ruff', state: 'present' }, row];
-    return { machine, rows, verdict: { says, differ, unread: lost } };
 }
 
 function checks(fault: string, machine: string) {
@@ -241,23 +213,9 @@ function pairOf(fault: string) {
     return { answer, machines };
 }
 
-// value: the computers whose list of software came.
-export const listed = new Set<string>();
-
-// value: what an engine refuses: a plan whose list has not come, or an installation that stops.
-function refusalOf(fault: string, call: string, id: string): string | undefined {
-    if (fault.endsWith('coming') && call === 'machinefile.plan' && !listed.has(id)) {
-        return refusals.listDownloading;
-    }
-    return fault.endsWith('stopped') && call === 'machinefile.apply'
-        ? refusals.interrupted
-        : undefined;
-}
-
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
-    const engine = holding();
-    const time = clock();
+    const [engine, time] = [holding(), clock()];
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
     let known: readonly object[] = ['existing', 'expired', 'settled'].includes(fault)
@@ -305,10 +263,10 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
-            } else if (refusal !== undefined) {
-                tell({ failure: { code: refusal, when: 'not yet' } });
-            } else {
+            } else if (refusal === undefined) {
                 tell({ answer: reply(call, String(input.key)) });
+            } else {
+                tell({ failure: { code: refusal, when: 'not yet' } });
             }
         }
         return stop;

@@ -2,7 +2,7 @@ import { button, content } from '@jterrazz/test';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import type { Opened } from '../../../../../application/gateway/shell.ts';
-import { signedIn, unread } from './oneclick.ts';
+import { signedIn, unread } from './accounts.ts';
 import { spawn } from './pressed.tsx';
 import type { Visitor } from './pressed.tsx';
 

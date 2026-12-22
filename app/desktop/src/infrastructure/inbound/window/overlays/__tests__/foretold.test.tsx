@@ -3,8 +3,9 @@ import { describe, expect, test } from 'vitest';
 
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { difference, seenDigest } from './foreseen.ts';
-import { digest, listed } from './oneclick.ts';
+import { digest } from './oneclick.ts';
 import { spawn } from './pressed.tsx';
+import { listed } from './refusing.ts';
 
 // value: the sentence in the sheet itself. The window also speaks it to a screen reader.
 const told = within(dialog('Developer'), content('Check the steps again', { exact: false }));
