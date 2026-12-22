@@ -1,9 +1,9 @@
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
+import { fleet } from '../__setup__/fleet.ts';
 import { awake, homed, motd, painted, wallpaper } from '../__setup__/proofs.ts';
 import { Store } from '../__setup__/shelf.adapter.ts';
-import { fleet } from '../__setup__/fleet.ts';
 
 type Fleet = ReturnType<typeof fleet>;
 type Asked = { readonly command: Fleet['mac']['command'] };
@@ -30,7 +30,11 @@ async function alone() {
     const homes = homed({ box: { '.motd': '# >>> spwn setting motd >>>\nhis\n' }, dev: {} });
     const part = over(store, store, homes, [wallpaper, motd, awake]);
     await store.set('lab', 'motd', 'hi');
-    return { box: newMachine('box', part), dev: painted('dev', part), lab: newMachine('lab', part) };
+    return {
+        box: newMachine('box', part),
+        dev: painted('dev', part),
+        lab: newMachine('lab', part),
+    };
 }
 
 const refusedAlike = [
@@ -86,7 +90,10 @@ describe('plans', () => {
         // Then - each says the file, one already written writes none, and the block is still kept
         const at = 'settings.values/dev/motd';
         expect(first).toStrictEqual({
-            steps: ['Set motd to "hi" on dev, which has no value of it', 'write the block of .motd'],
+            steps: [
+                'Set motd to "hi" on dev, which has no value of it',
+                'write the block of .motd',
+            ],
             writes: [at, 'dev:.motd'],
         });
         expect(again).toStrictEqual({

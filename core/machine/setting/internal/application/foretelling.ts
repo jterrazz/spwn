@@ -93,7 +93,11 @@ export class Foretelling {
         const head = `Forget the choice of ${at} for ${name}, which then has the one above it, ${shown(resolved)}`;
         const marks = noted(`${name}/${at}`);
         return changed
-            ? joined([head], await setting(this.#over.settings, on, { name, value: resolved }), marks)
+            ? joined(
+                  [head],
+                  await setting(this.#over.settings, on, { name, value: resolved }),
+                  marks,
+              )
             : joined([head], marks);
     }
 
@@ -135,7 +139,10 @@ export class Foretelling {
         } catch (error) {
             const code = held(error)?.mode.code;
             const why = code === undefined ? '' : ` (${code})`;
-            return { steps: [`Leave ${step.machine}, which cannot be changed now${why}`], writes: [] };
+            return {
+                steps: [`Leave ${step.machine}, which cannot be changed now${why}`],
+                writes: [],
+            };
         }
     }
 

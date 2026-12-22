@@ -55,7 +55,11 @@ export class Inheritance {
             const rows: Row[] = [];
             for (const machine of machines) {
                 try {
-                    const { row } = await this.#steps.row(context, { machine, name, followed }, upper);
+                    const { row } = await this.#steps.row(
+                        context,
+                        { machine, name, followed },
+                        upper,
+                    );
                     rows.push(row);
                 } catch {
                     rows.push({

@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { atHome } from '../__setup__/proofs.ts';
 import { confirmed, fleet } from '../__setup__/fleet.ts';
+import { atHome } from '../__setup__/proofs.ts';
 
 type Local = ReturnType<typeof fleet>;
 

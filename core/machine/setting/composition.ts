@@ -10,6 +10,7 @@ import { wire } from '../../kernel/schema/schema.ts';
 import type { Effect } from '../../plugin/plugin.ts';
 import { levels, refresh } from './contract/levels.ts';
 import { get, set, singleSet, singleUnset, unset } from './contract/settings.ts';
+import { setting, taking } from './internal/application/foretold.ts';
 import type {
     Born,
     Data,
@@ -19,11 +20,10 @@ import type {
     Values,
 } from './internal/application/gateway/contract.ts';
 import { named, prepare } from './internal/application/key.ts';
-import { setting, taking } from './internal/application/foretold.ts';
 import { Inheritance } from './internal/application/levels.ts';
-import type { Fleet } from './internal/application/steps.ts';
 import { counted } from './internal/application/question.ts';
 import { Settings } from './internal/application/settings.ts';
+import type { Fleet } from './internal/application/steps.ts';
 import { lead as led, take } from './internal/domain/block.ts';
 import { forgotten, Kept } from './internal/infrastructure/files/kept.ts';
 import { Store } from './internal/infrastructure/files/store.ts';

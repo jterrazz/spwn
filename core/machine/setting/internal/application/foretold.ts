@@ -6,9 +6,9 @@ import type { Step } from '../../../../kernel/step/step.ts';
 import type { SetInput } from '../../contract/settings.ts';
 import { accept } from '../domain/setting.ts';
 import { placement, said, withdrawal } from './blocks.ts';
-import type { Change } from './text.ts';
 import { here, rooted, stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
+import type { Change } from './text.ts';
 
 // value: where a change is foretold: the context of the ask, and the machine.
 export type On = { readonly context: Context; readonly machine: Machine };
