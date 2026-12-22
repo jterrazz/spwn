@@ -214,14 +214,9 @@ describe('life', () => {
             '--stop-machines',
             '--yes',
         );
-        const kept = await told(
-            { process: ending().process },
-            stopping('dev'),
-            'engine',
-            'quit',
-            '--stop-machines',
-            '--yes',
-        );
+        const words = ['engine', 'quit', '--stop-machines', '--yes'];
+        const kept = await told({ process: ending().process }, stopping('dev'), ...words);
+        const last = await told({ process: ending().process }, stopping('web'), ...words);
 
         const failure = await failureOf(
             { process: ending().process },
@@ -232,17 +227,19 @@ describe('life', () => {
             '--yes',
         );
 
-        // Then - the first stopped dev and web and ended; the second refused on dev, said as any refused stop with its repair
+        // Then - the first stopped dev and web and ended; the others say who refused, who was already stopped and who was never asked
         expect([
             stopped,
             held.ends,
             kept[2],
+            last[2],
             failure?.mode.when,
             failure?.mode.repair,
         ]).toStrictEqual([
             [0, '{"stopped":["dev","web"]}', ''],
             [false],
-            'engine.machine-kept: dev',
+            'engine.machine-kept: dev; not asked: web',
+            'engine.machine-kept: web; already stopped: dev',
             'this machine refused to stop, so it was not stopped and Spwn stays open',
             'stop it by what refused it, or quit without --stop-machines',
         ]);

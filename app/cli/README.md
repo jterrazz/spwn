@@ -193,6 +193,20 @@ answer, says nothing more on stderr and ends 1.
 `settings set`, `settings unset`, `settings refresh`, `extensions on`, `extensions off` and
 `extensions unset` keep this rule for every machine.
 
+## What does a refusal say when a command did part of its work?
+
+A command that acts on several things, one after another, names in its refusal
+what is done and what is not:
+
+| Command | When one fails |
+| --- | --- |
+| `images update`, `images build`, `sources update` with no name, `machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each. One of the first three interrupted halfway also names the ones not tried |
+| `quit --stop-machines` | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked |
+| `plugins install`, `plugins update` on one machine | It stops there, since a later step can need the one that failed: it names the plugins not tried |
+
+Such a refusal exits by its own type: 1 when something failed, 2 when each was
+only refused.
+
 ## What should an example test?
 
 Exercise help, the ordinary answer and refusal. Keep stdout, stderr and the exit
