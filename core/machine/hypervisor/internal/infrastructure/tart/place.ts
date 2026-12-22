@@ -6,11 +6,12 @@ import { unplaced } from '../../../contract/modes.ts';
 import { programs } from './home.ts';
 import { programBound, programIn, sumIn, summed } from './installed.ts';
 
-// value: a release of `tart`: where its archive is fetched.
-export type Release = { readonly url: string };
+// value: a release of `tart`: the archive URL and the SHA-256 published with that release.
+export type Release = { readonly url: string; readonly digest: string };
 
 // value: the release of `tart` this build places as the engine's own, the one the double of `packages/test` answers as.
 export const pinned: Release = {
+    digest: 'a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf',
     url: 'https://github.com/cirruslabs/tart/releases/download/2.42.0/tart.tar.gz',
 };
 
@@ -136,6 +137,9 @@ async function placed(
         release.url,
     );
     const archive = await files.read(context, archiveIn, fetchBound);
+    if (summed(archive.bytes) !== release.digest) {
+        throw unplaced.of(`${release.url}: the archive does not match the reviewed SHA-256`);
+    }
     await bounded(context, runner, { archive: `${data}/${archiveIn}`, url: release.url });
     await ran(
         context,

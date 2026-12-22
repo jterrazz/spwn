@@ -1,6 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { current, review, verified } from '../../contract/hypervisor.ts';
-import type { Expected, Made, Receipt } from '../../contract/hypervisor.ts';
+import { behind, bridged, current, review, verified } from '../../contract/hypervisor.ts';
+import type { Expected, Hypervisor, Made, Receipt } from '../../contract/hypervisor.ts';
 import { missing, unstopped } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
 import { boots, withoutCancel } from './opened.ts';
@@ -98,4 +98,37 @@ export async function bootBuild(
     await verified(technology, context, name, { receipt, running: false });
     await boots(name, technology.boot(context, name, []));
     await verified(technology, context, name, { receipt, running: true });
+}
+
+// value: the address the guest leased, on the network when it runs there, else behind the Mac.
+export async function addressed(
+    technology: Technology,
+    context: Context,
+    name: string,
+    wait: number,
+): Promise<string> {
+    for (const network of [bridged, behind]) {
+        const found = await technology.address(context, name, network, wait);
+        if (found !== '') {
+            return found;
+        }
+    }
+    return '';
+}
+
+// invariant: a delete told which guest it removes checks it is that one, stopped, before anything is asked.
+export async function removable(
+    opened: Pick<Hypervisor, 'guests' | 'identity'>,
+    context: Context,
+    name: string,
+    expected?: Expected,
+): Promise<void> {
+    if (typeof expected === 'object') {
+        await verified(opened, context, name, { receipt: expected, running: false });
+    } else if (expected !== undefined) {
+        const guest = await current(opened, context, name, expected);
+        if (guest?.running !== false || context.signal.aborted) {
+            throw new Error('The guest changed before removal.');
+        }
+    }
 }

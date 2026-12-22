@@ -5,6 +5,7 @@ import { install, pinned } from '../../../internal/infrastructure/tart/place.ts'
 import { code } from '../../__setup__/contract.ts';
 import type { Disk } from '../../__setup__/disk.ts';
 import { fetching, unpacking } from '../../__setup__/release.adapter.ts';
+import { release as archived } from '../../__setup__/released.ts';
 import { Runner } from '../../__setup__/runner.adapter.ts';
 import { disk } from '../__setup__/disk.adapter.ts';
 import { HeldInstalls } from '../__setup__/installs.adapter.ts';
@@ -49,13 +50,37 @@ function bit(mode: number, value: number): boolean {
 }
 
 describe('place', () => {
+    test('a different valid archive at the same URL is refused before even listing it', async () => {
+        // Given - two real gzip archives with different contents
+        const release = { url: https, digest: hex(archived('reviewed')) };
+        const runner = new Runner({
+            '/usr/bin/curl': fetching(archived('changed')),
+            '/usr/bin/tar': unpacking('changed'),
+        });
+        const folder = await disk();
+        folder.lay('neighbor', 'untouched', 0o600);
+
+        // When - the URL serves the second archive
+        const installed = await code(
+            install(context, { data: folder.root, files: folder.files, runner }, release),
+        );
+
+        // Then - tar never runs and only the neighbor remains
+        expect([
+            installed,
+            runner.asked().map((one) => one.program),
+            folder.names(),
+            new TextDecoder().decode(folder.holds('neighbor').bytes),
+        ]).toStrictEqual([unplaced.code, ['/usr/bin/curl'], ['neighbor'], 'untouched']);
+    });
+
     test.each([
         ['the bytes its release serves', archive, 'a program\n', ''],
         [
             'other bytes its release serves another day',
             new Uint8Array([...archive, 0x0a]),
             'a program\n',
-            '',
+            unplaced.code,
         ],
         ['a fetch that fails', undefined, 'a program\n', unplaced.code],
         ['an unpack that fails', archive, undefined, unplaced.code],
@@ -63,7 +88,7 @@ describe('place', () => {
         'testTheEnginesOwnTartIsPlacedFromItsReleaseAlone: %s',
         async (_, fetched, unpacked, want) => {
             // Given - a release by its address, a `curl` that fetches what the case says, and a `tar`
-            const release = { url: https };
+            const release = { url: https, digest: hex(archive) };
             const runner = new Runner({
                 '/usr/bin/curl': fetching(fetched),
                 '/usr/bin/tar': unpacking(unpacked),
@@ -78,7 +103,7 @@ describe('place', () => {
 
             // Then - placed from what its address served, fetched to a file over https and unpacked from it; else no folder
             expect([
-                Object.keys(pinned),
+                pinned.digest,
                 pinned.url.endsWith('/2.42.0/tart.tar.gz'),
                 installed,
                 placed.there,
@@ -88,7 +113,7 @@ describe('place', () => {
                     .asked()
                     .map((asked) => [asked.program, asked.env, normalised(folder, asked.args)]),
             ]).toStrictEqual([
-                ['url'],
+                'a95dda214b5f676298430d665a8174992e6b300dd20c653385b60481ae819ddf',
                 true,
                 want,
                 want === '',
@@ -96,9 +121,8 @@ describe('place', () => {
                 want === '' ? ['tart'] : [],
                 [
                     ['/usr/bin/curl', ['PATH=/usr/bin:/bin:/usr/sbin:/sbin'], curlArgs],
-                    ...(fetched === undefined
-                        ? []
-                        : [
+                    ...(fetched === archive
+                        ? [
                               [
                                   '/usr/bin/tar',
                                   ['PATH=/usr/bin:/bin:/usr/sbin:/sbin'],
@@ -114,7 +138,8 @@ describe('place', () => {
                                       '<data>/<staging>',
                                   ],
                               ],
-                          ]),
+                          ]
+                        : []),
                 ],
             ]);
         },
@@ -129,7 +154,11 @@ describe('place', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
+        await install(
+            context,
+            { data: folder.root, files: folder.files, runner },
+            { url: https, digest: hex(archive) },
+        );
 
         // Then - the first word handed to curl is the one that makes it skip ~/.curlrc
         expect(runner.asked()[0]?.args?.[0]).toBe('--disable');
@@ -144,7 +173,11 @@ describe('place', () => {
         const folder = await disk();
 
         // When - the engine's own `tart` is installed
-        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
+        await install(
+            context,
+            { data: folder.root, files: folder.files, runner },
+            { url: https, digest: hex(archive) },
+        );
         const args = runner.asked()[0]?.args ?? [];
         const after = (flag: string): string | undefined => args[args.indexOf(flag) + 1];
 
@@ -167,7 +200,11 @@ describe('place', () => {
 
         // When - the engine's own `tart` is installed there
         const installed = await code(
-            install(context, { data: folder.root, files: folder.files, runner }, { url: https }),
+            install(
+                context,
+                { data: folder.root, files: folder.files, runner },
+                { url: https, digest: hex(archive) },
+            ),
         );
 
         // Then - it is refused, the file is as it was, and nothing ran
@@ -221,7 +258,11 @@ describe('place', () => {
         const folder = await disk();
 
         // When - it is installed
-        await install(context, { data: folder.root, files: folder.files, runner }, { url: https });
+        await install(
+            context,
+            { data: folder.root, files: folder.files, runner },
+            { url: https, digest: hex(archive) },
+        );
         const recorded = folder.holds(sumName);
 
         // Then - the sum of the program placed is recorded beside it, writable by its owner alone

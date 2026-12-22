@@ -9,9 +9,11 @@ import { taken as guestTaken, missing } from '../../../../hypervisor/contract/mo
 import { lowSpace, noImage, noMachine, taken } from '../../../contract/modes.ts';
 import { disk } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
-import { free, holding, unheld } from '../../domain/name.ts';
+import { holding } from '../../domain/name.ts';
+import { available, capacityOf } from './available.ts';
 import { forgetOf } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { holderOf } from './holder.ts';
 import { unread, written } from './record.ts';
 import type { Record } from './record.ts';
 import { is, joined, utc, withoutCancel } from './said.ts';
@@ -21,6 +23,7 @@ import type { Housing } from './shares.ts';
 // value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, and the
 // forgetting of a creation whose record a failed make takes back.
 export type Making = Housing & {
+    readonly locks?: ((context: Context, image: string) => Promise<boolean>) | undefined;
     readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
     readonly book: Book<Record>;
     readonly benches?: { readonly started: (one: Record) => void };
@@ -82,16 +85,7 @@ async function claimed(
 ): Promise<string> {
     const { order, token } = asked;
     const { ephemeral, image, mounts, name, network } = order;
-    const [records] = await host.book.list(context);
-    const held = records.map((row) => row.document);
-    unheld(held, name, '');
-    const id = free(
-        order.id,
-        holding(
-            held,
-            guests.map((guest) => guest.name),
-        ),
-    );
+    const id = await available(context, host, guests, order);
     await host.book.amend(context, id, (_kept, found) => {
         if (found) {
             throw taken.of(name);
@@ -182,7 +176,7 @@ async function sourced(
     opened: Hypervisor,
     asked: Asked,
 ): Promise<Guest> {
-    const { image, name, size } = asked.order;
+    const { image } = asked.order;
     try {
         const guests = await opened.guests(context);
         const source = guests.find((guest) => guest.name === image);
@@ -191,11 +185,7 @@ async function sourced(
                 ? noImage.of(image)
                 : noImage.because(image, asked.failed);
         }
-        const requested = disk(name, '', source.disk, size.disk) || source.disk;
-        const reason = await host.pressure?.(context, requested);
-        if (reason !== undefined && reason !== '') {
-            throw lowSpace.of(reason);
-        }
+        await capacityOf(context, host, asked.order, { source });
         return source;
     } catch (error) {
         throw await forget(context, host, asked.claim, error);
@@ -265,7 +255,8 @@ async function guestMade(
 
 // invariant: a guest another brick of the engine makes, an image's build guest, is written down as Spwn's before it is
 // made, under an id no guest, no record and no record's folded name holds, named by it, with the image it is made from
-// and its system unread; its record is taken back by the brick that made it, once its guest is gone.
+// and its system unread; its record is taken back by the brick that made it, once its guest is gone. A record an
+// interrupted build left holds nothing once the hypervisor lists no guest under its name.
 export async function marked(
     context: Context,
     host: Making,
@@ -274,6 +265,12 @@ export async function marked(
 ): Promise<void> {
     const { image, name } = asked;
     const guests = await opened.guests(context);
+    if (
+        !guests.some((guest) => guest.name === name) &&
+        (await holderOf(context, host.book, name)) === 'build'
+    ) {
+        await host.book.delete(context, name);
+    }
     const [records] = await host.book.list(context);
     const held = holding(
         records.map((row) => row.document),

@@ -19,6 +19,7 @@ handed:
     - forget
     - home
     - key
+    - knows
     - locks
     - machinefiles
     - monotonic

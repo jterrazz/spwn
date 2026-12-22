@@ -9,6 +9,7 @@ import type {
     GuestRun,
     RootPort,
 } from '../../../../../engine/system/contract/root.ts';
+import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
@@ -273,12 +274,14 @@ export function lockdown(host: Locking, opened: Hypervisor): Lockdown {
             const run = channel({ name: guest, opened });
             const authorized = await host.root(guest, made, run).authorize(context, steps);
             try {
+                progressOf(context).step(`verify host key ${guest}`);
                 const print = await authorized.run(context, printed.command);
                 const key = await host.pin(context, guest, print);
                 if (keyed === undefined) {
                     throw refusal;
                 }
                 await answered(context, authorized, install);
+                progressOf(context).step(`verify device login ${guest}`);
                 await keyed.prove(context, address, key);
                 await answered(context, authorized, [closed, folder, marked]);
                 const ran = await authorized.run(context, looked.command);

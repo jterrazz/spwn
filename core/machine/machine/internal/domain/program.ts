@@ -23,9 +23,9 @@ export function write(): readonly string[] {
     ];
 }
 
-// value: the words that sum the staged copy: `shasum` on macOS, `sha256sum` on Linux.
-export function sum(system: string): readonly string[] {
-    return system === macOS ? ['shasum', '-a', '256', staged] : ['sha256sum', staged];
+// value: the words that sum the installed or staged copy: `shasum` on macOS, `sha256sum` on Linux.
+export function sum(system: string, path = staged): readonly string[] {
+    return system === macOS ? ['shasum', '-a', '256', path] : ['sha256sum', path];
 }
 
 // value: the words that put the staged copy in the program's place in one rename, the program there before kept as
