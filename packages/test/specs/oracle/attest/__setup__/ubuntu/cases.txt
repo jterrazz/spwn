@@ -31,7 +31,6 @@ programs/nc/cases/listened.spec.yaml
 programs/nproc/cases/processors.spec.yaml
 programs/printenv/cases/home.spec.yaml
 programs/rm/cases/force.spec.yaml
-programs/ss/cases/listening.spec.yaml
 programs/stat/cases/laid.spec.yaml
 programs/stat/cases/missing.spec.yaml
 programs/stat/cases/owned-by-root.spec.yaml

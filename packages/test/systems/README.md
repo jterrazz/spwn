@@ -95,6 +95,9 @@ Two commands make a real run.
   `.artifacts/attest/ubuntu-24.04.yaml`. CI runs it on every pull request.
   The container is removed when the run ends or is stopped. After a `kill -9`
   it ends by itself within ten minutes.
+  One known disagreement is [proved there](../specs/oracle/attest/linux.guest.test.ts)
+  and its case stays pending. For a listener on every interface a real `ss`
+  prints `*:8080` and `*:*`, where the model prints `[::]:8080` and `[::]:*`.
 - On the designated marked guest, `make attest` runs the cases that
   `.artifacts/attest/ask.txt` names, one path a line. It writes `rows.yaml`
   for the cases that agree and `findings.txt` for the others.

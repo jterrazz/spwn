@@ -13,6 +13,15 @@ const listed = readFileSync(join(import.meta.dir, '__setup__/ubuntu/cases.txt'),
 
 let container: Container;
 
+// value: three averages, the tasks that run among all, and the last process.
+const loads = /^(?:\d+\.\d\d ){3}\d+\/\d+ \d+\n$/u;
+
+// value: how many words the lines of a table hold, each count once.
+function columns(text = ''): readonly number[] {
+    const lines = text.trimEnd().split('\n');
+    return [...new Set(lines.map((line) => line.replace(':', ': ').trim().split(/\s+/u).length))];
+}
+
 // value: a line with each number in it replaced by a mark as wide as the number and the blanks before it.
 function shape(line: string): string {
     return line.replaceAll(/ *\d+(?:\.\d+)?/gu, (found) => '#'.repeat(found.length));
@@ -60,16 +69,15 @@ describe('linux.guest', () => {
         const heads = (memory?.model ?? '').trimEnd().split('\n').map(shape);
 
         // Then - the head of the memory has the same names and columns, and the load the same five words
-        expect((memory?.real ?? '').split('\n').slice(0, heads.length).map(shape)).toStrictEqual(heads);
-        expect([load?.model, load?.real].map((one) => /^(?:\d+\.\d\d ){3}\d+\/\d+ \d+\n$/u.test(one ?? ''))).toStrictEqual([true, true]);
+        const real = (memory?.real ?? '').split('\n').slice(0, heads.length);
+        expect(real.map(shape)).toStrictEqual(heads);
+        expect(load?.model).toMatch(loads);
+        expect(load?.real).toMatch(loads);
     });
 
     test('the network and the disks of a real kernel have the columns the model gives them', () => {
         // Given - the two tables, from the kernel and from the model
         const model = ubuntu(packageData()).boot({});
-        const counted = (text: string): readonly number[] => [
-            ...new Set(text.trimEnd().split('\n').map((line) => line.replace(':', ': ').trim().split(/\s+/u).length)),
-        ];
         const [network, disks] = ['/proc/net/dev', '/proc/diskstats'].map((file) => ({
             model: model.run(['cat', file]).stdout,
             real: container.inside(['cat', file]).stdout,
@@ -78,8 +86,8 @@ describe('linux.guest', () => {
 
         // Then - the head of the network is the same text, and each table counts the same columns
         expect(head(network?.real)).toBe(head(network?.model));
-        expect(counted(network?.real ?? '')).toStrictEqual(counted(network?.model ?? ''));
-        expect(counted(disks?.real ?? '')).toStrictEqual(counted(disks?.model ?? ''));
+        expect(columns(network?.real)).toStrictEqual(columns(network?.model));
+        expect(columns(disks?.real)).toStrictEqual(columns(disks?.model));
     });
 
     test('the disk of the root is said under the same head, in kibibytes, its share rounded up', () => {
@@ -92,6 +100,24 @@ describe('linux.guest', () => {
         // Then - the words of the head are the model's, and the share is of what is used and free
         expect([exit, head.split(/\s+/u)]).toStrictEqual([0, (model[0] ?? '').split(/\s+/u)]);
         expect(share).toBe(Math.ceil(((used ?? 0) * 100) / ((used ?? 0) + (free ?? 0))));
+    });
+
+    // value: the model writes `[::]:8080` with an address in a column of 27, a guess of 2026-11-30 no real run had met.
+    test('a real listing of the listeners differs from the model where the case says it is pending', () => {
+        // Given - the two listeners of the pending case, on the real Ubuntu
+        const serve = [
+            { listening: { ADDRESS: '::', PORT: '8080' } },
+            { listening: { ADDRESS: '::1', PORT: '5432' } },
+        ];
+        const home = container.host.home({ env: [], files: {}, serve });
+        const lines = home.ask('ss', ['-Hltn'], '').stdout.trimEnd().split('\n');
+        home.remove();
+
+        // Then - every interface is said `*` for both ends, and the loopback as the model says it
+        expect(lines.map((line) => line.split(/\s+/u).join(' ')).toSorted()).toStrictEqual([
+            'LISTEN 0 4096 *:8080 *:*',
+            'LISTEN 0 4096 [::1]:5432 [::]:*',
+        ]);
     });
 
     test('a folder its user can not read is said by both, exit 1', () => {
