@@ -6,6 +6,7 @@ import {
     diskShown,
     preview,
     shown,
+    stalled,
     textOn,
     visible,
     waitingFor,
@@ -222,7 +223,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             await page.getByRole('button', { name: '6 min' }).click();
         }
         const bones = await page.locator('main .bones').count();
-        await page.waitForLoadState('load');
+        await stalled(page);
         await page.clock.fastForward(6000);
         await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers

@@ -6,9 +6,11 @@ import type { Device, Operation, Series } from '../../../../../application/fleet
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { lastReadOf, latest } from '../../parts/activity.ts';
 import type { Strain } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { useActivity } from '../../parts/readings.ts';
+import { usePage } from '../../shell/context.tsx';
 import { onEnter } from './linked.ts';
 import { roomOf } from './post.ts';
 import type { Room } from './post.ts';
@@ -16,11 +18,13 @@ import { Spark } from './spark.tsx';
 
 function Readings({
     cpu,
+    dated,
     memory,
     device,
     strain,
 }: {
     readonly strain: Strain | undefined;
+    readonly dated: string | undefined;
     readonly cpu: Series | undefined;
     readonly memory: Series | undefined;
     readonly device: Device;
@@ -30,9 +34,11 @@ function Readings({
     return (
         <>
             <div className="readings">
-                {cpu && cpu.bars.length > 0 ? <Spark cpu series={cpu} strain={strain} /> : null}
+                {cpu && cpu.bars.length > 0 ? (
+                    <Spark cpu dated={dated} series={cpu} strain={strain} />
+                ) : null}
                 {memory && memory.max > 0 && memory.bars.length > 0 ? (
-                    <Spark cpu={false} series={memory} />
+                    <Spark cpu={false} dated={dated} series={memory} />
                 ) : null}
             </div>
 
@@ -62,10 +68,12 @@ function memoryFree(room: Room, free: number | undefined): string | undefined {
 }
 
 function RoomHead({
+    dated,
     device,
     room,
     said,
 }: {
+    readonly dated: string | undefined;
     readonly device: Device;
     readonly room: Room;
     readonly said: string | undefined;
@@ -76,7 +84,7 @@ function RoomHead({
             <b title={room.measured ? `${room.name} · ${room.vitals}` : room.name}>{room.name}</b>
             <Dot tone={room.stale || device.reach !== 'ok' ? 'off' : 'ok'} />
             <span className="sp" />
-            <span className={quiet ? 't3' : 'mono'}>{said ?? '—'}</span>
+            <span className={quiet ? 't3' : 'mono'}>{said ?? dated ?? '—'}</span>
         </div>
     );
 }
@@ -95,7 +103,12 @@ function RoomCard({
 }): ReactElement {
     const { cpu, memory, free, strain } = useActivity(room.id);
     const said = memoryFree(room, free);
-    const lacks = said === undefined;
+    const { clock } = usePage();
+    const dated =
+        said === undefined && latest(memory) === undefined
+            ? lastReadOf(memory, clock())
+            : undefined;
+    const lacks = said === undefined && dated === undefined;
     useEffect(() => {
         unread(room.id, lacks);
         return () => {
@@ -107,16 +120,16 @@ function RoomCard({
     };
     return (
         <div
-            aria-label={room.stale || lacks ? room.label : `${room.name}: ${said}`}
+            aria-label={room.stale || lacks ? room.label : `${room.name}: ${said ?? dated ?? ''}`}
             className={room.stale ? 'capc stale' : 'capc'}
             onClick={go}
             onKeyDown={onEnter(go)}
             role="link"
             tabIndex={0}
         >
-            <RoomHead device={device} room={room} said={said} />
+            <RoomHead dated={dated} device={device} room={room} said={said} />
             {room.stale ? null : (
-                <Readings cpu={cpu} device={device} memory={memory} strain={strain} />
+                <Readings cpu={cpu} dated={dated} device={device} memory={memory} strain={strain} />
             )}
             {room.measured && !room.stale ? (
                 <ShareBar kept={room.kept} parts={room.segments} size="xl" />
