@@ -261,12 +261,12 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## storage
 
-| Command                             | Call            | Link eligibility | Takes      | Options                                      |
-| ----------------------------------- | --------------- | ---------------- | ---------- | -------------------------------------------- |
-| `spwn storage erase`                | `storage.erase` | No               | `<plugin>` | `--on <machine>` `--confirm <plugin>`        |
-| `spwn storage free`                 | `storage.free`  | Yes              |            | `--on <machine>` `--folder <folder>` `--yes` |
-| `spwn storage move`                 | `storage.move`  | No               | `<plugin>` | `--on <machine>` `--confirm <plugin>`        |
-| `spwn storage show`, `spwn storage` | `storage.show`  | Yes              |            | `--on <machine>`                             |
+| Command                             | Call            | Link eligibility | Takes      | Options                                               |
+| ----------------------------------- | --------------- | ---------------- | ---------- | ----------------------------------------------------- |
+| `spwn storage erase`                | `storage.erase` | No               | `<plugin>` | `--on <machine>` `--plan` `--confirm <plugin>`        |
+| `spwn storage free`                 | `storage.free`  | Yes              |            | `--on <machine>` `--folder <folder>` `--plan` `--yes` |
+| `spwn storage move`                 | `storage.move`  | No               | `<plugin>` | `--on <machine>` `--plan` `--confirm <plugin>`        |
+| `spwn storage show`, `spwn storage` | `storage.show`  | Yes              |            | `--on <machine>`                                      |
 
 ## upkeep
 

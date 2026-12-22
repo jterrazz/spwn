@@ -100,7 +100,12 @@ function calls(disk: Disk, use: InUse): readonly Call[] {
             run: freed,
             sees: use.asking,
         }),
-        defineCall({ command: erasingData, declaration: erase, plan: foretold.erase, run: erasing }),
+        defineCall({
+            command: erasingData,
+            declaration: erase,
+            plan: foretold.erase,
+            run: erasing,
+        }),
         defineCall({ command: movingLeft, declaration: move, plan: foretold.move, run: moving }),
     ];
 }

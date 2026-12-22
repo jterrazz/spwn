@@ -186,7 +186,7 @@ describe('acts', () => {
         );
         const says = [
             'confirmation.name-needed: what npm keeps in the home, which nothing rebuilds: .npm',
-            'command.bad-usage: spwn storage erase <plugin> [--on <machine>] [--confirm <plugin>]',
+            'command.bad-usage: spwn storage erase <plugin> [--on <machine>] [--plan] [--confirm <plugin>]',
             'confirmation.mismatch',
         ];
         expect(
