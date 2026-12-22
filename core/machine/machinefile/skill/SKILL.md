@@ -108,7 +108,7 @@ Run the plan of a file on a machine, step by step: a step that fails stops the s
 spwn-next machinefile apply --on dev --seen 6f5fd6b874e3a3ad --yes
 ```
 
-Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--only <only>] [--phase <phase>] [--remove] [--seen <seen>] [--yes | --remove --confirm <machine>] [--json]`
+Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--only <only>] [--phase <phase>] [--remove] [--seen <seen>] [--plan] [--yes | --remove --confirm <machine>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
@@ -116,6 +116,7 @@ Usage: `spwn-next machinefile apply [<machinefile>] [--on <machine>] [--only <on
 - `--phase`: the part of the machine's life carried out: image, boot or apply; apply when left out
 - `--remove`: also take back what Spwn installed for the file that it lists no longer; asks the machine's name
 - `--seen`: the digest of the plan you read; only that plan runs, and the apply is refused when the plan is no longer that one
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call changes. Without it the call lists the change and stops: ask the person first.
 - `--confirm`: with `--remove`, type the machine's name again to confirm what it erases there; `--yes` does not. Ask the person first.
 
@@ -158,11 +159,12 @@ Move every item a file lists as far as the file allows, and say what moved; the 
 spwn-next machinefile update --on dev --seen 6f5fd6b874e3a3ad --yes
 ```
 
-Usage: `spwn-next machinefile update [<machinefile>] [--on <machine>] [--seen <seen>] [--yes] [--json]`
+Usage: `spwn-next machinefile update [<machinefile>] [--on <machine>] [--seen <seen>] [--plan] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<machinefile>`: a file of the project; the one the machine follows when left out
 - `--seen`: the digest of the update you read; only those steps run, and the update is refused when they are no longer those
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -235,7 +237,7 @@ Usage: `spwn-next machinefile follow <machinefile> [--on <machine>] [--nightly <
 - `<machinefile>`: a file of the project, remembered by its path and never copied
 - `--nightly`: update the machine from its file every night at that time, HH:MM, while the engine runs
 - `--no-nightly`: stop the nightly update
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

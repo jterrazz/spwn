@@ -24,30 +24,25 @@ import { ordered, phaseOf } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { Acting } from './acting.ts';
 import { carry } from './carry.ts';
-import { chainOf, declaredOf, pinned, tracked } from './chain.ts';
+import { chainOf, declaredOf, tracked } from './chain.ts';
 import type { Files } from './gateway/files.ts';
 import type { Root } from './gateway/root.ts';
-import { fileOf, followedOnly, keep, lastFollowed, recordOf, sourceOf } from './history.ts';
-import { moves, nightDigest } from './moving.ts';
+import { fileOf, keep, lastFollowed, sourceOf } from './history.ts';
+import { nightDigest } from './moving.ts';
 import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.ts';
 import { coming, night, nightOf } from './nightly.ts';
 import type { Hour, Once } from './nightly.ts';
-import { picked, requiredRows } from './picking.ts';
-import { noticesOf, ownersOf, planned } from './planning.ts';
-import type { Keyed, Owners } from './planning.ts';
-import { previewOf } from './preview.ts';
+import { picked } from './picking.ts';
+import { noticesOf, ownersOf } from './planning.ts';
+import type { Owners } from './planning.ts';
+import { foreseeing, moved, movingKeys, planKeys, selected, whole } from './reading.ts';
+import type { At, Foresees } from './reading.ts';
 import { appliedByDay, followedAgain } from './reasons.ts';
 import type { Tell } from './reasons.ts';
 import { changingOf } from './rowed.ts';
 import { associate, grant, wordOf } from './sharing.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
-
-// value: what a plan is asked for beside its file: the phase of the machine's life, and whether it also takes back.
-type Asked = { readonly phase: string; readonly remove: boolean };
-
-// value: a plan of every phase that takes nothing back, as a listing and a validation read a file.
-const whole: Asked = { phase: '', remove: false };
 
 export class Machinefiles {
     readonly #files: Files;
@@ -65,7 +60,7 @@ export class Machinefiles {
     async plan(context: Context, machine: Machine, input: FileInput): Promise<Plan> {
         const file = await fileOf(context, machine, input.machinefile);
         const asked = { phase: input.phase, remove: false };
-        const [all, pins] = await this.#plan(context, machine, file, asked);
+        const [all, pins] = await planKeys(context, this.#at(machine), file, asked);
         const pick = picked(all, input.only, this.#owners);
         return planDocument(machine.name(), file, input.phase, { ...pick, pins });
     }
@@ -74,18 +69,13 @@ export class Machinefiles {
     // Only completed keys advance their record.
     async apply(context: Context, machine: Machine, input: ApplyInput & Once): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an apply', async () => {
-            const file = await followedOnly(context, machine, input.machinefile);
-            const asked = { phase: input.phase, remove: input.remove === 'true' };
-            const [all, pins] = await this.#plan(context, machine, file, asked);
-            const pick = picked(all, input.only, this.#owners);
-            requiredRows(pick);
-            const selected = { file, ...pick, pins, ...asked };
-            const read = seenOf(machine, selected, input.seen, 'plan');
+            const chosen = await selected(context, this.#at(machine), input);
+            const read = seenOf(machine, chosen, input.seen, 'plan');
             await input.same?.();
             const done = await carry(context, {
                 ...read,
                 keep: async (stopped) => {
-                    await keep(context, machine, { file, keys: read.keys, stopped });
+                    await keep(context, machine, { file: read.file, keys: read.keys, stopped });
                 },
                 machine,
                 root: this.#root,
@@ -101,9 +91,8 @@ export class Machinefiles {
     // invariant: an update runs reviewed moves under a separate digest and leaves the apply record alone.
     async update(context: Context, machine: Machine, input: Once & UpdateInput): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an update', async () => {
-            const file = await followedOnly(context, machine, input.machinefile);
-            const { keys, pins } = await this.#moving(context, machine, file);
-            const read = seenOf(machine, { file, keys, pins }, input.seen, 'update');
+            const chosen = await moved(context, this.#at(machine), input);
+            const read = seenOf(machine, chosen, input.seen, 'update');
             await input.same?.();
             return await carry(context, {
                 ...read,
@@ -118,7 +107,7 @@ export class Machinefiles {
     // invariant: file diffs include recorded removals but execute nothing.
     async diff(context: Context, machine: Machine, input: DiffInput): Promise<Diff> {
         const file = await fileOf(context, machine, input.machinefile);
-        const [keys] = await this.#plan(context, machine, file, {
+        const [keys] = await planKeys(context, this.#at(machine), file, {
             phase: '',
             remove: input.files === 'true',
         });
@@ -170,7 +159,7 @@ export class Machinefiles {
                     await scoped.plan(context, machine, { ...every, machinefile }),
                 tell,
                 update: async (file, same, leave) => {
-                    const { keys, pins } = await scoped.#moving(context, machine, file);
+                    const { keys, pins } = await movingKeys(context, scoped.#at(machine), file);
                     leave(noticesOf(keys).notices ?? []);
                     const seen = nightDigest({ file, keys, machine: machine.name(), pins });
                     if (seen !== '') {
@@ -189,7 +178,7 @@ export class Machinefiles {
     // invariant: validation checks every file against the plan without executing any steps.
     async validate(context: Context, machine: Machine, input: ValidateInput): Promise<Validation> {
         return await validation(input.machinefile, this.#owners, {
-            plan: async (file) => await this.#plan(context, machine, file, whole),
+            plan: async (file) => await planKeys(context, this.#at(machine), file, whole),
             read: async (file) => await this.#read(context, file),
         });
     }
@@ -211,7 +200,7 @@ export class Machinefiles {
         const source = sourceOf(last.file);
         const head = { file: last.file, source, ...(await nightOf(context, machine, nightly)) };
         const read = await changingOf(context, async (asked) => {
-            const [keys] = await this.#plan(asked, machine, last.file, whole);
+            const [keys] = await planKeys(asked, this.#at(machine), last.file, whole);
             return keys;
         });
         const { changing, ...said } = read;
@@ -247,12 +236,8 @@ export class Machinefiles {
         return [file, declared.get(key) ?? '', true];
     }
 
-    async preview(context: Context, machine: Machine, input: FollowInput) {
-        const source = tracked(this.#files);
-        const declared = await declaredOf(source, context, input.machinefile, this.#owners);
-        ordered([...declared.keys()], this.#owners.owned);
-        const shared = source.shared() ? Object.keys(source.sources()) : [];
-        return await previewOf(context, machine, input, { declared, shared });
+    foreseeing(machine: Machine): Foresees {
+        return foreseeing(this.#at(machine));
     }
 
     // invariant: baking applies the image phase under the digest of that phase.
@@ -267,34 +252,11 @@ export class Machinefiles {
         return await this.#read(context, file);
     }
 
-    async #plan(
-        context: Context,
-        machine: Machine,
-        file: string,
-        asked: Asked,
-    ): Promise<readonly [readonly Keyed[], ReturnType<typeof pinned>]> {
-        const part = phaseOf(asked.phase);
-        const pins = new Map<string, string>();
-        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
-        const record = async (): Promise<Declared> => await recordOf(context, machine, file);
-        const recorded = asked.remove ? await record() : undefined;
-        const given = { declared, owners: this.#owners, part, record, recorded };
-        return [await planned(context, machine, given), pinned(pins)];
+    #at(machine: Machine): At {
+        return { files: this.#files, machine, owners: this.#owners };
     }
 
     async #read(context: Context, file: string): Promise<Declared> {
         return await declaredOf(this.#files, context, file, this.#owners);
-    }
-
-    // value: the keys of an update of a file with the steps that move its items, and the commits its chain read.
-    async #moving(
-        context: Context,
-        machine: Machine,
-        file: string,
-    ): Promise<{ readonly keys: readonly Keyed[]; readonly pins: ReturnType<typeof pinned> }> {
-        const pins = new Map<string, string>();
-        const declared = await declaredOf(this.#files, context, file, { ...this.#owners, pins });
-        const keys = await moves(context, machine, declared, this.#owners);
-        return { keys, pins: pinned(pins) };
     }
 }

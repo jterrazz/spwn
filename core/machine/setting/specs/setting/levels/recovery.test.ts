@@ -16,7 +16,7 @@ async function recover(): Promise<void> {
     await confirmed(mac, 'timezone', '--all');
     const gone = await values.get('dev', 'timezone');
     const remaining = await first.memory.all(background());
-    expect(result[1]).toContain('"not reached"');
+    expect(result[1]).toContain('"machine":"dev","status":"failed"');
     expect(pending[1]).toContain('"pending":true');
     expect(healed[1]).not.toContain('"pending":true');
     expect([landed, retry[0], changed, gone, remaining]).toStrictEqual([
@@ -44,8 +44,25 @@ async function beforeEffect(): Promise<void> {
     failMarker(first, 'put', 'intent:timezone/dev');
     const result = await first.mac.command('settings', 'set', 'timezone', 'utc', '--all');
     const landed = await first.values.get('dev', 'timezone');
-    expect(result[1]).toContain('"not reached"');
+    expect(result[1]).toContain('"machine":"dev","status":"failed"');
     expect(landed).toStrictEqual(['', false]);
+}
+
+async function toldApart(): Promise<void> {
+    const first = fleet();
+    first.stopped.add('dev');
+    failMarker(first, 'put', 'intent:timezone/lab');
+    const [, answer] = await first.mac.command('settings', 'set', 'timezone', 'utc', '--all');
+    const refreshed = await first.dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
+    const body: unknown = JSON.parse(answer);
+    expect(body).toMatchObject({
+        machines: [
+            { machine: 'This Mac', status: 'set' },
+            { machine: 'dev', status: 'stopped' },
+            { machine: 'lab', status: 'failed', code: 'settings.store-failed' },
+        ],
+    });
+    expect(refreshed[1]).toContain('"machine":"dev","status":"stopped"');
 }
 
 async function previous(): Promise<void> {
@@ -67,7 +84,7 @@ async function previous(): Promise<void> {
     const { dev, values } = fleet('dev', first);
     await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
     const after = await values.get('dev', 'timezone');
-    expect(result[1]).toContain('"not reached"');
+    expect(result[1]).toContain('"machine":"dev","status":"failed"');
     expect(interrupted.map((row) => row.key)).toContain('intent:timezone/dev');
     expect([before, after]).toStrictEqual([
         ['utc', true],
@@ -107,6 +124,8 @@ describe('recovery', () => {
     );
 
     test('a refused intent stops the machine write', beforeEffect);
+
+    test('a stopped machine and a machine that failed are told by two words', toldApart);
 
     test('the previous inherited value stays inherited when the effect fails', previous);
 

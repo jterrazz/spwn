@@ -104,9 +104,47 @@ describe('stopped', () => {
         const late = await stops(a, b, 1);
 
         // Then - only a's stops found it running, it was told once, and it finished
-        const no = '{"running":false}';
-        const yes = '{"running":true}';
+        const no = '{"running":false,"stopping":false}';
+        const yes = '{"running":true,"stopping":false}';
         expect([early, other, before, late]).toStrictEqual([no, no, 0, no]);
         expect([twice, job.told, made]).toStrictEqual([[yes, yes], 1, { made: true }]);
+    });
+
+    // invariant: an act that cannot stop half way and fails by itself failed: its refusal is given as the far Mac's own,
+    // and never as the work of the stop.
+    test('a call that cannot stop half way and fails by itself is not said stopped', async () => {
+        // Given - an act that cannot stop half way runs at b
+        const job = act(false);
+        const [a, b] = await jobbed(job);
+        const ab = await reachOf(a, b, b.name);
+        const [context, stop] = withStop(background());
+        const ends = ending(a, ab, context);
+        await job.started;
+
+        // When - it is stopped, goes on, then fails
+        stop();
+        await job.heard;
+        job.fail('the disk is full');
+        const ended = await ends;
+
+        // Then - a says what b said, and nothing of a stop
+        expect([job.ended, code(ended)]).toStrictEqual(['failed', 'link.answered']);
+        expect(said(ended)).toContain('the disk is full');
+    });
+
+    // invariant: what answers a stop answers nothing else: a call sent there is refused and never begins.
+    test('a call sent where a stop is answered runs nothing', async () => {
+        // Given - a dialed b
+        const job = act(false);
+        const [a, b] = await jobbed(job);
+        await dialOf(a, b);
+
+        // When - a frame that names a call is sent as a stop
+        const frame = counted(a, b, { input: '{}', name: 'whoami.read' });
+        const raw = await b.link.stop(background(), a.line, new TextEncoder().encode(frame));
+        const { failure } = readAnswer(new TextDecoder().decode(raw));
+
+        // Then - it is refused, and b ran nothing
+        expect([failure?.code, b.ran.names()]).toStrictEqual(['call.unknown', []]);
     });
 });

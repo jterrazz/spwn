@@ -8,7 +8,6 @@ import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
 import { refreshing, refreshingAnew } from '../../../internal/application/archive.ts';
 import { source } from '../../../internal/application/source.ts';
-import { withEmptyBun } from './empty.adapter.ts';
 import { escalates } from './guard.ts';
 import { homeless } from './home.adapter.ts';
 import { Root } from './root.adapter.ts';
@@ -91,6 +90,10 @@ export const archiveRead = {
     anew: `/bin/sh -c ${refreshingAnew}`,
     update: `/bin/sh -c ${refreshing}`,
 } as const;
+
+// value: the simulation a plan of an install asks of the same archive, as the user, for what else its packages replace.
+export const simulating = (...packages: readonly string[]): string =>
+    ['apt-get', ...pointed, '-s', 'install', '--no-remove', ...packages].join(' ');
 
 // value: what apt-cache answers of a name from the archive a plan reads, whatever the machine's own lists say.
 export function inArchive(dev: Machine, answer: string, exit: number, name: string): void {
@@ -250,30 +253,6 @@ export function aMac(
         },
     });
     return [machine, shelf];
-}
-
-// value: a Mac of the proofs that holds Bun, with one plugin, `bunned`, installed by Bun, and what Bun's registry answers of its name;
-// Bun installs it bare, or at the 3.1.0 its registry holds it at.
-export function bunned(answer: string, exit: number): Machine {
-    const manifest = encoder.encode(
-        "kind: plugin\nsummary: 'By bun.'\napp:\n    install:\n        bun: tool\n",
-    );
-    const part = compose({
-        escalates,
-        plugin: async (_context, name) =>
-            await Promise.resolve(
-                name === 'bunned'
-                    ? ([manifest, true] as const)
-                    : ([new Uint8Array(), false] as const),
-            ),
-        plugins: async () => await Promise.resolve(['bunned']),
-        shelf: new Shelf(),
-    });
-    return withEmptyBun(homeless(newMachine('mac', part)))
-        .answer('Darwin\n', 0, 'uname', '-s')
-        .answer('', 0, 'brew', 'list', '--cask')
-        .answer(answer, exit, 'bun', 'pm', 'view', 'tool', '--json')
-        .answer('', 0, 'bun', 'add', '-g', 'tool');
 }
 
 // value: the address of the proofs' fetched script, and the plugin that fetches it.

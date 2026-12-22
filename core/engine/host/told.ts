@@ -48,7 +48,9 @@ export function summed(bytes: Uint8Array): string {
 export class Witness {
     readonly #asked = new Map<Step, Asked>();
     readonly #owners = new Map<Step, string>();
+    readonly #copies = new Set<string>();
     readonly #plugins = new Map<string, Brought>();
+    readonly #silences = new Set<string>();
     readonly #sources = new Map<string, Source>();
 
     source(one: Source): void {
@@ -68,6 +70,21 @@ export class Witness {
     // value: the plugin a step of the plan is of, told by that very step.
     owned(step: Step, plugin: string): void {
         this.#owners.set(step, plugin);
+    }
+
+    // value: a sentence of the plan about copies Spwn did not install that a step may replace, and nothing else.
+    replaces(says: string): void {
+        this.#copies.add(says);
+    }
+
+    // value: a sentence of the plan about a source of packages that was not asked or did not answer, and nothing else.
+    silent(says: string): void {
+        this.#silences.add(says);
+    }
+
+    // value: the sentences that are no difference on a machine nobody used yet, its steps the `same` or not.
+    usual(same: boolean): ReadonlySet<string> {
+        return new Set([...this.#copies, ...(same ? this.#silences : [])]);
     }
 
     owner(step: Step): string | undefined {

@@ -33,7 +33,8 @@ const beside = new Set([
 // nothing carries a number; and the values the face gives beyond the Go's: the makers of the page vocabulary, which Go wrote as struct
 // literals; `wire` and `Mode`, the declared values a document and a failure are made with; `strict`, the reader of a
 // document by its declared value (design/API.md changes 1 and 3); `defineExtension`, the one entry a program lists,
-// which Go wrote as a struct literal (design/API.md section 3); `isWithheld`, whether nobody is there to say yes.
+// which Go wrote as a struct literal (design/API.md section 3); `isWithheld`, whether nobody is there to say yes; and
+// `noted`, the sentence an act adds to its journal line.
 const dropped = new Set(['API', 'AgentSpace', 'OSSpace', 'OnAgent', 'OnProject']);
 const beyond = new Set([
     'amount',
@@ -59,6 +60,7 @@ const beyond = new Set([
     'form',
     'glyphs',
     'held',
+    'noted',
     'instant',
     'isWithheld',
     'item',
@@ -103,6 +105,9 @@ const beyond = new Set([
     'word',
     'words',
     'written',
+    'mountedIn',
+    'mounts',
+    'mountsUnread',
 ]);
 // value: the fields a type of the port gives beyond its Go struct: `Page.emptyWhen`, the refusals of its call a page
 // reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts

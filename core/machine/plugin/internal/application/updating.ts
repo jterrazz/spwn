@@ -5,12 +5,13 @@ import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { installs, names, updates } from '../domain/steps.ts';
-import { saidBeside } from './alongside.ts';
 import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
+import { saidBeside } from './asides.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { lost } from './held.ts';
+import { journaled } from './noting.ts';
 import type { Act, Notice } from './planning.ts';
 import { errorOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -89,7 +90,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
             body,
             held: new Map(),
             source: one.source,
-        }).map((step) => ({ fetched: true, plugin: one.name, step }));
+        }).map((step) => ({ fetched: true, from: script.url, plugin: one.name, step }));
     }
     if (names(one.method).some((name) => !record.names.includes(name))) {
         throw stepFailed.of(
@@ -151,9 +152,9 @@ async function each(
 }
 
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
-// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. The
-// archive is removed once they are read. Those the update runs (`sifted`) are asked of the same one for what else they
-// replace. A copy that is no longer Spwn's is known before its manager is asked.
+// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. Its
+// plan reads as it does, so what the plan showed is what runs. Those the update runs (`sifted`) are asked of the same
+// archive for what else they replace. A copy that is no longer Spwn's is known before its manager is asked.
 export async function updatedAll(
     context: Context,
     at: Pick<At, 'handed' | 'machine'> & { readonly apart?: boolean },
@@ -166,8 +167,12 @@ export async function updatedAll(
         async (lists) => {
             const [all, unheard, copies] = await each(context, { ...at, lists }, records);
             const { acts, left } = await sifted(all);
-            const beside = await saidBeside(context, { ...at, lists }, acts);
-            return { acts, besides: [...unheard, ...beside], left: [...copies, ...left] };
+            const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
+            return {
+                acts,
+                besides: [...unheard.map((one) => journaled(context, one)), ...beside],
+                left: [...copies, ...left],
+            };
         },
         refreshingAnew,
     );
