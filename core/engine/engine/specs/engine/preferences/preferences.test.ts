@@ -125,6 +125,20 @@ describe('preferences', () => {
         expect(tree(home).size).toBe(1);
     });
 
+    test('the preferences Spwn reads are not said as lines it does not', async () => {
+        // Given - a file of the three names the program reads, and of one it does not
+        const { run } = preferred(
+            'desktop: /usr/bin/open\neditor: /usr/bin/vim\ndevice-target: mini.local\ntint: you\n',
+        );
+
+        // When - the preferences are read
+        const [exit, answered] = await run('preferences', 'show');
+
+        // Then - only the last is said
+        expect(exit).toBe(0);
+        expect(answered.match(/"key":"[^"]*"/gu)).toStrictEqual(['"key":"tint"']);
+    });
+
     test('testAPreferencesFileThatCannotBeReadFails', async () => {
         // Given - a folder where the preferences file goes
         const { home, run } = preferred('');

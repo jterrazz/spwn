@@ -58,14 +58,14 @@ export const outside = new Mode({
     code: 'automations.outside',
     repair: "for a job of every user, run it yourself in a terminal: `sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`; a link, or a file that is not there, is yours to look at; on a guest, the job lives outside the user's folder, and its admin removes it on that machine, never by `sudo rm` from here",
     type: refused,
-    when: "the job's file is no plain file of one name right in the user's `~/Library/LaunchAgents`: a job of every user, from `/Library/LaunchAgents`, a file that is a link or in a linked folder, or no file at all; nothing was stopped or deleted",
+    when: "the job's file is no plain file of one name right in the user's `~/Library/LaunchAgents`: a job of every user, from `/Library/LaunchAgents`, a file that is a link or in a linked folder, a file that gives another label or none Spwn can read, or no file at all; nothing was stopped or deleted",
 });
 
 export const notRemoved = new Mode({
     code: 'automations.not-removed',
     repair: 'run it again; `automations list` says whether the job is still there',
     type: failed,
-    when: 'the job manager did not take the job out, or its file could not be deleted',
+    when: 'the job manager did not take the job out, its file could not be deleted, or the file changed since it was read and was left',
 });
 
 export const list = {
@@ -85,12 +85,12 @@ export const remove = {
         consequence: `the job ${input.label}, which stops and no longer starts by itself`,
     }),
     errors: [notYours, spwnsOwn, outside, noJobManager, unreadable, notRemoved],
-    example: 'automations remove this-mac com.example.sync --confirm com.example.sync',
+    example: 'automations remove com.example.sync --on build --confirm com.example.sync',
     inputs: {
         label: { help: 'the label of the job, as automations list names it', how: 'argument' },
     },
     mark: 'confirm',
     name: 'automations.remove',
     names: 'label',
-    summary: "Remove a job of the machine's user: stop it, then delete its file.",
+    summary: "Remove a job of a guest Mac's user: stop it, then delete its file.",
 } as const;

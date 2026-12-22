@@ -1,4 +1,4 @@
-import { Dot, PageHead, Section } from '@spwn/components/graphite';
+import { PageHead, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
@@ -13,13 +13,15 @@ import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
 import { Refusal } from '../../parts/refused.tsx';
+import { Unread } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, usePost } from './acting.ts';
-import { Rooms, Spawn, Summary } from './blocks.tsx';
+import { Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
 import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
+import { Rooms } from './rooms.tsx';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 
@@ -34,14 +36,15 @@ function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
     return named;
 }
 
-function Unread({ said }: { readonly said: string }): ReactElement {
+function NeedsUnread({ needs }: { readonly needs: Read<readonly Need[]> }): ReactElement {
     return (
-        <div className="row">
-            <Dot tone="bad" />
-            <span className="tx">
-                <b>{said}</b>
-            </span>
-        </div>
+        <Section title="Needs you">
+            {needs.kind === 'unread' ? (
+                <Unread read={needs} said={needs.said} />
+            ) : (
+                <div className="row" />
+            )}
+        </Section>
     );
 }
 
@@ -67,11 +70,7 @@ function Needs({
     const gone = useGone(present);
     const stamp = agedOf(needs, now);
     if (needs.kind !== 'read') {
-        return (
-            <Section title="Needs you">
-                {needs.kind === 'unread' ? <Unread said={needs.said} /> : <div className="row" />}
-            </Section>
-        );
+        return <NeedsUnread needs={needs} />;
     }
     const nowBand = present ?? [];
     if (nowBand.length === 0 && gone.length === 0) {

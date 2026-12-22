@@ -1,10 +1,22 @@
+/* invariant: the name comes first: the actions stand beside it when it fits whole, and drop below before it is cut.
+   The lines under the name weigh nothing in that choice. */
+.mh .ph {
+    flex-wrap: wrap;
+}
 .mh .ph > div:nth-child(2) {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    max-width: calc(100% - 40px - var(--sp4));
 }
 .mh .ph .acts {
     flex: none;
     flex-wrap: nowrap;
+    margin-left: 0;
+}
+.mh .facts,
+.mh .away2 {
+    width: 0;
+    min-width: 100%;
 }
 .mh .nm {
     display: flex;
@@ -18,9 +30,7 @@
 .mh .nm h1 {
     flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 .mh h1 {
     font: var(--f-page);
@@ -37,7 +47,7 @@
     color: var(--t2);
     white-space: nowrap;
     overflow: hidden;
-    min-width: 0;
+    min-width: calc(100% + 20px);
 }
 /* invariant: each fact brings its own dot in the margin the line is clipped of, so a fact that wraps never starts its
    line with one. */

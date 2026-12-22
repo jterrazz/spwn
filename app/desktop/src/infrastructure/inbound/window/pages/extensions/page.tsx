@@ -5,12 +5,12 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
+import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
 import { bodyOf } from '../../tabs/extensions/bodies.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
-import { Unread } from '../../tabs/extensions/here.tsx';
 import { resolvedAt, spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
 import type { Spot, TreeRow } from '../../tabs/extensions/levels.ts';
 import type { Held } from '../../tabs/extensions/source.tsx';
@@ -124,6 +124,7 @@ function Answers({
                     <article className="answer" key={spot.id}>
                         {extension.tab ? (
                             <button
+                                aria-label={`Open ${extension.name} on ${spot.name}`}
                                 className="open-place"
                                 onClick={() => {
                                     open({ page: 'machine', machine: spot.id, tab: id });
@@ -131,7 +132,7 @@ function Answers({
                                 type="button"
                             >
                                 <Icon name={spot.isDevice ? 'host' : 'cube'} />
-                                Open {extension.name} on {spot.name}
+                                {spot.name}
                                 <Icon name="chev" />
                             </button>
                         ) : (
@@ -275,7 +276,9 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
         <>
             <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
-            {held.standing.kind === 'unread' ? <Unread said={held.standing.said} /> : null}
+            {held.standing.kind === 'unread' ? (
+                <Unread read={held.standing} said={held.standing.said} />
+            ) : null}
             {held.standing.kind === 'read' ? (
                 <Listed editing={editing} held={held} route={route} />
             ) : null}

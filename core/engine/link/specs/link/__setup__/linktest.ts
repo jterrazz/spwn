@@ -85,6 +85,7 @@ export async function newMacOf(name: string, version: string, ...options: Option
         channels,
         named: brick.named,
         own: brick.own,
+        patience: options.find((one) => one.patience !== undefined)?.patience,
         proves: brick.proves,
         recognize: brick.recognize,
         sign: async (context, message) => {

@@ -29,7 +29,7 @@ skills:
       path: skills/systematic-debugging
       ref: 522986dabe61efd8bee711a6ffe30df679cf6195
     - name: verification-before-completion
-      summary: 'Run the proof before saying a change is done.'
+      summary: 'Check that a change really works before calling it done.'
       repo: obra/superpowers
       path: skills/verification-before-completion
       ref: 522986dabe61efd8bee711a6ffe30df679cf6195
@@ -39,7 +39,7 @@ skills:
       path: engineering/skills/code-review
       ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: testing-strategy
-      summary: 'Decide what to test, at which level, and what proves it.'
+      summary: 'Plan which tests a project needs.'
       repo: anthropics/knowledge-work-plugins
       path: engineering/skills/testing-strategy
       ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25

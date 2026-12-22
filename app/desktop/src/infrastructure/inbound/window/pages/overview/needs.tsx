@@ -120,7 +120,7 @@ export function Later({
         return (
             <button aria-expanded="false" className="later" onClick={toggle} type="button">
                 <Icon name="chev" />
-                {`and ${String(ordered.later)} later`}
+                {`${String(ordered.later)} later`}
             </button>
         );
     }

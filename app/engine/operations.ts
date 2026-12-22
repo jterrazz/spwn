@@ -9,7 +9,6 @@ import { asksFor, bind, bindFollow, bindWatch, isPlanning } from '@spwn/core/ker
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
 import { operating } from '@spwn/core/kernel/command/operation';
 import { isGiven, isNamed } from '@spwn/core/kernel/confirmation/confirmation';
-import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { aborted } from './bounded.ts';
@@ -20,6 +19,7 @@ import type { Kept, Operation, Random } from './registry.ts';
 import { runningIn } from './running.ts';
 import { write } from './serve.ts';
 import type { Log } from './serve.ts';
+import { cancelling, stoppedBy } from './stoppable.ts';
 
 export { Operations } from './registry.ts';
 export type { Kept } from './registry.ts';
@@ -145,7 +145,7 @@ export function operated(
                 return await handler.invoke(context, input, each);
             }
             const tell = operating(context) ?? (() => undefined);
-            const [own, cancel] = withCancel({
+            const [own, cancel, end] = cancelling({
                 signal: asked.engine.signal,
                 values: context.values,
             });
@@ -169,6 +169,7 @@ export function operated(
                 id,
                 marks: () => !asked.claims || acking.begun !== undefined,
             });
+            const heard = stoppedBy(context, registry, id);
             try {
                 const out = await handler.invoke(running, input, passed(each));
                 begin(target, true);
@@ -179,7 +180,8 @@ export function operated(
                 throw error;
             } finally {
                 acking.unwatch();
-                cancel();
+                heard();
+                end();
                 await registry.written();
             }
         },
