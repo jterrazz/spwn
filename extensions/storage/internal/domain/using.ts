@@ -7,7 +7,7 @@ const leaving = 'left ';
 
 // value: the programs that hide their open files from their own user, and that keep no cache: the ones a session runs
 // under. Any other that hides them is one a look cannot tell of.
-const quiet = '"(sd-pam)"|sshd|sshd-session|ssh-agent|fusermount|fusermount3';
+const quiet = '"(sd-pam)"|systemd|sshd|sshd-session|ssh-agent|fusermount|fusermount3';
 
 // invariant: a look on Linux reads, for every program of the user, the files it holds open, the folder it works in and
 // the files it has mapped. It answers that it cannot tell when it did not see this very shell, when a program of the
@@ -61,28 +61,9 @@ export const look = [
 // value: what tells that.
 export const tell = String.raw`[ -z "$used" ] || printf "%s\n" "$used"`;
 
-// value: what leaves the folder whole when it is used, ending well.
-const leave = `left() { printf "${leaving}%s\\n%s\\n" "$1" "$used"; exit 0; }`;
-
-// invariant: what empties a folder with nobody there. A folder in use is left before anything moves. One that is not is
-// first given another name beside its own, in one step of the disk, and looked at again under it: a program that opens
-// the folder from then on makes a new one, and one that came in just before is seen, and the folder takes its name back.
-// Nothing is removed until that second look saw nobody. When a program made a new folder meanwhile, both are kept, and
-// where the first stands is said.
-export const emptyUnused = [
-    leave,
-    '[ -z "$used" ] || left "$here"',
-    `aside=".spwn-emptying-$$-\${at#.}"`,
-    '[ ! -e "$aside" ] && [ ! -L "$aside" ] || exit 1',
-    `back() { [ ! -e "$at" ] && [ ! -L "$at" ] && mv -- "$aside" "$at" && return; echo "a program used it meanwhile, so its files are whole in \${here%/*}/$aside" >&2; exit 7; }`,
-    `trap 'back; exit 1' HUP INT TERM`,
-    'mv -- "$at" "$aside" || exit 1',
-    `whole=$here; here="\${here%/*}/$aside"; used=$(look); here=$whole`,
-    '[ -z "$used" ] || { back; left "$here"; }',
-    'trap - HUP INT TERM',
-    'find "$aside" -xdev -delete',
-    '[ ! -e "$aside" ]',
-] as const;
+// invariant: with nobody there, a folder in use, or of which the look cannot tell, is left whole and said, ending well.
+// The look is the last thing done before the folder is emptied.
+export const leaveUsed = `[ -z "$used" ] || { printf "${leaving}%s\\n%s\\n" "$here" "$used"; exit 0; }`;
 
 // value: what a look answered: the programs by name, each once, and whether it could tell.
 export type Use = { readonly names: readonly string[]; readonly known: boolean };

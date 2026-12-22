@@ -204,10 +204,9 @@ async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promis
                 : [];
         return {
             ...k,
-            left: owner.left,
             removes: [...taken],
             steps: [...steps],
-            ...(steps.length === 0 ? {} : await remarked(ask, k.wanted)),
+            ...(await remarked(ask, k.wanted, steps)),
         };
     } catch (error) {
         throw keyRefused.because(k.key, error);

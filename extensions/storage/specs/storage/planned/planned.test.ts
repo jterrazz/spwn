@@ -43,7 +43,7 @@ describe('planned', () => {
         // Then - one step a folder, each naming its path, that an apply repeats it, and what .cache is shared by
         const does = steps.map((step) => step.does());
         const again =
-            'every apply, a scheduled one too, does it again while under 9000 MB is free, but a scheduled one leaves a folder a program is using; exit 4 says something is mounted in it, so nothing went: empty it by hand, or lower `storage` in the file; exit 7 says a program came in meanwhile, so its files are whole in `.spwn-emptying-…` beside it';
+            'every apply, a scheduled one too, does it again while under 9000 MB is free, but a scheduled one leaves a folder a program is using; exit 4 says something is mounted in it, so nothing went: empty it by hand, or lower `storage` in the file';
         expect(does).toStrictEqual([
             `empty ${home}/${xcodeFolder}; ${again}`,
             `empty ${home}/${npmFolder}; ${again}`,

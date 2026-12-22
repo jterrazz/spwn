@@ -1,7 +1,7 @@
 import { newMachine, withheld } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
 import { settled } from '@spwn/test/double';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
@@ -14,7 +14,6 @@ import {
     cachesHome,
     hiding,
     holding,
-    meanwhile,
     released,
     shellOf,
     unlocked,
@@ -22,9 +21,6 @@ import {
 } from '../__setup__/shell.adapter.ts';
 
 const held = '.cache/tool/a';
-
-// value: a program that opens the file and ends by itself soon after the proof.
-const opens = 'sleep 5 < "$2/tool/a" > /dev/null 2>&1 &';
 
 function on(home: string, name = 'dev', path?: string): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home, undefined, path));
@@ -125,37 +121,6 @@ describe('used', () => {
             true,
             true,
         ]);
-    });
-
-    test('a program that opens the folder after the look keeps its files, whatever it does meanwhile', async () => {
-        // Given - homes where a program comes in once the look said nobody
-        const [came, remade, fresh] = [cachesHome(), cachesHome(), cachesHome()];
-
-        // When - it opens a file, opens one and makes the folder again, or only makes the folder again
-        const again = 'mkdir "$2" && echo new > "$2/new"';
-        const ran = [
-            await nightly(on(came, 'dev', meanwhile(opens))),
-            await nightly(on(remade, 'dev', meanwhile(opens, again))),
-            await nightly(on(fresh, 'dev', meanwhile('', again))),
-        ];
-
-        // Then - the first has its folder back, the second keeps both, and the third keeps what it made
-        const aside = readdirSync(remade).find((name) => name.startsWith('.spwn-emptying-')) ?? '';
-        expect(ran).toStrictEqual([
-            [0, `sleep is using ${came}/.cache, so it was left whole`],
-            [7, undefined],
-            [0, undefined],
-        ]);
-        expect(
-            [
-                join(came, held),
-                join(remade, aside, 'tool/a'),
-                join(remade, '.cache/new'),
-                join(fresh, '.cache/new'),
-                join(fresh, held),
-            ].map((at) => existsSync(at)),
-        ).toStrictEqual([true, true, true, true, false]);
-        expect(readdirSync(came).filter((name) => name.startsWith('.spwn-'))).toStrictEqual([]);
     });
 
     test('on This Mac a free that names no folder is refused with nothing looked at', async () => {

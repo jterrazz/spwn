@@ -125,11 +125,3 @@ function tools(written: Readonly<Record<string, string>>): string {
 export function blinded(): string {
     return tools({ ls: '', perl: '' });
 }
-
-// value: where it finds a `mv` that lets a program in just as the folder is given its other name: `before` runs on the
-// folder, `$2`, still under its own name, and `after` once it has the other.
-export function meanwhile(before: string, after = ''): string {
-    return tools({
-        mv: `case "$2" in .spwn*) exec /bin/mv "$@";; esac\n${before}\n/bin/mv "$@"\n${after}`,
-    });
-}

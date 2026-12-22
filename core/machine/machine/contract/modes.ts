@@ -110,6 +110,13 @@ export const smallDisk = new Mode({
     when: 'the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows',
 });
 
+export const unasked = new Mode({
+    code: 'machine.unasked',
+    repair: 'give at least one of `--name`, `--cpus`, `--memory` and `--disk`',
+    type: refused,
+    when: 'the edit gives the machine no name and no size, so it would change nothing',
+});
+
 export const kept = new Mode({
     code: 'machine.kept',
     repair: 'leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`',

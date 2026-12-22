@@ -1,14 +1,11 @@
 import { cacheFolder, rebuilt } from '../../contract/acts.ts';
-import { emptyUnused, look, tell } from './using.ts';
+import { leaveUsed, look, tell } from './using.ts';
 
 // value: how a clearing ends when a link stands at the folder or on its way: nothing was removed.
 export const throughLink = 3;
 
 // value: how a clearing ends when a disk or another folder is mounted at the folder or inside it: nothing was removed.
 export const mountedIn = 4;
-
-// value: how it ends when a program came to use the folder while it was emptied, and made another in its place.
-export const keptAside = 7;
 
 // value: how it ends when the mounts of a Linux machine could not be read or understood: nothing was removed.
 const mountsUnread = 5;
@@ -72,7 +69,7 @@ export function clearing(home: string, folder: string): readonly string[] {
 
 // value: the same with nobody there: a folder in use, or of which it cannot tell, is left whole, said, and ends well.
 export function clearingUnused(home: string, folder: string): readonly string[] {
-    return run([...reach, ...look, ...emptyUnused], home, folder);
+    return run([...reach, ...look, leaveUsed, ...empty], home, folder);
 }
 
 // value: the look alone, which removes nothing.
@@ -90,7 +87,6 @@ const reasons: ReadonlyMap<number, string> = new Map([
     [mountedIn, 'something is mounted in it'],
     [mountsUnread, 'what is mounted there could not be read'],
     [notNamed, 'no whole path of a cache folder'],
-    [keptAside, 'a program used it meanwhile'],
 ]);
 
 // value: why a folder was left, by how its clearing ended.

@@ -22,7 +22,6 @@ import {
     clearing,
     clearingUnused,
     emptiedOn,
-    keptAside,
     leftBy,
     mountedIn,
     notThere,
@@ -249,7 +248,7 @@ export async function plan(
         return [];
     }
     const home = await asked(context, machine);
-    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using; exit ${String(mountedIn)} says something is mounted in it, so nothing went: empty it by hand, or lower \`storage\` in the file; exit ${String(keptAside)} says a program came in meanwhile, so its files are whole in \`.spwn-emptying-…\` beside it`;
+    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using; exit ${String(mountedIn)} says something is mounted in it, so nothing went: empty it by hand, or lower \`storage\` in the file`;
     const command = isWithheld(context) ? clearingUnused : clearing;
     return emptiedOn(machine.name() === thisMac).map((folder) => {
         const shared = folder === cacheFolder ? ', which every program of the user shares' : '';

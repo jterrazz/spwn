@@ -97,14 +97,11 @@ what the night left. The next night looks again.
 Spwn cannot tell when the look fails, is refused, takes too long or shows only
 part of the programs. On Linux a program can hide its files from its own user.
 Spwn then says that it cannot tell, except for the ones a session runs under,
-such as `sshd`, `ssh-agent` and `(sd-pam)`.
+such as `systemd`, `sshd` and `ssh-agent`.
 
-With nobody there, the folder is first renamed to `.spwn-emptying-…` beside
-its place, and looked at again. A program that opens the folder from then on
-makes a new one, which stays. If a program came in just before, the folder
-takes its name back. If that program also made a new folder, both are kept and
-the step fails with `exit 7`: the first one is the `.spwn-emptying-…` folder.
-A power cut in the middle can leave one too. Spwn never removes one it finds.
+**The look comes just before the emptying, and nothing holds the folder in
+between.** A program that opens it after the look can still lose what it keeps
+there.
 
 **A file that is closed is not seen.** A program can use a cache without
 holding it open at that moment, as a browser between two pages. A program of

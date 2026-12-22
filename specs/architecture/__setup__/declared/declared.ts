@@ -46,6 +46,7 @@ export type Program = {
     readonly calls: readonly Declared[];
     readonly notAPlace: Readonly<Record<string, string>>;
     readonly readsThough: Readonly<Record<string, string>>;
+    readonly unplanned: Readonly<Record<string, string>>;
 };
 
 // value: one border of the declarations, as the oracle numbers it, judged over the values of the contracts.

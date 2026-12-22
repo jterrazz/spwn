@@ -201,10 +201,11 @@ export function bindPlan<const I extends Inputs, Out>(
     d: Plans<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
     plan: (context: Context, input: InputOf<I>) => Promise<Plan>,
+    sees?: (context: Context, input: InputOf<I>) => Promise<string>,
 ): Handler {
     return composed(
         d,
-        { ...once, plans: true },
+        { ...once, plans: true, sees: seeing(d, sees) },
         async (context, document) => await run(context, input(d, document)),
         async (context, document) => await plan(context, input(d, document)),
     );
