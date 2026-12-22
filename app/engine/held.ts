@@ -164,6 +164,7 @@ export const turned: readonly string[] = [
     'engine.use',
     'extensions.off',
     'extensions.on',
+    'extensions.unset',
     'library.copy',
     'library.new',
     'machinefile.apply',
