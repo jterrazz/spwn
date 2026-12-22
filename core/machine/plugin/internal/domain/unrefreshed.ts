@@ -8,20 +8,20 @@ const asked = /^(?<how>Hit|Get|Err):\d+ (?<what>.+?)(?: \[[^\]]*\])?$/u;
 
 // value: the words apt gives, in the language of the script, when a source gave no answer of its own: a name with no
 // address, no connection, or a server in trouble (5xx). Any other reason is the word of a source that answered.
-// One alternative each, in the words JavaScript and awk read alike, as the refresh reads them on the machine too.
-export const silence = [
-    '5[0-9][0-9]',
+const unanswered =
+    /^(?:5\d\d|Cannot initiate the connection|Connection (?:failed|timed out)|Could not (?:connect|resolve)|Something wicked happened resolving|System error resolving|Temporary failure resolving|Unable to connect)\b/u;
+
+// value: those of them that say apt never had a connection to the server, in the words awk reads too: a server that
+// connected and went quiet is slow, not dead, and a name that could not be looked up for now says nothing of its server.
+export const unreached = [
     'Cannot initiate the connection',
-    'Connection failed',
-    'Connection timed out',
     'Could not connect',
     'Could not resolve',
-    'Something wicked happened resolving',
-    'System error resolving',
-    'Temporary failure resolving',
     'Unable to connect',
-].join('|');
-const unanswered = new RegExp(`^(?:${silence})\\b`, 'u');
+] as const;
+
+// value: how long a plan passes over a server found silent, in seconds.
+export const kept = 3600;
 
 // value: the address a refresh gives a server found silent less than an hour ago: this machine, where nothing listens.
 export const nowhere = '127.0.0.1:1';
@@ -61,7 +61,7 @@ function countingOf(lines: readonly Line[], lost: readonly Line[]): Line | undef
 // could not reach, or whose signature it refused, and keeps the old lists, so what it printed is read too: a refresh
 // that reached no source, one a source answered and apt refused, or one that lost a list, is a failure. A source that
 // did not answer at all beside others that did, as one the owner added and left, is not: its lists stand as they are,
-// and the plan says their age (`agedOf`).
+// and the plan says their age (`staleOf`).
 export function unrefreshed(exit: number, said: readonly string[]): string {
     const lines = linesOf(said);
     const lost = lines.filter((line) => line.how === 'Err');
@@ -87,26 +87,64 @@ const source = / (?:InRelease|Release|Release\.gpg)$/u;
 
 const day = 86_400;
 
-// value: what a plan says of the lists of the sources that did not answer, once they are older than a day, by the
-// oldest: one line, whatever their number. A source never read has no list, so nothing is said of it.
-export function agedOf(said: readonly string[], machine: string): string {
-    const seen = new Map(
+// value: how long ago each list was last fetched whole, in seconds, by the source it is of.
+function seenOf(said: readonly string[]): ReadonlyMap<string, number> {
+    return new Map(
         said.flatMap((line) => {
             const { ago, what = '' } = /^Seen:(?<ago>\d+) (?<what>.+)$/u.exec(line)?.groups ?? {};
             return ago === undefined ? [] : [[what, Number(ago)] as const];
         }),
     );
+}
+
+// value: how long ago each server the refresh passed over was found silent, in seconds, by its address.
+function overOf(said: readonly string[]): ReadonlyMap<string, number> {
+    return new Map(
+        said.flatMap((line) => {
+            const { ago, server = '' } =
+                /^Over:(?<ago>\d+) (?<server>https?:\/\/[\w.-]+)$/u.exec(line)?.groups ?? {};
+            return ago === undefined ? [] : [[server, Number(ago)] as const];
+        }),
+    );
+}
+
+// value: the server of a source, with no user, password or port.
+function serverOf(what: string): string {
+    return /^https?:\/\/[\w.-]+/u.exec(bare(what))?.[0] ?? '';
+}
+
+function counted(number: number, one: string): string {
+    return number === 1 ? `1 ${one}` : `${String(number)} ${one}s`;
+}
+
+function notAsked(server: string, ago: number, machine: string): string {
+    const since = ago < 60 ? 'less than a minute' : counted(Math.floor(ago / 60), 'minute');
+    const left = counted(Math.max(1, Math.ceil((kept - ago) / 60)), 'minute');
+    return `${server} was not asked for its package lists on ${machine}: it did not answer ${since} ago. It is asked again in ${left}, or now by \`spwn plugins update --on ${machine}\``;
+}
+
+// value: what a plan says of the sources whose lists are not of now: each server it passed over, whatever the age of its
+// lists; then, in one line, the lists over a day old, by the oldest, whose source was asked and did not answer. A
+// source never read has no list, so its age is not said.
+export function staleOf(said: readonly string[], machine: string): readonly string[] {
+    const seen = seenOf(said);
+    const over = overOf(said);
+    const passed = Array.from(over, ([server, ago]) => notAsked(server, ago, machine));
     const old = silentOf(linesOf(said))
         .map((line) => line.what.replace(source, ''))
+        .filter((what) => !over.has(serverOf(what)))
         .map((what) => ({ ago: seen.get(what) ?? 0, what: bare(what) }))
         .filter((one) => one.ago > day);
     if (old.length === 0) {
-        return '';
+        return passed;
     }
-    const days = Math.floor(Math.max(...old.map((one) => one.ago)) / day);
-    const age = days === 1 ? '1 day' : `${String(days)} days`;
+    const oldest = Math.max(...old.map((one) => one.ago));
+    const age = counted(Math.floor(oldest / day), 'day');
     const names = old.map((one) => one.what).join(', ');
-    return `the package list of ${names} on ${machine} is ${age} old: it could not be refreshed. \`spwn plugins update --on ${machine}\` asks for it again`;
+    return [
+        ...passed,
+        `the package list of ${names} on ${machine} is ${age} old: it could not be refreshed`,
+    ];
 }
 
 // value: how far apt says it is, from the last line of its progress (`dlstatus:25:36.5:Retrieving file 25 of 36`),

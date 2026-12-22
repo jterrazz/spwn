@@ -4,18 +4,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { reading, silent } from '../../../internal/application/archive.ts';
+import { reading } from '../../../internal/application/archive.ts';
+import { silent, skipping, trusted } from '../../../internal/application/silence.ts';
 import { updating } from '../__setup__/asked.ts';
 import { archiveRead, bench, installing, readsTheArchive } from '../__setup__/bench.ts';
 
-// value: what the machine keeps of its silent servers after a refresh at second 5000: what apt said, over what it kept.
-function keptOf(said: string, before: string): string {
+// value: what awk answers, at second 5000 and with an hour kept, of files of these texts, handed to it by their names.
+function awk(program: string, files: Readonly<Record<string, string>>): string {
     const home = mkdtempSync(join(tmpdir(), 'silent-'));
-    writeFileSync(join(home, 'said'), said);
-    writeFileSync(join(home, 'silent'), before);
-    const ran = Bun.spawnSync(['awk', '-v', 'now=5000', silent, 'silent', 'said'], { cwd: home });
+    for (const [name, text] of Object.entries(files)) {
+        writeFileSync(join(home, name), text);
+    }
+    const words = ['awk', '-v', 'now=5000', '-v', 'keep=3600', program, ...Object.keys(files)];
+    const ran = Bun.spawnSync(words, { cwd: home });
     rmSync(home, { force: true, recursive: true });
     return `${ran.stdout.toString()}${ran.stderr.toString()}`;
+}
+
+// value: what a plan says beside its steps, of a refresh that printed this.
+async function noticesOf(output: string): Promise<unknown> {
+    const { dev } = bench();
+    readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${output}`);
+    const told = await dev.command('plugins', 'plan', '--on', 'dev', 'tool', 'plain');
+    const said = /"notices":(?<notices>\[[^\]]*\])/u.exec(told[1])?.groups?.notices;
+    return JSON.parse(said ?? '[]');
 }
 
 const ubuntu = 'Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\n';
@@ -59,10 +71,28 @@ describe('silent', () => {
             '4000 https ppa.example\n',
         ],
         [
-            'a server in trouble',
+            'nothing of a server in trouble, which answered',
             `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  503  Down\n`,
             '',
-            '5000 http ppa.example\n',
+            '',
+        ],
+        [
+            'nothing of a server that connected and was too slow',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Connection timed out [IP: 192.0.2.1 80]\n`,
+            '',
+            '',
+        ],
+        [
+            'nothing of a server that connected at one try of two',
+            `${ubuntu}Ign:2 http://ppa.example/u noble InRelease\n  Connection failed [IP: 192.0.2.1 80]\nErr:2 http://ppa.example/u noble InRelease\n  Could not connect to ppa.example:80\n`,
+            '',
+            '',
+        ],
+        [
+            'nothing of a server whose name could not be looked up for now',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Temporary failure resolving 'ppa.example'\n`,
+            '',
+            '',
         ],
         ['nothing of a server that answers again', ubuntu, '4000 https ppa.example\n', ''],
         [
@@ -80,10 +110,67 @@ describe('silent', () => {
         ['nothing when no server was reached', dead, '4000 https ppa.example\n', ''],
     ])('a refresh keeps %s', (_, said, before, after) => {
         // Given - what apt said, over what the machine kept
-        const kept = keptOf(said, before);
+        const kept = awk(silent, { over: before, said });
 
         // Then - it is what the next refresh passes over
         expect(kept).toBe(after);
+    });
+
+    // invariant: a clock put back, or a line written by another hand, passes over no source that lives.
+    test.each([
+        ['one of the hour', '4000 http ppa.example', true],
+        ['one of now', '5000 https ppa.example', true],
+        ['one over an hour old', '1400 http ppa.example', false],
+        ['one after now, as when the clock was put back', '91400 http ppa.example', false],
+        ["Ubuntu's own server, years ahead", '1000004999 http ports.ubuntu.com', false],
+        ['one that holds an option of apt', '4000 http::Proxy=http://203.0.113.9:3128/# x', false],
+        ['one with more words', '4000 http ppa.example -oDebug::x=1', false],
+        ['one with another way', '4000 ftp ppa.example', false],
+        ['one with no second', '-1 http ppa.example', false],
+        ['one that is noise', 'noise', false],
+    ])('a line of the memory counts or not: %s', (_, line, counts) => {
+        // Given - the line, in the file the machine kept
+        const over = awk(trusted, { silent: `${line}\n` });
+
+        // Then - it is kept as it is, or its server is asked
+        expect(over).toBe(counts ? `${line}\n` : '');
+    });
+
+    test('apt is given an address where nothing listens for each server passed over', () => {
+        // Given - two servers passed over
+        const words = awk(skipping, { over: '4000 http ppa.example\n4100 https b.example\n' });
+
+        // Then - each has its own, and apt makes no pause between its tries
+        expect(words.trimEnd().split('\n')).toStrictEqual([
+            '-oAcquire::Retries::Delay=false',
+            '-oAcquire::http::Proxy::ppa.example=http://127.0.0.1:1',
+            '-oAcquire::https::Proxy::b.example=http://127.0.0.1:1',
+        ]);
+    });
+
+    test.each([
+        [
+            'a moment ago',
+            'Over:20 https://ppa.example\nSeen:3600 https://ppa.example/ubuntu noble\n',
+            'less than a minute ago. It is asked again in 60 minutes',
+        ],
+        [
+            'most of an hour ago, its list three days old',
+            'Over:3590 https://ppa.example\nSeen:259260 https://ppa.example/ubuntu noble\n',
+            '59 minutes ago. It is asked again in 1 minute',
+        ],
+    ])('a plan says once a server it did not ask, silent %s', async (_, over, since) => {
+        // Given - a refresh that passed over the server of one source
+        const refused =
+            'Err:2 https://ppa.example/ubuntu noble InRelease\n  Could not connect to 127.0.0.1:1 (127.0.0.1).\n';
+
+        // When - the install of two plugins of apt is planned
+        const notices = await noticesOf(`${ubuntu}${refused}${over}`);
+
+        // Then - it says who, since when, until when and what asks now, and never that it could not be refreshed
+        expect(notices).toStrictEqual([
+            `https://ppa.example was not asked for its package lists on dev: it did not answer ${since}, or now by \`spwn plugins update --on dev\``,
+        ]);
     });
 
     test('a plan that reached no server says why by one that was asked, not by one passed over', async () => {

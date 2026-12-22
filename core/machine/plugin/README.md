@@ -272,9 +272,13 @@ fail authorization because its approved words lacked that version.
     A source that answers and is refused (its signature, its key, its dates,
     a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
     others that do is passed over, and a plan says the age of its list once
-    it is over a day. Its server is asked again after an hour, so a dead one
-    slows one plan and not each. `spwn plugins update` asks it again as soon
-    as a minute has passed. apt ignores a Release older than the one it holds: it
+    it is over a day.
+
+    A server apt could not connect to at all is not asked again for an hour,
+    so a dead one slows one plan and not each. Each plan of that hour names it
+    and says when it is asked again. `spwn plugins update` asks it at once.
+    One that sent anything, even an error or too slowly, is asked each time.
+    apt ignores a Release older than the one it holds: it
     keeps the newer list and says nothing, so the plan reads the newer.
 
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.

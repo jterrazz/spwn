@@ -4,8 +4,9 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unfinished } from '../../../../kernel/confirmation/counting.ts';
 import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
 import { listDownloading, stepFailed } from '../../contract/modes.ts';
-import { agedOf, nowhere, progressOf, silence, unrefreshed } from '../domain/unrefreshed.ts';
+import { kept, progressOf, staleOf, unrefreshed } from '../domain/unrefreshed.ts';
 import { readsOf } from './reads.ts';
+import { passed, silent, skipping, trusted } from './silence.ts';
 
 // invariant: a plan reads the version apt's archive holds now, never the machine's lists as the image left them,
 // without root and without touching those lists: apt runs as the user, on lists and a cache of its own (`refreshing`),
@@ -20,9 +21,9 @@ export type Lists = {
     readonly options: (context: Context, plugin: string) => Promise<readonly string[]>;
 };
 
-// value: apt's archive as one plan reads it: `aged` is what the plan says, once, of lists it read that are old because
-// their source did not answer, empty when there is nothing to say.
-export type Archive = Lists & { readonly aged: () => Promise<string> };
+// value: apt's archive as one plan reads it: `stale` is what the plan says, once, of the sources it did not ask and
+// of the lists that are old because their source did not answer, nothing when there is nothing to say.
+export type Archive = Lists & { readonly stale: () => Promise<readonly string[]> };
 
 // value: the machine's own lists, as they stand: what a carry asks again once its refresh ran.
 export const own: Lists = { options: async () => await Promise.resolve([]) };
@@ -52,23 +53,20 @@ const answered = [
     'END { for (one in came) if (!broken && !(one in lost)) at[one] = now; for (one in at) print at[one], one }',
 ].join('\n');
 
-// value: what keeps, by the way to it and its name, the second each server was found silent: none of its lists came, and
-// apt gives no answer of it. One passed over keeps the second it had. Nothing is kept of a refresh that reached no
-// server, whose machine was off the network.
-export const silent = [
-    String.raw`function server(at, p, h) { split(at, p, "/"); h = p[3]; sub(/^.*@/, "", h); sub(/:[0-9]+$/, "", h)`,
-    'if (p[1] !~ /^https?:$/ || h !~ /^[A-Za-z0-9.-]+$/) return ""; sub(/:/, "", p[1]); return p[1] " " h }',
-    'FILENAME == "silent" { was[$2 " " $3] = $1; next }',
-    '/^(Hit|Get):/ { live[server($2)] = 1; reached = 1 }',
-    '/^Err:/ { lost = server($2); next }',
-    `lost != "" && /^  / { if ($0 ~ /^ *(${silence})([^A-Za-z0-9]|$)/) dead[lost] = 1; else live[lost] = 1 }`,
-    '{ lost = "" }',
-    'END { if (reached) for (one in dead) if (!(one in live)) print (one in was ? was[one] : now), one }',
-].join('\n');
+// value: the servers found silent that a refresh passes over, by the seconds since: those of the hour for a plan. A person
+// who asks for what is new (`plugins update`) has every one asked, so none; but the ask that comes for the answer of a
+// refresh they just started, which ended between two asks, passes over what that refresh found.
+const keeping = {
+    anew: 'keep=0; [ -z "$(find "$d/anew" -mmin -1 2>/dev/null)" ] || keep=90; rm -f "$d/anew"; : >"$d/anew"',
+    kept: `keep=${String(kept)}; rm -f "$d/anew"`,
+} as const;
 
-// value: how long a server found silent is passed over, in seconds: an hour, or a minute when a person asks for what is
-// new (`plugins update`), long enough for the read that ends the refresh it started.
-const passedOver = { anew: 60, kept: 3600 } as const;
+// value: what an ask does once the refresh it waited for ended: one for what is new that joined the refresh of a plan,
+// which passed over a server, asks again.
+const ending = {
+    anew: `[ -e "$d/anew" ] || [ ! -s "$d/over" ] || { echo "$d"; exit ${String(goesOn)}; }; rm -f "$d/anew"`,
+    kept: ':',
+} as const;
 
 // value: what refreshes the lists plans read, as the user, in one folder of the user's own caches kept between plans,
 // which is the user's alone or is refused: one refresh at a time, joined by whoever asks, that outlives the read which
@@ -78,7 +76,7 @@ const passedOver = { anew: 60, kept: 3600 } as const;
 // from there, so one whose folder was emptied under it ends, and never writes into the one made after. The folder is
 // below the home once every link is followed, or nothing is written. A server found silent is given an address where
 // nothing listens, so apt says at once that it did not come, and its lists stand; apt then tries again with no pause.
-const refreshingFor = (seconds: number): string =>
+const refreshingFor = (why: keyof typeof keeping): string =>
     [
         'umask 077; export LC_ALL=C',
         '[ -n "$HOME" ] || { echo "E: this user has no home"; exit 1; }',
@@ -90,24 +88,27 @@ const refreshingFor = (seconds: number): string =>
         ': >>"$d/lock" && : >>"$d/seen" && : >>"$d/silent" || { echo "E: $d cannot be written"; exit 1; }',
         'exec 9<"$d/lock"',
         'if flock -n 9; then',
-        'rm -f "$d/exit" "$d/progress" "$d/said"',
-        `awk -v now="$(date +%s)" '$1 > now - ${String(seconds)}' "$d/silent" >"$d/silent.new" && mv "$d/silent.new" "$d/silent"`,
-        `over=$(awk 'NR == 1 { print "-oAcquire::Retries::Delay=false" } { print "-oAcquire::" $2 "::Proxy::" $3 "=http://${nowhere}" }' "$d/silent")`,
-        `setsid sh -c 'cd "$1" && timeout -k 10 1800 apt-get -q -o APT::Status-Fd=3 -o Dir::State::Lists=./lists -o Dir::Cache=./cache $4 update 3>progress; e=$?; now=$(date +%s); awk -v now="$now" "$2" said seen >seen.new && mv seen.new seen; awk -v now="$now" "$3" silent said >silent.new && mv silent.new silent; echo "$e" >exit' sh "$d" '${answered}' '${silent}' "$over" </dev/null >"$d/said" 2>&1 &`,
+        'rm -f "$d/exit" "$d/progress" "$d/said" "$d/over"',
+        keeping[why],
+        `awk -v now="$(date +%s)" -v keep="$keep" '${trusted}' "$d/silent" >"$d/over"`,
+        `over=$(awk '${skipping}' "$d/over")`,
+        `setsid sh -c 'cd "$1" && timeout -k 10 1800 apt-get -q -o APT::Status-Fd=3 -o Dir::State::Lists=./lists -o Dir::Cache=./cache $4 update 3>progress; e=$?; now=$(date +%s); awk -v now="$now" "$2" said seen >seen.new && mv seen.new seen; awk -v now="$now" "$3" over said >silent.new && mv silent.new silent; [ ! -e anew ] || touch anew; echo "$e" >exit' sh "$d" '${answered}' '${silent}' "$over" </dev/null >"$d/said" 2>&1 &`,
         'fi',
         'exec 9<&- 8<"$d/lock"',
         `flock -s -w 15 8 || { echo "$d"; grep -Eq '^(Hit|Get):' "$d/said" && tail -n 1 "$d/progress"; exit ${String(goesOn)}; }`,
         '[ -s "$d/exit" ] || { echo "E: the refresh in $d did not say how it ended: it was killed, its folder was emptied or its disk is full"; exit 1; }',
+        ending[why],
         'echo "$d"',
         'cat "$d/said"',
         `awk -v now="$(date +%s)" '{ at = $1; sub(/^[^ ]* /, ""); print "Seen:" (now - at) " " $0 }' "$d/seen"`,
+        `(cd "$d" && awk -v now="$(date +%s)" '${passed}' silent over)`,
         'exit "$(cat "$d/exit")"',
     ].join('\n');
 
-export const refreshing = refreshingFor(passedOver.kept);
+export const refreshing = refreshingFor('kept');
 
-// value: the same refresh, that asks again each server found silent more than a minute ago.
-export const refreshingAnew = refreshingFor(passedOver.anew);
+// value: the same refresh, that passes over no server found silent before it was asked for.
+export const refreshingAnew = refreshingFor('anew');
 
 // invariant: a read that has to answer in time says that the lists are still coming, and how far apt says it is; an act
 // waits for them. A machine the first command of a plan cannot reach is said as the run refused it (a stopped machine,
@@ -126,7 +127,7 @@ async function refreshed(context: Context, machine: Machine, script: string): Pr
 }
 
 // value: the folder of the lists, refreshed now, and what a plan says of its old lists.
-type Made = { readonly at: string; readonly aged: string };
+type Made = { readonly at: string; readonly stale: readonly string[] };
 
 // value: who asks for the lists: the machine, the plugin a refusal names, and the refresh it wants.
 type Asked = { readonly machine: Machine; readonly plugin: string; readonly script: string };
@@ -140,7 +141,7 @@ async function made(context: Context, { machine, plugin, script }: Asked): Promi
         const told = why === '' ? 'the machine did not say where it is' : why;
         throw stepFailed.of(`${plugin}: apt's archive could not be read as the user: ${told}`);
     }
-    return { aged: agedOf(said, machine.name()), at };
+    return { at, stale: staleOf(said, machine.name()) };
 }
 
 // value: the lists of one plan, refreshed at the first question it asks apt.
@@ -148,16 +149,16 @@ function refreshedOnce(machine: Machine, script: string): Archive {
     let folder: Promise<Made> | undefined;
     let told = false;
     return {
-        aged: async () => {
-            const read = await folder;
-            const first = !told;
-            told = true;
-            return first ? (read?.aged ?? '') : '';
-        },
         options: async (asking, plugin) => {
             folder ??= made(asking, { machine, plugin, script });
             const { at } = await folder;
             return optionsOf(at);
+        },
+        stale: async () => {
+            const read = await folder;
+            const first = !told;
+            told = true;
+            return first ? (read?.stale ?? []) : [];
         },
     };
 }

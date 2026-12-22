@@ -254,7 +254,7 @@ describe('archive', () => {
             'three days',
             3 * 86_400 + 60,
             [
-                'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed. `spwn plugins update --on dev` asks for it again',
+                'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed',
             ],
         ],
     ])(
