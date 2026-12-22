@@ -213,6 +213,44 @@ describe('visible', () => {
         expect(polls().length - woken).toBe(2);
     });
 
+    test('a watch that keeps ending wakes the polls at most once in ten seconds, and a line unread never does', () => {
+        // Given - a steady window whose machine list ends after each document, for a minute
+        const { answer, engine, polls, timer } = steady();
+        const quiet = polls().length;
+        engine.of('machines.watch').at(-1)?.tell({ kind: 'line', line: 'not json' });
+        const unreadable = polls().length - quiet;
+        const before = polls().length;
+        for (let second = 0; second < 60; second += 1) {
+            const watch = engine.of('machines.watch').at(-1);
+            watch?.tell(line({ each: FLEET }));
+            watch?.tell({ kind: 'ended' });
+            answer();
+            timer.pass(1000);
+        }
+
+        // Then - nothing for the line, and two calls each ten seconds rather than two each second
+        expect(unreadable).toBe(0);
+        expect(polls().length - before).toBeLessThanOrEqual(14);
+    });
+
+    test('a loss heard in between is told late, never dropped', () => {
+        // Given - two losses a second apart, each answered well
+        const { answer, engine, polls, timer } = steady();
+        const lost = () => {
+            engine.of('machines.watch').at(-1)?.tell({ kind: 'lost', said: 'the engine closed' });
+        };
+        lost();
+        answer();
+        timer.pass(1000);
+        const before = polls().length;
+        lost();
+        const atOnce = polls().length - before;
+        timer.pass(9000);
+
+        // Then - the second wakes the polls when the ten seconds are over
+        expect([atOnce, polls().length - before]).toStrictEqual([0, 2]);
+    });
+
     test('a hung engine is never said ready past thirty-four seconds', () => {
         // Given - sockets left open and no answer from just after a poll
         const { answer, polls, ready, seconds } = steady();

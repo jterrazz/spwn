@@ -9,7 +9,7 @@ import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import { answered, askedOnce, heardAt, textOf } from './asked.ts';
+import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
@@ -18,7 +18,7 @@ import { gateOf } from './gate.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { placedOf, targetsOf } from './placed.ts';
+import { goneOf, placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { jobsOf, journalOf } from './reports.ts';
@@ -97,7 +97,7 @@ function exposedOf<T>(
                     ? {}
                     : { machine: placed.machine }),
             },
-            read: (answer) => asked.read(answer, placed, heardAt(link)),
+            read: (answer) => asked.read(answer, placed, takenAt(link, answer)),
             what: asked.what,
         })(heard);
     };
@@ -116,14 +116,25 @@ function exposed(
         (place: string): Follow<Served<T>> =>
             exposedOf(link, known, place, asked);
     const accounts = of({ call: 'accounts.list', read: accountsOf, what: 'accounts' });
+    const awake = of({
+        call: 'awake.show',
+        read: (answer, _, at) => awakeOf(answer, at),
+        what: 'a keep-awake',
+    });
+    const servers = of({
+        call: 'servers.list',
+        read: (answer, _, at) => servingOf(answer, at),
+        what: 'servers',
+    });
     return {
         accounts: (place) => renewed(link, accounts(place)),
-        automations: of({ call: 'automations.list', read: jobsOf, what: 'background jobs' }),
-        awake: of({
-            call: 'awake.show',
-            read: (answer, _, at) => awakeOf(answer, at),
-            what: 'a keep-awake',
+        automations: of({
+            call: 'automations.list',
+            input: { all: 'true' },
+            read: jobsOf,
+            what: 'background jobs',
         }),
+        awake: (place) => renewed(link, awake(place)),
         network: of({
             call: 'ports.list',
             input: { all: 'true' },
@@ -138,13 +149,37 @@ function exposed(
                     secretsOf(answer, placed.machine === undefined ? undefined : placed.names),
                 what: 'a vault',
             }),
-        servers: of({
-            call: 'servers.list',
-            read: (answer, _, at) => servingOf(answer, at),
-            what: 'servers',
-        }),
+        servers: (place) => renewed(link, servers(place)),
         storage: of({ call: 'storage.show', read: storageOf, what: 'a disk' }),
         usage: usageOf(link, known),
+    };
+}
+
+const OLD = {
+    kind: 'refused',
+    old: true,
+    said: 'Refresh the machines before acting on one.',
+} as const;
+
+// invariant: an act on a list not read again, or on a machine no device lists, is refused in words and never sent.
+function running(link: Link, gate: ReturnType<typeof gateOf>, known: Known): Fleet['run'] {
+    return async (call, answer, attempt, progress) => {
+        if (gate.held(call)) {
+            return OLD;
+        }
+        const gone = goneOf(call, known);
+        if (gone !== undefined) {
+            return {
+                kind: 'refused',
+                said: `This Mac does not list ${gone}. It may have been renamed or deleted. Nothing was sent.`,
+            };
+        }
+        const sent = gate.built(call.name, call);
+        const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
+        if (sent) {
+            link.acts?.answered();
+        }
+        return ran;
     };
 }
 
@@ -197,17 +232,7 @@ export function engineFleet(source: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer, attempt, progress) => {
-            if (gate.held(call)) {
-                return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
-            }
-            const sent = gate.built(call.name, call);
-            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
-            if (sent) {
-                link.acts?.answered();
-            }
-            return ran;
-        },
+        run: running(link, gate, known),
         source: 'engine',
         usual: () => UNSERVED,
     };
