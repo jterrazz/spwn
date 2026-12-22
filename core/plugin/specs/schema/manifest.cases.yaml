@@ -1209,8 +1209,33 @@
             values:
                 'on': 'lit'
             fix: 'Light the lamp.'
+- does: 'a check that names the service a person signs in to when it reads signed out'
+  proves: ['checks.sign-in accepted']
+  given: |
+      kind: plugin
+      summary: 'A check of a lamp.'
+      checks:
+          - name: lamp
+            summary: 'Whether the lamp knows its owner.'
+            read: [lamp, whoami]
+            values: {signed-in: 'yes', signed-out: 'no'}
+            fix: 'Sign the lamp in.'
+            sign-in: lamp
+- does: 'a check that names a sign-in by a command, and one that never reads signed out'
+  proves: ['checks.sign-in does-not-fit', 'checks rule.sign-in-is-read']
+  given: |
+      kind: plugin
+      summary: 'A check of a lamp.'
+      checks:
+          - {name: a, summary: 'A.', read: [lamp], values: {signed-in: 'yes', signed-out: 'no'}, fix: 'Mend a.', sign-in: 'lamp login'}
+          - {name: b, summary: 'B.', read: [lamp], values: {'on': 'yes'}, fix: 'Mend b.', sign-in: lamp}
+  says:
+      [
+          '4:117: `checks[0].sign-in` is not lowercase letters, digits and dashes',
+          '5:85: a check that names its `sign-in` reads the values `signed-in` and `signed-out`: the sign-in is offered on the second alone',
+      ]
 - does: 'a check that names no read and no value, which this build reads by its name'
-  proves: ['checks.read absent', 'checks.values absent']
+  proves: ['checks.read absent', 'checks.values absent', 'checks.sign-in absent']
   given: |
       kind: plugin
       summary: 'A check of the screen.'
@@ -1297,18 +1322,19 @@
           - {name: a, summary: 'A.', fix: 'Mend a.'}
           - {name: a, summary: 'A again.', fix: 'Mend a again.'}
   says: ['3:1: it names the check a twice: a plugin gives a check once']
-- does: 'a check whose name, summary, read, values and fix are each of the wrong type'
+- does: 'a check whose name, summary, read, values, fix and sign-in are each of the wrong type'
   proves:
       - 'checks.name wrong-type'
       - 'checks.summary wrong-type'
       - 'checks.read wrong-type'
       - 'checks.values wrong-type'
       - 'checks.fix wrong-type'
+      - 'checks.sign-in wrong-type'
   given: |
       kind: plugin
       summary: 'A check.'
       checks:
-          - {name: [a], summary: [a], read: tool, values: [a], fix: [a]}
+          - {name: [a], summary: [a], read: tool, values: [a], fix: [a], sign-in: [a]}
   says:
       [
           '4:14: `checks[0].name` is a list, where text is expected',
@@ -1316,6 +1342,7 @@
           '4:39: `checks[0].read` is text, where a list is expected',
           '4:53: `checks[0].values` is a list, where a map of keys is expected',
           '4:63: `checks[0].fix` is a list, where text is expected',
+          '4:77: `checks[0].sign-in` is a list, where text is expected',
       ]
 - does: 'a check whose name is not written in lowercase, whose summary and fix are empty, whose read is empty or holds an empty word, and a value read by no text'
   proves:

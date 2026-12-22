@@ -199,6 +199,7 @@ face core/extension/index.ts
     named  core/kernel/page/cells.ts
     new  core/extension/page.ts
     notFound  core/kernel/failure/failure.ts
+    noted  core/extension/bind.ts
     notice  core/kernel/page/blocks.ts
     object  core/extension/page.ts
     ok  core/extension/page.ts
@@ -363,6 +364,7 @@ export declare function defineConfiguration<const F extends Fields>(definition: 
 export declare function defineKind<Document>(definition: KindDefinition<Document>): Kind;
 export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
 export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
+export declare function noted(context: Context, sentence: string): void;
 export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
 type CallDefinition<I extends Inputs, Out> = {
     readonly declaration: Unplanned<I, Out>;

@@ -23,11 +23,11 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## accounts
 
-| Command                               | Call                | Link eligibility | Takes       | Options                  |
-| ------------------------------------- | ------------------- | ---------------- | ----------- | ------------------------ |
-| `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>`         |
-| `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>`         |
-| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--yes` |
+| Command                               | Call                | Link eligibility | Takes       | Options                                |
+| ------------------------------------- | ------------------- | ---------------- | ----------- | -------------------------------------- |
+| `spwn accounts list`, `spwn accounts` | `accounts.list`     | Yes              |             | `--on <machine>` `--service <service>` |
+| `spwn accounts sign-in`               | `accounts.sign-in`  | No               | `<service>` | `--on <machine>` `--attended`          |
+| `spwn accounts sign-out`              | `accounts.sign-out` | No               | `<service>` | `--on <machine>` `--yes`               |
 
 ## activity
 
@@ -292,6 +292,7 @@ An exit number is the [default status](../../core/kernel/failure/failure.ts) for
 | -------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`accounts.already-signed-in`](../../extensions/accounts/contract/signins.ts)          | 2    | the machine is signed in to this provider already                                                                                                                                                                                                                                                                   |
 | [`accounts.machine-failed`](../../extensions/accounts/contract/signins.ts)             | 1    | the provider's program did not answer on the machine as its entry says it does                                                                                                                                                                                                                                      |
+| [`accounts.needs-terminal`](../../extensions/accounts/contract/signins.ts)             | 2    | this service asks its questions at a terminal, and no person was at one to answer                                                                                                                                                                                                                                   |
 | [`accounts.no-provider`](../../extensions/accounts/contract/signins.ts)                | 2    | no entry of the store offers a sign-in under that name                                                                                                                                                                                                                                                              |
 | [`accounts.not-signed-in`](../../extensions/accounts/contract/signins.ts)              | 2    | nobody is signed in to this provider on the machine                                                                                                                                                                                                                                                                 |
 | [`activity.unknown-span`](../../extensions/activity/contract/activity.ts)              | 2    | the span asked is none of 6m, 1h and 24h                                                                                                                                                                                                                                                                            |

@@ -13,6 +13,8 @@ import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
+import { attending, openingOf, signed, vouched } from './signing.ts';
+import type { Opening } from './signing.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
 // value: what the command line is composed of. `name` is the name the program answers to; `notOpen`, `opening` and
@@ -25,7 +27,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
 // editor his environment names and his preferences file, empty with no home, `prepare` the making of its folder,
 // `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
-// answers and `inputs` the inputs each call declares; `ssh` the system's own ssh, none to run none, and `reaches` the
+// answers and `inputs` the inputs each call declares; `tell` says a sentence beside the answers; `ssh` the system's own ssh, none to run none, and `reaches` the
 // declarations of the calls answered by running it.
 export type Composed = {
     readonly alone?: Engine;
@@ -55,6 +57,7 @@ export type Composed = {
     readonly seat?: Seat;
     readonly shells?: Shells;
     readonly ssh?: string;
+    readonly tell?: (sentence: string) => void;
     readonly terminal?: string;
     readonly uses?: Uses;
 };
@@ -131,9 +134,19 @@ export class Run {
 
     private async asked(context: Context, out: Output, args: readonly string[]): Promise<number> {
         const { alone, engine } = this.composed;
+        if (vouched(this, out, args)) {
+            return say(out, this.composed.needsTerminal, 'refused');
+        }
         let sent = args;
         let machine = '';
+        const openings: Opening[] = [];
+        let attended = false;
         const answer = (one: Answer): void => {
+            const opening = attended ? openingOf(one) : undefined;
+            if (opening !== undefined) {
+                openings.push(opening);
+                return;
+            }
             out.answer(one.call === '' ? one : { ...one, machine });
         };
         let error = await attempted(async () => {
@@ -145,7 +158,9 @@ export class Run {
             ) {
                 this.composed.importing?.();
             }
-            await engine?.ask(context, sent, answer);
+            const seated = attending(this, out, sent);
+            attended = seated !== undefined;
+            await engine?.ask(context, seated ?? sent, answer);
         });
         const again = error === undefined ? undefined : await asked(this, error, sent);
         if (again !== undefined && engine !== undefined) {
@@ -158,7 +173,16 @@ export class Run {
                 await alone.ask(context, sent, answer);
             });
         }
-        return this.ended(context, out, error);
+        let exit = 0;
+        const [opening] = error === undefined ? openings : [];
+        if (opening !== undefined) {
+            error = await attempted(async () => {
+                exit = await signed(this, context, opening);
+            });
+        }
+        return error === undefined && !context.signal.aborted
+            ? exit
+            : this.ended(context, out, error);
     }
 
     private ended(context: Context, out: Output, error: unknown): number {

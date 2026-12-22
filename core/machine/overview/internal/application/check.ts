@@ -116,8 +116,14 @@ export function refusalOf(name: string, want: string, given: Check | undefined):
     return write === '' ? '' : `the check ${name} never answers ${want}: write ${write}`;
 }
 
+function signinOf(given: Check, want: string, have: string): { readonly signin?: string } {
+    const { 'sign-in': signin } = given;
+    return signin !== undefined && want === 'signed-in' && have === 'signed-out' ? { signin } : {};
+}
+
 // invariant: a check row is one of three: the value read is the one expected, it is another, or nothing was read. Only
-// a check that needs a look carries the sentence that brings it back.
+// a check that needs a look carries the sentence that brings it back, and only one that wants `signed-in` and reads
+// `signed-out` the key of its service: one that reads anything else is not mended by signing in.
 export function judge(given: Check, want: string, answers: readonly Answered[], at: Date): Row {
     const head = { item: given.name, kind: check, want };
     const asked = askedOf(given);
@@ -144,5 +150,5 @@ export function judge(given: Check, want: string, answers: readonly Answered[], 
     }
     return asked.meets(have, want, at)
         ? { ...head, have, state: asExpected }
-        : { ...head, fix: given.fix, have, state: needsALook };
+        : { ...head, fix: given.fix, have, state: needsALook, ...signinOf(given, want, have) };
 }

@@ -19,6 +19,7 @@ checks:
           signed-out: 'claude-auth: signed out'
           broken: 'claude-auth: broken'
       fix: 'In the machine run `claude auth login`. If Claude does not start, in the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-workspace-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/job-workspace --on <machine> --confirm @spwn/job-workspace`, then apply the job again.'
+      sign-in: claude
     - name: compiler-ready
       summary: 'Whether the C compiler builds a program that runs.'
       read: [job-check, compiler-ready]

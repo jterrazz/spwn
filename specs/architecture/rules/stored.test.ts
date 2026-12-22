@@ -6,6 +6,7 @@ import { unread } from '../../../core/machine/overview/specs/overview/__setup__/
 import { document } from '../../../core/plugin/manifest.ts';
 
 const folder = join(import.meta.dir, '../../../store/plugins');
+const signIns = join(import.meta.dir, '../../../extensions/accounts/store/sign-in');
 
 // value: every check of a plugin of the store that names its own read, by its name.
 function namingTheirRead(): readonly { readonly name: string; readonly said: string }[] {
@@ -61,5 +62,26 @@ describe('stored', () => {
             'sip',
             'spreadsheet-ready',
         ]);
+    });
+
+    // invariant: a row serves the key of a service and never a command, so every key a stored check names is an entry
+    // the accounts ship, and one that asks its questions at a terminal, which the window opens.
+    test('every sign-in a stored check names is a service the accounts open at a terminal', () => {
+        // Given - the checks of the store that name a sign-in
+        const named = readdirSync(folder)
+            .filter((file) => file.endsWith('.yaml'))
+            .flatMap((file) => {
+                const [read] = document.parse('manifest', readFileSync(join(folder, file), 'utf8'));
+                return (read?.checks ?? []).flatMap((check) =>
+                    check['sign-in'] === undefined ? [] : [`${check.name}: ${check['sign-in']}`],
+                );
+            });
+
+        // Then - each names an entry that says it is held at a terminal
+        const terminal = readdirSync(signIns)
+            .filter((file) => /^terminal: true$/mu.test(readFileSync(join(signIns, file), 'utf8')))
+            .map((file) => file.replace(/\.yaml$/u, ''));
+        expect(named).toStrictEqual(['claude-auth: claude']);
+        expect(terminal).toStrictEqual(['claude']);
     });
 });

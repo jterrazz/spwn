@@ -73,12 +73,12 @@ export function read(
     exit: number,
     printed: string,
     out: Mark,
-    gone: Mark,
+    gone: Mark | undefined,
 ): readonly [State, string] {
     if (exit === 0) {
         return [signedIn, account(printed)];
     }
-    if (marks(gone, exit, printed)) {
+    if (gone !== undefined && marks(gone, exit, printed)) {
         return [expired, ''];
     }
     if (marks(out, exit, printed)) {
