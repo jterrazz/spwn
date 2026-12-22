@@ -131,10 +131,14 @@ describe('interrupted', () => {
     test('a guest nothing proves is not taken, even when it is handed to be', async () => {
         // Given - the guest a build was cut in, with no identity kept
         const { leaving, standing } = await cut('none');
-        const [left] = await leftOf(context, leaving);
+        const left = await leftOf(context, leaving);
 
         // When - it is handed to be removed
-        const refused = left && taken(context, leaving, left);
+        const refused = Promise.all(
+            left.map(async (one) => {
+                await taken(context, leaving, one);
+            }),
+        );
 
         // Then - it is refused by its name, and it stands
         await expect(refused).rejects.toThrow(devGuest);
