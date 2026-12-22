@@ -134,6 +134,7 @@ function handing(
         needs: async () => await Promise.resolve([]),
         peers: new Router(),
         process: 0,
+        releasing: [],
         reach: {
             carries: [],
             deliver: async () => await Promise.reject(new Error('no vault in this proof')),
