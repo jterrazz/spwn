@@ -1,11 +1,13 @@
 import { listDownloading } from '@spwn/core';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { needed } from '@spwn/core/kernel/confirmation/confirmation';
-import { badMachinefile } from '@spwn/core/machine/machine/contract/modes';
+import type { Doubt } from '@spwn/core/machine/image/contract/documents';
+import { noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
+import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
 import { fileURLToPath } from 'node:url';
 
-// value: the codes behind desktop confirmations, slow reads and the legacy Journal.
+// value: the codes behind desktop confirmations, slow reads, the legacy Journal and the refusals an act leads out of.
 export const refusalsFile = fileURLToPath(
     new URL(
         '../../../desktop/src/infrastructure/outbound/engine/fleet/refusals.generated.json',
@@ -13,12 +15,19 @@ export const refusalsFile = fileURLToPath(
     ),
 );
 
+// value: every word `images.list` says a doubt in, which the compiler holds to the contract's own type.
+const doubts: Readonly<Record<Doubt, true>> = { unkept: true, unread: true };
+
 export function emitRefusals(): string {
     const codes = {
         badMachinefile: badMachinefile.code,
+        doubts,
+        interrupted: interrupted.code,
         listDownloading: listDownloading.code,
         needed: needed.code,
+        noRoom: noRoom.code,
         readTimeout: readTimeout.code,
+        unproved: unproved.code,
         unseen: unseen.code,
     };
     return `${JSON.stringify(codes, null, 4)}\n`;

@@ -1,0 +1,5 @@
+kind: plugin
+summary: "Ubuntu's Python libraries that draw charts and test a difference, so an analysis skill needs no download to start."
+app:
+    install:
+        apt: [python3-matplotlib, python3-seaborn, python3-plotly, python3-scipy]

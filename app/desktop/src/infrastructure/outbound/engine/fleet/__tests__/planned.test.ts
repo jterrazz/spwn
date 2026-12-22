@@ -158,7 +158,7 @@ describe('planned', () => {
         });
         await expect(ran).resolves.toStrictEqual({
             kind: 'done',
-            said: `Applied its Machinefile to ${DEV}`,
+            said: 'Applied its Machinefile to development-linux',
         });
         expect(
             ['machinefile.list', 'machinefile.plan', 'machinefile.apply'].flatMap((name) =>

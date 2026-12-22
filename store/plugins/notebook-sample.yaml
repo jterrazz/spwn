@@ -3,6 +3,8 @@ summary: DuckDB, JupyterLab, Matplotlib and skills for working with tables and c
 provides: [jupyter-lab, duckdb]
 requires:
     - '@spwn/job-uv'
+    - '@spwn/office-python'
+    - '@spwn/chart-python'
 app:
     install:
         script:
@@ -16,12 +18,12 @@ files:
       to: ~/.local/share/job-sample/run.sh
 skills:
     - name: explore-data
-      summary: 'Profile a dataset before analysing it.'
+      summary: 'Look over new data first: what is in it, what is missing.'
       repo: anthropics/knowledge-work-plugins
       path: data/skills/explore-data
       ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
     - name: write-query
-      summary: 'Write the SQL that answers a question.'
+      summary: 'Turn a question into a database query.'
       repo: anthropics/knowledge-work-plugins
       path: data/skills/write-query
       ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
@@ -46,7 +48,7 @@ skills:
       path: skills/xlsx
       ref: c82f95bc9d46711013adb11f692bcd915f559ce0
     - name: pdf
-      summary: 'Read, fill, merge and split a PDF.'
+      summary: 'Read, fill, merge and split a PDF (needs the network the first time).'
       repo: anthropics/skills
       path: skills/pdf
       ref: c82f95bc9d46711013adb11f692bcd915f559ce0

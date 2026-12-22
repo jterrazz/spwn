@@ -3,6 +3,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 
 import { servedOf } from '../../../../app/desktop/src/application/fleet/read.ts';
+import { sealed } from '../../../../app/desktop/src/infrastructure/outbound/engine/deadline.ts';
 import { engineFleet } from '../../../../app/desktop/src/infrastructure/outbound/engine/fleet/fleet.ts';
 import type {
     Timer,
@@ -76,7 +77,7 @@ function windowOf(place: Place, calls: string[]) {
             };
         },
     };
-    const fleet = engineFleet({ timer, transport, visibility });
+    const fleet = engineFleet({ timer, transport: sealed(transport), visibility });
     const stops = [transport('engine.notices', {}, ignore), fleet.engine(ignore)];
     const documents = [0, 0, 0];
     const charts = { opened: false };
@@ -159,7 +160,7 @@ async function minute(
 
 async function freshness(place: Place): Promise<void> {
     const calls: string[] = [];
-    const fleet = engineFleet({ timer, transport: socketOf(place, calls) });
+    const fleet = engineFleet({ timer, transport: sealed(socketOf(place, calls)) });
     let name = '';
     let power = '';
     const close = fleet.devices((read) => {

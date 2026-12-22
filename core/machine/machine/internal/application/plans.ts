@@ -1,6 +1,14 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { CreateInput, NameInput } from '../../contract/inputs.ts';
+import type {
+    CleanupInput,
+    CreateInput,
+    EditInput,
+    MachineInput,
+    NameInput,
+} from '../../contract/inputs.ts';
+import { deletable, room } from '../domain/machine.ts';
+import type { Machine } from '../domain/machine.ts';
 import type { Machines } from './machines.ts';
 import { hosting } from './shown.ts';
 
@@ -37,4 +45,107 @@ export async function starting(
         return await hosting(name, machines.host.previewStart(context, id));
     }
     return { steps: [`Start ${name} (${id})`], writes: [`machine.machines/${id}`] };
+}
+
+function titled({ id, name }: Machine): string {
+    return `${name} (${id})`;
+}
+
+function recordOf({ id }: Machine): string {
+    return `machine.machines/${id}`;
+}
+
+function removal(machine: Machine): string {
+    return `Delete ${titled(machine)}, its disk and everything on it, and forget what Spwn kept about it`;
+}
+
+// value: what a delete takes away: the record, and the guest of a machine that was made whole.
+function removed(machine: Machine): readonly string[] {
+    return machine.state === 'not-made'
+        ? [recordOf(machine)]
+        : [recordOf(machine), `vms/vms/${machine.id}`];
+}
+
+// invariant: a deletion foretold is refused where the deletion is: a machine that is not there, or one that runs.
+export async function deletion(
+    machines: Machines,
+    context: Context,
+    input: NameInput,
+): Promise<Plan> {
+    const machine = await machines.machine(context, input.name);
+    deletable(machine);
+    return { steps: [removal(machine)], writes: removed(machine) };
+}
+
+// value: what a cleanup would delete, then what it would leave because it runs, one step each.
+export async function cleaning(
+    machines: Machines,
+    context: Context,
+    input: CleanupInput,
+): Promise<Plan> {
+    const [fleet, chosen] = await machines.cleaning(context, input);
+    const deleted = fleet.filter((one) => chosen.deleted.includes(one.id));
+    const running = fleet.filter((one) => chosen.running.includes(one.id));
+    return {
+        steps: [
+            ...deleted.map(removal),
+            ...running.map((one) => `Leave ${titled(one)}, which runs`),
+        ],
+        writes: deleted.flatMap(removed),
+    };
+}
+
+function halted(machine: Machine): string {
+    return `Stop ${titled(machine)}, its disk kept; what runs on it and was not saved is lost`;
+}
+
+// value: what a stop does of the guest alone: no record of Spwn changes.
+export async function stopping(
+    machines: Machines,
+    context: Context,
+    input: MachineInput,
+): Promise<Plan> {
+    const machine = await machines.machine(context, input.machine);
+    const resting =
+        machines.host.settle === undefined
+            ? `Leave ${titled(machine)} stopped`
+            : `Leave ${titled(machine)} stopped, and settle what an interrupted start left on it`;
+    return { steps: [machine.state === 'running' ? halted(machine) : resting], writes: [] };
+}
+
+// invariant: a restart foretold is refused where the start after its stop is: two other machines running macOS.
+export async function restarting(
+    machines: Machines,
+    context: Context,
+    input: MachineInput,
+): Promise<Plan> {
+    const machine = await machines.machine(context, input.machine);
+    room(await hosting(machine.name, machines.host.machines(context)), machine);
+    const booted =
+        machines.host.previewStart === undefined
+            ? { steps: [`Start ${titled(machine)}`], writes: [recordOf(machine)] }
+            : await hosting(machine.name, machines.host.previewStart(context, machine.id));
+    const steps = machine.state === 'running' ? [halted(machine), ...booted.steps] : booted.steps;
+    return { steps, writes: booted.writes };
+}
+
+// value: what an edit would change: the size a stopped machine is given, then its name.
+export async function editing(
+    machines: Machines,
+    context: Context,
+    input: EditInput,
+): Promise<Plan> {
+    const { machine, name, size } = await machines.editing(context, input);
+    const given = [
+        size.cpus === 0 ? '' : `${String(size.cpus)} CPUs`,
+        size.memory === 0 ? '' : `${String(size.memory)} MiB of memory`,
+        size.disk === 0 ? '' : `a disk of ${String(size.disk)} GiB`,
+    ].filter((one) => one !== '');
+    const steps = [
+        ...(given.length === 0 ? [] : [`Give ${titled(machine)} ${given.join(', ')}`]),
+        ...(name === machine.name ? [] : [`Rename ${titled(machine)} to ${name}, its id kept`]),
+    ];
+    return steps.length === 0
+        ? { steps: [`Leave ${titled(machine)} as it is`], writes: [] }
+        : { steps, writes: [recordOf(machine)] };
 }

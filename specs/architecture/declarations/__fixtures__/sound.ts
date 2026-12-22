@@ -5,8 +5,8 @@ export function call(given: Partial<Declared> & Pick<Declared, 'at' | 'name'>): 
     return { confirm: 'undefined', far: false, here: false, inputs: {}, mark: 'reads', ...given };
 }
 
-// value: the smallest program that keeps every rule of the declarations: a call that destroys and says what it
-// loses, a call that reads, one that acts, a far call that judges the path it takes by its `here`, a call that reads
+// value: the smallest program that keeps every rule of the declarations: a call that destroys, says what it
+// loses and answers its plan, a call that reads, one that acts with the reason it plans nothing written, a far call that judges the path it takes by its `here`, a call that reads
 // though its verb changes with its reason written, and a far call whose input is named a place and is none, with its.
 export function sound(): Program {
     return {
@@ -16,21 +16,21 @@ export function sound(): Program {
                 confirm: 'function',
                 far: true,
                 inputs: { name: { path: false } },
-                mark: 'confirm',
+                mark: 'plans',
                 name: 'machines.delete',
             }),
             call({ at: 'core/machine/machine/contract/machines.ts#list', far: true, name: 'machines.list' }),
             call({
                 at: 'core/machine/machine/contract/machines.ts#create',
                 inputs: { mount: { path: false }, name: { path: false } },
-                mark: 'acts',
+                mark: 'plans',
                 name: 'machines.create',
             }),
             call({
                 at: 'core/machine/machine/contract/machines.ts#start',
                 far: true,
                 inputs: { name: { path: false } },
-                mark: 'acts',
+                mark: 'plans',
                 name: 'machines.start',
             }),
             call({
@@ -60,6 +60,9 @@ export function sound(): Program {
         },
         readsThough: {
             'library.edit': 'it answers the path of a file of yours, which the editor the face opens changes',
+        },
+        unplanned: {
+            'ports.declare': 'it lists a route something else opened, and opens none',
         },
     };
 }

@@ -52,13 +52,20 @@ const start = wire.document('Start', {
     sample: wire.sometimes(wire.text()),
 });
 
+// value: one skill a job puts on its machine: its name, and what it does in one sentence, as the plugin that installs
+// it says it.
+export type Skill = { readonly name: string; readonly summary: string };
+
+const skill = wire.document('Skill', { name: wire.text(), summary: wire.text() });
+
 // value: one file: where it comes from, what it names, which files of the Library name it, and its text as written;
-// and, for a job that ships, how it starts.
+// and, for a job that ships, how it starts and the skills its card shows a person, in the order they are installed.
 export type Shown = {
     readonly kind: string;
     readonly name: string;
     readonly names: readonly string[];
     readonly path: string;
+    readonly skills?: readonly Skill[];
     readonly source: string;
     readonly start?: Start;
     readonly summary: string;
@@ -76,6 +83,7 @@ export const shown = wire.document('Shown', {
     usedBy: wire.list(wire.text()),
     text: wire.text(),
     start: wire.sometimes(start),
+    skills: wire.sometimes(wire.list(skill)),
 });
 
 // value: a file of yours the Library wrote, and where; nothing points at it until you write its name.

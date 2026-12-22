@@ -5,6 +5,8 @@ import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Requirement } from '../domain/record.ts';
 import { names } from '../domain/steps.ts';
+import { confirmed, confirming } from './confirming.ts';
+import type { Confirming } from './confirming.ts';
 import { still } from './exact.ts';
 import { asUser } from './guarding.ts';
 import { consented } from './judged.ts';
@@ -34,6 +36,7 @@ function done(carried: Carried): readonly Done[] {
 }
 
 type Plan = {
+    readonly confirming: Confirming;
     readonly installs: readonly Act[];
     readonly begun: readonly Install[];
     readonly taking: Planned;
@@ -45,7 +48,7 @@ async function carriedOut(
     handed: Handed,
     machine: Machine,
     plan: Plan & { readonly root: AsRoot },
-): Promise<readonly [readonly Done[], Error | undefined]> {
+): Promise<Awaited<ReturnType<NonNullable<Prepared['carry']>>>> {
     const [refresh, rest] = lists(plan.installs);
     consented(context, rest);
     asked(context, rest);
@@ -53,23 +56,26 @@ async function carriedOut(
     asUser(handed, acts);
     const mac = await onMac(context, handed, machine, acts);
     const given = { handed, mac, machine, root: plan.root };
+    const yes = await confirmed(context, given, plan.confirming, plan.begun);
+    const { begun, left } = yes;
+    const ran: Done[] = yes.ran.map((act) => ({ does: act.step.does(), output: '' }));
     const refreshing = await carry(context, given, refresh);
-    const ran = [...done(refreshing)];
+    ran.push(...done(refreshing));
     if (refreshing.failed) {
-        return [ran, refreshing.failed];
+        return [ran, refreshing.failed, left];
     }
     try {
         await still(context, machine, rest);
-        await put(context, handed, plan.begun);
-        const installed = await carry(context, given, rest, plan.begun);
+        await put(context, handed, begun);
+        const installed = await carry(context, given, rest, begun);
         ran.push(...done(installed));
         await settled(context, given, installed);
         const took = await carry(context, given, plan.taking.acts);
         ran.push(...done(took));
         await settled(context, given, took, plan.taking);
-        return [ran, undefined];
+        return [ran, undefined, left];
     } catch (error) {
-        return [ran, errorOf(error)];
+        return [ran, errorOf(error), left];
     }
 }
 
@@ -155,7 +161,10 @@ export async function prepare(
     const dropped = gone.filter((name) => !wantedStill.has(name));
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records, incoming });
+    const mine = planned.needed.filter((name) => !theirs.includes(name));
+    const asking = await confirming(context, machine, records, mine);
     const plan: Plan = {
+        confirming: asking,
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
         installs: ours(planned.acts, theirs, before.length ? neighbours : []),
         taking,
@@ -169,7 +178,7 @@ export async function prepare(
             }
         },
         removes: removesOf(left, taking.acts),
-        steps: plan.installs.map((act) => act.step),
+        steps: [...asking.acts, ...plan.installs].map((act) => act.step),
         notices: [
             ...planned.notices.filter((notice) => !theirs.includes(notice.plugin)),
             ...taking.notices,
