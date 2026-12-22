@@ -1,3 +1,4 @@
 {
-    "unfollowed": "machine.unfollowed"
+    "unfollowed": "machine.unfollowed",
+    "unread": "machine.preview-unread"
 }

@@ -1,8 +1,10 @@
 import type { Disk } from './exposed.ts';
+import type { Plan } from './plan.ts';
 import type { Served } from './read.ts';
 import type { SettingLevel } from './scope.ts';
 
-export type { Disk, Leftover } from './exposed.ts';
+export type { Disk, Image, Leftover } from './exposed.ts';
+export type { Plan } from './plan.ts';
 
 export type System = 'linux' | 'macos';
 
@@ -74,6 +76,8 @@ export type Band = 'now' | 'wait' | 'will';
 export type Call = {
     readonly reviewedDisk?: Disk;
     readonly windowDevice?: string;
+    readonly windowService?: string;
+    readonly unproved?: true;
     readonly ruleNeedsYes?: true;
     readonly level?: SettingLevel;
     readonly inputs: Readonly<Record<string, readonly string[] | string>>;
@@ -126,14 +130,6 @@ export type Drift = {
 
 // value: a program installed by hand that the Machinefile does not declare.
 export type Extra = { readonly have: string; readonly name: string };
-
-// value: the plan an apply would run on one machine, as the engine read it: each step in its words, and the digest that
-// value: names this plan alone, which the apply is then handed so that only the plan shown runs.
-export type Plan = {
-    readonly keys?: readonly string[];
-    readonly digest: string;
-    readonly steps: readonly string[];
-};
 
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
@@ -241,16 +237,6 @@ export type Extension = {
 };
 
 export type { Metric, Series, Span } from './series.ts';
-
-export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older';
-
-export type Image = {
-    readonly name: string;
-    readonly size: Served<number>;
-    readonly state: ImageState;
-    readonly system: string;
-    readonly usedBy: Served<readonly string[]>;
-};
 
 // value: the hypervisor that runs the machines of this device, as hypervisor.show says it: its name; how the engine
 // value: holds its copy, `trusted`, `untrusted`, `not-placed` or `not-read`; and the version its copy says, only for a

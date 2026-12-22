@@ -49,14 +49,15 @@ export type Diagram = {
 };
 
 // value: what a confirmation says (ADR-023): its verb and title, what it is made on, whether it is dangerous, the name
-// value: to type, whether something blocks it, its short sentence and its body, what it changes, its drawing, and how
-// value: long it usually takes.
+// value: to type, whether something blocks it, its short sentence and its body, what it changes, the exact steps behind
+// value: it when those are said plainly, its drawing, and how long it usually takes.
 export type Said = {
     readonly blocked: boolean;
     readonly body: string;
     readonly consequences: readonly Consequence[];
     readonly danger: boolean;
     readonly diagram?: Diagram;
+    readonly exact?: readonly string[];
     readonly sentence: string;
     readonly target: string;
     readonly title: string;
@@ -158,6 +159,9 @@ export function placed(
 
 // value: the name of the device a machine runs on, or of the device itself.
 export const deviceName = (view: View, id: string): string => placed(view, id).device?.name ?? id;
+
+// value: a machine as its person calls it: the engine is asked by its id, which a question never says.
+export const machineName = (view: View, id: string): string => placed(view, id).machine?.name ?? id;
 
 export const running = (view: View, id: string): Operation | undefined =>
     view.operations.find((one) => one.target === id && one.ended === undefined);

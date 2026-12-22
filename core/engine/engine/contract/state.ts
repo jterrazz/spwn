@@ -15,9 +15,13 @@ const standing = wire.document('Standing', {
 
 export type Standing = Carried<typeof standing>;
 
+// value: the extensions of a machine: whether it is stopped, so one that is on runs only once it starts; the file it
+// follows; and each line of that file that names no extension of this build.
 const states = wire.document('Standings', {
     machine: wire.text(),
+    stopped: wire.bool(),
     file: wire.text(),
+    unread: wire.list(wire.text()),
     extensions: wire.list(standing),
 });
 

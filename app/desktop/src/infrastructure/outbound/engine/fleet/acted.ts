@@ -2,37 +2,21 @@ import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/f
 import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
-import { serviceName } from '../../../../application/fleet/said.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
-import type { Failure, Link, Told, Word } from '../watched.ts';
+import type { Failure, Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
-import { shownAs } from './placed.ts';
+import { nextOf, wayOutOf } from './offered.ts';
+import { placedOf, shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
+import { requestOf, serviceOf } from './requested.ts';
 import { wiredOf } from './wired.ts';
-
-// invariant: the text typed leaves as it is, beside the name its target is shown by when it is not the target.
-function typedOf(typed: string, target: string, shown: string | undefined): Word {
-    return { ...(typed === target || shown === undefined ? {} : { shown }), typed };
-}
-
-// invariant: a contract that names what it destroys takes that name typed, and the yes when the owner typed none, which
-// the engine then refuses; every other contract takes the yes, whichever way the owner gave his word.
-const wordOf = (answer: Answer, asking: Asking, shown: string | undefined): Word =>
-    asking.word === 'none'
-        ? {}
-        : {
-              ...(asking.word === 'typed' && answer.kind === 'typed'
-                  ? typedOf(answer.name, asking.target, shown)
-                  : { confirmed: true as const }),
-              ...(asking.target === '' ? {} : { target: asking.target }),
-          };
 
 function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
@@ -48,11 +32,28 @@ function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | u
         : undefined;
 }
 
+type Unanswered = Exclude<Told, { kind: 'answer' }>;
+
+// value: what an act asks, each saying its machine as its person calls it.
+function askingsOf(call: Call, known: Known): readonly Asking[] | undefined {
+    return wiredOf(call, known)?.map((one) => ({
+        ...one,
+        said: placedOf(known, one.said)?.names[1] ?? one.said,
+    }));
+}
+
 const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unknown) => {
     const operation = claimed(raw, asking.call);
     if (operation) {
         progress?.(operation, index);
     }
+};
+
+type Running = {
+    readonly answer: Answer;
+    readonly attempt?: Attempt | undefined;
+    readonly away?: () => void;
+    readonly progress?: Progress | undefined;
 };
 
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
@@ -62,20 +63,12 @@ export async function run(
     link: Link,
     known: Known,
     call: Call,
-    {
-        answer,
-        attempt,
-        progress,
-    }: {
-        readonly answer: Answer;
-        readonly attempt?: Attempt | undefined;
-        readonly progress?: Progress | undefined;
-    },
+    { answer, attempt, away, progress }: Running,
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: rebuildUnavailable };
     }
-    const askings = wiredOf(call, known);
+    const askings = askingsOf(call, known);
     if (askings === undefined || askings.some((one) => !ENGINE_ACTS.has(one.call))) {
         return { kind: 'refused', said: 'not built yet' };
     }
@@ -95,14 +88,14 @@ export async function run(
             if (why !== undefined) {
                 return refused(why);
             }
-            const word = wordOf(answer, asking, shownAs(known, asking.target));
-            const asked = { call: asking.call, input: asking.input, word };
+            const shown = shownAs(known, asking.target);
+            const asked = requestOf(call, asking, { answer, away, shown });
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
-                return failureOf(asking, told, done.length);
+                return refusedOf(call, asking, told, done.length);
             }
             proof = evidence(asking.call, told.answer, guests, progress);
-            const result = answerOf(asking, told.answer);
+            const result = answerOf(call, asking, told.answer);
             if (result !== undefined) {
                 return result.kind === 'done' ? { ...result, ...proof } : result;
             }
@@ -114,6 +107,7 @@ export async function run(
     return {
         kind: 'done',
         said: done.join('; '),
+        ...nextOf(call),
         ...proof,
     };
 }
@@ -139,11 +133,12 @@ function reason(failure: Failure): string {
     return failure.repair === undefined ? words : [words, failure.repair].join(' · ');
 }
 
-function failureOf(
-    asking: Asking,
-    told: Exclude<Told, { kind: 'answer' }>,
-    completed: number,
-): Ran {
+function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
+    const way = told.kind === 'failure' ? wayOutOf(call, told.failure) : undefined;
+    return way ?? failureOf(asking, told, completed);
+}
+
+function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
     if (told.kind === 'failure' && keptMachine(asking, told.failure.code)) {
         return {
             kind: 'refused',
@@ -162,6 +157,7 @@ function failureOf(
         return {
             kind: 'refused',
             said: reason(told.failure),
+            ...(told.failure.code === create.unread ? { stale: true as const } : {}),
             ...(completed > 0 ? { completed } : {}),
         };
     }
@@ -171,7 +167,7 @@ function failureOf(
         : failure;
 }
 
-function refusalOf(told: Exclude<Told, { kind: 'answer' }>): Ran {
+function refusalOf(told: Unanswered): Ran {
     if (told.kind !== 'failure') {
         return { kind: 'refused', said: unreadOf(told, 'an answer') };
     }
@@ -226,13 +222,13 @@ function settingResult(asking: Asking, answer: unknown): Ran {
 
 // invariant: a sign-in that ran proves no session (extensions/accounts/README.md): what the service printed is shown,
 // invariant: for it can hold the code the owner is asked for.
-function signInOf(asking: Asking, answer: unknown): string {
+function signInOf(service: string, said: string, answer: unknown): string {
     const printed = textOf(answer, 'code')?.replaceAll(/\s+/gu, ' ').trim() ?? '';
-    const ran = `The sign-in to ${serviceName(asking.input.service ?? '')} ran on ${asking.said}`;
+    const ran = `The sign-in to ${service} ran on ${said}`;
     return printed === '' ? `${ran}. Check Accounts for the result.` : `${ran}: ${printed}`;
 }
 
-function answerOf(asking: Asking, answer: unknown): Ran | undefined {
+function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined {
     if (asking.call === 'checks.run' && isObject(answer)) {
         const verdict = textOf(answer.verdict, 'says');
         if (verdict !== undefined) {
@@ -243,7 +239,7 @@ function answerOf(asking: Asking, answer: unknown): Ran | undefined {
         return { kind: 'refused', said: textOf(answer, 'says') ?? 'No answer' };
     }
     if (asking.call === 'accounts.sign-in') {
-        return { kind: 'done', said: signInOf(asking, answer) };
+        return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };
     }
     return asking.call.startsWith('settings.') ? settingResult(asking, answer) : undefined;
 }

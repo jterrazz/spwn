@@ -1,5 +1,6 @@
 @import '@spwn/components/graphite.css';
 @import '../parts/parts.css';
+@import '../parts/computer.css';
 .window-paused *,
 .window-paused *::before,
 .window-paused *::after {
@@ -597,8 +598,19 @@
     height: 32px;
     width: 40%;
 }
-.waiting {
-    gap: 16px;
+.notices {
+    display: grid;
+    gap: var(--sp2);
+    color: var(--t2);
+}
+.notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp2);
+}
+.held {
+    display: contents;
 }
 
 .in:has(.setrow),

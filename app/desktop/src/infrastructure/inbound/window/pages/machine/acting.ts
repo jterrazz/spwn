@@ -48,7 +48,11 @@ export function useActing(
                 }
                 const ran = await fleet.run(act.call, answer);
                 if (ran.kind === 'refused') {
-                    refuse(ran.said, ran.old === true ? again : undefined);
+                    // invariant: a refusal with a way out is the notice that holds its button, and is said there alone.
+                    refuse(
+                        ran.offer === undefined ? ran.said : undefined,
+                        ran.old === true ? again : undefined,
+                    );
                 } else {
                     refuse();
                     announce(ran.said);

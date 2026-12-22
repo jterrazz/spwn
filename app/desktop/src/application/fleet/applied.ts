@@ -1,4 +1,5 @@
-import type { Call } from './model.ts';
+import type { Call, Plan } from './model.ts';
+import { plainly } from './plainly.ts';
 import { servedOf } from './read.ts';
 import { plural } from './said.ts';
 import type { Consequence, Said, View } from './viewed.ts';
@@ -9,6 +10,7 @@ import {
     driftOf,
     extrasOf,
     list,
+    machineName,
     placed,
     plain,
     servedDrift,
@@ -24,10 +26,16 @@ export function stopped(call: Call, view: View): Said {
     const names = list(call, 'names');
     const [only] = names;
     if (names.length === 1 && only !== undefined) {
+        const words = { title: `Stop ${machineName(view, only)}?`, verb: 'Stop' };
+        if (placed(view, only).machine?.power === 'stopped') {
+            const body =
+                'Spwn checks that it is stopped, so that it can start again. Its disk stays.';
+            return plain(only, { ...words, body });
+        }
         const body = `It shuts down cleanly. Its disk stays; ${hostOf(view, only)} gets ${size(view, only)} back while it is stopped.`;
         return plain(
             only,
-            { body, title: `Stop ${only}?`, verb: 'Stop' },
+            { ...words, body },
             { sentence: 'Its disk stays.', ...drawn(view, only, 'off') },
         );
     }
@@ -40,7 +48,7 @@ export function stopped(call: Call, view: View): Said {
         },
         {
             consequences: names.map((name) => ({
-                text: `${name} · ${hostOf(view, name)} gets ${size(view, name)} back`,
+                text: `${machineName(view, name)} · ${hostOf(view, name)} gets ${size(view, name)} back`,
             })),
         },
     );
@@ -147,8 +155,11 @@ function several(view: View, machines: readonly string[]): Said {
 }
 
 // invariant: an apply whose plan the engine read says that plan and nothing else: each step in the engine's words, in
-// its order, so what the owner confirms is what the digest handed to the apply names.
-function planned(target: string, steps: readonly string[]): Said {
+// its order, so what the owner confirms is what the digest handed to the apply names. Where they are said plainly, the
+// engine's own words stay one press away.
+function planned(target: string, name: string, plan: Plan): Said {
+    const { steps } = plan;
+    const told = plainly(plan);
     return plain(
         target,
         {
@@ -156,17 +167,22 @@ function planned(target: string, steps: readonly string[]): Said {
                 steps.length > 0
                     ? 'Spwn runs these steps, and nothing else.'
                     : 'Its plan holds no step: nothing changes.',
-            title: `Apply its Machinefile to ${target}?`,
+            title: `Apply its Machinefile to ${name}?`,
             verb: steps.length > 0 ? `Apply ${plural(steps.length, 'step')}` : 'Apply',
         },
-        { consequences: steps.map((step) => ({ text: step })) },
+        {
+            consequences: told ?? steps.map((step) => ({ text: step })),
+            ...(told === undefined ? {} : { exact: steps }),
+        },
     );
 }
 
 function single(view: View, target: string, only: readonly string[]): Said {
+    // invariant: a machine is called by the name its owner gave it. Its id only rides the call.
+    const name = placed(view, target).machine?.name ?? target;
     const plan = view.machinefiles?.[target]?.plan;
     if (plan !== undefined && only.length === 0) {
-        return planned(target, plan.steps);
+        return planned(target, name, plan);
     }
     const all = driftOf(view, target);
     const chosen =
@@ -180,7 +196,7 @@ function single(view: View, target: string, only: readonly string[]): Said {
             : 'Spwn sets every declared setting again. Nothing else changes.';
     return plain(target, {
         body,
-        title: `Apply its Machinefile to ${target}?`,
+        title: `Apply its Machinefile to ${name}?`,
         verb: chosen.length > 0 ? `Apply ${plural(chosen.length, 'change')}` : 'Apply',
     });
 }

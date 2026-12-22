@@ -10,9 +10,12 @@ export class File implements Wrapped {
         return await Promise.resolve(this.held);
     }
 
-    async write(_context: Context, bytes: Uint8Array): Promise<void> {
+    async lay(_context: Context, bytes: Uint8Array): Promise<boolean> {
+        if (this.held !== undefined) {
+            return await Promise.resolve(false);
+        }
         this.held = Uint8Array.from(bytes);
         this.writes += 1;
-        await Promise.resolve();
+        return await Promise.resolve(true);
     }
 }

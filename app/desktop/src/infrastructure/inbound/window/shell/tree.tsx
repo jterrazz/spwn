@@ -41,9 +41,10 @@ function Child({
             <span className="lb">{item.name}</span>
             <span className="tr">
                 <Dot
-                    ripple={item.spawned === true}
-                    tone={item.spawned === true ? 'ok' : item.tone}
+                    ripple={item.spawned === true && item.waits !== true}
+                    tone={item.spawned === true && item.waits !== true ? 'ok' : item.tone}
                 />
+                {item.waits === true ? <span className="vh-only">Waits for you</span> : null}
             </span>
             {item.spawning === undefined ? null : (
                 <span className="nbl">
