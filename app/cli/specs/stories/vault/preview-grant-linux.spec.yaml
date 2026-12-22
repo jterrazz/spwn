@@ -1,0 +1,19 @@
+description: a grant preview names the guest and leaves the book unchanged
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/book/]
+
+runs:
+    - command: vault grant example --to dev --plan
+      exit: 0
+      stdout: |
+          steps
+          ask you at this Mac to give dev the use of example
+          write the grant in the book of the vault
+          writes
+          none
+      stderr: ''
+    - command: vault list --json
+      exit: 0
+      stdout: |
+          {"data":{"secrets":[{"name":"example","kind":"token","granted":[],"added":"2026-12-01T00:00:00Z"}]},"citation":null,"machine":null}
+      stderr: ''

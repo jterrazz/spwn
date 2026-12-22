@@ -1,0 +1,24 @@
+description: install requires the plugin name even with a digest and refuses a different name
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: plugins install git --on dev --seen 1234567890abcdef
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: git and what it requires is installed on the machine, a script among them running what it alone says
+            repair: read what it does, then run it again with --confirm and that name
+    - command: plugins install git --on dev --confirm other
+      exit: 2
+      stdout: ''
+      stderr: |
+          the name typed after --confirm is not the one the command acts on, so nothing ran: other
+            repair: type after --confirm the very name the command acts on
+    - command: plugins list --on dev --all
+      exit: 0
+      stdout: |
+          machine	dev
+          plugins
+          none
+      stderr: ''
