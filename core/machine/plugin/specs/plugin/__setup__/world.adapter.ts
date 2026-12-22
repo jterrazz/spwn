@@ -5,7 +5,7 @@ import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/mac
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
-import { batchAnswers, probesIn, severalHeld } from './batch.adapter.ts';
+import { batchAnswers, probesIn } from './batch.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { Copies, poured } from './copies.adapter.ts';
@@ -212,7 +212,6 @@ function shellAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return (
         batchAnswers(state, argv) ??
-        severalHeld(state.held, argv) ??
         versionOf(state.held, argv) ??
         (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
         brewAnswers(state, argv) ??

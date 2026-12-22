@@ -3,23 +3,23 @@ import { asOne, sharedOf } from '../sharing.ts';
 
 describe('sharing', () => {
     test('the parts of one work share one thing, which ends with it even when it fails', async () => {
-        // Given - a work of two parts that fails, and what is done as it ends
-        const seen: unknown[] = [];
+        // Given - a work that fails, what its part shares, and what is done as it ends
+        const seen: string[] = [];
         let left = background();
         const work = asOne(background(), async (context) => {
             left = context;
-            seen.push(sharedOf(context) === sharedOf(context), sharedOf(context) !== undefined);
             sharedOf(context)?.ending(async () => {
                 seen.push('ended');
                 await Promise.resolve();
             });
+            seen.push(sharedOf(context)?.over === false ? 'shared' : 'alone');
             return await Promise.reject(new Error('cut'));
         });
 
         // Then - its failure is its own, its end was done, and its context shares nothing after
         await expect(work).rejects.toThrow('cut');
-        expect(seen).toStrictEqual([true, true, 'ended']);
-        expect(sharedOf(left)).toBe(undefined);
-        expect(sharedOf(background())).toBe(undefined);
+        expect(seen).toStrictEqual(['shared', 'ended']);
+        expect(sharedOf(left)).toBeUndefined();
+        expect(sharedOf(background())).toBeUndefined();
     });
 });

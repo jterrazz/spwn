@@ -1,8 +1,10 @@
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
-// value: what the parts of one piece of work share while it lasts, and what is done as it ends.
+// value: what the parts of one piece of work share while it lasts, each thing by what it is of, and what is done as it
+// ends.
 export class Shared {
+    readonly kept = new Map<object, unknown>();
     readonly #ends: (() => Promise<void>)[] = [];
     #over = false;
 

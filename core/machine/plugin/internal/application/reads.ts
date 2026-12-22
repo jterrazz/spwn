@@ -1,7 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
-import type { Shared } from '../../../../kernel/confirmation/sharing.ts';
+import type { Lists } from './archive.ts';
 import type { Library } from './gateway/gateway.ts';
 import { readOnce } from './named.ts';
 
@@ -22,32 +22,38 @@ function keyOf(words: Words): string {
     return JSON.stringify(words);
 }
 
-// value: the machine given, its commands run by `run`.
-function answering(machine: Machine, run: Machine['run']): Machine {
-    return new Proxy(machine, {
-        get: (of, name) => {
-            const held: unknown = name === 'run' ? run : Reflect.get(of, name, of);
-            return typeof held === 'function' && name !== 'run' ? held.bind(of) : held;
-        },
-    });
-}
+// value: where the handle a plan reads a machine by says whose readings it is.
+const handle = Symbol('the readings of a handle');
 
 // invariant: one plan asks a machine each question once, and keeps its answer for that plan alone. A question that
 // could not be asked is no answer, and is asked again. The first question asked of a kind foreseen asks every one of
-// that kind still open with it, so a plan that never asks one asks none. A step never runs through here.
+// that kind still open with it, so a plan that never asks one asks none. A step never runs through here, and a handle
+// kept past its plan (`over`) asks the machine itself, so an apply is never told what a plan read.
 export class Reads {
+    // value: apt's lists, one archive for every key of the plan.
+    lists: Lists | undefined;
     readonly machine: Machine;
     readonly #asked: Machine;
     readonly #answers = new Map<string, Promise<Ran>>();
     readonly #foreseen = new Set<Foreseen>();
+    readonly #over: () => boolean;
     #library: Library | undefined;
 
-    constructor(machine: Machine) {
+    constructor(machine: Machine, over: () => boolean = () => false) {
         this.#asked = machine;
-        this.machine = answering(
-            machine,
-            async (context, ...words) => await this.#answer(context, words),
-        );
+        this.#over = over;
+        const run: Machine['run'] = async (context, ...words) =>
+            await this.#answer(context, words);
+        const own = new Map<string | symbol, unknown>([
+            ['run', run],
+            [handle, this],
+        ]);
+        this.machine = new Proxy(machine, {
+            get: (of, name): unknown => {
+                const held: unknown = Reflect.get(of, name, of);
+                return own.get(name) ?? (typeof held === 'function' ? held.bind(of) : held);
+            },
+        });
     }
 
     // value: the Library, each plugin read once for the plan.
@@ -64,6 +70,9 @@ export class Reads {
     }
 
     async #answer(context: Context, words: Words): Promise<Ran> {
+        if (this.#over()) {
+            return await this.#asked.run(context, ...words);
+        }
         const key = keyOf(words);
         if (!this.#answers.has(key)) {
             await this.#together(context, key);
@@ -102,25 +111,16 @@ export class Reads {
     }
 }
 
-// value: the readings of each plan still read, by the machine they are of.
-const plans = new WeakMap<Shared, Map<Machine, Reads>>();
-
-// value: the readings a machine answers through, by the handle a plan reads it by.
-const handles = new WeakMap<Machine, Reads>();
-
 // value: the readings of a machine: those of the handle given, those the keys of the plan share, or fresh ones for a
 // plan asked alone.
 export function readsOf(context: Context, machine: Machine): Reads {
     const plan = sharedOf(context);
-    const shared = plan === undefined ? undefined : (plans.get(plan) ?? new Map<Machine, Reads>());
-    const held = handles.get(machine) ?? shared?.get(machine);
-    if (held !== undefined) {
+    const own: unknown = Reflect.get(machine, handle);
+    const held = own instanceof Reads ? own : plan?.kept.get(machine);
+    if (held instanceof Reads) {
         return held;
     }
-    const reads = new Reads(machine);
-    handles.set(reads.machine, reads);
-    if (plan !== undefined && shared !== undefined) {
-        plans.set(plan, shared.set(machine, reads));
-    }
+    const reads = new Reads(machine, () => plan?.over === true);
+    plan?.kept.set(machine, reads);
     return reads;
 }

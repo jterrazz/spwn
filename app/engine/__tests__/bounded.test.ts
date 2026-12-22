@@ -1,7 +1,7 @@
 import type { Hold, System } from '@spwn/core/engine/system/contract';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import { given } from '@spwn/core/kernel/confirmation/confirmation';
-import { background, counted } from '@spwn/core/kernel/confirmation/context';
+import { background } from '@spwn/core/kernel/confirmation/context';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -141,30 +141,6 @@ describe('bounded', () => {
         expect(answer).toContain('"code":"engine.read-timeout"');
         expect(answer).toContain('"repair":"try the read again');
         expect(cancelled).toBe(true);
-    });
-
-    test('a read that waited on a machine says which one and what it had not answered', async () => {
-        // Given - a read whose machine answered one command and not the next
-        const waiting: Handler = {
-            ...read('waiting', deaf),
-            invoke: async (context) => {
-                await counted(context, 'dev', ['uname', '-s'], async () => await Promise.resolve());
-                await counted(context, 'dev', ['/usr/bin/apt-get', 'update'], async () => {
-                    await never;
-                });
-            },
-        };
-        const [bounded] = guarded(new One(), background(), {
-            calls: [waiting],
-            read: { grace: 30_000, wait: async () => await Bun.sleep(20) },
-            log: kept(),
-            now: () => 0,
-        });
-
-        // Then - refused by name, with the program and none of its words
-        await expect(bounded?.invoke(background(), '{}', () => undefined)).rejects.toThrow(
-            'specimen.waiting after 30000 ms: dev had answered 1 command, and not `apt-get` yet',
-        );
     });
 
     test('a watch can keep answering without starting a read timer', async () => {

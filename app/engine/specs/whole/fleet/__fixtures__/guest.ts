@@ -33,9 +33,6 @@ const archive = '/tmp/spwn-apt.proof';
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 
-// value: the format dpkg-query is asked several packages in, each with its name.
-const versions = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Version}\n`].join('');
-
 // value: the addresses whose installer is a script of bash, as its maker served it on 2026-12-07: Homebrew's starts
 // `#!/bin/bash` and tests in `[[` (MF day M1, plan amendment 203).
 const bashed = new Set(['https://brew.sh/install.sh']);
@@ -275,14 +272,6 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
             output: shown
                 .map((name) => `Package: ${name}\nVersion: ${aptAt(state, 'apt-archive', name)}\n`)
                 .join('\n'),
-        };
-    }
-    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === versions) {
-        const names = args.slice(2);
-        const held = names.filter((name) => state.held.includes(`apt:${name}`));
-        return {
-            exit: held.length === names.length ? 0 : 1,
-            output: held.map((name) => `${name}\t${aptAt(state, 'apt-at', name)}\n`).join(''),
         };
     }
     if (program === 'apt-get' && args[0] === 'install') {

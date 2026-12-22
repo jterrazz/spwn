@@ -1,14 +1,15 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { InstalledIf } from '../../../../../plugin/manifest.ts';
 import { foreseeHeld } from '../../../internal/application/foreseeing.ts';
 import { installedOn } from '../../../internal/application/held.ts';
 import { readsOf } from '../../../internal/application/reads.ts';
 import { roots, shell, world } from '../__setup__/shell.ts';
 import { inWorld } from '../__setup__/store.ts';
 
-const signs = [
+const signs: readonly InstalledIf[] = [
     { path: '~/here' },
     { path: '~/a folder' },
     { path: '~/gone' },
@@ -33,7 +34,7 @@ function real(home: string) {
     return { dev, ran };
 }
 
-describe('budget shell', () => {
+describe('shell', () => {
     afterEach(() => {
         for (const root of roots.splice(0)) {
             rmSync(root, { force: true, recursive: true });
@@ -52,12 +53,12 @@ describe('budget shell', () => {
         // When - each sign is asked, foreseen or not
         const reads = readsOf(background(), together.dev);
         await foreseeHeld(background(), reads, {
-            library: reads.library({
+            library: {
                 pack: async () => await Promise.resolve([]),
                 plugin: async (_context, name) =>
                     await Promise.resolve([
                         {
-                            app: { 'installed-if': signs[Number(name)] },
+                            app: { 'installed-if': signs[Number(name)] ?? {} },
                             kind: 'plugin',
                             summary: 'One.',
                         } as const,
@@ -65,7 +66,7 @@ describe('budget shell', () => {
                         '',
                     ]),
                 plugins: async () => await Promise.resolve([]),
-            }),
+            },
             system: { families: ['debian', 'linux'], os: 'linux', ways: ['apt'] },
             wanted: signs.map((_, at) => String(at)),
         });
@@ -79,6 +80,6 @@ describe('budget shell', () => {
         expect(one).toStrictEqual([true, true, false, true, false, true, false, false]);
         expect(other).toStrictEqual(one ?? []);
         expect([together.ran.length, alone.ran.length]).toStrictEqual([1, 8]);
-        expect(await Bun.file(join(home, 'ran')).exists()).toBe(false);
+        expect(existsSync(join(home, 'ran'))).toBe(false);
     });
 });

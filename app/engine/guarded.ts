@@ -2,8 +2,9 @@ import { busy, interrupted, readTimeout } from '@spwn/core/engine/engine/contrac
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
 import type { Handler, Meta } from '@spwn/core/kernel/call/call';
-import { counting, withCancel, withMaintenance } from '@spwn/core/kernel/confirmation/context';
+import { withCancel, withMaintenance } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { counting } from '@spwn/core/kernel/confirmation/counting';
 
 import { logging, watched } from './answering.ts';
 import { aborted, within } from './bounded.ts';
@@ -224,10 +225,10 @@ function beside(handler: Handler, one: One, bound: Bound | undefined): Handler {
                 const [asking, cancel] = withCancel(counted);
                 const work = handler.invoke(asking, input, each);
                 if (!(await within(work, bound))) {
-                    const waited = waits();
+                    const waitsFor = waits();
                     cancel();
                     throw readTimeout.of(
-                        `${handler.meta().name} after ${String(bound.grace)} ms${waited === '' ? '' : `: ${waited}`}`,
+                        `${handler.meta().name} after ${String(bound.grace)} ms${waitsFor === '' ? '' : `: ${waitsFor}`}`,
                     );
                 }
                 return await work;

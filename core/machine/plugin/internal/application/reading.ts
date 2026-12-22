@@ -209,8 +209,7 @@ export async function read(
     const { machine } = reads;
     const system = await systemOf(context, machine, handed.wait);
     const records = await recordsOf(context, handed, machine);
-    const library = reads.library(handed.library);
-    await foreseeHeld(context, reads, { library, system, wanted: asked.wanted });
+    const library = await foreseeHeld(context, reads, { ...handed, system, wanted: asked.wanted });
     const managers = namedBy(context, library, asked);
     const seen = new Map<string, Promise<boolean>>();
     const globals = new Map<string, Promise<readonly string[]>>();

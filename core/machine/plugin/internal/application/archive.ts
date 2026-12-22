@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
 import type { Shared } from '../../../../kernel/confirmation/sharing.ts';
 import { stepFailed } from '../../contract/modes.ts';
+import { readsOf } from './reads.ts';
 
 // value: the lists a manager is asked from: the machine's own, as they stand, or apt's archive as it stands now, read
 // into a folder of the plan's own (`archive`); `options` are the words that point apt at them, none for the machine's.
@@ -49,14 +50,11 @@ async function made(context: Context, machine: Machine, plugin: string): Promise
     return at;
 }
 
-// value: the lists the keys of each plan still read share, by the machine they are of.
-const shared = new WeakMap<Shared, Map<Machine, Lists>>();
-
+// value: the lists the keys of a plan share, kept with what else they read of the machine.
 function sharedLists(context: Context, machine: Machine, plan: Shared): Lists {
-    const kept = shared.get(plan) ?? new Map<Machine, Lists>();
-    const held = kept.get(machine);
-    if (held !== undefined) {
-        return held;
+    const reads = readsOf(context, machine);
+    if (reads.lists !== undefined) {
+        return reads.lists;
     }
     let folder: Promise<string> | undefined;
     plan.ending(async () => {
@@ -71,7 +69,7 @@ function sharedLists(context: Context, machine: Machine, plan: Shared): Lists {
             return optionsOf(await folder);
         },
     };
-    shared.set(plan, kept.set(machine, lists));
+    reads.lists = lists;
     return lists;
 }
 

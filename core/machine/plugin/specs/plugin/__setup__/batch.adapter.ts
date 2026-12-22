@@ -19,23 +19,6 @@ export function probesIn(argv: readonly string[]): readonly (readonly string[])[
     });
 }
 
-// value: what dpkg-query answers of several packages asked in one read: each it holds, at 1.0, and a failure when it
-// misses one.
-export function severalHeld(
-    held: ReadonlySet<string>,
-    argv: readonly string[],
-): Ran | undefined {
-    const [program, verb, shown, ...names] = argv;
-    if (program !== 'dpkg-query' || verb !== '--show' || !/Package.*Version/u.test(shown ?? '')) {
-        return undefined;
-    }
-    const found = names.filter((name) => held.has(`apt:${name}`));
-    return {
-        exit: found.length === names.length ? 0 : 1,
-        output: found.map((name) => `${name}\t1.0\n`).join(''),
-    };
-}
-
 // value: what apt and Homebrew answer of several names asked in one read: the one package of each very name, apt at
 // the version its archive holds (1.0 unless `archive` says otherwise), Homebrew at 1.0; a name `unknown` names fails
 // the read whole, as both managers fail it.

@@ -54,40 +54,6 @@ const probed: Together = async (context, machine, open) => {
     return open.map((words, at): Answer => [words, { exit: Number(said[at]), output: '' }]);
 };
 
-// value: the words that ask dpkg the version it holds one package at, as `heldOf` asks them.
-function versionProbe(name: string): Words {
-    return [
-        'dpkg-query',
-        '--show',
-        ['--showformat=$', String.raw`{Version}\n`].join(''),
-        name,
-    ];
-}
-
-const versions = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Version}\n`].join('');
-
-// invariant: dpkg fails a read of several names when it holds not one of them, and still prints the ones it holds.
-const installed: Together = async (context, machine, open) => {
-    const names = open.map((words) => words.at(-1) ?? '');
-    const ran = await machine.run(context, 'dpkg-query', '--show', versions, ...names);
-    if (ran.exit > 1) {
-        return [];
-    }
-    const at = new Map<string, string>();
-    for (const line of ran.output.split('\n')) {
-        const [name = '', version = ''] = line.split('\t');
-        if (!at.has(name) && version !== '') {
-            at.set(name, version);
-        }
-    }
-    return open.map((words, index): Answer => {
-        const version = at.get(names[index] ?? '');
-        return version === undefined
-            ? [words, { exit: 1, output: '' }]
-            : [words, { exit: 0, output: `${version}\n` }];
-    });
-};
-
 // value: every manifest of the plugins named and of what they require, as the Library gives them; one it cannot give
 // is left to its own read, which refuses.
 async function closure(
@@ -108,7 +74,7 @@ async function closure(
 }
 
 // value: what a plan of the plugins named may ask of what the machine holds, foreseen: each path and command that says
-// one is there, and each package of apt they install.
+// one is there; the Library answered, each plugin of it read once.
 export async function foreseeHeld(
     context: Context,
     reads: Reads,
@@ -117,8 +83,10 @@ export async function foreseeHeld(
         readonly system: System;
         readonly wanted: readonly string[];
     },
-): Promise<void> {
-    const apps = (await closure(context, given.library, given.wanted)).map((one) => one.app ?? {});
+): Promise<Library> {
+    const library = reads.library(given.library);
+    const manifests = await closure(context, library, given.wanted);
+    const apps = manifests.map((one) => one.app ?? {});
     const ways = apps.flatMap((app) => entries(app).filter((one) => fits(one, given.system)));
     const signs = [...apps.map((app) => app['installed-if']), ...ways.map((one) => one.installedIf)];
     reads.foresee(
@@ -128,8 +96,7 @@ export async function foreseeHeld(
             .filter((one) => one !== undefined),
         probed,
     );
-    const packages = ways.filter((one) => way(one) === 'apt').flatMap((one) => one.names);
-    reads.foresee(packages.map(versionProbe), installed);
+    return library;
 }
 
 // invariant: a manager that fails a read of several names, because it holds not one of them, is asked by halves, so
@@ -170,8 +137,8 @@ async function missing(
     }
     const wanted: string[] = [];
     for (const name of names) {
-        const { holds } = await globallyKept(context, machine, globals, [name]);
-        if (!holds) {
+        const kept = await globallyKept(context, machine, globals, [name]);
+        if (!kept.holds) {
             wanted.push(name);
         }
     }
