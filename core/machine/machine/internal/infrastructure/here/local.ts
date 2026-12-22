@@ -44,13 +44,19 @@ const guestFolders =
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
 // words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
-const guestShell = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"`;
+const inFolders = `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127;`;
+const guestShell = `${inFolders} exec "$0" "$@"`;
+
+// value: the words of a program a person answers at their terminal. The shell stays beside it, so 255, which ssh says
+// for itself when it reaches no machine or loses it, is never the program's: its own 255 is said 254, and one
+// interrupted at its terminal ends 130 as at any.
+const seatedShell = `${inFolders} trap : INT QUIT; "$0" "$@"; ended=$?; [ "$ended" -ne 255 ] || ended=254; exit "$ended"`;
 
 // invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
 // and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with
 // nothing said, which a page would read as a failed run, so the shell says 127 itself.
-export function inGuest(command: readonly string[]): readonly string[] {
-    return ['/bin/sh', '-c', guestShell, ...command];
+export function inGuest(command: readonly string[], seated = false): readonly string[] {
+    return ['/bin/sh', '-c', seated ? seatedShell : guestShell, ...command];
 }
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.

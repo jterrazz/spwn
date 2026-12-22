@@ -13,7 +13,7 @@
         "build:next": "vite build --mode demo",
         "build:proof": "vite build --mode proof",
         "tauri": "tauri",
-        "test": "vitest --run --project unit --project component",
+        "test": "node ../../packages/test/run/unmoved.ts vitest --run --project unit --project component",
         "test:stories": "vite build --mode proof && vitest --run --project website",
         "stories:record": "vite build --mode proof && node specs/website/window/__setup__/record.ts"
     },
