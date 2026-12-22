@@ -69,7 +69,7 @@ describe('images', () => {
         ]);
     });
 
-    test('testAnImageHeldAtAnotherDigestIsOlderAndReplacedByThePinnedOne', async () => {
+    test('a bare update preserves an older image until replacement is safe', async () => {
         // Given - macos held at another digest, with the record of its fetch
         const technology = new Technology();
         const shelf = inProcess();
@@ -79,14 +79,15 @@ describe('images', () => {
 
         // When - its state is read, every image held is updated, and its state read again
         const before = await state(i);
-        await i.update(context, { image: '' });
+        const refusal = await code(i.update(context, { image: '' }));
         const after = await state(i);
 
-        // Then - it was older, and is here once replaced, stopped, by the pinned one
-        expect([before, after, technology.asked()]).toStrictEqual([
+        // Then - the old image remains usable and no guest was removed
+        expect([before, refusal, after, technology.asked()]).toStrictEqual([
             olderState,
-            here,
-            [`fetch macos ${older}`, 'delete macos', `fetch macos ${pinned}`],
+            hostFailed.code,
+            olderState,
+            [`fetch macos ${older}`],
         ]);
     });
 

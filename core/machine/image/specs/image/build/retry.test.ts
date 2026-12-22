@@ -215,9 +215,13 @@ async function trial(phase: string, at: number, cancel: boolean, repeated = fals
         running: guests.get(devGuest),
     };
     fault.armed = false;
+    const index = argsOf(runner).length;
     const next = await run(background());
+    const changes = argsOf(runner)
+        .slice(index)
+        .filter(([verb]) => verb !== 'list');
     const retried = new TextDecoder().decode(folder.holds(drive(name)).bytes);
-    return { commands, fault, message, name, next, retried, snapshot };
+    return { changes, commands, fault, message, name, next, retried, snapshot };
 }
 
 const empty = { build: '', image: '', marked: false, recorded: false, running: undefined };
@@ -273,18 +277,21 @@ describe('retry', () => {
     ])('clone handoff and completion checks %o', async ({ phase, at, cancel }) => {
         // Given - one failed read for the fetched image, base or final clone
         // When - set, handoff, boot, stop, deletion, unmark or final publication verifies its receipt
-        const { fault, message, name, next, retried, snapshot } = await trial(phase, at, cancel);
+        const result = await trial(phase, at, cancel);
+        const { fault, message, name, next, retried, snapshot } = result;
 
-        // Then - a cancellation rolls back, a live request completes and the next request can succeed
+        // Then - a cancellation permits a retry, a completed request prevents a second dispatch
         const expected = cancel ? empty : { ...empty, image: name, recorded: true };
-        expect([
-            fault.failed,
-            fault.detached,
-            cancel ? message.includes('cancelled') : message !== '',
-            snapshot,
-            next,
-            retried,
-        ]).toStrictEqual([1, true, cancel, expected, '', name]);
+        const refusal = `FailureError: hypervisor.taken: ${name}. Spwn cannot safely replace this image. Review the pinned base and build a separate image with an unused filename, for example spwn images build machines/new-name.yaml.`;
+        const changed = !cancel && result.changes.length > 0;
+        const failed = cancel ? message.includes('cancelled') : message !== '';
+        expect([fault.failed, fault.detached, failed, snapshot]).toStrictEqual([
+            1,
+            true,
+            cancel,
+            expected,
+        ]);
+        expect([next, retried, changed]).toStrictEqual([cancel ? '' : refusal, name, false]);
     });
 
     test.each(['macos', devGuest, 'bake', 'refused', 'unmark'])(
@@ -294,12 +301,8 @@ describe('retry', () => {
             const at = phase === 'refused' || phase === 'unmark' ? 1 : 2;
 
             // When - the first request fails and another tries the same name
-            const { fault, message, name, next, retried, snapshot } = await trial(
-                phase,
-                at,
-                true,
-                true,
-            );
+            const result = await trial(phase, at, true, true);
+            const { fault, message, name, next, retried, snapshot } = result;
 
             // Then - manual recovery is explicit, a provisional record never permits replacement
             const baseLeft = phase === 'bake' || phase === devGuest;

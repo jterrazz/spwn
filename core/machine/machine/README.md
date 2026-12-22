@@ -170,8 +170,9 @@ skips the update. `make guest-programs` prepares the programs and sums
 for embedding. This update is separate from `machines keep`.
 
 1. Ask the channel's program under `~/.local/bin` for its version.
-   A matching first word, ignoring a leading `v`, skips the write.
-   This does not verify the installed bytes.
+   When the first word matches, ignoring a leading `v`, check the installed
+   SHA-256 against the sum embedded with this build. Only an exact match
+   skips the write. An unreadable sum stops the update.
 2. Check the packed program's bytes against the build sum. Write a
    `.new` sibling and check its SHA-256 in the guest before renaming.
    A failure can leave staging data.

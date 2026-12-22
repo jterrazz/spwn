@@ -166,11 +166,8 @@ export class Images {
         return await this.#shown(context, find(await this.#listed(context), input.image));
     }
 
-    // invariant: the image named is known before anything is fetched; one held at the digest this build pins is current
-    // and fetched again by nobody, and with no name the images this Mac holds are the ones updated. An image built here
-    // is built again, never fetched. An image of the Library named is built from its file, and is current once built
-    // from that file as it reads now and held (plan amendment 112). Each image fetched is a step of its own, named
-    // `fetch <image>` by the image this build knows, never by the input.
+    // invariant: bare updates consider only held images. A named update reads just its target.
+    // A current pin or recipe is reused. A changed one needs a free destination.
     async update(context: Context, input: UpdateInput): Promise<Updated> {
         if (input.image !== '' && !this.known.some((one) => one.name === input.image)) {
             return await this.#shelf(context, input.image);
@@ -178,9 +175,14 @@ export class Images {
         const fetched: string[] = [];
         const current: string[] = [];
         for (const image of this.known) {
-            const [held, there] = await saying(image.name, this.store.held(context, image.name));
-            const asked = input.image === '' ? there : input.image === image.name;
-            if (!asked) {
+            if (input.image !== '' && input.image !== image.name) {
+                continue;
+            }
+            const [held, there] = await saying(
+                image.name,
+                this.store.held(context, image.name, 'update'),
+            );
+            if (input.image === '' && !there) {
                 continue;
             }
             if (there && held.source === image.source) {
@@ -198,7 +200,7 @@ export class Images {
 
     // invariant: every Machinefile named is read, and its recipe made, before anything is built, so a file that makes
     // no image refuses the whole call with nothing built. Bare, the images built here are read again from the
-    // Machinefile each was built from, and one is built again only when its guest is gone or that file changed.
+    // Machinefile each was built from, and a changed or missing image still needs a free destination.
     async build(context: Context, input: BuildInput): Promise<Built> {
         const done: string[] = [];
         const current: string[] = [];
@@ -219,7 +221,7 @@ export class Images {
             for (const name of [...held.keys()].toSorted(compared)) {
                 const kept = held.get(name) ?? empty;
                 const recipe = await this.#recipe(context, kept.machinefile);
-                const [, there] = await saying(name, this.store.held(context, name));
+                const [, there] = await saying(name, this.store.held(context, name, 'update'));
                 if (there && kept.recipe === recipe.digest) {
                     current.push(name);
                     continue;
@@ -248,7 +250,7 @@ export class Images {
             throw noImage.of(name);
         }
         const recipe = await this.#recipe(context, file);
-        const [held, there] = await saying(name, this.store.held(context, name));
+        const [held, there] = await saying(name, this.store.held(context, name, 'update'));
         if (there && held.recipe === recipe.digest) {
             return { current: [name], fetched: [] };
         }
