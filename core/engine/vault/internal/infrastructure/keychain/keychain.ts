@@ -5,7 +5,13 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 import { keychainLocked, keychainUntrusted } from '../../../contract/modes.ts';
-import { different, taken, unread, kept as whole } from '../../application/gateway/gateway.ts';
+import {
+    different,
+    taken,
+    StatusError,
+    unread,
+    kept as whole,
+} from '../../application/gateway/gateway.ts';
 import type { Added, Keychain } from '../../application/gateway/gateway.ts';
 import { unchained } from './screened.ts';
 
@@ -53,9 +59,15 @@ export class File implements Keychain {
             return keychainUntrusted.of(`${item} in ${this.#path}`);
         }
         if (told.status === noKeychain) {
-            return new Error(`no keychain is at ${this.#path} (status ${String(told.status)})`);
+            return new StatusError(
+                `no keychain is at ${this.#path} (status ${String(told.status)})`,
+                told.status,
+            );
         }
-        return new Error(`the keychain refused to ${act} ${item} (status ${String(told.status)})`);
+        return new StatusError(
+            `the keychain refused to ${act} ${item} (status ${String(told.status)})`,
+            told.status,
+        );
     }
 
     #answered<Answered>(act: string, item: string, told: Kept<Answered>): Answered {
