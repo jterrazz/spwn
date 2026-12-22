@@ -387,4 +387,19 @@ describe('machines', () => {
             [2, '', 'machine.this-mac: This Mac'],
         ]);
     });
+
+    test('a machine whose guest cannot be looked at is shown unread, never proved', async () => {
+        // Given - a kept machine, on a host that cannot say whose its guest is
+        const looked = Object.assign(new Host({ name: 'dev' }), {
+            proof: async () => await Promise.reject(new Error('no hypervisor answers')),
+        });
+
+        // When - it is shown
+        const shown = await new Machines({ host: looked, pages: [], unshared }).read(background(), {
+            name: 'dev',
+        });
+
+        // Then - it is shown all the same, and says its guest was not read
+        expect(shown).toMatchObject({ id: 'dev', proof: 'unread' });
+    });
 });
