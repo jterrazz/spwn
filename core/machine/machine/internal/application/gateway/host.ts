@@ -24,6 +24,11 @@ export type Host = {
     readonly start: (context: Context, id: string) => Promise<void>;
     // invariant: it returns once the machine is stopped, its disk kept.
     readonly stop: (context: Context, id: string) => Promise<void>;
+    // invariant: what an engine that died in the middle of a start left on a machine is settled once the machine is
+    // seen stopped; a machine with nothing left on it is left alone.
+    readonly settle?: (context: Context, id: string) => Promise<void>;
+    // value: what the owner of a machine made from that image should know of it, none when there is nothing.
+    readonly noted?: (context: Context, image: string) => Promise<string | undefined>;
     readonly previewCreate?: (
         context: Context,
         order: Order,

@@ -10,7 +10,6 @@ import { Hypervisor } from './internal/application/hypervisor.ts';
 import { own } from './internal/infrastructure/tart/own.ts';
 import type { Given } from './internal/infrastructure/tart/own.ts';
 import { owned } from './internal/infrastructure/tart/owned.ts';
-import { outstanding } from './internal/infrastructure/tart/pending.ts';
 import { pinned } from './internal/infrastructure/tart/place.ts';
 import { shown } from './internal/infrastructure/tart/shown.ts';
 import type { Reading } from './internal/infrastructure/tart/shown.ts';
@@ -32,14 +31,6 @@ export async function tart(context: Context, given: Given): Promise<Contract> {
 export type Opening = Omit<Given, 'files'> & {
     readonly folder: (root: string) => Promise<Given['files']>;
 };
-
-// invariant: startup can report interrupted boots without placing Tart or dispatching any command.
-export async function interrupted(
-    context: Context,
-    given: Pick<Opening, 'data' | 'folder'>,
-): Promise<readonly string[]> {
-    return await outstanding(context, await given.folder(given.data));
-}
 
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
 // data and its own `tart`; a hypervisor that could not be opened is asked again at the next call.

@@ -56,6 +56,8 @@ export function sized(cpus: string, memory: string, given: string): Size {
 
 // invariant: the size a Machinefile gives is a map of `cpus`, a whole number, and `memory` and `disk`, each a size as
 // the flags take it, `42G`; any of the three may be left out, and any other key or value is a bad size.
+// How much each asks is read at the create, once the flags have won, so a flag still replaces a default no machine could
+// have.
 export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
     const written = parsed(raw);
     if (written === undefined) {
@@ -80,14 +82,12 @@ export function sizeOf(raw: string | undefined): Omit<Defaults, 'image'> {
             }
             return value.toString();
         }
-        if (typeof value === 'string' && value !== '') {
+        if (typeof value === 'string') {
             return value;
         }
         throw badSize.of(`size.${key}: ${JSON.stringify(value)}`);
     };
-    const values = { cpus: text('cpus'), disk: text('disk'), memory: text('memory') };
-    sized(values.cpus, values.memory, values.disk);
-    return values;
+    return { cpus: text('cpus'), disk: text('disk'), memory: text('memory') };
 }
 
 // value: the defaults the keys of a resolved Machinefile give a create.

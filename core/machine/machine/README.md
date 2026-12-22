@@ -29,8 +29,8 @@ file to an existing machine does not resize it or switch its image.
 Use a Library image name. Only the last component names the image.
 `size` accepts a positive whole number for `cpus` and sizes such as
 `8G` for `memory` and `256G` for `disk`. The disk must be a whole number
-of GiB. Validation and creation check all defaults before applying any
-overrides.
+of GiB. A default no machine could have, such as zero CPUs, makes nothing
+unless a flag replaces it.
 
 Preview creation or start with `--plan`. A preview resolves the file,
 guest id, network and share paths against the current inventory.
@@ -38,12 +38,19 @@ It makes no claim, downloads nothing and follows no file. An installed
 Tart is required to read its guests. The actual operation checks again
 because the inventory may have changed.
 
-On a Mac the engine requires a usable device key before claiming a guest.
-It checks the image policy before cloning. A completed Linux build locks
-the base password before saving the image. Supported macOS images use
-the first-boot checks below. An unrecognized image cannot supply that
-assurance and creation is refused. Guests with an existing pin keep their login
-policy. The Linux simulator has no native Tart guests or Mac device identity.
+### Which login does a new machine get?
+
+On a Mac the engine requires a usable device key before it claims a guest
+made from an image Spwn fetched or built, because the only login left on
+it is that key's. Without one the answer is `machine.no-key` and nothing is
+made. A completed Linux build locks the base password before saving the
+image. Supported macOS images use the first-boot checks below.
+
+**An image you made with Tart works as before.** Spwn does not know how
+its login was set, so the machine is made without asking for a key and
+stays behind the Mac. The answer says so in one sentence: Spwn will never
+remove or change a password it did not set. The Linux simulator has no
+native Tart guests or Mac device identity.
 
 A failed file read can stop creation. After creation Spwn asks the new
 machine to follow the file. If that last step fails, the machine can already exist.
@@ -119,17 +126,26 @@ the shutdown request, the wait if the guest accepts it and any hard stop.
 Cancelling during the wait does not authorize a hard stop. Check
 whether shutdown already began.
 
-A silent macOS login gets one background probe per boot in the current
-engine. Changing the caller's project does not reset that limit. An
-explicit action can still run. An answer, start, stop or deletion clears
-the silence. Other guests keep their timed retries.
+A Mac at its login window answers no command until someone logs in. Spwn
+asks it again 15 seconds after the first silence, then [once a minute](internal/domain/silence.ts)
+for as long as it stays silent, one probe at a time. A login is therefore
+found within a minute with nothing to do. **No probe can lock an account.**
+A probe asks the guest's agent to run one word through Tart. It opens no
+session and offers no password, so it uses none of the ten attempts
+[macOS allows at its login window](https://support.apple.com/guide/security/passcodes-and-passwords-sec20230a10d/web)
+after a start. The [guest dial](../../engine/link/README.md#how-does-a-guest-login-differ)
+offers a key alone. An explicit action always runs and does not move the
+next probe. An answer, a start, a stop or a deletion clears the silence,
+and a probe asked during a start says nothing of the machine that follows.
+Other guests keep their shorter retries.
 
 ### What changes with the network?
 
 New machines default to `nat`. Only images requiring lockdown can
 request `bridged`. A locked guest whose old record omits the network
 uses **bridged**. Check before starting it. See [the two boots](../hypervisor/README.md#what-does-a-bridged-boot-require)
-for shares, Wi-Fi limits and interrupted starts.
+for shares, Wi-Fi limits and interrupted starts. A start answered
+`machine.interrupted` is freed by `spwn machines stop <machine> --yes`.
 
 [Lockdown](internal/infrastructure/own/lockdown.ts) runs through Tart
 as root in a recorded guest. The first run pins the guest's host key

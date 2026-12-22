@@ -24,6 +24,7 @@ import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
     store as images,
     keyOf,
+    knows,
     locks,
     own as ownImages,
     reclaimable,
@@ -228,9 +229,10 @@ type ListedFleet = Fleet &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
-function imageCalls(given: Parameters<typeof ownImages>[0]) {
-    const { builds, clock, open, recipes, shelf } = given;
-    return ownImages({ builds, clock, open, recipes, shelf });
+
+function buildsOf({ by }: Builds, owned: ReturnType<typeof own>) {
+    const { holds, mark, seal, unmark } = owned;
+    return { ...(by && { bake: by.bake }), holds, mark, seal: hereAlone(seal), unmark };
 }
 
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
@@ -240,6 +242,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
+        knows: knows(reach.shelf),
         locks: locks(reach.shelf),
         machinefiles: fleeted.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
@@ -256,18 +259,10 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     });
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const imageGrounds = {
-        builds: {
-            ...(fleeted.builds.by === undefined ? {} : { bake: fleeted.builds.by.bake }),
-            mark: owned.mark,
-            seal: hereAlone(owned.seal),
-            unmark: owned.unmark,
-        },
-        clock: reach.now,
-        open,
-        recipes: fleeted.builds.recipes,
-        shelf: reach.shelf,
-    };
+    const { recipes } = fleeted.builds;
+    const { now: clock, shelf } = reach;
+    const builds = buildsOf(fleeted.builds, owned);
+    const imageGrounds = { builds, clock, open, recipes, shelf };
     const creation = creationOf(reach.shelf);
     fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
@@ -279,7 +274,11 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             grounds.mac === true && name === thisMac
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
-        calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
+        calls: [
+            ...fleet.calls,
+            ...ownImages({ builds, clock, open, recipes, shelf }),
+            ...macCalls(macs),
+        ],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,

@@ -8,9 +8,10 @@ import { locks } from '../../../composition.ts';
 import { here } from '../../../contract/images.ts';
 import {
     buildFailed,
-    hostFailed,
+    nameHeld,
     noImage,
     noRecipe,
+    occupied,
     running,
     unpinned,
 } from '../../../contract/modes.ts';
@@ -261,7 +262,7 @@ describe('build', () => {
         // Then - the unchanged file is current and the changed one cannot displace it
         expect([same, changed, technology.asked().slice(5)]).toStrictEqual([
             { built: [], current: ['dev'] },
-            hostFailed.code,
+            occupied.code,
             [],
         ]);
     });
@@ -278,7 +279,7 @@ describe('build', () => {
 
             // Then - the build is refused, and the guest is neither asked for nor marked
             expect([built, technology.asked(), [...b.made.keys()]]).toStrictEqual([
-                hostFailed.code,
+                nameHeld.code,
                 [],
                 [],
             ]);

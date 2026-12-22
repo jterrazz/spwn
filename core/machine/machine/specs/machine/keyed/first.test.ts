@@ -1,13 +1,16 @@
+import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { hostKey, Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { own } from '../../../composition.ts';
+import { noKey } from '../../../contract/modes.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { deviceLine, KeyedGuest, keyless, lined } from '../__setup__/keyed.ts';
 import { made, sudoer } from '../__setup__/owned.ts';
 
 const locks = async () => await Promise.resolve(false);
+const knows = async () => await Promise.resolve(true);
 
 describe('first', () => {
     test.each([true, false])(
@@ -25,7 +28,11 @@ describe('first', () => {
                 root: sudoer,
                 shelf: inProcess(),
             };
-            const before = own({ ...host, key: lined(deviceLine()[0]), ...(fresh && { locks }) });
+            const before = own({
+                ...host,
+                key: lined(deviceLine()[0]),
+                ...(fresh && { knows, locks }),
+            });
             await before.calls
                 .find((one) => one.meta().name === 'machines.create')
                 ?.invoke(background(), '{"name":"dev","image":"ubuntu"}');
@@ -47,7 +54,7 @@ describe('first', () => {
             }
 
             // When - the next engine can no longer supply that key
-            const after = own({ ...host, key: keyless, locks });
+            const after = own({ ...host, key: keyless, knows, locks });
             await after.calls
                 .find((one) => one.meta().name === 'machines.start')
                 ?.invoke(background(), '{"name":"dev"}')
@@ -75,6 +82,7 @@ describe('first', () => {
             const fleet = own({
                 clock: () => made,
                 key: keyless,
+                knows,
                 locks: async () => await Promise.resolve(system === 'macos'),
                 open: async () => await Promise.resolve(fake(technology)),
                 reach: async () => await Promise.reject(new Error('no login')),
@@ -90,10 +98,39 @@ describe('first', () => {
 
             // Then - failure precedes clone and claim
             expect([
-                reason?.includes('device key'),
+                reason?.includes(noKey.code),
                 technology.asked(),
                 await shelf.all(background()),
             ]).toStrictEqual([true, [], []]);
         },
     );
+
+    test('an image made with Tart gives a machine that runs with no device key, and its owner is told what is unknown', async () => {
+        // Given - base-ubuntu made by hand, and a Mac with no device key
+        const technology = new Technology({ disk: 40, name: 'base-ubuntu' });
+        const guest = new KeyedGuest();
+        technology.inside = async (name, command) => await guest.inside(name, command);
+        const fleet = own({
+            clock: () => made,
+            key: keyless,
+            knows: async () => await Promise.resolve(false),
+            locks,
+            open: async () => await Promise.resolve(fake(technology)),
+            reach: async () => await Promise.reject(new Error('no login')),
+            root: sudoer,
+            shelf: inProcess(),
+        });
+        const words = new Program({ calls: fleet.calls, name: 'spwn' });
+
+        // When - a machine is made from it, then started
+        const create = ['machines', 'create', 'dev', '--image', 'base-ubuntu'];
+        const [exit, answer] = await words.told(background(), create);
+        const [started] = await words.told(background(), ['machines', 'start', 'dev']);
+
+        // Then - it runs, no step ran as root in it, and one sentence says what Spwn will not do
+        expect([exit, started, technology.where('dev')]).toStrictEqual([0, 0, 'behind']);
+        expect(answer).toContain(
+            'Spwn did not make the image base-ubuntu and does not know how its login was set, so it will never remove or change a password it did not set.',
+        );
+    });
 });

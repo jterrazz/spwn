@@ -3,7 +3,7 @@ import type { Machine } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../extension/vocabulary.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { keyOf, locks, pinned } from '../../../composition.ts';
+import { keyOf, knows, locks, pinned } from '../../../composition.ts';
 import { noRecipe } from '../../../contract/modes.ts';
 import { fetched, find, recipeOf } from '../../../internal/domain/image.ts';
 import { base, builtBase, code, from } from '../__setup__/images.ts';
@@ -134,22 +134,31 @@ describe('key', () => {
         shelf.plant(row.store, row.key, row.document);
 
         // When - creation asks whether that image requires a separate private macOS boot
-        const privateBoot = await locks(shelf)(context, row.key, 'create');
+        const privateBoot = await locks(shelf)(context, row.key);
 
         // Then - creation is allowed behind the Mac
         expect(privateBoot).toBe(false);
     });
 
-    test('an unknown local image cannot promise a locked first login', async () => {
-        // Given - the image has no completed build record or reviewed system
-        const lockdown = locks(inProcess());
+    test('an image made by hand declares no policy, and a sealed build is known', async () => {
+        // Given - one image with no record of Spwn's, and one whose build is recorded
+        const shelf = inProcess();
+        const row = builtBase();
+        shelf.plant(row.store, row.key, row.document);
 
-        // When - creation asks for its policy, then an older guest is read
-        const refusal = await lockdown(context, 'external', 'create').then(() => '', String);
-        const legacy = await lockdown(context, 'external');
+        // When - creation asks for the policy of each
+        const answers = await Promise.all(
+            ['external', row.key].map(async (name) => [
+                await locks(shelf)(context, name),
+                await knows(shelf)(context, name),
+            ]),
+        );
 
-        // Then - only new creation requires evidence of the image policy
-        expect([refusal.includes('locked login'), legacy]).toStrictEqual([true, false]);
+        // Then - neither is refused, and only the build's login is known
+        expect(answers).toStrictEqual([
+            [false, false],
+            [false, true],
+        ]);
     });
 
     test('testTheXcodeImageIsFetchedByItsDigestAndLockedDownAsMacOSIs', async () => {

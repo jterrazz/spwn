@@ -23,6 +23,7 @@ app/cli/specs/stories/help/typed.spec.yaml
 app/cli/specs/stories/images/closed-image-management.spec.yaml
 app/cli/specs/stories/images/fetch-linux.spec.yaml
 app/cli/specs/stories/images/inventory-linux.spec.yaml
+app/cli/specs/stories/images/leftovers-linux.spec.yaml
 app/cli/specs/stories/images/recipes-linux.spec.yaml
 app/cli/specs/stories/images/unknown-image-linux.spec.yaml
 app/cli/specs/stories/init/refused.spec.yaml
@@ -72,6 +73,7 @@ app/cli/specs/stories/machines/create-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/delete-asks-the-name.spec.yaml
 app/cli/specs/stories/machines/edit-sizes-linux.spec.yaml
 app/cli/specs/stories/machines/identity-linux.spec.yaml
+app/cli/specs/stories/machines/interrupted-linux.spec.yaml
 app/cli/specs/stories/machines/limits-linux.spec.yaml
 app/cli/specs/stories/machines/missing-guest-linux.spec.yaml
 app/cli/specs/stories/machines/rebuild-unavailable.spec.yaml

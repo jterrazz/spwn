@@ -23,6 +23,7 @@ import {
     keyPlaced,
     listedHere,
     lived,
+    madeByHand,
     madeByTheLife,
     ownTart,
     placesTheKey,
@@ -253,7 +254,7 @@ async function releasedTree(): Promise<void> {
     expect([opening, said, ended]).toStrictEqual([
         true,
         [
-            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+            madeByHand,
             '{"answer":{"id":"dev","name":"dev","state":"running"}}',
             listedHere('{"id":"dev","name":"dev","state":"running","disk":50}'),
             '{"answer":{"id":"dev","name":"dev","state":"stopped"}}',
@@ -332,7 +333,7 @@ async function concurrentReads(): Promise<void> {
             [true, true],
         ],
         true,
-        '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+        madeByHand,
         0,
     ]);
 }

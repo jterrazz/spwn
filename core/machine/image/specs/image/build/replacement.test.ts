@@ -3,6 +3,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { verified } from '../../../../hypervisor/contract/hypervisor.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { nameHeld, occupied } from '../../../contract/modes.ts';
 import { recipeOf } from '../../../internal/domain/image.ts';
 import { Images } from '../../../internal/infrastructure/own/store.ts';
 import {
@@ -115,7 +116,7 @@ describe('replacement', () => {
                 const message = await call.then(() => 'accepted', String);
 
                 return [
-                    message.includes('machines/new-name.yaml'),
+                    message.includes(occupied.code),
                     await shelf.all(context),
                     technology.asked(),
                     await technology.identity(context, 'neighbor'),
@@ -128,39 +129,6 @@ describe('replacement', () => {
             expect(both).toStrictEqual([expected, expected]);
             await verified(opened, context, name, { receipt, running: false });
             await receipt.release();
-        },
-    );
-
-    test.each(['dev', 'macos'])(
-        'a missing guest cannot release an occupied %s record',
-        async (name) => {
-            // Given - a completed image record with no corresponding guest after interruption
-            const technology = new Technology({ name: 'neighbor', disk: 12 });
-            const shelf = inProcess();
-            plant(shelf, {
-                name,
-                fetched: '2026-10-01T09:00:00Z',
-                source: older,
-                guest: 'missing',
-            });
-            const before = await shelf.all(context);
-
-            // When - the user requests that name again
-            const call =
-                name === 'macos'
-                    ? images(technology, shelf).update(context, { image: name })
-                    : builder(technology, shelf, new Map([[devFile, from(base)]]))[0].build(
-                          context,
-                          { machinefile: devFile },
-                      );
-            const message = await call.then(() => '', String);
-
-            // Then - uncertainty leaves the prior claim intact
-            expect([
-                message.includes('machines/new-name.yaml'),
-                await shelf.all(context),
-                technology.asked(),
-            ]).toStrictEqual([true, before, []]);
         },
     );
 
@@ -180,7 +148,7 @@ describe('replacement', () => {
 
         // Then - the build guest is never started
         expect([
-            message.includes('machines/new-name.yaml'),
+            message.includes(name === 'macos' ? occupied.code : nameHeld.code),
             await shelf.all(context),
             technology.asked(),
         ]).toStrictEqual([true, [], []]);

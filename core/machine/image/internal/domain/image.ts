@@ -134,13 +134,7 @@ export function read(document: string): Machine {
 // fetched: one running macOS before it reaches the network, as `fetched` says of macOS, and one running Linux, whose
 // base's own login its build locked, started behind the Mac. A built image whose system its record does not say yet,
 // its build not ended, declares nothing a start may trust, and is refused.
-export function locks(name: string, held: Held | undefined, purpose?: 'create'): boolean {
-    if (!held || held.machinefile === '') {
-        if (purpose === 'create') {
-            throw noImage.of(`${name}: no completed build establishes a locked login`);
-        }
-        return false;
-    }
+export function locks(name: string, held: Held): boolean {
     switch (held.system) {
         case 'macos': {
             return true;

@@ -1,5 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { lowSpace } from '../../../contract/modes.ts';
 import { disk, macOS } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
@@ -31,14 +31,10 @@ export async function capacityOf(
     context: Context,
     host: Making,
     order: Order,
-    given: { readonly source: Guest; readonly opened: Hypervisor },
+    given: { readonly source: Guest },
 ): Promise<number> {
-    const { opened, source } = given;
-    const locked = await host.locks?.(
-        context,
-        order.image,
-        opened.nativeGuests === false ? undefined : 'create',
-    );
+    const { source } = given;
+    const locked = await host.locks?.(context, order.image);
     const requested =
         disk(order.name, locked === true ? macOS : '', source.disk, order.size.disk) || source.disk;
     const reason = await host.pressure?.(context, requested);

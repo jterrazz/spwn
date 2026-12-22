@@ -72,8 +72,8 @@ describe('instance', () => {
         // Given - the same key reads counts and storage sizes
         const size = keys().find((key) => key.name === 'size');
 
-        // When - a CPU count is zero or fractional and memory lacks its unit
-        const reasons = ['{"cpus":0}', '{"cpus":1.5}', '{"memory":"4"}'].map((raw) => {
+        // When - a CPU count is fractional or text and memory is a number
+        const reasons = ['{"cpus":1.5}', '{"cpus":"2"}', '{"memory":4}'].map((raw) => {
             const failure = held(size?.accepts?.(raw));
             return [
                 failure?.mode.code,
@@ -142,33 +142,28 @@ describe('instance', () => {
         '{"cpus":9007199254740992}',
         '{"memory":"0G"}',
         '{"memory":"1KB"}',
-        '{"memory":""}',
         '{"disk":"999M"}',
         '{"disk":"1000000G"}',
-    ])('validation and creation both refuse %s before an override can hide it', async (size) => {
-        // Given - the same invalid defaults reach validation and creation
+    ])('a default of %s makes nothing, until flags replace it', async (size) => {
+        // Given - a file whose size no machine could have
         const host = new Ordered();
         const read = files({ bad: { ...linuxDev, size } });
         const machines = new Machines({ host, pages: [], unshared });
+        const making = async (flags: Partial<CreateInput>) =>
+            await instance(machines, read, context, asked({ from: 'bad', ...flags }));
 
-        // When - even a full set of flags would mask the bad field
-        const error = keys()
-            .find((key) => key.name === 'size')
-            ?.accepts?.(size);
-        const reason = await instance(
-            machines,
-            read,
-            context,
-            asked({ from: 'bad', cpus: '1', memory: '4G', disk: '256G' }),
-        ).then(() => '', String);
+        // When - a machine is made from it, then again with a flag for each quantity
+        const [bare] = await Promise.allSettled([making({})]);
+        const before = [...host.orders];
+        const made = await making({ cpus: '1', disk: '256G', memory: '4G' });
 
-        // Then - nothing is cloned or followed
+        // Then - the first is refused with nothing cloned, and the second is made and follows the file
         expect([
-            error?.message.startsWith('machine.bad-size'),
-            reason.includes('machine.bad-size'),
-            host.orders,
+            bare.status === 'rejected' && String(bare.reason).includes('machine.bad-size'),
+            before,
+            made.id,
             read.followed,
-        ]).toStrictEqual([true, true, [], []]);
+        ]).toStrictEqual([true, [], 'dev', ['dev bad']]);
     });
 
     // invariant: a file whose defaults are no image or no size makes nothing and follows nothing; a file that cannot be

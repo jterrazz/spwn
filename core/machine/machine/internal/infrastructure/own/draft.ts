@@ -6,6 +6,7 @@ import { imageNamed } from '../../domain/machine.ts';
 import type { Order } from '../../domain/machine.ts';
 import { nat } from '../../domain/network.ts';
 import { available, capacityOf } from './available.ts';
+import { noteOf } from './boot.ts';
 import type { Host } from './host.ts';
 import { networkFor } from './locked.ts';
 import { verified } from './record.ts';
@@ -31,7 +32,6 @@ export async function previewStart(host: Host, context: Context, name: string): 
         `machine.machines/${name}`,
     ];
     if (locked) {
-        writes.push(`pending-boots/${name}`);
         steps.push('Prove device login before disabling the base password');
         if (bridge || shared.shares.length > 0) {
             steps.push(
@@ -73,12 +73,15 @@ export async function previewCreate(host: Host, context: Context, order: Order) 
     const writes = [`machine.machines/${id}`, `vms/vms/${id}`];
     let capacity = order.size.disk;
     if (source) {
-        capacity = await capacityOf(context, host, order, { opened, source });
+        capacity = await capacityOf(context, host, order, { source });
     } else {
         steps.push(`Obtain ${order.image} and check its login policy and disk size`);
         writes.push(`vms/vms/${order.image}`, `machine.images/${order.image}`);
     }
-    if (host.locks && opened.nativeGuests !== false) {
+    const note = await noteOf(context, host, order.image);
+    if (note !== undefined) {
+        steps.push(note);
+    } else if (host.locks && opened.nativeGuests !== false) {
         steps.unshift('Require this Mac’s device key before claiming the name');
     }
     steps.push(

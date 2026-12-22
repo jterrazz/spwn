@@ -5,7 +5,7 @@ import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 
-function cleanup(after: number | undefined, fail: boolean) {
+function cleanup(after: number | undefined, fail: boolean, device = '/dev/test') {
     const host = new Host(
         { name: 'first', ephemeral: true, disk: 256, state: 'stopped' },
         { name: 'second', ephemeral: true, disk: 256, state: 'stopped' },
@@ -15,10 +15,11 @@ function cleanup(after: number | undefined, fail: boolean) {
     const remove = host.delete.bind(host);
     const measured = Object.assign(host, {
         space: async () => {
-            const free = calls.length === 0 ? 1024 : after;
+            const first = calls.length === 0;
+            const free = first ? 1024 : after;
             calls.push('sample');
             return await Promise.resolve(
-                free === undefined ? undefined : { device: '/dev/test', free },
+                free === undefined ? undefined : { device: first ? '/dev/test' : device, free },
             );
         },
     });
@@ -61,6 +62,17 @@ describe('space', () => {
             ]);
         },
     );
+
+    test('two samples of two devices say nothing of the space freed', async () => {
+        // Given - the store of the machines moved to another device while two throwaways are deleted
+        const { run } = cleanup(4096, false, '/dev/other');
+
+        // When - both are removed
+        const result = await run();
+
+        // Then - both deletions are told, and no difference between two unrelated disks
+        expect(result).toStrictEqual({ deleted: ['first', 'second'], running: [], space: [] });
+    });
 
     test('a partial cleanup retains the failure and the measurement', async () => {
         // Given - only the first throwaway can be removed

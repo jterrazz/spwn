@@ -3,7 +3,16 @@ import { libraryName } from '../../machinefile/contract/machinefile.ts';
 import { built, deleted, image, images, updated } from './documents.ts';
 import type { Built, Deleted, Image, Images, Updated } from './documents.ts';
 import { buildInput, imageInput, noInput, updateInput } from './inputs.ts';
-import { buildFailed, hostFailed, noImage, noRecipe, running, unpinned } from './modes.ts';
+import {
+    buildFailed,
+    hostFailed,
+    nameHeld,
+    noImage,
+    noRecipe,
+    occupied,
+    running,
+    unpinned,
+} from './modes.ts';
 
 // value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, or being
 // fetched by this engine now (plan amendment 146).
@@ -37,7 +46,7 @@ export const show: Reads<typeof imageInput, Image> = {
 
 export const update: Acts<typeof updateInput, Updated> = {
     answers: updated,
-    errors: [noImage, noRecipe, unpinned, buildFailed, running, hostFailed],
+    errors: [noImage, noRecipe, unpinned, buildFailed, running, occupied, nameHeld, hostFailed],
     example: 'images update macos',
     far: true,
     inputs: updateInput,
@@ -52,7 +61,7 @@ export const update: Acts<typeof updateInput, Updated> = {
 // build of a file of the project is refused before it runs.
 export const build: Acts<typeof buildInput, Built> = {
     answers: built,
-    errors: [noRecipe, unpinned, buildFailed, running, hostFailed],
+    errors: [noRecipe, unpinned, buildFailed, running, occupied, nameHeld, hostFailed],
     example: 'images build @spwn/ubuntu-24.04',
     far: true,
     here: (input) =>
@@ -64,7 +73,7 @@ export const build: Acts<typeof buildInput, Built> = {
     mark: 'acts',
     name: 'images.build',
     summary:
-        'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. Can replace a stopped image without confirmation.',
+        'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is never replaced.',
 };
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.

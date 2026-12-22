@@ -20,22 +20,28 @@ the pinned images, completed local builds and [Library images](../../../store/im
 whose names have not already been taken. `spwn images show <name>`
 reads one. A Library entry can appear before it has ever been built.
 
-| Command after `spwn`                  | Effect                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `images update macos`                 | Fetch the pinned image at an unused name. A different local digest blocks the update.       |
-| `images update`                       | Check only the pinned images this Mac already holds.                                        |
-| `images update ubuntu-24.04`          | Build the missing Library image. A changed recipe needs a new name.                         |
-| `images build @spwn/ubuntu-24.04`     | Build from the named Library file if the name is free.                                      |
-| `images build machines/dev.yaml`      | Build `dev` from the current project if the name is free.                                   |
-| `images delete macos --confirm macos` | Remove this Mac's image. Type the image name again. Machines made from it keep their disks. |
+| Command after `spwn`                  | Effect                                                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `images update macos`                 | Fetch the pinned image. One held at another digest blocks the update until you delete it.                    |
+| `images update`                       | Check only the pinned images this Mac already holds. One that is blocked holds back no other.                |
+| `images update ubuntu-24.04`          | Build the missing Library image. One built from another recipe blocks it until you delete it.                |
+| `images build @spwn/ubuntu-24.04`     | Build from the named Library file if the name is free.                                                       |
+| `images build machines/dev.yaml`      | Build `dev` from the current project if the name is free.                                                    |
+| `images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks. |
 
 **Build and update refuse to replace an image in place.** Even a stopped
 guest and its saved record cannot be switched together across a crash.
-Review the digest in `vm.image.from` and the bake list, save the recipe
-under an unused project filename such as `machines/new-name.yaml` and run
-`spwn images build machines/new-name.yaml`. Check the result with
-`spwn images show new-name`. Pinned fetches have fixed names. Keep the
-original until you have verified the separate image.
+The refusal is `image.occupied`. Run `spwn images delete <image> --confirm
+<image>`, then ask again. To compare both first, save the recipe under an
+unused project filename such as `machines/new-name.yaml` and build that.
+Pinned fetches have fixed names, so for them the delete is the way.
+
+A name held by a machine, or by a guest Spwn did not make, gives
+`image.name-held`. Nothing is removed. Use another filename for the recipe
+or delete the machine of that name. `macos` and `macos-xcode` have no other
+filename, so typing `images delete macos --confirm macos` also removes a
+guest made by hand under that name, with its disk. To keep that disk,
+rename the guest with Tart first.
 
 Give `images build` at least one file. The
 [command parser](../../kernel/command/words.ts) requires the
@@ -119,11 +125,16 @@ catalog. `here` alone cannot prove that the local recipe is unchanged.
 
 ## What can a failed build leave?
 
-A guest occupying the build name blocks the build. Either a guest or
-a record at the image name blocks a new build or fetch, including a
-record left by an interrupted operation. A failed clone can leave a guest requiring
-manual review. Neither a provisional record nor a guest newly appearing
-at a name permits rollback to delete it.
+A crash, a full disk or a guest removed with Tart can leave a record, a
+guest or both. **A record alone never holds a name.** Once Tart lists no
+guest under it, the next update or build clears it and goes on. If Tart's
+list cannot be read, nothing is cleared and the request is refused.
+
+A guest that is there keeps the name. `images delete` removes it with its
+record, finished or not, and the guest `build-<image>` an interrupted build
+left, which it stops first. The image's own guest is never stopped for a
+delete. A guest no record holds is left alone, except under a pinned name.
+See [who holds a name](internal/infrastructure/own/naming.ts).
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
 and the final image separately. Each uses its own [receipt](../hypervisor/README.md#what-protects-a-clone-during-cleanup).
@@ -131,8 +142,8 @@ A failed observation can be retried once without cancellation. The check
 does not repeat a dispatched stop or deletion. A mismatch or continued
 uncertainty blocks cleanup with that receipt. Failure to remove a verified
 build guest can leave it running with its record retained. Failure to
-clean up a fetch can leave a guest or record behind. Inspect the reported
-name before retrying.
+clean up a fetch can leave a guest behind. Its record then stays with it,
+so `images delete` can remove both.
 
 **A completed record can outlive the guest it described.** A missing
 or different fetched guest can cause a read to withdraw its saved

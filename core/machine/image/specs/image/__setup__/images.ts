@@ -79,6 +79,7 @@ export function images(technology: Technology, shelf: Shelf): Images {
 // whether the guest still ran, and whether it was Spwn's, then.
 export class Built {
     readonly made = new Map<string, string>();
+    readonly machines = new Set<string>();
     readonly baked: string[] = [];
     readonly marked: boolean[] = [];
     readonly sealed: string[] = [];
@@ -99,6 +100,10 @@ export class Built {
                 failing(this.fail);
                 await Promise.resolve();
             },
+            holds: async (_context, name) =>
+                await Promise.resolve(
+                    this.machines.has(name) ? 'machine' : this.made.has(name) ? 'build' : undefined,
+                ),
             mark: async (_context, guest, source) => {
                 if (this.made.has(guest)) {
                     throw new Error(`${guest} is taken`);

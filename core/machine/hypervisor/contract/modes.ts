@@ -57,6 +57,13 @@ export const unguarded = new Mode({
     when: 'a guest was asked onto the network with no lockdown to run on it',
 });
 
+export const interrupted = new Mode({
+    code: 'hypervisor.interrupted',
+    repair: 'run `spwn machines stop <machine> --yes`, which checks that it is stopped, then start it again',
+    type: refused,
+    when: 'the engine ended in the middle of an earlier private boot of this guest, so nothing says yet that it is stopped',
+});
+
 export const running = new Mode({
     code: 'hypervisor.running',
     repair: 'stop it, then delete it',

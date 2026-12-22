@@ -7,15 +7,16 @@ import {
     verified,
 } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
-import { taken } from '../../../../hypervisor/contract/modes.ts';
-import { buildFailed, running } from '../../../contract/modes.ts';
+import { buildFailed } from '../../../contract/modes.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
+import { benchFree, claimed, cleared, freed, marked } from './naming.ts';
+import type { Naming } from './naming.ts';
 import { withdraw } from './reclaim.ts';
-import { heldOf, noneHeld, occupied, reserve, stamped, written } from './record.ts';
+import { heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
-import { attempt, joined, refused, uncancelled } from './undo.ts';
+import { attempt, joined, uncancelled } from './undo.ts';
 
 // value: what a build needs beyond the hypervisor, handed by the one file that names the bricks: the record that says
 // Spwn made a guest, written on this Mac before the build guest is made and taken back once it is gone, which makes
@@ -26,10 +27,10 @@ import { attempt, joined, refused, uncancelled } from './undo.ts';
 export type Builds = Partial<Handed>;
 
 function complete(builds: Builds): Handed | undefined {
-    const { bake, mark, seal, unmark } = builds;
+    const { bake, holds, mark, seal, unmark } = builds;
     return bake === undefined || mark === undefined || seal === undefined || unmark === undefined
         ? undefined
-        : { bake, mark, seal, unmark };
+        : { bake, mark, seal, unmark, ...(holds && { holds }) };
 }
 
 // value: the images the engine fetched on this Mac, held as guests of the hypervisor open answers, each known by its
@@ -67,37 +68,24 @@ export class Images {
         return found && kept?.name === name ? kept : undefined;
     }
 
-    // invariant: neither a name nor a saved identity permits a recoverable swap across a restart.
-    async #available(context: Context, name: string): Promise<Hypervisor> {
-        const opened = await this.#open(context);
-        const guests = await opened.guests(context);
-        const named = guests.filter(
-            (one) => one.name.trim().toLowerCase().normalize('NFC') === name,
-        );
-        const [, found] = await this.#book.get(context, name);
-        if (named.some((guest) => guest.running)) {
-            throw running.of(name);
-        }
-        if (found || named.length > 0) {
-            throw occupied(name);
-        }
-        return opened;
+    async #naming(context: Context): Promise<Naming> {
+        const { holds, unmark } = this.#builds;
+        return { book: this.#book, holds, opened: await this.#open(context), unmark };
     }
 
-    async held(
-        context: Context,
-        name: string,
-        purpose?: 'update',
-    ): Promise<readonly [Held, boolean]> {
+    async #available(context: Context, name: string): Promise<Hypervisor> {
+        const at = await this.#naming(context);
+        await freed(context, at, name);
+        return at.opened;
+    }
+
+    async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
         const kept = await this.#record(context, name);
         const [opened, guest] = await this.#guest(context, name);
         if (
             kept?.guest !== undefined &&
             (!guest || (await identityOf(opened, context, name)) !== kept.guest)
         ) {
-            if (purpose === 'update') {
-                throw occupied(name);
-            }
             await withdraw(context, this.#book, name, kept.guest);
         }
         if (kept === undefined || guest === undefined || kept.fetched === '') {
@@ -141,11 +129,8 @@ export class Images {
         }
         const guest = recipe.guest();
         const opened = await this.#available(context, recipe.name);
-        const [, there] = await this.#guest(context, guest);
-        if (there !== undefined) {
-            throw taken.of(guest);
-        }
-        await handed.mark(context, guest, recipe.base);
+        await benchFree(context, await this.#naming(context), recipe.name);
+        await marked(handed.mark(context, guest, recipe.base), recipe.name);
         await build({
             book: this.#book,
             clock: this.#clock,
@@ -186,17 +171,11 @@ export class Images {
         }
     }
 
-    // invariant: an image deleted loses its record only once its guest is gone; a guest that runs is refused, never
-    // stopped for it.
-    async delete(context: Context, name: string): Promise<void> {
-        const [opened, guest] = await this.#guest(context, name);
-        if (guest !== undefined) {
-            await withdraw(context, this.#book, name);
-            const thrown = await attempt(opened.delete(context, name));
-            if (thrown !== undefined) {
-                throw refused(name, thrown);
-            }
-        }
-        await this.#book.delete(context, name);
+    async delete(context: Context, name: string): Promise<boolean> {
+        const claims = { book: this.#book, holds: this.#builds.holds };
+        return (
+            (await claimed(context, claims, name)) &&
+            (await cleared(context, await this.#naming(context), name))
+        );
     }
 }

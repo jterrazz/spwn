@@ -28,9 +28,7 @@ function held(own: Own): Gated {
                 await own.build(asked, recipe);
             },
             built: async (asked) => await own.built(asked),
-            delete: async (asked, name) => {
-                await own.delete(asked, name);
-            },
+            delete: async (asked, name) => await own.delete(asked, name),
             fetch: async (asked, image) => {
                 begun.resolve(undefined);
                 await gate.promise;

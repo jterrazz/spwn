@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 import { endedWithin, soon, unmade } from '../__setup__/homes.ts';
-import { call } from '../__setup__/life.ts';
+import { call, madeByHand } from '../__setup__/life.ts';
 import { codeOf, heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
 
 afterAll(async () => {
@@ -58,7 +58,7 @@ describe('unmade', () => {
             true,
             true,
             '{"answer":{"id":"dev","name":"dev"}}',
-            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+            madeByHand,
             'engine.cancelled',
             true,
             true,

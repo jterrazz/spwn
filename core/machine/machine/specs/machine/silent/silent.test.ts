@@ -58,53 +58,72 @@ describe('silent', () => {
         expect([calls, host.ran.length]).toStrictEqual([1, 2]);
     });
 
-    test('a failed action cannot renew background probes at the login window', async () => {
-        // Given - the only background probe this boot has already failed
+    test('a failed action never brings the next background probe sooner nor pushes it away', async () => {
+        // Given - a Mac at its login window, found silent by two readings
         const { fleet, host, move } = laid('macos');
         host.silent.add('dev');
-        const first = await read(fleet, 'dev');
+        await read(fleet, 'dev');
+        move(15_000);
+        await read(fleet, 'dev');
 
-        // When - an explicit action fails and the longest timed retry expires
-        const failed = await fleet
-            .run(background(), 'dev', ['true'])
-            .catch((error: unknown) => held(error)?.mode.code);
-        move(120_000);
-        const later = await read(fleet, 'dev');
+        // When - an action fails every ten seconds, and the minute after the second reading ends
+        for (let act = 0; act < 5; act += 1) {
+            move(10_000);
+            await fleet.run(background(), 'dev', ['true']).catch(() => undefined);
+        }
+        const acted = host.ran.length;
+        move(9999);
+        await read(fleet, 'dev');
+        const before = host.ran.length;
+        move(1);
+        await read(fleet, 'dev');
 
-        // Then - only that action was dispatched after the first reading
-        expect([failed, later, host.ran.length]).toStrictEqual(['machine.host-failed', first, 2]);
+        // Then - the five actions ran, and the reading ran at its minute alone
+        expect([acted, before, host.ran.length]).toStrictEqual([7, 7, 8]);
     });
 
-    test('a silent login window gets one background probe per boot and an action is never blocked', async () => {
-        // Given - a Mac guest that cannot answer at the login window
-        const { host, move, fleet } = laid('macos');
+    test('a Mac left at its login window is asked once a minute at most, for as long as it takes', async () => {
+        // Given - a Mac guest whose owner logs in a day later
+        const { fleet, host, move } = laid('macos');
         host.silent.add('dev');
 
-        // When - readers keep asking for two minutes, an ordinary action runs and the guest restarts
-        const first = await read(fleet, 'dev');
-        const observations = [];
-        for (let second = 0; second < 120; second += 1) {
+        // When - readers ask every second for an hour, then the owner logs in
+        for (let second = 0; second < 3600; second += 1) {
+            await read(fleet, 'dev');
             move(1000);
-            observations.push(await read(fleet, 'dev'));
         }
-        const count = host.ran.length;
+        const hour = host.ran.length;
         host.silent.delete('dev');
-        await fleet.run(background(), 'dev', ['true']);
-        const awake = await read(fleet, 'dev');
-        await fleet.stop(background(), 'dev');
-        await host.start(background(), 'dev');
-        host.silent.add('dev');
-        const next = await read(fleet, 'dev');
+        let waited = 0;
+        while ((await read(fleet, 'dev')) !== 'ok') {
+            move(1000);
+            waited += 1;
+        }
 
-        // Then - one probe, the action, the fresh reading and the next boot's probe
-        expect([
-            first.startsWith('failure.silent'),
-            observations.every((result) => result === first),
-            count,
-            awake,
-            next.startsWith('failure.silent'),
-            host.ran.length,
-        ]).toStrictEqual([true, true, 1, 'ok', true, 4]);
+        // Then - one probe a minute and the first two, and the login is found within a minute with nobody's help
+        expect([hour, waited <= 60]).toStrictEqual([61, true]);
+    });
+
+    test('a probe asked while a Mac boots is not the only one of that boot', async () => {
+        // Given - a Mac whose agent answers nothing until its start has ended
+        const { fleet, host } = laid('macos');
+        await host.stop(background(), 'dev');
+        const begin = host.start.bind(host);
+        let during = '';
+        host.start = async (context, id) => {
+            await begin(context, id);
+            host.silent.add('dev');
+            during = await read(fleet, 'dev');
+            host.silent.delete('dev');
+        };
+
+        // When - a reading comes in the middle of the start, and another once it ended
+        const starting = fleet.calls.find((call) => call.meta().name === 'machines.start');
+        await starting?.invoke(background(), '{"name":"dev"}');
+        const after = await read(fleet, 'dev');
+
+        // Then - the first said nothing of the machine that runs now
+        expect([during.startsWith('failure.silent'), after]).toStrictEqual([true, 'ok']);
     });
 
     test('a reading of a machine whose agent is silent is refused at once with the time it fell silent, never run, until its wait passes; each silence after makes the wait longer, 2 s, 5 s, 15 s, then 60 s', async () => {

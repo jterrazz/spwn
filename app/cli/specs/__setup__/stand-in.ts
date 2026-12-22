@@ -144,7 +144,7 @@ fi
 // invariant: in a ground that holds `own-tart` the engine's own machines are laid, once, before the first run of the
 // story (plan amendment 121 (d)): the engine's own `tart` of the stories at its place in the folder of data, with the
 // sum recorded beside it, every folder at 0700; and each guest the file names, a line `<name> running` or
-// `<name> stopped`, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
+// `<name> stopped`, or `<name> interrupted` for one whose private boot an engine never finished, a folder of the guests that `tart` keeps, or, for a line `unanswered`, a `tart` that answers no
 // run.
 function ownTart(tart: string, sum: string): string {
     return `if [ -e own-tart ] && [ ! -e "$HOME/.local/share/spwn-next/tart/tart.sum" ]; then
@@ -162,6 +162,7 @@ function ownTart(tart: string, sum: string): string {
             *)
                 mkdir -m 700 "$data/vms/vms/$guest"
                 [ "$state" = running ] && : > "$data/vms/vms/$guest/running"
+                [ "$state" = interrupted ] && (umask 077 && echo boot > "$data/vms/vms/$guest/.spwn-pending")
                 ;;
         esac
     done < own-tart

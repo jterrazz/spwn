@@ -282,7 +282,7 @@ describe('retry', () => {
 
         // Then - a cancellation permits a retry, a completed request prevents a second dispatch
         const expected = cancel ? empty : { ...empty, image: name, recorded: true };
-        const refusal = `FailureError: hypervisor.taken: ${name}. Spwn cannot safely replace this image. Review the pinned base and build a separate image with an unused filename, for example spwn images build machines/new-name.yaml.`;
+        const refusal = `FailureError: image.occupied: ${name}`;
         const changed = !cancel && result.changes.length > 0;
         const failed = cancel ? message.includes('cancelled') : message !== '';
         expect([fault.failed, fault.detached, failed, snapshot]).toStrictEqual([

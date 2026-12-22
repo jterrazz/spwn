@@ -56,18 +56,20 @@ Lockdown on `nat` uses the same first boot. Only a request with shares
 needs a second boot there. A normal `nat` start with no lockdown can
 use the shares immediately.
 
-**Check the guest after an interruption.** A crash can leave a guest
-running privately, stopped between boots, or already bridged. A guarded
-start reserves `pending-boots/<guest>` in the data directory before its
-first dispatch. Only completion clears that reservation. A failed
-sequence can therefore also require inspection. A later start refuses
-the name even if the guest looks stopped. Check the actual guest, its
-identity and its network before any manual recovery.
+**A start that ends badly leaves nothing to repair.** The engine reserves a
+private boot in the guest's own folder, `vms/vms/<guest>/.spwn-pending`,
+before it asks for it. Whether the lockdown fails, the second boot fails
+or you cancel, the engine [stops the guest and looks again](internal/application/guarded.ts).
+A boot cancelled before the guest came up is [watched until its run ends](internal/infrastructure/tart/live.ts)
+or the guest appears and is stopped. Once it is seen stopped, the
+reservation goes and the next start works.
 
-The [startup inventory](composition.ts) reads pending names without
-opening Tart. It never uses a name to stop, resume or bridge a guest.
-An unreadable inventory is an error. The engine owns calling this hook
-before serving requests.
+Only an engine that died in the middle, or a guest that would not stop,
+leaves the reservation. The next start then answers `hypervisor.interrupted`
+and boots nothing. `spwn machines stop <machine> --yes` stops the guest if
+it still runs, checks the list, then clears the doubt. The reservation
+belongs to that creation of the guest: a delete takes it away and a
+machine made again under the name has none.
 
 ## Which address can I trust?
 

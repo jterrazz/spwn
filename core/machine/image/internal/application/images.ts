@@ -2,25 +2,16 @@ import { createHash } from 'node:crypto';
 
 import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held as failure } from '../../../../kernel/failure/failure.ts';
-import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
-import {
-    buildFailed,
-    hostFailed,
-    noImage,
-    noRecipe,
-    running,
-    unpinned,
-} from '../../contract/modes.ts';
+import { noImage, noRecipe } from '../../contract/modes.ts';
 import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
+import { Bare, saying } from './said.ts';
 
 // value: what an image holds when nothing is held.
 const empty: Held = { fetched: '', machinefile: '', recipe: '', source: '', system: '' };
@@ -28,27 +19,6 @@ const empty: Held = { fetched: '', machinefile: '', recipe: '', source: '', syst
 // value: the order of Go's strings, by their UTF-8 bytes.
 function compared(a: string, b: string): number {
     return Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
-}
-
-// value: the refusals of this brick, said as they are.
-const own: readonly Mode[] = [running, noImage, noRecipe, unpinned, buildFailed];
-
-// invariant: a refusal of this brick is said as it is; anything else is the host's failure, with its cause.
-function said(name: string, error: unknown): FailureError {
-    const known = failure(error);
-    if (known !== undefined && own.some((mode) => mode.code === known.mode.code)) {
-        return known;
-    }
-    return hostFailed.because(name, error);
-}
-
-// value: what a call of the host answers, or the failure it is said as.
-async function saying<T>(name: string, asked: Promise<T>): Promise<T> {
-    try {
-        return await asked;
-    } catch (error) {
-        throw said(name, error);
-    }
 }
 
 // value: the digest of a Machinefile as its chain resolves it, key by key in the order of their names: what a bare
@@ -167,21 +137,19 @@ export class Images {
     }
 
     // invariant: bare updates consider only held images. A named update reads just its target.
-    // A current pin or recipe is reused. A changed one needs a free destination.
+    // A current pin or recipe is reused. A changed one is refused until its owner deletes it.
     async update(context: Context, input: UpdateInput): Promise<Updated> {
         if (input.image !== '' && !this.known.some((one) => one.name === input.image)) {
             return await this.#shelf(context, input.image);
         }
         const fetched: string[] = [];
         const current: string[] = [];
+        const bare = new Bare(context, input.image === '');
         for (const image of this.known) {
             if (input.image !== '' && input.image !== image.name) {
                 continue;
             }
-            const [held, there] = await saying(
-                image.name,
-                this.store.held(context, image.name, 'update'),
-            );
+            const [held, there] = await saying(image.name, this.store.held(context, image.name));
             if (input.image === '' && !there) {
                 continue;
             }
@@ -189,18 +157,22 @@ export class Images {
                 current.push(image.name);
                 continue;
             }
-            progressOf(context).step(`fetch ${image.name}`);
-            await this.#fetching.during(image.name, async () => {
-                await saying(image.name, this.store.fetch(context, image));
+            await bare.tried(async () => {
+                progressOf(context).step(`fetch ${image.name}`);
+                await this.#fetching.during(image.name, async () => {
+                    await saying(image.name, this.store.fetch(context, image));
+                });
+                fetched.push(image.name);
             });
-            fetched.push(image.name);
         }
+        bare.ended();
         return { current, fetched };
     }
 
     // invariant: every Machinefile named is read, and its recipe made, before anything is built, so a file that makes
     // no image refuses the whole call with nothing built. Bare, the images built here are read again from the
-    // Machinefile each was built from, and a changed or missing image still needs a free destination.
+    // Machinefile each was built from, and one whose guest is gone is built again, and a changed one is
+    // refused until its owner deletes it.
     async build(context: Context, input: BuildInput): Promise<Built> {
         const done: string[] = [];
         const current: string[] = [];
@@ -221,7 +193,7 @@ export class Images {
             for (const name of [...held.keys()].toSorted(compared)) {
                 const kept = held.get(name) ?? empty;
                 const recipe = await this.#recipe(context, kept.machinefile);
-                const [, there] = await saying(name, this.store.held(context, name, 'update'));
+                const [, there] = await saying(name, this.store.held(context, name));
                 if (there && kept.recipe === recipe.digest) {
                     current.push(name);
                     continue;
@@ -229,10 +201,14 @@ export class Images {
                 recipes.push(recipe);
             }
         }
+        const bare = new Bare(context, input.machinefile.trim() === '');
         for (const recipe of recipes) {
-            await saying(recipe.name, this.store.build(context, recipe));
-            done.push(recipe.name);
+            await bare.tried(async () => {
+                await saying(recipe.name, this.store.build(context, recipe));
+                done.push(recipe.name);
+            });
         }
+        bare.ended();
         return { built: done, current };
     }
 
@@ -250,7 +226,7 @@ export class Images {
             throw noImage.of(name);
         }
         const recipe = await this.#recipe(context, file);
-        const [held, there] = await saying(name, this.store.held(context, name, 'update'));
+        const [held, there] = await saying(name, this.store.held(context, name));
         if (there && held.recipe === recipe.digest) {
             return { current: [name], fetched: [] };
         }
@@ -275,23 +251,31 @@ export class Images {
 
     // invariant: an image this build fetches says by itself whether a machine made from it is locked down; one built
     // here is locked down as one of its system fetched is, read from its record; any other declares none.
-    async locks(context: Context, name: string, purpose?: 'create'): Promise<boolean> {
+    async locks(context: Context, name: string): Promise<boolean> {
         const known = this.known.find((one) => one.name === name);
         if (known !== undefined) {
             return known.lockdown;
         }
         const [held, recorded] = await saying(name, this.store.recorded(context, name));
-        return locks(name, recorded ? held : undefined, purpose);
+        return recorded && held.machinefile !== '' && locks(name, held);
     }
 
-    // invariant: only an image this Mac holds is deleted; its guest goes first, then its record.
-    async delete(context: Context, input: ImageInput): Promise<Deleted> {
-        const image = find(await this.#all(context), input.image);
-        const [, there] = await saying(image.name, this.store.held(context, image.name));
-        if (!there) {
-            throw noImage.of(image.name);
+    // value: whether this build fetched or built the image of that name, so knows how its login was set.
+    async knows(context: Context, name: string): Promise<boolean> {
+        if (this.known.some((one) => one.name === name)) {
+            return true;
         }
-        await saying(image.name, this.store.delete(context, image.name));
-        return { name: image.name };
+        const [held, recorded] = await saying(name, this.store.recorded(context, name));
+        return recorded && held.machinefile !== '' && held.fetched !== '';
+    }
+
+    // invariant: whatever stands under an image's name is deleted by it, a record without its guest and what an
+    // interrupted fetch or build left included; nothing there is no image.
+    async delete(context: Context, input: ImageInput): Promise<Deleted> {
+        const { image } = input;
+        if (!anImage(image) || !(await saying(image, this.store.delete(context, image)))) {
+            throw noImage.of(image);
+        }
+        return { name: image };
     }
 }

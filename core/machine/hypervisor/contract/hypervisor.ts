@@ -157,6 +157,9 @@ export type Hypervisor = {
     ) => Promise<readonly Stopped[]>;
     readonly rename: (context: Context, from: string, to: string) => Promise<void>;
     readonly resize: (context: Context, name: string, size: Size) => Promise<void>;
+    // value: the doubt an engine that died in a private boot left on this guest, settled once it is seen stopped; none
+    // is left alone.
+    readonly settle?: (context: Context, name: string) => Promise<void>;
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     readonly start: (context: Context, name: string, asked: Start) => Promise<void>;
     readonly stop: (context: Context, name: string, expected?: Expected) => Promise<void>;

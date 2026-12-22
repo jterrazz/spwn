@@ -14,6 +14,8 @@ import { attempt, is, joined, uncancelled } from './undo.ts';
 // value: what a build is handed, every part of it: the record that says Spwn made the build guest, written and taken
 // back, the image phase of its Machinefile, and the login its base gave, locked.
 export type Handed = {
+    // value: whose a guest is by the records of the machines: one an image is built in, any other machine, or none.
+    readonly holds?: (context: Context, guest: string) => Promise<'build' | 'machine' | undefined>;
     readonly bake: (context: Context, guest: string, machinefile: string) => Promise<void>;
     readonly mark: (context: Context, guest: string, base: string) => Promise<void>;
     readonly seal: (context: Context, guest: string, system: System) => Promise<void>;
@@ -68,8 +70,8 @@ async function dropped(building: Active, undo: Context): Promise<void> {
     await opened.delete(undo, name, guest);
 }
 
-// invariant: the provisional record alone authorizes no guest removal. A proved build guest that could
-// not be removed keeps its record. A guest already removed is never sought again during rollback.
+// invariant: the provisional record alone authorizes no guest removal here. A build guest that could not be removed
+// keeps its record, which lets the image's own delete remove it. A guest already removed is never sought again during rollback.
 async function undone(
     building: Active,
     failed: { readonly cause: unknown; readonly step: string },

@@ -13,7 +13,7 @@ import {
     required,
     string,
 } from '../../../../../kernel/schema/schema.ts';
-import { taken } from '../../../../hypervisor/contract/modes.ts';
+import { occupied } from '../../../contract/modes.ts';
 import type { Held } from '../../domain/image.ts';
 
 // value: what the engine keeps of an image it fetched or built, in its own memory: its name, the source it was fetched
@@ -112,12 +112,6 @@ export function stamped(at: Date): string {
     return at.toISOString().replace(/\.\d{3}Z$/u, 'Z');
 }
 
-export function occupied(name: string): Error {
-    return taken.of(
-        `${name}. Spwn cannot safely replace this image. Review the pinned base and build a separate image with an unused filename, for example spwn images build machines/new-name.yaml.`,
-    );
-}
-
 // invariant: the name may have been claimed since inventory was read. Only a new record can be ours to undo.
 export async function reserve(
     context: Context,
@@ -125,6 +119,6 @@ export async function reserve(
     record: ImageRecord,
 ): Promise<void> {
     if (!(await book.insert(context, record.name, written(record)))) {
-        throw occupied(record.name);
+        throw occupied.of(record.name);
     }
 }

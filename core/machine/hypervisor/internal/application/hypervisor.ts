@@ -1,7 +1,7 @@
 import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { behind, bridged, current, identityOf, verified } from '../../contract/hypervisor.ts';
+import { behind, identityOf } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Expected,
@@ -21,8 +21,9 @@ import { pinned, shared } from '../domain/source.ts';
 import { beforeBoot, Booted } from './booted.ts';
 import { bounded } from './bounded.ts';
 import type { Technology } from './gateway/technology.ts';
+import { guarded, settled, unsettled } from './guarded.ts';
 import { boots, checked, interfaceOf, withoutCancel } from './opened.ts';
-import { bootBuild, halt, made, running } from './operations.ts';
+import { addressed, bootBuild, halt, made, removable, running } from './operations.ts';
 
 // value: seconds to wait for an address.
 const leaseWait = 120;
@@ -30,6 +31,15 @@ const foundWait = 5;
 
 // value: a start onto the network once its interface is read and its run counted.
 type Bridging = { readonly onto: string; readonly run: number; readonly shares: readonly Share[] };
+
+// value: a private boot asked: what is told as it begins, the lockdown it runs, and where the guest boots next, empty
+// for behind the Mac.
+type Private = {
+    readonly booting: () => void;
+    readonly lockdown: Lockdown;
+    readonly onto: string;
+    readonly shares: readonly Share[];
+};
 
 // value: the guests of this Mac as the engine runs them; the proofs of lockdown it read stay in its memory alone.
 export class Hypervisor implements Contract {
@@ -52,11 +62,14 @@ export class Hypervisor implements Contract {
 
     readonly space = async (context: Context) => await this.technology.space?.(context);
 
-    // invariant: only a complete guarded sequence can retire its durable reservation.
+    readonly settle = async (context: Context, name: string) => {
+        await settled(this.technology, context, name);
+    };
+
     async start(context: Context, name: string, asked: Start): Promise<void> {
         const { lockdown, network, shares } = asked;
         shared(name, shares);
-        await this.technology.pending?.(context, name, false);
+        await unsettled(this.technology, context, name);
         if (network === behind && lockdown === undefined) {
             if (asked.receipt) {
                 await bootBuild(this.technology, context, name, asked.receipt);
@@ -70,26 +83,23 @@ export class Hypervisor implements Contract {
         if (lockdown === undefined) {
             throw unguarded.of(name);
         }
-        await this.#guarded(context, name, asked, lockdown);
-    }
-
-    async #guarded(
-        context: Context,
-        name: string,
-        asked: Start,
-        lockdown: Lockdown,
-    ): Promise<void> {
-        const { network, shares } = asked;
         const onto = network === behind ? '' : await interfaceOf(this.technology, context, name);
         if (onto !== '') {
             await this.#booted.alone(context, this.technology, { name, onto });
         }
-        const progress = progressOf(context);
         context.signal.throwIfAborted();
-        const release = await this.technology.pending?.(context, name, true);
+        await guarded(context, this.technology, name, async (booting) => {
+            await this.#guarded(context, name, { booting, lockdown, onto, shares });
+        });
+    }
+
+    async #guarded(context: Context, name: string, asked: Private): Promise<void> {
+        const { booting, lockdown, onto, shares } = asked;
+        const progress = progressOf(context);
         const run = await this.#next(context, name);
         progress.step(`private boot ${name}`);
         context.signal.throwIfAborted();
+        booting();
         await boots(name, this.technology.boot(context, name, []));
         progress.step(`verify lockdown ${name}`);
         const proof = await this.#locked(context, name, run, lockdown);
@@ -118,7 +128,6 @@ export class Hypervisor implements Contract {
                 this.#proofs.delete(name);
             }
         }
-        await release?.();
     }
 
     // value: the proof of this run, read by the lockdown at the address the guest leased behind the Mac; a guest that
@@ -204,14 +213,7 @@ export class Hypervisor implements Contract {
         if (typeof expected !== 'object') {
             await this.#drop(context, name);
         }
-        if (typeof expected === 'object') {
-            await verified(this, context, name, { receipt: expected, running: false });
-        } else if (expected !== undefined) {
-            const guest = await current(this, context, name, expected);
-            if (guest?.running !== false || context.signal.aborted) {
-                throw new Error('The guest changed before removal.');
-            }
-        }
+        await removable(this, context, name, expected);
         await this.technology.delete(context, name, expected);
         if (typeof expected === 'object') {
             await this.#drop(context, name);
@@ -238,13 +240,7 @@ export class Hypervisor implements Contract {
         if (booted !== undefined) {
             return booted;
         }
-        for (const network of [bridged, behind]) {
-            const found = await this.technology.address(context, name, network, foundWait);
-            if (found !== '') {
-                return found;
-            }
-        }
-        return '';
+        return await addressed(this.technology, context, name, foundWait);
     }
 
     // invariant: only the lease of a running guest is trusted for a share (plan amendment 141).

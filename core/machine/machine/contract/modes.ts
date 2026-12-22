@@ -145,6 +145,20 @@ export const unlocked = new Mode({
     when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
 });
 
+export const interrupted = new Mode({
+    code: 'machine.interrupted',
+    repair: 'run `spwn machines stop <machine> --yes`, which checks that it is stopped, then `spwn machines start <machine>`',
+    type: refused,
+    when: 'Spwn ended in the middle of an earlier start of this machine, before it could see whether it was stopped, so it is not started over',
+});
+
+export const noKey = new Mode({
+    code: 'machine.no-key',
+    repair: "open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there",
+    type: refused,
+    when: "this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started",
+});
+
 export const crowded = new Mode({
     code: 'machine.crowded',
     repair: 'stop the machine named above first, or connect the Mac to its network by Ethernet, then start it again',

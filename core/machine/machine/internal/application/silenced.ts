@@ -13,17 +13,25 @@ function since(id: string, at: Date): string {
 // invariant: a host whose machines' silences are kept, one fact per machine (`Silences`). A reading of a machine found
 // silent is refused at once, `failure.silent` saying since when, never run, until its wait has passed; a reading its
 // agent does not answer makes it silent, and says so the same way. An act always runs, and its agent's silence is kept
-// the same way. Any answer, a start or a stop forgets the silence; every other call is the host's own.
+// the same way. Any answer, a start or a stop forgets the silence, and once more as the start or the stop ends: a
+// probe asked while a machine boots says nothing of the machine it becomes. Every other call is the host's own.
 export function silenced(host: Host, clock: () => Date = (): Date => new Date()): Host {
     const silences = new Silences(clock);
     const probing = new Map<string, symbol>();
     const run = running(host, silences, probing);
+    const forget = (id: string): void => {
+        probing.delete(id);
+        silences.forget(id);
+    };
     const forgetting =
         (act: (context: Context, id: string) => Promise<void>) =>
         async (context: Context, id: string): Promise<void> => {
-            probing.delete(id);
-            silences.forget(id);
-            await act(context, id);
+            forget(id);
+            try {
+                await act(context, id);
+            } finally {
+                forget(id);
+            }
         };
     const start = forgetting(async (context, id) => {
         await host.start(context, id);
@@ -70,7 +78,7 @@ function running(host: Host, silences: Silences, probing: Map<string, symbol>): 
             if (from(error).mode !== silent || !current()) {
                 throw error;
             }
-            const found = silences.found(id, once);
+            const found = silences.found(id, system === macOS);
             throw reading ? silent.because(since(id, found.since), error) : error;
         } finally {
             if (probing.get(id) === probe) {

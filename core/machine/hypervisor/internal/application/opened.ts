@@ -83,8 +83,8 @@ export async function unread(
     }
 }
 
-// invariant: this explicit check is for guests known to be on the network. A pending
-// private boot is never proof of that, so it blocks the check before a stop.
+// invariant: this explicit check is for guests known to be on the network. A pending private boot is never proof of
+// that, so such a guest is left to its owner's stop and holds back no other guest's check.
 export async function checked(
     context: Context,
     onNetwork: readonly string[],
@@ -101,7 +101,9 @@ export async function checked(
         if (!guest.running || !onNetwork.includes(guest.name)) {
             continue;
         }
-        await host.technology.pending?.(context, guest.name, false);
+        if ((await host.technology.pending?.held(context, guest.name)) === true) {
+            continue;
+        }
         host.found(guest.name);
         const why = await unread(host.technology, context, guest.name, lockdown);
         if (why === '') {

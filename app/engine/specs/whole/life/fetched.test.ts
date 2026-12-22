@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { placed } from '../__setup__/homes.ts';
 import { answers, endedWithin, opened, soon, unmade } from '../__setup__/homes.ts';
-import { call } from '../__setup__/life.ts';
+import { call, madeByHand } from '../__setup__/life.ts';
 import { codeOf, heldPast, pullHeld, pulls } from './__setup__/pulled.ts';
 
 afterAll(async () => {
@@ -71,7 +71,7 @@ describe('fetched', () => {
                 [true, true],
                 [true, true],
             ],
-            '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50}}',
+            madeByHand,
             true,
             '{"answer":{"current":[],"fetched":["macos"]}}',
             0,

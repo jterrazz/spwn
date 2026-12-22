@@ -15,7 +15,7 @@ createServer((connection) => connection.once('data', () => connection.destroy())
 `;
 
 // invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME, as the oracle's
-// replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes. A
+// replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
 // TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
 const OWN_TART = `import { existsSync, readdirSync, rmSync } from 'node:fs';
@@ -34,6 +34,9 @@ if (args[0] === 'list') {
 } else if (args[0] === 'stop') {
     if (!existsSync(at(last))) { refuse('the virtual machine "' + last + '" does not exist', 1); }
     rmSync(join(at(last), 'running'), { force: true });
+} else if (args[0] === 'delete') {
+    if (!existsSync(at(last))) { refuse('the virtual machine "' + last + '" does not exist', 1); }
+    rmSync(at(last), { recursive: true });
 } else {
     refuse('the tart of the stories is not asked this: ' + args.join(' '), 64);
 }

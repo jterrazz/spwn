@@ -11,20 +11,29 @@ import { running as active, silent as quiet } from '../../../../hypervisor/contr
 import { noMachine, running } from '../../../contract/modes.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import type { Ran, Sized } from '../../application/gateway/host.ts';
-import { deletable, find, imageNamed } from '../../domain/machine.ts';
+import { imageNamed } from '../../domain/machine.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
-import { unheld } from '../../domain/name.ts';
 import { Benches } from './benches.ts';
-import { firstKey, keyBehind, listened, pin, pinBehind, prepared, sealedFor } from './boot.ts';
-import { created, marked, unclaimed } from './create.ts';
+import {
+    firstKey,
+    keyBehind,
+    listened,
+    noteOf,
+    pin,
+    pinBehind,
+    prepared,
+    sealedFor,
+} from './boot.ts';
+import { created, marked } from './create.ts';
+import { deleted, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
 import { forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { lockedStart, networkFor } from './locked.ts';
-import { document, listed, store, systemOf, verified, written } from './record.ts';
+import { behindStart, lockedStart, networkFor } from './locked.ts';
+import { document, listed, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is, watched } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -55,7 +64,9 @@ export class Host {
     home: ((context: Context) => Promise<Home>) | undefined;
     unshared: readonly string[] = [];
     // value: whether a machine made from the image of that name is locked down before it reaches the network.
-    locks: ((context: Context, image: string, purpose?: 'create') => Promise<boolean>) | undefined;
+    locks: ((context: Context, image: string) => Promise<boolean>) | undefined;
+    // value: whether Spwn fetched or built the image of that name.
+    knows: ((context: Context, image: string) => Promise<boolean>) | undefined;
     keys: Keys | undefined;
     // value: the dial of a guest's own sshd at an address, answered only by the host key of the print handed.
     reach: Reach | undefined;
@@ -156,11 +167,7 @@ export class Host {
             return;
         }
         const steps = await firstKey(context, this, at, kept);
-        await opened.start(context, name, {
-            lockdown: undefined,
-            network: 'behind',
-            shares: shared.shares,
-        });
+        await behindStart(context, at, shared);
         await still(context, shared, at);
         progressOf(context).step(`verify host key ${name}`);
         await pinBehind(context, this, at);
@@ -175,6 +182,12 @@ export class Host {
         this.onNetwork.closed(name);
         const opened = await this.open(context);
         await stopped(context, this, { name, opened });
+        await opened.settle?.(context, name);
+    }
+
+    async settle(context: Context, name: string): Promise<void> {
+        const opened = await this.open(context);
+        await opened.settle?.(context, name);
     }
 
     // invariant: invalid names and networks are refused before opening the hypervisor.
@@ -184,6 +197,10 @@ export class Host {
         const opened = await this.open(context);
         await prepared(context, this, opened, order.image);
         return await created(context, this, opened, order);
+    }
+
+    async noted(context: Context, image: string): Promise<string | undefined> {
+        return await noteOf(context, this, image);
     }
 
     async resize(context: Context, name: string, size: Size): Promise<void> {
@@ -206,22 +223,8 @@ export class Host {
         return await opened.sized(context, name);
     }
 
-    // invariant: only a stopped guest can be deleted. Its record stays until the guest is gone.
     async delete(context: Context, name: string): Promise<void> {
-        const machine = find(await this.machines(context), name);
-        deletable(machine);
-        const forget = await forgettable(context, this.book, machine, this.forget);
-        if (machine.state === 'not-made') {
-            await unclaimed(context, this.book, machine.id);
-        } else {
-            const opened = await this.open(context);
-            await this.benches.beforeDelete(context, name);
-            await opened.delete(context, name).catch((error: unknown) => {
-                throw is(error, active) ? running.of(name) : error;
-            });
-            await this.book.delete(context, name);
-        }
-        await forget();
+        await deleted(context, this, name);
     }
 
     // invariant: a command run as a reading is given the reading's time and no more; a guest whose agent answers
@@ -258,17 +261,8 @@ export class Host {
         await sealedFor(context, this, { name, opened: await this.open(context) }, system);
     }
 
-    // invariant: renaming only changes the display name. All ids remain reserved.
     async rename(context: Context, id: string, name: string): Promise<void> {
-        const [records] = await this.book.list(context);
-        const machines = records.map((row) => row.document);
-        unheld(machines, name, id);
-        await this.book.amend(context, id, (kept, found) => {
-            if (!found || kept === undefined) {
-                throw noMachine.of(id);
-            }
-            return written({ ...kept, name });
-        });
+        await renamed(context, this.book, id, name);
     }
 
     async made(context: Context, name: string): Promise<boolean> {
