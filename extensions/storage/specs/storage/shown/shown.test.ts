@@ -84,7 +84,7 @@ describe('shown', () => {
         // Given - a home where another folder takes the place right before the one shown is erased
         const root = laid(npmHome);
         const here = newMachine(mac, storage()).homed(root);
-        const held = await here.home(context);
+        const held = await here.home();
         const swapping: Home = {
             ...held,
             erase: async (asked, folder, identity) => {
