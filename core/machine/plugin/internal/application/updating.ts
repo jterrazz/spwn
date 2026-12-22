@@ -15,6 +15,7 @@ import type { Act, Notice } from './planning.ts';
 import { errorOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { LeftCopy } from './receipts.ts';
+import { owned } from './sharing.ts';
 
 // value: what an update of one record reads: the brick's handed ports, the machine, and the lists apt is asked from.
 type At = { readonly handed: Handed; readonly machine: Machine; readonly lists: Lists };
@@ -111,7 +112,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
 
 // value: whether a manager asks its index over the network, so one night it may not be heard.
 function distant(one: Install): boolean {
-    return providerOf(one.way)?.exact?.unheard !== undefined;
+    return providerOf(one.way)?.globals !== undefined;
 }
 
 // value: what an update runs, what it leaves, and what it says of the copies its steps replace besides their own.
@@ -121,32 +122,38 @@ type Updates = {
     readonly left: readonly LeftCopy[];
 };
 
-// value: the steps of each record. With `apart`, a plugin whose index is not heard is left, and said, and the others go on.
+// value: the steps of each record, the plugins not heard, and the copies left. With `apart`, a plugin whose index is not
+// heard is left, and said, and the others go on; its copies are looked at only then: a night with nothing newer says
+// nothing.
 async function each(
     context: Context,
     at: At & { readonly apart?: boolean },
     records: readonly Install[],
-): Promise<readonly [readonly Act[], readonly Notice[]]> {
+): Promise<readonly [readonly Act[], readonly Notice[], readonly LeftCopy[]]> {
+    const mine = at.apart === true ? { left: [], records } : await owned(context, at, records);
     const all: Act[] = [];
+    const copies = [...mine.left];
     const unheard: Notice[] = [];
-    for (const record of records) {
+    for (const record of mine.records) {
         try {
             all.push(...(await updated(context, at, record)));
         } catch (error) {
             if (at.apart !== true || !distant(record)) {
                 throw error;
             }
+            const theirs = await owned(context, at, [record]);
             const says = `${errorOf(error).message}; left as it is`;
-            unheard.push({ plugin: record.plugin, says });
+            copies.push(...theirs.left);
+            unheard.push(...theirs.records.map(({ plugin }) => ({ plugin, says })));
         }
     }
-    return [all, unheard];
+    return [all, unheard, copies];
 }
 
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
 // update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. The
 // archive is removed once they are read. Those the update runs (`sifted`) are asked of the same one for what else they
-// replace.
+// replace. A copy that is no longer Spwn's is known before its manager is asked.
 export async function updatedAll(
     context: Context,
     at: Pick<At, 'handed' | 'machine'> & { readonly apart?: boolean },
@@ -157,10 +164,10 @@ export async function updatedAll(
         context,
         at.machine,
         async (lists) => {
-            const [all, unheard] = await each(context, { ...at, lists }, records);
+            const [all, unheard, copies] = await each(context, { ...at, lists }, records);
             const { acts, left } = await sifted(all);
             const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
-            return { acts, besides: [...unheard, ...beside], left };
+            return { acts, besides: [...unheard, ...beside], left: [...copies, ...left] };
         },
         refreshingAnew,
     );

@@ -41,6 +41,22 @@ function older(from: string, to: Mac): { readonly stops: () => number; way: Tran
     };
 }
 
+// value: the way to a Mac that is told each stop and whose answer to it is the one given, none for one that never says.
+function saying(from: string, to: Mac, answer?: string): Transport {
+    const wire = new Wire(from, to);
+    return {
+        challenge: async (context) => await wire.challenge(context),
+        greet: async (context, greeting) => await wire.greet(context, greeting),
+        send: async (context, frame) => await wire.send(context, frame),
+        stop: async (context, frame) => {
+            await to.link.stop(context, from, frame);
+            return answer === undefined
+                ? await Promise.withResolvers<Uint8Array>().promise
+                : new TextEncoder().encode(answer);
+        },
+    };
+}
+
 describe('unknown', () => {
     // invariant: a far Mac that was told and does not say the act ended leaves it unknown, never stopped.
     test('a call that goes on past the wait is said unanswered, told to stop, and still runs', async () => {
@@ -60,7 +76,7 @@ describe('unknown', () => {
 
         // Then - a does not know, says why, and the act was still running
         expect([code(ended), then]).toStrictEqual(['link.unanswered', 'running']);
-        expect(said(ended)).toContain('mini was told to stop it');
+        expect(said(ended)).toContain('mini was asked to stop it');
     });
 
     // invariant: a line that is cut is no stop: the far Mac is told nothing and its act goes on.
@@ -106,5 +122,71 @@ describe('unknown', () => {
         expect([code(ended), job.ended]).toStrictEqual(['link.unanswered', 'running']);
         expect(said(ended)).toContain('the Spwn of mini does not know how to stop a call');
         job.finish();
+    });
+
+    // invariant: a far Mac that never answers the stop holds nobody: the call is waited for no longer than any told to
+    // stop, and the next one leaves.
+    test('a call that ends refused while its stop is never answered is unanswered, and frees the line', async () => {
+        // Given - a that waits a millisecond, and b that is told each stop and never answers one
+        const job = act(true);
+        const [a, b] = await jobbed(job, 1);
+        const ab = await a.link.dial(background(), b.line, saying(a.line, b));
+        const [context, stop] = withStop(background());
+        const ends = ending(a, ab, context);
+        await job.started;
+
+        // When - the act is stopped, and another call goes behind it
+        stop();
+        const next = asked(a, ab, 'whoami.read');
+        const ended = await ends;
+        const answered = await next;
+
+        // Then - a does not know what the stop did, says what b said, and the next call answered
+        expect(code(ended)).toBe('link.unanswered');
+        expect(said(ended)).toContain('mini did not say what became of the stop');
+        expect(said(ended)).toContain('what it began was taken back');
+        expect(answered).toBeUndefined();
+    });
+
+    test('a call that finished while its stop is never answered gives its answer', async () => {
+        // Given - a that waits a millisecond, and b that is told each stop and never answers one
+        const job = act(false);
+        const [a, b] = await jobbed(job, 1);
+        const ab = await a.link.dial(background(), b.line, saying(a.line, b));
+        const [context, stop] = withStop(background());
+        const ends = ending(a, ab, context);
+        await job.started;
+
+        // When - the act is stopped, and finishes all the same
+        stop();
+        job.finish();
+        const ended = await ends;
+
+        // Then - a is given what it made
+        expect(ended).toStrictEqual({ made: true });
+    });
+
+    // invariant: a call is said stopped only on the word of a far Mac that it was running and ends by the stop.
+    test.each([
+        String.raw`{"document":"{\"running\":false,\"stopping\":false}"}`,
+        String.raw`{"document":"{\"running\":false,\"stopping\":true}"}`,
+        String.raw`{"document":"{\"running\":true}"}`,
+        'no answer at all',
+    ])('a call that failed is never said stopped on the word %s', async (word) => {
+        // Given - an act at b, whose stops are answered that word
+        const job = act(true);
+        const [a, b] = await jobbed(job);
+        const ab = await a.link.dial(background(), b.line, saying(a.line, b, word));
+        const [context, stop] = withStop(background());
+        const ends = ending(a, ab, context);
+        await job.started;
+
+        // When - it is stopped, and ends refused
+        stop();
+        const ended = await ends;
+
+        // Then - a gives b's refusal as b's
+        expect(code(ended)).toBe('link.answered');
+        expect(said(ended)).toContain('what it began was taken back');
     });
 });

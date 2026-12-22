@@ -2,7 +2,9 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
 import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { withReceipts } from '../domain/record.ts';
+import { takesNone } from './beside.ts';
 import type { Exact } from './exact.ts';
 import { inventoryOf } from './held.ts';
 import { copyOf } from './identity.ts';
@@ -85,6 +87,9 @@ export async function before(
                 },
             );
         }
+        if (providerOf(act.taking.record.way)?.globals !== undefined) {
+            await inventoryOf(context, machine, act.taking.record.way);
+        }
         for (const name of act.taking.names) {
             const why = await leftBecause(context, machine, act.taking.record, name);
             if (why !== undefined) {
@@ -101,6 +106,7 @@ export async function before(
     }
     const { way } = act.exact;
     const now = await inventoryOf(context, machine, way);
+    await takesNone(context, machine, act.plugin, act.exact);
     return ({ exact, fresh }) => exact?.way === way && fresh !== false && !now.known(exact.name);
 }
 

@@ -97,10 +97,11 @@ cannot be read, the first difference can be missing from the explanation.
 - A person's stop and a cut line are different things. A [stop](internal/application/stopping.ts)
   goes to the far Mac as `link.stop`, on the connection that carries the
   call, and reaches a running call of that device only. The call then answers
-  one of three ways: its own answer when it finished all the same,
-  `link.stopped` when it ended without finishing, or `link.unanswered` when
+  one of three ways: its own answer when it finished or failed by itself,
+  `link.stopped` when it ended by the stop, or `link.unanswered` when
   this Mac does not know. An act that cannot stop half way is never cut. It
-  runs to its end. This Mac waits ten seconds, then closes the connection.
+  runs to its end. This Mac waits ten seconds for the call and for what
+  became of the stop, then closes the connection.
 - A cut line, or an asker that goes away, tells the far Mac nothing, so work
   it began goes on. A call that left without an answer fails with
   `link.unanswered`, never as a refusal. Look at the far Mac before asking again.

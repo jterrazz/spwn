@@ -123,6 +123,23 @@ describe('preview', () => {
         ]);
     });
 
+    test.each(['apply', 'update'])(
+        'the plan of an %s leaves a machine just made as covered as it was',
+        async (act) => {
+            // Given - a machine just made with a preview
+            const { on } = await pressing();
+            const { digest } = await preview(on);
+            await create(on, digest);
+
+            // When - the plan of the act is asked, and nothing runs
+            const [exit] = await on.run('machinefile', act, '--on', 'dev', '--plan');
+
+            // Then - its plan is still held to the preview, with no difference
+            const { covered: held, differences } = await covered(on, digest);
+            expect([exit, held, differences]).toStrictEqual([0, true, []]);
+        },
+    );
+
     test('a system Spwn makes no machine of is refused', async () => {
         // Given - the composed core
         const { on } = await pressing();

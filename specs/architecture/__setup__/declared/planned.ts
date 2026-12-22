@@ -40,19 +40,13 @@ export const unplanned: Readonly<Record<string, string>> = {
         'it writes a draft in a folder the person names, applies nothing, and refuses a folder that holds one',
     'ports.declare':
         'it lists a route something else opened, opens none, and `undeclare` takes it back',
-    'ports.https': 'owed: the links it changes',
-    'ports.share': 'owed: who reaches the port, and by which link',
     'ports.undeclare': 'it takes one line off a list and closes nothing',
-    'ports.unshare': 'owed: the links it closes',
     'preferences.edit': 'it opens the editor of the person on their own file, and writes nothing',
     'rules.choose': 'one rule at the value the command writes',
     'rules.disable': 'one switch, and its sentence says what the rule no longer does',
     'rules.enable': 'one switch, and its sentence says what the rule will do',
     'servers.disable': 'one switch: the machine keeps running, and nothing is deleted',
     'servers.enable': 'owed: what starts with the Mac, and what is watched',
-    'settings.refresh': 'owed: the level it applies and the one there',
-    'settings.set': 'owed: the value there, the value written and what restarts',
-    'settings.unset': 'owed: the value it gives back',
     'sources.add':
         'the command writes the name and the address it follows, and `sources remove` takes it back',
     'sources.remove':
