@@ -1,6 +1,7 @@
 import { noMachine } from '../../../../engine/host/host.ts';
 import { atHome, unmade } from '../../../../engine/host/told.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
+import { shownAddress, shownWords } from '../../../../kernel/secret/address.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
@@ -75,7 +76,7 @@ function rehearsal(command: readonly string[]): Ran | undefined {
 // value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
 // step that holds it says what it waits for and never matches the step of the guest that read the address.
 function served(command: readonly string[]): Ran | undefined {
-    const at = command.at(-1) ?? '';
+    const at = shownAddress(command.at(-1) ?? '');
     return command[0] === 'curl' && command.includes('--proto-redir')
         ? { exit: 0, output: `# the script ${at} serves, read once the machine exists` }
         : undefined;
@@ -181,7 +182,7 @@ export function blank(facts: Traits): Blank {
             const command = bare(words);
             const body = served(command);
             if (body !== undefined) {
-                unanswered.set(`the script ${command.at(-1) ?? ''} serves`, 'script');
+                unanswered.set(`the script ${shownAddress(command.at(-1) ?? '')} serves`, 'script');
                 return await Promise.resolve(body);
             }
             const kept = homeFile(command);
@@ -195,7 +196,7 @@ export function blank(facts: Traits): Blank {
             const answered = tabled(command);
             if (answered === undefined) {
                 unanswered.set(
-                    `what the command ${command.join(' ').slice(0, 120)} answers`,
+                    `what the command ${shownWords(command).join(' ').slice(0, 120)} answers`,
                     'command',
                 );
             }
