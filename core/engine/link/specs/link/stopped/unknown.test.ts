@@ -20,7 +20,9 @@ function older(from: string, to: Mac): { readonly stops: () => number; way: Tran
             challenge: async (context) => await wire.challenge(context),
             greet: async (context, greeting) => {
                 const hello = new TextDecoder().decode(await wire.greet(context, greeting));
-                return new TextEncoder().encode(hello.replace(/"link":"sha256:[0-9a-f]+",(?="notes")/u, ''));
+                return new TextEncoder().encode(
+                    hello.replace(/"link":"sha256:[0-9a-f]+",(?="notes")/u, ''),
+                );
             },
             send: async (context, frame) =>
                 await Promise.race([
