@@ -1,6 +1,6 @@
 # automations
 
-See what a machine runs with no window, and remove what should not.
+See what runs on a Mac with no window, and remove it from a guest Mac.
 
 In this build, This Mac can list jobs but cannot verify orphans or remove jobs. Verification and removal need a target with both `launchctl` and the required file operations.
 

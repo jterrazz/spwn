@@ -1,6 +1,6 @@
 # storage
 
-See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.
+See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.
 
 In this build, `--on` selects the home for cleanup, erase and move.
 On This Mac, `storage free` needs both `--folder .cache` and bare `--yes`.

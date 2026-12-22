@@ -113,9 +113,9 @@ export const linked = new Mode({
 
 export const homeless = new Mode({
     code: 'storage.no-home',
-    repair: 'run it for This Mac',
+    repair: 'check that the machine is running, then run it again',
     type: refused,
-    when: 'the files of a home are erased and moved on This Mac alone',
+    when: 'the home of the machine could not be opened, so nothing changed',
 });
 
 export const notErased = new Mode({
@@ -237,7 +237,7 @@ export const erase = {
     name: 'storage.erase',
     names: 'plugin',
     summary:
-        'Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.',
+        'Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.',
 } as const;
 
 export const move = {
@@ -252,5 +252,5 @@ export const move = {
     name: 'storage.move',
     names: 'plugin',
     summary:
-        'Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.',
+        'Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.',
 } as const;

@@ -61,7 +61,7 @@ export const enable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is marked as a server, and its check is asked from it each time it is read. Spwn does not start it, bring it back when it stops, open it to the network or keep its disk: a throwaway stays one, which an upkeep rule can delete once stopped, until `machines keep` keeps it',
+            'the machine is marked as a server: Spwn asks its check each time its servers are listed, and neither starts it, brings it back nor protects it from a stop',
     }),
     errors: [badCheck, declared],
     example: 'servers enable --on mini-web --check https://web.example/health --confirm mini-web',
@@ -75,14 +75,14 @@ export const enable = {
     mark: 'confirm',
     name: 'servers.enable',
     summary:
-        'Mark a machine as a server and keep the check asked when it is read. It is not started, restarted or kept from deletion.',
+        'Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.',
 } as const;
 
 export const disable = {
     answers: server,
     confirm: () => ({
         consequence:
-            'the machine is no longer marked as a server, so its check is no longer asked; it keeps running, nothing is deleted, and its check is kept for the next enable',
+            'the machine is no longer marked as a server; it keeps running, and its check and its data are kept',
     }),
     errors: [notAServer, declared],
     example: 'servers disable --on mini-web --yes',

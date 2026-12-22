@@ -1,9 +1,9 @@
 # servers
 
-Mark a machine as a server, and read whether it and its check answer.
+Mark a machine as a server, and check that it answers each time its servers are listed.
 
 In this build, server mode records a switch and an optional check run from the machine.
-It does not start or restart the machine, expose it to others or keep it from deletion.
+It does not start the machine, bring it back when it stops, expose it to others or keep it from deletion.
 
 A stopped throwaway can still qualify for [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
 To keep `dev`, run `spwn machines keep dev` and check its status.
@@ -29,7 +29,8 @@ These are three separate facts.
 | The machine and its check answer | `spwn servers list`  | The check is asked and shown |
 | Its disk is kept from upkeep     | `spwn machines keep` | Nothing                      |
 
-The question asked by `servers enable` says so before a throwaway is marked.
+A throwaway marked as a server stays a throwaway: an upkeep rule can delete it
+once it is stopped, until `spwn machines keep` keeps it.
 
 ## Which switch wins?
 

@@ -85,12 +85,12 @@ export const remove = {
         consequence: `the job ${input.label}, which stops and no longer starts by itself`,
     }),
     errors: [notYours, spwnsOwn, outside, noJobManager, unreadable, notRemoved],
-    example: 'automations remove this-mac com.example.sync --confirm com.example.sync',
+    example: 'automations remove com.example.sync --on build --confirm com.example.sync',
     inputs: {
         label: { help: 'the label of the job, as automations list names it', how: 'argument' },
     },
     mark: 'confirm',
     name: 'automations.remove',
     names: 'label',
-    summary: "Remove a job of the machine's user: stop it, then delete its file.",
+    summary: "Remove a job of a guest Mac's user: stop it, then delete its file.",
 } as const;
