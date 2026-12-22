@@ -3,7 +3,7 @@ import type { Context, Machine } from '@spwn/core/extension';
 
 import type { Meter, Weigher } from '../../application/gateway/meter.ts';
 import { diskstats, ioreg, netDev, netstat } from '../../domain/counts.ts';
-import { linuxPrograms, linuxReading, macPrograms } from '../../domain/programs.ts';
+import { linuxPrograms, macPrograms } from '../../domain/programs.ts';
 import {
     busy,
     disk,
@@ -15,6 +15,7 @@ import {
     processors,
 } from '../../domain/reading.ts';
 import type { Size, System } from '../../domain/reading.ts';
+import { linuxReading, macReading } from '../../domain/reducing.ts';
 
 type Programs = {
     readonly disk: string;
@@ -54,6 +55,13 @@ const asked: Readonly<Record<System, Programs>> = {
         writtenOf: ioreg,
     },
 };
+
+// value: how the programs of each system are read: what the reading is called when it fails, the script the machine
+// runs, which says shares and names alone, and what reads its answer.
+const weighed = {
+    linux: ['/proc', linuxReading, linuxPrograms],
+    macos: ['ps', macReading, macPrograms],
+} as const;
 
 // invariant: a failure is said by its sentence, never by its code nor the codes it carries, so what the overview and
 // the page say of a reading that did not answer is words a person reads (E2E-FIX-A #8).
@@ -115,13 +123,7 @@ export const kernel: Meter & Weigher = {
     },
     programs: async (context, machine) => {
         const system = kernelOf(await run(context, machine, 'uname -s'));
-        if (system === 'linux') {
-            return linuxPrograms(
-                await answered(context, machine, '/proc', ['/bin/sh', '-c', linuxReading]),
-            );
-        }
-        const cores = processors(await run(context, machine, asked.macos.processors));
-        const shares = await run(context, machine, 'ps -A -o pid=,pcpu=,ucomm=');
-        return macPrograms(shares, await run(context, machine, 'ps -A -o pid=,comm='), cores);
+        const [named, script, programs] = weighed[system];
+        return programs(await answered(context, machine, named, ['/bin/sh', '-c', script]));
     },
 };

@@ -52,10 +52,17 @@ nobody knows, and that is no `false`. Read
 `activity.cause` answers when someone asks, never on the clock. It reads the
 machine only when its verdict is overloaded, once per sample, and keeps
 nothing in the history. It names [one to three programs](internal/domain/programs.ts)
-when they use at least half of what the machine is busy with, and none
-otherwise: load also counts work that waits on a disk. A name is an app's or
-an executable's, never a path or an argument. A machine that cannot be read is
-`not-known`, with why. The call stays on this Mac: a paired device cannot ask it.
+when they use at least half of what the machine is busy with. Otherwise it
+names none and says why: what overloaded it seems over, its work waits, many
+short programs, one with no name to say, or Spwn could not tell. It reads
+three seconds of a Linux machine and `ps`'s last minute of a Mac, and says
+which in `over`.
+
+A name is an app's or an executable's, cut at 40 letters. [The machine itself](internal/domain/reducing.ts)
+reduces each process to a share and that name, so no path or argument leaves
+it. A Mac cuts an executable's name at 16 bytes. Programs of other accounts
+are named too, on Linux by the first word of the kernel's name for them. A
+machine that cannot be read is `not-known`, with why. The call stays on this Mac: a paired device cannot ask it.
 
 The first sample of a span has no rate. [Disk writes and network receipts](internal/application/samples.ts)
 need consecutive readings with both counters. A missing or decreasing counter

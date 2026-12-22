@@ -60,10 +60,11 @@ export class Causes {
         const base = { machine: machine.name(), at, busy };
         try {
             const load = await this.#weigher.programs(context, machine);
-            const programs = explaining(load, busy);
+            const { programs, why } = explaining(load, busy);
+            const read = { ...base, over: load.over, used: load.used };
             return programs.length === 0
-                ? { ...base, cause: 'unexplained', used: load.used }
-                : { ...base, cause: 'programs', used: load.used, programs };
+                ? { ...read, cause: 'unexplained', why }
+                : { ...read, cause: 'programs', programs };
         } catch (error) {
             const why = error instanceof Error ? error.message : String(error);
             return { ...base, cause: 'not-known', why };

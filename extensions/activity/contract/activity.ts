@@ -112,14 +112,16 @@ export const weighing = wire.document('Weighing', {
 });
 
 // value: why a machine is overloaded: `programs`, the one to three that explain it, the heaviest first; `unexplained`,
-// when no program does, as when work waits on a disk, and none is named; `not-overloaded`, when nothing was read; or
-// `not-known`, with why. `busy` is the figure of the last sample, `used` the share of the processors in use when the
-// programs were read, at `at`.
+// when Spwn names none, with why: what overloaded it seems over, its work waits, many short programs, one with no name
+// to say, or it could not be told; `not-overloaded`, when nothing was read; or `not-known`, with why. `busy` is the
+// figure of the last sample, `used` the share of the processors in use over the `over` seconds the programs were read
+// for: three on Linux, from `at`, about the last sixty on a Mac.
 export type Cause = {
     readonly machine: string;
     readonly cause: 'not-known' | 'not-overloaded' | 'programs' | 'unexplained';
     readonly at?: string;
     readonly busy?: number;
+    readonly over?: number;
     readonly used?: number;
     readonly programs?: readonly Weighing[];
     readonly why?: string;
@@ -130,6 +132,7 @@ export const caused = wire.document('Cause', {
     cause: wire.words('programs', 'unexplained', 'not-overloaded', 'not-known'),
     at: wire.sometimes(wire.text()),
     busy: wire.sometimes(wire.integer()),
+    over: wire.sometimes(wire.integer()),
     used: wire.sometimes(wire.integer()),
     programs: wire.sometimes(wire.list(weighing)),
     why: wire.sometimes(wire.text()),
@@ -195,5 +198,5 @@ export const cause = {
     mark: 'reads',
     name: 'activity.cause',
     summary:
-        'Say which programs overload a machine, at most three by name, or that none explains it. The machine is read only when it is overloaded, once per sample.',
+        'Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.',
 } as const;

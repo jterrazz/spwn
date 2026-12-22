@@ -31,7 +31,7 @@ When it fails:
 
 ## activity cause
 
-Say which programs overload a machine, at most three by name, or that none explains it. The machine is read only when it is overloaded, once per sample.
+Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.
 
 ```sh
 spwn-next activity cause dev

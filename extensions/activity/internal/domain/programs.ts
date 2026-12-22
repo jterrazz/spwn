@@ -1,15 +1,23 @@
-import { fields, integer } from './words.ts';
+import { linuxOver, macOver } from './reducing.ts';
 
 // value: one program at work, all its processes together: the name a person knows, the share of every processor of the
 // machine they use, in whole percent, and how many they are.
 export type Program = { readonly name: string; readonly processes: number; readonly share: number };
 
-// value: what the processors of a machine do: the share of them in use, by anything, and the programs that use them,
-// the heaviest first.
-export type Load = { readonly programs: readonly Program[]; readonly used: number };
+// value: what the processors of a machine did over the seconds `over`: the share of them in use, by anything, the
+// programs that used them, the heaviest first, and the share of the processes with no name to say. A Linux machine says
+// more: the share its processes that wait would use, what no process still there accounts for, and the processes begun
+// each second.
+export type Load = {
+    readonly over: number;
+    readonly programs: readonly Program[];
+    readonly unnamed: number;
+    readonly used: number;
+    readonly waits?: number;
+    readonly missed?: number;
+    readonly begun?: number;
+};
 
-// value: one process at work: its share, in percent of every processor, and the name of its program, empty when the
-// machine says none that is safe to say.
 type Process = { readonly name: string; readonly share: number };
 
 const refused = 'the machine did not say its programs';
@@ -18,158 +26,113 @@ function whole(share: number): number {
     return Math.min(100, Math.round(share));
 }
 
-function gathered(processes: readonly Process[], used: number): Load {
+const longest = 40;
+
+// invariant: a name is one line of at most forty letters: no control, direction or invisible mark, nor half a letter
+// the kernel cut, is left in it, whoever named the file.
+export function plain(name: string): string {
+    const letters = Array.from(name.replaceAll(/[\p{C}\p{Zl}\p{Zp}\uFFFD]/gu, '').trim());
+    return letters.length > longest
+        ? `${letters.slice(0, longest - 1).join('')}…`
+        : letters.join('');
+}
+
+function gathered(processes: readonly Process[]): Pick<Load, 'programs' | 'unnamed'> {
     const held = new Map<string, { processes: number; share: number }>();
     for (const { name, share } of processes) {
         const before = held.get(name) ?? { processes: 0, share: 0 };
         held.set(name, { processes: before.processes + 1, share: before.share + share });
     }
+    const unnamed = whole(held.get('')?.share ?? 0);
     held.delete('');
     const programs = [...held]
         .toSorted(([, a], [, b]) => b.share - a.share)
         .map(([name, one]) => ({ name, processes: one.processes, share: whole(one.share) }));
-    return { programs, used: whole(used) };
+    return { programs, unnamed };
 }
 
-// value: the service of macOS each virtual machine of a Mac runs in, whichever app started it, by a name a person knows.
-const known = new Map([['com.apple.Virtualization.VirtualMachine', 'Virtual machine']]);
-
-// invariant: a process of a Mac is named by the app that holds it, else by its executable. The path it says is its own
-// to write, and may hold what it was started with: it is believed only when it ends in the name the kernel holds,
-// which is cut at 16 bytes; else the kernel's name alone is said.
-export function macName(kernel: string, path: string): string {
-    const last = path.split('/').at(-1) ?? '';
-    if (!path.startsWith('/') || kernel === '' || !last.startsWith(kernel)) {
-        return kernel;
-    }
-    return /\/(?<app>[^/]+)\.app\//u.exec(path)?.groups?.app ?? known.get(last) ?? last;
-}
-
-// invariant: the programs of a Mac are read from two lists of `ps`: each process, its share of one processor over the
-// last minute and the name the kernel holds; then each process and the path it says.
-export function macPrograms(shares: string, paths: string, cores: number): Load {
-    const said = new Map(
-        paths.split('\n').map((line) => {
-            const { path = '', pid = '' } =
-                /^\s*(?<pid>\d+)\s+(?<path>.*?)\s*$/u.exec(line)?.groups ?? {};
-            return [pid, path] as const;
-        }),
-    );
-    const processes = shares.split('\n').flatMap((line): Process[] => {
-        const { kernel, pid, share } =
-            /^\s*(?<pid>\d+)\s+(?<share>\d+[.,]\d+)\s+(?<kernel>.*?)\s*$/u.exec(line)?.groups ?? {};
-        return pid === undefined || share === undefined || kernel === undefined
-            ? []
-            : [
-                  {
-                      name: macName(kernel, said.get(pid) ?? ''),
-                      share: Number(share.replace(',', '.')) / cores,
-                  },
-              ];
+// value: the processes a machine said, each on a line, its share out of `all` and its name.
+function processesOf(lines: readonly string[], all: number): readonly Process[] {
+    return lines.flatMap((line): Process[] => {
+        const { name = '', used } =
+            /^(?<used>\d+(?:\.\d+)?) ?(?<name>.*)$/u.exec(line)?.groups ?? {};
+        return used === undefined ? [] : [{ name: plain(name), share: (Number(used) * 100) / all }];
     });
-    if (processes.length === 0) {
-        throw new Error(refused);
-    }
-    return gathered(
-        processes,
-        processes.reduce((sum, one) => sum + one.share, 0),
-    );
 }
 
-// value: the line that parts what the Linux script prints: two readings of the processes, then their executables.
-const parting = '--';
+function summed(processes: readonly Process[]): number {
+    return processes.reduce((sum, one) => sum + one.share, 0);
+}
 
-// value: what reads the processes of a Linux machine: what the kernel counts of its processors and of each process,
-// twice, a second apart, then the executable of each it lets the user see. A process that ends meanwhile is no failure.
-export const linuxReading = [
-    'for turn in 1 2; do',
-    'head -n 1 /proc/stat || exit 1',
-    String.raw`cat /proc/[0-9]*/stat 2>/dev/null | sed -E 's/^([0-9]+ \(.*\) ([^ ]+ ){20}).*/\1/'`,
-    `echo ${parting}`,
-    '[ "$turn" = 2 ] || sleep 1',
-    'done',
-    'ls -l /proc/[0-9]*/exe 2>/dev/null',
-    'exit 0',
-].join('\n');
-
-type Counted = {
-    readonly all: number;
-    readonly idle: number;
-    readonly of: ReadonlyMap<string, { readonly comm: string; readonly ticks: number }>;
-};
-
-// invariant: a process is told by its number and when it started, so a number given again is another process.
-function counted(said: string): Counted {
-    const [first = '', ...lines] = said.trim().split('\n');
-    const processors = fields(first).slice(1, 9).map(integer);
-    if (!first.startsWith('cpu ') || processors.length < 8 || processors.includes(undefined)) {
+// value: the programs of a Mac, from what its reading says: its processors, then each process out of one processor.
+export function macPrograms(said: string): Load {
+    const [first = '', ...lines] = said.split('\n');
+    const cores = Number(/^cores (?<cores>\d+)$/u.exec(first)?.groups?.cores ?? 0);
+    const processes = processesOf(lines, cores * 100);
+    if (cores < 1 || processes.length === 0) {
         throw new Error(refused);
     }
-    const ticks = processors.map((one) => one ?? 0);
-    const of = new Map(
-        lines.flatMap((line) => {
-            const {
-                comm = '',
-                pid,
-                rest = '',
-            } = /^(?<pid>\d+) \((?<comm>.*)\) (?<rest>.*)$/u.exec(line)?.groups ?? {};
-            const at = fields(rest);
-            const [user, system] = [integer(at[11] ?? ''), integer(at[12] ?? '')];
-            return pid === undefined || user === undefined || system === undefined
-                ? []
-                : [[`${pid} ${at[19] ?? ''}`, { comm, ticks: user + system }] as const];
-        }),
-    );
+    return { ...gathered(processes), over: macOver, used: whole(summed(processes)) };
+}
+
+// value: the programs of a Linux machine, from what its reading says: what its processors did between two looks, then
+// each process out of the ticks that passed.
+export function linuxPrograms(said: string): Load {
+    const [first = '', ...lines] = said.split('\n');
+    const figures = /^cpu(?<all>(?: \d+){5})$/u.exec(first)?.groups?.all ?? '';
+    const [passed = 0, free = 0, begun = 0, waited = 0, cores = 0] = figures
+        .trim()
+        .split(' ')
+        .map(Number);
+    if (passed < 1 || cores < 1) {
+        throw new Error(refused);
+    }
+    const processes = processesOf(lines, passed);
+    const used = ((passed - free) * 100) / passed;
     return {
-        all: ticks.reduce((sum, one) => sum + one, 0),
-        idle: (ticks[3] ?? 0) + (ticks[4] ?? 0),
-        of,
+        ...gathered(processes),
+        begun: Math.round(begun / linuxOver),
+        missed: whole(Math.max(0, used - summed(processes))),
+        over: linuxOver,
+        used: whole(used),
+        waits: Math.round((waited * 50) / cores),
     };
 }
 
-// invariant: a process of Linux is named by its executable, else by the first word of the name the kernel holds, which
-// a process can write, and some write what they were started with.
-export function linuxName(comm: string, executable: string): string {
-    const last =
-        executable
-            .replace(/ \(deleted\)$/u, '')
-            .split('/')
-            .at(-1) ?? '';
-    return last === '' ? (/[\w.+-]+/u.exec(comm)?.[0] ?? '') : last;
-}
-
-// invariant: the programs of a Linux machine are read from what the kernel counted between the two readings.
-export function linuxPrograms(said: string): Load {
-    const [first = '', second = '', links = ''] = said.split(`\n${parting}\n`);
-    const before = counted(first);
-    const after = counted(second);
-    const passed = after.all - before.all;
-    if (passed < 1) {
-        throw new Error(refused);
-    }
-    const executables = new Map(
-        [...links.matchAll(/ \/proc\/(?<pid>\d+)\/exe -> (?<to>.*)$/gmu)].map(({ groups }) => [
-            groups?.pid ?? '',
-            groups?.to ?? '',
-        ]),
-    );
-    const processes = [...after.of].map(([key, one]): Process => {
-        const ticks = Math.max(0, one.ticks - (before.of.get(key)?.ticks ?? 0));
-        const name = linuxName(one.comm, executables.get(key.split(' ')[0] ?? '') ?? '');
-        return { name, share: (ticks * 100) / passed };
-    });
-    return gathered(processes, ((passed - (after.idle - before.idle)) * 100) / passed);
-}
-
-// value: how many programs are named at most, and the least share of the processors that is worth a name, in percent.
+// value: how many programs are named at most, the least share of the processors that is worth a name, in percent, and
+// how many processes begun each second are many.
 const most = 3;
 const least = 5;
+const many = 10;
+
+export type Explained = { readonly programs: readonly Program[]; readonly why: string };
+
+// value: why no program of a load is named, by what the reading knows, or that it could not be told.
+function unexplained(load: Load, named: number, wanted: number): string {
+    if (load.unnamed >= least && (named + load.unnamed) * 2 >= wanted) {
+        return `a program with no name Spwn can say uses ${String(load.unnamed)} % of its processors`;
+    }
+    if ((load.missed ?? 0) * 2 >= Math.max(load.used, 1) && (load.begun ?? 0) >= many) {
+        return 'many short programs use it, each ended before it could be named';
+    }
+    return 'Spwn could not tell which programs overload it';
+}
 
 // invariant: programs explain how busy a machine is when the ones named use at least half of what it is busy with, a
 // load past its processors counted as all of them. The load counts work that waits, on a disk above all, which uses no
-// processor: then no program explains it, and none is named.
-export function explaining(load: Load, busy: number): readonly Program[] {
-    const named = load.programs.slice(0, most).filter((one) => one.share >= least);
-    const share = named.reduce((sum, one) => sum + one.share, 0);
-    return share * 2 >= Math.min(busy, 100) ? named : [];
+// processor: when more waits than works, none is named, and none is when what overloaded the machine seems over.
+export function explaining(load: Load, busy: number): Explained {
+    const wanted = Math.min(busy, 100);
+    if (load.waits !== undefined && (load.used + load.waits) * 2 < wanted) {
+        const why = 'what overloaded it seems to have ended: its processors are mostly free now';
+        return { programs: [], why };
+    }
+    if (load.waits !== undefined && load.waits > load.used) {
+        return { programs: [], why: 'more of its work waits, most often on a disk, than runs' };
+    }
+    const programs = load.programs.slice(0, most).filter((one) => one.share >= least);
+    const named = programs.reduce((sum, one) => sum + one.share, 0);
+    return named * 2 >= wanted
+        ? { programs, why: '' }
+        : { programs: [], why: unexplained(load, named, wanted) };
 }

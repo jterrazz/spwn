@@ -5,12 +5,11 @@ import { samples } from '../../../contract/activity.ts';
 import { activity } from '../../../extension.ts';
 import { Causes } from '../../../internal/application/cause.ts';
 import type { Load } from '../../../internal/domain/programs.ts';
-import { linuxPrograms, linuxReading, macPrograms } from '../../../internal/domain/programs.ts';
+import { plain } from '../../../internal/domain/programs.ts';
+import { linuxReading } from '../../../internal/domain/reducing.ts';
 import { kernel } from '../../../internal/infrastructure/kernel/meter.ts';
 import { stamp } from '../__setup__/clock.ts';
 import { fake } from '../__setup__/fake.adapter.ts';
-
-const secret = 'words-a-person-typed';
 
 // value: a machine whose last samples were that busy, a minute apart.
 async function busied(...percents: readonly (number | undefined)[]): Promise<Machine> {
@@ -26,30 +25,8 @@ async function busied(...percents: readonly (number | undefined)[]): Promise<Mac
     return machine;
 }
 
-// value: one process as `/proc/<pid>/stat` says it, by what it has used of the processors.
-function stat(pid: number, comm: string, ticks: number): string {
-    return `${String(pid)} (${comm}) S 1 1 1 0 -1 0 0 0 0 0 ${String(ticks)} 0 0 0 20 0 1 0 ${String(pid)}`;
-}
-
-// value: what a Linux machine says over 400 ticks of its processors, idle or waiting on a disk for that many of them.
-function linuxSaid(rest: { readonly idle: number; readonly waits: number }): string {
-    const { idle, waits } = rest;
-    return [
-        'cpu  100 0 0 1000 0 0 0 0 0 0',
-        stat(10, 'MainThread', 50),
-        stat(11, 'MainThread', 50),
-        stat(12, `npm run ${secret}`, 0),
-        '--',
-        `cpu  ${String(500 - idle - waits)} 0 0 ${String(1000 + idle)} ${String(waits)} 0 0 0 0 0`,
-        stat(10, 'MainThread', 150),
-        stat(11, 'MainThread', 150),
-        stat(12, `npm run ${secret}`, 60),
-        '--',
-        'lrwxrwxrwx 1 me me 0 Dec 22 14:21 /proc/10/exe -> /home/me/private/node',
-        'lrwxrwxrwx 1 me me 0 Dec 22 14:21 /proc/11/exe -> /home/me/private/node (deleted)',
-        '',
-    ].join('\n');
-}
+// value: a machine all at work, by nobody a reading could say, over a minute.
+const quiet: Load = { over: 60, programs: [], unnamed: 0, used: 100 };
 
 function answering(load: Load): { readonly asked: () => number; readonly causes: Causes } {
     let asked = 0;
@@ -63,55 +40,31 @@ function answering(load: Load): { readonly asked: () => number; readonly causes:
 }
 
 describe('cause', () => {
-    test('a Linux machine names each program by its executable, its processes together, and never what one was started with', () => {
-        // Given - two processes of node, and one that wrote a secret in its own name
-        const load = linuxPrograms(linuxSaid({ idle: 0, waits: 0 }));
+    test('a name is said on one line of forty letters at most, with no mark that hides or turns it', () => {
+        // Given - names of files with an escape, a mark that turns the text, half a letter, and two hundred letters
+        const names = [
+            'a\u001B[31mred',
+            'gpj.\u202Etool',
+            'програ\uFFFD',
+            'n'.repeat(200),
+            '\u200F',
+        ];
 
-        // Then - shares of all the processors, and the first word alone of a name that can be written
-        expect(load).toStrictEqual({
-            programs: [
-                { name: 'node', processes: 2, share: 50 },
-                { name: 'npm', processes: 1, share: 15 },
-            ],
-            used: 100,
-        });
-    });
-
-    test('a Mac groups the helpers of an app under its name, and believes no path that does not end in the name the kernel holds', () => {
-        // Given - an app and its helper, a service, and a process that wrote a secret where its path was
-        const shares = [
-            '  10 200.0 Google Chrome',
-            '  11 100.0 Google Chrome He',
-            '  12  40.0 com.apple.Virtua',
-            '  13  20.0 node',
-        ].join('\n');
-        const app = '/Applications/Google Chrome.app/Contents';
-        const paths = [
-            `   10 ${app}/MacOS/Google Chrome`,
-            `   11 ${app}/Frameworks/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper`,
-            '   12 /System/Library/X.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine',
-            `   13 /srv/${secret}.app/run`,
-        ].join('\n');
-
-        // When - they are read on four processors
-        const load = macPrograms(shares, paths, 4);
-
-        // Then - names a person knows, shares of all four
-        expect(load).toStrictEqual({
-            programs: [
-                { name: 'Google Chrome', processes: 2, share: 75 },
-                { name: 'Virtual machine', processes: 1, share: 10 },
-                { name: 'node', processes: 1, share: 5 },
-            ],
-            used: 90,
-        });
+        // Then - each is what a person can read, and one of marks alone is no name
+        expect(names.map(plain)).toStrictEqual([
+            'a[31mred',
+            'gpj.tool',
+            'програ',
+            `${'n'.repeat(39)}…`,
+            '',
+        ]);
     });
 
     test('an overloaded machine is read once per sample, however many ask', async () => {
         // Given - an overloaded machine, and a meter that counts its readings
         const machine = await busied(120, 130, 113);
         const programs = [{ name: 'node', processes: 2, share: 60 }];
-        const { asked, causes } = answering({ programs, used: 70 });
+        const { asked, causes } = answering({ ...quiet, programs, used: 70 });
 
         // When - two ask together, one after, then one once another sample came
         const [first] = await Promise.all([
@@ -134,30 +87,55 @@ describe('cause', () => {
             busy: 113,
             cause: 'programs',
             machine: 'dev',
+            over: 60,
             programs,
             used: 70,
         });
     });
 
-    test('work that waits on a disk is explained by no program, and none is named', async () => {
-        // Given - a machine four times past its processors, which its programs barely use
-        const machine = await busied(400, 400, 400);
-        const load = linuxPrograms(linuxSaid({ idle: 100, waits: 250 }));
-        const { causes } = answering({
-            ...load,
-            programs: [{ name: 'node', processes: 1, share: 12 }],
-        });
+    test.each<[string, number, Partial<Load>, string]>([
+        [
+            'has ended',
+            113,
+            { used: 9, waits: 0 },
+            'what overloaded it seems to have ended: its processors are mostly free now',
+        ],
+        [
+            'waits more than it runs',
+            230,
+            { programs: [{ name: 'node', processes: 1, share: 50 }], used: 50, waits: 180 },
+            'more of its work waits, most often on a disk, than runs',
+        ],
+        [
+            'is of many short programs',
+            113,
+            { begun: 200, missed: 80, waits: 0 },
+            'many short programs use it, each ended before it could be named',
+        ],
+        [
+            'is of a program with no name',
+            113,
+            { programs: [{ name: 'node', processes: 1, share: 6 }], unnamed: 94, waits: 0 },
+            'a program with no name Spwn can say uses 94 % of its processors',
+        ],
+        ['is not told', 113, { used: 9 }, 'Spwn could not tell which programs overload it'],
+    ])('work that %s names nobody, and says why', async (_, busy, load, why) => {
+        // Given - an overloaded machine, and what was read of it
+        const machine = await busied(busy, busy, busy);
+        const { causes } = answering({ ...quiet, ...load });
 
         // When - its cause is asked
         const answer = await causes.read(background(), machine);
 
-        // Then - the processors are mostly free, and nobody is blamed
+        // Then - no program is blamed
         expect(answer).toStrictEqual({
             at: machine.now(),
-            busy: 400,
+            busy,
             cause: 'unexplained',
             machine: 'dev',
-            used: 13,
+            over: 60,
+            used: load.used ?? 100,
+            why,
         });
     });
 
@@ -171,7 +149,7 @@ describe('cause', () => {
     ] as const)('a machine %s is not read at all', async (_, percents, want) => {
         // Given - its samples, and a meter that counts its readings
         const machine = await busied(...percents);
-        const { asked, causes } = answering({ programs: [], used: 0 });
+        const { asked, causes } = answering(quiet);
 
         // When - its cause is asked
         const answer = await causes.read(background(), machine);
