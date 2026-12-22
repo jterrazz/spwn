@@ -10,10 +10,17 @@ import { openSwitches, store } from '../../../internal/application/rows.ts';
 import { Switches } from '../../../internal/application/switches.ts';
 import { composed, listedOn, toldOf } from './__setup__/composed.ts';
 import type { Ground } from './__setup__/composed.ts';
+import { watched } from './__setup__/watcher.ts';
 
 const none = (): Ground => ({ declared: '', follows: '' });
 
 const follows = (declared: string): Ground => ({ declared, follows: 'Machinefile' });
+
+// value: which of the two said a need, in its order: the check of the lines of the file, or the watcher's own.
+const saidBy = (needs: string): string[] =>
+    [...needs.matchAll(/"check":"(?<check>switches|watching)"/gu)].map(
+        (one) => one.groups?.check ?? '',
+    );
 
 // value: what the holder did, in its order: `lets go <machine>` for a run of the job that ends its hold, `begins
 // <machine>` for a run of the job that would begin one, and `says <machine>` for its line on the overview.
@@ -111,6 +118,49 @@ describe('contained', () => {
         expect(needs).toContain('Machinefile: `probe` under `extensions:` is neither on nor off');
         expect(needs).toContain('Machinefile: `gone` under `extensions:` is no extension of this');
         expect(needs).toContain('machinefile unfollow --on dev');
+    });
+
+    test('a line that cannot be read of a part with a check and a job is one need, fails no beat, and is mended by its repair', async () => {
+        // Given - dev follows a file whose line of the watcher is no switch
+        const on = follows('{"watcher":"maybe"}');
+        const { beats, run } = await composed(on);
+        const alerts: string[] = [];
+        const read = async () => {
+            const [, needs] = await toldOf(run, 'needs', 'list');
+            const [exit] = await toldOf(run, 'engine', 'beat', 'dev');
+            return [...saidBy(needs), exit];
+        };
+
+        // When - the needs are listed and dev is beaten, before and after the line says `on`
+        const before = await read();
+        for (const at of [0, 60_000, 120_000]) {
+            await beats.tick(background(), at, (one) => {
+                alerts.push(one);
+            });
+        }
+        const ran = [...watched];
+        on.declared = '{"watcher":"on"}';
+        const after = [await read(), watched.includes('job dev')];
+
+        // Then - one need and no failed beat, nothing of it ran, and `on` starts its job and its check again
+        expect(before).toStrictEqual(['switches', 0]);
+        expect([alerts, ran]).toStrictEqual([[], []]);
+        expect(after).toStrictEqual([['watching', 0], true]);
+    });
+
+    test('a key `extensions` that names nothing one by one is one need, and starts nothing', async () => {
+        // Given - dev follows a file that lists the watcher in place of a line for it
+        const { run } = await composed(follows('["watcher"]'));
+
+        // When - the needs are listed, and dev is beaten
+        const [, needs] = await toldOf(run, 'needs', 'list');
+        const [exit] = await toldOf(run, 'engine', 'beat', 'dev');
+
+        // Then - the need says what is wrong and how to write it, and no check of the watcher says it again
+        expect(saidBy(needs)).toStrictEqual(['switches']);
+        expect(needs).toContain('Machinefile: what is under `extensions:` is not each extension');
+        expect(needs).toContain('write one line per extension under it');
+        expect([exit, watched]).toStrictEqual([0, []]);
     });
 
     test('a file that names no extension of this build is refused by its plan, with the nearest name and every one it holds', async () => {

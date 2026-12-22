@@ -111,7 +111,7 @@ runs:
             ports undeclare: Take a declaration back.
             ports https: Make a machine's private links https:// with a certificate, or plain http://; a public link stays https://, the one scheme Funnel takes.
             servers list: List the machines marked as servers: whether each answers, and whether its health check does.
-            servers enable: Mark a machine as a server: Spwn starts it with its Mac, watches its health, and asks before anything stops it.
+            servers enable: Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.
             servers disable: Make a server an ordinary machine again: it keeps running, and nothing is deleted.
             storage show: Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
             storage free: Free what a machine can rebuild, and answer what is free after.
@@ -126,7 +126,7 @@ runs:
             devices reach: Try a linked Mac now and show whether its engine answers.
             devices list: List paired devices by name and key fingerprint and outbound SSH routes to linked Macs.
             devices show: Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.
-            devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
+            devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half. The key is made if there is none.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
             devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
             vault list: List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: no build of Spwn hands the value to a machine yet.

@@ -1,5 +1,11 @@
 import type { Meta } from '@spwn/core/kernel/call/call';
-import { exit } from '@spwn/core/kernel/failure/failure';
+import {
+    exit,
+    failed,
+    needsConfirmation,
+    notFound,
+    refused,
+} from '@spwn/core/kernel/failure/failure';
 import { table } from '@spwn/core/kernel/generator/generator';
 
 import { modesOf } from '../../__setup__/rules/failures.ts';
@@ -181,13 +187,21 @@ const guidance = new Map(
     }),
 );
 
-// value: a failure a person meets only inside another, whose exit it takes, by the code of that other.
-const inside = new Map([['engine.unknown-extension', 'machinefile.key-refused']]);
+// value: the types of a failure by the name its declaration gives them, whose exit the kernel alone computes (`exit`).
+const types = new Map(Object.entries({ failed, needsConfirmation, notFound, refused }));
+
+function exitOf(type: string): string {
+    const found = types.get(type);
+    return found === undefined ? '' : String(exit(found));
+}
 
 export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
     const errors = shown.flatMap((meta) => meta.errors);
-    const exits = new Map(errors.map((mode) => [mode.code, String(exit(mode.type))] as const));
     const declared = productFiles(tree).flatMap((file) => modesOf(tree, file));
+    const exits = new Map([
+        ...declared.map((mode) => [mode.code, exitOf(mode.type)] as const),
+        ...errors.map((mode) => [mode.code, String(exit(mode.type))] as const),
+    ]);
     const files = new Map(declared.map((mode) => [mode.code, mode.file] as const));
     const conditions = new Map(
         [...declared, ...errors].map((mode) => [mode.code, mode.when] as const),
@@ -197,14 +211,14 @@ export function diagnostics(tree: Tree, shown: readonly Meta[]): string {
         const file = files.get(code);
         return [
             file === undefined ? name : `[${name}](../../${file})`,
-            exits.get(inside.get(code) ?? code) ?? '',
+            exits.get(code) ?? '',
             guidance.get(code) ?? conditions.get(code) ?? '',
         ];
     });
     return [
         '\n## What does this failure mean?',
         'Linked codes lead to their declarations. Each condition describes one operation. Even if that operation made no change, an earlier step or another key may have changed the machine. This index includes internal diagnostics and the example extension. A declaration alone does not make a feature available. For example, the [protocol between engines](../../core/engine/link/README.md) defines failures even though the app has no device-key transport.',
-        'An exit number is the [default status](../../core/kernel/failure/failure.ts) for a failure declared by a command above, or always reported inside one. Other failures can be caught, translated or reported inside a result. Read the actual exit status. Check the target after a failure, especially after interruption, a change to system settings or a step with administrator rights. A diagnostic cannot prove that cleanup succeeded.',
+        'An exit number is the [status](../../core/kernel/failure/failure.ts) the type of the failure gives a command that ends on it. A failure can also be caught, translated or reported inside another, whose exit the command then takes, or inside a result. Read the actual exit status. Check the target after a failure, especially after interruption, a change to system settings or a step with administrator rights. A diagnostic cannot prove that cleanup succeeded.',
         table(['Failure', 'Exit', 'Condition or next check'], rows),
     ].join('\n\n');
 }

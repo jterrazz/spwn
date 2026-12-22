@@ -11,7 +11,24 @@ runs:
     - command: extensions state -m dev --json
       exit: 0
       stdout: |
-          {"data":{"machine":"dev","file":"$PROJECT/ext.yaml","extensions":[{"from":"default","name":"accounts","state":"on","off":["its pages, calls, jobs and checks stop on dev, and on no other machine","it lets go of what it keeps alive there; nothing it holds is deleted"],"choices":{"default":"on"}},{"from":"default","name":"activity","state":"on","off":["its pages, calls, jobs and checks stop on dev, and on no other machine","it lets go of what it keeps alive there; nothing it holds is deleted"],"choices":{"default":"on"}},{"name":"awake","state":"absent"},{"name":"automations","state":"absent"},{"from":"default","name":"ports","state":"on","off":["its pages, calls, jobs and checks stop on dev, and on no other machine","it lets go of what it keeps alive there; nothing it holds is deleted"],"choices":{"default":"on"}},{"from":"default","name":"servers","state":"off","off":["servers is already off on dev"],"choices":{"default":"off"}},{"from":"file","name":"storage","state":"on","off":["$PROJECT/ext.yaml decides it: write `storage: off` there under `extensions:`"],"choices":{"default":"on"}}]},"citation":null,"machine":null}
+          {"data":{"machine":"dev","stopped":false,"file":"$PROJECT/ext.yaml","unread":[],"extensions":[{"from":"default","name":"accounts","state":"on","off":["its pages, calls, jobs and checks stop on dev, and on no other machine","it lets go of what it keeps alive there; nothing it holds is deleted"],"choices":{"default":"on"}},{"from":"default","name":"activity","state":"on","off":["its pages, calls, jobs and checks stop on dev, and on no other machine","it lets go of what it keeps alive there; nothing it holds is deleted"],"choices":{"default":"on"}},{"name":"awake","state":"absent"},{"name":"automations","state":"absent"},{"from":"default","name":"ports","state":"on","off":["its pages, calls, jobs and checks stop on dev, and on no other machine","it lets go of what it keeps alive there; nothing it holds is deleted"],"choices":{"default":"on"}},{"from":"default","name":"servers","state":"off","off":["servers is already off on dev"],"choices":{"default":"off"}},{"from":"file","name":"storage","state":"on","off":["$PROJECT/ext.yaml decides it: write `storage: off` there under `extensions:`"],"choices":{"default":"on"}}]},"citation":null,"machine":null}
+      stderr: ''
+    - command: extensions state -m dev
+      exit: 0
+      stdout: |
+          machine	dev
+          stopped	no
+          file	$PROJECT/ext.yaml
+          unread
+          none
+          extensions
+          default	accounts	on
+          default	activity	on
+          	awake	absent
+          	automations	absent
+          default	ports	on
+          default	servers	off
+          file	storage	on
       stderr: ''
     - command: extensions off storage -m dev --json
       exit: 2

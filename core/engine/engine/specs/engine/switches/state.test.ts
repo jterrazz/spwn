@@ -54,6 +54,8 @@ describe('state', () => {
             ],
             file: 'Machinefile',
             machine: 'dev',
+            stopped: false,
+            unread: [],
         });
     });
 
@@ -85,6 +87,37 @@ describe('state', () => {
             off: ['Machinefile decides it: write `watcher: off` there under `extensions:`'],
             state: 'on',
         });
+    });
+
+    test('a state names the file it could not read, each line it does not know, and a machine that is stopped', async () => {
+        // Given - dev follows a file with a misspelt name and one of no build, then one that lists its extensions
+        const on = {
+            declared: '{"exampel":"off","telescope":"on"}',
+            follows: 'Machinefile',
+            stopped: true,
+        };
+        const { run } = await composed(on);
+        const asked = async (): Promise<unknown> => {
+            const [, answered] = await toldOf(run, 'extensions', 'state', '--machine', 'dev');
+            return JSON.parse(answered);
+        };
+
+        // When - the state is read over each, the machine stopped then started
+        const strangers = await asked();
+        Object.assign(on, { declared: '["example"]', stopped: false });
+        const whole = await asked();
+
+        // Then - no line is lost, the file is named though none of it is read, and stopped is said
+        expect(strangers).toMatchObject({
+            file: 'Machinefile',
+            stopped: true,
+            unread: [
+                'a line of the file is not read: `exampel`, the nearest is `example`',
+                'a line of the file is not read: `telescope`',
+            ],
+        });
+        expect(whole).toMatchObject({ file: 'Machinefile', stopped: false, unread: [] });
+        expect(whole).toHaveProperty('extensions.0.state', 'unread');
     });
 
     test('a state asked of no machine, or of one that is not there, is refused', async () => {

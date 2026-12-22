@@ -17,6 +17,7 @@ import type { Switches } from './switches.ts';
 type Read = {
     readonly gate: Gate;
     readonly locate: (context: Context, machine: string) => Promise<string>;
+    readonly stopped: (context: Context, machine: string) => Promise<boolean>;
     readonly switches: Switches;
 };
 
@@ -63,7 +64,8 @@ async function standingOf(
 }
 
 // invariant: each extension is read on its own by the gate that starts its work, so what is said is what runs: one that
-// cannot be read is said so, with why, and hides no other. Nothing is written.
+// cannot be read is said so, with why, and hides no other. No switch and no file is written. The gate asks a machine what
+// it is once per start, and keeps what it said, as every read of it does.
 function stateOf(
     extensions: readonly Extension[],
     given: Read,
@@ -73,9 +75,12 @@ function stateOf(
             throw unnamed.of('');
         }
         const machine = await given.locate(context, input.machine);
+        const [file, unread] = await given.switches.followed(context, machine);
         return {
             machine,
-            file: await given.switches.followed(context, machine),
+            stopped: await given.stopped(context, machine),
+            file,
+            unread,
             extensions: await Promise.all(
                 extensions.map(async (part) => await standingOf(given, context, part, machine)),
             ),

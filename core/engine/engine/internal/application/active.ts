@@ -3,7 +3,7 @@ import type { Extension } from '../../../../extension/extension.ts';
 import type { Machine, Traits } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
-import { notLetGo, switchUnread } from '../../contract/switches.ts';
+import { badSwitches, notLetGo, switchUnread } from '../../contract/switches.ts';
 import type { Aimed, Switches } from './switches.ts';
 
 // value: what a machine says it is, as the engine last read it (plan amendment 159).
@@ -63,6 +63,29 @@ export async function switchedOn(
         return await switches.turnedOn(context, machine, name);
     } catch (error) {
         throw switchUnread.because(`${name} on ${machine}`, error);
+    }
+}
+
+// invariant: a line of the followed file that cannot be read has its own need (`linesCheck`), so the jobs and the checks
+// of its extension wait in silence: they neither fail at each beat nor say it again. A switch that could not be read
+// for any other reason is theirs to say.
+export async function working(
+    gate: Gate,
+    context: Context,
+    part: Extension,
+    machine: string,
+): Promise<boolean> {
+    try {
+        return await active(gate, context, part, machine);
+    } catch (error) {
+        const said = from(error);
+        if (
+            said.mode.code === switchUnread.code &&
+            from(said.unwrap()).mode.code === badSwitches.code
+        ) {
+            return false;
+        }
+        throw error;
     }
 }
 

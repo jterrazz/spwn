@@ -69,7 +69,8 @@ export class Widening {
 
     async #kept(context: Context, machine: string, wide: Wide, next: Decided): Promise<string> {
         if (next.from === 'file') {
-            return `${await this.#given.switches.followed(context, machine)} names it there, and the file wins`;
+            const [file] = await this.#given.switches.followed(context, machine);
+            return `${file} names it there, and the file wins`;
         }
         return reaches(wide.level, next.from)
             ? `by ${deciding(next.from)}`

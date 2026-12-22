@@ -113,7 +113,17 @@ are a need of the machine that names the ways back: correct the line, or
 A plan and an apply by hand refuse both, since a misspelt name would leave
 running what its writer wanted off. The refusal names the nearest extension
 this build has. A nightly run has nobody to read it: it leaves the line unread,
-applies every other key, and the need of the line says it in the morning.
+applies every other key, and the need of the line says it in the morning. A key
+`extensions` that is a list, or holds no names, is one such line.
+
+The jobs and checks of an extension whose line cannot be read wait in silence,
+since the need of the line already says it.
+
+### What if a file turns an extension off and gives its key?
+
+The switch wins. The key is not applied, nothing it installed is taken back, and
+the plan says so in one line. A switch turned with `extensions off` is no word
+of the file, and stops no key of it.
 
 The program lists the few jobs that only let a hold go (`World.releasing`).
 They run while the switch is off or unread too, so a kept Mac still ends its
@@ -125,7 +135,14 @@ hold on a low battery. An extension cannot claim this for its own job.
 off, absent on that kind of machine, or not read. A machine whose system nobody
 knows is never told absent for that reason. `from` is what decided it: the
 file, the owner's choice or the default. `choices` holds each choice made, even
-one a file covers. `off` is what turning it off there would do. It writes nothing.
+one a file covers. `off` is what turning it off there would do.
+
+It names the file the machine follows and each line of it that is not read. It
+says when the machine is stopped, since an extension that is on then runs only
+once the machine starts.
+
+It changes no switch and no file. The first time a machine is asked since it
+started, one command reads which system it is, and the memory keeps the answer.
 
 ### What does turning a switch do?
 
