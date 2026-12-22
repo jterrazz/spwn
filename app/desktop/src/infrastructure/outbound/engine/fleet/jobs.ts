@@ -5,7 +5,7 @@ import { once } from '../deadline.ts';
 import { operationOf } from '../operation.ts';
 import type { Link } from '../watched.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
-import { sizes } from './defaults.ts';
+import { defaultsOf, sizes } from './defaults.ts';
 import type { Known } from './placed.ts';
 import { placedOf } from './placed.ts';
 
@@ -153,7 +153,7 @@ function same(detail: unknown, guest: Guest): boolean {
 }
 
 // invariant: `acting` holds no guest while the list is stale, so a stale list verifies none.
-export function verifyOf(link: Link, acting: () => Known): NonNullable<Fleet['verify']> {
+function verifyOf(link: Link, acting: () => Known): NonNullable<Fleet['verify']> {
     return async (job, guest, claim) => {
         const { id } = guest;
         const local = (): boolean => localGuest(acting(), guest);
@@ -176,5 +176,14 @@ export function verifyOf(link: Link, acting: () => Known): NonNullable<Fleet['ve
         const detail = await read(link, 'machines.show', { name: id });
         const operations = await read(link, 'operations.list');
         return local() && same(detail, guest) && latest(operations, claim);
+    };
+}
+
+// value: what the window reads of a job: its steps, whether its guest still matches, and its default sizes.
+export function jobs(link: Link, acting: () => Known): Pick<Fleet, 'defaults' | 'job' | 'verify'> {
+    return {
+        defaults: (file) => defaultsOf(link, file),
+        job: async (file) => await jobOf(link, file),
+        verify: verifyOf(link, acting),
     };
 }

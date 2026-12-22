@@ -1,5 +1,7 @@
 import { component, heading } from '@jterrazz/test';
-import { describe, expect, test } from 'vitest';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { Follow } from '../../../../../application/fleet/read.ts';
@@ -10,7 +12,7 @@ import { module as machine } from '../../pages/machine/page.tsx';
 import { module as machines } from '../../pages/machines/page.tsx';
 import { module as overview } from '../../pages/overview/page.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { agedOf } from '../aged.ts';
+import { agedOf, useTicks } from '../aged.ts';
 
 const HOUR = 3_600_000;
 
@@ -113,4 +115,61 @@ describe('aged', () => {
         await expect(dates(overview, '#/overview', 'Command post', aged(fleet))).resolves.toBe(3);
         await expect(dates(overview, '#/overview', 'Command post', fleet)).resolves.toBe(0);
     });
+
+    test.each(['hidden', 'covered'])(
+        'a %s window keeps no redraw clock and draws once when seen again',
+        async (how) => {
+            // Given - one figure drawn each second, its clocks counted
+            const clocks = new Set<unknown>();
+            const started = vi.spyOn(globalThis, 'setInterval').mockImplementation(() => {
+                const clock = setTimeout(() => undefined, 0);
+                clocks.add(clock);
+                return clock;
+            });
+            const stopped = vi.spyOn(globalThis, 'clearInterval').mockImplementation((clock) => {
+                clocks.delete(clock);
+            });
+            const page = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+            let draws = 0;
+            const Figure = () => {
+                useTicks(1000);
+                draws += 1;
+                return null;
+            };
+            const seen = (shown: boolean) => {
+                page.mockReturnValue(how === 'hidden' && !shown);
+                document.documentElement.classList.toggle(
+                    'window-paused',
+                    how === 'covered' && !shown,
+                );
+                flushSync(() => {
+                    document.dispatchEvent(
+                        new Event(how === 'hidden' ? 'visibilitychange' : 'spwn-window-change'),
+                    );
+                });
+                return [clocks.size, draws];
+            };
+            const states: number[][] = [];
+            await component.render((container) => {
+                const root = createRoot(container);
+                flushSync(() => {
+                    root.render(<Figure />);
+                });
+                states.push([clocks.size, draws], seen(false), seen(true));
+                return () => {
+                    root.unmount();
+                };
+            });
+            for (const spy of [started, stopped, page]) {
+                spy.mockRestore();
+            }
+
+            // Then - one clock while seen, none and no draw while not
+            expect(states).toStrictEqual([
+                [1, 1],
+                [0, 1],
+                [1, 2],
+            ]);
+        },
+    );
 });

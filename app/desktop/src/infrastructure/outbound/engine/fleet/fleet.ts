@@ -11,12 +11,11 @@ import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
-import { defaultsOf } from './defaults.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { gateOf } from './gate.ts';
-import { jobOf, verifyOf } from './jobs.ts';
+import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
@@ -171,9 +170,7 @@ export function engineFleet(source: Link): Fleet {
         preview: previewOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
-        job: async (file) => await jobOf(link, file),
-        verify: verifyOf(link, gate.acting),
-        defaults: (file) => defaultsOf(link, file),
+        ...jobs(link, gate.acting),
         devices,
         leftovers: leftoversOf(devices),
         engine: shared(engineLine(link)),
@@ -202,8 +199,11 @@ export function engineFleet(source: Link): Fleet {
             if (gate.held(call)) {
                 return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
+            const sent = gate.built(call.name, call);
             const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
-            link.acts?.answered();
+            if (sent) {
+                link.acts?.answered();
+            }
             return ran;
         },
         source: 'engine',

@@ -1,7 +1,10 @@
-import { button, content } from '@jterrazz/test';
+import { button, content, dialog, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { spawn } from './pressed.tsx';
+
+// value: the sentence in the sheet itself. The window also speaks it to a screen reader.
+const asked = within(dialog('Developer'), content('Check the steps again', { exact: false }));
 
 describe('layered', () => {
     test('the sheet parts what the press covers from what waits for a review', async () => {
@@ -29,7 +32,7 @@ describe('layered', () => {
         // Given - a file read with other tools at the press
         let again = '';
         const { engine } = await spawn('edited', async (visitor) => {
-            await visitor.see(content('Check the steps again', { exact: false }));
+            await visitor.see(asked);
             again = document.querySelector('.spw')?.textContent ?? '';
         });
 
@@ -41,7 +44,7 @@ describe('layered', () => {
     test('the second press creates from the steps shown again', async () => {
         // Given - an owner who read the new steps
         const { engine } = await spawn('edited', async (visitor) => {
-            await visitor.see(content('Check the steps again', { exact: false }));
+            await visitor.see(asked);
             await visitor.click(button('Spawn it', { exact: false }));
             await visitor.see(content('Paused', { exact: false }));
         });

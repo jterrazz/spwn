@@ -15,6 +15,7 @@ export function waitsOf() {
     const dates = new Map<string, number>();
     const waits = new Map<symbol, { key: string | symbol; read: Pending }>();
     const listeners = new Set<() => void>();
+    const breaks = new Set<() => void>();
     function current(except: readonly string[] = []) {
         const all = [...waits.values()].filter(({ read }) => !except.includes(read.call ?? ''));
         const first =
@@ -56,7 +57,19 @@ export function waitsOf() {
             listener();
         }
     }
-    return { dates, update, waiting };
+    // invariant: any call told the engine is gone tells the polls, which would otherwise rest on their last good answer.
+    function broke() {
+        for (const then of breaks) {
+            then();
+        }
+    }
+    function onBreak(then: () => void) {
+        breaks.add(then);
+        return () => {
+            breaks.delete(then);
+        };
+    }
+    return { broke, dates, onBreak, update, waiting };
 }
 
 export function acts({ call, input, word }: Request): boolean {
