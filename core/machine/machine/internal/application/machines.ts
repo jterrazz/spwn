@@ -26,14 +26,16 @@ import { cleanup, create, remove, restart, stop } from '../../contract/machines.
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
-import type { Machine } from '../domain/machine.ts';
-import { called, computerCalled, idFor, named, unheld } from '../domain/name.ts';
+import type { Machine, Order } from '../domain/machine.ts';
+import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
 import { leftoverOf } from './leftover.ts';
+import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
 import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import { unkept } from './unkept.ts';
 
 export class Machines {
     readonly host: Host;
@@ -82,7 +84,7 @@ export class Machines {
         const machine = await this.machine(context, name, true);
         runs(machine);
         try {
-            return await this.host.run(context, machine.id, command);
+            return await this.host.run(context, machine.id, command, machine.system);
         } catch (error) {
             const reading = readingWithin(context) !== undefined;
             throw reading && from(error).mode === silent
@@ -149,56 +151,39 @@ export class Machines {
                 ? undefined
                 : await this.target(context, cleanup.name, input.machine);
         const selected = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
-        const deleted: string[] = [];
-        for (const name of selected.deleted) {
-            await hosting(name, this.host.delete(context, name));
-            deleted.push(name);
-        }
-        return { deleted, running: selected.running };
+        return await measured(context, this.host, selected);
     }
 
-    async start(context: Context, input: NameInput): Promise<Shown> {
+    async starting(context: Context, input: NameInput): Promise<Machine> {
         const wanted = called(input.name);
         const fleet = await hosting(wanted, this.host.machines(context));
         const machine = acted(fleet, wanted);
         const started = start(machine);
         room(fleet, machine);
+        return started;
+    }
+
+    async start(context: Context, input: NameInput): Promise<Shown> {
+        const started = await this.starting(context, input);
         await hosting(started.name, this.host.start(context, started.id));
         if (this.keep !== undefined) {
             try {
                 await this.keep(context, started.id, started.system ?? '');
             } catch (error) {
-                throw await this.unkept(context, started, error);
+                throw await unkept(context, this.host, started, error);
             }
         }
         return shown({ id: started.id, name: started.name, state: started.state });
     }
 
-    // invariant: a machine whose start could not keep its program is stopped, never left running half kept, and its
-    // failure says so after the machine's name, beside why.
-    private async unkept(context: Context, machine: Machine, why: unknown): Promise<unknown> {
-        const { name } = machine;
-        try {
-            await this.host.stop(
-                { signal: new AbortController().signal, values: context.values },
-                machine.id,
-            );
-        } catch (error) {
-            return new AggregateError(
-                [why, hostFailed.because(name, error)],
-                `${String(why)}; ${String(error)}`,
-            );
-        }
-        const known = held(why);
-        return known === undefined
-            ? hostFailed.because(`${name}, so it was stopped`, why)
-            : known.mode.because(`${known.subject}, so it was stopped`, known.unwrap());
-    }
-
-    // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so.
+    // invariant: a machine that runs is stopped, its disk kept; one that does not run is left as it is, and says so,
+    // what an interrupted start left on it settled.
     async stop(context: Context, name: string): Promise<boolean> {
         const machine = await this.machine(context, name);
         if (machine.state !== 'running') {
+            if (this.host.settle) {
+                await hosting(machine.name, this.host.settle(context, machine.id));
+            }
             return false;
         }
         await hosting(machine.name, this.host.stop(context, machine.id));
@@ -212,24 +197,14 @@ export class Machines {
         return shown({ id: machine.id, name: machine.name, state: 'stopped' });
     }
 
-    // invariant: a machine is made under the name typed, which no machine holds by its fold, and under the id derived
-    // from it, skipping every id and folded name held; the host skips its own guests and records too. Only the make's
-    // claim holds the names, and reads the fleet again under them, so two makes never both find one name free and a
-    // make never holds them while its image is fetched (plan amendment 174).
+    // invariant: preview and creation check the same inputs. Only the claim reserves a name.
+    async order(context: Context, input: CreateInput): Promise<Order> {
+        return await asking(input, this.unshared, async (name) => await this.fleet(context, name));
+    }
+
     async create(context: Context, input: CreateInput): Promise<Shown> {
-        const name = named(input.name);
-        const size = sized(input.cpus, input.memory, input.disk);
-        const wanted = asking(input, this.unshared);
-        const fleet = await this.fleet(context, name);
-        unheld(fleet, name, '');
-        const order = {
-            ephemeral: input.ephemeral === 'true',
-            id: idFor(fleet, [], name),
-            image: input.image,
-            ...wanted,
-            name,
-            size,
-        };
+        const order = await this.order(context, input);
+        const { name } = order;
         const claiming = this.#names.claimedOn(context, async () => {
             unheld(await this.fleet(context, name), name, '');
         });
@@ -238,7 +213,8 @@ export class Machines {
             const made = await this.host.machines(context);
             const created = find(made, id);
             recordTarget(context, create.name, created.name);
-            return shown(created);
+            const note = await this.host.noted?.(context, order.image);
+            return { ...shown(created), ...(note === undefined ? {} : { note }) };
         } catch (error) {
             throw hostFailed.because(name, error);
         }

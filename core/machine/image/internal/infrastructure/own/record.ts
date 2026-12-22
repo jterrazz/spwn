@@ -1,4 +1,6 @@
 import { marshal } from '../../../../../kernel/call/json.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Book } from '../../../../../kernel/record/record.ts';
 import { declare, kept as keeps } from '../../../../../kernel/record/record.ts';
 import {
     Document,
@@ -11,6 +13,7 @@ import {
     required,
     string,
 } from '../../../../../kernel/schema/schema.ts';
+import { occupied } from '../../../contract/modes.ts';
 import type { Held } from '../../domain/image.ts';
 
 // value: what the engine keeps of an image it fetched or built, in its own memory: its name, the source it was fetched
@@ -107,4 +110,15 @@ export const noneHeld: Held = { fetched: '', machinefile: '', recipe: '', source
 // value: the time of a clock in UTC, as Go's `time.RFC3339` writes it, to the second.
 export function stamped(at: Date): string {
     return at.toISOString().replace(/\.\d{3}Z$/u, 'Z');
+}
+
+// invariant: the name may have been claimed since inventory was read. Only a new record can be ours to undo.
+export async function reserve(
+    context: Context,
+    book: Book<ImageRecord>,
+    record: ImageRecord,
+): Promise<void> {
+    if (!(await book.insert(context, record.name, written(record)))) {
+        throw occupied.of(record.name);
+    }
 }

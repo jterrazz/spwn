@@ -1,3 +1,4 @@
+import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Leftover, Ran } from '../../../contract/documents.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
@@ -24,6 +25,19 @@ export type Host = {
     readonly start: (context: Context, id: string) => Promise<void>;
     // invariant: it returns once the machine is stopped, its disk kept.
     readonly stop: (context: Context, id: string) => Promise<void>;
+    // invariant: what an engine that died in the middle of a start left on a machine is settled once the machine is
+    // seen stopped; a machine with nothing left on it is left alone.
+    readonly settle?: (context: Context, id: string) => Promise<void>;
+    // value: what the owner of a machine made from that image should know of it, none when there is nothing.
+    readonly noted?: (context: Context, image: string) => Promise<string | undefined>;
+    readonly previewCreate?: (
+        context: Context,
+        order: Order,
+    ) => Promise<Plan & { readonly id: string }>;
+    readonly previewStart?: (context: Context, name: string) => Promise<Plan>;
+    readonly space?: (
+        context: Context,
+    ) => Promise<undefined | { readonly device: string; readonly free: number }>;
     // invariant: it returns, with the id the machine was made under, once the machine is made from the image under
     // the order's name, stopped, of the size ordered and kept or a throwaway as ordered: under the order's id, or the
     // first of `<id>-2`, `<id>-3`… when what runs the machines holds it. An image that is not there is
@@ -51,7 +65,12 @@ export type Host = {
     ) => Promise<void>;
     // invariant: a command that ran and failed is an answer, with its exit status; a throw is a command that could not
     // run.
-    readonly run: (context: Context, name: string, command: readonly string[]) => Promise<Ran>;
+    readonly run: (
+        context: Context,
+        name: string,
+        command: readonly string[],
+        system?: string,
+    ) => Promise<Ran>;
     // invariant: the console of a machine is what its last run wrote on it, then what ran it said of that run, each at
     // most lines long, zero being all; it changes nothing. A machine that never ran has none.
     readonly console: (context: Context, name: string, lines: number) => Promise<readonly string[]>;

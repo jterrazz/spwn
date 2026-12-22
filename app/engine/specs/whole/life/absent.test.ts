@@ -154,7 +154,7 @@ describe('absent', () => {
             'machine.no-machine',
             false,
             'engine.cancelled',
-            ['images.update running', 'machines.create cancelled'],
+            ['images.update running', 'machines.create cancelled', 'machines.stop failed'],
             true,
             false,
             0,

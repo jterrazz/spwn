@@ -4,13 +4,15 @@ import { wire } from '../../../kernel/schema/schema.ts';
 // as the owner typed it, its state, the size of its disk in gigabytes, left out when the host said none, whether it is
 // a throwaway, left out for a machine that is kept, its kind, left out for a machine of the fleet and `this-mac` for
 // the Mac the engine runs on, and the title a face shows it by, the name the first run gave This Mac, left out for
-// every other machine and before one was given (QA-FINAL-B's F3).
+// every other machine and before one was given (QA-FINAL-B's F3). A create says in note what its owner should know of
+// the machine it made, left out when there is nothing.
 export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
     readonly id: string;
     readonly kind?: string;
     readonly name: string;
+    readonly note?: string;
     readonly state: string;
     readonly title?: string;
 };
@@ -23,14 +25,33 @@ export const machine = wire.document('Machine', {
     ephemeral: wire.sometimes(wire.bool()),
     kind: wire.sometimes(wire.text()),
     title: wire.sometimes(wire.text()),
+    note: wire.sometimes(wire.text()),
 });
 
 // value: what a cleanup did: the throwaways it deleted, and the ones it left because they run.
-export type Cleaned = { readonly deleted: readonly string[]; readonly running: readonly string[] };
+export type Space = {
+    readonly device: string;
+    readonly before: number;
+    readonly after: number;
+    readonly change: number;
+};
+const space = wire.document('Space', {
+    device: wire.text(),
+    before: wire.integer(),
+    after: wire.integer(),
+    change: wire.integer(),
+});
+
+export type Cleaned = {
+    readonly space?: readonly Space[];
+    readonly deleted: readonly string[];
+    readonly running: readonly string[];
+};
 
 export const cleaned = wire.document('Cleaned', {
     deleted: wire.list(wire.text()),
     running: wire.list(wire.text()),
+    space: wire.sometimes(wire.list(space)),
 });
 
 export type Fleet = { readonly machines: readonly Machine[] };

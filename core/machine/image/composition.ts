@@ -121,11 +121,8 @@ export function keyOf(installs: Key): Key {
     });
 }
 
-// value: whether a machine made from the image of that name is locked down before it reaches the network, as this
-// build declares the image, or, for an image built here, as its record says the system it runs, read from the memory
-// on shelf; an image this build neither fetches nor built declares none.
-export function locks(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
-    const images = new Images({
+function told(shelf: Shelf): Images {
+    return new Images({
         known: fetched,
         store: new Own({
             book: opened(kept, document, shelf),
@@ -135,7 +132,19 @@ export function locks(shelf: Shelf): (context: Context, name: string) => Promise
                 await Promise.reject(new Error('the lockdown of an image reads no hypervisor')),
         }),
     });
+}
+
+// value: whether a machine made from that image is locked down before it reaches the network, as this build declares
+// it or its record on shelf says the system it runs. An image Spwn neither fetched nor built declares none.
+export function locks(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
+    const images = told(shelf);
     return async (context, name) => await images.locks(context, name);
+}
+
+// value: whether Spwn fetched or built the image of that name, so knows how its login was set.
+export function knows(shelf: Shelf): (context: Context, name: string) => Promise<boolean> {
+    const images = told(shelf);
+    return async (context, name) => await images.knows(context, name);
 }
 
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.

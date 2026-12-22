@@ -1,5 +1,4 @@
 import type { Files } from '../../../../../engine/system/contract/files.ts';
-import type { Command } from '../../../../../engine/system/contract/local.ts';
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { bridged, verified } from '../../../contract/hypervisor.ts';
@@ -19,19 +18,20 @@ import type { Neighbour } from '../../domain/fresh.ts';
 import { pinned } from '../../domain/source.ts';
 import { keptIn, recalledIn } from './boots.ts';
 import { beforeDispatch, cloned, rolledBack } from './cloning.ts';
-import { Consoles, runBound } from './consoles.ts';
+import { Consoles } from './consoles.ts';
 import { execIn } from './exec.ts';
 import { identity, issued } from './identity.ts';
+import { Live } from './live.ts';
 import { Names } from './lock.ts';
 import { neighboursIn, probed, routedOnto, wirelessOnto } from './neighbours.ts';
+import { pendingIn } from './pending.ts';
 import { pulled } from './pulled.ts';
 import type { Cloned } from './pulled.ts';
 import type { Own, Runs } from './run.ts';
-import { joined, quoted, refusal, thrown, withoutCancel } from './said.ts';
+import { joined, quoted, refusal } from './said.ts';
 import { listed, sizeOf, stampOf, systemOf } from './system.ts';
 
-// value: how many looks a boot takes before it is late, and how long a stop is given, in seconds.
-const looks = 300;
+// value: how long a stop is given, in seconds.
 const stopWait = '30';
 
 // value: the guests of the engine, as the `tart` program runs them through the door of this computer.
@@ -39,9 +39,17 @@ export class Tart implements Technology {
     readonly #runs: Runs;
     readonly #data: string;
     readonly #consoles: Consoles;
+    readonly #live: Live;
     readonly #names = new Names();
 
     poll = 100;
+    readonly nativeGuests: boolean;
+    readonly space = async (context: Context) => await this.#runs.space(context);
+    readonly pending = pendingIn(() => this.#consoles.files);
+    readonly quiet: NonNullable<Technology['quiet']> = async (context, name) =>
+        await this.#live.quiet(context, name, this.poll, async () => {
+            await this.stop(context, name);
+        });
 
     readonly keep: Technology['keep'] = async (context, name, boot) => {
         await keptIn(context, this.#consoles.files, name, boot);
@@ -51,8 +59,10 @@ export class Tart implements Technology {
 
     constructor(runs: Runs, data: string) {
         this.#data = data;
+        this.nativeGuests = runs.hosting.on === 'darwin';
         this.#runs = runs;
         this.#consoles = new Consoles(data);
+        this.#live = new Live(runs, this.#consoles, async (context) => await this.guests(context));
     }
 
     holding(own: Own): this {
@@ -78,7 +88,7 @@ export class Tart implements Technology {
 
     async boot(context: Context, name: string, shares: readonly Share[]): Promise<void> {
         const args = await this.#consoles.ran(context, name, shares);
-        await this.#start(context, name, this.#runs.command([...args, name]));
+        await this.#live.start(context, name, this.#runs.command([...args, name]), this.poll);
     }
 
     // invariant: a bridged run is never started without the proof of this guest's lockdown: no proof, or another
@@ -88,47 +98,8 @@ export class Tart implements Technology {
             throw unlocked.of(`${name}: no proof of its lockdown`);
         }
         const args = await this.#consoles.ran(context, name, run.shares);
-        await this.#start(
-            context,
-            name,
-            this.#runs.command([...args, '--net-bridged', run.onto, name]),
-        );
-    }
-
-    // value: how a guest's run ended, once it did: what it said is kept as the hypervisor's own lines of its console.
-    async #ended(context: Context, name: string, run: Command): Promise<Error> {
-        try {
-            const ran = await this.#runs.run(withoutCancel(context), { ...run, most: runBound });
-            this.#consoles.remember(name, ran.output + ran.errors);
-            return ran.exit === 0
-                ? new Error('tart run: the run ended as it began')
-                : refusal(name, run.args?.[0] ?? '', ran);
-        } catch (error) {
-            return thrown(error);
-        }
-    }
-
-    // invariant: `tart run` lives as long as its guest, so it is left running on a context no caller ends, and a boot
-    // returns once the guest is listed running, or with what the run said when it ended first.
-    async #start(context: Context, name: string, run: Command): Promise<void> {
-        const ended = this.#ended(context, name, run);
-        for (let look = 0; look < looks; look += 1) {
-            const waited = this.#runs.hosting.wait(this.poll, context.signal);
-            const first = await Promise.race([ended, waited]);
-            if (first !== undefined) {
-                throw first;
-            }
-            if (context.signal.aborted) {
-                throw new Error(`tart run ${name}: its boot was ended`, {
-                    cause: context.signal.reason,
-                });
-            }
-            const guests = await this.guests(context);
-            if (guests.some((guest) => guest.name === name && guest.running)) {
-                return;
-            }
-        }
-        throw new Error('tart run: the guest is still not running');
+        const command = this.#runs.command([...args, '--net-bridged', run.onto, name]);
+        await this.#live.start(context, name, command, this.poll);
     }
 
     async address(context: Context, name: string, network: Network, wait: number): Promise<string> {

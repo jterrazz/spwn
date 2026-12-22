@@ -7,18 +7,19 @@ export type Store = {
     // or a record with no guest, is no image held.
     readonly held: (context: Context, name: string) => Promise<readonly [Held, boolean]>;
     // invariant: it returns once the image is held at that source, fetched by its digest; one held at another source
-    // is replaced only once it is stopped, and one whose guest runs is `running`.
+    // is `occupied` until it is deleted, and one whose guest runs is `running`. A record without a guest holds nothing.
     readonly fetch: (context: Context, image: Known) => Promise<void>;
     // invariant: it returns once the image's guest and its record are gone, the guest first, so a delete that fails
-    // leaves the image known; one whose guest runs is `running`, and never stopped for it.
-    readonly delete: (context: Context, name: string) => Promise<void>;
+    // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
+    // build left goes too. It answers whether there was anything under the name.
+    readonly delete: (context: Context, name: string) => Promise<boolean>;
     // value: the images built here that the memory keeps a record of, by name, whether their guest is there or not.
     readonly built: (context: Context) => Promise<ReadonlyMap<string, Held>>;
     // value: the record the memory keeps of an image, whether its guest is there or not and its fetch or its build
     // ended or not.
     readonly recorded: (context: Context, name: string) => Promise<readonly [Held, boolean]>;
     // invariant: it returns once the image is held as its recipe builds it, or else leaves no guest and no record of
-    // the build: neither the image nor its build guest. An image held before is replaced only once it is stopped, and
+    // the build: neither the image nor its build guest. An image held before is `occupied`, and
     // one whose guest runs is `running`.
     readonly build: (context: Context, recipe: Recipe) => Promise<void>;
 };

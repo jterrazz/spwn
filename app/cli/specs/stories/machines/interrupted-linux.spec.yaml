@@ -1,0 +1,28 @@
+description: a machine whose first boot an engine never finished is freed by machines stop
+
+fixture: [../__fixtures__/open/, ./__fixtures__/interrupted/]
+
+runs:
+    - command: machines start dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn ended in the middle of an earlier start of this machine, before it could see whether it was stopped, so it is not started over: dev
+            repair: run `spwn-next machines stop <machine> --yes`, which checks that it is stopped, then `spwn-next machines start <machine>`
+    - command: machines stop dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: what runs on the machine dev and was not saved
+            repair: read what it does, then run it again with --yes
+    - command: machines stop dev --yes
+      exit: 0
+      stdout: |
+          name	dev
+          state	stopped
+      stderr: ''
+    - command: machines start dev --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"machine.host-failed","type":"failed","subject":"dev","when":"what runs the machines on this host did not answer as expected","repair":"run `doctor` to check the program that runs your machines, then try again","cause":"hypervisor.unbooted: dev: tart run: the tart of the stories is not asked this: run --no-graphics --serial-path {{workdir}}/.home/.local/share/spwn-next/consoles/dev dev"}}
+      stderr: ''

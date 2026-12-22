@@ -1,6 +1,6 @@
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { macCalls } from '../../../composition.ts';
+import { macCalls, pairedMacs } from '../../../composition.ts';
 import type { Macs, Paired } from '../../../composition.ts';
 import { outcomesOf, told, unproved } from '../__setup__/outcomes.ts';
 
@@ -120,6 +120,94 @@ async function settled(macs: Macs, args: readonly string[]): Promise<readonly [n
 }
 
 describe('macs', () => {
+    test('a real pairing without a return signal refuses a notification-only wake', async () => {
+        // Given - the pairing book recognizes the Mac but has no wake or preboot provider
+        const notices: string[] = [];
+        const macs = pairedMacs({
+            paired: async () => await Promise.resolve(true),
+            state: '/state',
+            tell: (title) => {
+                notices.push(title);
+            },
+        });
+        const program = new Program({ calls: macCalls(macs), name: 'spwn' });
+
+        // When - the pairing cannot detect a return
+        const result = await program.told(background(), [
+            'machines',
+            'wake',
+            'mini',
+            '--tell',
+            '--no-packet',
+        ]);
+
+        // Then - no watch or packet is promised
+        expect([result, notices]).toStrictEqual([
+            [2, '', 'machine.unaddressed: mini: this pairing cannot detect a return or notify you'],
+            [],
+        ]);
+    });
+
+    test('wake, preboot handoff and return stay distinct on a simulated Mac', async () => {
+        // Given - the sleeping Mac can wake, its preboot service answers before its engine
+        const pair = new Pairing();
+        const state: { phase: 'awake' | 'preboot' | 'sleeping' } = { phase: 'sleeping' };
+        const driver = pair.macs();
+        const simulated: Macs = {
+            ...driver,
+            mac: async () =>
+                await Promise.resolve({
+                    hardware: 'a4:83:e7:01:02:03',
+                    address: '192.168.1.20',
+                    state: state.phase,
+                }),
+            send: async (context, packet) => {
+                await driver.send?.(context, packet);
+                state.phase = 'preboot';
+            },
+            answers: async () => await Promise.resolve(state.phase === 'awake'),
+            look: async () => {
+                state.phase = 'awake';
+                return await Promise.resolve(true);
+            },
+        };
+        const program = new Program({ calls: macCalls(simulated), name: 'spwn' });
+        const unlock = async () => await program.told(background(), ['machines', 'unlock', 'mini']);
+
+        // When - the Mac wakes to preboot, the owner takes the separate login route and the engine answers later
+        const sleeping = await unlock();
+        const waking = await program.told(background(), ['machines', 'wake', 'mini']);
+        const handoff = await unlock();
+        const waiting = await program.told(background(), [
+            'machines',
+            'wake',
+            'mini',
+            '--tell',
+            '--no-packet',
+        ]);
+        await Promise.all(pair.watches);
+        const awake = await unlock();
+
+        // Then - only preboot can offer its separate first-use route and only engine return triggers a notice
+        expect([
+            sleeping[0],
+            waking[0],
+            handoff[1],
+            waiting[0],
+            awake[0],
+            pair.sent.length,
+            pair.told,
+        ]).toStrictEqual([
+            2,
+            0,
+            '{"mac":"mini","address":"192.168.1.20","known":"/state/ssh/mini.preboot"}\n',
+            0,
+            2,
+            1,
+            ['A Mac answers again: mini answers again'],
+        ]);
+    });
+
     test('testEveryDeclaredOutcomeOfUnlockAndWake', async () => {
         // Given - the paired Macs, a book that cannot be read, and a network that refuses the packet
         const p = new Pairing();
