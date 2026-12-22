@@ -4,7 +4,7 @@ import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Image } from '../../../contract/documents.ts';
 import { buildLeft } from '../../../contract/modes.ts';
-import { buildsLeft, settled } from '../../../internal/infrastructure/own/interrupted.ts';
+import { buildsLeft, leftOf, settled, taken } from '../../../internal/infrastructure/own/interrupted.ts';
 import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
 import { answering } from './__setup__/replaced.ts';
 
@@ -69,6 +69,7 @@ async function cut(proof: 'none' | 'other' | 'same') {
         ask: async () => await code(images.build(context, { machinefile: devFile })),
         built,
         images,
+        leaving,
         needs: async () => {
             const left = await buildsLeft(context, leaving);
             return left.filter((one) => one.urgent);
@@ -125,6 +126,19 @@ describe('interrupted', () => {
             ['build-lab', 'dev', 'neighbor'],
             ['build-lab'],
         ]);
+    });
+
+    test('a guest nothing proves is not taken, even when it is handed to be', async () => {
+        // Given - the guest a build was cut in, with no identity kept
+        const { leaving, standing } = await cut('none');
+        const [left] = await leftOf(context, leaving);
+
+        // When - it is handed to be removed
+        const refused = left && taken(context, leaving, left);
+
+        // Then - it is refused by its name, and it stands
+        await expect(refused).rejects.toThrow(devGuest);
+        expect(await standing()).toStrictEqual([devGuest, 'dev', 'neighbor']);
     });
 
     test.each(['none', 'other'] as const)(

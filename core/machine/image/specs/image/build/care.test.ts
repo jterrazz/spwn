@@ -2,6 +2,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { reclaimable } from '../../../composition.ts';
+import { noImage } from '../../../contract/modes.ts';
 import { clock, code, devGuest, pinned, plantAt } from '../__setup__/images.ts';
 import { fetchedAt, held, names } from './__setup__/replaced.ts';
 
@@ -64,6 +65,18 @@ describe('care', () => {
             ]).toStrictEqual(['interrupted', true, undefined, true, true, []]);
         },
     );
+
+    test('an image nothing knows is said unknown with no hypervisor there', async () => {
+        // Given - a Mac whose hypervisor does not answer
+        const { images, technology } = await held('macos');
+        technology.guests = async () => await Promise.reject(new Error('no hypervisor'));
+
+        // When - an image nothing knows is shown
+        const said = await code(images.show(context, { image: 'ghost' }));
+
+        // Then - its name alone is refused
+        expect(said).toBe(noImage.code);
+    });
 
     test('the needs of this Mac are read without its hypervisor while no record says anything was left', async () => {
         // Given - a Mac whose hypervisor is not there, and a memory with no image
