@@ -36,14 +36,21 @@ export function productFiles(tree: Tree): readonly string[] {
     return zoneScripts(tree).filter((file) => !proof(tree, file) && !file.endsWith('.d.ts'));
 }
 
-// value: every node of a file, each before its children.
+const listed = new WeakMap<ts.SourceFile, readonly ts.Node[]>();
+
+// value: every node of a file, each before its children, walked once.
 export function nodesOf(source: ts.SourceFile): readonly ts.Node[] {
+    const known = listed.get(source);
+    if (known !== undefined) {
+        return known;
+    }
     const found: ts.Node[] = [];
     const visit = (node: ts.Node): void => {
         found.push(node);
         ts.forEachChild(node, visit);
     };
     ts.forEachChild(source, visit);
+    listed.set(source, found);
     return found;
 }
 

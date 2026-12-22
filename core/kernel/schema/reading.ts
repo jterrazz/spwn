@@ -32,6 +32,15 @@ export class Reading {
         this.refusals = [];
     }
 
+    // value: whether one more refusal is past the bound: it is counted here, and nobody writes its sentence.
+    passed(): boolean {
+        if (this.refusals.length < listed) {
+            return false;
+        }
+        this.count++;
+        return true;
+    }
+
     refuse(at: Node | null, path: string, rule: string, says: string): void {
         this.refused(at, new Fault({ path, rule }), says, '');
     }
@@ -39,10 +48,10 @@ export class Reading {
     // invariant: a document that keeps its own words for a refusal is asked first; its sentence replaces the
     // reading's, and the nearest name is still said after it.
     refused(at: Node | null, fault: Fault, says: string, nearest: string): void {
-        this.count++;
-        if (this.refusals.length >= listed) {
+        if (this.passed()) {
             return;
         }
+        this.count++;
         const asked = at === null ? fault : fault.written(at.text);
         const own = this.words?.(asked) ?? '';
         const sentence =

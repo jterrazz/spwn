@@ -43,9 +43,13 @@ function keyed(n: Node, y: Yaml, path: string, grower: Grower): void {
         if (key === undefined || held === undefined) {
             return;
         }
-        const at = new Node(text, key.line, key.column, key.value);
         const problem = keyProblem(key);
         const written = first.get(key.value);
+        const again = problem === '' && written !== undefined && twice === 'refuse';
+        if (again && reading.passed()) {
+            continue;
+        }
+        const at = new Node(text, key.line, key.column, key.value);
         const here = joined(path, key.value);
         if (problem !== '') {
             reading.refuse(at, path, 'strict', problem);
