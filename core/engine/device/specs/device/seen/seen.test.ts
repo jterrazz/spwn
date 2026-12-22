@@ -40,9 +40,15 @@ function markOf({ error, out }: Asked): string {
     return held(error)?.seen ?? (typeof planned === 'string' ? planned : '');
 }
 
+// value: a yes to what carried a mark, as a face with a button hands it.
+function yesTo(seen: string): Context {
+    const yes = given(background());
+    return shownAs(yes, seen);
+}
+
 // value: the name typed at a question that carried a mark, as the command line hands it.
 function answering(seen: string, word = name): Context {
-    return typed(shownAs(given(background()), seen), word);
+    return typed(yesTo(seen), word);
 }
 
 describe('seen', () => {
@@ -75,8 +81,7 @@ describe('seen', () => {
 
         // When - the word comes, typed or as a yes that carries the mark, then answers the question asked again
         const again = await asks(mac, answering(markOf(first)), link, { name });
-        const yes = shownAs(given(background()), markOf(first));
-        const pressed = await asks(mac, yes, link, { name });
+        const pressed = await asks(mac, yesTo(markOf(first)), link, { name });
         const kept = await list(mac);
         const then = await asks(mac, answering(markOf(again)), link, { name });
 
@@ -120,7 +125,7 @@ describe('seen', () => {
         // When - it is asked with the mark of that plan
         const asked = await asks(
             mac,
-            shownAs(given(background()), markOf(plan)),
+            yesTo(markOf(plan)),
             'devices.pair',
             input,
         );
@@ -128,7 +133,8 @@ describe('seen', () => {
         // Then - the owner's sheet never opened, nobody was let in, and what is there now is said
         expect([code(asked.error), mac.presence.reasons]).toStrictEqual(['device.changed', []]);
         expect(asked.error?.message).toContain('into this Mac by devices, machines');
-        expect((await list(mac)).devices).toStrictEqual([]);
+        const { devices } = await list(mac);
+        expect(devices).toStrictEqual([]);
     });
 
     test('a device forgotten and paired again with another key is not forgotten by the first question', async () => {
@@ -152,6 +158,7 @@ describe('seen', () => {
             'confirmation.name-needed',
             'device.changed',
         ]);
-        expect((await list(mac)).devices.map((one) => one.name)).toStrictEqual(['phone']);
+        const { devices } = await list(mac);
+        expect(devices.map((one) => one.name)).toStrictEqual(['phone']);
     });
 });

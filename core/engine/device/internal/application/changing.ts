@@ -4,6 +4,7 @@ import type { Entry, ForgetInput, PairInput } from '../../contract/device.ts';
 import { ambiguous, duplicate, unchecked, unknown } from '../../contract/modes.ts';
 import { Book, next } from '../domain/book.ts';
 import { channels, named, publicOf, read } from '../domain/key.ts';
+import type { Crypto } from '../domain/key.ts';
 import { seenOf } from './shown.ts';
 import type { Given, Standing, Trust } from './trust.ts';
 
@@ -40,8 +41,8 @@ export function asking({ entry, standing }: Admitting): string {
 }
 
 // value: what a pairing is about, for the word that answers it.
-export function pairSeen(pairing: Admitting): Seen {
-    return seenOf(pairing.entry.name, asking(pairing));
+export function pairSeen(crypto: Crypto, pairing: Admitting): Seen {
+    return seenOf(crypto, pairing.entry.name, asking(pairing));
 }
 
 // value: a pairing before its owner is asked: the book it would write, the entry it adds, the book as it stands, and
@@ -98,7 +99,7 @@ export async function pairPlan(
     const pairing = await admitting(given, trust, context, input);
     const { entry, keyed, standing } = pairing;
     return {
-        seen: pairSeen(pairing).seen,
+        seen: pairSeen(given.crypto, pairing).seen,
         steps: [
             ...restarting(standing),
             ...(keyed ? [] : [makesKey]),
@@ -140,7 +141,7 @@ export async function forgetting(
             throw ambiguous.of(name);
         }
         const [route] = await given.routes.book.get(context, name);
-        return { ...seenOf(name, `the way to ${route?.target ?? ''} goes`), taken: undefined };
+        return { ...seenOf(given.crypto, name, `the way to ${route?.target ?? ''} goes`), taken: undefined };
     }
     if (standing.unchecked) {
         throw unchecked.of(name);
@@ -152,11 +153,18 @@ export async function forgetting(
     if (!forgot) {
         throw unknown.of(name);
     }
-    const { channels = [], fingerprint = '' } = paired ?? {};
+    const { channels: opened = [], fingerprint = '' } = paired ?? {};
     return {
-        ...seenOf(name, `${fingerprint} is let in by ${channels.join(', ')}`),
-        taken: { channels, left: rest.with(next(standing.head.generation)) },
+        ...seenOf(given.crypto, name, `${fingerprint} is let in by ${opened.join(', ')}`),
+        taken: { channels: opened, left: rest.with(next(standing.head.generation)) },
     };
+}
+
+// value: the mark of what a forgetting would take, for the question that asks its name; none for a forgetting that will
+// be refused, which its act says once the name is typed.
+export async function forgetAsked(asked: Promise<Forgetting>): Promise<Seen> {
+    const { seen } = await asked.catch(() => ({ seen: '' }));
+    return { now: '', seen };
 }
 
 // invariant: the plan of a forgetting says which of the two it is, a route or an admission, and changes neither.

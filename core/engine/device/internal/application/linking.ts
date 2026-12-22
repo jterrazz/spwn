@@ -4,6 +4,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Listing } from '../../contract/device.ts';
 import { unattended } from '../../contract/modes.ts';
 import { named } from '../domain/key.ts';
+import type { Crypto } from '../domain/key.ts';
 import { seenOf } from './shown.ts';
 import type { Given } from './trust.ts';
 
@@ -22,14 +23,14 @@ export async function linkable(
 }
 
 // value: what a link is about: the host it would reach.
-export function linkSeen(name: string, target: string): Seen {
-    return seenOf(name, `the other Mac is ${target}`);
+export function linkSeen(crypto: Crypto, name: string, target: string): Seen {
+    return seenOf(crypto, name, `the other Mac is ${target}`);
 }
 
 // invariant: the plan of a link says the host it would reach and what it would keep, and reaches nothing.
-export function linkPlan(name: string, target: string): Plan {
+export function linkPlan(crypto: Crypto, name: string, target: string): Plan {
     return {
-        seen: linkSeen(name, target).seen,
+        seen: linkSeen(crypto, name, target).seen,
         steps: [
             `connect to ${target} over SSH and ask the Spwn there which build it is`,
             `remember ${name} here as the way to ${target}, only if it answers`,
@@ -41,7 +42,7 @@ export function linkPlan(name: string, target: string): Plan {
 
 // invariant: a link asks once, naming the host, which its words do not say: this Mac keeps it. A script is told the
 // command that accepts it.
-export function linkAsked(name: string, target: string): Seen {
-    const { now, seen } = linkSeen(name, target);
+export function linkAsked(crypto: Crypto, name: string, target: string): Seen {
+    const { now, seen } = linkSeen(crypto, name, target);
     return { now: `${now}. In a script: spwn devices link ${name} --yes`, seen };
 }

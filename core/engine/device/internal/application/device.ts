@@ -25,18 +25,18 @@ import {
 } from '../../contract/modes.ts';
 import { maxGeneration, message, next } from '../domain/book.ts';
 import type { Book } from '../domain/book.ts';
-import { byPoints, encoded, named, publicOf, read } from '../domain/key.ts';
+import { byPoints, encoded, publicOf, read } from '../domain/key.ts';
 import type { Fingerprint } from '../domain/key.ts';
 import {
     admitting,
     asking,
+    forgetAsked,
     forgetPlan,
     forgetting,
     keyPlan,
     pairPlan,
     pairSeen,
 } from './changing.ts';
-import type { Forgetting } from './changing.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import { linkable, linkAsked, linkPlan, linkSeen } from './linking.ts';
 import { unchanged } from './shown.ts';
@@ -82,17 +82,17 @@ export class Devices {
     async link(context: Context, name: string): Promise<Address> {
         return await this.#alone(async () => {
             const target = await this.#linkable(context, name);
-            unchanged(context, name, linkSeen(name, target));
+            unchanged(context, name, linkSeen(this.#given.crypto, name, target));
             return await this.#given.routes.add(context, name, target);
         });
     }
 
     async linkPlan(context: Context, name: string): Promise<Plan> {
-        return linkPlan(name, await this.#linkable(context, name));
+        return linkPlan(this.#given.crypto, name, await this.#linkable(context, name));
     }
 
     async linkSeen(context: Context, name: string): Promise<Seen> {
-        return linkAsked(name, await this.#linkable(context, name));
+        return linkAsked(this.#given.crypto, name, await this.#linkable(context, name));
     }
 
     async reach(context: Context, name: string): Promise<Reached> {
@@ -163,7 +163,7 @@ export class Devices {
         return await this.#alone(async () => {
             const pairing = await admitting(this.#given, this.#trust, context, input);
             const { admitted, entry, standing } = pairing;
-            unchanged(context, input.name, pairSeen(pairing));
+            unchanged(context, input.name, pairSeen(this.#given.crypto, pairing));
             await this.#trust.own(context);
             await this.#ask(context, input.name, asking(pairing));
             const sealedEntry = await this.#seal(context, entry);
@@ -184,19 +184,19 @@ export class Devices {
         return await forgetPlan(this.#given, this.#trust, context, input);
     }
 
-    async forgetSeen(context: Context, input: ForgetInput): Promise<Forgetting> {
-        return await forgetting(this.#given, this.#trust, context, input.device);
+    async forgetSeen(context: Context, input: ForgetInput): Promise<Seen> {
+        return await forgetAsked(forgetting(this.#given, this.#trust, context, input.device));
     }
 
     // invariant: forgetting a paired device advances the head so an older copy cannot restore admission.
     // A route grants no admission. A shared name cannot identify which record to remove.
     async forget(context: Context, input: ForgetInput): Promise<Forgot> {
         return await this.#alone(async () => {
-            const { taken, ...about } = await this.forgetSeen(context, input);
-            unchanged(context, input.device, about);
-            await (taken === undefined
+            const taking = await forgetting(this.#given, this.#trust, context, input.device);
+            unchanged(context, input.device, taking);
+            await (taking.taken === undefined
                 ? this.#given.routes.book.delete(context, input.device)
-                : this.#write(context, taken.left));
+                : this.#write(context, taking.taken.left));
             return { name: input.device };
         });
     }

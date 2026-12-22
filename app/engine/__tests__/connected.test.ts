@@ -110,13 +110,13 @@ async function twoEngines(): Promise<void> {
         const close = await core.remember(folder, opened.local.uid);
         try {
             const program = new Program({ calls: core.calls, name: 'spwn' });
-            const run = async (verb: string) =>
-                await program.told(background(), ['devices', verb, 'mini']);
+            const run = async (verb: string, ...word: readonly string[]) =>
+                await program.told(background(), ['devices', verb, 'mini', ...word]);
             const closed = await run('link');
             const config = join(home, '.config', 'spwn-next');
             mkdirSync(config, { recursive: true });
             writeFileSync(join(config, 'preferences.yaml'), 'device-target: mini.local\n');
-            const linked = await run('link');
+            const linked = await run('link', '--yes');
             const [exit, answer] = await run('reach');
             expect([ready, linked[0], linked[2], exit]).toStrictEqual([true, 0, '', 0]);
             expect(closed[2]).toContain('device.door-closed');

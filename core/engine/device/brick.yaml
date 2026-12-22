@@ -81,7 +81,8 @@ publishes:
                 device.unchecked,
                 device.rolled-back,
             ]
-        devices.forget: [device.ambiguous, device.changed, device.unknown, device.unchecked, device.rolled-back]
+        devices.forget:
+            [device.ambiguous, device.changed, device.unknown, device.unchecked, device.rolled-back]
     questions:
         devices.link:
             title: 'Link this Mac?'

@@ -1,13 +1,15 @@
 import type { Seen } from '../../../../kernel/call/call.ts';
 import { mismatch, typedOf } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { markOf, shownOf } from '../../../../kernel/confirmation/known.ts';
+import { shownOf } from '../../../../kernel/confirmation/shown.ts';
 import { changed } from '../../contract/modes.ts';
+import { encoded } from '../domain/key.ts';
+import type { Crypto } from '../domain/key.ts';
 
-// value: what an act on a device is about, as a person reads it, and its mark: the host of a link, the key and the
-// families of a pairing, or the way or the admission a forgetting takes.
-export function seenOf(name: string, now: string): Seen {
-    return { now, seen: markOf(now, name) };
+// value: what an act on a device is about, as a person reads it, and the mark of it.
+export function seenOf(crypto: Crypto, name: string, now: string): Seen {
+    const read = crypto.encode(JSON.stringify([name, now]));
+    return { now, seen: encoded(crypto.digest(read)).slice(0, 16) };
 }
 
 // invariant: an act runs for what its person was shown: a word that carries the mark of anything else runs nothing and

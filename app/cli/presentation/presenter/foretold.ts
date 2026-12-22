@@ -18,3 +18,8 @@ export function isForetold(document: unknown): boolean {
         texts(held(document, 'writes'))
     );
 }
+
+// value: a plan as a person reads it: its mark is for the face that hands it back, and is no word of it.
+export function foretold(document: unknown): unknown {
+    return { steps: held(document, 'steps'), writes: held(document, 'writes') };
+}
