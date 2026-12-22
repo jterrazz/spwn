@@ -2,9 +2,9 @@ import { settled } from '@spwn/test/double';
 
 import { updatesOf } from '../../../../../extension/filed.ts';
 import { strict } from '../../../../../extension/strict.ts';
-import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
+import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { planned } from '../../../contract/documents.ts';
+import { changed, planned } from '../../../contract/documents.ts';
 import { installing, removal, updating } from '../__setup__/asked.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
@@ -101,6 +101,33 @@ describe('lost', () => {
         },
     );
 
+    // invariant: an update brings no manager back, by its name, by the machine's or by the file's: it says so, exit 0.
+    test.each(managers)('an update says %s is gone, and runs nothing', async (manager, line) => {
+        // Given - a machine whose manager was taken off it by hand
+        const { dev } = await installed(manager, line);
+        dev.held.delete(manager);
+        const from = dev.ran.length;
+
+        // When - the manager is updated by its name, then the whole machine, then what its file names
+        const named = await dev.command(...updating(`@spwn/${manager}`));
+        const whole = await dev.command(...updating());
+        const key = (dev.part.keys ?? []).find((one) => one.name === 'plugins');
+        const day = given(background());
+        const plan = key === undefined ? undefined : await updatesOf(key)?.(day, dev);
+
+        // Then - each says the same, and no script is fetched or run
+        const says = `@spwn/${manager}: ${manager} is no longer on the machine, and an update never brings it back: an apply does`;
+        expect([named[0], whole[0], plan?.steps]).toStrictEqual([0, 0, []]);
+        expect([
+            strict(named[1], changed).notices,
+            strict(whole[1], changed).notices,
+            plan?.notices,
+        ]).toStrictEqual([[says], [says], [says]]);
+        expect(
+            dev.ran.slice(from).filter((one) => acts.test(one) || one.startsWith('curl')),
+        ).toStrictEqual([]);
+    });
+
     // invariant: a night that only updates brings no manager back, and takes nothing.
     test.each(managers)(
         'a night that only updates leaves a machine that lost %s as it is',
@@ -120,6 +147,7 @@ describe('lost', () => {
 
             // Then - no step, no failure, and nothing moved
             expect([plan?.steps, ran, failed]).toStrictEqual([[], [], undefined]);
+            expect(plan?.notices).toStrictEqual([expect.stringContaining(`${manager} is no longer`)]);
             expect(dev.ran.slice(from).filter((one) => acts.test(one))).toStrictEqual([]);
             expect([...dev.held].toSorted()).toStrictEqual(before);
         },
