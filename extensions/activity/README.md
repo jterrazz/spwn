@@ -47,10 +47,27 @@ nobody knows, and that is no `false`. Read
 [history specs](specs/activity/history/) for retention and
 [count specs](specs/activity/counts/) for gaps in the series.
 
+### What overloads it?
+
+`activity.cause` answers when someone asks, never on the clock. It reads the
+machine only when its verdict is overloaded, once per sample, and keeps
+nothing in the history. It names [one to three programs](internal/domain/programs.ts)
+when they use at least half of what the machine is busy with. Otherwise it
+names none and says why: what overloaded it seems over, its work waits, many
+short programs, one with no name to say, or Spwn could not tell. It reads
+three seconds of a Linux machine and `ps`'s last minute of a Mac, and says
+which in `over`.
+
+A name is an app's or an executable's, cut at 40 letters. [The machine itself](internal/domain/reducing.ts)
+reduces each process to a share and that name, so no path or argument leaves
+it. A Mac cuts an executable's name at 16 bytes. Programs of other accounts
+are named too, on Linux by the first word of the kernel's name for them. A
+machine that cannot be read is `not-known`, with why. The call stays on this Mac: a paired device cannot ask it.
+
 The first sample of a span has no rate. [Disk writes and network receipts](internal/application/samples.ts)
 need consecutive readings with both counters. A missing or decreasing counter
 can leave a rate blank. The [fleet page](internal/infrastructure/page/activity.ts)
 keeps the selected span even with no machines. Its headline can show the first
-machine's figures. The busiest processes are not measured. The menu summary
+machine's figures. It lists no process. The menu summary
 is a line of text. A normal reset clears samples. Deletion cleanup can fail,
 leaving history for the old machine creation.

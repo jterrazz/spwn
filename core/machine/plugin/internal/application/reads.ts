@@ -1,7 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
-import type { Lists } from './archive.ts';
+import type { Archive } from './archive.ts';
 import type { Library } from './gateway/gateway.ts';
 import { readOnce } from './named.ts';
 
@@ -31,7 +31,7 @@ const handle = Symbol('the readings of a handle');
 // kept past its plan (`over`) asks the machine itself, so an apply is never told what a plan read.
 export class Reads {
     // value: apt's lists, one archive for every key of the plan.
-    lists: Lists | undefined;
+    lists: Archive | undefined;
     readonly machine: Machine;
     readonly #asked: Machine;
     readonly #answers = new Map<string, Promise<Ran>>();

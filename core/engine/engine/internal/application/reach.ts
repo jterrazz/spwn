@@ -16,7 +16,7 @@ import { homedOf } from './handle.ts';
 import type { Account } from './handle.ts';
 import type { composeNotices } from './notices.ts';
 import { carried as switchesCarried } from './rows.ts';
-import type { Deliver, Reach } from './spaces.ts';
+import type { Reach } from './spaces.ts';
 
 // value: the bricks the engine composes after the parts it holds, which what the spaces are handed reads once they
 // stand: the devices, the needs and the notices.
@@ -89,20 +89,18 @@ async function pairedOf(devices: Device, context: Context, name: string): Promis
 
 // value: what the machines of a space are composed on, beside the shelf and the pages the parts give: the carries of
 // the engine's own stores that name a machine, the vault's delivery, the one clock, this Mac's device key, the book of
-// paired Macs, and the notices, each read once the engine composed it. A machine renamed follows no file outside the
-// memory yet: the uses of the terminals are T5-CLI's.
+// paired Macs, and the notices, each read once the engine composed it. A machine renamed is followed by the choice of
+// every terminal of this home, which names it; an engine with no home follows none.
 export function reachOf(
     home: Account | undefined,
     clock: { readonly now: () => Date },
-    deliver: Deliver,
+    { deliver, follow }: Pick<Reach, 'deliver' | 'follow'>,
     late: Late,
 ): Omit<Reach, 'forget' | 'pages' | 'shelf'> {
     return {
         carries: [switchesCarried, findingsCarried, vaultCarried],
         deliver,
-        follow: async () => {
-            await Promise.resolve();
-        },
+        follow,
         homed: homedOf(home),
         now: () => clock.now(),
         own: async (context) => await ready(late.devices).own(context),

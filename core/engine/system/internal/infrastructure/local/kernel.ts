@@ -13,7 +13,7 @@ import { descriptor } from './holding.ts';
 import { promised } from './promised.ts';
 import { dialled, listening } from './sockets.ts';
 import { killed, spawned, terminal } from './spawned.ts';
-import { signalled, standard } from './standard.ts';
+import { shown, signalled, standard } from './standard.ts';
 
 // invariant: the real kernel: the verbs before the door over `node:fs`, the door this program carries loaded through
 // `door.ts`, the sockets over Bun, the clock, randomness and the process. Every verb runs its system call at once and
@@ -117,6 +117,7 @@ function processed(
         releaseAtExit: (handle) => {
             releasing.push(handle);
         },
+        shown: (bytes) => shown(numbered, bytes),
         signalled,
         standard: () => standard(numbered),
         uid: process.getuid?.() ?? -1,

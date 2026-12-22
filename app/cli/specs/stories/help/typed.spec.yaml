@@ -98,6 +98,7 @@ runs:
             accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
             accounts sign-out: Sign a machine out of a provider.
             activity show: Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
+            activity cause: Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.
             awake show: Say whether a Mac is kept from sleeping, until when, and how it is powered.
             awake keep: Keep a Mac from sleeping when idle, for a term from one minute to a day.
             awake off: End the keep-awake of a Mac now, so it sleeps as it is set to.
