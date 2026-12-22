@@ -1,7 +1,7 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import type { Leftover, Ran } from '../../../contract/documents.ts';
 import type { Proof } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Leftover, Ran } from '../../../contract/documents.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 
 export type { Ran } from '../../../contract/documents.ts';

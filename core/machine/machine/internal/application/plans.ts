@@ -114,7 +114,9 @@ export async function cleaning(
     return {
         steps: [
             ...deleted.map(removal),
-            ...doubted.map((one) => `Leave ${titled(one)}, whose guest may not be the one Spwn made`),
+            ...doubted.map(
+                (one) => `Leave ${titled(one)}, whose guest may not be the one Spwn made`,
+            ),
             ...running.map((one) => `Leave ${titled(one)}, which runs`),
         ],
         writes: deleted.flatMap(removed),

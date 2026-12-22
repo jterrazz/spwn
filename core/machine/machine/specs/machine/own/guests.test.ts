@@ -132,12 +132,18 @@ describe('guests', () => {
         const { mode } = held(deletes) ?? {};
         const leads = (plan: unknown): readonly string[] =>
             steps[one.takes].filter((lead) => JSON.stringify(plan).includes(lead));
-        expect([mode?.code, leads(deletes), JSON.stringify(cleans)]).toStrictEqual([
+        const foretold = JSON.stringify(cleans);
+        expect([
+            mode?.code,
+            leads(deletes),
+            foretold.includes(proved ? takes : 'Leave Build Box (dev), whose guest may not'),
+            await stands(),
+        ]).toStrictEqual([
             one.takes === 'nothing' ? 'machine.not-ours' : undefined,
             steps[one.takes],
-            expect.stringContaining(proved ? takes : 'Leave Build Box (dev), whose guest may not'),
+            true,
+            true,
         ]);
-        expect(await stands()).toBe(true);
     });
 
     test('a guest swapped between the question and the name typed stays', async () => {
