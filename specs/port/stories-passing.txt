@@ -21,6 +21,7 @@ app/cli/specs/stories/doctor/open.spec.yaml
 app/cli/specs/stories/doctor/path.spec.yaml
 app/cli/specs/stories/doctor/shadowed-open.spec.yaml
 app/cli/specs/stories/doctor/shadowed.spec.yaml
+app/cli/specs/stories/doctor/without-tart-linux.spec.yaml
 app/cli/specs/stories/extensions/followed-linux.spec.yaml
 app/cli/specs/stories/extensions/off-and-on.spec.yaml
 app/cli/specs/stories/extensions/scopes.spec.yaml
@@ -159,6 +160,7 @@ extensions/accounts/specs/stories/guest.spec.yaml
 extensions/accounts/specs/stories/not-open.spec.yaml
 extensions/accounts/specs/stories/provider.spec.yaml
 extensions/accounts/specs/stories/sessions-linux.spec.yaml
+extensions/accounts/specs/stories/stopped-linux.spec.yaml
 extensions/accounts/specs/stories/unsupported.spec.yaml
 extensions/activity/specs/stories/span.spec.yaml
 extensions/automations/specs/stories/absent-linux.spec.yaml

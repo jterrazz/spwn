@@ -73,7 +73,7 @@ export function login(
     words: readonly string[] | undefined,
     seated = false,
 ): readonly string[] {
-    const run = words !== undefined && words.length > 0 ? askedInGuest(words) : words;
+    const run = words !== undefined && words.length > 0 ? askedInGuest(words, seated) : words;
     return worded(reached, run, seated);
 }
 
@@ -118,7 +118,7 @@ export {
     ownersFolders,
     beside as thisMacBeside,
 } from './internal/infrastructure/here/local.ts';
-export { inGuest } from './internal/infrastructure/here/local.ts';
+export { askedInGuest, inGuest } from './internal/infrastructure/here/local.ts';
 
 // invariant: the home a machine shares folders of is the one the composition root opened, whose door reaches nothing
 // past it and follows no link; a home that could not be opened shares nothing.

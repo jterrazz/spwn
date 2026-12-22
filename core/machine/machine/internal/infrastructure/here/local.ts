@@ -44,21 +44,31 @@ const guestFolders =
 
 // value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
 // words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
-function guestShell(unfoundEnds: string): string {
-    return `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds}; exec "$0" "$@"`;
+function inFolders(unfoundEnds: string): string {
+    return `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds};`;
 }
+const guestShell = `${inFolders(`exit ${String(unfound)}`)} exec "$0" "$@"`;
+
+// value: the same for a command a person runs in a machine themselves, which says that no folder holds it.
+const says = String.raw`printf '%s: command not found in this machine\n' "$0" >&2`;
+const askedFolders = inFolders(`{ ${says}; exit ${String(unfound)}; }`);
+const askedShell = `${askedFolders} exec "$0" "$@"`;
+
+// value: the words of a program a person answers at their terminal. The shell stays beside it, so 255, which ssh says
+// for itself when it reaches no machine or loses it, is never the program's: its own 255 is said 254, and one
+// interrupted at its terminal ends 130 as at any.
+const seatedShell = `${askedFolders} trap : INT QUIT; "$0" "$@"; ended=$?; [ "$ended" -ne 255 ] || ended=254; exit "$ended"`;
 
 // invariant: a command of a guest is its program and its words, handed whole as the arguments of the guest's `/bin/sh`
 // and never spliced into its words, so no word of it is read by the shell; `tart exec` ends an absent program 125 with
 // nothing said, which a page would read as a failed run, so the shell says 127 itself.
 export function inGuest(command: readonly string[]): readonly string[] {
-    return ['/bin/sh', '-c', guestShell(`exit ${String(unfound)}`), ...command];
+    return ['/bin/sh', '-c', guestShell, ...command];
 }
 
-// value: the same words for a command a person runs in a machine themselves, which says that no folder holds it.
-export function askedInGuest(command: readonly string[]): readonly string[] {
-    const says = String.raw`printf '%s: command not found in this machine\n' "$0" >&2`;
-    return ['/bin/sh', '-c', guestShell(`{ ${says}; exit ${String(unfound)}; }`), ...command];
+// value: the words of a command a person runs in a machine themselves, at their terminal (`seated`) or with none.
+export function askedInGuest(command: readonly string[], seated = false): readonly string[] {
+    return ['/bin/sh', '-c', seated ? seatedShell : askedShell, ...command];
 }
 
 // value: what a fleet is asked of a machine by its name: whether it has it, and a command run on it.
