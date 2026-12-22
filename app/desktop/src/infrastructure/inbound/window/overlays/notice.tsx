@@ -44,6 +44,9 @@ export function Notice({
 }
 
 export function Head({ entry }: { readonly entry: LibraryEntry }): ReactElement {
+    const words = entry.name.replace(/^@spwn\//u, '').replaceAll('-', ' ');
+    const title =
+        entry.source === 'spwn' ? words.charAt(0).toUpperCase() + words.slice(1) : entry.name;
     const licence = servedOf(entry.licence);
     const why = `Not proven by a real spawn yet${licence === undefined ? '' : `: needs ${licence.toLowerCase()}`}`;
     return (
@@ -53,7 +56,7 @@ export function Head({ entry }: { readonly entry: LibraryEntry }): ReactElement 
             </span>
             <div style={{ alignItems: 'center', display: 'flex', gap: 'var(--sp2)', minWidth: 0 }}>
                 <h2 id="sh-t" title={entry.sentence}>
-                    {entry.name}
+                    {title}
                 </h2>
                 {servedOf(entry.proof) === 'preview' ? (
                     <span className="chip pv" title={why}>
@@ -68,11 +71,13 @@ export function Head({ entry }: { readonly entry: LibraryEntry }): ReactElement 
 export function Foot({
     close,
     closed,
+    createOnly,
     go,
     spawn,
 }: {
     readonly close: () => void;
     readonly closed: boolean;
+    readonly createOnly: boolean;
     readonly go: () => void;
     readonly spawn: Spawn;
 }): ReactElement {
@@ -108,7 +113,10 @@ export function Foot({
                     <>{ticks}Spawning…</>
                 ) : (
                     <>
-                        <Icon name="plus" /> {spawnLabel(spawn)}
+                        <Icon name="plus" />{' '}
+                        {createOnly && spawn.count === 1 && (spawn.batch?.created.length ?? 0) === 0
+                            ? 'Create only'
+                            : spawnLabel(spawn)}
                     </>
                 )}
             </button>

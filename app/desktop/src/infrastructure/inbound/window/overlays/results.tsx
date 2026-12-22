@@ -14,6 +14,9 @@ export function useResults(
             ...source,
             run: async (call, answer, progress) => {
                 const ran = await source.run(call, answer, progress);
+                if (progress) {
+                    return ran;
+                }
                 if (
                     ran.kind === 'done' ||
                     (ran.seen === undefined && call.name !== 'machines.create')

@@ -1,5 +1,5 @@
 import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/fleet/commands.ts';
-import type { Answer, Progress, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { operationOf as readOperation } from '../operation.ts';
 import type { Failure, Link, Told, Word } from '../watched.ts';
@@ -7,6 +7,7 @@ import { heardOnce } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
+import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
@@ -68,6 +69,8 @@ export async function run(
         return { kind: 'refused', said: 'not built yet' };
     }
     const done: string[] = [];
+    const guests: Guest[] = [];
+    let proof: ReturnType<typeof evidence> = {};
     const refused = (said: string): Ran => ({
         ...(call.name === 'machines.create' && done.length > 0 ? { completed: done.length } : {}),
         kind: 'refused',
@@ -75,11 +78,11 @@ export async function run(
     });
     for (const asking of askings) {
         try {
-            if (call.reviewedDisk) {
-                const why = await objection(link, known, call, { answer, target: asking.target });
-                if (why !== undefined) {
-                    return refused(why);
-                }
+            const why =
+                call.reviewedDisk &&
+                (await objection(link, known, call, { answer, target: asking.target }));
+            if (why !== undefined) {
+                return refused(why);
             }
             const told = await askOnce(link, asking, answer, (operation) => {
                 progress?.(operation, done.length);
@@ -87,16 +90,21 @@ export async function run(
             if (told.kind !== 'answer') {
                 return failureOf(asking, told, done.length);
             }
+            proof = evidence(asking.call, told.answer, guests, progress);
             const result = answerOf(asking, told.answer);
             if (result !== undefined) {
-                return result;
+                return result.kind === 'done' ? { ...result, ...proof } : result;
             }
         } catch (error) {
             return refused(error instanceof Error ? error.message : String(error));
         }
         done.push(resultOf(asking, call.name));
     }
-    return { kind: 'done', said: done.join('; ') };
+    return {
+        kind: 'done',
+        said: done.join('; '),
+        ...proof,
+    };
 }
 
 function resultOf(asking: Asking, name: string): string {

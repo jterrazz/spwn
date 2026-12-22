@@ -1,0 +1,127 @@
+import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Call, Operation } from '../../../../application/fleet/model.ts';
+import { finishSetup } from '../../../../application/fleet/setup.ts';
+import type { Setup } from '../../../../application/fleet/setup.ts';
+import { opened, returned } from './focus.ts';
+import type { Creation } from './journey.tsx';
+import type { Around } from './layered.tsx';
+import type { submitting } from './spawning.ts';
+import { refusedSpawn } from './spawning.ts';
+
+function same(left: Operation, right: Operation): boolean {
+    return left.id === right.id && left.target === right.target && left.started === right.started;
+}
+
+function track(around: Around, pending: ReturnType<typeof submitting>) {
+    const { shown } = around;
+    let active: Creation | undefined;
+    const claims = new Map<number, Creation>();
+    let changed = false;
+    const accepted = (operation: Operation, index: number): void => {
+        const name = pending.batch.remaining[index];
+        if (!operation.spawn || !operation.target || name === undefined) {
+            return;
+        }
+        const old = claims.get(index)?.operation;
+        if (old && !same(old, operation)) {
+            changed = true;
+            return;
+        }
+        if (active === undefined && shown(null, pending.request)) {
+            opened(`machine/${encodeURIComponent(operation.target)}/overview`);
+            returned(null);
+        }
+        if (active && active.operation.id !== operation.id) {
+            around.record({ ...active, done: true });
+        }
+        active = { operation, name };
+        claims.set(index, active);
+        around.record(active);
+    };
+
+    return { accepted, result: () => ({ active, claims, changed }) };
+}
+
+async function complete(
+    around: Around,
+    job: Job,
+    claims: ReadonlyMap<number, Creation>,
+    guests: readonly Guest[],
+) {
+    for (const [index, creation] of claims) {
+        const guest = guests[index];
+        const { name, operation } = creation;
+        if (!guest || name === undefined || !around.alive()) {
+            return;
+        }
+        const tell = (setup: Setup): void => {
+            around.record({ ...creation, done: true, setup });
+        };
+        tell({ label: 'Verifying the new computer', busy: true });
+        try {
+            tell(
+                await finishSetup(around.fleet, {
+                    job,
+                    guest,
+                    claim: operation,
+                    name,
+                    alive: around.alive,
+                    before: around.view,
+                    tell,
+                }),
+            );
+        } catch (error) {
+            tell({ label: error instanceof Error ? error.message : String(error) });
+        }
+    }
+}
+
+export async function launch(
+    around: Around,
+    pending: ReturnType<typeof submitting>,
+    call: Call,
+    job?: Job,
+): Promise<void> {
+    const { announce, fleet, shown } = around;
+    const submission = track(around, pending);
+    const { accepted } = submission;
+    const ran: Ran = await fleet.run(call, { kind: 'yes' }, accepted).catch((error: unknown) => ({
+        kind: 'refused' as const,
+        said: error instanceof Error ? error.message : String(error),
+    }));
+    const { active, claims, changed } = submission.result();
+    if (active) {
+        if (ran.kind === 'done') {
+            if (
+                job &&
+                !changed &&
+                ran.guests?.length === pending.count &&
+                claims.size === pending.count
+            ) {
+                await complete(around, job, claims, ran.guests);
+            } else {
+                around.record({ ...active, done: true });
+            }
+        } else {
+            const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
+            around.record({ ...active, retry, done: true });
+            announce(retry.refusal);
+            const id = encodeURIComponent(active.operation.target);
+            if (globalThis.location.hash !== `#/machine/${id}/overview`) {
+                around.report(retry.refusal);
+            }
+        }
+        return;
+    }
+    if (ran.kind === 'refused') {
+        const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
+        if (shown({ kind: 'spawn', spawn: retry }, pending.request)) {
+            announce(retry.refusal);
+        }
+        return;
+    }
+    if (shown(null, pending.request)) {
+        opened('machines');
+        returned(null);
+    }
+}

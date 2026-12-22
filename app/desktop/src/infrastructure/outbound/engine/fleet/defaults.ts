@@ -19,7 +19,7 @@ function defaults(key: string, answer: unknown): CreationDefaults {
     return sizes(value);
 }
 
-function sizes(value: unknown): CreationDefaults {
+export function sizes(value: unknown): CreationDefaults {
     const cpus = isObject(value) ? value.cpus : undefined;
     const memory = textOf(value, 'memory');
     const disk = textOf(value, 'disk');
@@ -30,7 +30,7 @@ function sizes(value: unknown): CreationDefaults {
     };
 }
 
-// invariant: the sheet needs only the two creation keys, never the whole file.
+// invariant: creation defaults never request the whole file.
 export function defaultsOf(link: Link, file: string): Follow<CreationDefaults> {
     return (heard) => {
         let value: CreationDefaults = {};

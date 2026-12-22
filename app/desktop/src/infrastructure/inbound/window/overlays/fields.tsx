@@ -94,8 +94,8 @@ export function OnField({
                             }}
                             type="button"
                         >
-                            {one.name} ·{' '}
-                            {free === undefined ? 'Free memory unknown' : `${gb(free)} free`}
+                            {one.name}
+                            {free === undefined ? '' : ` · ${gb(free)} free`}
                         </button>
                     );
                 })}
@@ -146,7 +146,7 @@ export function NameFields({
     weighs,
 }: Fill & {
     readonly entered: (event: Pressed) => void;
-    readonly origin: string;
+    readonly origin?: string;
     readonly entry: LibraryEntry;
     readonly weighs: Weighed;
 }): ReactElement {
@@ -170,10 +170,14 @@ export function NameFields({
                     <Hint change={change} spawn={spawn} weighs={weighs} />
                 </span>
             </label>
-            <label className="fld">
-                <span>Source</span>
-                <input readOnly value={origin} />
-            </label>
+            {origin === undefined ? (
+                <CountField change={change} spawn={spawn} />
+            ) : (
+                <label className="fld">
+                    <span>Source</span>
+                    <input readOnly value={origin} />
+                </label>
+            )}
         </div>
     );
 }

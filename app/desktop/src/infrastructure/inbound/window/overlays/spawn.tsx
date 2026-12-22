@@ -3,28 +3,32 @@ import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import type { Command } from '../../../../application/fleet/commands.ts';
 import { commandOf } from '../../../../application/fleet/commands.ts';
-import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import type { Begin } from '../../../../application/gateway/work.ts';
 import { CommandLine } from './command.tsx';
 import { CountField, NameFields, OnField } from './fields.tsx';
 import { spawnOf } from './held.ts';
+import { JobDetail, useJob } from './job.tsx';
 import { Listed } from './listing.tsx';
 import { Foot, Head, Notice } from './notice.tsx';
 import { Over } from './over.tsx';
-import { Hardware, Resources } from './resources.tsx';
+import { Hardware, Resources, useDefaults } from './resources.tsx';
 import type { Spawn } from './spawning.ts';
 import { fitOf, freeOn, planOf, sourceOf, spawnable, spawnCall, weighed } from './spawning.ts';
 
 export type Spawning = {
+    readonly begin?: Begin;
+    readonly job?: Fleet['job'];
     readonly defaults?: Fleet['defaults'];
     readonly hardware?: Fleet['device'];
     readonly built: (name: string) => boolean;
     readonly change: (spawn: Spawn) => void;
     readonly close: () => void;
     readonly copy: (line: string) => void;
-    readonly go: () => void;
+    readonly go: (job?: Job) => void;
     readonly source: 'engine' | 'fixture';
     readonly spawn: Spawn;
     readonly view: View;
@@ -41,22 +45,11 @@ function picked(view: View, spawn: Spawn, device: Device, machinefile: string): 
     return { ...spawn, device: moved, machinefile, name: '', options: undefined };
 }
 
-function Detail({
-    command,
-    copy,
-    device,
-    entry,
-    go,
-    sheet,
-}: {
-    readonly command: Command;
-    readonly copy: (line: string) => void;
-    readonly device: Device;
-    readonly entry: LibraryEntry;
-    readonly go: () => void;
-    readonly sheet: Spawning;
-}): ReactElement {
-    const { change, spawn, view } = sheet;
+function Detail(
+    props: Pick<ReadyProps, 'command' | 'device' | 'entry' | 'sheet'> & { readonly go: () => void },
+): ReactElement {
+    const { command, device, entry, sheet, go } = props;
+    const { change, spawn, view, copy } = sheet;
     const weighs = weighed(view, entry, spawn);
     const entered = (event: {
         readonly key: string;
@@ -185,6 +178,7 @@ export function SpawnSheet(sheet: Spawning): ReactNode {
             device={device}
             entry={entry}
             going={going}
+            key={entry.id}
             reason={reason}
             root={root}
             sheet={{ ...sheet, spawn }}
@@ -203,12 +197,16 @@ type ReadyProps = {
     readonly sheet: Spawning;
 };
 function Ready(props: ReadyProps): ReactElement {
-    const { close, command, device, entry, going, reason, root, sheet } = props;
-    const { change, copy, view, spawn } = sheet;
-    const closed = reason !== undefined;
+    const { close, entry, going, reason, root, sheet } = props;
+    const { view, spawn } = sheet;
+    const job = useJob(sheet, entry);
+    const live = sheet.source === 'engine';
+    const solo = spawnable(view).length === 1;
+    const waiting = job === undefined && !going ? 'Reading the tools in this file…' : reason;
+    const closed = waiting !== undefined;
     const go = (): void => {
         if (!closed) {
-            sheet.go();
+            sheet.go(job ?? undefined);
         }
     };
     return (
@@ -216,7 +214,7 @@ function Ready(props: ReadyProps): ReactElement {
             <div
                 aria-labelledby="sh-t"
                 aria-modal="true"
-                className="sheet xl enter"
+                className={solo ? 'sheet wide enter' : 'sheet xl enter'}
                 ref={root}
                 role="dialog"
                 tabIndex={going ? -1 : undefined}
@@ -224,33 +222,67 @@ function Ready(props: ReadyProps): ReactElement {
                 <div className="sheader">
                     <h2>Spawn a computer</h2>
                 </div>
-                <div className="spw" inert={going}>
-                    <Listed
-                        choose={(id) => {
-                            change(picked(view, spawn, device, id));
-                        }}
-                        picked={entry.id}
-                        view={view}
-                    />
-                    <Detail
-                        command={command}
-                        copy={copy}
-                        device={device}
-                        entry={entry}
-                        go={go}
-                        sheet={{ ...sheet, spawn }}
-                    />
-                </div>
+                <Entries {...props} closed={closed} go={go} job={job} solo={solo} />
                 {spawn.refusal !== undefined && spawn.refusal !== '' ? (
                     <div className="spawn-refusal warnline">{spawn.refusal}</div>
                 ) : null}
-                {reason === undefined ? null : (
+                {waiting === undefined ? null : (
                     <div className="spawn-refusal warnline" id="spawn-reason" role="status">
-                        {reason}
+                        {waiting}
                     </div>
                 )}
-                <Foot close={close} closed={closed} go={go} spawn={spawn} />
+                <Foot
+                    close={close}
+                    closed={closed}
+                    createOnly={live && !job}
+                    go={go}
+                    spawn={spawn}
+                />
             </div>
         </Over>
+    );
+}
+
+function Entries(
+    props: ReadyProps & {
+        readonly closed: boolean;
+        readonly go: () => void;
+        readonly job: Job | null | undefined;
+        readonly solo: boolean;
+    },
+): ReactElement {
+    const { sheet, command, device, entry, going, closed, go, job, solo } = props;
+    const { change, view, spawn } = sheet;
+    const live = sheet.source === 'engine';
+    const known = useDefaults(
+        { ...sheet, defaults: job === null ? sheet.defaults : undefined },
+        entry,
+    );
+    return (
+        <div className="spw" data-solo={solo || undefined} inert={going}>
+            {solo ? null : (
+                <Listed
+                    choose={(id) => {
+                        change(picked(view, spawn, device, id));
+                    }}
+                    picked={entry.id}
+                    view={view}
+                />
+            )}
+            {live ? (
+                <JobDetail
+                    closed={closed}
+                    command={command}
+                    device={device}
+                    entry={entry}
+                    go={go}
+                    job={job}
+                    known={job?.defaults ?? known}
+                    sheet={sheet}
+                />
+            ) : (
+                <Detail command={command} device={device} entry={entry} go={go} sheet={sheet} />
+            )}
+        </div>
     );
 }

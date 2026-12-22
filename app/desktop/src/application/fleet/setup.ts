@@ -1,0 +1,163 @@
+import type { Fleet, Guest, Job, Preview, Ran } from './gateway.ts';
+import type { Operation } from './model.ts';
+import { reviewedPlans } from './reviewed.ts';
+import type { View } from './viewed.ts';
+import { placed } from './viewed.ts';
+
+export type Setup = {
+    readonly label: string;
+    readonly busy?: true;
+    readonly ready?: true;
+    readonly installed?: readonly string[];
+    readonly check?: true;
+};
+
+type Approval = {
+    readonly job: Job;
+    readonly claim: Operation;
+    readonly guest: Guest;
+    readonly name: string;
+    readonly before: View;
+    readonly alive: () => boolean;
+    readonly tell: (step: Setup) => void;
+};
+
+function matches(plan: Preview, job: Job, id: string): boolean {
+    const { installation } = plan;
+    return (
+        installation?.machine === id &&
+        installation.file === job.file &&
+        installation.tools.length === plan.steps.length &&
+        installation.tools.every((step) =>
+            job.tools.some(
+                (tool) =>
+                    tool.name === step.name &&
+                    (tool.version === undefined || tool.version === step.version) &&
+                    (tool.via === undefined || tool.via === step.via),
+            ),
+        )
+    );
+}
+
+export function checkedSetup(result: Ran, id: string, tools: readonly string[] = []): Setup {
+    if (result.kind === 'done' && result.checks?.machine === id && result.checks.ready) {
+        return {
+            label: 'Ready',
+            ready: true,
+            installed: [...new Set([...tools, ...result.checks.installed])],
+        };
+    }
+    const label =
+        result.kind === 'refused' ||
+        (result.checks?.machine === id && !result.said.endsWith('In order'))
+            ? result.said
+            : 'The checks could not be verified.';
+    return { label, check: true };
+}
+
+const review = { label: 'The file or computer changed or could not be verified. Review setup.' };
+
+function confirmed(applied: Extract<Ran, { kind: 'done' }>['applied'], plan: Preview): boolean {
+    return (
+        applied?.digest === plan.digest &&
+        applied.machine === plan.installation?.machine &&
+        applied.file === plan.installation.file &&
+        applied.steps.length === plan.steps.length &&
+        applied.steps.every((one, index) => one === plan.steps[index])
+    );
+}
+
+async function install(
+    fleet: Fleet,
+    approval: Approval,
+    plan: Preview,
+): Promise<Setup | undefined> {
+    const { guest, tell, before, alive, job } = approval;
+    const { id } = guest;
+    if (!matches(plan, job, id)) {
+        return { label: 'The plan goes beyond what you approved. Review the changes.' };
+    }
+    if (!plan.steps.length) {
+        return;
+    }
+    const act = reviewedPlans(new Map([[id, plan]]), before, fleet);
+    if (!alive() || !act || 'waits' in act.command) {
+        return review;
+    }
+    const count = plan.steps.length;
+    tell({ label: `Installing ${String(count)} ${count === 1 ? 'tool' : 'tools'}`, busy: true });
+    const applied = await fleet.run(act.call, { kind: 'yes' }, (operation) => {
+        if (operation.target === id && operation.steps.length === count && operation.step < count) {
+            tell({
+                label: `Installing ${String(operation.step + 1)} of ${String(count)}`,
+                busy: true,
+            });
+        }
+    });
+    if (applied.kind === 'refused') {
+        return { label: applied.said };
+    }
+    return confirmed(applied.applied, plan) ? undefined : review;
+}
+
+async function valid(fleet: Fleet, approval: Approval, target: Guest): Promise<boolean> {
+    const { alive, job, claim } = approval;
+    return alive() && (await fleet.verify?.(job, target, claim)) === true && alive();
+}
+
+function started(start: Extract<Ran, { kind: 'done' }>, guest: Guest): Guest | undefined {
+    const running = start.guests?.[0];
+    return running?.id === guest.id && running.name === guest.name && running.state === 'running'
+        ? running
+        : undefined;
+}
+
+function fresh({ before, guest, name }: Approval): boolean {
+    return !placed(before, guest.id).device && guest.name === name && guest.state === 'stopped';
+}
+
+// invariant: the only path here is a live creation answer paired with its own operation.
+// invariant: a stopped chain hands back a status, never an approval or a stored plan.
+export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Setup> {
+    const { guest, tell, alive } = approval;
+    const { id } = guest;
+    if (!fresh(approval) || !fleet.preview || !(await valid(fleet, approval, guest))) {
+        return review;
+    }
+    tell({ label: 'Starting', busy: true });
+    const start = await fleet.run(
+        { name: 'machines.start', inputs: { name: id } },
+        { kind: 'yes' },
+        () => undefined,
+    );
+    if (start.kind === 'refused') {
+        return { label: start.said };
+    }
+    const running = started(start, guest);
+    if (!running || !alive()) {
+        return review;
+    }
+    tell({ label: 'Reading the installation plan', busy: true });
+    const plan = await fleet.preview(id, undefined, false);
+    if (!(await valid(fleet, approval, running))) {
+        return review;
+    }
+    const pause = await install(fleet, approval, plan);
+    if (pause) {
+        return pause;
+    }
+    if (plan.steps.length > 0 && !(await valid(fleet, approval, running))) {
+        return review;
+    }
+    tell({ label: 'Checking', busy: true });
+    const checks = await fleet.run(
+        { name: 'checks.run', inputs: { machine: id } },
+        { kind: 'yes' },
+        () => undefined,
+    );
+    return checkedSetup(
+        checks,
+        id,
+        plan.installation?.tools.map((tool) => tool.name.slice(6)),
+    );
+}

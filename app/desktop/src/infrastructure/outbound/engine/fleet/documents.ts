@@ -100,7 +100,7 @@ export function needsOf(answer: unknown): readonly Need[] | undefined {
 }
 
 // value: the Library's tree as library.list answers it (primitives/library/contract/documents.ts, `Tree`): each file
-// value: of each kind of each source an entry, by its name and its sentence; the rest no engine call serves.
+// value: of each kind of each source an entry. Optional job metadata can be absent on older engines.
 export function libraryOf(answer: unknown): readonly LibraryEntry[] | undefined {
     const sources = everyOf(isObject(answer) ? answer.sources : undefined, (source) => {
         const name = textOf(source, 'source');
@@ -113,7 +113,7 @@ export function libraryOf(answer: unknown): readonly LibraryEntry[] | undefined 
                     name === undefined ||
                     word === undefined
                     ? undefined
-                    : entryOf(id, summary, name, word);
+                    : entryOf({ id, sentence: summary, source: name, kind: word }, file);
             });
             return word === undefined ? undefined : files;
         });
@@ -122,14 +122,40 @@ export function libraryOf(answer: unknown): readonly LibraryEntry[] | undefined 
     return sources?.flat();
 }
 
-function entryOf(id: string, sentence: string, source: string, kind: string): LibraryEntry {
+function tagsOf(details: unknown) {
+    const sector = textOf(details, 'sector');
+    const tags = everyOf(isObject(details) ? details.tags : undefined, (tag) =>
+        typeof tag === 'string' ? tag : undefined,
+    );
+    return sector === undefined ? (tags ?? UNSERVED) : [...new Set([sector, ...(tags ?? [])])];
+}
+function jobFacts(job: unknown) {
+    const details = isObject(job) ? job : undefined;
+    const accounts =
+        details && isObject(details.accounts)
+            ? Object.keys(details.accounts).map((name) => [name, name] as const)
+            : UNSERVED;
+    const proof = details?.proof;
+    const system = details?.system;
     return {
-        accounts: UNSERVED,
+        accounts,
+        icon: textOf(details, 'icon') ?? UNSERVED,
+        proof: proof === 'proven' || proof === 'preview' ? proof : UNSERVED,
+        system: system === 'macos' || system === 'linux' ? system : UNSERVED,
+        tags: tagsOf(details),
+    } as const;
+}
+
+function entryOf(
+    { id, sentence, source, kind }: Pick<LibraryEntry, 'id' | 'kind' | 'sentence' | 'source'>,
+    file: unknown,
+): LibraryEntry {
+    return {
+        ...jobFacts(kind === 'machinefile' && source === 'spwn' ? file : undefined),
         disk: UNSERVED,
         file: id,
         folders: UNSERVED,
         guardrails: UNSERVED,
-        icon: UNSERVED,
         id,
         kind,
         licence: UNSERVED,
@@ -137,12 +163,9 @@ function entryOf(id: string, sentence: string, source: string, kind: string): Li
         memory: UNSERVED,
         name: id,
         programs: UNSERVED,
-        proof: UNSERVED,
         sentence,
         shipped: UNSERVED,
         source,
-        system: UNSERVED,
-        tags: UNSERVED,
         work: UNSERVED,
     };
 }

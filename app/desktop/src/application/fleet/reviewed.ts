@@ -1,7 +1,7 @@
 import { actOf } from './acts.ts';
 import type { Act } from './acts.ts';
 import type { Fleet } from './gateway.ts';
-import type { Call, MachineMachinefile } from './model.ts';
+import type { Call, MachineMachinefile, Plan } from './model.ts';
 import { UNSERVED } from './read.ts';
 import { list } from './viewed.ts';
 import type { View } from './viewed.ts';
@@ -16,10 +16,21 @@ export async function reviewed(call: Call, view: View, fleet: Fleet): Promise<Ac
     ) {
         return actOf(call, view, fleet.built);
     }
+    const plans = new Map<string, Plan>();
+    for (const machine of list(call, 'machines')) {
+        plans.set(machine, await preview(machine, undefined, false));
+    }
+    return reviewedPlans(plans, view, fleet);
+}
+
+export function reviewedPlans(
+    plans: ReadonlyMap<string, Plan>,
+    view: View,
+    fleet: Fleet,
+): Act | undefined {
     const machines: string[] = [];
     const machinefiles: Record<string, MachineMachinefile> = {};
-    for (const machine of list(call, 'machines')) {
-        const plan = await preview(machine, undefined, false);
+    for (const [machine, plan] of plans) {
         if (plan.steps.length === 0) {
             continue;
         }
@@ -38,5 +49,9 @@ export async function reviewed(call: Call, view: View, fleet: Fleet): Promise<Ac
     if (machines.length === 0) {
         return undefined;
     }
-    return actOf({ name: call.name, inputs: { machines } }, { ...view, machinefiles }, fleet.built);
+    return actOf(
+        { name: 'machinefile.apply', inputs: { machines } },
+        { ...view, machinefiles },
+        fleet.built,
+    );
 }

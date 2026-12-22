@@ -179,8 +179,14 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
                 part(first) && names.next().is_none()
             }
         });
-        if !library || input["machine"] != "This Mac" || !matches!(input["key"].as_str(), Some("image" | "size")) {
-            return Some(String::from("Only Library image and size defaults can be read"));
+        let built_in = input["file"].as_str().is_some_and(|file| file.starts_with("@spwn/"));
+        let preview = match input["key"].as_str() {
+            Some("image" | "size") => true,
+            Some("plugins" | "packs") => built_in,
+            _ => false,
+        };
+        if !library || input["machine"] != "This Mac" || !preview || input.as_object().is_none_or(|fields| fields.len() != 3) {
+            return Some(String::from("Only Library sizes, images and built-in tool lists can be read"));
         }
     }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {

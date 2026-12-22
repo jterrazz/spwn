@@ -692,7 +692,7 @@ fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
 }
 
 #[test]
-fn the_spawn_preview_reads_only_library_image_and_size() {
+fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
     // Given - the creation page on this Mac
     let ask = |file: &str, key: &str, machine: &str| {
         refusal("machinefile.explain", &json!({ "file": file, "key": key, "machine": machine }), &Word::default())
@@ -706,6 +706,14 @@ fn the_spawn_preview_reads_only_library_image_and_size() {
             assert!(ask(file, key, "This Mac").is_some());
         }
     }
+    for key in ["plugins", "packs"] {
+        assert_eq!(ask("@spwn/developer", key, "This Mac"), None);
+        for file in ["web", "@team/web", "@spwn/../web", "@spwn/.hidden"] {
+            assert!(ask(file, key, "This Mac").is_some());
+        }
+        assert!(ask("@spwn/developer", key, "guest").is_some());
+    }
+    assert!(ask("@spwn/developer", "accounts", "This Mac").is_some());
     assert!(ask("web", "accounts", "This Mac").is_some());
     assert!(ask("web", "size", "guest").is_some());
 }

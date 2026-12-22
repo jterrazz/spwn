@@ -37,7 +37,22 @@ export type Answer = { readonly kind: 'typed'; readonly name: string } | { reado
 // value: what an act became once it ran: done, with the live line that says it; or refused in a sentence with the number
 // value: of machines already created when part of a batch succeeded.
 export type Ran =
-    | { readonly kind: 'done'; readonly said: string }
+    | {
+          readonly kind: 'done';
+          readonly said: string;
+          readonly guests?: readonly Guest[];
+          readonly applied?: {
+              readonly steps: readonly string[];
+              readonly machine: string;
+              readonly file: string;
+              readonly digest: string;
+          };
+          readonly checks?: {
+              readonly machine: string;
+              readonly ready: boolean;
+              readonly installed: readonly string[];
+          };
+      }
     | {
           readonly seen?: string;
           readonly completed?: number;
@@ -66,8 +81,26 @@ export type Choice = {
 // value: extension exposes on one place (its accounts, its awake, its network, its passwords, its serving, its storage,
 // value: its usage) is read by the place's id, a device's or a machine's.
 export type CreationDefaults = Partial<Record<'cpus' | 'disk' | 'image' | 'memory', string>>;
+export type Guest = { readonly id: string; readonly name: string; readonly state: string };
+export type Tool = { readonly name: string; readonly version?: string; readonly via?: string };
+export type Preview = Plan & {
+    readonly installation?: {
+        readonly file: string;
+        readonly machine: string;
+        readonly tools: readonly Required<Tool>[];
+    };
+};
+export type Job = {
+    readonly file: string;
+    readonly snapshot: string;
+    readonly defaults: CreationDefaults;
+    readonly tools: readonly Tool[];
+    readonly packs: readonly string[];
+};
 export type Progress = (operation: Operation, index: number) => void;
 export type Fleet = {
+    readonly job?: (file: string) => Promise<Job | undefined>;
+    readonly verify?: (job: Job, guest: Guest, claim: Operation) => Promise<boolean>;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
     readonly rulesFor?: (id: string) => Follow<Served<Rules>>;
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
@@ -97,7 +130,7 @@ export type Fleet = {
         machine: string,
         only: string | undefined,
         remove: boolean,
-    ) => Promise<Plan>;
+    ) => Promise<Preview>;
     readonly rules: Follow<Served<Rules>>;
     readonly run: (call: Call, answer: Answer, progress?: Progress) => Promise<Ran>;
     readonly servers: (place: string) => Follow<Served<Serving>>;

@@ -36,13 +36,11 @@ import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './
 
 export class Machines {
     readonly host: Host;
-    // invariant: the pages are handed in when the program is composed, and answered as they came: no page is known
-    // here by name.
+    // invariant: composition supplies the pages in order. The machine knows none by name.
     readonly pages: readonly Page[];
     // value: the folders of a home no machine shares, nor one above them.
     readonly unshared: readonly string[];
-    // value: the guest's own program brought to this build's in a machine that just started, by the name and system
-    // of the machine; none on a host whose machines Spwn did not make.
+    // value: bring a new guest to this build by name and system, only on hosts Spwn manages.
     readonly keep: ((context: Context, name: string, system: string) => Promise<void>) | undefined;
     // value: how the owner's ssh reaches a machine; none pinned on a host whose machines Spwn did not make.
     readonly reaching: Reaching;

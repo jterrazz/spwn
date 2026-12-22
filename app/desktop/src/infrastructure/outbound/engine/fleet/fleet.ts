@@ -15,6 +15,7 @@ import { defaultsOf } from './defaults.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
+import { jobOf, verifyOf } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
@@ -198,6 +199,8 @@ export function engineFleet(link: Link): Fleet {
             ready() &&
             (call === undefined ? ENGINE_ACTS.has(name) : wiredOf(call, known) !== undefined),
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
+        job: async (file) => await jobOf(link, file),
+        verify: verifyOf(link, known, ready),
         defaults: (file) => defaultsOf(link, file),
         devices,
         leftovers: leftoversOf(devices),

@@ -38,7 +38,7 @@ export function Hardware({ follow }: { readonly follow: Fleet['device'] }): Reac
     return label ? <span className="hint">{label}</span> : null;
 }
 
-function useDefaults(sheet: Spawning, entry: LibraryEntry) {
+export function useDefaults(sheet: Spawning, entry: LibraryEntry) {
     const [read, setRead] = useState<CreationDefaults>({});
     const { defaults } = sheet;
     useEffect(() => {
@@ -78,7 +78,7 @@ function edited(sheet: Spawning, key: keyof CreationDefaults, typed: string): vo
     change({ ...spawn, options });
 }
 
-function preview(sheet: Spawning, values: CreationDefaults): PlanLine {
+export function preview(sheet: Spawning, values: CreationDefaults): PlanLine {
     const image = sheet.view.images?.find((one) => one.name === values.image);
     const download =
         image === undefined
@@ -119,28 +119,34 @@ export function Resources({
         <div className="fld">
             <span>The plan</span>
             <Plan lines={[summary, ...lines]} />
-            {sheet.source === 'engine' ? (
-                <details>
-                    <summary className="lnk">Edit image and size</summary>
-                    <div className="frow">
-                        {fields.map(([key, label]) => (
-                            <label className="fld" key={key}>
-                                <span>{label}</span>
-                                <input
-                                    onChange={(event) => {
-                                        edited(sheet, key, event.target.value);
-                                    }}
-                                    placeholder={known[key] ?? 'Default'}
-                                    value={sheet.spawn.options?.[key] ?? ''}
-                                />
-                            </label>
-                        ))}
-                    </div>
-                    <span className="hint">
-                        Leave blank for defaults. Use sizes like 8G or 256G.
-                    </span>
-                </details>
-            ) : null}
         </div>
+    );
+}
+
+export function Sizes({
+    sheet,
+    known,
+}: {
+    readonly sheet: Spawning;
+    readonly known: CreationDefaults;
+}): ReactElement {
+    return (
+        <>
+            <div className="frow">
+                {fields.map(([key, label]) => (
+                    <label className="fld" key={key}>
+                        <span>{label}</span>
+                        <input
+                            onChange={(event) => {
+                                edited(sheet, key, event.target.value);
+                            }}
+                            placeholder={known[key] ?? 'Default'}
+                            value={sheet.spawn.options?.[key] ?? ''}
+                        />
+                    </label>
+                ))}
+            </div>
+            <span className="hint">Leave blank for defaults. Use sizes like 8G or 256G.</span>
+        </>
     );
 }

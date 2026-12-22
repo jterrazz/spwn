@@ -85,7 +85,7 @@ async function submit(id: string, input: Readonly<Record<string, string>>): Prom
             view={view}
         />,
         async (visitor) => {
-            const buttonOf = button('Spawn it', { exact: false });
+            const buttonOf = button('Create only', { exact: false });
             await visitor.see(enabled(buttonOf));
             await visitor.click(buttonOf);
         },
@@ -121,7 +121,7 @@ async function retrySpawn(): Promise<void> {
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            const spawnButton = button('Spawn it', { exact: false });
+            const spawnButton = button('Create only', { exact: false });
             const sheet = dialog('webdev');
             await visitor.hover(content('webdev'));
             await visitor.click(button('Spawn'));
@@ -174,6 +174,7 @@ async function retryBatch(): Promise<void> {
             await visitor.see(disabled(button('Spawning…', { exact: false })));
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
             await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
+            await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-2 --from web'));
             await visitor.click(button('Retry web-2', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
@@ -217,6 +218,7 @@ async function continueBatch(): Promise<void> {
             }
             const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
             await visitor.see(within(dialog('web'), content(words)));
+            await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-3 --from web'));
             await visitor.click(button('Retry web-3', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
@@ -239,11 +241,11 @@ async function keptMachine(): Promise<void> {
         async (visitor) => {
             await visitor.hover(content('web'));
             await visitor.click(button('Spawn'));
-            await visitor.click(button('Spawn it', { exact: false }));
+            await visitor.click(button('Create only', { exact: false }));
             engine.of('machines.create')[0]?.tell(line({ failure: unfollowed }));
             await visitor.see(within(dialog('Spawn a computer'), content(words)));
             await visitor.gone(button('Retry', { exact: false }));
-            await visitor.gone(button('Spawn it', { exact: false }));
+            await visitor.gone(button('Create only', { exact: false }));
             await visitor.click(button('Close'));
             await visitor.gone(dialog('Spawn a computer'));
         },
@@ -270,7 +272,7 @@ describe('spawn', () => {
     test.each([
         ['@spwn/ubuntu-24.04', { image: 'ubuntu-24.04', name: 'ubuntu-24-04-1' }],
         ['@spwn/web', { from: '@spwn/web', name: 'web-1' }],
-    ] as const)('the Spawn it button carries %s with no paired devices', submit);
+    ] as const)('the Create only button carries %s with no paired devices', submit);
 
     test('the empty-state default and palette offer only creation sources', choices);
 

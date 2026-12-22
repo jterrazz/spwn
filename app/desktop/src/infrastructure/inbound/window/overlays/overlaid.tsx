@@ -216,6 +216,7 @@ function useWindow(props: Drawn) {
     const { close, layer, menued, opener, shown } = layering;
     const [pages, journey] = useJourneys(app.pages, around.view, layering.shown);
     const layered = {
+        alive: journey.alive,
         ...response,
         record: journey.record,
         close,

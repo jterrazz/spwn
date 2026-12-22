@@ -1,14 +1,12 @@
 import { Section } from '@spwn/components/graphite';
 import { useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { Call, Machine } from '../../../../application/fleet/model.ts';
+import type { Call } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { usePage } from '../shell/context.tsx';
-import type { Journey } from './journey.tsx';
-import { runningOn } from './read.ts';
 
 export function useStep(view: View) {
     const { announce, ask, begin, fleet } = usePage();
@@ -41,91 +39,6 @@ export function useStep(view: View) {
         });
     };
     return { busy, message, run };
-}
-
-export function Setup({
-    machine,
-    journey,
-}: {
-    readonly machine: Machine;
-    readonly journey: Journey;
-}): ReactElement {
-    const { view } = journey;
-    const { busy, message, run } = useStep(view);
-    const { id, power } = machine;
-    const running = runningOn(view, id);
-    return (
-        <Section title={`Created · ${machine.name} · ${power}`}>
-            {running || busy ? (
-                <p role="status">{running?.label ?? 'Waiting for your answer or the engine…'}</p>
-            ) : (
-                <Next journey={journey} machine={machine} run={run} />
-            )}
-            {message ? <p role="status">{message}</p> : null}
-        </Section>
-    );
-}
-
-type NextProps = {
-    readonly machine: Machine;
-    readonly journey: Journey;
-    readonly run: ReturnType<typeof useStep>['run'];
-};
-
-function Next({ machine, journey, run }: NextProps): ReactElement {
-    const { id, power } = machine;
-    const { view, shown } = journey;
-    const file = view.machinefiles?.[id];
-    if (power === 'stopped') {
-        return <Start id={id} run={run} />;
-    }
-    if (power !== 'running') {
-        return <p>Waiting for the machine to start or stop.</p>;
-    }
-    if (file?.follows === false) {
-        return (
-            <div className="row">
-                <span>No Machinefile selected.</span>
-                <button
-                    className="btn"
-                    onClick={() => {
-                        shown({ kind: 'machinefile', changing: { machine: id } });
-                    }}
-                    type="button"
-                >
-                    Choose Machinefile
-                </button>
-            </div>
-        );
-    }
-    return (
-        <div className="row">
-            <span>
-                {file?.refused ??
-                    (file?.plan?.steps.length === 0
-                        ? 'No changes in the last plan.'
-                        : 'Review the plan before applying changes. Checks run separately.')}
-            </span>
-            <button
-                className="btn"
-                onClick={() => {
-                    run({ name: 'machinefile.apply', inputs: { machines: [id] } });
-                }}
-                type="button"
-            >
-                Review plan
-            </button>
-            <button
-                className="btn"
-                onClick={() => {
-                    run({ name: 'checks.run', inputs: { machine: id } });
-                }}
-                type="button"
-            >
-                Run checks
-            </button>
-        </div>
-    );
 }
 
 export function Disks({ view }: { readonly view: View }): ReactNode {
@@ -171,28 +84,5 @@ export function Disks({ view }: { readonly view: View }): ReactNode {
             })}
             {message ? <p role="status">{message}</p> : null}
         </Section>
-    );
-}
-
-function Start({
-    id,
-    run,
-}: {
-    readonly id: string;
-    readonly run: ReturnType<typeof useStep>['run'];
-}): ReactElement {
-    return (
-        <div className="row">
-            <span>Start the machine to review changes, apply them and run checks.</span>
-            <button
-                className="btn"
-                onClick={() => {
-                    run({ name: 'machines.start', inputs: { name: id } });
-                }}
-                type="button"
-            >
-                Start machine
-            </button>
-        </div>
     );
 }

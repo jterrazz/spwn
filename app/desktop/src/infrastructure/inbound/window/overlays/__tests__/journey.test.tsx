@@ -38,6 +38,7 @@ describe('journey', () => {
                     ?.getAttribute('aria-describedby');
                 await visitor.see(content('Remove the dash at the end of the name.'));
                 await visitor.gone(field('For whom'));
+                await visitor.click(content('Details'));
                 await visitor.see(field('Source'));
                 engine
                     .of('devices.show')
@@ -72,7 +73,7 @@ describe('journey', () => {
             async (visitor) => {
                 await visitor.hover(content('web'));
                 await visitor.click(button('Spawn'));
-                await visitor.click(button('Spawn it', { exact: false }));
+                await visitor.click(button('Create only', { exact: false }));
                 const create = engine.of('machines.create')[0];
                 create?.tell(line({ operation: claim }));
                 await visitor.see(content('Creating Lab'));
@@ -106,7 +107,7 @@ describe('journey', () => {
                 await visitor.hover(content('web'));
                 await visitor.click(button('Spawn'));
                 await visitor.fill(field('Name', { exact: false }), 'Lab');
-                await visitor.click(button('Spawn it', { exact: false }));
+                await visitor.click(button('Create only', { exact: false }));
                 const create = engine.of('machines.create')[0];
                 create?.tell(line({ operation: claim }));
 

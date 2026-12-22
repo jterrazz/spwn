@@ -1,26 +1,30 @@
-import { PageHead, Section } from '@spwn/components/graphite';
-import { createContext, useContext, useMemo, useState } from 'react';
+import { PageHead } from '@spwn/components/graphite';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Machine, Operation } from '../../../../application/fleet/model.ts';
+import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { usePage } from '../shell/context.tsx';
 import type { PageModule } from '../shell/modules.ts';
 import type { Layering } from './held.ts';
+import { SetupHeader } from './progress.tsx';
 import { runningOn } from './read.ts';
-import { Disks, Setup, useStep } from './setup.tsx';
+import { Disks, useStep } from './setup.tsx';
 import type { Spawn } from './spawning.ts';
 
 export type Creation = {
     readonly operation: Operation;
     readonly name?: string;
     readonly done?: true;
+    readonly setup?: Setup;
     readonly retry?: Spawn;
 };
 
 export type Journey = {
+    readonly alive: () => boolean;
     readonly record: (creation: Creation) => void;
     readonly jobs: readonly Creation[];
     readonly shown: Layering['shown'];
@@ -61,6 +65,13 @@ export function useJourneys(
     view: View,
     shown: Layering['shown'],
 ): readonly [readonly PageModule[], Journey] {
+    const alive = useRef(true);
+    useEffect(() => {
+        alive.current = true;
+        return () => {
+            alive.current = false;
+        };
+    }, []);
     const [submitted, set] = useState<readonly Creation[]>([]);
     const jobs = creations(view, submitted);
     const record = (creation: Creation): void => {
@@ -81,7 +92,7 @@ export function useJourneys(
             })),
         [pages],
     );
-    return [wrapped, { jobs: [...jobs.values()], view, shown, record }];
+    return [wrapped, { alive: () => alive.current, jobs: [...jobs.values()], view, shown, record }];
 }
 
 function interrupted(operation: Operation): boolean {
@@ -145,40 +156,36 @@ function Progress({
     const cancel = (): void => {
         run({ name: 'operations.cancel', inputs: { id: operation.id } });
     };
-    if (!pending && !job.retry && machine) {
-        return null;
-    }
+    const actions =
+        pending && operation.cancellable && !busy ? (
+            <button className="btn" onClick={cancel} type="button">
+                Cancel creation
+            </button>
+        ) : again ? (
+            <button
+                className="btn"
+                onClick={() => {
+                    shown({ kind: 'spawn', spawn: again });
+                }}
+                type="button"
+            >
+                Review retry
+            </button>
+        ) : null;
     return (
-        <Section title={pending ? 'Creating machine' : 'Creation'}>
-            <div className="row">
-                <span role="status">{statusOf(job, pending)}</span>
-                {pending && operation.cancellable && !busy ? (
-                    <button className="btn" onClick={cancel} type="button">
-                        Cancel creation
-                    </button>
-                ) : null}
-                {again ? (
-                    <button
-                        className="btn"
-                        onClick={() => {
-                            shown({ kind: 'spawn', spawn: again });
-                        }}
-                        type="button"
-                    >
-                        Review retry
-                    </button>
-                ) : null}
-            </div>
-            {message ? <p role="status">{message}</p> : null}
-        </Section>
+        <PageHead
+            actions={actions}
+            sub={<span role="status">{message || statusOf(job, pending)}</span>}
+            title={job.name ?? operation.target}
+        />
     );
 }
 
 function Batches({ jobs }: { readonly jobs: readonly Creation[] }): ReactElement {
     const { open } = usePage();
     const listed = jobs.filter(
-        ({ operation, done, retry }) =>
-            retry !== undefined || (done !== true && operation.ended === undefined),
+        ({ operation, done, retry, setup }) =>
+            setup?.busy || retry !== undefined || (done !== true && operation.ended === undefined),
     );
     return (
         <>
@@ -245,26 +252,26 @@ function GuestPage({
         return children;
     }
     if (!job) {
-        return machine ? (
-            <>
-                <details>
-                    <summary className="lnk">Continue setup</summary>
-                    <Setup journey={journey} key={machine.id} machine={machine} />
-                </details>
+        return machine && machine.life !== 'temporary' ? (
+            <SetupHeader journey={journey} machine={machine}>
                 {children}
-            </>
+            </SetupHeader>
         ) : (
             children
         );
     }
+    const pending = job.done !== true && job.operation.ended === undefined;
+    if (!machine || pending) {
+        return <Progress job={job} journey={journey} machine={machine} />;
+    }
     return (
-        <>
-            {machine ? null : <PageHead title={job.name ?? id} />}
-            <Progress job={job} journey={journey} machine={machine} />
-            {machine && (job.done === true || job.operation.ended !== undefined) ? (
-                <Setup journey={journey} key={machine.id} machine={machine} />
-            ) : null}
-            {machine ? children : null}
-        </>
+        <SetupHeader
+            job={job}
+            journey={journey}
+            machine={machine}
+            retry={retryOf(job, view, machine)}
+        >
+            {children}
+        </SetupHeader>
     );
 }
