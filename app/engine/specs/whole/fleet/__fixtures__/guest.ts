@@ -311,6 +311,24 @@ function aptSet(state: State, mark: string, name: string, version: string): void
     }
 }
 
+// value: what apt answers a removal of packages: its simulation names each one held, and the removal takes them.
+function aptRemoved(state: State, argv: readonly string[]): Ran | undefined {
+    const asked = /^apt-get (?<simulated>-s )?remove (?:-\S+ )*(?<names>\S+(?: \S+)*)$/u.exec(
+        argv.join(' '),
+    )?.groups;
+    if (asked === undefined) {
+        return undefined;
+    }
+    const names = (asked.names ?? '').split(' ').filter((name) => state.held.includes(`apt:${name}`));
+    if (asked.simulated === undefined) {
+        for (const name of names) {
+            state.held.splice(state.held.indexOf(`apt:${name}`), 1);
+        }
+    }
+    const said = names.map((name) => `Remv ${name} [${aptAt(state, 'apt-at', name)}]\n`);
+    return { exit: 0, output: said.join('') };
+}
+
 // value: what apt, its archive and dpkg answer. A simulation says each package it would unpack. An install says each package it unpacks, and none it holds already at
 // that version; each unpacked copy is a new file of dpkg's, told by the run that wrote it (`apt-copy`).
 function apt(state: State, argv: readonly string[]): Ran | undefined {
@@ -584,6 +602,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         uv(state, argv) ??
         mise(state, argv) ??
         miseUse(state, argv) ??
+        aptRemoved(state, argv) ??
         apt(state, argv) ??
         mkdir(where, argv) ??
         git(where, argv) ??

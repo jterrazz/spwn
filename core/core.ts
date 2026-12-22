@@ -1,5 +1,5 @@
 import type { Core, Fleet, Given, Reach, Spaces, World } from './engine/engine/composition.ts';
-import { guestHomes, hereAlone, over, rooted } from './engine/engine/composition.ts';
+import { guestHomes, heard, hereAlone, over, rooted } from './engine/engine/composition.ts';
 import { noMachine as hostNoMachine, unreachable } from './engine/host/host.ts';
 import { guestDial } from './engine/link/composition.ts';
 import { stores as ruleStores, Upkeep } from './engine/rules/composition.ts';
@@ -18,7 +18,7 @@ import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
 import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
-import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
+import { opener, showing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
@@ -66,7 +66,6 @@ import { here, compose as setup, store as setups } from './machine/setup/composi
 import { naming } from './machine/setup/contract/setup.ts';
 
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
-export { seated } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
 export { listDownloading } from './machine/plugin/contract/modes.ts';
@@ -88,8 +87,7 @@ export type Grounds = {
     readonly hosting: Tart['hosting'];
     readonly kernel: Kernel;
     readonly mac?: boolean;
-    // value: the program that asks the owner the rights of an administrator on This Mac, named by the face that draws
-    // its question (ADR-011); none where no face draws it, and every plan with an admin step is refused there.
+    // value: the program a face names to ask the owner an administrator's rights (ADR-011); none refuses admin steps.
     readonly askpass?: string;
     readonly project: { readonly files: Files; readonly path: string };
     readonly self: string;
@@ -98,6 +96,7 @@ export type Grounds = {
     readonly state: string;
     readonly stores?: readonly Store[];
     readonly system: System;
+    readonly unread?: readonly Mode[];
 };
 
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
@@ -107,10 +106,11 @@ export const questions: readonly Question[] = [naming, ...asking];
 
 const stores = [machines, images, installs, setups, store, levelStore, ...ruleStores];
 const guestLogin = { most: 1_048_576, user: 'admin' };
+// value: the calls that read the Library, whose refusal of a read (`unread`) each says as its own.
+const readers = /^(?:checks|images|machinefile|plugins|settings)\.|^machines\.create$/u;
 
 // value: the engine's own `tart` as its brick opens it: on the engine's folder of data, by the system it made.
-function tartOf(grounds: Grounds): Opening {
-    const { data, folder, hosting, system } = grounds;
+function tartOf({ data, folder, hosting, system }: Grounds): Opening {
     return { data, folder, hosting, installs: system.installs, runner: system.programs };
 }
 
@@ -159,8 +159,7 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
     };
 }
 
-function setupOf(grounds: Grounds, { shelf }: Given) {
-    const { data, folder: open, home } = grounds;
+function setupOf({ data, folder: open, home }: Grounds, { shelf }: Given) {
     return { data, home: home.path, judge: computerNamed, open, shelf, taken: takenOn(shelf) };
 }
 
@@ -254,6 +253,7 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
+        unplaced,
         warn: reach.tell,
     });
 }
@@ -283,7 +283,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
-        names: async (context) => await fleet.names(context).catch(noneUnplaced),
+        names: async (context) => await fleet.names(context),
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
         run: async (context, name, command) => await said(name, ranOn(context, name, command)),
@@ -296,5 +296,5 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
 }
 
 export function compose(world: World, grounds: Grounds, ...extensions: readonly Extension[]): Core {
-    return over(world, spaced(grounds, world.clock), ...extensions);
+    return over(world, heard(spaced(grounds, world.clock), readers, grounds.unread), ...extensions);
 }

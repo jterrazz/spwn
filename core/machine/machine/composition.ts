@@ -17,7 +17,7 @@ import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
-import { login } from './internal/domain/login.ts';
+import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
@@ -65,13 +65,16 @@ export type { Reaching } from './internal/application/reaching.ts';
 // engine makes through that call, its place and whether it is stopped.
 export { place, shownBy } from './internal/application/place.ts';
 
-// value: the words the command line runs a login to a machine reached by, the system's own ssh first.
-export { login } from './internal/domain/login.ts';
-
-// invariant: a program a person answers at their terminal is run on the machine as the engine runs one there, found in
-// the machine's fixed folders and never by the shell of its user, whose PATH a session with a command never sets.
-export function seated(reached: Reached, words: readonly string[]): readonly string[] {
-    return login(reached, words.length === 0 ? words : inGuest(words), true);
+// invariant: the words the command line runs a login to a machine reached by, the system's own ssh first. A program a
+// person answers at their terminal (`seated`) is run as the engine runs one there, found in the machine's fixed folders
+// and never by the shell of its user, whose PATH a session with a command never sets.
+export function login(
+    reached: Reached,
+    words: readonly string[] | undefined,
+    seated = false,
+): readonly string[] {
+    const run = seated && words !== undefined && words.length > 0 ? inGuest(words) : words;
+    return worded(reached, run, seated);
 }
 
 // value: a name judged a machine's, as every call of a machine judges it, This Mac refused.
@@ -174,6 +177,7 @@ export type Owned = {
     readonly shelf: Shelf;
     readonly ssh?: SSH;
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
+    readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
     readonly warn?: (title: string, body: string) => void;
 };
 
@@ -237,6 +241,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        unplaced: given.unplaced,
         ...(given.home && { home: given.home }),
         ...(given.machinefiles && { machinefiles: given.machinefiles }),
         ...(given.programs && { programs: given.programs }),
@@ -252,12 +257,8 @@ export function own(given: Owned): OwnFleet {
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: host.seal.bind(host),
-        spell: async (context) => {
-            await host.spell(context);
-        },
-        unled: async (context) => {
-            await host.unled(context);
-        },
+        spell: host.spell.bind(host),
+        unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
 }

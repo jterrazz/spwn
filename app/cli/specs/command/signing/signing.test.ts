@@ -2,12 +2,11 @@ import { realKernel } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { unpinned } from '@spwn/core/machine/machine/contract/modes';
-import { declared } from '@spwn/engine/declared';
+import { declared, standing } from '@spwn/engine/declared';
 import { describe, expect, test } from 'vitest';
 
 import { Run } from '../../../application/command/run.ts';
 import type { Engine } from '../../../application/gateway/engine.ts';
-import { standing } from '../../../infrastructure/outbound/terminal/attended.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { drawn, sayings } from '../__setup__/run.ts';
 import { Person } from '../__setup__/seat.adapter.ts';
@@ -21,7 +20,7 @@ const program = new Program({
     ),
     name: 'spwn-next',
 });
-const [question] = standing(program);
+const [question] = standing;
 
 const typed = ['accounts', 'sign-in', 'lamp', '--on', 'build'] as const;
 const session = ['lamp', 'login', "it's; $(id)"] as const;
@@ -39,7 +38,7 @@ function engine(asked: string[][], document: unknown, reaches = true): Engine {
             await Promise.resolve();
             if (words[0] === 'accounts') {
                 if (document === opens && !words.includes('--attended')) {
-                    throw question?.refused.of('lamp') ?? new Error('no refusal is declared');
+                    throw question.refused.of('lamp');
                 }
                 each({ call: 'accounts.sign-in', document, words: '' });
                 return;
@@ -86,7 +85,7 @@ async function signIn(
             program.calls.find((call) => call.meta().name === name)?.meta().inputs ?? [],
         named: (words) => program.named(words),
         needsTerminal: said['needs-terminal'],
-        questions: standing(program),
+        questions: standing,
         seat: person,
         ssh: '/usr/bin/ssh',
     });

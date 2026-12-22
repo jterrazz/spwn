@@ -1,4 +1,4 @@
-import { seated } from '@spwn/core';
+import { login } from '@spwn/core';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import type { Answer } from '../gateway/engine.ts';
@@ -59,7 +59,7 @@ async function signed(run: Run, context: Context, opening: Held): Promise<number
         '--',
         ...opening.words,
     ]);
-    const [program = '', ...rest] = seated(got, opening.words);
+    const [program = '', ...rest] = login(got, opening.words, true);
     const { key, machine, service } = opening;
     seat?.tell(
         `Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`,

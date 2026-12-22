@@ -3,6 +3,7 @@ import type { Input } from '@spwn/core/kernel/call/call';
 import type { Program } from '@spwn/core/kernel/command/command';
 import { preferences } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { standing } from '@spwn/engine/declared';
 import { dirname, join } from 'node:path';
 
 import type { Opening, Question } from '../../../application/gateway/terminal.ts';
@@ -20,15 +21,6 @@ type Given = Own & {
     readonly program: Program;
     readonly state: string;
 };
-
-// value: the refusal of a sign-in held at a terminal, which a person being there answers, as the program declares it.
-export function standing({ calls }: Pick<Program, 'calls'>): readonly Question[] {
-    return calls
-        .map((call) => call.meta())
-        .filter((meta) => meta.name === 'accounts.sign-in')
-        .flatMap((meta) => meta.errors.filter((mode) => mode.code === 'accounts.needs-terminal'))
-        .map((refused) => ({ call: 'accounts.sign-in', input: 'attended', refused }));
-}
 
 // invariant: the preferences are the owner's file under the home alone, and with no home there is none to edit. Only
 // its folder is made, through the one door, when the owner asks to edit it.
@@ -52,7 +44,7 @@ export function attended(given: Given): {
             const door = await files();
             await door.private(context, dirname(file));
         },
-        questions: [...questions, ...standing(program)],
+        questions: [...questions, ...standing],
         saved: async () => await written(given),
         strayed: async (key) => await strayed(kernel, folder, key),
     };
