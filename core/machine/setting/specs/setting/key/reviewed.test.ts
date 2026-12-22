@@ -158,22 +158,30 @@ describe('reviewed', () => {
         ['edit', 'settings.not-applied', 'settings.owners-block'],
         ['delete', 'settings.not-applied', 'settings.deleted-block'],
         ['target', 'settings.not-applied', 'settings.not-applied'],
-    ] as const)('a file change after review refuses both writes for %s', async (kind, removal, replacement) => {
-        // Given - the owner changes the reviewed file without changing the saved value
-        const { home, outcomes, plan, set } = fixture();
-        await set('motd', 'old');
-        const replace = await plan('motd', 'target');
-        const remove = await plan('motd');
-        const old = read(home, '.motd')[0];
-        const text = kind === 'delete' ? 'outside\n' : old.replace('old', kind);
-        overwrite(home, '.motd', text);
-        const after = await outcomes('motd', [remove, replace]);
+    ] as const)(
+        'a file change after review refuses both writes for %s',
+        async (kind, removal, replacement) => {
+            // Given - the owner changes the reviewed file without changing the saved value
+            const { home, outcomes, plan, set } = fixture();
+            await set('motd', 'old');
+            const replace = await plan('motd', 'target');
+            const remove = await plan('motd');
+            const old = read(home, '.motd')[0];
+            const text = kind === 'delete' ? 'outside\n' : old.replace('old', kind);
+            overwrite(home, '.motd', text);
+            const after = await outcomes('motd', [remove, replace]);
 
-        // Then - even an edit to the target text cannot silently transfer ownership
-        expect(after.map((one) => ({ ...one, why: one.why?.split(':')[0] }))).toStrictEqual(
-            [removal, replacement].map((why): Outcome => ({ did: [], kept: ['old', true], text, why })),
-        );
-    });
+            // Then - even an edit to the target text cannot silently transfer ownership
+            expect(after.map((one) => ({ ...one, why: one.why?.split(':')[0] }))).toStrictEqual(
+                [removal, replacement].map((why): Outcome => ({
+                    did: [],
+                    kept: ['old', true],
+                    text,
+                    why,
+                })),
+            );
+        },
+    );
 
     test('two settings of one file both land, and an edit outside their blocks is kept', async () => {
         // Given - one plan for two blocks of a file, and a line the owner adds after the review
