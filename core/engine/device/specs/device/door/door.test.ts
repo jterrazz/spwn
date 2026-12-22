@@ -61,8 +61,8 @@ describe('door', () => {
     test('testTheLinkIsAnsweredByTheKeyAndTheBookAlone', async () => {
         // Given - a Mac, its signature of a hello, and a Mac with no device key
         const mac = newMac();
-        const [line, signature] = await mac.brick.sign(context, encoder.encode('a hello'));
         const own = await mac.key.public(context);
+        const [line, signature] = await mac.brick.sign(context, encoder.encode('a hello'));
         const other = await new Key().public(context);
         const cases: readonly (readonly [string, string, boolean])[] = [
             [own, 'a hello', true],
