@@ -150,7 +150,7 @@ describe('root', () => {
             [],
             0,
             '',
-            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq tool=1.0'],
+            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq --no-remove tool=1.0'],
         ]);
     });
 
@@ -275,13 +275,13 @@ describe('root', () => {
 
         // Then - the far apply refused by root's port with nothing run as root; the owner's ran the step, on no host root
         expect(plan).toContain('"run":"apt-get update -qq","root":true');
-        expect(plan).toContain('"run":"apt-get install -y -qq tool=1.0","root":true');
+        expect(plan).toContain('"run":"apt-get install -y -qq --no-remove tool=1.0","root":true');
         expect(applied).toContain(refused.replace('%s', 'dev'));
         expect([between, exit, told, rooted, on.spied.kernel.includes('spawn')]).toStrictEqual([
             [],
             0,
             '',
-            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq tool=1.0'],
+            ['dev: apt-get update -qq', 'dev: apt-get install -y -qq --no-remove tool=1.0'],
             false,
         ]);
     });
@@ -306,7 +306,7 @@ describe('root', () => {
             0,
             '',
         ]);
-        expect(rooted).toContain('build-kit: apt-get install -y -qq tool=1.0');
+        expect(rooted).toContain('build-kit: apt-get install -y -qq --no-remove tool=1.0');
     });
 
     test("a far start and a far delete run as root only the fleet's fixed guest step lists, through the raw port the core hands the fleet alone: this Mac's key at the boot, the poweroff at the stop, nothing at the delete", async () => {
@@ -350,14 +350,14 @@ describe('root', () => {
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
         const at = on.asked.findIndex((args) => args.includes('install'));
-        const ended = on.asked[at]?.slice(-5).join(' ');
+        const ended = on.asked[at]?.slice(-6).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
-            'apt-get install -y -qq tool=1.0',
+            'apt-get install -y -qq --no-remove tool=1.0',
             [
                 1,
                 '',
-                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool=1.0, past 30 minutes',
+                'machinefile.root-unsupervised: dev: plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq --no-remove tool=1.0, past 30 minutes',
             ],
             ['dev: apt-get update -qq'],
             [],
@@ -373,14 +373,14 @@ describe('root', () => {
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
         const at = on.asked.findIndex((args) => args.includes('install'));
-        const ended = on.asked[at]?.slice(-5).join(' ');
+        const ended = on.asked[at]?.slice(-6).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
-            'apt-get install -y -qq tool=1.0',
+            'apt-get install -y -qq --no-remove tool=1.0',
             [
                 1,
                 '',
-                'plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq tool=1.0, past 30 minutes',
+                'plugins.root-unsupervised: dev: system.too-long: dev: apt-get install -y -qq --no-remove tool=1.0, past 30 minutes',
             ],
             ['dev: apt-get update -qq'],
             [],

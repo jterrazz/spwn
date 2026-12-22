@@ -9,7 +9,7 @@ import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
 import type { Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
-import { handHeld, installedOn, seenBy } from './held.ts';
+import { handHeld, installedOn, listing, seenBy } from './held.ts';
 
 function failureOf(thrown: unknown): Error {
     return thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -110,10 +110,9 @@ async function globallyHeld(
         if (globals === undefined || !present.includes(one.manager)) {
             continue;
         }
-        const names = await once(given.globals, one.manager, async () => {
-            const ran = await given.machine.run(context, ...globals.asks).catch(() => undefined);
-            return ran?.exit === 0 ? globals.names(ran.output) : [];
-        });
+        const names = await once(given.globals, one.manager, async () =>
+            globals.names(await listing(context, given.machine, ...globals.asks)),
+        );
         if (one.names.some((name) => listsName(globals, names, name))) {
             return one.manager;
         }

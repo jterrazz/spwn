@@ -9,6 +9,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { machineOf, projectOf, refusedOf } from '../__setup__/proofs.ts';
+import { repository } from '../__setup__/repository.ts';
 
 // value: a key of the proof whose one step is cut while it runs, as a beat cuts a night past its bound: its carry ends
 // the context it was handed while the cut is armed, and counts its runs.
@@ -78,9 +79,10 @@ describe('cut', () => {
 
     test('a night cut before its end is taken again once, at the next beat of the same night, and never a third time', async () => {
         // Given - a machine that follows a file with an hour, whose one step is cut while it runs
-        const project = await projectOf({ Machinefile: 'cutting: hello\n' });
+        const project = await projectOf();
+        const library = repository('cutting: hello\n');
         const cut = cutting();
-        const part = compose(project.files, [cut.key], undefined);
+        const part = compose(project.files, [cut.key], undefined, library);
         const dev = machineOf('dev', part);
         const followed = refusedOf(
             await dev.command(
@@ -88,7 +90,7 @@ describe('cut', () => {
                 'follow',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--nightly',
                 '03:00',
             ),
@@ -123,9 +125,10 @@ describe('cut', () => {
 
     test('a night cut once and taken again runs to its end at the next beat, and is ended', async () => {
         // Given - a machine that follows a file with an hour, whose one step is cut the first time it runs
-        const project = await projectOf({ Machinefile: 'cutting: hello\n' });
+        const project = await projectOf();
+        const library = repository('cutting: hello\n');
         const cut = cutting();
-        const part = compose(project.files, [cut.key], undefined);
+        const part = compose(project.files, [cut.key], undefined, library);
         const dev = machineOf('dev', part);
         refusedOf(
             await dev.command(
@@ -133,7 +136,7 @@ describe('cut', () => {
                 'follow',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--nightly',
                 '03:00',
             ),

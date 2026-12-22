@@ -194,7 +194,7 @@ describe('later', () => {
 
     // invariant: a plugin by Bun keeps no record, so what Bun holds is read from Bun itself, as the user: once Bun's
     // global packages list that very name, the plugin plans nothing, and the machine matches what wants it (plan
-    // amendment 204 (c), MF day M1); a list that does not name it, or a Bun that cannot answer, plans its install.
+    // amendment 204 (c), MF day M1); only a successful list can show it absent.
     test('once agent-browser is installed, Bun lists it among its global packages and a plan of it holds no step (plan amendment 204)', async () => {
         // Given - a fresh Ubuntu on which agent-browser, and so Bun, was installed
         const dev = inWorld('linux');
@@ -216,12 +216,24 @@ describe('later', () => {
         ]);
     });
 
+    test('a failed global listing cannot authorize another install', async () => {
+        // Given - the tool is installed but Bun cannot list it
+        const dev = inWorld('linux');
+        await withBun(dev);
+        dev.held.add('bun:agent-browser@1.0.0');
+        dev.listExit = 1;
+
+        // Then - the plan reports the failed read
+        const [exit, , error] = await planOf(dev, browser);
+        expect(exit).not.toBe(0);
+        expect(error).toContain('cannot read package inventory');
+    });
+
     // invariant: a package of another name, one whose name only begins or ends as the asked one, or a list Bun could
     // not read is never taken for the package asked (plan amendment 204 (c)).
     test.each([
         ['another package', 'bun:agent-browser-cli@2.0.0', 0],
         ['a scoped package of the same last name', 'bun:@vercel/agent-browser@1.0.0', 0],
-        ['a list Bun could not read', 'bun:agent-browser@1.0.0', 1],
     ])('a plugin by Bun is planned when Bun lists %s', async (_what, listed, exit) => {
         // Given - a fresh Ubuntu with Bun, whose global list holds the package given, read with the exit given
         const dev = inWorld('linux');

@@ -1,267 +1,169 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
-import { recordUnwritten } from '../../contract/modes.ts';
-import { begin, kept } from '../domain/record.ts';
+import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
+import { withReceipts } from '../domain/record.ts';
 import type { Exact } from './exact.ts';
-import { heldOf } from './held.ts';
-import { recordOf } from './planning.ts';
-import type { Act } from './planning.ts';
+import { inventoryOf } from './held.ts';
+import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
-import { finished } from './running.ts';
+import { copyOf, leftBecause } from './receipts.ts';
 import type { Carried } from './running.ts';
+import { simulated } from './simulated.ts';
 
-// value: the record a move begins for the new copy, from what the machine holds of its names now.
-export async function movedTo(
-    context: Context,
-    machine: Machine,
-    to: {
-        readonly names: readonly string[];
-        readonly plugin: string;
-        readonly source: string;
-        readonly way: string;
-    },
-): Promise<Install> {
-    const begun = begin(to.plugin, to.names, await heldOf(context, machine, to.way, to.names));
-    return {
-        added: begun.added,
-        begun: true,
-        machine: machine.name(),
-        names: begun.names,
-        plugin: to.plugin,
-        source: to.source,
-        way: to.way,
-    };
-}
-
-async function forgotten(
+async function save(
     context: Context,
     handed: Handed,
-    machine: Machine,
     record: Install,
+    forget = false,
 ): Promise<void> {
     try {
-        await handed.records.forget(context, machine.name(), record.plugin);
+        await (forget
+            ? handed.records.forget(context, record.machine, record.plugin)
+            : handed.records.put(context, record));
     } catch (error) {
         throw recordUnwritten.because(record.plugin, error);
     }
 }
 
-async function written(context: Context, handed: Handed, record: Install): Promise<void> {
-    try {
-        await handed.records.put(context, record);
-    } catch (error) {
-        throw recordUnwritten.because(record.plugin, error);
-    }
-}
-
-// value: the version each name of each plugin was read at once its step ran: the version a step that ran to its end
-// asked its manager for, a deferred one at the version its manager answered at the carry, the last of a name kept.
-export type Ran = readonly { readonly plugin: string; readonly exact?: Exact | undefined }[];
-
-function ranAt(ran: Ran, plugin: string): ReadonlyMap<string, string> {
-    const at = new Map<string, string>();
-    for (const act of ran) {
-        if (act.plugin === plugin && act.exact !== undefined) {
-            at.set(act.exact.name, act.exact.version);
-        }
-    }
-    return at;
-}
-
-// invariant: a record's versions are those read after its steps ran, for the names the machine holds then: a name a
-// step of this carry asked is at the version it ran at, another keeps the version its record held, and a name the
-// machine no longer holds keeps none.
-function versionsOf(
-    record: Install,
-    ran: Ran,
-    held: (name: string) => boolean,
-): readonly { readonly name: string; readonly version: string }[] {
-    const now = ranAt(ran, record.plugin);
-    const before = new Map((record.versions ?? []).map((one) => [one.name, one.version]));
-    return record.names.filter(held).flatMap((name) => {
-        const version = now.get(name) ?? before.get(name);
-        return version === undefined ? [] : [{ name, version }];
-    });
-}
-
-// value: a record as a settle writes it, no longer begun.
-function settledRecord(
-    record: Install,
-    added: readonly string[],
-    versions: readonly { readonly name: string; readonly version: string }[] | undefined,
-): Install {
-    return {
-        added,
-        machine: record.machine,
-        names: record.names,
-        plugin: record.plugin,
-        source: record.source,
-        way: record.way,
-        ...(versions === undefined || versions.length === 0 ? {} : { versions }),
-    };
-}
-
-type Settling = {
-    readonly records: readonly Install[];
-    readonly removal: boolean;
-    readonly finished: (plugin: string) => boolean;
-    readonly ran: Ran;
-};
-
-// invariant: one record read against the machine again: forgotten when nothing it names or added is held, else
-// written with what it added that the machine holds now.
-async function settledOne(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    given: Settling & { readonly record: Install },
-): Promise<void> {
-    const { record } = given;
-    let held: (name: string) => boolean;
-    try {
-        held = await heldOf(context, machine, record.way, [...record.added, ...record.names]);
-    } catch (error) {
-        throw recordUnwritten.because(record.plugin, error);
-    }
-    const left = kept(recordOf(record), held);
-    if (given.removal ? left.added.length === 0 : !record.names.some(held)) {
-        await forgotten(context, handed, machine, record);
-        return;
-    }
-    await written(
-        context,
-        handed,
-        settledRecord(record, left.added, versionsOf(record, given.ran, held)),
-    );
-}
-
-// invariant: the records of a plan are written begun before its first step, each one that cannot be written refusing it.
 export async function put(
     context: Context,
     handed: Handed,
     records: readonly Install[],
 ): Promise<void> {
     for (const record of records) {
-        try {
-            await handed.records.put(context, record);
-        } catch (error) {
-            throw recordUnwritten.because(record.plugin, error);
+        if (record.begun === true) {
+            await save(context, handed, record);
         }
     }
 }
 
-// invariant: after the manager ran, however it ended, each record is read against the machine again and written whole
-// with what it holds now, no longer begun. An install whose names the machine holds none of is forgotten, and so is a
-// removal that left none of what its install added. A script's install is settled once its script ran to its end,
-// and otherwise stays begun as it was written before the first step, so the next plan runs it again (`judged`) and
-// never reads its `installed-if: { path }` in its place: a path a script that failed midway left on the machine never stands for
-// the script having run.
-export async function settle(
+// invariant: the last check belongs to this command. A changed member stops the entire approved batch, and so does a
+// package that came to need one since the plan. The answer says which copies this command alone can have brought.
+export async function before(
     context: Context,
-    handed: Handed,
     machine: Machine,
-    given: Settling,
-): Promise<void> {
-    for (const record of given.records) {
-        if (record.way !== 'script' || given.removal) {
-            await settledOne(context, handed, machine, { ...given, record });
-        } else if (given.finished(record.plugin)) {
-            await written(context, handed, settledRecord(record, record.added, record.versions));
-        }
-    }
-}
-
-// invariant: an update keeps every record as it is but for its versions: once its manager ran, however it ended, each
-// record it planned a step for is read against the machine again and written with the version each name it holds was
-// updated to, a name no longer held with none (`versionsOf`); a guard of an admin step killed reads nothing of the
-// machine and writes nothing.
-export async function reversioned(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    given: { readonly records: readonly Install[]; readonly ran: Ran },
-): Promise<void> {
-    for (const record of given.records) {
-        if (record.way !== 'script') {
-            let held: (name: string) => boolean;
-            try {
-                held = await heldOf(context, machine, record.way, record.names);
-            } catch (error) {
-                throw recordUnwritten.because(record.plugin, error);
-            }
-            const versions = versionsOf(record, given.ran, held);
-            await written(context, handed, {
-                ...settledRecord(record, record.added, versions),
-                ...(record.begun === true ? { begun: true } : {}),
-            });
-        }
-    }
-}
-
-// invariant: an install whose guard was killed reads nothing of the machine and stays begun; its record only loses
-// the names no step of the plan began to install, which no manager was asked for, so a removal never takes one the
-// owner installed after. A record that cannot be written so is left as it was written before the plan, wider.
-export async function cut(
-    context: Context,
-    handed: Handed,
-    given: {
-        readonly records: readonly Install[];
-        readonly acts: readonly Act[];
-        readonly ran: number;
-    },
-): Promise<void> {
-    const started = given.acts.slice(0, given.ran + 1);
-    for (const record of given.records) {
-        const asked = (name: string): boolean =>
-            started.some(
-                (act) =>
-                    act.plugin === record.plugin &&
-                    (act.exact?.name === name || act.step.run().includes(name)),
+    act: Act,
+    { record, update }: { readonly record: Install | undefined; readonly update: boolean },
+): Promise<(one: Act) => boolean> {
+    if (act.taking) {
+        if (act.taking.record.way === 'apt') {
+            await simulated(context, machine, act.taking.record, act.taking.names).catch(
+                (error: unknown) => {
+                    throw stepFailed.because(
+                        `${act.plugin}: left the packages of this step`,
+                        error,
+                    );
+                },
             );
-        await handed.records
-            .put(context, { ...record, added: record.added.filter(asked) })
-            .catch(() => undefined);
+        }
+        for (const name of act.taking.names) {
+            const why = await leftBecause(context, machine, act.taking.record, name);
+            if (why !== undefined) {
+                throw stepFailed.of(`${act.plugin}: left ${name}, ${why}`);
+            }
+        }
     }
+    if (!act.exact || !record) {
+        return () => false;
+    }
+    const { name, way } = act.exact;
+    if (update) {
+        const ours = (await leftBecause(context, machine, record, name)) === undefined;
+        return (one) => ours && one === act;
+    }
+    const now = await inventoryOf(context, machine, way);
+    return ({ exact, fresh }) => exact?.way === way && fresh !== false && !now.known(exact.name);
 }
 
-// value: what a plan answers: what ran, or, a step failed, the failure; the record of an install whose guard was
-// killed stays begun, holding what the steps begun may have added, and that of a removal is left as it was.
+// invariant: take the identity at the end of the successful command. Never adopt a later sighting at settlement.
+export async function after(
+    context: Context,
+    { handed, machine }: { readonly handed: Handed; readonly machine: Machine },
+    record: Install,
+    { exact, capture }: { readonly exact: Exact; readonly capture: boolean },
+): Promise<Install> {
+    const { name, version } = exact;
+    const versions = new Map([
+        ...(record.versions ?? []).map((one) => [one.name, one.version] as const),
+        [name, version] as const,
+    ]);
+    const copy = capture ? await copyOf(context, machine, record.way, name) : undefined;
+    const receipts = (record.receipts ?? []).filter((one) => one.name !== name || !capture);
+    if (copy !== undefined) {
+        receipts.push({ name, copy });
+    }
+    const next = withReceipts(
+        {
+            ...record,
+            versions: [...versions].map(([pkg, at]) => ({ name: pkg, version: at })),
+        },
+        receipts,
+    );
+    await save(context, handed, next);
+    return next;
+}
+
+async function verify(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    record: Install,
+    failed: boolean,
+): Promise<Error | undefined> {
+    const { installed } = await inventoryOf(context, at.machine, record.way);
+    const absent = record.names.filter((name) => !installed(name));
+    const previous = record.versions ?? [];
+    const versions = previous.filter((one) => installed(one.name));
+    const begun = record.begun === true;
+    if (failed && begun && absent.length === record.names.length && record.added.length === 0) {
+        await save(context, at.handed, record, true);
+    } else if (begun || versions.length !== previous.length) {
+        await save(context, at.handed, { ...record, begun: begun && absent.length > 0, versions });
+    }
+    return absent.length === 0
+        ? undefined
+        : stepFailed.of(`${record.plugin}: missing ${absent.join(', ')}`);
+}
+
+function scriptRan(record: Install, changed: Changed): boolean {
+    return record.begun === true && changed.steps.some((step) => step.plugin === record.plugin);
+}
+
+// invariant: completion uses the whole method, including requirements with no step.
 export async function settled(
     context: Context,
-    handed: Handed,
-    machine: Machine,
-    given: {
-        readonly acts: readonly Act[];
-        readonly carried: Carried;
-        readonly records: readonly Install[];
-        readonly removal: boolean;
-    },
+    at: { readonly handed: Handed; readonly machine: Machine },
+    carried: Carried,
+    removing?: { readonly records: readonly Install[]; readonly notices: readonly Notice[] },
 ): Promise<Changed> {
-    const { carried } = given;
-    if (carried.unsupervised && !given.removal) {
-        await cut(context, handed, {
-            acts: given.acts,
-            ran: carried.changed.steps.length,
-            records: given.records,
-        });
+    const { failed, changed } = carried;
+    if (failed && (carried.unsupervised || removing)) {
+        throw failed;
     }
-    if (!carried.unsupervised) {
-        try {
-            await settle(context, handed, machine, {
-                finished: finished(given.acts, carried.changed),
-                ran: carried.ran,
-                records: given.records,
-                removal: given.removal,
-            });
-        } catch (error) {
-            if (carried.failed === undefined) {
-                throw error;
+    if (removing) {
+        for (const record of removing.records) {
+            await save(context, at.handed, record, record.added.length === 0);
+        }
+        const notices = removing.notices.map((one) => one.says);
+        return notices.length ? { ...changed, notices } : changed;
+    }
+    let failure = failed;
+    for (const record of carried.records) {
+        if (record.way === 'script') {
+            if (scriptRan(record, changed)) {
+                await save(context, at.handed, { ...record, begun: false });
             }
+        } else {
+            const missing = await verify(context, at, record, failed !== undefined).catch(
+                (error: unknown) => {
+                    throw failed ?? error;
+                },
+            );
+            failure ??= missing;
         }
     }
-    if (carried.failed !== undefined) {
-        throw carried.failed;
+    if (failure) {
+        throw failure;
     }
-    return carried.changed;
+    return changed;
 }

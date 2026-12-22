@@ -3,10 +3,13 @@ import { describe, expect, test } from 'vitest';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Answer } from '../../../../../../application/fleet/gateway.ts';
+import { hm } from '../../../../../../application/fleet/said.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import type { TabModule } from '../../../shell/modules.ts';
+import { module as file } from '../../../tabs/machinefile/tab.tsx';
 import { module } from '../page.tsx';
-import { fleetOf, NOW, STAND_INS } from './fixture.tsx';
+import { delayed, fleetOf, NOW, STAND_INS } from './fixture.tsx';
 
 function at(hash: string): void {
     globalThis.history.replaceState(null, '', hash);
@@ -31,6 +34,12 @@ const focusedTab = (): null | string =>
     document.activeElement instanceof HTMLElement
         ? (document.activeElement.dataset.tab ?? null)
         : null;
+
+const box = (): HTMLInputElement | null =>
+    document.querySelector<HTMLInputElement>('input[type=checkbox]');
+
+// value: the stand-in clock reads the list at this instant.
+const OLD = `Machines last read at ${hm(Date.parse('2026-12-13T10:00:00Z'))}. The list could not be refreshed: the host is unplugged.`;
 
 describe('page', () => {
     test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
@@ -189,5 +198,118 @@ describe('page', () => {
                 'Node is updated to 24.11.1; xcodes 1.6 is installed. ripgrep, installed by hand, stays.',
             ],
         ]);
+    });
+
+    test('a list that keeps failing says its age, leaves the pages open and is asked again on Try again', async () => {
+        // Given - a guest page over a fleet once read, whose list alone then fails
+        globalThis.history.replaceState(null, '', '#/machine/m1/machinefile');
+        const { answer, engine, fleet, refuse } = delayed();
+        const inert: boolean[] = [];
+        const watches: number[] = [];
+        const result = await component.render(
+            <Overlaying>
+                <Composed
+                    clock={() => 0}
+                    find={() => undefined}
+                    fleet={fleet}
+                    pages={[module]}
+                    tabs={[file]}
+                />
+            </Overlaying>,
+            async (visitor) => {
+                await visitor.see(content('Keep apps'));
+                refuse();
+                await visitor.see(button('Try again'));
+                await visitor.see(content(OLD));
+                inert.push(box()?.closest('[inert]') !== null);
+                await visitor.click(button('Try again'));
+                watches.push(engine.of('machines.watch').length);
+                answer();
+                await visitor.gone(button('Try again'));
+                await visitor.gone(content('Refreshing machines…'));
+                inert.push(box()?.closest('[inert]') !== null);
+            },
+        );
+
+        // Then - the page never closed, and the one press asked the list once more
+        expect(inert).toStrictEqual([false, false]);
+        expect(watches).toStrictEqual([2]);
+        expect(result.content.text).not.toContain('Machines last read');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a page that names no guest stays open while the machines are refreshed', async () => {
+        // Given - the page of this device over a fleet read once, then hidden and shown
+        globalThis.history.replaceState(null, '', '#/machine/this-mac');
+        const { fleet, show } = delayed();
+        const closed: boolean[] = [];
+        const result = await component.render(
+            <Composed
+                clock={() => 0}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[module]}
+                tabs={STAND_INS}
+            />,
+            async (visitor) => {
+                await visitor.see(heading('Mac mini'));
+                show(false);
+                show(true);
+                await visitor.see(content('Refreshing machines…'));
+                closed.push(document.querySelector('main [inert]') !== null);
+            },
+        );
+
+        // Then - the refresh is said and nothing is closed
+        expect(closed).toStrictEqual([false]);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('the Keep choice survives a delayed fleet refresh and limits the removal review', async () => {
+        // Given - the mounted Machinefile tab and a two-group plan
+        globalThis.history.replaceState(null, '', '#/machine/m1/machinefile');
+        const { answer, engine, fleet, show } = delayed();
+        const states: boolean[][] = [];
+        const capture = (choice: HTMLInputElement | null): void => {
+            states.push([
+                choice === box(),
+                choice?.checked === true,
+                choice?.closest('[inert]') !== null,
+            ]);
+        };
+        const result = await component.render(
+            <Overlaying>
+                <Composed
+                    clock={() => 0}
+                    find={() => undefined}
+                    fleet={fleet}
+                    pages={[module]}
+                    tabs={[file]}
+                />
+            </Overlaying>,
+            async (visitor) => {
+                await visitor.see(content('Keep apps'));
+                const choice = box();
+                choice?.click();
+                show(false);
+                show(true);
+                await visitor.see(content('Refreshing machines…'));
+
+                capture(choice);
+                answer();
+                await visitor.gone(content('Refreshing machines…'));
+                capture(choice);
+                await visitor.click(button('Include removals…'));
+            },
+        );
+        // Then - the checked box stays mounted and disabled only until the new list arrives
+        expect(states).toStrictEqual([
+            [true, true, true],
+            [true, true, false],
+        ]);
+        expect(engine.of('machinefile.apply').map((one) => one.input)).toStrictEqual([
+            { machine: 'm1', only: 'settings', remove: 'true' },
+        ]);
+        expect(result.errors.text).toBe('');
     });
 });

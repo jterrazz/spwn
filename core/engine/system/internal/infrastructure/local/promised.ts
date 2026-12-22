@@ -48,6 +48,7 @@ export function promised(
         enclave: promisedEnclave(native.enclave),
         fchmodat: async (dir, name, mode) =>
             await Promise.resolve(native.fchmodat(dir, name, mode)),
+        writer: async (fd) => await Promise.resolve(native.writer(fd)),
         flock: async (fd, operation) => await Promise.resolve(native.flock(fd, operation)),
         fstatat: async (dir, path, flags) =>
             await Promise.resolve(kinded(native.fstatat(dir, path, flags))),

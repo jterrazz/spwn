@@ -28,7 +28,11 @@ export type Attempt = {
     readonly reopen: () => void;
     readonly report?: (read?: Pending) => void;
 };
-export type Waiting = (heard: (read: Pending | undefined) => void) => () => void;
+// value: the shared notice of the reads that wait, but those of the calls the window already draws a notice for.
+export type Waiting = (
+    heard: (read: Pending | undefined) => void,
+    except?: readonly string[],
+) => () => void;
 export type Pending = (
     | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
     | { readonly kind: 'waiting'; readonly retry?: () => void }
@@ -51,8 +55,3 @@ export type Read<T> =
 
 // value: one read followed: `heard` is told each answer; what it returns stops it.
 export type Follow<T> = (heard: (read: Read<T>) => void) => () => void;
-
-// invariant: a broken read keeps its last value, said kept; one never read says why.
-export function brokenAfter<T>(last: Read<T>, said: string): Read<T> {
-    return last.kind === 'read' ? { ...last, kept: true } : { kind: 'unread', said };
-}

@@ -15,5 +15,7 @@ export type Series = {
     readonly disk?: { readonly free: number; readonly total: number };
     readonly bars: readonly number[];
     readonly gaps?: readonly number[];
+    // value: the milliseconds between two samples as the engine really takes them, when two of them are dated.
+    readonly every?: number;
     readonly max: number;
 };

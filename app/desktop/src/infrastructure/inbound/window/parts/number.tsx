@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { onSeen, unseen } from './unseen.ts';
+
 export function Reading({
     value,
     suffix = '',
@@ -22,7 +24,7 @@ export function Reading({
             current.current = value;
             show(value);
         };
-        if (motion.matches || document.hidden) {
+        if (motion.matches || unseen()) {
             settle();
             return;
         }
@@ -39,11 +41,11 @@ export function Reading({
         };
         frame = requestAnimationFrame(update);
         motion.addEventListener('change', settle);
-        document.addEventListener('visibilitychange', settle);
+        const off = onSeen(settle);
         return () => {
             cancelAnimationFrame(frame);
             motion.removeEventListener('change', settle);
-            document.removeEventListener('visibilitychange', settle);
+            off();
         };
     }, [value]);
     return <>{`${String(shown)}${suffix}`}</>;

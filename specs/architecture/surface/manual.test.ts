@@ -14,7 +14,11 @@ describe('manual', () => {
         const pages = output.filter(({ path }) => path.startsWith('docs/reference/'));
         const folder = join(root, 'docs/reference');
 
+        const schema = pages.find(({ path }) => path.endsWith('/schema-coverage.md'))?.text ?? '';
+
         // Then - a missing, stale or extra page names itself
+        expect(schema).toContain('Declared without a consumer');
+        expect(schema).toMatch(/\| `app.updates`[^\n]*\| `effect` +\|/u);
         expect(
             readdirSync(folder)
                 .filter((name) => name.endsWith('.md'))

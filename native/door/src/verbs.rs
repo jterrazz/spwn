@@ -292,6 +292,13 @@ pub fn fchdir(fd: c_int) -> Answer<()> {
     done(unsafe { libc::fchdir(fd) })
 }
 
+pub fn writer(fd: c_int) -> Answer<c_int> {
+    let mut lock: libc::flock = unsafe { mem::zeroed() };
+    lock.l_type = libc::F_RDLCK as _;
+    done(unsafe { libc::fcntl(fd, libc::F_GETLK, &mut lock) })?;
+    Ok(if lock.l_type == libc::F_UNLCK as _ { 0 } else { lock.l_pid })
+}
+
 pub fn getsid(pid: c_int) -> Answer<c_int> {
     ran(unsafe { libc::getsid(pid) })
 }

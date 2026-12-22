@@ -8,6 +8,7 @@ import { aptAnswers } from './apt.adapter.ts';
 import { batchAnswers } from './batch.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
+import { Copies, poured } from './copies.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
 import { masAnswers } from './mas.adapter.ts';
@@ -151,8 +152,6 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return undefined;
 }
 
-// value: what Homebrew answers on a Mac that had none: no program `brew` until its installer ran; then the casks and
-// formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
     if (state.bare && /^test -[ex] \/opt\/homebrew\/bin\/brew$/u.test(brewed.join(' '))) {
@@ -164,6 +163,10 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     if (!state.held.has('brew')) {
         return { exit: 127, output: '' };
     }
+    return listedOrInstalled(state, brewed);
+}
+
+function listedOrInstalled(state: Held, brewed: readonly string[]): Ran | undefined {
     const [, verb, kind = '', name = ''] = brewed;
     const of = `${kind.slice('--'.length)}:`;
     if (verb === 'list') {
@@ -171,8 +174,11 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
     }
     if (['install', 'upgrade'].includes(String(verb))) {
+        if (verb === 'install' && state.held.has(`${of}${name}`)) {
+            return { exit: 0, output: '' };
+        }
         state.held.add(`${of}${name}`);
-        return { exit: 0, output: '' };
+        return poured(kind.slice(2), name, String(verb));
     }
     return undefined;
 }
@@ -254,20 +260,14 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     return { exit: 127, output: '' };
 }
 
-// value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: apt and
-// Homebrew hold one package of every name asked, at a version (apt at 1.0 unless `archive` says otherwise), and it
-// holds none installed (`dpkg-query` knows none, `brew list` lists none). It holds no Bun until the script the
-// maker of Bun serves ran on it; then Bun's registry holds one package of every name asked, at 1.0.0, unless `registry`
-// says otherwise. What a step installs is on it after, unless `fails` names its first words. The installer packages
-// its network serves are `packages`, each by its address. Every command no plan asks answers as a
-// program the machine lacks.
+// value: the machine answers package probes from the same state its managers change.
 export class World extends Machine {
     readonly scripts = new Map<string, () => Ran>();
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();
     readonly unknown = new Set<string>();
-    readonly held = new Set<string>();
+    readonly held = new Copies();
     readonly packages = new Set<string>();
     listExit = 0;
     readonly homeFiles: Home = new Map();
@@ -281,7 +281,9 @@ export class World extends Machine {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
                 const [, ...command] = given;
                 this.ran.push(command.join(' '));
-                return await Promise.resolve(answered(this, told, command));
+                return await Promise.resolve(
+                    this.held.receipt(command) ?? answered(this, told, command),
+                );
             },
         });
     }

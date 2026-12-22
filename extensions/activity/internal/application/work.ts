@@ -36,6 +36,7 @@ function waiting(last: Sample | undefined, at: Date, every: number): boolean {
 
 export class Work {
     readonly #meter: Meter;
+    readonly #sampling = new Map<string, Promise<void>>();
 
     constructor(meter: Meter) {
         this.#meter = meter;
@@ -45,6 +46,22 @@ export class Work {
     // machine when a sample is due, and has the core remember it; a machine that is not read leaves a gap that says
     // why, and the job fails with that reason.
     async sample(context: Context, machine: Machine, at: Date): Promise<void> {
+        const name = machine.name();
+        const active = this.#sampling.get(name);
+        if (active !== undefined) {
+            await active;
+            return;
+        }
+        const reading = this.#sample(context, machine, at);
+        this.#sampling.set(name, reading);
+        try {
+            await reading;
+        } finally {
+            this.#sampling.delete(name);
+        }
+    }
+
+    async #sample(context: Context, machine: Machine, at: Date): Promise<void> {
         const history = await historyOf(sampleOf, context, machine, samples);
         if (waiting(history.at(-1), at, configurationOf(configuration, machine).every)) {
             return;

@@ -17,7 +17,7 @@ import { from, silent } from './kernel/failure/mode.ts';
 import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
-import { compose as checks, listing, sources, store } from './machine/checks/composition.ts';
+import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
 import { noneUnplaced, opener, showing } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
@@ -186,7 +186,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const root = port(given.made);
+            const [root, { folder }] = [port(given.made), grounds];
             const { images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
@@ -202,7 +202,8 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 shelf: given.shelf,
                 wait: grounds.hosting.wait,
             });
-            const reads = { ...given.reads, checked: { ...besides(given), declared, items } };
+            const checked = { ...besides(given), declared, items };
+            const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
                 ...given.keys,
@@ -210,13 +211,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const judges = judging(reads.checked);
-            const files = machinefile({ judges, keys, library, project, root });
-            const { folder } = grounds;
+            const judges = judging(checked);
+            const files = machinefile({ journal, judges, keys, library, project, root });
             builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
-            const checked = checks({ ...observing(given), judges: inspect });
-            return [read, prefs, upkeep.maintain(files, declared), plugins, checked];
+            const checks = run({ ...observing(given), judges: inspect });
+            return [read, prefs, upkeep.maintain(files, declared), plugins, checks];
         },
         root: port,
         stores: [...stores, ...(grounds.stores ?? [])],
@@ -228,58 +228,57 @@ type ListedFleet = Fleet &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
-function imageCalls(given: Parameters<typeof ownImages>[0]) {
-    const { builds, clock, open, recipes, shelf } = given;
-    return ownImages({ builds, clock, open, recipes, shelf });
-}
-
-function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
-    const open = opener(tartOf(grounds));
-    const owned = own({
+function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
+    return own({
         clock: reach.now,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
         locks: locks(reach.shelf),
-        machinefiles: fleeted.builds.by?.instances,
+        machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
         open,
         pages: reach.pages,
-        pressure: fleeted.builds.upkeep.pressure(grounds.system, grounds.home.path),
+        pressure: given.builds.upkeep.pressure(grounds.system, grounds.home.path),
         programs: shipped(grounds.guests),
         reach: guestDial({ own: reach.own, sign: reach.sign }, guestLogin),
-        ...(fleeted.root === undefined ? {} : { root: fleeted.root }),
+        ...(given.root === undefined ? {} : { root: given.root }),
         shelf: reach.shelf,
         ...spelled(grounds, reach),
         thisMac: here(reach.shelf),
         warn: reach.tell,
     });
+}
+
+function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
+    const open = opener(tartOf(grounds));
+    const owned = ownOn(grounds, reach, fleeted, open);
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const imageGrounds = {
-        builds: {
-            ...(fleeted.builds.by === undefined ? {} : { bake: fleeted.builds.by.bake }),
-            mark: owned.mark,
-            seal: hereAlone(owned.seal),
-            unmark: owned.unmark,
-        },
-        clock: reach.now,
-        open,
-        recipes: fleeted.builds.recipes,
-        shelf: reach.shelf,
+    const { now: clock, shelf } = reach;
+    const { by, recipes } = fleeted.builds;
+    const builds = {
+        ...(by === undefined ? {} : { bake: by.bake }),
+        mark: owned.mark,
+        seal: hereAlone(owned.seal),
+        unmark: owned.unmark,
     };
+    const imageCalls = ownImages({ builds, clock, open, recipes, shelf });
+    const disks = reclaimable({ builds, clock, open, recipes, shelf });
     const creation = creationOf(reach.shelf);
-    fleeted.builds.upkeep.connect(owned.benches, reclaimable(imageGrounds), creation);
+    fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
     return listedFirst<ListedFleet>(titled, {
         watching: fleet.watching,
+        looking: owned.looking,
+        wake: owned.wake,
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
             grounds.mac === true && name === thisMac
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
-        calls: [...fleet.calls, ...imageCalls(imageGrounds), ...macCalls(macs)],
+        calls: [...fleet.calls, ...imageCalls, ...macCalls(macs)],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,

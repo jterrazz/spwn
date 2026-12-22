@@ -77,6 +77,8 @@ describe('key', () => {
         const benched = bench();
         const { root, shelf } = benched;
 
+        root.hold('tool-data', false);
+
         // When - the key is applied for tool, then again
         const [prepared, carried, failed] = await applied(benched, '["tool"]');
         const after = await recordOf(shelf, context, 'tool');
@@ -95,7 +97,7 @@ describe('key', () => {
             parsed(root.first?.get('tool on dev'))?.added,
             after?.added,
             after?.source.startsWith('sha256:'),
-        ]).toStrictEqual([['tool', 'tool-data'], ['tool'], true]);
+        ]).toStrictEqual([[], ['tool', 'tool-data'], true]);
         expect([againFailed, again.steps.length]).toStrictEqual([undefined, 0]);
     });
 
@@ -294,9 +296,9 @@ describe('key', () => {
         ]).toStrictEqual([
             [
                 ['apt-get update -qq', true],
-                ['apt-get install -y -qq tool=1.0', true],
-                ['apt-get install -y -qq tool-data=1.0', true],
-                ['apt-get install -y -qq git=1.0', true],
+                ['apt-get install -y -qq --no-remove tool=1.0', true],
+                ['apt-get install -y -qq --no-remove tool-data=1.0', true],
+                ['apt-get install -y -qq --no-remove git=1.0', true],
             ],
             [],
             [],

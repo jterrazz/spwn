@@ -38,7 +38,7 @@ export type Placed = Pick<Launched, 'home' | 'version'> & {
 // invariant: a refused `window_ready` is nothing to say.
 async function ready(): Promise<void> {
     try {
-        await invoke('window_ready');
+        await invoke('window_ready', { seen: null, stats: null });
     } catch {
         return;
     }

@@ -46,9 +46,9 @@ describe('pinned', () => {
             [
                 [
                     'apt-get update -qq',
-                    'apt-get install -y -qq tool=1.0',
-                    'apt-get install -y -qq tool-data=1.0',
-                    'apt-get install -y -qq git=1.0',
+                    'apt-get install -y -qq --no-remove tool=1.0',
+                    'apt-get install -y -qq --no-remove tool-data=1.0',
+                    'apt-get install -y -qq --no-remove git=1.0',
                 ],
             ],
         ]);
@@ -101,9 +101,9 @@ describe('pinned', () => {
             ],
             [
                 'apt-get update -qq',
-                'apt-get install -y -qq --only-upgrade tool=1.0',
-                'apt-get install -y -qq --only-upgrade tool-data=1.0',
-                'apt-get install -y -qq --only-upgrade git=1.0',
+                'apt-get install -y -qq --no-remove --only-upgrade tool=1.0',
+                'apt-get install -y -qq --no-remove --only-upgrade tool-data=1.0',
+                'apt-get install -y -qq --no-remove --only-upgrade git=1.0',
             ],
         ]);
     });
@@ -119,7 +119,7 @@ describe('pinned', () => {
         // Then - tool was updated, as when named
         expect([exit, root.asked.at(-1)?.[1]]).toStrictEqual([
             0,
-            'apt-get install -y -qq --only-upgrade tool=1.0',
+            'apt-get install -y -qq --no-remove --only-upgrade tool=1.0',
         ]);
     });
 
@@ -225,9 +225,9 @@ describe('pinned', () => {
             [
                 [
                     'apt-get update -qq',
-                    'apt-get install -y -qq tool=1.0',
-                    'apt-get install -y -qq tool-data=1.0',
-                    'apt-get install -y -qq git=1.0',
+                    'apt-get install -y -qq --no-remove tool=1.0',
+                    'apt-get install -y -qq --no-remove tool-data=1.0',
+                    'apt-get install -y -qq --no-remove git=1.0',
                 ],
             ],
             'apt-get update -qq',

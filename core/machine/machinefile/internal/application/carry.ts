@@ -9,7 +9,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import type { Applied, Done } from '../../contract/documents.ts';
 import { rootKept, rootRefused, rootUnsupervised, stepFailed } from '../../contract/modes.ts';
 import type { Root } from './gateway/root.ts';
-import { errorOf, flat } from './planning.ts';
+import { errorOf, flat, noticesOf } from './planning.ts';
 import type { Keyed, Planned } from './planning.ts';
 import { command, rights } from './rights.ts';
 
@@ -129,7 +129,8 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
     const { authorized, carrying } = given;
     const count = k.steps.length + k.removes.length;
     const own = k.carry;
-    if (count === 0 || own === undefined) {
+    // invariant: an authorized carry verifies the whole key even when the last retry ran every command.
+    if (own === undefined) {
         return;
     }
     const on = carrying.waiting(k.key, given.waits(k.key));
@@ -231,7 +232,13 @@ async function ranAll(
     if (carrying.failed.length > 0) {
         throw stepFailed.of(carrying.told(flat(keys)));
     }
-    return { machine: machine.name(), file: head.file, steps: carrying.done, digest: head.digest };
+    return {
+        machine: machine.name(),
+        file: head.file,
+        steps: carrying.done,
+        digest: head.digest,
+        ...noticesOf(keys),
+    };
 }
 
 // invariant: a plan's admin steps are authorized once, before its first step, and the rights are given back when it

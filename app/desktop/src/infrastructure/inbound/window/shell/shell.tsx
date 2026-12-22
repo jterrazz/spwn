@@ -23,6 +23,7 @@ import { useRail } from './rail.tsx';
 import { Sidebar } from './sidebar.tsx';
 import { focusHeading, Skip } from './skip.tsx';
 import type { Soon } from './space.tsx';
+import { guestAt } from './stale.tsx';
 import { Top } from './top.tsx';
 import { deviceOf } from './view.ts';
 import type { ShellView } from './view.ts';
@@ -34,10 +35,7 @@ import sheet from './shell.css?inline';
 // value: where a route no page draws sends the owner: the Command post.
 const COMMAND_POST = `#/${path(HOME)}`;
 
-// invariant: every sheet of the window is hoisted to the head, none drawn in the page column. A sheet follows the ones
-// invariant: of the levels before its own: the shell's, then the pages', then the tabs', then the overlays', which the
-// invariant: window draws after this shell. The page levels are opened here, empty, so that a page reached later is
-// invariant: still placed before the tabs and the overlays, whichever page was drawn first.
+// invariant: hoist sheets into the head in level order, including pages that open later.
 const LEVELS = ['default', 'medium', 'page', 'tab'] as const;
 
 type Shown = {
@@ -150,7 +148,11 @@ function Column({
                 open={open}
                 view={shown.view}
             />
-            <PageReads page={page} refreshing={shown.view.refreshing}>
+            <PageReads
+                guest={guestAt(shown.view, address.route)}
+                page={page}
+                refreshing={shown.view.refreshing}
+            >
                 {drawn === undefined ? (
                     <p className="nowhere">
                         No such place. <a href={COMMAND_POST}>Go to the Command post</a>
@@ -185,7 +187,7 @@ function Window({
 }: WindowProps): ReactElement {
     const rail = useRail(drawer.small);
     return (
-        <div className="root" data-hidden={rail.hidden || undefined}>
+        <div className="root">
             <div className="stage">
                 <div className="win" ref={rail.frame} style={rail.style}>
                     <aside

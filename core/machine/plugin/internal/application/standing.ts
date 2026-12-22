@@ -74,7 +74,7 @@ function held(one: Chosen, at: Install, latest: Latest): Standing {
 
 // invariant: an app no record holds is on the machine when the manager its method names holds every name it asks,
 // read as the plan reads it, as the user: a manager that keeps no record by its globals and by the owner's own pin
-// (`globallyKept`), one that keeps records by its own list (`heldOf`). A list that cannot be read holds nothing.
+// (`globallyKept`), one that keeps records by its own list (`heldOf`).
 async function managerHolds(context: Context, machine: Machine, method: Method): Promise<boolean> {
     const by = way(method);
     const asking = managed(method);
@@ -86,11 +86,7 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
         const { holds } = await globallyKept(context, machine, provider.globals, asking);
         return holds;
     }
-    try {
-        return asking.every(await heldOf(context, machine, by, asking));
-    } catch {
-        return false;
-    }
+    return asking.every(await heldOf(context, machine, by));
 }
 
 // invariant: an app no record holds is seen on the machine as its plan sees it: by its script's or its app's

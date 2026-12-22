@@ -25,6 +25,7 @@ import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
 import type { Shell } from './internal/infrastructure/own/lockdown.ts';
 import { config as sshConfig } from './internal/infrastructure/own/ssh.ts';
+import { looking } from './internal/infrastructure/own/watch.ts';
 
 async function none(): Promise<readonly never[]> {
     return await Promise.resolve([]);
@@ -169,6 +170,8 @@ export type Owned = {
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
 // build guest written down as Spwn's, sealed, and forgotten.
 export type OwnFleet = Fleet & {
+    readonly looking: typeof looking;
+    readonly wake: () => void;
     readonly benches: OwnHost['benches'];
     readonly mark: (context: Context, name: string, image: string) => Promise<void>;
     readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
@@ -228,10 +231,10 @@ export function own(given: Owned): OwnFleet {
     });
     return {
         ...fleet,
-        mark: async (context, name, image) => {
-            await host.mark(context, name, image);
-        },
+        mark: host.mark.bind(host),
         benches: host.benches,
+        looking,
+        wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: async (context, name, system) => {
             await host.seal(context, name, system);

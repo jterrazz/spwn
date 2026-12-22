@@ -8,10 +8,10 @@ import { compose } from '../../../composition.ts';
 import { brings, root, way } from '../../../internal/domain/method.ts';
 import type { System } from '../../../internal/domain/method.ts';
 import { order } from '../../../internal/domain/order.ts';
-import { begin, settled as kept, removal } from '../../../internal/domain/record.ts';
-import type { Record } from '../../../internal/domain/record.ts';
+import { shared, withReceipts } from '../../../internal/domain/record.ts';
+import type { Requirement } from '../../../internal/domain/record.ts';
 import { resolve, unruled } from '../../../internal/domain/resolution.ts';
-import { Shelf } from '../__setup__/bench.ts';
+import { digest, Shelf } from '../__setup__/bench.ts';
 
 // value: a Library of the proofs: what each plugin requires, by its name.
 const library = new Map<string, readonly string[]>([
@@ -245,52 +245,43 @@ describe('domain', () => {
         }
         const held = (name: string): boolean => heldNames.has(name);
 
-        // When - a record is begun for git and tool, and one for git alone
-        const record = begin('tool', ['git', 'tool'], held);
-        const owned = begin('git', ['git'], held);
+        // When - the missing tool receives a receipt
+        const names = ['git', 'tool'];
+        const receipts = names
+            .filter((name) => !held(name))
+            .map((name) => ({ name, copy: 'copy' }));
+        const record = withReceipts(
+            {
+                machine: 'dev',
+                source: digest,
+                way: 'apt',
+                plugin: 'tool',
+                names,
+                added: [],
+            },
+            receipts,
+        );
 
-        // Then - only tool was added, and the owner's git is never taken back
-        expect([record.names, record.added, removal(owned, [])]).toStrictEqual([
+        // Then - only the received copy is an addition
+        expect([record.names, record.added, record.receipts]).toStrictEqual([
             ['git', 'tool'],
             ['tool'],
-            [],
+            [{ name: 'tool', copy: 'copy' }],
         ]);
     });
 
-    test('testARemovalKeepsWhatAnotherAppStillHolds: a name another record holds is never taken back', () => {
-        // Given - tool, which added libtool, and another app that holds it too
-        const tooled: Record = {
-            added: ['tool', 'libtool'],
-            names: ['tool', 'libtool'],
-            plugin: 'tool',
-        };
-        const other: Record = { added: ['other'], names: ['other', 'libtool'], plugin: 'other' };
+    test('testARemovalKeepsWhatAnotherAppStillHolds: a package is shared only within its manager', () => {
+        // Given - another app needs libtool and a different manager provides tool
+        const record: Requirement = { way: 'apt', names: ['tool', 'libtool'], plugin: 'tool' };
+        const other = { way: 'apt', names: ['other', 'libtool'], plugin: 'other' };
+        const brew = { way: 'brew', names: ['tool'], plugin: 'mac' };
 
-        // When - tool is taken back beside the other, then alone
-        const beside = removal(tooled, [tooled, other]);
-        const alone = removal(tooled, []);
-
-        // Then - libtool stays beside the other
-        expect([beside, alone]).toStrictEqual([['tool'], ['tool', 'libtool']]);
+        // Then - only libtool is protected by the other apps
+        expect(record.names.filter(shared(record, [record, other, brew]))).toStrictEqual([
+            'libtool',
+        ]);
+        expect(record.names.filter(shared(record, []))).toStrictEqual([]);
     });
-
-    test.each([
-        [false, false, true],
-        [true, false, false],
-        [true, true, true],
-        [false, true, true],
-    ])(
-        'testARecordIsKeptUnlessTheRunFailedWholeUninterrupted: failed %p, interrupted %p, kept %p',
-        (failed, interrupted, expected) => {
-            // Given - a run that failed or not, interrupted or not
-
-            // When - the record is judged
-            const got = kept(failed, interrupted);
-
-            // Then - it is kept unless the run failed whole without being interrupted
-            expect(got).toBe(expected);
-        },
-    );
 
     // invariant: a step is an admin step when its app or its script says `sudo: true`, or when its manager installs
     // as root, as apt does, whatever the manifest says; Homebrew, Bun, uv and a script that says nothing run as the user.
