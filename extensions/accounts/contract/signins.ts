@@ -9,9 +9,11 @@ export const account = wire.document('', {
     why: wire.sometimes(wire.text()),
 });
 
+// value: every sign-in a machine is offered, and when the reading began, by the engine's clock.
 export const signIns = wire.document('', {
     machine: wire.text(),
     signins: wire.list(account),
+    at: wire.sometimes(wire.text()),
 });
 
 // value: a sign-in that has started: what the provider printed, which is the code it asks to be pasted when it asks

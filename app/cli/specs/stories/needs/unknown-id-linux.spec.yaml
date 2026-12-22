@@ -10,6 +10,7 @@ runs:
           none
           counts
           none
+          at	{{any}}
       stderr: ''
     - command: needs show absent
       exit: 2
