@@ -1,5 +1,5 @@
 kind: machinefile
-summary: 'Fix a failing test and review the change in a local project.'
+summary: 'Write code, run its tests and review changes before they ship.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 4, memory: 8G, disk: 64G }
 packs:

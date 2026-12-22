@@ -1,5 +1,5 @@
 kind: machinefile
-summary: 'Turn sales figures into a table and a chart you can share.'
+summary: 'Explore your data, answer questions and draw charts you can share.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 4, memory: 16G, disk: 80G }
 packs:

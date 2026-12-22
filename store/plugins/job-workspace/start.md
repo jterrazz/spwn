@@ -1,19 +1,23 @@
-# Start work
+# Start here
 
-Downloads: Ubuntu chooses signed packages at plan time. Python and npm resolve dependencies during setup for analysis and video respectively. The browser uses a locally pinned archive hash.
-
-Once setup finishes, inspect the sample and run it in this guest.
+Your own work waits for one thing: Claude signed in to your account.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
-sh ~/work/sample/run.sh
+claude auth login
 ```
 
-Everything in the sample is fictional. Reruns replace its outputs.
-Keep projects outside `~/work/sample`. Remove that folder when finished.
-Applying the job again can restore its managed files.
+Until then a sample shows this computer working. Its data is made up,
+it needs no account and it takes a few seconds.
 
-Once Claude is signed in, you can ask it to help with your own work.
-Use `claude auth login`, then `claude auth status`. Review the skills in
-`~/.claude/skills` before using them on private files. Keep credentials
-out of this folder and check drafts and changes before sharing them.
+```sh
+job-sample
+```
+
+The results land in `~/work/sample`. Run it again to make them again.
+Delete that folder when you like. Nothing puts it back but `job-sample`,
+and the checks of this computer never look at it.
+
+Once Claude is signed in, open a terminal in the folder of your work and run
+`claude`. Read the skills in `~/.claude/skills` before using them on private
+files. Keep credentials out of `~/work`. Check a draft before it is sent.

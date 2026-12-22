@@ -14,57 +14,92 @@ app:
                   set -eu
                   umask 077
                   test "$(uname -m)" = aarch64
-                  root="$HOME/.local/share/developer-sample"
-                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
-                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
-                  trap 'rm -rf -- "$d"' EXIT
-                  mkdir "$d/tools"
-                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip -o "$d/archive"
-                  echo "24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159  $d/archive" | sha256sum -c -
-                  unzip -qj "$d/archive" bun-linux-aarch64/bun -d "$d/tools"
-                  cat > "$d/tools/bun.sh" <<'LAUNCH'
+                  root=job-developer-1.5.0-3237b533
+                  names='bun gh docker'
+                  fetch() {
+                      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+                      echo "$2  $3" | sha256sum -c -
+                  }
+                  build() {
+                      fetch https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip 24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 archive
+                      unzip -qj archive bun-linux-aarch64/bun -d tools
+                      cat > tools/bin/bun <<'LAUNCH'
                   #!/bin/sh
                   set -eu
+                  here="$(dirname "$(dirname "$(readlink -f "$0")")")"
                   export DO_NOT_TRACK=1
-                  exec "$HOME/.local/share/developer-sample/bun" "$@"
+                  exec "$here/bun" "$@"
                   LAUNCH
-                  chmod 700 "$d/tools/bun.sh"
-                  cat > "$d/tools/gh.sh" <<'LAUNCH'
+                      chmod 700 tools/bin/bun
+                      cat > tools/bin/gh <<'LAUNCH'
                   #!/bin/sh
                   set -eu
+                  here="$(dirname "$(dirname "$(readlink -f "$0")")")"
                   export GH_TELEMETRY=0 GH_NO_UPDATE_NOTIFIER=1 DO_NOT_TRACK=1
                   exec /usr/bin/gh "$@"
                   LAUNCH
-                  chmod 700 "$d/tools/gh.sh"
-                  cat > "$d/tools/docker.sh" <<'LAUNCH'
+                      chmod 700 tools/bin/gh
+                      cat > tools/bin/docker <<'LAUNCH'
                   #!/bin/sh
                   set -eu
+                  here="$(dirname "$(dirname "$(readlink -f "$0")")")"
                   export OTEL_SDK_DISABLED=true
                   exec /usr/bin/docker "$@"
                   LAUNCH
-                  chmod 700 "$d/tools/docker.sh"
-                  if [ -e "$root" ] || [ -L "$root" ]; then
-                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
-                  else
-                      mv -Tn "$d/tools" "$root"
-                      test ! -d "$d/tools"
+                      chmod 700 tools/bin/docker
+                  }
+                  # place
+                  cd "$HOME"
+                  share="$HOME/.local/share"
+                  family="${root%%-[0-9]*}"
+                  stage="$share/.$family.part"
+                  stop() { echo "$1" >&2; exit 1; }
+                  whole() {
+                      test -f "$1/.whole" || return 1
+                      for name in $names; do test -x "$1/bin/$name" || return 1; done
+                  }
+                  mkdir -p "$share" "$HOME/.local/bin"
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ -L "$link" ]; then
+                          case "$(readlink "$link")" in
+                              "$share/$family-"[0-9]*"/bin/$name") ;;
+                              *) stop "~/.local/bin/$name leads somewhere else. Move it, then apply the job again." ;;
+                          esac
+                      elif [ -e "$link" ]; then
+                          stop "~/.local/bin/$name is not from this job. Move it, then apply the job again."
+                      fi
+                  done
+                  if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
+                      stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
                   fi
-                  link="$HOME/.local/bin/bun"
-                  if [ "$(readlink "$link" || true)" != "$root/bun.sh" ]; then
-                      ln -sT "$root/bun.sh" "$link"
+                  trap 'rm -rf -- "$stage"' EXIT
+                  rm -rf -- "$stage"
+                  if ! whole "$share/$root"; then
+                      mkdir -p "$stage/tools/bin"
+                      cd "$stage"
+                      build
+                      : > tools/.whole
+                      whole tools || stop "The downloaded tools are incomplete. Apply the job again."
+                      sync -f .
+                      if [ -e "$share/$root" ]; then
+                          n=1
+                          while [ -e "$share/$root.aside-$n" ]; do n=$((n + 1)); done
+                          mv -T "$share/$root" "$share/$root.aside-$n"
+                      fi
+                      mv -T tools "$share/$root"
+                      cd "$HOME"
                   fi
-                  link="$HOME/.local/bin/gh"
-                  if [ "$(readlink "$link" || true)" != "$root/gh.sh" ]; then
-                      ln -sT "$root/gh.sh" "$link"
-                  fi
-                  link="$HOME/.local/bin/docker"
-                  if [ "$(readlink "$link" || true)" != "$root/docker.sh" ]; then
-                      ln -sT "$root/docker.sh" "$link"
-                  fi
-              installed-if: { path: ~/.local/share/developer-sample/docker.sh }
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ "$(readlink "$link" || true)" != "$share/$root/bin/$name" ]; then
+                          ln -sfnT "$share/$root/bin/$name" "$link"
+                      fi
+                  done
+              installed-if: { path: ~/.local/share/job-developer-1.5.0-3237b533/.whole }
 files:
     - from: run.sh
-      to: ~/work/sample/run.sh
+      to: ~/.local/share/job-sample/run.sh
 skills:
     - name: test-driven-development
       summary: 'Write the failing test first, then the code that passes it.'

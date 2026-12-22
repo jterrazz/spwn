@@ -12,87 +12,175 @@ app:
                   set -eu
                   umask 077
                   test "$(uname -m)" = aarch64
-                  root="$HOME/.local/share/job-workspace"
-                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
-                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
-                  trap 'rm -rf -- "$d"' EXIT
-                  mkdir "$d/tools"
-                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://downloads.claude.ai/claude-code-releases/2.1.352/linux-arm64/claude -o "$d/tools/claude"
-                  echo "c8cb45c2b0d99c8ff8c8d5c82bee3164a367da500de74635afb656278edf8588  $d/tools/claude" | sha256sum -c -
-                  chmod 700 "$d/tools/claude"
-                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-aarch64-unknown-linux-gnu.tar.gz -o "$d/archive"
-                  echo "cc57c1abe7d087bbcc161143d77551f1040ca07012d94d934d13f9db4f5c09f6  $d/archive" | sha256sum -c -
-                  tar -xzf "$d/archive" -C "$d/tools" rtk
-                  cat > "$d/tools/rtk.sh" <<'LAUNCH'
+                  root=job-workspace-2.1.352-1.4.0-62ec5988
+                  names='claude rtk job-check job-sample'
+                  fetch() {
+                      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+                      echo "$2  $3" | sha256sum -c -
+                  }
+                  build() {
+                      fetch https://downloads.claude.ai/claude-code-releases/2.1.352/linux-arm64/claude c8cb45c2b0d99c8ff8c8d5c82bee3164a367da500de74635afb656278edf8588 tools/claude
+                      chmod 700 tools/claude
+                      fetch https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-aarch64-unknown-linux-gnu.tar.gz cc57c1abe7d087bbcc161143d77551f1040ca07012d94d934d13f9db4f5c09f6 archive
+                      tar -xzf archive -C tools rtk
+                      cat > tools/bin/rtk <<'LAUNCH'
                   #!/bin/sh
                   set -eu
+                  here="$(dirname "$(dirname "$(readlink -f "$0")")")"
                   export RTK_TELEMETRY_DISABLED=1
-                  exec "$HOME/.local/share/job-workspace/rtk" "$@"
+                  exec "$here/rtk" "$@"
                   LAUNCH
-                  chmod 700 "$d/tools/rtk.sh"
-                  cat > "$d/tools/claude.sh" <<'LAUNCH'
+                      chmod 700 tools/bin/rtk
+                      cat > tools/bin/claude <<'LAUNCH'
                   #!/bin/sh
                   set -eu
+                  here="$(dirname "$(dirname "$(readlink -f "$0")")")"
                   export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
                   export DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 DO_NOT_TRACK=1
                   export CLAUDE_CODE_ENABLE_TELEMETRY=0 OTEL_SDK_DISABLED=true
-                  exec "$HOME/.local/share/job-workspace/claude" "$@"
+                  exec "$here/claude" "$@"
                   LAUNCH
-                  chmod 700 "$d/tools/claude.sh"
-                  if [ -e "$root" ] || [ -L "$root" ]; then
-                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
+                      chmod 700 tools/bin/claude
+                      cat > tools/bin/job-check <<'LAUNCH'
+                  #!/bin/sh
+                  # Runs one named test of the tools and says whether it works. It runs nothing else.
+                  set -u
+                  export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"
+                  quiet() { timeout -k 2 40 "$@" > /dev/null 2>&1 < /dev/null; }
+                  works() {
+                      case "$1" in
+                          browser-ready) quiet chromium --version ;;
+                          compiler-ready) quiet gcc --version ;;
+                          docker-daemon)
+                              timeout -k 2 40 docker version --format '{{if .Server}}{{.Server.Version}}{{end}}' | grep -q '[0-9]'
+                              ;;
+                          duckdb-answers)
+                              test "$(timeout -k 2 40 duckdb -init /dev/null -csv -noheader :memory: -c 'SELECT 6 * 7')" = 42
+                              ;;
+                          encoder-ready) quiet ffmpeg -version && quiet ffprobe -version ;;
+                          fonts-ready) test "$(timeout -k 2 40 fc-list --format=. | wc -c)" -gt 0 ;;
+                          hyperframes-doctor) timeout -k 2 40 hyperframes doctor --json | jq -e '.ok == true' > /dev/null ;;
+                          hyperframes-telemetry) quiet jq -e '.telemetryEnabled == false' "$HOME/.hyperframes/config.json" ;;
+                          jupyter-kernel)
+                              lab=$(readlink -f "$HOME/.local/bin/jupyter-lab") || return 1
+                              quiet "$(dirname "$lab")/python" -c 'from nbclient import NotebookClient
+                  from nbformat.v4 import new_code_cell, new_notebook
+                  book = new_notebook(cells=[new_code_cell("6 * 7")])
+                  NotebookClient(book, kernel_name="python3").execute()
+                  raise SystemExit(book.cells[0].outputs[0].data["text/plain"] != "42")'
+                              ;;
+                          ocr-ready) quiet tesseract --version ;;
+                          spreadsheet-ready) quiet soffice --headless --version ;;
+                          *) exit 2 ;;
+                      esac
+                  }
+                  if [ "${1-}" = claude-auth ]; then
+                      said=$(timeout -k 2 40 claude auth status 2> /dev/null)
+                      case "$said" in
+                          *'"loggedIn": true'*) echo "$1: signed in" ;;
+                          *'"loggedIn": false'*) echo "$1: signed out" ;;
+                          *) echo "$1: broken" ;;
+                      esac
+                  elif works "${1-}" 2> /dev/null; then
+                      echo "$1: works"
                   else
-                      mv -Tn "$d/tools" "$root"
-                      test ! -d "$d/tools"
+                      echo "$1: broken"
                   fi
-                  link="$HOME/.local/bin/rtk"
-                  if [ "$(readlink "$link" || true)" != "$root/rtk.sh" ]; then
-                      ln -sT "$root/rtk.sh" "$link"
+                  LAUNCH
+                      cat > tools/bin/job-sample <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export PATH="$HOME/.local/bin:$PATH"
+                  exec sh "$HOME/.local/share/job-sample/run.sh"
+                  LAUNCH
+                      chmod 700 tools/bin/job-check tools/bin/job-sample
+                  }
+                  # place
+                  cd "$HOME"
+                  share="$HOME/.local/share"
+                  family="${root%%-[0-9]*}"
+                  stage="$share/.$family.part"
+                  stop() { echo "$1" >&2; exit 1; }
+                  whole() {
+                      test -f "$1/.whole" || return 1
+                      for name in $names; do test -x "$1/bin/$name" || return 1; done
+                  }
+                  mkdir -p "$share" "$HOME/.local/bin"
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ -L "$link" ]; then
+                          case "$(readlink "$link")" in
+                              "$share/$family-"[0-9]*"/bin/$name") ;;
+                              *) stop "~/.local/bin/$name leads somewhere else. Move it, then apply the job again." ;;
+                          esac
+                      elif [ -e "$link" ]; then
+                          stop "~/.local/bin/$name is not from this job. Move it, then apply the job again."
+                      fi
+                  done
+                  if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
+                      stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
                   fi
-                  link="$HOME/.local/bin/claude"
-                  if [ "$(readlink "$link" || true)" != "$root/claude.sh" ]; then
-                      ln -sT "$root/claude.sh" "$link"
+                  trap 'rm -rf -- "$stage"' EXIT
+                  rm -rf -- "$stage"
+                  if ! whole "$share/$root"; then
+                      mkdir -p "$stage/tools/bin"
+                      cd "$stage"
+                      build
+                      : > tools/.whole
+                      whole tools || stop "The downloaded tools are incomplete. Apply the job again."
+                      sync -f .
+                      if [ -e "$share/$root" ]; then
+                          n=1
+                          while [ -e "$share/$root.aside-$n" ]; do n=$((n + 1)); done
+                          mv -T "$share/$root" "$share/$root.aside-$n"
+                      fi
+                      mv -T tools "$share/$root"
+                      cd "$HOME"
                   fi
-              installed-if: { path: ~/.local/share/job-workspace/claude.sh }
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ "$(readlink "$link" || true)" != "$share/$root/bin/$name" ]; then
+                          ln -sfnT "$share/$root/bin/$name" "$link"
+                      fi
+                  done
+              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-62ec5988/.whole }
 files:
     - from: start.md
       to: ~/work/start.md
 checks:
     - name: claude-auth
-      summary: 'Whether Claude Code reports an active sign-in.'
-      read: [claude, auth, status]
+      summary: 'Whether Claude Code is signed in.'
+      read: [job-check, claude-auth]
       values:
-          signed-in: '"loggedIn": true'
-          signed-out: '"loggedIn": false'
-      fix: 'Run `claude auth login` in the guest and choose the right account.'
+          signed-in: 'claude-auth: signed in'
+          signed-out: 'claude-auth: signed out'
+          broken: 'claude-auth: broken'
+      fix: 'In the machine run `claude auth login`. If Claude does not start, in the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-workspace-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/job-workspace --on <machine> --confirm @spwn/job-workspace`, then apply the job again.'
     - name: compiler-ready
-      summary: 'Whether GCC answers with its version.'
-      read: [gcc, --version]
+      summary: 'Whether the C compiler answers.'
+      read: [job-check, compiler-ready]
       values:
-          ok: 'gcc (Ubuntu'
-      fix: 'Apply the job again to install the compiler.'
+          ok: 'compiler-ready: works'
+          broken: 'compiler-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall gcc`, which puts the compiler back.'
     - name: docker-daemon
-      summary: 'Whether Docker returns a server version for this user.'
-      read:
-          [
-              docker,
-              version,
-              --format,
-              '{{if and .Server .Server.Version}}server-answered{{else}}server-offline{{end}}',
-          ]
+      summary: 'Whether Docker is running and lets this user in.'
+      read: [job-check, docker-daemon]
       values:
-          answers: server-answered
-          unavailable: server-offline
-      fix: 'Check that Docker is running and that you have permission to use it.'
+          answers: 'docker-daemon: works'
+          unavailable: 'docker-daemon: broken'
+      fix: 'In the machine run `sudo systemctl enable --now docker` and `sudo usermod -aG docker "$USER"`, then restart the machine.'
     - name: spreadsheet-ready
-      summary: 'Whether LibreOffice can start without a display.'
-      read: [soffice, --headless, --version]
+      summary: 'Whether LibreOffice starts without a display.'
+      read: [job-check, spreadsheet-ready]
       values:
-          ok: LibreOffice
-      fix: 'Apply the job again to install Calc.'
+          ok: 'spreadsheet-ready: works'
+          broken: 'spreadsheet-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall libreoffice-calc`, which puts Calc back.'
     - name: ocr-ready
-      summary: 'Whether the receipt reader answers with its version.'
-      read: [tesseract, --version]
+      summary: 'Whether the receipt reader answers.'
+      read: [job-check, ocr-ready]
       values:
-          ok: 'tesseract '
-      fix: 'Apply the job again to install Tesseract.'
+          ok: 'ocr-ready: works'
+          broken: 'ocr-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall tesseract-ocr`, which puts Tesseract back.'

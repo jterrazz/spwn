@@ -8,13 +8,16 @@ Start with a clean Ubuntu 24.04 guest on Apple silicon. The file suggests
 the processor count, memory and disk. Choose a disk at least as large as the
 image. Each job includes Git, Claude Code, RTK and skills for the work.
 
-| Job                                       | Try the sample                                                         | What needs a person                                                                                                                         |
-| ----------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Developer](developer.yaml)               | Fix a failing test in a small Git repository and review the diff.      | Sign in to GitHub, set your Git identity and check Docker access.                                                                           |
-| [Customer support](customer-support.yaml) | Sort three tickets by impact and draft a reply.                        | Verify your help desk and review replies before sending.                                                                                    |
-| [Data analyst](data-analyst.yaml)         | Group sales in DuckDB and draw a chart in a Python notebook.           | Verify read-only access to the warehouse.                                                                                                   |
-| [Bookkeeper](bookkeeper.yaml)             | Compare a statement with receipts and list missing or unequal amounts. | Verify host encryption and read-only access. Keep payments and filings with a person.                                                       |
-| [Video editor](video-editor.yaml)         | Cut two pictures together and add captions.                            | Check media rights and the [Remotion license](https://www.remotion.dev/docs/license). Your team may need a company license to use Remotion. |
+| Job                                       | What it is for                                                       | What its sample shows                                                                        | What needs a person                                                                                                                         |
+| ----------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Developer](developer.yaml)               | Write code, run its tests and review changes before they ship.       | A failing test is fixed and its one-line change is checked.                                  | Sign in to GitHub, set your Git identity and give your user access to Docker.                                                               |
+| [Customer support](customer-support.yaml) | Sort support tickets by urgency and draft replies for you to review. | Three made-up tickets are put in order and one reply is drafted from a template.             | Connect your help desk and review replies before sending.                                                                                   |
+| [Data analyst](data-analyst.yaml)         | Explore your data, answer questions and draw charts you can share.   | A small sales file becomes a table, a chart and a notebook.                                  | Check that access to your warehouse is read-only.                                                                                           |
+| [Bookkeeper](bookkeeper.yaml)             | Match receipts to bank statements and list what does not add up.     | Two lists are compared. A PDF is also written and read back, without feeding the comparison. | Check host encryption and read-only access. Keep payments and filings with a person.                                                        |
+| [Video editor](video-editor.yaml)         | Turn pictures and clips into short videos with captions.             | Two drawings become a four-second video with captions.                                       | Check media rights and the [Remotion license](https://www.remotion.dev/docs/license). Your team may need a company license to use Remotion. |
+
+Your own work waits for one thing: Claude signed in to your account.
+Until then `job-sample` shows the computer working, with made-up data.
 
 ## Start a job
 
@@ -60,10 +63,7 @@ release hashes, the PyPI wheel hash or npm's SHA-512 integrity value.
 Trust in the publishing accounts, package indexes and dependency resolvers
 remains necessary. The Chromium hash comes from measuring the Playwright
 Linux arm64 archive. It detects later changes but supplies no independent
-publisher signature. The shell lives in `~/.local/share/browser-shell-1208`.
-Its `chrome-linux/headless_shell` is the target of `~/.local/bin/chromium`.
-A cache cleanup leaves it in place. If that path is occupied, inspect it
-before proceeding. A settled install record can skip a missing file.
+publisher signature.
 
 If you approve the full plan, replace `DIGEST` with its digest. Review any new
 plan from the beginning. An empty plan means no more installation steps are
@@ -75,43 +75,69 @@ spwn machinefile plan --on edit
 spwn checks run --on edit
 ```
 
-## Try the tools
+### Where do the tools go, and what if an install stops?
 
-Read [the quick start](../plugins/job-workspace/start.md) in `~/work/start.md`.
-Inspect `~/work/sample/run.sh`, then run these commands **in the guest**.
-The scripts use fictional data. They need no account and make no model call.
+Each installer owns one folder under `~/.local/share`, named after its
+versions and a sum of its recipe, such as `job-node-24.22.2-…`. The commands
+in `~/.local/bin` lead there. A cache cleanup leaves both in place.
+
+- **It stopped halfway.** Apply again. The unfinished download is removed and
+  the install starts over.
+- **A new version arrives.** It lands beside the old folder, then the commands
+  move to it. The old folder stays with anything you added. Delete it when
+  you no longer need it. Packages you installed with `npm install -g` stay in it too.
+- **It refuses a path.** Something of yours is where a tool should go. Move
+  the file, link or folder the message names, then apply again.
+- **A tool is damaged.** Its check says so and shows the repair: move its
+  folder aside, remove the plugin, apply again. Your files stay in the folder
+  you moved. Spwn moves a folder with a missing command to `….aside-1` by itself.
+
+### Which licences do the skills have?
+
+The `pdf` and `xlsx` skills of the analyst and the bookkeeper come from
+[anthropics/skills](https://github.com/anthropics/skills). At the commit Spwn
+pins, both are under the [Apache License 2.0](https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pdf/LICENSE.txt).
+It lets anyone use, copy and share them if the licence travels along. Spwn ships
+no copy. The machine fetches them from the publisher with their `LICENSE.txt`.
+Before [6 November 2026](https://github.com/anthropics/skills/commit/2c5958ecac)
+they had narrower terms, so a pin to an older commit needs its own reading.
+
+## Try the sample
+
+[The first page](../plugins/job-workspace/start.md) is `~/work/start.md` in the
+machine. Run these commands **in the machine**. The sample uses made-up data,
+needs no account and makes no model call.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
-sh ~/work/sample/run.sh
+job-sample
 ```
 
-All examples keep their inputs and results in `~/work/sample`. Reruns replace
-the results. Keep your work elsewhere. Remove that folder when finished.
-Applying the job again can restore its managed files.
+The script and its inputs stay with the job in `~/.local/share/job-sample`.
+Everything it makes goes to `~/work/sample`. Delete that folder whenever you
+like. Applying the job again leaves it deleted. `job-sample` makes it again.
 
-| Script                                            | Open in the sample folder                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [Developer](../plugins/developer-sample/run.sh)   | `basket/`, `change.diff` and the scripted checks in `review.txt`                |
-| [Support](../plugins/support-sample/run.sh)       | `queue.json` and the unsent `draft.txt`                                         |
-| [Analyst](../plugins/notebook-sample/notebook.sh) | `table.csv`, `sales.ipynb` and `chart.svg`                                      |
-| [Bookkeeper](../plugins/bookkeeper-sample/run.sh) | `receipts.pdf`, the OCR text in `scanned.txt` and `reconciliation.txt` in cents |
-| [Video](../plugins/video-sample/render.sh)        | `preview.mp4`, four seconds at 24 frames per second, and `doctor.json`          |
+| Script                                            | Open in `~/work/sample`                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Developer](../plugins/developer-sample/run.sh)   | `basket/`, `change.diff` and the scripted checks in `review.txt`            |
+| [Support](../plugins/support-sample/run.sh)       | `queue.json` and the unsent `draft.txt`                                     |
+| [Analyst](../plugins/notebook-sample/notebook.sh) | `table.csv`, `sales.ipynb` and `chart.svg`                                  |
+| [Bookkeeper](../plugins/bookkeeper-sample/run.sh) | `reconciliation.txt` in cents. `receipts.pdf` and `scanned.txt` stand alone |
+| [Video](../plugins/video-sample/render.sh)        | `preview.mp4`, four seconds at 24 frames per second, and `doctor.json`      |
 
-Run `spwn checks run --on edit` again from the Mac, replacing `edit` with
-your machine name. The notebook and video checks read the last sample
-results. A successful kernel returns 42. A video receipt requires a complete
-decode and exactly 96 frames. These files can go stale. Rerun after changing
-the tools or output. A check never starts a notebook or a render.
+`spwn checks run --on edit` asks the tools themselves, through the `job-check`
+command the job installs. It never reads the sample. It starts a real Python
+notebook for the analyst and asks HyperFrames to examine itself for the video
+editor. It renders no video. Run `job-sample` to see one rendered.
 
 ## Privacy and sign-in
 
 Use the commands in `~/.local/bin` for both checks and normal work.
 The launchers disable [Claude metrics and error reporting](https://code.claude.com/docs/en/env-vars),
 [RTK telemetry](https://github.com/rtk-ai/rtk/blob/develop/docs/TELEMETRY.md),
-[Bun crash uploads](https://bun.com/docs/runtime/environment-variables),
-[GitHub CLI telemetry](https://cli.github.com/manual/gh_help_environment)
-and [Docker CLI metric export](https://docs.docker.com/engine/cli/otel/).
+and [Bun crash uploads](https://bun.com/docs/runtime/environment-variables).
+They also set the switches of [GitHub CLI](https://cli.github.com/manual/gh_help_environment)
+and [Docker CLI](https://docs.docker.com/engine/cli/otel/) for later versions.
 [HyperFrames](https://github.com/heygen-com/hyperframes/blob/main/docs/packages/cli.mdx)
 also saves the opt-out in its own configuration. Running an underlying
 binary directly bypasses its launcher. Updates, package downloads and

@@ -6,23 +6,27 @@ import { askedOf } from '../../../internal/application/check.ts';
 // Linux's as Ubuntu 24.04 does, `ffmpeg -version` and `fc-list --format=present` read there (2026-12-15).
 type Print = string | { output: string; errors: string; exit: number };
 const prints = new Map<string, readonly Print[]>([
+    ['job-check browser-ready', ['browser-ready: works\n', 'browser-ready: broken\n']],
     [
-        "duckdb -init /dev/null -csv -noheader :memory: -c SELECT 'answer=' || (6 * 7)",
-        ['answer=42'],
+        'job-check claude-auth',
+        ['claude-auth: signed in\n', 'claude-auth: signed out\n', 'claude-auth: broken\n'],
     ],
-    ['cat work/sample/kernel.txt', ['python3 answered 42']],
-    ['chromium --version', ['Chromium 145.0.7632.0']],
-    ['claude auth status', ['{"loggedIn": true}', '{"loggedIn": false}']],
+    ['job-check compiler-ready', ['compiler-ready: works\n', 'compiler-ready: broken\n']],
+    ['job-check docker-daemon', ['docker-daemon: works\n', 'docker-daemon: broken\n']],
+    ['job-check duckdb-answers', ['duckdb-answers: works\n', 'duckdb-answers: broken\n']],
+    ['job-check encoder-ready', ['encoder-ready: works\n', 'encoder-ready: broken\n']],
+    ['job-check fonts-ready', ['fonts-ready: works\n', 'fonts-ready: broken\n']],
     [
-        'docker version --format {{if and .Server .Server.Version}}server-answered{{else}}server-offline{{end}}',
-        ['server-answered', 'server-offline'],
+        'job-check hyperframes-doctor',
+        ['hyperframes-doctor: works\n', 'hyperframes-doctor: broken\n'],
     ],
-    ['cat work/sample/frames.txt', ['decoded:96:complete']],
-    ['gcc --version', ['gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0']],
-    ['jq -r .ok work/sample/doctor.json', ['true', 'false']],
-    ['jq -r .telemetryEnabled .hyperframes/config.json', ['true', 'false']],
-    ['soffice --headless --version', ['LibreOffice 24.2.7.2 420(Build:2)']],
-    ['tesseract --version', ['tesseract 5.3.4']],
+    [
+        'job-check hyperframes-telemetry',
+        ['hyperframes-telemetry: works\n', 'hyperframes-telemetry: broken\n'],
+    ],
+    ['job-check jupyter-kernel', ['jupyter-kernel: works\n', 'jupyter-kernel: broken\n']],
+    ['job-check ocr-ready', ['ocr-ready: works\n', 'ocr-ready: broken\n']],
+    ['job-check spreadsheet-ready', ['spreadsheet-ready: works\n', 'spreadsheet-ready: broken\n']],
     [
         'csrutil status',
         [

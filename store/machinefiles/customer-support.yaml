@@ -1,5 +1,5 @@
 kind: machinefile
-summary: 'Sort three tickets by urgency and draft a reply for review.'
+summary: 'Sort support tickets by urgency and draft replies for you to review.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 2, memory: 4G, disk: 60G }
 packs:

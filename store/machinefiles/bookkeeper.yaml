@@ -1,5 +1,5 @@
 kind: machinefile
-summary: 'Match receipts to a bank statement and list the differences.'
+summary: 'Match receipts to bank statements and list what does not add up.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 2, memory: 4G, disk: 60G }
 packs:

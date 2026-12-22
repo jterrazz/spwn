@@ -1,5 +1,5 @@
 kind: machinefile
-summary: 'Cut two pictures into a short video with captions.'
+summary: 'Turn pictures and clips into short videos with captions.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 6, memory: 12G, disk: 80G }
 packs:
@@ -10,8 +10,7 @@ checks:
     claude-auth: signed-in
     browser-ready: ok
     hyperframes-doctor: ok
-    hyperframes-renders: ok
     hyperframes-telemetry: 'off'
-    ffmpeg: ok
-    fonts: present
+    encoder-ready: ok
+    fonts-ready: ok
     disk-used: under-80

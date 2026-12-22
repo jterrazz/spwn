@@ -18,7 +18,12 @@ const jobs = [
     [
         'video-editor',
         'video-sample',
-        { 'hyperframes-doctor': 'ok', 'hyperframes-telemetry': 'off', 'hyperframes-renders': 'ok' },
+        {
+            'encoder-ready': 'ok',
+            'fonts-ready': 'ok',
+            'hyperframes-doctor': 'ok',
+            'hyperframes-telemetry': 'off',
+        },
     ],
 ] as const;
 

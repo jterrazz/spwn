@@ -8,7 +8,7 @@ requires:
     - '@spwn/tesseract'
 files:
     - from: run.sh
-      to: ~/work/sample/run.sh
+      to: ~/.local/share/job-sample/run.sh
 skills:
     - name: reconciliation
       summary: 'Reconcile an account against its bank statement.'

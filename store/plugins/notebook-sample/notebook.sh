@@ -1,13 +1,13 @@
 set -eu
 umask 077
+mkdir -p "$HOME/work/sample"
 cd "$HOME/work/sample"
 export PATH="$HOME/.local/bin:$PATH"
-printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. uv selects Python 3.12 and JupyterLab dependencies during setup.'
-rm -f kernel.txt
+printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. uv chooses the Python 3.12 release and what JupyterLab needs during setup.'
 printf 'item,units\nTea,6\nCoffee,17\nTea,19\n' > sales.csv
 duckdb -init /dev/null -csv :memory: -c "SELECT item, sum(units) AS units FROM 'sales.csv' GROUP BY item ORDER BY item" > table.csv
 cat table.csv
-"$HOME/.local/share/uv/tools/jupyterlab/bin/python" - <<'PY'
+"$(dirname "$(readlink -f "$HOME/.local/bin/jupyter-lab")")/python" - <<'PY'
 from nbclient import NotebookClient
 from nbformat import write
 from nbformat.v4 import new_code_cell, new_notebook
@@ -33,4 +33,4 @@ if book.cells[0].outputs[0].data["text/plain"] != "42":
 write(book, "sales.ipynb")
 PY
 test -s chart.svg
-printf 'python3 answered 42\n' | tee kernel.txt
+printf '%s\n' 'Open chart.svg and sales.ipynb in ~/work/sample.'

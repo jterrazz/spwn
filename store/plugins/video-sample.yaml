@@ -14,40 +14,85 @@ app:
                   set -eu
                   umask 077
                   test "$(uname -m)" = aarch64
-                  export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
-                  root="$HOME/.local/share/job-hyperframes"
-                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
-                  trap 'rm -rf -- "$d"' EXIT
-                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://registry.npmjs.org/hyperframes/-/hyperframes-0.10.41.tgz -o "$d/hyperframes.tgz"
-                  echo "900c1683c42f4deaf6770c520ead051e6f5640fa2f2ac8d30c75a7ec889381e36b7b7e0566cfa0949da09f24b488e88c23c86655f93eb7bf7233c2da1dc02f80  $d/hyperframes.tgz" | sha512sum -c -
-                  mkdir "$d/tools"
-                  npm install --prefix "$d/tools" --ignore-scripts --no-audit --no-fund "$d/hyperframes.tgz"
-                  "$d/tools/node_modules/.bin/hyperframes" telemetry disable
-                  cat > "$d/tools/hyperframes.sh" <<'LAUNCH'
+                  root=job-hyperframes-0.10.41-e1262936
+                  names='hyperframes'
+                  fetch() {
+                      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+                      echo "$2  $3" | sha512sum -c -
+                  }
+                  build() {
+                      export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
+                      fetch https://registry.npmjs.org/hyperframes/-/hyperframes-0.10.41.tgz 900c1683c42f4deaf6770c520ead051e6f5640fa2f2ac8d30c75a7ec889381e36b7b7e0566cfa0949da09f24b488e88c23c86655f93eb7bf7233c2da1dc02f80 hyperframes.tgz
+                      npm install --prefix tools --ignore-scripts --no-audit --no-fund ./hyperframes.tgz
+                      tools/node_modules/.bin/hyperframes telemetry disable
+                      cat > tools/bin/hyperframes <<'LAUNCH'
                   #!/bin/sh
                   set -eu
+                  here="$(dirname "$(dirname "$(readlink -f "$0")")")"
                   export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
                   export HYPERFRAMES_BROWSER_PATH="$HOME/.local/bin/chromium"
-                  exec "$HOME/.local/share/job-hyperframes/node_modules/.bin/hyperframes" "$@"
+                  exec "$here/node_modules/.bin/hyperframes" "$@"
                   LAUNCH
-                  chmod 700 "$d/tools/hyperframes.sh"
-                  test ! -L "$root"
-                  mv -Tn "$d/tools" "$root"
-                  test ! -d "$d/tools"
-                  link="$HOME/.local/bin/hyperframes"
-                  if [ "$(readlink "$link" || true)" != "$root/hyperframes.sh" ]; then
-                      ln -sT "$root/hyperframes.sh" "$link"
+                      chmod 700 tools/bin/hyperframes
+                  }
+                  # place
+                  cd "$HOME"
+                  share="$HOME/.local/share"
+                  family="${root%%-[0-9]*}"
+                  stage="$share/.$family.part"
+                  stop() { echo "$1" >&2; exit 1; }
+                  whole() {
+                      test -f "$1/.whole" || return 1
+                      for name in $names; do test -x "$1/bin/$name" || return 1; done
+                  }
+                  mkdir -p "$share" "$HOME/.local/bin"
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ -L "$link" ]; then
+                          case "$(readlink "$link")" in
+                              "$share/$family-"[0-9]*"/bin/$name") ;;
+                              *) stop "~/.local/bin/$name leads somewhere else. Move it, then apply the job again." ;;
+                          esac
+                      elif [ -e "$link" ]; then
+                          stop "~/.local/bin/$name is not from this job. Move it, then apply the job again."
+                      fi
+                  done
+                  if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
+                      stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
                   fi
-              installed-if: { path: ~/.local/share/job-hyperframes/hyperframes.sh }
+                  trap 'rm -rf -- "$stage"' EXIT
+                  rm -rf -- "$stage"
+                  if ! whole "$share/$root"; then
+                      mkdir -p "$stage/tools/bin"
+                      cd "$stage"
+                      build
+                      : > tools/.whole
+                      whole tools || stop "The downloaded tools are incomplete. Apply the job again."
+                      sync -f .
+                      if [ -e "$share/$root" ]; then
+                          n=1
+                          while [ -e "$share/$root.aside-$n" ]; do n=$((n + 1)); done
+                          mv -T "$share/$root" "$share/$root.aside-$n"
+                      fi
+                      mv -T tools "$share/$root"
+                      cd "$HOME"
+                  fi
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ "$(readlink "$link" || true)" != "$share/$root/bin/$name" ]; then
+                          ln -sfnT "$share/$root/bin/$name" "$link"
+                      fi
+                  done
+              installed-if: { path: ~/.local/share/job-hyperframes-0.10.41-e1262936/.whole }
 files:
     - from: index.html
-      to: ~/work/sample/example/index.html
+      to: ~/.local/share/job-sample/example/index.html
     - from: dawn.svg
-      to: ~/work/sample/example/dawn.svg
+      to: ~/.local/share/job-sample/example/dawn.svg
     - from: dusk.svg
-      to: ~/work/sample/example/dusk.svg
+      to: ~/.local/share/job-sample/example/dusk.svg
     - from: render.sh
-      to: ~/work/sample/run.sh
+      to: ~/.local/share/job-sample/run.sh
 skills:
     - name: hyperframes
       summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'
@@ -90,23 +135,31 @@ skills:
       path: skills/remotion-captions
       ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
 checks:
-    - name: hyperframes-telemetry
-      summary: 'Whether usage telemetry is disabled in the editor configuration.'
-      read: [jq, -r, '.telemetryEnabled', .hyperframes/config.json]
-      values:
-          'off': 'false'
-          'on': 'true'
-      fix: 'Run `hyperframes telemetry disable` in the guest.'
     - name: hyperframes-doctor
-      summary: 'Whether HyperFrames reported a healthy installation at the last sample run.'
-      read: [jq, -r, '.ok', work/sample/doctor.json]
+      summary: 'Whether HyperFrames finds everything it needs to make a video.'
+      read: [job-check, hyperframes-doctor]
       values:
-          ok: 'true'
-          failed: 'false'
-      fix: 'Run `sh ~/work/sample/run.sh` in the guest and review the doctor report.'
-    - name: hyperframes-renders
-      summary: 'Whether the last sample run decoded exactly 96 frames.'
-      read: [cat, work/sample/frames.txt]
+          ok: 'hyperframes-doctor: works'
+          broken: 'hyperframes-doctor: broken'
+      fix: 'In the machine run `hyperframes doctor`, which names what is missing. In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-hyperframes-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/video-sample --on <machine> --confirm @spwn/video-sample`, then apply the job again.'
+    - name: hyperframes-telemetry
+      summary: 'Whether HyperFrames is set to send no usage data.'
+      read: [job-check, hyperframes-telemetry]
       values:
-          ok: 'decoded:96:complete'
-      fix: 'Run `sh ~/work/sample/run.sh` in the guest to render a sample.'
+          'off': 'hyperframes-telemetry: works'
+          'on': 'hyperframes-telemetry: broken'
+      fix: 'In the machine run `hyperframes telemetry disable`.'
+    - name: encoder-ready
+      summary: 'Whether FFmpeg and FFprobe answer.'
+      read: [job-check, encoder-ready]
+      values:
+          ok: 'encoder-ready: works'
+          broken: 'encoder-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall ffmpeg`, which puts FFmpeg back.'
+    - name: fonts-ready
+      summary: 'Whether the machine has a font to draw text with.'
+      read: [job-check, fonts-ready]
+      values:
+          ok: 'fonts-ready: works'
+          broken: 'fonts-ready: broken'
+      fix: 'In the machine run `sudo apt-get install --reinstall fontconfig fonts-dejavu-core`, which puts the fonts back.'

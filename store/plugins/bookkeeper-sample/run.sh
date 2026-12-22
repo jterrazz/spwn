@@ -1,5 +1,6 @@
 set -eu
 umask 077
+mkdir -p "$HOME/work/sample"
 cd "$HOME/work/sample"
 printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. The browser archive uses a locally pinned hash.'
 printf 'reference,cents\n101,1200\n102,750\n103,2000\n' > statement.csv

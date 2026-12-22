@@ -1,9 +1,12 @@
 set -eu
 umask 077
+mkdir -p "$HOME/work/sample"
 cd "$HOME/work/sample"
 rm -f frames.txt preview.mp4 doctor.json
 export PATH="$HOME/.local/bin:$PATH"
-printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. npm resolves HyperFrames dependencies during setup. The browser hash is pinned locally.'
+printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. npm chooses what HyperFrames needs during setup. The browser archive uses a locally pinned hash.'
+mkdir -p example
+cp -R "$HOME/.local/share/job-sample/example/." example/
 hyperframes telemetry status --json > telemetry.json
 jq -e '.enabled == false' telemetry.json
 hyperframes doctor --json > doctor.json

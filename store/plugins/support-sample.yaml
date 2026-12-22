@@ -4,7 +4,7 @@ requires:
     - '@spwn/job-agent-browser'
 files:
     - from: run.sh
-      to: ~/work/sample/run.sh
+      to: ~/.local/share/job-sample/run.sh
 skills:
     - name: ticket-triage
       summary: 'Sort a ticket by urgency, topic and who owns it.'

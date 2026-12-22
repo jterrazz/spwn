@@ -6,11 +6,11 @@ import { call } from '../__setup__/life.ts';
 import { doesOf, openedOver, outcome, said } from './__setup__/fleet.ts';
 
 const promises = {
-    bookkeeper: 'Match receipts to a bank statement and list the differences.',
-    'customer-support': 'Sort three tickets by urgency and draft a reply for review.',
-    'data-analyst': 'Turn sales figures into a table and a chart you can share.',
-    developer: 'Fix a failing test and review the change in a local project.',
-    'video-editor': 'Cut two pictures into a short video with captions.',
+    bookkeeper: 'Match receipts to bank statements and list what does not add up.',
+    'customer-support': 'Sort support tickets by urgency and draft replies for you to review.',
+    'data-analyst': 'Explore your data, answer questions and draw charts you can share.',
+    developer: 'Write code, run its tests and review changes before they ship.',
+    'video-editor': 'Turn pictures and clips into short videos with captions.',
 };
 
 const jobs = [
@@ -28,7 +28,7 @@ const jobs = [
         'agent-browser',
         ['Help desk', 'Browser', 'Writing'],
     ],
-    ['data-analyst', 'Research', 'chart', 'jupyterlab', ['Data', 'Python', 'Notebooks']],
+    ['data-analyst', 'Research', 'chart', 'jupyter-lab', ['Data', 'Python', 'Notebooks']],
     ['developer', 'Dev', 'code', 'build-essential', ['GitHub', 'Docker', 'Linux']],
     ['video-editor', 'Video', 'film', 'hyperframes', ['HyperFrames', 'FFmpeg', 'Captions']],
 ] as const;
@@ -109,7 +109,7 @@ describe('jobs', () => {
                 });
                 const steps = doesOf(planned.stdout).join('\n');
                 expect(
-                    ['Downloads: Ubuntu', '~/work/sample/', tool].filter(
+                    ['Downloads: Ubuntu', '~/.local/share/job-sample/', tool].filter(
                         (text) => !steps.includes(text),
                     ),
                 ).toStrictEqual([]);

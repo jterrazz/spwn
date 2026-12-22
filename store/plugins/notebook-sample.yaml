@@ -11,31 +11,72 @@ app:
                   set -eu
                   umask 077
                   test "$(uname -m)" = aarch64
-                  root="$HOME/.local/share/job-duckdb"
-                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
-                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
-                  trap 'rm -rf -- "$d"' EXIT
-                  mkdir "$d/tools"
-                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-arm64.tar.gz -o "$d/archive"
-                  echo "84e37891fcc45c887e30220f51a4914995cd8174139e87f8efd311ac83c956a7  $d/archive" | sha256sum -c -
-                  tar -xzf "$d/archive" -C "$d/tools" duckdb
-                  if [ -e "$root" ] || [ -L "$root" ]; then
-                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
-                  else
-                      mv -Tn "$d/tools" "$root"
-                      test ! -d "$d/tools"
+                  root=job-notebook-2.0.1-4.7.0-fc5fb254
+                  names='duckdb jupyter-lab'
+                  fetch() {
+                      curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+                      echo "$2  $3" | sha256sum -c -
+                  }
+                  build() {
+                      fetch https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-arm64.tar.gz 84e37891fcc45c887e30220f51a4914995cd8174139e87f8efd311ac83c956a7 archive
+                      tar -xzf archive -C tools/bin duckdb
+                      fetch https://files.pythonhosted.org/packages/5a/6c/0d41e03cfe2040eacdab390a7218a4d4e010c942ca67189be93cdec8b6bf/jupyterlab-4.7.0-py3-none-any.whl 90370f33a822029fb5729f40a392883088b416cad3ad4611f44893b87cd20f39 jupyterlab-4.7.0-py3-none-any.whl
+                      uv venv --relocatable --python 3.12 tools/lab
+                      uv pip install --python tools/lab/bin/python ./jupyterlab-4.7.0-py3-none-any.whl
+                      ln -s ../lab/bin/jupyter-lab tools/bin/jupyter-lab
+                  }
+                  # place
+                  cd "$HOME"
+                  share="$HOME/.local/share"
+                  family="${root%%-[0-9]*}"
+                  stage="$share/.$family.part"
+                  stop() { echo "$1" >&2; exit 1; }
+                  whole() {
+                      test -f "$1/.whole" || return 1
+                      for name in $names; do test -x "$1/bin/$name" || return 1; done
+                  }
+                  mkdir -p "$share" "$HOME/.local/bin"
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ -L "$link" ]; then
+                          case "$(readlink "$link")" in
+                              "$share/$family-"[0-9]*"/bin/$name") ;;
+                              *) stop "~/.local/bin/$name leads somewhere else. Move it, then apply the job again." ;;
+                          esac
+                      elif [ -e "$link" ]; then
+                          stop "~/.local/bin/$name is not from this job. Move it, then apply the job again."
+                      fi
+                  done
+                  if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
+                      stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
                   fi
-                  link="$HOME/.local/bin/duckdb"
-                  if [ "$(readlink "$link" || true)" != "$root/duckdb" ]; then
-                      ln -sT "$root/duckdb" "$link"
+                  trap 'rm -rf -- "$stage"' EXIT
+                  rm -rf -- "$stage"
+                  if ! whole "$share/$root"; then
+                      mkdir -p "$stage/tools/bin"
+                      cd "$stage"
+                      build
+                      : > tools/.whole
+                      whole tools || stop "The downloaded tools are incomplete. Apply the job again."
+                      sync -f .
+                      if [ -e "$share/$root" ]; then
+                          n=1
+                          while [ -e "$share/$root.aside-$n" ]; do n=$((n + 1)); done
+                          mv -T "$share/$root" "$share/$root.aside-$n"
+                      fi
+                      mv -T tools "$share/$root"
+                      cd "$HOME"
                   fi
-                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://files.pythonhosted.org/packages/5a/6c/0d41e03cfe2040eacdab390a7218a4d4e010c942ca67189be93cdec8b6bf/jupyterlab-4.7.0-py3-none-any.whl -o "$d/jupyterlab-4.7.0-py3-none-any.whl"
-                  echo "90370f33a822029fb5729f40a392883088b416cad3ad4611f44893b87cd20f39  $d/jupyterlab-4.7.0-py3-none-any.whl" | sha256sum -c -
-                  uv tool install --python 3.12 "$d/jupyterlab-4.7.0-py3-none-any.whl"
-              installed-if: { path: ~/.local/bin/jupyter-lab }
+                  for name in $names; do
+                      link="$HOME/.local/bin/$name"
+                      if [ "$(readlink "$link" || true)" != "$share/$root/bin/$name" ]; then
+                          ln -sfnT "$share/$root/bin/$name" "$link"
+                      fi
+                  done
+              installed-if: { path: ~/.local/share/job-notebook-2.0.1-4.7.0-fc5fb254/.whole }
 files:
     - from: notebook.sh
-      to: ~/work/sample/run.sh
+      to: ~/.local/share/job-sample/run.sh
 skills:
     - name: explore-data
       summary: 'Profile a dataset before analysing it.'
@@ -74,15 +115,16 @@ skills:
       ref: c82f95bc9d46711013adb11f692bcd915f559ce0
 checks:
     - name: duckdb-answers
-      summary: 'Whether an in-memory DuckDB query returns the expected answer.'
-      read:
-          [duckdb, -init, /dev/null, -csv, -noheader, ':memory:', -c, "SELECT 'answer=' || (6 * 7)"]
+      summary: 'Whether DuckDB answers a small question.'
+      read: [job-check, duckdb-answers]
       values:
-          ok: 'answer=42'
-      fix: 'Check the DuckDB installation and run the query again.'
+          ok: 'duckdb-answers: works'
+          broken: 'duckdb-answers: broken'
+      fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-notebook-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/notebook-sample --on <machine> --confirm @spwn/notebook-sample`, then apply the job again.'
     - name: jupyter-kernel
-      summary: 'Whether the last notebook sample started a Python kernel and got the correct answer.'
-      read: [cat, work/sample/kernel.txt]
+      summary: 'Whether a Python notebook runs and gives the right answer.'
+      read: [job-check, jupyter-kernel]
       values:
-          python3: 'python3 answered 42'
-      fix: 'Run `sh ~/work/sample/run.sh` in the guest to test the Python kernel.'
+          python3: 'jupyter-kernel: works'
+          broken: 'jupyter-kernel: broken'
+      fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-notebook-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/notebook-sample --on <machine> --confirm @spwn/notebook-sample`, then apply the job again.'
