@@ -1,19 +1,14 @@
 import { worded as asksItsWord, field } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
-import { given, mismatch, named, typed as typedAs, typedOf } from '../confirmation/confirmation.ts';
+import { mismatch, named, typed as typedAs, typedOf } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { shownAs } from '../confirmation/known.ts';
 import type { Asked } from './asked.ts';
+import { nameless } from './nameless.ts';
+import type { Word } from './nameless.ts';
 import { confirmedBy, namesLeftOut } from './usage.ts';
 
-// value: the word a face gives a call: the yes, the text typed after `--confirm` when it was typed, and the mark of
-// what the face showed when it opened its question, when it was served one.
-export type Word = {
-    readonly named: boolean;
-    readonly seen?: string;
-    readonly typed: string;
-    readonly yes: boolean;
-};
+export type { Word } from './nameless.ts';
 
 // value: the word a line of the wire carries.
 export function wordOf(asked: Asked): Word {
@@ -40,14 +35,6 @@ function carried(context: Context, said: Word, matched: string): Context {
     const typed = typedOf(context) || said.typed;
     const carrying = typedAs(shownAs(context, said.seen ?? ''), typed);
     return typed === matched && matched !== '' ? named(carrying, typed) : carrying;
-}
-
-// value: the word of a call that asks no name: the yes, or a name typed at a question that carried a mark, which the
-// call holds against what it asked about; the mark goes with either.
-function nameless(context: Context, said: Word): Context {
-    const { named: isTyped, seen = '', typed, yes } = said;
-    const shown = shownAs(yes || (isTyped && seen !== '') ? given(context) : context, seen);
-    return isTyped ? typedAs(shown, typed) : shown;
 }
 
 // value: whether the call itself judges the name typed: it knows its thing by a name, or no face knows the machine.
