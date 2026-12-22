@@ -3,6 +3,7 @@ import { clean, leaf, roots } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { claimed } from '../../../host/host.ts';
+import { atHome } from '../../../host/told.ts';
 import {
     changed,
     failed,
@@ -51,7 +52,7 @@ export const system = {
 } as const;
 
 // value: the name the guest's shell gives the door's words, as `$0`.
-export const said = 'spwn-door';
+export const said = atHome;
 
 // invariant: what a guest answers a read with is judged by the engine before it is decoded: words past the base64 of
 // the bound are too large, words no base64 is fail, and bytes past the bound are too large, whatever the guest said.
