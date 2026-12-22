@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose, judging } from '../../../composition.ts';
+import { backing, compose, judging } from '../../../composition.ts';
 import { expecting, library } from '../__setup__/library.ts';
 
 const context = background();
@@ -147,6 +147,39 @@ checks:
         ]).toStrictEqual(['unknown', 'needs a look', 'unknown', [], ['fdesetup status']]);
         expect(unknown.rows[0]?.why).toContain('host');
         expect(tested.rows[0]?.fix).toContain('FileVault');
+    });
+
+    test('only the Mac that made a machine answers for its disk', async () => {
+        // Given - a guest that would answer on, on a Mac that answers off, and machines made elsewhere
+        const guest = newMachine('dev', part)
+            .hosted()
+            .answer('FileVault is On.', 0, 'fdesetup', 'status');
+        const mac = newMachine('This Mac', part).answer(
+            'FileVault is Off.',
+            0,
+            'fdesetup',
+            'status',
+        );
+        const asked = async (isMac: boolean, made: boolean) => {
+            const given = {
+                made: async () => await Promise.resolve(made),
+                open: () => async () => await Promise.resolve(mac),
+            };
+            const read = judging({
+                declared: expecting({ 'disk-encrypted': 'on' }),
+                host: backing(isMac, given, part),
+            });
+            const judged = await read(context, guest);
+            return judged.rows[0]?.state;
+        };
+
+        // Then - the guest is never asked, and no other computer stands in for the Mac
+        expect([
+            await asked(true, true),
+            await asked(true, false),
+            await asked(false, true),
+            guest.ran,
+        ]).toStrictEqual(['needs a look', 'unknown', 'unknown', []]);
     });
 
     test.each([

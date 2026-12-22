@@ -2,9 +2,9 @@ import { historyOf, remember } from '../../../../extension/bind.ts';
 import type { Finding } from '../../../../extension/concepts.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
+import { managerOutput, recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import { echoed } from '../../../../kernel/failure/failure.ts';
-import { from } from '../../../../kernel/failure/mode.ts';
+import { from, unexpected } from '../../../../kernel/failure/mode.ts';
 import { night as nightDocument, nights } from '../../contract/documents.ts';
 import type { Notice, Plan } from '../../contract/documents.ts';
 import { planChanged } from '../../contract/modes.ts';
@@ -18,6 +18,12 @@ const before = 'as it did before this version; a source that joins it later will
 const added = 'Spwn updated what is installed and added nothing new from ';
 const asks = '; run `';
 
+// value: the failures whose own sentence speaks of a call, in the words of a night.
+const plain = new Map([
+    [planChanged.code, 'the file or the machine changed while Spwn worked'],
+    [unexpected.code, 'something unexpected went wrong'],
+]);
+
 function word(said: string): string {
     return /^[\w@./-]+$/u.test(said) ? said : `'${said}'`;
 }
@@ -30,10 +36,7 @@ function whole(says: string): Notice {
 function told(error: unknown): string {
     const failure = from(error);
     const on = [failure.subject, failure.said()].filter((one) => one !== '').join(': ');
-    const says =
-        failure.mode.code === planChanged.code
-            ? 'the file or the machine changed while Spwn worked'
-            : failure.mode.when;
+    const says = plain.get(failure.mode.code) ?? failure.mode.when;
     return on === '' ? says : `${says} (${echoed(on)})`;
 }
 
@@ -67,9 +70,13 @@ export function unpinnedLeft(machine: Machine, file: string, why: string): Notic
     return whole(`${added}${file}: ${why}; run \`${followAgain(machine, file)}\` to allow it`);
 }
 
-export function grantedLeft(machine: Machine, file: string): Notice {
+// invariant: the hour a file sets is no flag's to clear (`hourFollowed`), so its way out is to stop following it.
+export function grantedLeft(machine: Machine, file: string, own: boolean): Notice {
+    const out = own
+        ? `spwn machinefile unfollow --on ${word(machine.name())}`
+        : `${followAgain(machine, file)} --no-nightly`;
     return whole(
-        `Spwn went on applying everything in ${file}, ${before}; run \`${followAgain(machine, file)} --no-nightly\` if you want no night at all`,
+        `Spwn went on applying everything in ${file}, ${before}; run \`${out}\` if you want no night at all`,
     );
 }
 
@@ -128,7 +135,7 @@ export async function appliedByDay(context: Context, machine: Machine): Promise<
 }
 
 // invariant: the needs say what stopped the last night as a whole, with its one command, while the machine follows a
-// file. A sentence that does not change keeps one need, so a person who cleared it is not told again.
+// file, and never what only informs. A sentence that does not change keeps one need, so one cleared stays cleared.
 export async function needed(context: Context, machine: Machine): Promise<readonly Finding[]> {
     const { file } = await lastFollowed(context, machine);
     if (file === '') {
@@ -137,22 +144,28 @@ export async function needed(context: Context, machine: Machine): Promise<readon
     const history = await historyOf(nightDocument, context, machine, nights);
     const last = history.at(-1);
     return (last?.left ?? [])
-        .filter((one) => one.key === '')
+        .filter((one) => one.key === '' && !isGranted(one))
         .map(({ says }) => {
             const at = says.lastIndexOf(asks);
             return { repair: says.slice(at + 2), says: `Last night: ${says.slice(0, at)}` };
         });
 }
 
-export type Tell = (context: Context, machine: Machine, ended: unknown) => Promise<void>;
+export type Tell = (
+    context: Context,
+    machine: Machine,
+    ended: unknown,
+    says?: string,
+) => Promise<void>;
 
 // invariant: a night nobody watches writes its own line. One that cannot be written changes nothing of the night,
-// whose reason is already kept.
+// whose reason is already kept. What only informs is the output of a line that ended well.
 export function telling(journal: Journal | undefined): Tell {
     const call = 'machinefile.nightly';
-    return async (parent, machine, ended) => {
+    return async (parent, machine, ended, says = '') => {
         const context = recording(parent, call);
         recordTarget(context, call, machine.name());
+        managerOutput(context, { output: says });
         await journal?.keep(context, call, ended, { actor: 'upkeep' }).catch(() => undefined);
     };
 }

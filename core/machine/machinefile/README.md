@@ -328,8 +328,9 @@ must come from a shared source you added, at a full revision the Library
 verifies when you follow it and again during the night. The word covers
 the [sources](internal/application/sharing.ts) the chain had then, each
 at its address. A source that joins later, or a name that now leads to
-another address, waits until you follow the file again. A source update between nights can change the work, including keys skipped
-in a daytime selection. A revision change during the job stops it. The
+another address, waits until you follow the file again. A source update
+between nights can change the work, including keys skipped in a daytime
+selection. A revision change during the job stops it. The
 job never runs `sources update` or requests removals.
 
 An engine beat gives the job up to three hours. It withholds consent
@@ -353,14 +354,15 @@ nothing to do. A plan that has begun its steps finishes them.
 | Spwn went on applying everything   | Nothing. It is said once, after an upgrade                                   |
 
 The [reasons](internal/application/reasons.ts) also appear in what needs
-you, except admin steps. Each failed or interrupted attempt adds a
+you, except admin steps and what asks nothing of you. Each failed or interrupted attempt adds a
 `machinefile.nightly` line to the journal. A waiting notice adds one
 line when it first appears. A later night replaces the reason.
 
 A machine that followed a shared file under an earlier version keeps its
 whole night. The first one gives your word for the sources the file has
-then, and says so once. A word that is lost or damaged allows nothing
-until you follow the file again. After a rollback, the earlier engine
+then, sources added since the upgrade included. The list and the
+journal say so once. A word that is lost, damaged or of another form
+allows nothing until you follow the file again. After a rollback, the earlier engine
 reads the same association and ignores the word. It then applies new
 work at night under its own rule, project files included. Use
 `--no-nightly` before a rollback to prevent it, or `update-at: never`

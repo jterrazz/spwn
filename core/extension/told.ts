@@ -13,6 +13,9 @@ const telling = Symbol('what a plan was resolved from');
 // hold, so no machine is ever reached by it, and it has no record.
 export const unmade = '\u0000a new guest';
 
+// value: the word the engine runs its reads and writes of a guest's home under, as `$0` of their shell.
+export const atHome = 'spwn-door';
+
 // value: one source a plan read: a Machinefile of its chain, a pack or a plugin, by its name, and the sum of its bytes.
 export type Source = {
     readonly digest: string;

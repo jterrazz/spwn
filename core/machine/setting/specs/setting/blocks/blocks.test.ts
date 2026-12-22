@@ -138,7 +138,7 @@ describe('blocks', () => {
             false,
             [
                 0,
-                '{"machine":"dev","name":"key","effect":"leave the block of .ssh/authorized_keys, which the owner edited"}\n',
+                '{"machine":"dev","name":"key","effect":"leave the block of .ssh/authorized_keys, which the owner edited, so what it holds still works"}\n',
                 '',
             ],
             true,

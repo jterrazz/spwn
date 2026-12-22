@@ -1,4 +1,3 @@
-import type { Files } from '../../../../engine/system/contract/files.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
@@ -20,7 +19,7 @@ import { accept, atHome, effect, homeless, named } from '../domain/setting.ts';
 import type { Declared } from '../domain/setting.ts';
 import { land, takeBack, undo } from './blocks.ts';
 import type { Reviewed } from './blocks.ts';
-import type { Homes, Shelf, Values } from './gateway/contract.ts';
+import type { HomeFiles, Homes, Shelf, Values } from './gateway/contract.ts';
 import { Turns } from './turns.ts';
 
 // value: what makes a name a setting: a setting given by code under that name, or else an entry of the store.
@@ -280,7 +279,7 @@ export class Settings {
         }
     }
 
-    async home(context: Context, machine: Machine, name: string): Promise<Files> {
+    async home(context: Context, machine: Machine, name: string): Promise<HomeFiles> {
         if (this.#homes === undefined) {
             throw noHome.of(`${name} on ${machine.name()}`);
         }

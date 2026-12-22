@@ -1,0 +1,66 @@
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { homed } from '../../__setup__/homes.ts';
+import type { Place } from '../../__setup__/homes.ts';
+import { cloned, digestOf, said } from './fleet.ts';
+import type { Said } from './fleet.ts';
+
+function size(count: number): Buffer {
+    return Buffer.from([0, 0, 0, count]);
+}
+
+// value: a public key as `ssh-keygen` writes it, its body made of the byte given.
+export function publicKey(byte: number): string {
+    const kind = 'ssh-ed25519';
+    const body = [size(kind.length), Buffer.from(kind), size(32), Buffer.alloc(32, byte)];
+    return `${kind} ${Buffer.concat(body).toString('base64')} owner@mac`;
+}
+
+// value: the emulated guest given a home of its own on this computer, whose shell is the real one: what a setting runs
+// there runs whole, with that home as its HOME and nothing else of this computer named.
+export function realHome(place: Place): string {
+    const home = homed();
+    chmodSync(home, 0o755);
+    const programs = join(place.machines, 'programs');
+    for (const name of ['mkdir', 'git']) {
+        rmSync(join(programs, name));
+    }
+    writeFileSync(
+        join(programs, 'sh'),
+        `exec /usr/bin/env -i HOME='${home}' PATH=/usr/bin:/bin /bin/sh "$@"\n`,
+        { mode: 0o700 },
+    );
+    return home;
+}
+
+// value: a shared source `own` that holds a Machinefile for each name given, of the settings given.
+export function sharing(
+    place: Place,
+    files: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): void {
+    const from = join(homed(), 'from');
+    mkdirSync(join(from, 'machinefiles'), { recursive: true });
+    for (const [name, settings] of Object.entries(files)) {
+        writeFileSync(
+            join(from, 'machinefiles', `${name}.yaml`),
+            `kind: machinefile\nsummary: A machine of the proof.\nsettings: ${JSON.stringify(settings)}\n`,
+        );
+    }
+    const added = said(place, ['sources', 'add', 'own', '--clone', cloned(homed(), from)]);
+    if (added.exit !== 0) {
+        throw new Error(added.stderr);
+    }
+}
+
+// value: a Machinefile of `own` planned, then applied under the digest of that plan.
+export const applied = (
+    place: Place,
+    name: string,
+    ...more: readonly string[]
+): readonly [Said, Said] => {
+    const on = ['--on', 'dev', `@own/${name}`];
+    const planned = said(place, ['machinefile', 'plan', ...on, '--json']);
+    const seen = ['--seen', digestOf(planned.stdout), '--yes'];
+    return [planned, said(place, ['machinefile', 'apply', ...on, ...seen, ...more])];
+};

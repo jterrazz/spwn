@@ -53,7 +53,9 @@ async function wantedOf(
 // value: what the brick reads a machine through: what its file declares, the checks the Library's plugins give, what
 // the plugin brick knows of its apps, and the time; each left out reads nothing of its kind.
 export type Given = {
-    readonly host?: ((context: Context, machine: string) => Promise<Machine>) | undefined;
+    readonly host?:
+        | ((context: Context, machine: string) => Promise<Machine | undefined>)
+        | undefined;
     readonly declared?: Declared | undefined;
     readonly shelf?: Shelf | undefined;
     readonly items?: Items | undefined;

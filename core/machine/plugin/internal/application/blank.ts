@@ -1,6 +1,6 @@
 import { noMachine } from '../../../../engine/host/host.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
-import { unmade } from '../../../../extension/told.ts';
+import { atHome, unmade } from '../../../../extension/told.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
@@ -78,6 +78,17 @@ function presence(command: readonly string[]): Ran | undefined {
         : undefined;
 }
 
+// value: the file of the home a setting would keep its lines in, by the words the engine reads one with: a home that
+// holds none answers with the status of a file not there. Whether the real home takes it is the machine's to say.
+const noSuchFile: Ran = { exit: 73, output: '' };
+
+function homeFile(command: readonly string[]): string | undefined {
+    const [program, flag, , word, path, ...more] = command;
+    return program === '/bin/sh' && flag === '-c' && word === atHome && more.length === 0
+        ? path
+        : undefined;
+}
+
 async function nowhere(): Promise<never> {
     return await Promise.reject(noMachine.of('a new guest'));
 }
@@ -109,6 +120,13 @@ export function blank(facts: Traits): Blank {
             if (body !== undefined) {
                 unanswered.add(`the script ${command.at(-1) ?? ''} serves`);
                 return await Promise.resolve(body);
+            }
+            const kept = homeFile(command);
+            if (kept !== undefined) {
+                unanswered.add(
+                    `whether the home of the machine takes a setting kept in ${kept}: shown as set, it may be refused there, and the plan then says it cannot be`,
+                );
+                return await Promise.resolve(noSuchFile);
             }
             const answered =
                 archive(command) ??

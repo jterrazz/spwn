@@ -24,7 +24,7 @@ const unknown = 'settings.unknown-setting: volume';
 const notSet = 'settings.not-set: timezone';
 const storeFailed = 'settings.store-failed: timezone: the disk is full';
 const damage =
-    'settings.damaged-block: motd: .motd: the block setting motd is damaged: its start at line 1 never ends';
+    'settings.damaged-block: motd: .motd: the block setting motd is damaged: its start at line 1 never ends: the line `# <<< spwn setting motd <<<` is missing after it';
 const noHome = 'settings.no-home: motd on lab: no door reaches this home';
 
 // value: every outcome of the calls, one a line: the call, what it proves, the machine asked, the words (`@mac` for
