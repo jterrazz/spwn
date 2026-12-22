@@ -152,9 +152,7 @@ async function noticesOf(
     const stays = await saidStays(context, at.machine, gone, []);
     const seen = (of.planned.seen ?? []).filter(mine);
     return [
-        ...[...beside, ...of.taking.notices, ...stays].map(
-            (one) => one.says,
-        ),
+        ...[...beside, ...of.taking.notices, ...stays].map((one) => one.says),
         ...(await saidLeft(context, at.machine, seen)),
     ];
 }

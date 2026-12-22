@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { failed } from '../../../contract/errors.ts';
 import type { Described, Door, Kernel, Stat } from '../../../contract/kernel.ts';
 import type { Held, Identity } from '../../../contract/local.ts';
+import { fault, noFolder, unowned } from './alone.ts';
 import { locked, shared } from './locking.ts';
 import { within } from './within.ts';
 
@@ -17,11 +18,11 @@ async function described(kernel: Kernel, path: string): Promise<Described | stri
         return told.value;
     }
     const why = kernel.named(told.errno);
-    return why === 'ENOENT' ? undefined : `refused: ${path} cannot be read: ${why}`;
+    return why === 'ENOENT' ? undefined : `${path} cannot be read: ${why}`;
 }
 
 function said(path: string, what: string): string {
-    return `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${path} ${what}`;
+    return `${path} ${what}: every folder the engine's lies in must be yours or root's, and no one else may write in it`;
 }
 
 export function judged(user: number, path: string, stat: Described): string | undefined {
@@ -45,9 +46,9 @@ export function judged(user: number, path: string, stat: Described): string | un
 export async function made(kernel: Kernel, path: string): Promise<Described | string> {
     const told = await kernel.boot.mkdir(path, 0o700);
     if ('errno' in told && kernel.named(told.errno) !== 'EEXIST') {
-        return `refused: ${path} could not be made: ${kernel.named(told.errno)}`;
+        return `${path} could not be made: ${kernel.named(told.errno)}`;
     }
-    return (await described(kernel, path)) ?? `refused: ${path} could not be made: ENOENT`;
+    return (await described(kernel, path)) ?? `${path} could not be made: ENOENT`;
 }
 
 // value: the folders from the home down to the folder of the state, the home first.
@@ -91,7 +92,7 @@ async function walked(
     const { home, making, state } = where;
     const path = steps(state, home);
     if (path === undefined) {
-        return `refused: the engine's state is held in its home, and ${state} is not under ${home}`;
+        return `the engine's state is held in its home, and ${state} is not under ${home}`;
     }
     for (const at of path) {
         const stood = await described(kernel, at);
@@ -110,15 +111,20 @@ async function walked(
     return undefined;
 }
 
+// value: what its owner or its mode says of a folder that does not open, none when they say nothing.
+async function closed(kernel: Kernel, state: string): Promise<string | undefined> {
+    const told = await kernel.boot.lstat(state);
+    return 'errno' in told ? undefined : fault(told.value, kernel.self.uid);
+}
+
 export async function opened(kernel: Kernel, state: string): Promise<number | string> {
-    const refused = (what: string): string =>
-        `refused: the engine works in a folder of its user's alone, at mode 0700, and ${state} ${what}`;
+    const refused = (what: string): string => unowned(state, what);
     const told = await kernel.boot.openFolder(state);
     if ('errno' in told) {
         const why = kernel.named(told.errno);
         return why === 'ELOOP' || why === 'ENOTDIR'
-            ? refused('is a link, or no folder')
-            : refused(`cannot be opened: ${why}`);
+            ? refused(noFolder)
+            : refused((await closed(kernel, state)) ?? `cannot be opened: ${why}`);
     }
     const fd = told.value;
     const stat = await kernel.boot.fstat(fd);
@@ -126,14 +132,10 @@ export async function opened(kernel: Kernel, state: string): Promise<number | st
         await kernel.boot.close(fd);
         return refused(`cannot be opened: ${kernel.named(stat.errno)}`);
     }
-    const mode = stat.value.mode % 0o1000;
-    if (stat.value.uid !== kernel.self.uid) {
+    const why = fault(stat.value, kernel.self.uid);
+    if (why !== undefined) {
         await kernel.boot.close(fd);
-        return refused(`is owned by user ${String(stat.value.uid)}`);
-    }
-    if (mode !== 0o700) {
-        await kernel.boot.close(fd);
-        return refused(`is open to others, mode ${mode.toString(8).padStart(4, '0')}`);
+        return refused(why);
     }
     return fd;
 }
@@ -248,7 +250,7 @@ export async function held(kernel: Kernel, door: Door, state: string): Promise<H
         listen: async (name) => {
             const told = await kernel.listen(fd, name, 0o600);
             if ('errno' in told) {
-                return `refused: ${state}/${name} could not be listened on: ${kernel.named(told.errno)}`;
+                return `${state}/${name} could not be listened on: ${kernel.named(told.errno)}`;
             }
             kernel.self.releaseAtExit({ listener: told.value });
             return told.value;

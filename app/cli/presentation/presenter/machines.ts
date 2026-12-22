@@ -16,7 +16,8 @@ const guest = 'Virtual machine';
 // invariant: a fleet is drawn as a table of its machines, their name and their state; a fleet that shows why no act
 // reaches a machine draws that reason in a column of its own, empty for a machine every act reaches. A machine given a
 // title, This Mac named by its first run, is drawn by it, and the fleet then says each machine's kind in a column of
-// its own beside the name, This Mac kept there (QA-FINAL-B's F3).
+// its own beside the name, This Mac kept there (QA-FINAL-B's F3). What the engine notes of its machines, why one could
+// not be read, is said under the table, once for all those it is the same for.
 export function fleet(document: unknown): View {
     const refused = yes(document, 'refused');
     const machines = list(document, 'machines');
@@ -29,7 +30,16 @@ export function fleet(document: unknown): View {
         const row = [named, ...kind, state(text(one, 'state'))];
         return refused ? [...row, cell(text(one, 'refused'))] : row;
     });
-    return { blocks: [{ columns, kind: 'table', rows }] };
+    const notes = [
+        ...new Set(machines.map((one) => text(one, 'note')).filter((note) => note !== '')),
+    ];
+    const why = notes.map((note) => cell(note));
+    return {
+        blocks: [
+            { columns, kind: 'table', rows },
+            ...(why.length === 0 ? [] : [{ kind: 'lines' as const, lines: why }]),
+        ],
+    };
 }
 
 // invariant: a machine whose make has something to tell its owner says it under its fields, in the engine's words.
