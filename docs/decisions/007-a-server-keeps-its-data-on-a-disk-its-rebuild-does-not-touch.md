@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-11-30
 
+**Status note (2026-12-22):** not built. No data disk exists in this build, and deleting a server deletes its one disk. See [what server mode does today](../../extensions/servers/README.md).
+
 ## Context
 
 The boot disk of a server is made from its image and rebuilt from its Machinefile. What a server holds that nothing can rebuild, the volumes of a cluster and the backups written beside them, must outlive that. The previous program (record ADR-082 of the code now replaced) first put it on a share of a folder of the Mac, which left open whether the share keeps ownership and what a flush costs through it, then gave a server a second disk of its own.
