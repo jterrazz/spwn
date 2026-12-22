@@ -223,7 +223,7 @@ export async function soon(): Promise<void> {
 }
 
 // value: a read that asks a machine for one command, which never answers.
-export function waitsOn(machine: string, program: string): Handler {
+export function waitsOn(machine: string, ...command: readonly string[]): Handler {
     const { run } = counted({
         run: async (_context: Context, _machine: string, _command: readonly string[]) =>
             await Promise.withResolvers<string>().promise,
@@ -231,7 +231,7 @@ export function waitsOn(machine: string, program: string): Handler {
     return {
         ...read('waiting', async () => await Promise.resolve({})),
         invoke: async (context) => {
-            await run(context, machine, [program]);
+            await run(context, machine, command);
         },
     };
 }
