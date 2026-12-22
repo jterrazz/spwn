@@ -41,6 +41,24 @@ export async function globallyKept(
     };
 }
 
+// value: what a plan says of the names the owner's own file of their manager pins, whose pin wins over Spwn's.
+export async function outranked(
+    context: Context,
+    machine: Machine,
+    one: { readonly name: string; readonly method: Method },
+): Promise<readonly string[]> {
+    const globals = providerOf(way(one.method))?.globals;
+    const asking = managed(one.method);
+    if (globals?.theirs === undefined || asking.length === 0) {
+        return [];
+    }
+    const { his } = await globallyKept(context, machine, globals, asking);
+    return asking.flatMap((name) => {
+        const pin = his(name);
+        return pin === undefined ? [] : [noticeOf(one.name, name, pin)];
+    });
+}
+
 // invariant: the account an installer package that installs for one account is handed is the one the plan runs as,
 // read of the machine as that user while the plan is read (`/usr/bin/id -un`), so the plan shows it and the step
 // carries it: never the account at the screen, which a plan over ssh, or a Mac where another account is logged in, does
@@ -160,15 +178,9 @@ export async function actsOf(
     }
     const globals = providerOf(by)?.globals;
     if (globals !== undefined && asking.length > 0) {
-        const { his, holds } = await globallyKept(context, machine, globals, asking);
+        const { holds } = await globallyKept(context, machine, globals, asking);
         if (holds) {
-            return {
-                acts: [],
-                notices: asking.flatMap((name) => {
-                    const pin = his(name);
-                    return pin === undefined ? [] : [noticeOf(one.name, name, pin)];
-                }),
-            };
+            return { acts: [], notices: await outranked(context, machine, one) };
         }
     }
     const held = await exactly(context, machine, { ...against, plugin: one.name, way: by }, asking);

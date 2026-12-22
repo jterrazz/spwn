@@ -1,7 +1,10 @@
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
+import type { Install } from '../../contract/documents.ts';
 import { managerOf } from './exact.ts';
 import type { Exact } from './exact.ts';
+import type { Act } from './planning.ts';
+import { alreadyHis } from './saying.ts';
 
 type Has = ((name: string) => boolean) | undefined;
 
@@ -15,7 +18,7 @@ function setting(step: Step, { name, version, way }: Exact, plugin: string): Ste
 
 // value: what the inventory says of the package a step names: its words when it is already there (`already`), and
 // whether it is new (`fresh`).
-export function standing(
+function standing(
     step: Step,
     exact: Exact,
     of: { readonly already: Has; readonly fresh: Has; readonly plugin: string },
@@ -24,4 +27,32 @@ export function standing(
         ...(of.already?.(exact.name) === true ? { step: setting(step, exact, of.plugin) } : {}),
         ...(of.fresh ? { fresh: of.fresh(exact.name) } : {}),
     };
+}
+
+// value: the steps of a plugin with the address they fetch from, and the words of what is there, as the inventory says it.
+export function worded(
+    plugin: string,
+    acts: readonly Act[],
+    of: Pick<Act, 'changed' | 'from'> & { readonly already: Has; readonly fresh: Has },
+): readonly Act[] {
+    const { already, fresh, ...marked } = of;
+    return acts.map((act) => ({
+        ...act,
+        ...marked,
+        ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin }) : {}),
+    }));
+}
+
+// value: a sentence for each version of a person the steps of a first install take into use.
+export function takenUp(
+    plugin: string,
+    at: Install | undefined,
+    acts: readonly Act[],
+    loose: ((name: string, version: string) => boolean) | undefined,
+): readonly string[] {
+    return (at === undefined ? acts : []).flatMap(({ exact }) =>
+        exact !== undefined && loose?.(exact.name, exact.version) === true
+            ? [alreadyHis(plugin, exact)]
+            : [],
+    );
 }
