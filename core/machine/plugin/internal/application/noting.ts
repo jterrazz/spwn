@@ -1,5 +1,5 @@
-import { witnessOf } from '../../../../extension/told.ts';
-import type { Asked } from '../../../../extension/told.ts';
+import { witnessOf } from '../../../../engine/host/told.ts';
+import type { Asked } from '../../../../engine/host/told.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { way } from '../domain/method.ts';
 import { managerOf } from './exact.ts';

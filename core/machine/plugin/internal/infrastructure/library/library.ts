@@ -1,4 +1,4 @@
-import { tellSource } from '../../../../../extension/told.ts';
+import { tellSource } from '../../../../../engine/host/told.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';

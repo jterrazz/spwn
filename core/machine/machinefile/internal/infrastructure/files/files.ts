@@ -2,7 +2,7 @@ import { basename, dirname, isAbsolute, resolve } from 'node:path';
 
 import { noFolder, noFile as noSystemFile } from '../../../../../engine/system/contract/errors.ts';
 import type { Files as Door } from '../../../../../engine/system/contract/files.ts';
-import { tellSource } from '../../../../../extension/told.ts';
+import { tellSource } from '../../../../../engine/host/told.ts';
 import { marshalPlain } from '../../../../../kernel/call/plain.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';

@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { value, withValue } from '../kernel/confirmation/context.ts';
-import type { Context } from '../kernel/confirmation/context.ts';
-import type { Step } from '../kernel/step/step.ts';
+import { value, withValue } from '../../kernel/confirmation/context.ts';
+import type { Context } from '../../kernel/confirmation/context.ts';
+import type { Step } from '../../kernel/step/step.ts';
 
 // value: what a plan was resolved from, told by the bricks that read it to whoever holds a witness in the context of
-// that plan, kept off the face as `filed.ts` is: no extension tells or reads any of it, and a plan read with no
+// that plan, kept off the API of extensions: none tells or reads any of it, and a plan read with no
 // witness tells nothing.
 const telling = Symbol('what a plan was resolved from');
 

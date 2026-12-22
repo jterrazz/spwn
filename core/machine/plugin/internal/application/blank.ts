@@ -1,6 +1,6 @@
 import { noMachine } from '../../../../engine/host/host.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
-import { atHome, unmade } from '../../../../extension/told.ts';
+import { atHome, unmade } from '../../../../engine/host/told.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';

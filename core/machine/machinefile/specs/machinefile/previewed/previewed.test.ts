@@ -14,7 +14,7 @@ describe('previewed', () => {
         // Given - a file, and what a preview is read with, whose blank guest counts each time it is asked for
         const project = await projectOf({ Machinefile: 'words: [hi]\n' });
         let asked = 0;
-        const foreseen = new Foreseeing(sourced(doorOf(project.files)), [words], {
+        const foreseen = new Foreseeing(sourced(doorOf(project.files), undefined), [words], {
             blank: () => {
                 asked += 1;
                 throw new Error('a guest was asked for');

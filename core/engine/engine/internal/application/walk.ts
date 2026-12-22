@@ -1,5 +1,5 @@
 import type { Ran } from '../../../../extension/machine.ts';
-import { atHome } from '../../../../extension/told.ts';
+import { atHome } from '../../../host/told.ts';
 import { clean, leaf, roots } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
