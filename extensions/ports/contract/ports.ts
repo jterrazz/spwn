@@ -95,7 +95,7 @@ export const taken = new Mode({
     code: 'ports.taken',
     repair: 'read `tailscale serve status` on the machine, take that entry back if it is yours, then share the port again',
     type: declined,
-    when: 'the private network already serves something on that port, which Spwn never takes from it, so nothing was shared',
+    when: 'the private network already serves something on that port, which Spwn never takes from it, so that port was not shared',
 });
 
 export const noFunnelPort = new Mode({

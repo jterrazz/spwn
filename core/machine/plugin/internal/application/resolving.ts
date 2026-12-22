@@ -7,7 +7,7 @@ import { always, entries, fits } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { listsName, providerOf } from '../domain/providers/registry.ts';
 import { resolve, unruled } from '../domain/resolution.ts';
-import type { Facts, Policy, Resolution } from '../domain/resolution.ts';
+import type { Bringers, Facts, Policy, Resolution } from '../domain/resolution.ts';
 import type { Library } from './gateway/gateway.ts';
 import { handHeld, installedOn, seenBy } from './held.ts';
 import { listing } from './listed.ts';
@@ -31,13 +31,8 @@ function policyOf(name: string, policies: Policies | undefined): Policy {
     if (policies === undefined) {
         return unruled;
     }
-    const pin = policies.pins.get(name);
-    return {
-        deny: policies.deny,
-        prefer: policies.prefer,
-        ...(pin?.via === undefined ? {} : { via: pin.via }),
-        ...(pin?.version === undefined ? {} : { version: pin.version }),
-    };
+    const { deny, pins, prefer } = policies;
+    return { deny, prefer, ...pins.get(name) };
 }
 
 // value: what a resolution of one plugin reads besides its app: the machine it is read on, its system, the policy, the
@@ -49,6 +44,7 @@ export type Resolving = {
     readonly system: System;
     readonly policies: Policies | undefined;
     readonly named: () => Promise<readonly string[]>;
+    readonly bringers: () => Promise<Bringers>;
     readonly recorded: ReadonlyMap<string, string>;
     readonly seen: Map<string, Promise<boolean>>;
     readonly failing: Set<string>;
@@ -150,24 +146,32 @@ async function heldBy(
 }
 
 // value: the resolution of one item by the facts given, the plugins its plan names read only when it would bring a
-// manager or refuse.
+// manager or refuse, and the Library for the plugin a refusal names.
 async function chosen(
     name: string,
     app: App,
     facts: Facts,
-    given: { readonly policy: Policy; readonly named: () => Promise<readonly string[]> },
+    given: Pick<Resolving, 'bringers' | 'named'> & { readonly policy: Policy },
 ): Promise<Resolution> {
-    let resolution: Resolution | undefined;
-    try {
-        resolution = resolve(name, app, facts, given.policy);
-    } catch (error) {
-        if (declared(error)?.mode !== noManager) {
+    const tried = (known: Facts): Resolution | undefined => {
+        try {
+            return resolve(name, app, known, given.policy);
+        } catch (error) {
+            if (declared(error)?.mode === noManager) {
+                return undefined;
+            }
             throw error;
         }
+    };
+    const first = tried(facts);
+    if (first?.bootstraps === false) {
+        return first;
     }
-    return resolution === undefined || resolution.bootstraps
-        ? resolve(name, app, { ...facts, named: await given.named() }, given.policy)
-        : resolution;
+    const known = { ...facts, named: await given.named() };
+    const named = tried(known);
+    return (
+        named ?? resolve(name, app, { ...known, bringers: await given.bringers() }, given.policy)
+    );
 }
 
 // value: what the resolution of one plugin answers: its method, none for an app seen and never installed; whether its
@@ -247,9 +251,9 @@ async function resolved(
         return { method: undefined, seen: true };
     }
     const facts = { failing: given.failing, held, named: [] as readonly string[], system };
-    const by = { named: given.named, policy: policyOf(name, given.policies) };
-    const resolution = await sticky(context, { app, facts, name, ways }, { ...given, ...by });
-    const { forbidden, method, moves } = resolution;
+    const policy = policyOf(name, given.policies);
+    const item = { app, facts, name, ways };
+    const { forbidden, method, moves } = await sticky(context, item, { ...given, policy });
     return { forbidden, method, moves, seen: found.includes(method.manager) };
 }
 

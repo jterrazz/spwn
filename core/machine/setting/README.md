@@ -115,6 +115,15 @@ admin effects opt in. The shipped Git and authorized-key effects do
 not. They can give `settings.not-here-yet` on This Mac. There is no
 option here to manage another user's sign-in access.
 
+### What does a plan show of a value?
+
+A plan shows a value of at most 200 characters that reads as no secret and
+holds no control character. Any other reads as its length, there and in the
+words of each step. A setting that names parts of its value still names them:
+a long Dock list shows its apps one by one. They are what the owner reads the
+plan for, and names of apps are no secret. Words that read as a secret are
+never shown, whatever the length.
+
 ### What can a failed change leave?
 
 [Execution](internal/application/settings.ts) runs ordinary steps in

@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { background } from '../../../kernel/confirmation/context.ts';
+import { held } from '../../../kernel/failure/failure.ts';
 import { fake } from '../../../machine/hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../machine/hypervisor/specs/__setup__/technology.adapter.ts';
 import { own, reclaimable, store } from '../../../machine/image/composition.ts';
@@ -263,6 +264,21 @@ async function competing() {
     expect(decisions).toStrictEqual([kept, kept]);
 }
 
+async function known() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.delete(context, id);
+    await proof.opened.fetch(context, id, pinned);
+    await proof.inspect();
+    proof.restart();
+    await proof.inspect();
+    const refused = await proof.manual().then(() => undefined, held);
+    expect([refused?.mode.code, await proof.state()]).toStrictEqual([
+        'machine.not-ours',
+        [[id], made, undefined, []],
+    ]);
+}
+
 afterEach(settled);
 describe('ownership', () => {
     afterEach(released);
@@ -271,6 +287,8 @@ describe('ownership', () => {
         'a guest missing only during ordinary listing confers no age on its replacement',
         replaced,
     );
+
+    test('a night that found another guest leaves a delete able to tell it is another', known);
 
     test('damaged or mismatched image records stop inspection and removal', damaged);
 

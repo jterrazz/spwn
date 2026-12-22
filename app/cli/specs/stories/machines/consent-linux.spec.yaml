@@ -27,6 +27,7 @@ runs:
           id	dev
           name	dev
           state	running
+          guest	Spwn cannot prove it made it
           pages
           overview	Overview	grid	1	dashboard	overview.read
           machinefile	Machinefile	checklist	2	object	machinefile.plan

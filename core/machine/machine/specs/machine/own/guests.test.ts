@@ -8,8 +8,8 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
-import { cleanup, create, list, remove, read as show } from '../../../contract/machines.ts';
-import { store, written } from '../../../internal/infrastructure/own/record.ts';
+import { cleanup, create, edit, list, remove, read as show } from '../../../contract/machines.ts';
+import { store, unread, written } from '../../../internal/infrastructure/own/record.ts';
 import { owned } from '../__setup__/owned.ts';
 
 const context = background();
@@ -27,6 +27,9 @@ const cases = {
     },
     'the one Spwn made': { guest: spwns, kept: spwns, takes: 'its delete' },
 } as const;
+
+// value: a record whose make wrote it and never its guest.
+const cut = { image: 'base', made: '2026-11-30T09:00:00Z', system: unread };
 
 const rows = Object.entries(cases).map(([what, one]) => [what, one] as const);
 
@@ -120,7 +123,7 @@ describe('guests', () => {
         // Then - only the proved one goes, and any other is said to be left
         const goes = one.takes === 'its delete';
         expect([done, await stands()]).toMatchObject([
-            goes ? { deleted: ['dev'] } : { deleted: [], left: ['dev'] },
+            goes ? { deleted: ['dev'] } : { deleted: [], left: [{ machine: 'dev' }] },
             !goes,
         ]);
     });
@@ -180,6 +183,7 @@ describe('guests', () => {
         }[what];
         const codes = { other: 'machine.not-ours', proved: '' } as const;
         expect([listed, shown]).toMatchObject([0, { id: 'dev', proof }]);
+        expect(shownBy(shown).doubt).toBe(first.seen);
         expect(first.code).toBe(
             proof === 'other' || proof === 'proved' ? codes[proof] : 'machine.unproved',
         );
@@ -208,6 +212,38 @@ describe('guests', () => {
         expect([await same.stands(), await swapped.stands()]).toStrictEqual([false, true]);
     });
 
+    test('a machine renamed since it was shown is asked about again', async () => {
+        // Given - a doubtful guest shown as Build Box, then renamed
+        const { ask, stands } = ground(spwns, undefined);
+        const { doubt } = shownBy(await ask(show, context, { name: 'dev' }));
+        await ask(edit, context, { machine: 'dev', name: 'Lab' });
+
+        // When - its new name is typed with the mark of the old one
+        const refused = await refusal(ask(remove, word('Lab', doubt), { name: 'dev' }));
+
+        // Then - it is asked about by another mark, and stands
+        const there = await stands();
+        expect([refused.code, refused.seen === doubt, there]).toStrictEqual([
+            'machine.unproved',
+            false,
+            true,
+        ]);
+    });
+
+    test('a machine whose guest was never made is shown with no word on whose it is', async () => {
+        // Given - the record of a make cut before its guest
+        const { ask, shelf } = ground(spwns, spwns);
+        shelf.plant(store.name, 'cut', written({ ...cut, id: 'cut', name: 'cut' }));
+
+        // When - it is shown
+        const shown = await ask(show, context, { name: 'cut' });
+
+        // Then - it is said not made, with neither a proof nor a mark of a doubt
+        expect(shown).toMatchObject({ state: 'not-made' });
+        expect(shown).not.toHaveProperty('proof');
+        expect(shown).not.toHaveProperty('doubt');
+    });
+
     test('a guest whose reading fails is shown unread, never proved', async () => {
         // Given - the guest Spwn made, whose files cannot be read
         const { ask, technology } = ground(spwns, spwns);
@@ -229,7 +265,10 @@ describe('guests', () => {
         const done = await ask(cleanup, given(word('anything', seen)), {});
 
         // Then - it stays, and is said to be left
-        expect([done, await stands()]).toMatchObject([{ deleted: [], left: ['dev'] }, true]);
+        expect([done, await stands()]).toMatchObject([
+            { deleted: [], left: [{ machine: 'dev' }] },
+            true,
+        ]);
     });
 
     test.each([

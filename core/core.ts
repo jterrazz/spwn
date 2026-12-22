@@ -18,7 +18,7 @@ import type { Mode } from './kernel/failure/mode.ts';
 import { forgettingEach } from './kernel/record/forgotten.ts';
 import type { Store } from './kernel/record/record.ts';
 import { evidence, listing, compose as run, sources, store } from './machine/checks/composition.ts';
-import { opener, showing, unplaced } from './machine/hypervisor/composition.ts';
+import { opener, showing, standing, unplaced } from './machine/hypervisor/composition.ts';
 import type { Opening, Given as Tart } from './machine/hypervisor/composition.ts';
 import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
@@ -225,7 +225,6 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
 type ListedFleet = Fleet &
     Pick<ReturnType<typeof own>, 'watching'> &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
-
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
 function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
@@ -273,6 +272,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         watching: fleet.watching,
         looking: owned.looking,
         wake: owned.wake,
+        broken: standing(tartOf(grounds)),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
             grounds.mac === true && name === thisMac
