@@ -1,0 +1,40 @@
+description: a manager update checks only records of the requested manager
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/managers/]
+
+runs:
+    - command: plugins update --on dev --manager brew
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: every plugin the machine holds is updated, each to the version its manager answers
+            repair: read what it does, then run it again with --confirm and that name
+    - command: plugins list --on dev --all --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","plugins":[{"added":["git"],"names":["git"],"plugin":"@spwn/git","way":"apt"},{"added":["jq"],"names":["jq"],"plugin":"@spwn/jq","way":"brew"}]},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: machinefile follow policy.yaml --on dev --no-nightly
+      exit: 0
+      stdout: |
+          machine	dev
+          file	$PROJECT/policy.yaml
+      stderr: ''
+    - command: plugins update --on dev --manager brew --confirm dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it: @spwn/jq: held by brew; the file denies brew, and an update never runs it: remove it, then apply
+            repair: remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks
+    - command: plugins update --on dev --manager apt --confirm dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it: @spwn/git: held by apt; the file denies apt, and an update never runs it: remove it, then apply
+            repair: remove the plugin from the machine, then apply again: it is then installed by the manager the policy picks
+    - command: plugins move @spwn/git --on dev --to cask
+      exit: 2
+      stdout: ''
+      stderr: |
+          the plugin's app names no way of that manager for the system of the machine: @spwn/git by cask
+            repair: run `spwn-next plugins show` on the plugin, then name a manager its app names under `install:`

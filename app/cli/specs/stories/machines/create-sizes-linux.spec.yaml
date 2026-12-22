@@ -1,0 +1,22 @@
+description: invalid memory and disk sizes leave the machine store empty
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: machines create demo --image ubuntu --memory tiny
+      exit: 2
+      stdout: ''
+      stderr: |
+          a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes: tiny
+            repair: write it like `8G` or `256G`
+    - command: machines create demo --image ubuntu --disk tiny
+      exit: 2
+      stdout: ''
+      stderr: |
+          a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes: tiny
+            repair: write it like `8G` or `256G`
+    - command: memory dump --store machine.machines --json
+      exit: 0
+      stdout: |
+          {"data":{"rows":[]},"citation":null,"machine":null}
+      stderr: ''

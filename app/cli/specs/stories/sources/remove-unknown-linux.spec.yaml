@@ -1,0 +1,29 @@
+description: an unknown source cannot be updated or removed even with consent
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: sources update local
+      exit: 2
+      stdout: ''
+      stderr: |
+          this Mac follows no shared source of that name: local
+            repair: run `sources list` to read the names
+    - command: sources remove local
+      exit: 2
+      stdout: ''
+      stderr: |
+          nothing ran: the call waits for your yes to what it does: the files the source local alone gives
+            repair: read what it does, then run it again with --yes
+    - command: sources remove local --yes
+      exit: 2
+      stdout: ''
+      stderr: |
+          this Mac follows no shared source of that name: local
+            repair: run `sources list` to read the names
+    - command: sources list
+      exit: 0
+      stdout: |
+          sources
+          none
+      stderr: ''
