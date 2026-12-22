@@ -1,6 +1,8 @@
 import { bind, bindWatch } from '../../call/call.ts';
 import type { Handler } from '../../call/call.ts';
+import { typed } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
+import { shownAs } from '../../confirmation/known.ts';
 import { failed, held, refused } from '../../failure/failure.ts';
 import type { FailureError } from '../../failure/failure.ts';
 import { Mode } from '../../failure/mode.ts';
@@ -242,5 +244,21 @@ describe('carried', () => {
             `${'m'.repeat(4096)}…`,
             `specimen.inner: ${'m'.repeat(4096)}…`,
         ]);
+    });
+
+    test('a call asked of a far program carries the name typed and the mark it answers', async () => {
+        // Given - a call across a connection recorded as it is written
+        const wire: string[] = [];
+        const [call] = recorded(failing('a word'), wire);
+
+        // When - a person answers a question with a name, and another call is asked with nothing typed
+        const word = typed(shownAs(background(), 'doubt:5e1f0c3a5e1f0c3a'), 'Build Box');
+        await call?.invoke(word, '{}').catch(() => undefined);
+        await call?.invoke(background(), '{}').catch(() => undefined);
+
+        // Then - the first line holds both, the second neither
+        const [first, second] = wire.map((line): unknown => JSON.parse(line));
+        expect(first).toMatchObject({ seen: 'doubt:5e1f0c3a5e1f0c3a', typed: 'Build Box' });
+        expect([second].filter((line) => JSON.stringify(line).includes('seen'))).toStrictEqual([]);
     });
 });

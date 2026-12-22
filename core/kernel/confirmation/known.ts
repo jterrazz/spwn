@@ -94,7 +94,7 @@ export function recognised(context: Context, known: Known): Context {
     if (isName && known.others.length > 0) {
         throw shared.of(`${known.name}: ${[known.id, ...known.others].join(', ')}`);
     }
-    if (isName || (seen === '' && isNamed(context))) {
+    if (isName || (shownOf(context) === '' && isNamed(context))) {
         return named(context, typed);
     }
     throw mismatch.of(`${typed}, where the command acts on ${known.name}`);

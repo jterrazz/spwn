@@ -226,4 +226,21 @@ describe('typed', () => {
             [2, ''],
         ]);
     });
+
+    test('the name in another case never answers a doubt, though the command was written with it', async () => {
+        // Given - dev, shown as Build Box, and the question a delete written in small letters raised
+        const [on] = await ground();
+        const line = { call: 'machines.delete', target: 'build box', typed: 'build box' };
+        const doubt = markIn(await asked(on, line));
+
+        // When - that same text answers the question, then the name it has
+        const small = await asked(on, { ...line, seen: doubt });
+        const exact = await asked(on, { ...line, seen: doubt, typed: 'Build Box' });
+
+        // Then - only the exact name is the word
+        expect([doubt.startsWith('doubt:'), small.includes('confirmation.mismatch')]).toStrictEqual(
+            [true, true],
+        );
+        expect(JSON.parse(exact)).toStrictEqual(deleted);
+    });
 });

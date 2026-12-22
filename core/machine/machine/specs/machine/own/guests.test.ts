@@ -146,6 +146,31 @@ describe('guests', () => {
         ]);
     });
 
+    test('a clean-up handed the mark of a doubt takes that guest only on its name', async () => {
+        // Given - a doubtful throwaway, shown to a person
+        const { ask, stands } = ground(spwns, undefined, true);
+        const { seen } = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+        // When - the throwaways are cleaned up with that mark and any other word
+        const done = await ask(cleanup, given(word('anything', seen)), {});
+
+        // Then - it stays, and is said to be left
+        expect([done, await stands()]).toMatchObject([{ deleted: [], left: ['dev'] }, true]);
+    });
+
+    test('a disk whose size was not read has no size in the question', async () => {
+        // Given - a doubtful guest whose disk Tart says nothing of
+        const { ask, technology } = ground(spwns, undefined);
+        const guests = technology.guests.bind(technology);
+        technology.guests = async () => (await guests()).map((one) => ({ ...one, disk: 0 }));
+
+        // When - it is deleted by its name
+        const { subject } = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+        // Then - the loss is said with no figure
+        expect(subject.endsWith('It would go for good with its disk')).toBe(true);
+    });
+
     test('a guest swapped between the question and the name typed stays', async () => {
         // Given - a doubtful guest shown to a person, then deleted with Tart and made again by hand
         const { ask, stands, technology } = ground(spwns, undefined);
