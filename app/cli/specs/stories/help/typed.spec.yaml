@@ -42,11 +42,12 @@ runs:
             images delete: Delete an image from this Mac; the machines made from it keep their own disks.
             machines unlock: Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
             machines wake: Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
-            extensions on: Turn an extension on for one machine: its pages come back in that machine's navigation.
-            extensions off: Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.
+            extensions on: Turn an extension on for one machine, or for several: its pages come back in each one's navigation.
+            extensions off: Turn an extension off for one machine, or for several: it leaves each one's navigation, and nothing it holds is deleted.
+            extensions unset: Remove the choice made for one machine, or for several: the extension goes back to what is chosen more widely, or to its default.
             extensions list: List the extensions this build holds, and what each one adds.
             extensions show: Show one extension of this build, and what it adds.
-            extensions state: Say which extensions are on for one machine, and whether a file, your switch or the default decided it.
+            extensions state: Say which extensions are on for one machine, what decided it, and what turning each off there would do.
             rules list: List the rules, their latest runs and the upkeep hour.
             rules enable: Turn on a rule by id.
             rules disable: Turn off a rule by id.

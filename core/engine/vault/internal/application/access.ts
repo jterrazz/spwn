@@ -1,7 +1,6 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held, notFound } from '../../../../kernel/failure/failure.ts';
 import { isCreation } from '../../../../kernel/record/forgotten.ts';
-import { presentedBy } from '../../../device/contract/presented.ts';
 import { benchDenied, noPresence, presenceRefused, unknownMachine } from '../../contract/modes.ts';
 import { undelivered } from '../../contract/vault.ts';
 import type { GrantInput } from '../../contract/vault.ts';
@@ -97,9 +96,9 @@ export async function approved(
     }
 }
 
-// invariant: the owner is asked at this Mac, never for a caller of the link.
+// invariant: the owner is asked for a request that still stands, never for one already cancelled.
 export function askable(context: Context, input: GrantInput): void {
-    if (presentedBy(context) !== undefined || context.signal.aborted) {
+    if (context.signal.aborted) {
         throw noPresence.of(`${input.secret} to ${input.to}`);
     }
 }
