@@ -17,7 +17,7 @@ import {
 import type { Quit, Restart } from '../../contract/life.ts';
 import { busy } from '../../contract/status.ts';
 import { doctor } from './doctor.ts';
-import type { Broken, Left } from './doctor.ts';
+import type { Broken, Left, Preparing } from './doctor.ts';
 import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
@@ -31,6 +31,7 @@ export type Machines = {
     readonly left?: Left;
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: (context: Context) => Promise<readonly string[]>;
+    readonly preparing?: Preparing;
     readonly stop: (context: Context, machine: string) => Promise<boolean>;
 };
 

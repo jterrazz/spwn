@@ -79,7 +79,9 @@ function partly({ deleted, left, missed }: Removal, names: readonly string[], sp
     const said = [
         ...(deleted.length === 0 ? [] : [`removed ${deleted.join(', ')}`, space]),
         `not removed ${stays.join(', ')}`,
-        ...(left.length === 0 ? [] : [`left ${left.map((one) => one.machine).join(', ')}, not proved to be Spwn's`]),
+        ...(left.length === 0
+            ? []
+            : [`left ${left.map((one) => one.machine).join(', ')}, not proved to be Spwn's`]),
     ];
     return several(failures, said.join(', '));
 }
@@ -101,5 +103,10 @@ export async function measured(context: Context, host: Host, selected: Cleanup):
     }
     const deleted = [...removal.deleted];
     const left = removal.left.length === 0 ? {} : { left: removal.left };
-    return { deleted, running, ...left, ...(host.space && went ? { space: delta(before, after) } : {}) };
+    return {
+        deleted,
+        running,
+        ...left,
+        ...(host.space && went ? { space: delta(before, after) } : {}),
+    };
 }
