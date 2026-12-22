@@ -94,9 +94,19 @@ cannot be read, the first difference can be missing from the explanation.
   enforces the channel grant and can also refuse with `device.here-only`.
   Only a valid frame naming a known local-only call counts as an
   [attempt](../findings/README.md).
-- Cancelling a call closes the connection. Nothing tells the far Mac to stop,
-  so work it began goes on. A call that left without an answer fails with
+- A person's stop and a cut line are different things. A [stop](internal/application/stopping.ts)
+  goes to the far Mac as `link.stop`, on the connection that carries the
+  call, and reaches a running call of that device only. The call then answers
+  one of three ways: its own answer when it finished all the same,
+  `link.stopped` when it ended without finishing, or `link.unanswered` when
+  this Mac does not know. An act that cannot stop half way is never cut. It
+  runs to its end. This Mac waits ten seconds, then closes the connection.
+- A cut line, or an asker that goes away, tells the far Mac nothing, so work
+  it began goes on. A call that left without an answer fails with
   `link.unanswered`, never as a refusal. Look at the far Mac before asking again.
+- The hello marks a channel `link`, which says a build knows the word. An older
+  Spwn has none. Its other calls work, it is sent no stop, and the answer
+  says it could not be told.
 - A remote refusal can return its words as `link.answered`. An answer that
   [fails decoding](internal/application/peer.ts) disables its channel and
   dependants until the next hello. A guard can close the link. Extra fields
