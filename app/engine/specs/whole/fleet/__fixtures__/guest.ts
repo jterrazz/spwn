@@ -431,7 +431,7 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 
 // value: the probes a plan asks in one run of the shell, each answered as it is asked alone; one with no answer alone is
 // written down as refused. An absolute path is there: asked alone, `test` is no program this guest emulates, and its
-// hypervisor answers such a program as done.
+// hypervisor answers such a program as done; but a Linux guest holds no folder of a Mac's own system.
 function together(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const [, flag, line = '', , ...looked] = argv;
     if (flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {
