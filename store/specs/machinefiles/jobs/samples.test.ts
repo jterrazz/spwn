@@ -40,12 +40,12 @@ function installer(name: string) {
     let part: unknown = plugin;
     for (const key of ['app', 'install', 'script', '0', 'run']) {
         if (typeof part !== 'object' || part === null) {
-            throw new Error(name);
+            throw new TypeError(name);
         }
         part = Reflect.get(part, key);
     }
     if (typeof part !== 'string') {
-        throw new Error(name);
+        throw new TypeError(name);
     }
     return part;
 }
