@@ -22,12 +22,6 @@ messages:
           exit: 2,
           owed: 'what would be lost, and the option that confirms it',
       }
-    - { id: declined, exit: 1, owed: 'that nothing was changed, since the answer was no' }
-    - {
-          id: one-machine-or-all,
-          exit: 2,
-          owed: 'that a command runs on one machine or on all of them, never both',
-      }
     - {
           id: working-on,
           exit: 0,
