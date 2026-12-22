@@ -110,21 +110,40 @@
 }
 .capc .hd {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp1) var(--sp2);
+    gap: var(--sp2);
     align-items: center;
     white-space: nowrap;
     min-width: 0;
 }
+/* invariant: the figure keeps its line: a long name gives way to it. */
+.capc .hd > * {
+    flex: none;
+}
+.capc .hd .sp {
+    flex: 1;
+}
 .capc .hd b {
-    max-width: calc(100% - 20px);
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 500;
 }
-.capc.stale .share,
-.capc.stale .mono {
-    opacity: 0.6;
+.capc.stale {
+    align-self: start;
+}
+.capc :is(.readings, .room-info):empty {
+    display: none;
+}
+.sxh .nx {
+    margin-right: -6px;
+}
+.sxh .nx svg {
+    width: 16px;
+    height: 16px;
+}
+.caps + .small {
+    margin-top: var(--sp2);
 }
 
 .pgrid {
@@ -358,9 +377,6 @@ button.mx:hover {
     .capc:only-child .readings {
         flex-direction: column;
         gap: var(--sp3);
-    }
-    .capc:only-child .hd {
-        flex-wrap: wrap;
     }
 }
 

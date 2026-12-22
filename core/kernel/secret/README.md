@@ -11,6 +11,8 @@ need separate protection. Screening cannot recognize all private text.
   has to ask for it explicitly.
 - [Screening](screen.ts) for the [shapes](shapes.ts) and [issued values](issued.ts)
   that should stay out of output, and for a value [said beside its name](given.ts).
+- [What another device reads](hidden.ts) in place of a secret's name and of the machine
+  approved for it.
 
 ## Never
 
