@@ -27,11 +27,10 @@ function widgets(id: string, variant: 'drawn' | 'unserved' = 'drawn') {
 }
 
 const figures = (id: string) =>
-    widgets(id).map((one) =>
-        one.body.kind === 'said'
-            ? `${one.title}: ${one.body.text} (${one.body.line})`
-            : `${one.title}: ${one.body.figure ?? '—'}${one.body.kind === 'figure' && one.body.line !== undefined ? ` (${one.body.line})` : ''}`,
-    );
+    widgets(id).map(({ body, title }) => {
+        const line = body.line === undefined ? '' : ` (${body.line})`;
+        return `${title}: ${body.kind === 'said' ? body.text : (body.figure ?? '—')}${line}`;
+    });
 
 describe('widgets', () => {
     test('show what its extensions expose, as the demo says it', () => {
@@ -140,9 +139,20 @@ describe('widgets', () => {
         expect(figures(id)).toStrictEqual([
             'CPU: — (Last checked Dec 10, 10:00)',
             'Disk: — (Last checked Dec 10, 10:00)',
-            'Capacity: —',
+            'Capacity: — (Last checked Dec 10, 10:00)',
             'Accounts: GitHub and npm, from the vault (From All machines)',
-            'Awake: — (While machines run)',
+            'Awake: — (Last checked Dec 10, 10:00)',
+        ]);
+    });
+
+    test('a machine on a Mac that is away dates its memory and its disk, and is not said stopped', () => {
+        // Given - the machine of the old Mac mini
+        const said = figures('studio-infrastructure');
+
+        // Then - both carry the day they were read
+        expect(said.filter((one) => /^(?:Memory|Disk)/u.test(one))).toStrictEqual([
+            'Memory: 8 (Last checked Dec 10, 10:00)',
+            'Disk: 25 (Last checked Dec 10, 10:00)',
         ]);
     });
 

@@ -258,7 +258,7 @@ async function shell(page: Document): Promise<void> {
               timer,
               variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
           });
-    const fleet = ASKED.has('crowd') ? { ...drawn, devices: crowded(drawn.devices) } : drawn;
+    const fleet = ASKED.has('crowd') ? crowded(drawn) : drawn;
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });

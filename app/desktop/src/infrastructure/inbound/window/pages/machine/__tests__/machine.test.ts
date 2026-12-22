@@ -70,7 +70,7 @@ describe('machine', () => {
         ]);
     });
 
-    test('says an unreachable place as Unreachable, a machine on it with the sentence under its facts', () => {
+    test('says since when a place is away and what to check, on the device and on its machine', () => {
         // Given - the old Mac mini, which does not answer, and its machine
         const away = ['mac-mini-old', 'studio-infrastructure'];
 
@@ -81,8 +81,16 @@ describe('machine', () => {
                 return [state.key, state.label, state.sub];
             }),
         ).toStrictEqual([
-            ['away', 'Unreachable', undefined],
-            ['away', 'Unreachable', 'its device is unreachable'],
+            [
+                'away',
+                'Away since Dec 10',
+                'Check that it is on, awake and connected to the network, then try again.',
+            ],
+            [
+                'away',
+                'Away since Dec 10',
+                'Mac mini (old) is away. Check that it is on, awake and connected to the network.',
+            ],
         ]);
     });
 
@@ -98,7 +106,7 @@ describe('machine', () => {
             'studio-infrastructure',
         ];
 
-        // Then - spawn on a device that answers, start a stopped machine, restart a silent one, apply what differs
+        // Then - spawn on a device that answers, try the one away again, start a stopped machine, restart a silent one, apply what differs
         expect(
             places.map((id) => {
                 const verb = primary(id);
@@ -108,7 +116,7 @@ describe('machine', () => {
             }),
         ).toStrictEqual([
             'Spawn here',
-            '',
+            'Try again now… devices.reach',
             'Start machines.start',
             'Restart machines.restart',
             'Apply 2 changes… machinefile.apply',

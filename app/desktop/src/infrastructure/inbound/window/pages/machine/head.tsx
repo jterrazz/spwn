@@ -2,10 +2,9 @@ import { Button } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import type { LibraryEntry, Operation } from '../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { StateWord as Word } from '../../../../../application/fleet/rules.ts';
 import { Icon } from '../../parts/icons.tsx';
-import type { IconName } from '../../parts/icons.tsx';
+import { machineIcon } from '../../parts/machine-icon.ts';
 import { StateWord } from '../../parts/state.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Differ } from '../../tabs/machinefile/picked.ts';
@@ -13,35 +12,6 @@ import type { Acting } from './acting.ts';
 import { capital, factsOf, idOf, isRunning, nameOf, primaryOf } from './machine.ts';
 import type { Fact, Primary, Seat } from './machine.ts';
 import { useOpeners } from './openers.tsx';
-
-// value: the icons a Machinefile may name for its tile; one the parts do not draw is the plain cube.
-const TILES: readonly IconName[] = [
-    'bug',
-    'calc',
-    'chart',
-    'code',
-    'film',
-    'headset',
-    'host',
-    'pen',
-    'scale',
-    'search',
-    'server',
-    'servercog',
-    'telescope',
-    'term',
-    'usersearch',
-    'wrench',
-];
-
-function tileOf(seat: Seat, library: readonly LibraryEntry[]): IconName {
-    if (seat.kind === 'device') {
-        return 'host';
-    }
-    const file = servedOf(seat.machine.machinefile);
-    const icon = servedOf(library.find((one) => one.id === file)?.icon ?? 'cube');
-    return TILES.find((one) => one === icon) ?? 'cube';
-}
 
 function FactOf({ fact }: { readonly fact: Fact }): ReactElement {
     const { open } = usePage();
@@ -165,7 +135,9 @@ export function Head({
         <header className="mh">
             <div className="ph">
                 <span className="htile">
-                    <Icon name={tileOf(seat, library)} />
+                    <Icon
+                        name={seat.kind === 'device' ? 'host' : machineIcon(seat.machine, library)}
+                    />
                 </span>
                 <div style={{ minWidth: 0 }}>
                     <div className="nm">

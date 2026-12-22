@@ -117,12 +117,17 @@ describe('fleet', () => {
             return [[one.id, [word.key, word.label, word.tone, word.sub ?? null]] as const];
         });
 
-        // Then - the demo's st() of each
+        // Then - the demo's st() of each, but the word, the date and the next step of a Mac that is away
+        const away = [
+            'Away since Dec 10',
+            'Mac mini (old) is away. Check that it is on, awake and connected to the network.',
+        ];
         expect(Object.fromEntries(words)).toStrictEqual(
             Object.fromEntries(
                 words.map(([id]) => {
                     const st = fieldsOf(fieldsOf(DEMO.st)[id]);
-                    return [id, [st.k, st.label, st.tone, st.sub ?? null]];
+                    const [label, sub] = st.k === 'away' ? away : [st.label, st.sub ?? null];
+                    return [id, [st.k, label, st.tone, sub]];
                 }),
             ),
         );

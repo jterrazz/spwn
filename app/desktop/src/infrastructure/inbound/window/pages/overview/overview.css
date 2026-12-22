@@ -129,7 +129,9 @@
     text-overflow: ellipsis;
     font-weight: 500;
 }
-.capc.stale {
+/* invariant: a card with nothing under its name is one line, not as tall as the card beside it. */
+.capc.stale,
+.capc:not(:has(> :not(.hd, :empty))) {
     align-self: start;
 }
 .capc :is(.readings, .room-info):empty {

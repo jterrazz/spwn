@@ -104,9 +104,11 @@ function health() {
         state: 'fail' as const,
         want: '2',
     };
-    const matrix = matrixOf(collision(), [
-        { device: 'this-mac', machine: 'dev', machinefile: 'base', checks: [check] },
-    ]);
+    const matrix = matrixOf(
+        collision(),
+        [{ device: 'this-mac', machine: 'dev', machinefile: 'base', checks: [check] }],
+        [],
+    );
     expect(matrix.rows[0]?.cells).toStrictEqual(['empty', 'fail', 'empty', 'empty']);
 }
 
@@ -123,11 +125,11 @@ describe('page', () => {
             await visitor.see(focused(heading('Devices')));
         });
 
-        // Then - three computers, the local one says Local, the far one Remote, the lost one Unreachable
+        // Then - three computers, the local one says Local, the far one Remote, the lost one Away and since when
         const text = flat(result.content.text);
         expect(text).toContain('3 computers listed');
         expect(text).toContain('Mac mini Local M4 Pro · 14 cores · 64 GB');
-        expect(text).toContain('Mac mini (old) Unreachable M2 · 8 cores · 16 GB');
+        expect(text).toContain('Mac mini (old) Away since Dec 10 M2 · 8 cores · 16 GB');
         expect(text.match(/1\.0\.0-beta\.\d(?<late> · different version)?/gu)).toStrictEqual([
             '1.0.0-beta.5',
             '1.0.0-beta.5',

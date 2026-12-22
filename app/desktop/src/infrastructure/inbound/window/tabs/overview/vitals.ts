@@ -81,6 +81,10 @@ export function memoryOf(around: Around): Body {
         return { kind: 'figure' };
     }
     const last = latest(around.memory);
+    const seen = lastSeen(around);
+    if (seen !== undefined) {
+        return { figure: String(size), kind: 'figure', line: seen, unit: 'GB when it runs' };
+    }
     if (!isRunning(around.seat)) {
         return {
             figure: String(size),
@@ -107,6 +111,23 @@ export function memoryOf(around: Around): Body {
 // value: a disk is amber once 85% of it is used; its line then gives way to the need that says it.
 const FULL = 0.85;
 
+const freeing = (around: Around): boolean =>
+    around.needs.some(
+        (one) =>
+            one.machine === idOf(around.seat) &&
+            one.resolution.kind === 'act' &&
+            one.resolution.call.name === 'storage.free',
+    );
+
+// value: when the disk was read on a Mac that is away, else its share, unless a need already says it is full.
+function usedLine(around: Around, used: number): { readonly line?: string } {
+    const seen = lastSeen(around);
+    if (seen !== undefined) {
+        return { line: seen };
+    }
+    return used >= FULL && freeing(around) ? {} : { line: `${percent(used * 100)} used` };
+}
+
 export function diskOf(around: Around): Body {
     const [free, total] = [
         around.cpu?.disk?.free ?? servedOf(place(around.seat).diskFree),
@@ -117,18 +138,11 @@ export function diskOf(around: Around): Body {
         return { kind: 'figure', ...(line === undefined ? {} : { line }) };
     }
     const used = 1 - free / total;
-    const warn = used >= FULL;
-    const freeing = around.needs.some(
-        (one) =>
-            one.machine === idOf(around.seat) &&
-            one.resolution.kind === 'act' &&
-            one.resolution.call.name === 'storage.free',
-    );
     return {
-        bar: { warn, width: used * 100 },
+        bar: { warn: used >= FULL, width: used * 100 },
         figure: num(free),
         kind: 'figure',
-        ...(warn && freeing ? {} : { line: `${percent(used * 100)} used` }),
+        ...usedLine(around, used),
         unit: `GB free of ${gb(total)}`,
     };
 }

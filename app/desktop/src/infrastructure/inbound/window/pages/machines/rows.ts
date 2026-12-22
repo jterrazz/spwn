@@ -16,6 +16,7 @@ import type { StateWord } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { latest, overloadNeeded } from '../../parts/activity.ts';
 import type { IconName } from '../../parts/icons.tsx';
+import { machineIcon } from '../../parts/machine-icon.ts';
 import type { Step } from '../../parts/operation.tsx';
 import { cpuOf, diskOf, gauge, MEMORY_HIGH } from './load.ts';
 import type { Load } from './load.ts';
@@ -178,9 +179,9 @@ function verbOf(machine: Machine, state: StateWord, busy: boolean): undefined | 
     };
 }
 
-const KINDS: Readonly<Record<string, readonly [IconName, string]>> = {
-    linux: ['vmlin', 'Linux virtual machine'],
-    macos: ['vmmac', 'macOS virtual machine'],
+const KINDS: Readonly<Record<string, string>> = {
+    linux: 'Linux virtual machine',
+    macos: 'macOS virtual machine',
 };
 
 const loadOf = (seen: Seen, id: string) =>
@@ -243,8 +244,6 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
     const state = machineState(machine, device, operation);
     const on = state.key === 'running' || state.key === 'busy';
     const live = on && machine.power === 'running';
-    const [kind, kindName] = KINDS[servedOf(machine.system) ?? ''] ?? ['cube', 'Virtual machine'];
-
     const spawn = spawnOf(operation, seen.now);
     const verb = verbOf(machine, state, operation !== undefined);
     return {
@@ -253,8 +252,8 @@ function machineRow(seen: Seen, device: Device, machine: Machine): Row {
         failing: failingOf(seen, machine.id),
         head: false,
         id: machine.id,
-        kind,
-        kindName,
+        kind: machineIcon(machine, seen.library),
+        kindName: KINDS[servedOf(machine.system) ?? ''] ?? 'Virtual machine',
         load: guestLoad(seen, machine, live),
         machinefile: machinefileName(seen, machine.machinefile),
         name: machine.name,

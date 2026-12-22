@@ -19,6 +19,7 @@ import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
+import { Why } from './because.tsx';
 import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 
@@ -116,7 +117,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     if (power !== 'on') {
         return (
             <Unserved
-                sentence={`It is ${power === 'stopped' ? 'stopped' : 'unreachable'}: nothing to measure.`}
+                sentence={`It is ${power === 'stopped' ? 'stopped' : 'away'}: nothing to measure.`}
             />
         );
     }
@@ -141,6 +142,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         <Charts
             cpu={cpu}
             load={load}
+            machine={here.within === true ? undefined : here.spot.id}
             memory={memory}
             setSpan={setSpan}
             span={span}
@@ -152,9 +154,11 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
 // value: the answer the page opens on: how hard the machine works now and since when, or when it was last read.
 function Current({
     cpu,
+    machine,
     strain,
 }: {
     readonly cpu: Series;
+    readonly machine: string | undefined;
     readonly strain: Strain | undefined;
 }): ReactElement {
     const { clock } = usePage();
@@ -180,6 +184,9 @@ function Current({
                 )}
             </span>
             {under === undefined ? null : <div className="t2">{under}</div>}
+            {strain === 'Overloaded' && machine !== undefined ? (
+                <Why key={machine} machine={machine} sampled={cpu.sample?.at ?? 0} />
+            ) : null}
         </div>
     );
 }
@@ -187,12 +194,14 @@ function Current({
 function Charts({
     cpu,
     load,
+    machine,
     memory,
     span,
     setSpan,
     strain,
 }: {
     readonly strain: Strain | undefined;
+    readonly machine: string | undefined;
     readonly cpu: Series;
     readonly memory: Series | undefined;
     readonly span: Span;
@@ -203,7 +212,7 @@ function Charts({
         (cpu.high?.length ?? 0) > 0 ? ' Solid colour marks an overload that lasted.' : '';
     return (
         <>
-            {load ? <Current cpu={cpu} strain={strain} /> : null}
+            {load ? <Current cpu={cpu} machine={machine} strain={strain} /> : null}
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={

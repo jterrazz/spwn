@@ -2,25 +2,26 @@ import { button, component, content, disabled, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
-import type { Answer } from '../../../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet } from '../../../../../../application/fleet/gateway.ts';
+import { isUnserved } from '../../../../../../application/fleet/read.ts';
 import { hm } from '../../../../../../application/fleet/said.ts';
 import { Overlaying } from '../../../overlays/__tests__/given.tsx';
 import { Composed } from '../../../shell/composed.tsx';
 import type { TabModule } from '../../../shell/modules.ts';
 import { module as file } from '../../../tabs/machinefile/tab.tsx';
 import { module } from '../page.tsx';
-import { delayed, fleetOf, NOW, STAND_INS } from './fixture.tsx';
+import { delayed, fleetOf, NOW, once, STAND_INS } from './fixture.tsx';
 
 function at(hash: string): void {
     globalThis.history.replaceState(null, '', hash);
 }
 
-function machine(tabs: readonly TabModule[] = []) {
+function machine(tabs: readonly TabModule[] = [], fleet = fleetOf()) {
     return (
         <Composed
             clock={() => NOW}
             find={() => undefined}
-            fleet={fleetOf()}
+            fleet={fleet}
             pages={[module]}
             tabs={tabs}
         />
@@ -124,9 +125,40 @@ describe('page', () => {
             await visitor.gone(button('Open terminal'));
         });
 
-        // Then - its word, its last reading
-        expect(result.content.text).toContain('Unreachable');
+        // Then - since when, its last reading, and a history that claims nothing
+        expect(result.content.text).toContain('Away since Dec 10');
+        expect(result.content.text).toContain('Not readable while this Mac is away.');
+        expect(result.content.text).not.toContain('Nothing yet.');
         expect(result.content.text).toContain('Last checked Dec 10, 10:00');
+    });
+
+    test('keeps what is known of a place from before its Mac went away', async () => {
+        // Given - the old Mac mini, with lines this Mac kept of it
+        at('#/machine/mac-mini-old/overview');
+        const drawn = fleetOf();
+        const journal = once(drawn.journal);
+        const fleet: Fleet = {
+            ...drawn,
+            journal: (heard) => {
+                heard({
+                    at: NOW,
+                    kept: false,
+                    kind: 'read',
+                    value: isUnserved(journal)
+                        ? journal
+                        : journal.map((one) => ({ ...one, where: 'mac-mini-old' })),
+                });
+                return () => undefined;
+            },
+        };
+        const result = await component.render(machine([], fleet), async (visitor) => {
+            await visitor.see(heading('Mac mini (old)'));
+        });
+
+        // Then - the sentence first, its lines under it
+        expect(result.content.text).toMatch(
+            /Not readable while this Mac is away\.[\s\S]*Since last night[\s\S]*Opened a terminal/u,
+        );
     });
 
     test('asks every act and opens its menu through the openers, which say they are not built yet', async () => {

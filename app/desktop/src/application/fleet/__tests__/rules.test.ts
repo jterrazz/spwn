@@ -160,14 +160,16 @@ describe('rules', () => {
             ['running', 'Running', 'ok', true],
             ['stopped', 'Stopped', 'off', false],
             ['silent', 'Not answering', 'warn', false],
-            ['away', 'Unreachable · last seen Dec 10', 'off', false],
+            ['away', 'Away since Dec 10', 'off', false],
             ['busy', 'Stopping dev…', 'busy', false],
             ['other', 'Suspended', 'off', false],
         ]);
-        expect(machineState(machine({}), away).sub).toBe('its device is unreachable');
+        expect(machineState(machine({}), away).sub).toContain(
+            'is away. Check that it is on, awake and connected to the network.',
+        );
     });
 
-    test('a device is Online, Unreachable since it was last seen, or unmeasured when no call says', () => {
+    test('a device is Online, Away since it was last seen, or unmeasured when no call says', () => {
         // Given - three devices
         const states = [
             deviceState(device({})),
@@ -178,7 +180,7 @@ describe('rules', () => {
         // Then - each said as the demo says it, the unmeasured one a dash
         expect(states.map(({ label, tone }) => [label, tone])).toStrictEqual([
             ['Online', 'ok'],
-            ['Unreachable · last seen Dec 10', 'off'],
+            ['Away since Dec 10', 'off'],
             ['—', 'off'],
         ]);
     });

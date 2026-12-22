@@ -39,6 +39,7 @@ export type Body =
           readonly figure: string;
           readonly kept?: { readonly size: number; readonly width: number };
           readonly kind: 'room';
+          readonly line?: string;
           readonly segments: readonly Segment[];
           readonly unit: string;
       }

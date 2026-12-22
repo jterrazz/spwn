@@ -48,14 +48,10 @@ export const capital = (said: string): string => `${said.charAt(0).toUpperCase()
 export const runningOn = (operations: readonly Operation[], id: string): Operation | undefined =>
     operations.find((one) => one.target === id && one.ended === undefined);
 
-// invariant: the header says an unreachable place as "Unreachable" alone, its last sighting kept for the tooltip of
-// the tree; a machine on such a device adds the sentence under its facts.
 export function stateOf(seat: Seat, operation: Operation | undefined): StateWord {
-    const state =
-        seat.kind === 'device'
-            ? deviceState(seat.device)
-            : machineState(seat.machine, seat.device, operation);
-    return state.key === 'away' ? { ...state, label: 'Unreachable' } : state;
+    return seat.kind === 'device'
+        ? deviceState(seat.device)
+        : machineState(seat.machine, seat.device, operation);
 }
 
 // value: whether the place answers and runs: a device that answers, or a running machine on one.
@@ -131,7 +127,7 @@ export function factsOf(
     ];
 }
 
-// value: the one verb a state sets first on the header: spawn on a device that answers, start a stopped machine,
+// value: the one verb a state sets first on the header: spawn on a device that answers, try one that is away again, start a stopped machine,
 // value: restart one that does not answer, or apply the programs that differ.
 // value: an apply with every change kept is drawn closed (`none`), as the demo's.
 export type Primary =
@@ -144,6 +140,12 @@ export type Primary =
       }
     | { readonly icon: IconName; readonly kind: 'spawn'; readonly label: string };
 
+// value: one more try to reach a Mac: by the name it was linked under when it was linked from here.
+const reachCall = (device: Device): Call =>
+    device.linked === undefined
+        ? { inputs: { device: device.id }, name: 'devices.reach' }
+        : { inputs: { device: device.name }, name: 'devices.reach', windowDevice: device.id };
+
 export function primaryOf(
     seat: Seat,
     state: StateWord,
@@ -151,9 +153,12 @@ export function primaryOf(
     operation: Operation | undefined,
 ): Primary | undefined {
     if (seat.kind === 'device') {
-        return seat.device.reach === 'ok'
+        const { device } = seat;
+        return device.reach === 'ok'
             ? { icon: 'plus', kind: 'spawn', label: 'Spawn here' }
-            : undefined;
+            : state.key === 'away'
+              ? { call: reachCall(device), icon: 'redo', kind: 'act', label: 'Try again now…' }
+              : undefined;
     }
     const name = seat.machine.id;
     if (state.key === 'stopped' || (operation !== undefined && seat.machine.power === 'stopped')) {

@@ -20,7 +20,7 @@ export function StateCell({
     readonly alone?: boolean;
     readonly row: Row;
 }): ReactElement {
-    const word = row.state.key === 'away' ? 'Unreachable' : row.state.label;
+    const word = row.state.label;
     if (row.spawned) {
         return (
             <span aria-label={word} className="st" role="img" title={word}>
@@ -86,7 +86,9 @@ function Bare({
 }): ReactElement {
     if (gauge === undefined) {
         return (
-            <span aria-label={`${label}: unknown`} className="bm off" title={`${label}: unknown`} />
+            <span className="none nil" title={`${label}: unknown`}>
+                —
+            </span>
         );
     }
     const said = `${label} ${gauge.text}`;

@@ -72,7 +72,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             // Then - one missing minute, then a good measurement
             await diskShown(page, meter, 'hidden');
             if (meter) {
-                await shown(page, '.bm[aria-label="Disk: unknown"]');
+                await shown(page, '.load [title="Disk: unknown"]');
             }
             await expect(visible(main)).resolves.not.toMatch(amount);
             await page.clock.fastForward(60_000);
@@ -284,7 +284,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await page.clock.fastForward(30_000);
 
         // Then - no stale values remain, and polling resumes
-        await shown(page, 'main .bm.off', 1);
+        await shown(page, 'main .load [title$=": unknown"]', 1);
         await expect(page.getByRole('button', { name: 'Try again' }).count()).resolves.toBe(1);
         await expect(visible(page.locator('main'))).resolves.toContain('Last read at');
         await expect(visible(page.locator('main tbody'))).resolves.not.toMatch(/113\s*%/u);

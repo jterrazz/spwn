@@ -98,6 +98,16 @@ export type Choice = {
     }[];
 };
 
+// value: why a machine is overloaded, as the engine says it: the programs that explain it, the heaviest first, with
+// value: the seconds they were read over; or the engine's own words when none does, `unknown` when it could
+// value: not tell; or nothing, once it is over.
+export type Cause = {
+    readonly over?: number;
+    readonly programs: readonly { readonly name: string; readonly share: number }[];
+    readonly unknown?: true;
+    readonly why?: string;
+};
+
 // value: the fleet as the new window reads it, one subscription per read: the fixture answers it in memory, the engine
 // value: adapter through the engine's calls. A read no engine call serves answers unserved on the engine source, and
 // value: so does `usual`, how long an act usually takes, which only the fixture says (the demo's durations). What an
@@ -142,6 +152,8 @@ export type Fleet = {
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;
     readonly automations: (place: string) => Follow<Served<readonly BackgroundJob[]>>;
     readonly awake: (device: string) => Follow<Served<Awake>>;
+    // invariant: read when a person looks at an overloaded machine, and never again by itself.
+    readonly cause?: (machine: string) => Follow<Cause>;
     readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;

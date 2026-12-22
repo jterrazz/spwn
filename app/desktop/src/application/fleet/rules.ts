@@ -18,10 +18,14 @@ export type StateWord = {
     readonly tone: Tone;
 };
 
-const unreachable = (device: Device): string => {
+// invariant: a Mac that does not answer is said in one word with one date, the same on every page.
+export const awayOf = (device: Device): string => {
     const seen = servedOf(device.lastSeen);
-    return seen === undefined ? 'Unreachable' : `Unreachable · last seen ${day(seen)}`;
+    return seen === undefined ? 'Away' : `Away since ${day(seen)}`;
 };
+
+// value: what to look at on a Mac that is away, before it is tried again.
+const LOOK = 'Check that it is on, awake and connected to the network';
 
 export function deviceState(device: Device): StateWord {
     if (isUnserved(device.reach)) {
@@ -29,18 +33,24 @@ export function deviceState(device: Device): StateWord {
     }
     return device.reach === 'ok'
         ? { key: 'running', label: 'Online', silent: true, tone: 'ok' }
-        : { key: 'away', label: unreachable(device), silent: false, tone: 'off' };
+        : {
+              key: 'away',
+              label: awayOf(device),
+              silent: false,
+              sub: `${LOOK}, then try again.`,
+              tone: 'off',
+          };
 }
 
-// invariant: a machine reads its device first: on a device that does not answer it is unreachable, whatever it was;
+// invariant: a machine reads its device first: on a device that does not answer it is away, whatever it was;
 // then an operation running on it names it; then its power, then its agent.
 export function machineState(machine: Machine, device: Device, operation?: Operation): StateWord {
     if (device.reach === 'away') {
         return {
             key: 'away',
-            label: unreachable(device),
+            label: awayOf(device),
             silent: false,
-            sub: 'its device is unreachable',
+            sub: `${device.name} is away. ${LOOK}.`,
             tone: 'off',
         };
     }

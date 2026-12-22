@@ -143,6 +143,7 @@ function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): Rea
                 {body.figure}
                 <small>{body.unit}</small>
             </div>
+            {body.line === undefined ? null : <div className="mt">{body.line}</div>}
             <div className="share big">
                 {body.segments.map((one) => (
                     <i

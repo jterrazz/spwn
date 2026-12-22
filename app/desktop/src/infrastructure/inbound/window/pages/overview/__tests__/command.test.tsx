@@ -146,7 +146,7 @@ describe('command', () => {
         expect(text).toContain(
             'Software developer Customer support Data analyst Bookkeeper Video editor Other…',
         );
-        expect(result.html.text).toContain('aria-label="Mac mini (old): unreachable"');
+        expect(result.html.text).toContain('aria-label="Mac mini (old): Away since Dec 10"');
         expect(result.html.text).toContain(`title="kept for macOS · 9${NB}GB"`);
     });
 

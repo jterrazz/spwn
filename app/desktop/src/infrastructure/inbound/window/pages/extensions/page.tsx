@@ -5,6 +5,7 @@ import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { extensionIcon, Icon } from '../../parts/icons.tsx';
+import type { IconName } from '../../parts/icons.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
@@ -16,6 +17,7 @@ import type { Spot, TreeRow } from '../../tabs/extensions/levels.ts';
 import type { Held } from '../../tabs/extensions/source.tsx';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Choices } from './choices.tsx';
+import { useMachineIcons } from './icons.ts';
 
 const sentenceOf = (extension: Extension): string =>
     `${extension.summary}${servedOf(extension.deviceOnly) === true ? ' · devices only' : ''}`;
@@ -29,8 +31,10 @@ function openOf(extensions: readonly Extension[], route: Route): Extension | und
 
 function Level({
     edit,
+    icon,
     row,
 }: {
+    readonly icon: IconName;
     readonly edit: (level: string, opener: HTMLElement) => void;
     readonly row: TreeRow;
 }): ReactElement {
@@ -43,7 +47,7 @@ function Level({
     return (
         <div className={row.set ? 'trow set' : 'trow'} style={depth}>
             <span className="tn2">
-                <Icon name={row.icon} />
+                <Icon name={icon} />
                 {row.name}
             </span>
             <span className="tv">{row.value}</span>
@@ -98,9 +102,11 @@ function Cards({
 
 function Answers({
     held,
+    icons,
     extension,
 }: {
     readonly held: Held;
+    readonly icons: ReadonlyMap<string, IconName>;
     readonly extension: Extension;
 }): ReactElement {
     const { open, tabs } = usePage();
@@ -131,7 +137,7 @@ function Answers({
                                 }}
                                 type="button"
                             >
-                                <Icon name={spot.isDevice ? 'host' : 'cube'} />
+                                <Icon name={icons.get(spot.id) ?? 'host'} />
                                 {spot.name}
                                 <Icon name="chev" />
                             </button>
@@ -219,12 +225,13 @@ function Fleetwide({
     readonly open: Extension | undefined;
 }): ReactElement {
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
+    const icons = useMachineIcons(held.devices ?? []);
     return (
         <>
             <Cards extensions={held.extensions ?? []} open={open} />
             {open === undefined ? null : (
                 <Section bare description={sentenceOf(open)} id="ext-detail" title={open.name}>
-                    <Answers extension={open} held={held} key={open.id} />
+                    <Answers extension={open} held={held} icons={icons} key={open.id} />
                     {rows.length === 0 ? null : (
                         <div className="tree">
                             {rows.map((row) => (
@@ -232,6 +239,7 @@ function Fleetwide({
                                     edit={(level, opener) => {
                                         editing.open({ extension: open, level }, opener);
                                     }}
+                                    icon={icons.get(row.level) ?? row.icon}
                                     key={row.level}
                                     row={row}
                                 />

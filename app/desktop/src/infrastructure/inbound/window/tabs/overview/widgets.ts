@@ -158,10 +158,15 @@ function measured(key: string, around: Around): Body | undefined {
 
     return extraOf(key, around);
 }
-// invariant: what an unreachable place last said is never shown as its present state.
+// invariant: what a place that is away last said is never shown as its present state.
 function dated(body: Body, around: Around): Body {
     const line = lastSeen(around);
-    return line === undefined || body.kind !== 'said' ? body : { ...body, line, tone: 'off' };
+    if (line === undefined) {
+        return body;
+    }
+    return body.kind === 'said'
+        ? { ...body, line, tone: 'off' }
+        : { kind: 'figure', line, verdict: true };
 }
 
 function extraOf(key: string, around: Around): Body | undefined {
@@ -173,7 +178,7 @@ function extraOf(key: string, around: Around): Body | undefined {
         return dated(networkBody(network), around);
     }
     if (key === 'awake' && awake) {
-        return awakeBody(awake);
+        return dated(awakeBody(awake), around);
     }
     return undefined;
 }

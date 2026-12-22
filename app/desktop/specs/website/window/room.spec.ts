@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { overflows } from './__setup__/checks.ts';
-import { boxOf, closed, shown, still, whole, windowOn } from './__setup__/drawn.ts';
+import { boxOf, closed, shown, still, visible, whole, windowOn } from './__setup__/drawn.ts';
 
 afterAll(closed);
 
@@ -37,9 +37,11 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         const rows = page.locator('.row.need');
         const verb = rows.first().locator('.btn').last();
         const before = await boxOf(verb);
+        const at = await boxOf(rows.nth(1));
 
-        // When - the first is hovered until its sentence is open
+        // When - the pointer passes over the first, then rests on it until its sentence is open
         await rows.first().hover();
+        const passing = await boxOf(rows.nth(1));
         await still(page);
         const [tip, next, after] = [
             await boxOf(rows.first().locator('.tip')),
@@ -47,7 +49,8 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
             await boxOf(verb),
         ];
 
-        // Then - it ends above the next row, and the button has not moved
+        // Then - passing moves nothing; open, it ends above the next row, and the button has not moved
+        expect(passing.y).toBe(at.y);
         expect(tip.height).toBeGreaterThan(0);
         expect(tip.y + tip.height).toBeLessThanOrEqual(next.y + 1);
         expect(after.y).toBe(before.y);
@@ -91,6 +94,45 @@ describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) =
         // Then - the twentieth has its row, and nothing scrolls sideways
         await shown(page, row, 19);
         await expect(overflows(page)).resolves.toBe(false);
+        await page.context().close();
+    });
+
+    test('a device nothing was read for is a card of one line', async () => {
+        // Given - the devices of the Command post, of which the engine reads the first alone
+        const page = await windowOn(website, engine, {
+            query: 'unserved',
+            route: 'overview',
+            width: 1440,
+        });
+        const bare = page.locator('.capc').nth(1);
+        const [card, head] = [await boxOf(bare), await boxOf(bare.locator('.hd'))];
+
+        // Then - no empty line under its name
+        expect(card.height).toBeLessThanOrEqual(head.height + 33);
+        await page.context().close();
+    });
+
+    test('on a phone no gauge of a machine moves with what another one lacks', async () => {
+        // Given - twenty machines, most of them without a result of their checks
+        const page = await windowOn(website, engine, {
+            query: 'drawn&crowd',
+            route: 'machines',
+            width: 390,
+        });
+        await shown(page, 'main tbody .nbtn', 19);
+        const gauges = await page.locator('main tbody tr').evaluateAll((rows) =>
+            rows.map((row) =>
+                [...row.querySelectorAll('.pmt')].map((one) => {
+                    const { left, right } = one.getBoundingClientRect();
+                    return `${String(Math.round(left))} ${String(Math.round(right))}`;
+                }),
+            ),
+        );
+        const copy = page.locator('main tbody tr', { hasText: 'development-linux-02' });
+
+        // Then - every row draws its three at the same places, and a copy reads as its model does
+        expect(new Set(gauges.map((one) => one.join(', '))).size).toBe(1);
+        await expect(visible(copy)).resolves.not.toMatch(/\b0%/u);
         await page.context().close();
     });
 });

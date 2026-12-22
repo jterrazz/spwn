@@ -11,8 +11,8 @@ import type {
 } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
-import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
-import { ago, day, gb, percent, plural, stamp } from '../../../../../application/fleet/said.ts';
+import { awayOf, freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
+import { ago, gb, percent, plural, stamp } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
 import { identity } from '../library/title.ts';
@@ -197,8 +197,7 @@ function segmentsOf(
 
 function vitalsOf(device: Device, operations: readonly Operation[]): string {
     if (device.reach === 'away') {
-        const seen = servedOf(device.lastSeen);
-        return seen === undefined ? 'Unreachable' : `Unreachable · last seen ${day(seen)}`;
+        return awayOf(device);
     }
     const cpu = servedOf(device.cpu);
     const disk = servedOf(device.diskFree);
@@ -222,21 +221,14 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const kept = servedOf(device.kept);
     const away = device.reach === 'away';
     const free = away ? undefined : freeMemory(device, operations);
-    const seen = servedOf(device.lastSeen);
-    const said = away
-        ? seen === undefined
-            ? 'Away'
-            : `Away since ${day(seen)}`
-        : free === undefined
-          ? undefined
-          : `${gb(free)} memory free`;
+    const said = away ? awayOf(device) : free === undefined ? undefined : `${gb(free)} memory free`;
     return {
         ...(said === undefined ? {} : { free: said }),
         id: device.id,
         ...(memory === undefined || kept === undefined
             ? {}
             : { kept: { name: `kept for macOS · ${gb(kept)}`, share: kept / memory } }),
-        label: `${device.name}: ${away ? 'unreachable' : (said ?? UNREAD_MEMORY)}`,
+        label: `${device.name}: ${said ?? UNREAD_MEMORY}`,
         measured: memory !== undefined,
         name: device.name,
         segments: memory === undefined ? [] : segmentsOf(device, operations, memory),

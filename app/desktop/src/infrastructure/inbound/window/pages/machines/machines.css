@@ -143,9 +143,11 @@
     .tbl.fleet tbody {
         display: block;
     }
+    /* invariant: the checks have a width of their own and the gauges end at the row's edge, so no column moves with what
+       another one lacks. */
     .tbl.fleet tr {
         display: grid;
-        grid-template-columns: 24px auto minmax(0, 1fr) auto;
+        grid-template-columns: 24px 72px minmax(0, 1fr) auto;
         grid-template-areas: 'c n n s' 'c k m m';
         align-items: center;
         gap: var(--sp1) var(--sp2);
@@ -188,7 +190,7 @@
         grid-area: m;
         display: flex;
         gap: var(--sp2);
-        justify-self: start;
+        justify-self: end;
         min-width: 0;
     }
     .tbl.fleet .hfrac {
@@ -197,6 +199,7 @@
     .pmt {
         position: relative;
         width: 60px;
+        min-width: 0;
         font: var(--f-mono);
         color: var(--t2);
         white-space: nowrap;
@@ -268,10 +271,6 @@
 }
 .bm b.hi {
     background: var(--warn);
-}
-.bm.off {
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--s3);
 }
 .tbl.fleet td.ldc {
     width: 1%;
@@ -370,6 +369,10 @@
             overflow-wrap: anywhere;
             white-space: normal;
             text-align: left;
+        }
+        /* invariant: a state is said whole: "Away since" and its date take a second line before they are cut. */
+        .tbl.fleet td.stc .st {
+            white-space: normal;
         }
         .tbl.fleet .kid .nbtn {
             padding-left: var(--sp2);

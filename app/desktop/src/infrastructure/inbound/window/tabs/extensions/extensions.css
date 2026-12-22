@@ -653,3 +653,8 @@ button.xcard:hover {
     width: 12px;
     height: 12px;
 }
+.because {
+    display: grid;
+    gap: var(--sp1);
+    margin-top: var(--sp2);
+}

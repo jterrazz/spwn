@@ -12,11 +12,16 @@ import type {
 } from '../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../application/fleet/read.ts';
-import { engineName, ghostPose, machineState } from '../../../../application/fleet/rules.ts';
+import {
+    awayOf,
+    engineName,
+    ghostPose,
+    machineState,
+} from '../../../../application/fleet/rules.ts';
 import type { Pose } from '../../../../application/fleet/rules.ts';
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import { headingOf } from '../pages/library/title.ts';
-import type { IconName } from '../parts/icons.tsx';
+import { machineIcon } from '../parts/machine-icon.ts';
 import { useRead } from './context.tsx';
 import { tabOf } from './modules.ts';
 import { othersUnread } from './stale.tsx';
@@ -32,34 +37,8 @@ export type Heard = {
     readonly operations: Read<readonly Operation[]>;
 };
 
-// value: the icons a Machinefile may name in the tree; one it does not know is drawn as the plain cube.
-const MACHINEFILE_ICONS: Readonly<Record<string, IconName>> = {
-    bug: 'bug',
-    calc: 'calc',
-    chart: 'chart',
-    code: 'code',
-    film: 'film',
-    headset: 'headset',
-    host: 'host',
-    pen: 'pen',
-    scale: 'scale',
-    search: 'search',
-    server: 'server',
-    servercog: 'servercog',
-    telescope: 'telescope',
-    term: 'term',
-    usersearch: 'usersearch',
-    wrench: 'wrench',
-};
-
 function valueOf<T>(read: Read<T>): T | undefined {
     return read.kind === 'read' ? read.value : undefined;
-}
-
-function iconOf(machine: Machine, library: readonly LibraryEntry[]): IconName {
-    const file = servedOf(machine.machinefile);
-    const icon = servedOf(library.find((entry) => entry.id === file)?.icon ?? 'cube');
-    return (icon === undefined ? undefined : MACHINEFILE_ICONS[icon]) ?? 'cube';
 }
 
 function spawningOf(operation: Operation | undefined, now: number): Spawning | undefined {
@@ -115,7 +94,7 @@ function machineOf(machine: Machine, device: Device, around: Around): TreeMachin
     const spawning = spawningOf(operation, around.now);
     const spawned = spawnedOf(machine.id, valueOf(around.heard.operations) ?? [], around.now);
     return {
-        icon: iconOf(machine, valueOf(around.heard.library) ?? []),
+        icon: machineIcon(machine, valueOf(around.heard.library) ?? []),
         id: machine.id,
         name: machine.name,
         ...(spawned ? { spawned } : {}),
@@ -134,6 +113,7 @@ function deviceOf(device: Device, around: Around): TreeDevice {
         ),
         name: device.name,
         reach: servedOf(device.reach) ?? 'unmeasured',
+        ...(device.reach === 'away' ? { word: awayOf(device) } : {}),
     };
 }
 

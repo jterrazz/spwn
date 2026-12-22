@@ -74,7 +74,7 @@ describe('rows', () => {
         ]);
     });
 
-    test('every device heads its machines, each with its kind, its state and the verb that state allows', () => {
+    test('every device heads its machines, each with the icon of its Machinefile, its state and the verb that state allows', () => {
         // Given - the demo's fleet
         const rows = DRAWN.map((row) => [
             row.id,
@@ -87,14 +87,14 @@ describe('rows', () => {
         // Then - nine rows in the demo's order
         expect(rows).toStrictEqual([
             ['mac-mini', true, 'host', 'running', undefined],
-            ['development-linux', false, 'vmlin', 'running', 'Stop'],
-            ['development-macos', false, 'vmmac', 'running', 'Stop'],
-            ['tmp-bench4', false, 'vmlin', 'stopped', 'Start'],
-            ['tmp-desktop1-build', false, 'vmmac', 'silent', 'Restart'],
+            ['development-linux', false, 'code', 'running', 'Stop'],
+            ['development-macos', false, 'term', 'running', 'Stop'],
+            ['tmp-bench4', false, 'wrench', 'stopped', 'Start'],
+            ['tmp-desktop1-build', false, 'wrench', 'silent', 'Restart'],
             ['macbook-pro', true, 'host', 'running', undefined],
-            ['web-server', false, 'vmlin', 'running', 'Stop'],
+            ['web-server', false, 'server', 'running', 'Stop'],
             ['mac-mini-old', true, 'host', 'away', undefined],
-            ['studio-infrastructure', false, 'vmlin', 'away', undefined],
+            ['studio-infrastructure', false, 'server', 'away', undefined],
         ]);
     });
 

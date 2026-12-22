@@ -89,6 +89,14 @@ function NeedsHere({
     );
 }
 
+// value: what an away history is said of: the Mac of the page, or the one its machine runs on.
+function awayWord(place: Parameters<typeof idOf>[0]): string | undefined {
+    if (place.device.reach !== 'away') {
+        return undefined;
+    }
+    return place.kind === 'device' ? 'this Mac' : place.device.name;
+}
+
 export function Overview({
     acting,
     journal,
@@ -133,6 +141,7 @@ export function Overview({
                 </div>
             )}
             <History
+                away={awayWord(place)}
                 journal={journal}
                 local={place.kind === 'device' && place.device.local}
                 now={now}
