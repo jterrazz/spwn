@@ -95,12 +95,13 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## extensions
 
-| Command                                   | Call              | Link eligibility | Takes         | Options                            |
-| ----------------------------------------- | ----------------- | ---------------- | ------------- | ---------------------------------- |
-| `spwn extensions list`, `spwn extensions` | `extensions.list` | No               |               |                                    |
-| `spwn extensions off`                     | `extensions.off`  | No               | `<extension>` | `--machine, -m <machine>` `--plan` |
-| `spwn extensions on`                      | `extensions.on`   | No               | `<extension>` | `--machine, -m <machine>` `--plan` |
-| `spwn extensions show`                    | `extensions.show` | No               | `<extension>` |                                    |
+| Command                                   | Call               | Link eligibility | Takes         | Options                            |
+| ----------------------------------------- | ------------------ | ---------------- | ------------- | ---------------------------------- |
+| `spwn extensions list`, `spwn extensions` | `extensions.list`  | No               |               |                                    |
+| `spwn extensions off`                     | `extensions.off`   | No               | `<extension>` | `--machine, -m <machine>` `--plan` |
+| `spwn extensions on`                      | `extensions.on`    | No               | `<extension>` | `--machine, -m <machine>` `--plan` |
+| `spwn extensions show`                    | `extensions.show`  | No               | `<extension>` |                                    |
+| `spwn extensions state`                   | `extensions.state` | No               |               | `--machine, -m <machine>`          |
 
 ## hypervisor
 

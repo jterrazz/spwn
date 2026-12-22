@@ -76,6 +76,10 @@ export type Given = {
     readonly opted: readonly string[];
 };
 
+// value: whether an extension is on, and what decided it: the line of the followed file, its owner's switch, or the
+// default.
+export type Decided = { readonly from: 'default' | 'file' | 'switch'; readonly on: boolean };
+
 export class Switches {
     readonly #given: Given;
 
@@ -115,16 +119,36 @@ export class Switches {
     // invariant: one order: the followed file's line, which Spwn never writes; the switch its owner turned; then the
     // default, on, or off for an extension marked `opt`.
     async turnedOn(context: Context, machine: string, name: string): Promise<boolean> {
+        const { on } = await this.decided(context, machine, name);
+        return on;
+    }
+
+    // value: whether an extension is on for a machine, and which of the three decided it.
+    async decided(context: Context, machine: string, name: string): Promise<Decided> {
         const [, said] = await this.#line(context, machine, name);
-        return said ?? (await this.#switched(context, machine, name));
+        return said === undefined
+            ? await this.#switched(context, machine, name)
+            : { from: 'file', on: said };
+    }
+
+    // value: the file a machine follows, by its name, empty when it follows none or when it could not be read.
+    async followed(context: Context, machine: string): Promise<string> {
+        try {
+            const [file] = await this.declared(context, machine);
+            return file;
+        } catch {
+            return '';
+        }
     }
 
     // value: the switch the memory holds for an extension on a machine, or its default where no owner turned one.
-    async #switched(context: Context, machine: string, name: string): Promise<boolean> {
+    async #switched(context: Context, machine: string, name: string): Promise<Decided> {
         const [switched, found] = await this.#given
             .book()
             .get(context, kept(await this.#creation(context, machine), name));
-        return found && switched !== undefined ? switched.on : !this.#given.opted.includes(name);
+        return found && switched !== undefined
+            ? { from: 'switch', on: switched.on }
+            : { from: 'default', on: !this.#given.opted.includes(name) };
     }
 
     // invariant: an extension turns its own switch through the owner's one write; a file that names it answers its name.
@@ -199,7 +223,8 @@ export class Switches {
     // value: the switch as the memory holds it, none when its row cannot be read, which turning it writes over.
     async #standing(context: Context, machine: string, name: string): Promise<boolean | undefined> {
         try {
-            return await this.#switched(context, machine, name);
+            const { on } = await this.#switched(context, machine, name);
+            return on;
         } catch (error) {
             if (failure(error).mode.code === damaged.code) {
                 return undefined;

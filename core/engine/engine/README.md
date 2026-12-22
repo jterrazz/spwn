@@ -129,6 +129,12 @@ The program lists the few jobs that only let a hold go (`World.releasing`).
 They run while the switch is off or unread too, so a kept Mac still ends its
 hold on a low battery. An extension cannot claim this for its own job.
 
+### Which of the three decided?
+
+`extensions state --machine <machine>` says for each extension whether it is on,
+off, absent on that kind of machine, or not read, and whether the file, the
+owner's switch or the default decided it. It writes nothing.
+
 ### What does turning a switch do?
 
 `extensions on` and `extensions off` take `--plan`. It names the machine
