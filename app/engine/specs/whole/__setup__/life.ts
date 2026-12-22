@@ -165,3 +165,8 @@ export async function call(place: Place, line: string): Promise<string> {
     const answered = await asked(place.socket, line);
     return answered.split('\n').find((said) => !said.startsWith('{"operation":')) ?? '';
 }
+
+// value: the answer to a machine made from `base`, an image of the ground no record of Spwn's names: the machine, then
+// the sentence that says what Spwn does not know of its login.
+export const madeByHand =
+    '{"answer":{"id":"dev","name":"dev","state":"stopped","disk":50,"note":"Spwn did not make the image base and does not know how its login was set, so it will never remove or change a password it did not set."}}';

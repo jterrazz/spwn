@@ -44,6 +44,7 @@ commands:
           - ports.unknown-audience
           - ports.no-tailscale
           - ports.signed-out
+          - ports.tailscale-unclear
           - ports.taken
           - ports.no-funnel-port
           - ports.still-shared
@@ -51,7 +52,7 @@ commands:
           - ports.unreadable
       question:
           title: 'Share this port with the internet?'
-          detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.'
+          detail: 'Anyone on the internet reaches the port once it is shared, through its Mac when a guest has no Tailscale signed in; a private share asks nothing.'
           loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.'
     - call: ports.unshare
       on: machine

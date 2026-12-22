@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import { defineExtension, machineSpace, runOnMachine } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
+import { uncovered } from '../../../machine/machinefile/internal/domain/covering.ts';
+import type { Held } from '../../../machine/machinefile/internal/domain/covering.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
 import { lay } from '../__setup__/laid.ts';
@@ -272,6 +274,28 @@ describe('attacks', () => {
         // Then - its plan is refused, or answered as not covered: never covered
         const [exit, out] = await on.run('machinefile', 'covered', digest, '--on', 'dev');
         expect(exit === 0 && out.includes('"covered":true')).toBe(false);
+    });
+
+    // invariant: a version a preview named in words of its own is not one it left to the guest: only the version said to
+    // be chosen at install may be filled, so a file that pins another version between the two is not covered.
+    test('a version the preview did not leave to the machine is filled by none', () => {
+        // Given - a step previewed at a version, and one previewed at the version the guest chooses
+        const step = (version: string) => ({
+            asked: { name: 'tool', version, way: 'apt' },
+            does: `install tool (${version}) with apt for tool`,
+            key: 'plugins',
+            run: ['apt-get', 'install', `tool=${version}`],
+        });
+
+        // Then - the plan at another version is outside the first and within the second, and never as administrator
+        const mark = 'chosen-at-install';
+        const strange = (seen: Held, real: Held) => uncovered([seen], [real], mark).strange.length;
+        expect([
+            strange(step('1.0'), step('2.0')),
+            strange(step(mark), step('2.0')),
+            strange(step(mark), { ...step('2.0'), root: true }),
+            strange(step(mark), { ...step('2.0'), asked: { ...step('2.0').asked, name: 'other' } }),
+        ]).toStrictEqual([1, 0, 1, 1]);
     });
 
     // invariant: an act on the machine, even one that ran nothing, ends the press.

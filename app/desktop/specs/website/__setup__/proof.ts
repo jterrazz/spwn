@@ -204,12 +204,14 @@ function held(transport: Transport): Transport {
         if (stall === 'disk.gap' && call === 'activity.show' && input.span === '1h') {
             samples += 1;
             const disk = { total: 100 * 1024 ** 3, used: 60 * 1024 ** 3 };
+            const at = new Date().toISOString();
             const sample = {
+                at,
                 busy: 20,
                 memory: { used: 4 * 1024 ** 3, total: 16 * 1024 ** 3 },
                 disk,
             };
-            const latest = samples === 2 ? { unread: 'not running' } : sample;
+            const latest = samples === 2 ? { at, unread: 'not running' } : sample;
             tell({
                 kind: 'line',
                 line: JSON.stringify({ answer: { disk, samples: [sample, latest] } }),

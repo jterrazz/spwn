@@ -1,7 +1,7 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Given } from '../../contract/documents.ts';
-import { badFile, noFile, unreadable } from '../../contract/modes.ts';
+import { badFile, noFile, planChanged, unreadable } from '../../contract/modes.ts';
 import { resolve } from '../domain/machinefile.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import type { Files } from './gateway/files.ts';
@@ -17,11 +17,14 @@ export type Pin = { readonly source: string; readonly commit: string };
 // the door's reason, never read some other way. A file of a shared source leaves the commit it was read at among the
 // pins.
 async function one(files: Files, context: Context, file: string, pins: Pins): Promise<Declared> {
-    let found: readonly [ReadonlyMap<string, string>, boolean, string?];
+    let found: Awaited<ReturnType<Files['read']>>;
     try {
         found = await files.read(context, file);
     } catch (error) {
-        if (held(error)?.mode.code === unreadable.code) {
+        if (
+            held(error)?.mode.code === unreadable.code ||
+            held(error)?.mode.code === planChanged.code
+        ) {
             throw error;
         }
         throw badFile.because(file, error);
@@ -75,4 +78,35 @@ export function pinned(pins: Pins): readonly Pin[] {
     return [...pins]
         .toSorted(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
         .map(([source, commit]) => ({ source, commit }));
+}
+
+// invariant: a shared name alone proves nothing. Each member of a repository chain must
+// have a full revision from the Library. One beat cannot cross a source update.
+export function tracked(files: Files) {
+    const revisions = new Map<string, string>();
+    const origins: Record<string, string> = {};
+    let shared = true;
+    const read: Files['read'] = async (context, name) => {
+        const answer = await files.read(context, name);
+        const commit = answer[2] ?? '';
+        const source = name.split('/')[0] ?? '';
+        shared &&=
+            /^@[a-z][a-z0-9-]*\//u.test(name) &&
+            source !== '@spwn' &&
+            source !== '@yours' &&
+            /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u.test(commit);
+        if (name.startsWith('@')) {
+            if (revisions.has(source) && revisions.get(source) !== commit) {
+                throw planChanged.of(name);
+            }
+            revisions.set(source, commit);
+            origins[source] = answer[3] ?? '';
+        }
+        return answer;
+    };
+    return {
+        read,
+        shared: () => shared && revisions.size > 0,
+        sources: (): Readonly<Record<string, string>> => ({ ...origins }),
+    };
 }

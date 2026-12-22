@@ -56,12 +56,20 @@ Lockdown on `nat` uses the same first boot. Only a request with shares
 needs a second boot there. A normal `nat` start with no lockdown can
 use the shares immediately.
 
-**Check the guest after an interruption.** A crash between boots can
-leave it running behind the Mac. Engine shutdown does not guarantee
-a stop. The hypervisor's `opened` operation can check named running
-guests and attempt to stop those it cannot verify. It never bridges
-them. [Fleet composition](../../core.ts) opens Tart on demand and does
-not call that recovery operation at startup.
+**A start that ends badly leaves nothing to repair.** The engine reserves a
+private boot in the guest's own folder, `vms/vms/<guest>/.spwn-pending`,
+before it asks for it. Whether the lockdown fails, the second boot fails
+or you cancel, the engine [stops the guest and looks again](internal/application/guarded.ts).
+A boot cancelled before the guest came up is [watched until its run ends](internal/infrastructure/tart/live.ts)
+or the guest appears and is stopped. Once it is seen stopped, the
+reservation goes and the next start works.
+
+Only an engine that died in the middle, or a guest that would not stop,
+leaves the reservation. The next start then answers `hypervisor.interrupted`
+and boots nothing. `spwn machines stop <machine> --yes` stops the guest if
+it still runs, checks the list, then clears the doubt. The reservation
+belongs to that creation of the guest: a delete takes it away and a
+machine made again under the name has none.
 
 ## Which address can I trust?
 
@@ -101,8 +109,9 @@ on the next request. On macOS, if Tart is missing, the engine tries to
 It does not replace an occupied destination or upgrade a trusted copy
 when a later build changes the release URL.
 
-- This build selects the Tart 2.42.0 URL. It supplies **no expected
-  archive digest**. Trust the source before fetching. System `curl`
+- This build pins the Tart 2.42.0 URL and the SHA-256 of `tart.tar.gz`
+  from the [release checksums](https://github.com/openai/tart/releases/download/2.42.0/tart_2.42.0_checksums.txt).
+  Changed bytes are refused before even listing the archive. System `curl`
   starts with `--disable` to skip local configuration, permits only HTTPS
   including redirects and limits the download to 32 MiB.
 - System `tar` lists the archive with numeric owners before extraction.
@@ -139,6 +148,12 @@ A [configuration read](internal/infrastructure/tart/system.ts) uses
 `cpuCount` and `memorySize` directly without running Tart. Missing or
 invalid counts can be omitted. Memory is rounded down to whole MiB.
 An unreadable file can fail the request.
+
+While a fleet watch is open, a change to the config file, its parent
+directory or its [Tart write lock](https://github.com/cirruslabs/tart/blob/2.42.0/Sources/tart/VMDirectory.swift#L45-L59)
+can prompt an earlier list. The [door](../../../native/door/README.md#which-arguments-are-valid)
+checks the lock without taking it. Only the list supplies guest state.
+If the signal stays unavailable, the ordinary list schedule still applies.
 
 A [share](internal/domain/source.ts) needs a clean absolute folder other
 than `/`. No empty, dot or parent segments, trailing slash, colon, comma

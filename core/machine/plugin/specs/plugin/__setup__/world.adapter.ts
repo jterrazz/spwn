@@ -8,6 +8,7 @@ import { aptAnswers } from './apt.adapter.ts';
 import { batchAnswers } from './batch.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
+import { Copies, poured } from './copies.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
 import { masAnswers } from './mas.adapter.ts';
@@ -83,24 +84,8 @@ export const miseInstaller = 'https://mise.run';
 // value: the folder of the store's plugins.
 const storeFolder = join(import.meta.dir, '../../../../../../store/plugins');
 
-// value: the value at a key of a document of keys, none for anything else.
-function field(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-        ? new Map<string, unknown>(Object.entries(value)).get(key)
-        : undefined;
-}
-
-// value: the store's written script of Bun, which fetches the script its maker serves and runs it with its switch that
-// leaves the shell's startup files alone.
-function bunWritten(): string {
-    const parsed: unknown = Bun.YAML.parse(readFileSync(join(storeFolder, 'bun.yaml'), 'utf8'));
-    const scripts = field(field(field(parsed, 'app'), 'install'), 'script');
-    const run = field(Array.isArray(scripts) ? scripts.at(0) : undefined, 'run');
-    return typeof run === 'string' ? run : '';
-}
-
 // value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
-export const bunPlaced = `/bin/sh -c ${bunWritten()}`;
+export const bunPlaced = `/bin/sh -c ${readFileSync(join(storeFolder, 'bun/scripts/install.sh'), 'utf8')}`;
 
 // value: the program each installer of the world puts on the machine once it ran, by the script it served.
 const installers = new Map([
@@ -126,6 +111,7 @@ export type System = 'bare macos' | 'linux' | 'macos';
 // Homebrew no longer hold, which fail a read of several names whole, the exit Bun reads its
 // global packages with, and whether it is a Mac that had no Homebrew.
 type Held = {
+    readonly scripts: Map<string, () => Ran>;
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
     readonly archive: Map<string, string>;
@@ -136,6 +122,18 @@ type Held = {
     readonly homeFiles: Home;
     readonly packages: ReadonlySet<string>;
 };
+
+function runInstaller(state: Held, body: string): Ran {
+    const run = state.scripts.get(body);
+    if (run !== undefined) {
+        return run();
+    }
+    const installer = installedBy(body);
+    if (installer !== undefined) {
+        state.held.add(installer);
+    }
+    return { exit: 0, output: '' };
+}
 
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
 // ends well, and the store's written script of Bun puts Bun on the machine.
@@ -149,17 +147,11 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         args[0] === '-c' &&
         args.length === 2
     ) {
-        const installer = installedBy(args[1] ?? '');
-        if (installer !== undefined) {
-            state.held.add(installer);
-        }
-        return { exit: 0, output: '' };
+        return runInstaller(state, args[1] ?? '');
     }
     return undefined;
 }
 
-// value: what Homebrew answers on a Mac that had none: no program `brew` until its installer ran; then the casks and
-// formulae it holds, each put there by an install, and every other question as the managers of the world answer it.
 function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     const brewed = argv[0] === 'env' ? argv.slice(3) : argv;
     if (state.bare && /^test -[ex] \/opt\/homebrew\/bin\/brew$/u.test(brewed.join(' '))) {
@@ -171,6 +163,10 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     if (!state.held.has('brew')) {
         return { exit: 127, output: '' };
     }
+    return listedOrInstalled(state, brewed);
+}
+
+function listedOrInstalled(state: Held, brewed: readonly string[]): Ran | undefined {
     const [, verb, kind = '', name = ''] = brewed;
     const of = `${kind.slice('--'.length)}:`;
     if (verb === 'list') {
@@ -178,8 +174,11 @@ function brewAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
     }
     if (['install', 'upgrade'].includes(String(verb))) {
+        if (verb === 'install' && state.held.has(`${of}${name}`)) {
+            return { exit: 0, output: '' };
+        }
         state.held.add(`${of}${name}`);
-        return { exit: 0, output: '' };
+        return poured(kind.slice(2), name, String(verb));
     }
     return undefined;
 }
@@ -261,19 +260,14 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     return { exit: 127, output: '' };
 }
 
-// value: a machine of the world of the proofs, a fresh Ubuntu or a fresh Mac whose Homebrew holds nothing: apt and
-// Homebrew hold one package of every name asked, at a version (apt at 1.0 unless `archive` says otherwise), and it
-// holds none installed (`dpkg-query` knows none, `brew list` lists none). It holds no Bun until the script the
-// maker of Bun serves ran on it; then Bun's registry holds one package of every name asked, at 1.0.0, unless `registry`
-// says otherwise. What a step installs is on it after, unless `fails` names its first words. The installer packages
-// its network serves are `packages`, each by its address. Every command no plan asks answers as a
-// program the machine lacks.
+// value: the machine answers package probes from the same state its managers change.
 export class World extends Machine {
+    readonly scripts = new Map<string, () => Ran>();
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();
     readonly unknown = new Set<string>();
-    readonly held = new Set<string>();
+    readonly held = new Copies();
     readonly packages = new Set<string>();
     listExit = 0;
     readonly homeFiles: Home = new Map();
@@ -287,7 +281,9 @@ export class World extends Machine {
             value: async (...given: Parameters<Machine['run']>): Promise<Ran> => {
                 const [, ...command] = given;
                 this.ran.push(command.join(' '));
-                return await Promise.resolve(answered(this, told, command));
+                return await Promise.resolve(
+                    this.held.receipt(command) ?? answered(this, told, command),
+                );
             },
         });
     }

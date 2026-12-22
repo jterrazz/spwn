@@ -181,7 +181,7 @@ describe('mac', () => {
 
         // Then - the first is refused in the Mac's name, the second in the guest's, and nothing is served
         expect([out, alone]).toStrictEqual([
-            'ports.signed-out: This Mac',
+            'ports.signed-out: This Mac, which would share 9000 of dev',
             'ports.no-tailscale: dev',
         ]);
         expect(servedBy(mac)).toStrictEqual([]);

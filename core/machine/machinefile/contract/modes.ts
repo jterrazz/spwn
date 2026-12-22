@@ -92,6 +92,34 @@ export const nightRefused = new Mode({
     when: 'the plan of the night has admin steps, and nobody is there at night to give the rights, so none of its steps ran',
 });
 
+export const nightUnpinned = new Mode({
+    code: 'machinefile.night-unpinned',
+    repair: 'review the shared file, then follow it again with `spwn machinefile follow <file> --on <machine>`, which keeps its hour',
+    type: refused,
+    when: 'the night added nothing new, since the shared file now reads a source you have not allowed; `spwn machinefile follow` with the same file allows it',
+});
+
+export const nightEnded = new Mode({
+    code: 'machinefile.night-ended',
+    repair: 'nothing to do: `spwn machinefile list --on <machine>` says what it follows now, and when',
+    type: refused,
+    when: 'you changed what the machine follows, or its hour, while the night worked, so the night stopped there',
+});
+
+export const nightWaits = new Mode({
+    code: 'machinefile.night-waits',
+    repair: 'review the plan and apply it with `spwn machinefile apply --on <machine>`',
+    type: refused,
+    when: 'new work of a project file waits for a person, since the night applies shared files alone; `spwn machinefile apply` reviews it',
+});
+
+export const nightCut = new Mode({
+    code: 'machinefile.night-cut',
+    repair: 'read what is left with `spwn machinefile plan --on <machine>` by day',
+    type: failed,
+    when: 'the night was interrupted before it finished; it is tried again once, then left for `spwn machinefile plan` by day',
+});
+
 export const applying = new Mode({
     code: 'machinefile.applying',
     repair: 'wait for it to end, then run it again: `spwn machinefile list` says what the night left',

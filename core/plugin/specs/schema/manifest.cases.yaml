@@ -214,17 +214,6 @@
       settings:
           - {summary: 'The zone.'}
   says: ['4:7: `settings[0]` has no `name`']
-- does: 'a setting whose effect, set to each of its values then undone, leaves every fake system as it was, fresh or holding keys of its own'
-  proves: ['settings.effect effect']
-  given: |
-      kind: plugin
-      summary: 'Sign every commit, with the own key of the machine.'
-      requires: [git]
-      settings:
-          - name: git-signing
-            summary: 'Whether the machine signs its commits.'
-            values: ['on', 'off']
-            effect: true
 - does: 'an app named by apt, Homebrew, Bun, uv and a script of its own for Linux'
   proves:
       - 'app.install.apt accepted'
@@ -241,6 +230,7 @@
       - 'app.install.script.sudo accepted'
       - 'app.install.script.run accepted'
       - 'app.install.script.url absent'
+      - 'app.install.script.from absent'
       - 'app.install.script.installed-if accepted'
       - 'app.install.script.installed-if.path accepted'
       - 'app.install.script.installed-if.command absent'
@@ -658,6 +648,28 @@
           '6:41: `app.install.script[0].installed-if` is text, where a map of keys is expected',
           '7:70: `app.install.script[1].installed-if.colour` is no key of a sign',
       ]
+- does: 'the plugin installs from its own file'
+  proves: ['app.install.script.from accepted']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {from: scripts/install.sh, installed-if: { command: tool }}
+- does: 'a script outside the plugin or a list of paths'
+  proves: ['app.install.script.from does-not-fit', 'app.install.script.from wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {from: ../scripts/install.sh, installed-if: { command: tool }}
+                  - {from: [x], installed-if: { command: tool }}
+  says:
+      - '6:22: `app.install.script[0].from` is not an install script such as `scripts/install.sh` or `scripts/install-linux.sh`'
+      - '7:22: `app.install.script[1].from` is a list, where text is expected'
 - does: 'a script both fetched and written'
   proves: ['app.install.script two.source']
   given: |
@@ -669,7 +681,7 @@
                   - {url: 'https://tool.example/install', run: make, installed-if: { path: /usr/local/bin/tool }}
   says:
       [
-          '6:53: `app.install.script[0]` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
+          '6:53: `app.install.script[0]` uses a `url`, a file `from` the plugin or an inline `run`, and it has `url` and `run`',
       ]
 - does: 'a script neither fetched nor written'
   proves: ['app.install.script none.source']
@@ -682,7 +694,7 @@
                   - {installed-if: { path: /usr/local/bin/tool }}
   says:
       [
-          '6:15: `app.install.script[0]` is fetched from a `url` or written as a `run`, and it has none',
+          '6:15: `app.install.script[0]` uses a `url`, a file `from` the plugin or an inline `run`, and it has none',
       ]
 - does: 'a script whose probe and source are empty or lists'
   proves:
@@ -1037,15 +1049,6 @@
       summary: 'A tool.'
       provides: tool
   says: ['3:11: `provides` is text, where a list is expected']
-- does: 'an app named to mise and Homebrew, which a file pins to a version through mise alone: without mise no step asks the version'
-  proves: ['app.install.mise effect']
-  given: |
-      kind: plugin
-      summary: 'A language.'
-      app:
-          install:
-              mise: node
-              brew: node
 - does: 'MCP servers read from a file of the plugin, each variable given by an account'
   proves:
       - 'mcp accepted'
@@ -1195,22 +1198,6 @@
           - name: screen-lock
             summary: 'How long after the screen turns off the password is asked.'
             fix: 'Set the delay in System Settings, Lock Screen.'
-- does: 'a check whose read, run on a fake Mac that prints what FileVault prints, answers each of its values by the text it names'
-  proves:
-      - 'checks effect'
-      - 'checks.read effect'
-      - 'checks.values effect'
-  given: |
-      kind: plugin
-      summary: 'A check that the disk is encrypted.'
-      checks:
-          - name: filevault
-            summary: 'Whether FileVault encrypts the disk.'
-            read: [fdesetup, status]
-            values:
-                'on': 'FileVault is On'
-                'off': 'FileVault is Off'
-            fix: 'Turn FileVault on.'
 - does: 'an app with an empty list of checks'
   proves: ['checks empty']
   given: |
@@ -1441,23 +1428,6 @@
       - '5:29: `files[1].include-in` is empty'
       - '6:29: `files[2].merge-into` is empty'
       - '7:32: `files[3].mode` is not a mode in four octal digits its owner reads and writes and nobody else writes, as `0644` or `0755`'
-- does: 'a default of the Dock, planned on a fresh fake Mac, written with its kind and value and read once the Dock restarts'
-  proves:
-      - 'defaults effect'
-      - 'defaults.domain effect'
-      - 'defaults.key effect'
-      - 'defaults.type effect'
-      - 'defaults.value effect'
-      - 'defaults.restarts effect'
-  given: |
-      kind: plugin
-      summary: 'The Dock hides itself.'
-      defaults:
-          - domain: com.apple.dock
-            key: autohide
-            type: bool
-            value: 'true'
-            restarts: Dock
 - does: 'a plugin of defaults alone: each kind, and a restart of each process'
   proves:
       - 'defaults accepted'

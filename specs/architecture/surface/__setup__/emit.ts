@@ -99,6 +99,15 @@ function isolated(api: Api, overlay: Overlay, options: ts.CompilerOptions): void
     }
 }
 
+export function programOf(paths: readonly string[], overlay: Overlay): ts.Program {
+    const options = optionsOf();
+    return ts.createProgram(
+        paths.map((path) => join(root, path)),
+        options,
+        hostOf(options, overlay),
+    );
+}
+
 function readOf(api: Api, overlay: Overlay): Read {
     const options = optionsOf();
     isolated(api, overlay, options);

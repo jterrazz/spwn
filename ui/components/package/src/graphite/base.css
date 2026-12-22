@@ -63,7 +63,7 @@ ol {
 }
 
 :focus-visible {
-    outline: 2px solid var(--acc);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
 

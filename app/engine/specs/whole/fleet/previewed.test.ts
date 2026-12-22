@@ -1,0 +1,70 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { endedWithin, unmade } from '../__setup__/homes.ts';
+import { dataOf, digestOf, doesOf, openedOver, outcome, said } from './__setup__/fleet.ts';
+
+const jobs = ['bookkeeper', 'customer-support', 'data-analyst', 'developer', 'video-editor'];
+
+afterAll(async () => {
+    await unmade();
+});
+
+// value: the names a preview says of one kind, or the words of its unknown parts.
+function saidOf(stdout: string, list: string, field: string): readonly unknown[] {
+    const rows = dataOf(stdout, list);
+    return (Array.isArray(rows) ? rows : []).map((one: unknown) =>
+        typeof one === 'object' && one !== null ? Reflect.get(one, field) : undefined,
+    );
+}
+
+describe('previewed', () => {
+    // invariant: each job the store ships is previewed whole before any machine exists, and the plan of the machine the
+    // same press creates from it is covered, to the step.
+    test.each(jobs)(
+        'the job %s is previewed with no machine, and the plan of its new machine is covered',
+        async (job) => {
+            // Given - an isolated fleet with just the Ubuntu image
+            const { engine, place } = await openedOver('linux');
+            const image = join(place.machines, 'vms', 'ubuntu-24.04');
+            mkdirSync(image, { mode: 0o700 });
+            writeFileSync(join(image, 'config.json'), '{"os":"linux"}', { mode: 0o600 });
+            const run = (...args: readonly string[]) => said(place, args);
+            const file = `@spwn/${job}`;
+            try {
+                // When - it is previewed, created with that preview and started, and its plan held to it
+                const seen = run('machinefile', 'preview', file, '--system', 'linux', '--json');
+                const digest = digestOf(seen.stdout);
+                const made = [
+                    run('machines', 'create', 'dev', '--from', file, '--preview', digest),
+                    run('machines', 'start', 'dev'),
+                ];
+                const held = run('machinefile', 'covered', digest, '--on', 'dev', '--json');
+                const planned = run('machinefile', 'plan', '--on', 'dev', '--json');
+
+                // Then - nothing differs, every step of the plan was shown, and nothing is left unread but its versions
+                expect([seen, ...made, held, planned].map(outcome)).toStrictEqual(
+                    Array.from({ length: 5 }, () => [0, '']),
+                );
+                expect([
+                    dataOf(held.stdout, 'differences'),
+                    dataOf(held.stdout, 'absent'),
+                    dataOf(held.stdout, 'covered'),
+                ]).toStrictEqual([[], [], true]);
+                expect(doesOf(planned.stdout).length).toBe(doesOf(seen.stdout).length);
+                expect(doesOf(planned.stdout).length).toBeGreaterThan(5);
+                expect(saidOf(seen.stdout, 'plugins', 'name')).toContain('@spwn/job-workspace');
+                expect(saidOf(seen.stdout, 'sources', 'name')).toContain('@spwn/job-base');
+                expect(
+                    saidOf(seen.stdout, 'unknown', 'says').filter((one) =>
+                        /what the command|the script/u.test(String(one)),
+                    ),
+                ).toStrictEqual([]);
+            } finally {
+                await engine.stdin.end();
+                await endedWithin(engine);
+            }
+        },
+        120_000,
+    );
+});

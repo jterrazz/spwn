@@ -145,18 +145,22 @@ type Held = {
     readonly state: Mutable;
 };
 
-function usageOf({ cached, devices, state }: Held, machine: string, metric: Metric): Series {
+function usageOf(
+    { cached, devices, state }: Held,
+    machine: string,
+    metric: Metric,
+    at: number,
+): Series {
     const key = `${machine}:${metric}`;
     const known = cached.get(key);
     if (known !== undefined) {
         return known;
     }
-    const series = seriesOf(
-        machine,
-        metric,
-        baseOf(state, devices, machine, metric),
-        metric === 'cpu' ? 100 : (state.machines[machine]?.mem ?? 0),
-    );
+    const series = seriesOf(machine, metric, {
+        base: baseOf(state, devices, machine, metric),
+        max: metric === 'cpu' ? 100 : (state.machines[machine]?.mem ?? 0),
+        at,
+    });
     cached.set(key, series);
     return series;
 }
@@ -217,6 +221,7 @@ function demoFleet(options: Options): Fleet {
                           { cached, devices: devicesOf(state, variant, at), state },
                           machine,
                           metric,
+                          at.now,
                       ),
             ),
         usual: (call) => (variant === 'unserved' ? UNSERVED : (usualOf(call) ?? UNSERVED)),

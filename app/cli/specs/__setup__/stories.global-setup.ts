@@ -14,11 +14,20 @@ const [socket, ready] = process.argv.slice(2);
 createServer((connection) => connection.once('data', () => connection.destroy())).listen(socket, () => writeFileSync(ready, 'ready'));
 `;
 
+// invariant: match the complete inGuest prefix once. Both shell programs are data, including a nested door.
+const wrapper = [
+    '/bin/sh',
+    '-c',
+    'PATH="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"',
+];
+
 // invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME, as the oracle's
-// replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes. A
+// replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes, the folder itself removed by a delete. A
 // TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
-const OWN_TART = `import { existsSync, readdirSync, rmSync } from 'node:fs';
+// invariant: only a guest with replies.json answers exec. Match arguments as data, identifying a door script by
+// invariant: a full line and all its arguments. The guest runs no command, even when its answer changes its state.
+export const OWN_TART = `import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const home = process.env['TART_HOME'] ?? '';
 const args = process.argv.slice(2);
@@ -31,9 +40,27 @@ const last = args[args.length - 1] ?? '';
 if (args[0] === 'list') {
     const names = existsSync(join(home, 'vms')) ? readdirSync(join(home, 'vms')).toSorted() : [];
     process.stdout.write('[' + names.map((name) => JSON.stringify({ Name: name, Source: 'local', Running: existsSync(join(at(name), 'running')), Disk: 50 })).join(',') + ']' + nl);
+} else if (args[0] === 'exec' && args[1] === 'dev' && existsSync(join(at('dev'), 'running')) && existsSync(join(home, 'replies.json'))) {
+    const replies = JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8'));
+    const marker = join(at('dev'), 'state');
+    const state = existsSync(marker) ? readFileSync(marker, 'utf8') : '';
+    const wrapper = ${JSON.stringify(wrapper)};
+    const request = args.slice(2);
+    const words = wrapper.every((word, i) => request[i] === word) ? request.slice(wrapper.length) : request;
+    const door = words[0] === '/bin/sh' && words[1] === '-c' && words[3] === 'spwn-door';
+    const reply = replies.find(({ argv, after, until }) =>
+        (!after || after === state) && until !== state && argv.length === words.length &&
+        argv.every((word, i) => door && i === 2 ? words[i].split(nl).includes(word) : word === words[i]));
+    if (!reply) { refuse('the guest has no answer for ' + words.join(' '), 64); }
+    if (reply.becomes) { writeFileSync(marker, reply.becomes); }
+    if (reply.output) { process.stdout.write(reply.output); }
+    process.exitCode = reply.exit;
 } else if (args[0] === 'stop') {
     if (!existsSync(at(last))) { refuse('the virtual machine "' + last + '" does not exist', 1); }
     rmSync(join(at(last), 'running'), { force: true });
+} else if (args[0] === 'delete') {
+    if (!existsSync(at(last))) { refuse('the virtual machine "' + last + '" does not exist', 1); }
+    rmSync(at(last), { recursive: true });
 } else {
     refuse('the tart of the stories is not asked this: ' + args.join(' '), 64);
 }

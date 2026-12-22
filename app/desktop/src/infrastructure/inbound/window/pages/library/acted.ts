@@ -50,4 +50,6 @@ const ICONS: Readonly<Record<string, IconName>> = {
 };
 
 export const iconNamed = (icon: string | undefined, kind: string): IconName =>
-    (icon === undefined ? undefined : ICONS[icon]) ?? ICONS[kind] ?? 'cube';
+    (icon !== undefined && Object.hasOwn(ICONS, icon) ? ICONS[icon] : undefined) ??
+    (Object.hasOwn(ICONS, kind) ? ICONS[kind] : undefined) ??
+    'cube';

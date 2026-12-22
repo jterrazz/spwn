@@ -32,7 +32,9 @@ export function fleet(document: unknown): View {
     return { blocks: [{ columns, kind: 'table', rows }] };
 }
 
+// invariant: a machine whose make has something to tell its owner says it under its fields, in the engine's words.
 export function machine(document: unknown): View {
+    const note = text(document, 'note');
     return {
         blocks: [
             {
@@ -42,6 +44,7 @@ export function machine(document: unknown): View {
                 ],
                 kind: 'fields',
             },
+            ...(note === '' ? [] : [{ kind: 'lines' as const, lines: [cell(note)] }]),
         ],
     };
 }

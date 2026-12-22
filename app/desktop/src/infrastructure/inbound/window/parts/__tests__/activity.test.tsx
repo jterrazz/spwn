@@ -1,0 +1,188 @@
+import { component } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
+import { UNSERVED } from '../../../../../application/fleet/read.ts';
+import { seriesOf } from '../../../../outbound/engine/fleet/exposed.ts';
+import { Overlaying } from '../../overlays/__tests__/given.tsx';
+import { module as devices } from '../../pages/devices/page.tsx';
+import { module as extensions } from '../../pages/extensions/page.tsx';
+import { fixture, flat, hosted, NOW } from '../../pages/journal/__tests__/hosted.tsx';
+import { cpuOf } from '../../pages/machines/load.ts';
+import { module as post } from '../../pages/overview/page.tsx';
+import { historyOf, latest, observed } from '../activity.ts';
+
+const GB = 1024 ** 3;
+type End = 'gap' | 'low' | 'old';
+function history(end: End) {
+    const until = end === 'old' ? NOW - 3_600_000 : NOW;
+    const disk = { used: 40 * GB, total: 100 * GB };
+    return {
+        cores: 8,
+        disk,
+        samples: Array.from({ length: 120 }, (_, i) => {
+            const at = new Date(until - (119 - i) * 30_000).toISOString();
+            return i === 119 && end === 'gap'
+                ? { at, unread: 'offline' }
+                : {
+                      at,
+                      busy: i === 118 ? 171 : 12,
+                      disk,
+                      memory: { total: 16 * GB, used: (i === 118 ? 14 : 4) * GB },
+                  };
+        }),
+    };
+}
+
+async function screens(end: End) {
+    const answer = history(end);
+    const usage: Fleet['usage'] = (_, metric) => (receive) => {
+        receive({
+            kind: 'read',
+            at: NOW,
+            kept: false,
+            value: seriesOf(answer, metric) ?? UNSERVED,
+        });
+        return () => undefined;
+    };
+    const fleet = { ...fixture('real'), usage };
+    const render = async (page: typeof post, route: string) =>
+        await component.render(<Overlaying seen={[]}>{hosted(page, route, { fleet })}</Overlaying>);
+    const command = await render(post, '#/overview');
+    const activity = await render(extensions, '#/extensions/activity');
+    const capacity = await render(devices, '#/devices');
+    return {
+        command: flat(command.content.text),
+        activity: flat(activity.content.text),
+        chart: activity.html.text,
+        capacity: flat(capacity.content.text),
+    };
+}
+
+describe('activity', () => {
+    test.each(['gap', 'low', 'old'] as const)('last sample after a peak, ending %s', (end) => {
+        // Given - two raw samples in each peak bar
+        const answer = history(end);
+        const cpu = seriesOf(answer, 'cpu');
+        // Then - current values, gap and timestamp are independent of the final peak
+        expect(cpu?.bars.at(-1)).toBe(171);
+        expect(cpu?.sample).toStrictEqual({
+            at: end === 'old' ? NOW - 3_600_000 : NOW,
+            value: end === 'gap' ? undefined : 12,
+        });
+        expect(seriesOf(answer, 'memory')?.sample?.value).toBe(end === 'gap' ? undefined : 4);
+        expect(cpu?.disk).toStrictEqual(end === 'gap' ? undefined : { total: 100, free: 60 });
+    });
+
+    test('a low final observation follows a high peak', async () => {
+        // Given - the last pair reads 171% and 12%
+        const { command, activity, chart, capacity } = await screens('low');
+        // Then - current figures across screens and a neutral historical peak
+        expect(command).toContain('Load 12% Calm 100% Memory 25%');
+        expect(activity).toContain('Calm · 12%');
+        expect(activity).toContain('Peak 171 %');
+        expect(chart).not.toContain('class="hi"');
+        expect(capacity).toContain('4 GB of 16 GB');
+    });
+
+    test.each(['old', 'gap'] as const)(
+        'the %s ending cannot supply current figures',
+        async (end) => {
+            // Given - a missing or stale final sample
+            const { command, activity, chart, capacity } = await screens(end);
+            const time = end === 'old' ? '09:00' : '10:00';
+            // Then - historical bars stay dated, including the final peak
+            expect(command).not.toMatch(/171%|88%|Calm|memory free|60 GB free|12%/u);
+            expect(capacity).not.toMatch(/Memory in use|Disk in use/u);
+            expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
+            expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);
+            expect([
+                command.includes(time),
+                command.includes('Free memory unknown'),
+                activity.includes(time),
+                activity.includes('Peak 171 %'),
+            ]).toStrictEqual([true, true, true, true]);
+        },
+    );
+
+    test('a refresh keeps the chart for its quick wait, and gives it up once the wait is slow', () => {
+        // Given - a first wait, an answer, a quick refresh, then a refresh that never answers
+        const answer = { at: NOW, kept: false, kind: 'read', value: UNSERVED } as const;
+        const slow = { kind: 'waiting', retry: () => undefined } as const;
+        const lost = { kind: 'unread', said: 'No response.' } as const;
+        const told = [{ kind: 'waiting' }, answer, { kind: 'waiting' }, answer] as const;
+        const usage: Fleet['usage'] = () => (receive) => {
+            for (const read of [...told, { kind: 'waiting' } as const, slow, lost]) {
+                receive(read);
+            }
+            return () => undefined;
+        };
+
+        // When - a chart follows it
+        const heard: string[] = [];
+        historyOf(
+            { ...fixture('real'), usage },
+            { id: 'This Mac', metric: 'cpu' },
+        )((read) => {
+            heard.push(read.kind === 'waiting' && read.retry ? 'slow' : read.kind);
+        });
+
+        // Then - only the first wait and the slow one reach it, never the moment of a refresh
+        expect(heard).toStrictEqual(['waiting', 'read', 'read', 'slow', 'unread']);
+    });
+
+    test.each([
+        ['a minute', [60, 60, 60], 123, 125],
+        ['five minutes', [300, 300, 300], 363, 365],
+        ['a minute before a night asleep', [60, 60, 28_800], 123, 125],
+        ['an hour', [3600, 3600, 3600], 663, 665],
+    ] as const)(
+        'a figure sampled every %s lasts until its next one is late',
+        (_, gaps, on, off) => {
+            // Given - the last sample at the clock, the others spaced before it
+            let at = NOW;
+            const dates = [NOW];
+            for (const gap of gaps.toReversed()) {
+                at -= gap * 1000;
+                dates.unshift(at);
+            }
+            const samples = dates.map((one) => ({ at: new Date(one).toISOString(), busy: 12 }));
+            const value = seriesOf({ samples, cores: 8 }, 'cpu') ?? UNSERVED;
+            const read = { at: NOW, kept: false, kind: 'read', value } as const;
+
+            // Then - one interval, one poll and a slow answer, with a bound a sleep or a rare sample cannot pass
+            const seen = [on, off].map((after) => latest(observed(read, NOW + after * 1000)));
+            expect(seen).toStrictEqual([12, undefined]);
+        },
+    );
+
+    test('three separate peaks cannot combine into a warning', () => {
+        // Given - sixty pairs ending with alternating spikes and low readings
+        const samples = history('low').samples.map((sample, index) => ({
+            ...sample,
+            busy: index % 2 === 0 ? 170 : 12,
+        }));
+        const cpu = seriesOf({ samples, cores: 8 }, 'cpu');
+        // Then - every bucket peaks above capacity, none contains a sustained overload
+        expect(cpu?.bars).toStrictEqual(Array.from({ length: 60 }, () => 170));
+        expect(cpu?.high).toBeUndefined();
+        expect(cpuOf(cpu)?.high).toBe(false);
+    });
+
+    test.each([
+        [[101, 100, 170], false],
+        [[200, 200], false],
+        [[101, 102, 103], true],
+        [[150, 170, undefined, 130], false],
+        [[180, 170, 160, 50], false],
+    ] as const)('sustained load from %j', (values, high) => {
+        // Given - consecutive raw readings with known processor count
+        const samples = values.map((busy, i) => ({
+            at: new Date(NOW + i * 30_000).toISOString(),
+            busy,
+        }));
+        // Then - only three successive readings above capacity warn
+        expect(cpuOf(seriesOf({ cores: 8, samples }, 'cpu'))?.high).toBe(high);
+        expect(cpuOf(seriesOf({ samples }, 'cpu'))?.high).toBe(false);
+    });
+});

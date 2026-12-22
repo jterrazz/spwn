@@ -42,6 +42,9 @@ async function dumped(context: Context, machine: Machine, system: System): Promi
         }
         const found = await machine.run(context, ...provider.detect).catch(() => undefined);
         if (found?.exit !== 0) {
+            if (system.ways.includes(key) && provider.detect[0] === 'brew') {
+                throw dumpUnread.of(`${key}: ${provider.detect.join(' ')}`);
+            }
             absent.push(key);
             continue;
         }

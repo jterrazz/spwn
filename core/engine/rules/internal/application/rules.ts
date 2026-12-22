@@ -22,7 +22,7 @@ export type Journal = {
         context: Context,
         name: string,
         ended: unknown,
-        detail: { readonly actor: 'upkeep'; readonly rule: Id; readonly took: number },
+        detail: { readonly actor: 'upkeep'; readonly rule?: Id; readonly took?: number },
     ) => Promise<void>;
 };
 

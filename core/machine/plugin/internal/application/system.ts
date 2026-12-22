@@ -1,7 +1,7 @@
 import type { Machine as Handle, Ran } from '../../../../extension/machine.ts';
 import { withCancel } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { noSystem, silent } from '../../contract/modes.ts';
+import { noSystem, silent, stepFailed } from '../../contract/modes.ts';
 import type { System } from '../domain/method.ts';
 
 // value: how long a machine is given to answer one probe of its system, in milliseconds: a guest whose agent cannot
@@ -89,5 +89,19 @@ export async function systemOf(context: Context, machine: Machine, wait: Waiting
         return linux;
     }
     const listed = await probed(context, machine, ['brew', 'list', '--cask'], wait);
-    return { families: [], os: 'macos', ways: listed.exit === 0 ? ['brew', 'cask'] : [] };
+    if (listed.exit === 127) {
+        const lookup = await probed(
+            context,
+            machine,
+            ['/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew'],
+            wait,
+        );
+        if (lookup.exit === 1) {
+            return { families: [], os: 'macos', ways: [] };
+        }
+    }
+    if (listed.exit !== 0) {
+        throw stepFailed.of('cannot read package inventory with brew');
+    }
+    return { families: [], os: 'macos', ways: ['brew', 'cask'] };
 }

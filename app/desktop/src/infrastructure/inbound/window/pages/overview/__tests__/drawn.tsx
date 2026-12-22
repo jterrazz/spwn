@@ -34,7 +34,7 @@ export function flat(text: string): string {
 // value: it opens of the overlays is written in `seen`.
 export function windowAt(
     hash: string,
-    variant: Variant = 'drawn',
+    variant: 'pending' | Variant = 'drawn',
     ask?: Ask,
     seen: string[] = [],
 ): ReactElement {
@@ -49,7 +49,7 @@ export function windowAt(
             },
             now: () => new Date(FIXED_NOW),
         },
-        variant,
+        variant: variant === 'pending' ? 'real' : variant,
     });
     return (
         <Overlaying seen={seen}>
@@ -57,7 +57,17 @@ export function windowAt(
                 {...(ask === undefined ? {} : { ask })}
                 clock={() => FIXED_NOW}
                 find={() => undefined}
-                fleet={fleet}
+                fleet={
+                    variant === 'pending'
+                        ? {
+                              ...fleet,
+                              devices: (receive) => {
+                                  receive({ kind: 'waiting' });
+                                  return () => undefined;
+                              },
+                          }
+                        : fleet
+                }
                 pages={[module]}
                 tabs={[]}
             />

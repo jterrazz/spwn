@@ -5,35 +5,35 @@ import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { entries, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { again, begin, removal } from '../domain/record.ts';
-import type { Record } from '../domain/record.ts';
+import { shared, withReceipts } from '../domain/record.ts';
+import type { Requirement } from '../domain/record.ts';
 import { asked, names, removes, removesAsRoot } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { agentActs, agentTakings, manifestOf } from './giving.ts';
-import { created, forbids, heldOf } from './held.ts';
+import { created, forbids, inventoryOf } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
+import { copies, heldBefore, legacy, unlessTaken } from './receipts.ts';
+import type { Left } from './receipts.ts';
 import type { Policies } from './resolving.ts';
 import { simulated } from './simulated.ts';
 import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
 
-// value: one step of a plan, with the plugin it is for, whether its last word is the body of a script fetched from its
-// address, which is data the guard does not read as words, and, for a step that asks a manager for a name, that name
-// and the version the plan named it at; the step that refreshes a manager's lists says so, and a step of a plugin a
-// Machinefile's key plans again since its file changed carries the plugin's sum now (`changed`). A step that places a
-// file carries its text as its last word (`data`), which the guard does not read as words either.
+// value: a package step carries its planned version and the copies to check before a removal.
 export type Act = {
     readonly plugin: string;
     readonly step: Step;
     readonly fetched: boolean;
     readonly exact?: Exact;
+    readonly fresh?: boolean;
+    readonly taking?: { readonly record: Install; readonly names: readonly string[] };
     readonly later?: Later;
     readonly refreshes?: true;
     readonly changed?: string;
@@ -41,8 +41,6 @@ export type Act = {
     readonly daytime?: string;
 };
 
-// value: the steps of a plan, the records it begins or settles, every plugin read, the ones required included, and
-// what the plan says with no step, each sentence naming its plugin.
 export type Planned = {
     readonly acts: readonly Act[];
     readonly records: readonly Install[];
@@ -50,15 +48,8 @@ export type Planned = {
     readonly notices: readonly Notice[];
 };
 
-// value: one thing a plan says of a plugin with no step: the plugin, and the sentence.
 export type Notice = { readonly plugin: string; readonly says: string };
 
-export function recordOf(install: Install): Record {
-    return { added: install.added, names: install.names, plugin: install.plugin };
-}
-
-// value: one plugin of a plan with an app, the digest of what the Library gave of it, the method chosen for the
-// machine, and, for an item kept where it was installed, the manager the policy picks and what forbids the kept one.
 type Apped = {
     readonly name: string;
     readonly app: App;
@@ -68,9 +59,6 @@ type Apped = {
     readonly forbidden?: string | undefined;
 };
 
-// value: the records a plan is read against, the plugins named again, whether it fetches the scripts it runs: an
-// install does, a plan shown before it never does (plan amendment 150 (c)); and whether it marks a recorded plugin
-// whose file changed since its install instead of refusing it, as a Machinefile's key does.
 type Against = {
     readonly records: readonly Install[];
     readonly named: readonly string[];
@@ -78,8 +66,6 @@ type Against = {
     readonly marks?: boolean;
 };
 
-// value: the body a script fetched from its address; none for every other way, none for a plan shown before an
-// install, which fetches nothing, and none for a changed plugin the night plans (`fetchable`).
 async function bodyFor(
     context: Context,
     machine: Machine,
@@ -93,57 +79,72 @@ async function bodyFor(
     return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
 }
 
-// value: the record an install of one plugin begins, from what the machine holds now, over the record it had, whose
-// versions it keeps until the settle reads them again once the steps ran.
-async function begun(
+type Requirements = {
+    readonly record?: Install;
+    readonly method?: Method;
+    readonly fresh?: (name: string) => boolean;
+    readonly left: readonly string[];
+};
+
+async function requirements(
     context: Context,
     machine: Machine,
     one: Apped,
-    at: Install | undefined,
-): Promise<Install | undefined> {
-    const by = way(one.method);
-    const base = {
-        begun: true,
-        machine: machine.name(),
-        plugin: one.name,
-        source: one.source,
-        way: by,
-    };
-    const { script } = one.method;
-    if (by === 'script' && script !== undefined) {
-        return { ...base, added: [], names: [asked(script)] };
+    given: {
+        readonly at: Install | undefined;
+        readonly brought: ReadonlySet<string>;
+        readonly earlier: readonly Install[];
+        readonly plans: boolean;
+    },
+): Promise<Requirements> {
+    const { at, brought, earlier, plans } = given;
+    const { method } = one;
+    const by = way(method);
+    const required = names(method);
+    const base = { machine: machine.name(), plugin: one.name, source: one.source, way: by };
+    if (required.length === 0) {
+        if (!plans) {
+            return { left: [] };
+        }
+        if (by === 'script' && method.script) {
+            const record = { ...base, added: [], begun: true, names: [asked(method.script)] };
+            return { record, method, left: [] };
+        }
+        return { method, left: [] };
     }
-    const asking = names(one.method);
-    if (asking.length === 0) {
-        return undefined;
+    const record = { added: [], ...at, ...base, names: required };
+    const left = legacy(at);
+    const inventory =
+        by !== 'apt' && brought.has(by) ? undefined : await inventoryOf(context, machine, by);
+    const retry = at?.source === one.source;
+    const missing = required.filter((name) => inventory?.installed(name) !== true);
+    if (retry && missing.length === 0) {
+        return { record, left };
     }
-    const record = begin(one.name, asking, await heldOf(context, machine, by, asking));
-    const whole = at === undefined ? record : again(recordOf(at), record);
-    const versions = (at?.versions ?? []).filter((each) => whole.names.includes(each.name));
+    const planned = shared(record, earlier);
     return {
-        ...base,
-        added: whole.added,
-        names: whole.names,
-        ...(versions.length === 0 ? {} : { versions }),
+        method: retry ? { ...method, names: missing } : method,
+        record: {
+            ...record,
+            before: heldBefore(record, at, inventory),
+            begun: true,
+        },
+        ...(inventory ? { fresh: (name: string) => !planned(name) && !inventory.known(name) } : {}),
+        left,
     };
 }
 
-// invariant: one plugin's steps and the record it begins, as `judged` reads its record: none for a script no record
-// holds whose path it creates is on the machine (`created`), none for one whose settled record holds the app
-// it would run, every step again for one whose record is still begun or that was named
-// again, every step marked for one a Machinefile's key plans again since its file changed, and otherwise a refusal of
-// the whole plan. Before a step is planned, its manager says it holds exactly one package of each name the method
-// asks, and the step names it at that version; a name it does not hold so refuses the whole plan. A manager other than apt that
-// an earlier plugin of the same plan installs (`brought`) is not asked yet, since it may not be on the machine: its
-// step is named as checked once that manager is installed, and asks it at the carry (plan amendment 199). A plugin
-// kept by a manager the policy now forbids, a `deny` of it or a `via` to another, that would run a step refuses the
-// whole plan: the forbidden manager never acts, and the item moves only once the owner removes it and applies
-// (ADR-022).
+// invariant: retry the missing requirements of the current method, even if an old row looks settled.
+// A deferred manager can first report inventory after its bootstrap.
 async function plannedOne(
     context: Context,
     machine: Machine,
     one: Apped,
-    against: Against & { readonly lists: Lists; readonly brought: ReadonlySet<string> },
+    against: Against & {
+        readonly lists: Lists;
+        readonly brought: ReadonlySet<string>;
+        readonly earlier: readonly Install[];
+    },
 ): Promise<readonly [readonly Act[], Install | undefined, readonly string[]]> {
     const at = against.records.find((record) => record.plugin === one.name);
     if (at === undefined && (await created(context, machine, one))) {
@@ -154,33 +155,45 @@ async function plannedOne(
         marks: against.marks ?? false,
         named: against.named,
     });
-    if (!plans) {
-        return [[], undefined, []];
+    // invariant: a first APT plan checks archive access before inventory. A retry may need no archive.
+    if (at === undefined && one.method.manager === 'apt') {
+        await against.lists.options(context, one.name);
+    }
+    const { record, method, fresh, left } = await requirements(context, machine, one, {
+        ...against,
+        at,
+        plans,
+    });
+    if (method === undefined) {
+        return [[], record, left];
     }
     const body = await bodyFor(context, machine, one, {
         ...against,
         fetches: against.fetches && fetchable(context, changed),
     });
     const marked = changed === undefined ? {} : { changed };
-    const { acts, notices } = await actsOf(context, machine, one, {
-        ...against,
-        body,
-        ...marked,
-    });
+    const { acts, notices } = await actsOf(
+        context,
+        machine,
+        { ...one, method },
+        {
+            ...against,
+            body,
+            ...marked,
+        },
+    );
     forbids(one, acts.length > 0);
     return [
-        acts.map((act) => ({ ...act, ...marked })),
-        await begun(context, machine, one, at),
-        notices,
+        acts.map((act) => ({
+            ...act,
+            ...marked,
+            ...(fresh && act.exact ? { fresh: fresh(act.exact.name) } : {}),
+        })),
+        record,
+        [...notices, ...left],
     ];
 }
 
-// invariant: the steps of an install of the plugins wanted and of what they require, each after what it requires, and
-// the record each begins, read against the records of the machine: a recorded plugin whose source is the
-// one it ran plans nothing once its record is settled, and every step again while it is begun; one whose plugin
-// changed since refuses the whole plan unless named holds it, or, its file changed, the key marks it (`judged`).
-// The names answered last are every plugin read, the
-// ones required included; apt is asked from an archive read for this plan alone (`reading`).
 export async function installs(
     context: Context,
     handed: Handed,
@@ -210,7 +223,7 @@ export async function installs(
                     context,
                     machine,
                     { ...one, app, method: one.method },
-                    { ...given, brought, lists },
+                    { ...given, brought, lists, earlier: records },
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
@@ -233,41 +246,53 @@ export async function installs(
     });
 }
 
-// invariant: the steps that take back the plugins named that a record of the machine holds, each bounded by its
-// record and read against the manager's simulation first, and the records they settle; a plugin no record holds is
-// left out, since nothing says Spwn installed it.
+// invariant: only matching receipts for packages nobody else needs can reach simulation.
 export async function removals(
     context: Context,
     handed: Handed,
     machine: Machine,
-    given: { readonly records: readonly Install[]; readonly names: readonly string[] },
+    given: {
+        readonly records: readonly Install[];
+        readonly names: readonly string[];
+        readonly incoming?: readonly Requirement[];
+    },
 ): Promise<Planned> {
     const taking = await agentTakings(context, handed, machine, given);
     const acts: Act[] = [...taking.acts];
     const removing: Install[] = [];
+    const notices = [...taking.notices];
+    const left: Left[] = [];
+    const others = [
+        ...given.records.filter((one) => !given.names.includes(one.plugin)),
+        ...(given.incoming ?? []),
+    ];
     for (const name of given.names) {
         const record = given.records.find((one) => one.plugin === name);
         if (record === undefined) {
             continue;
         }
-        const others = given.records
-            .filter((other) => !removing.some((one) => one.plugin === other.plugin))
-            .map(recordOf);
-        const wanted = removal(recordOf(record), others);
-        const taken = wanted.filter(await heldOf(context, machine, record.way, wanted));
+        const needed = shared(record, others);
+        const { taken, stays } = await copies(context, machine, record, needed);
+        left.push(...stays);
         await simulated(context, machine, record, taken);
         const manifest = await manifestOf(context, handed.library, name);
         const app = manifest?.app;
         const asRoot =
             app !== undefined && removesAsRoot(app, record.way, record.names, entries(app));
         acts.push(
-            ...removes(name, record.way, taken, asRoot).map((step) => ({
+            ...removes(name, record.way, taken, asRoot).map((step, index) => ({
+                taking: {
+                    record,
+                    names: record.way === 'apt' ? taken : taken.slice(index, index + 1),
+                },
                 fetched: false,
                 plugin: name,
                 step,
             })),
         );
-        removing.push(record);
+        const kept = (record.receipts ?? []).filter((one) => needed(one.name));
+        removing.push(withReceipts(record, kept));
     }
-    return { acts, needed: [], notices: taking.notices, records: removing };
+    notices.push(...unlessTaken(left, acts));
+    return { acts, needed: [], notices, records: removing };
 }

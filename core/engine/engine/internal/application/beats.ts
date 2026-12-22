@@ -15,13 +15,11 @@ const jobEvery = 60;
 // value: the longest a job may run, in milliseconds, whatever its `every` (`design/EXTENSION-ADAPTERS.md` section 6).
 export const boundMost = 30_000;
 
-// value: how long a machine stays watched after a page of it was read: the window reads its page again every 2 s once
-// answered, so a page read within this span is a page still open.
+// value: a page read keeps its machine on the faster beat for ten seconds.
 const watchedFor = 10_000;
 
-// value: how long the names of the machines are kept before they are read again, and the longest one list of them is
-// waited for.
-const namesFor = 10_000;
+// value: discovery follows the idle beat, but a stalled list still has a separate, shorter deadline.
+const listBound = 10_000;
 
 // value: the one lane of a machine that the beat and the long actions share (plan amendment 159): whether a long
 // action holds the machine now. The beat asks it and never holds it.
@@ -110,21 +108,19 @@ export class Beats {
         }
     }
 
-    // invariant: one list of the machines is asked at a time, every tick sharing it, and cut once a tick comes
-    // `namesFor` after it was asked: the names it had are kept, and asked again `namesFor` later. A tick waits for the
-    // list only while no list ever answered; any other beats the names it has.
+    // invariant: ticks share discovery and wait only for the first list. A stalled refresh keeps the last names.
     async #named(
         context: Context,
         at: number,
         seen: readonly string[],
     ): Promise<readonly string[]> {
-        if (this.#asking !== undefined && at - this.#asking.since >= namesFor) {
+        if (this.#asking !== undefined && at - this.#asking.since >= listBound) {
             this.#asking.cut();
             this.#asking = undefined;
             this.#namesAt = at;
         }
         const unknown = seen.some((one) => !this.#names.includes(one));
-        const due = this.#namesAt === undefined || unknown || at - this.#namesAt >= namesFor;
+        const due = this.#namesAt === undefined || unknown || at - this.#namesAt >= idleEvery;
         if (this.#asking === undefined && due) {
             this.#asking = this.#ask(context, at);
         }
@@ -226,9 +222,14 @@ export class Beats {
         if (last !== undefined && when.at - last < every) {
             return;
         }
-        const applies = await (job.applies?.(context, machine) ?? Promise.resolve(true)).catch(
-            () => false,
-        );
+        let applies = true;
+        try {
+            applies = (await job.applies?.(context, machine)) ?? true;
+        } catch (error) {
+            this.#ran.set(key, when.at);
+            when.tell(`${job.name} on ${machine} was not run: ${causeOf(error)}`);
+            return;
+        }
         if (!applies) {
             return;
         }

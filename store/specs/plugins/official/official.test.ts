@@ -10,11 +10,18 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { installer } from '../__setup__/installer.ts';
+
 // value: the folder of the store's plugins.
 const folder = join(import.meta.dirname, '../../../plugins');
 
 // value: what the spec reads of a script of a plugin: the address it is fetched from, or the words it runs.
-type Method = { readonly run?: string; readonly url?: string };
+type Method = {
+    readonly 'installed-if'?: { readonly script?: string };
+    readonly from?: string;
+    readonly run?: string;
+    readonly url?: string;
+};
 
 // value: what the spec reads of an installer package of a plugin: the address it is fetched from.
 type Package = { readonly url?: string };
@@ -133,7 +140,9 @@ function unofficial(name: string, text: string): readonly string[] {
     const install = parsed.app?.install;
     const pkg = install?.pkg?.url;
     return [
-        ...(install?.script ?? []).flatMap((method) => refusalsOfMethod(name, method)),
+        ...(install?.script ?? []).flatMap((method) =>
+            refusalsOfMethod(name, { ...method, run: installer(name, method) }),
+        ),
         ...(pkg === undefined || pkg.startsWith('https://')
             ? []
             : [
@@ -161,6 +170,25 @@ function manifestOf(script: string): string {
 }
 
 describe('official', () => {
+    test('the store keeps installers in files and only short probes inline', () => {
+        // Given - all shipped manifests
+        const inline: string[] = [];
+        for (const [name, text] of store()) {
+            const parsed: unknown = Bun.YAML.parse(text);
+            if (isRead(parsed)) {
+                for (const method of parsed.app?.install?.script ?? []) {
+                    const probe = method['installed-if']?.script ?? '';
+                    if (method.run !== undefined || probe.length > 128 || /[\r\n]/u.test(probe)) {
+                        inline.push(name);
+                    }
+                }
+            }
+        }
+
+        // Then - no installer or long probe lives in YAML
+        expect(inline).toStrictEqual([]);
+    });
+
     // invariant: a plugin of the store installs by a package manager, or by what its maker publishes to install it: a
     // script fetched from its address, a script written in the plugin or an installer package. The one thing held is
     // the address: https, for a script, for what a written script fetches and for a package. No sum is written beside
@@ -308,7 +336,10 @@ describe('official', () => {
     test("rustup's script on macOS fails when its download fails", () => {
         // Given - the script, a curl that fails as a refused fetch does, and a home no file of the owner's is in
         const parsed: unknown = Bun.YAML.parse(store().get('rustup') ?? '');
-        const run = (isRead(parsed) ? (parsed.app?.install?.script ?? []) : [])[0]?.run ?? '';
+        const run = installer(
+            'rustup',
+            isRead(parsed) ? parsed.app?.install?.script?.[0] : undefined,
+        );
         const home = mkdtempSync(join(tmpdir(), 'spwn-rustup-'));
         const bin = join(home, 'bin');
         mkdirSync(bin);
@@ -336,7 +367,7 @@ describe('official', () => {
     test.each(['uv', 'bun'])("%s's script fails when its download fails", (name) => {
         // Given - the script, a curl that fails as a refused fetch does, and a home no file of the owner's is in
         const parsed: unknown = Bun.YAML.parse(store().get(name) ?? '');
-        const run = (isRead(parsed) ? (parsed.app?.install?.script ?? []) : [])[0]?.run ?? '';
+        const run = installer(name, isRead(parsed) ? parsed.app?.install?.script?.[0] : undefined);
         const home = mkdtempSync(join(tmpdir(), `spwn-${name}-`));
         const bin = join(home, 'bin');
         mkdirSync(bin);

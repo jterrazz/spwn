@@ -932,3 +932,18 @@ fn an_engine_started_during_a_wait_of_the_watch_is_left_as_it_is() {
     assert!(ended);
     assert_eq!((again, started), (Ok(()), 2));
 }
+
+#[test]
+fn the_window_slows_only_the_child_watcher_while_hidden() {
+    // Given - the same engine throughout the transition
+    let engine = Engine::default();
+    let front = engine.watch_interval();
+    engine.window_visible(false);
+    let hidden = engine.watch_interval();
+    engine.window_visible(true);
+
+    // Then - one check per second while hidden, the ordinary pace on return
+    assert_eq!(hidden, Duration::from_secs(1));
+    assert_eq!(front, Duration::from_millis(50));
+    assert_eq!(engine.watch_interval(), front);
+}

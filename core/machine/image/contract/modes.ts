@@ -15,6 +15,20 @@ export const running = new Mode({
     when: "the image's own guest runs, so it is neither deleted nor fetched again",
 });
 
+export const occupied = new Mode({
+    code: 'image.occupied',
+    repair: 'run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks',
+    type: refused,
+    when: 'this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready',
+});
+
+export const nameHeld = new Mode({
+    code: 'image.name-held',
+    repair: 'give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it',
+    type: refused,
+    when: 'a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed',
+});
+
 export const noRecipe = new Mode({
     code: 'image.no-recipe',
     repair: 'check the path under `machines/` and set `vm.image.from` to a base image pinned by digest',
@@ -31,9 +45,9 @@ export const unpinned = new Mode({
 
 export const buildFailed = new Mode({
     code: 'image.build-failed',
-    repair: 'inspect any leftover guest or image in the hypervisor and resolve the reported cause before rebuilding',
+    repair: 'resolve the reported cause, then build again; if the name is then said occupied, `spwn images delete <image> --confirm <image>` removes what was left',
     type: failed,
-    when: 'a build step failed and an image, build guest or record may remain for manual recovery',
+    when: 'a build step failed, and an image or a build guest may remain',
 });
 
 export const hostFailed = new Mode({

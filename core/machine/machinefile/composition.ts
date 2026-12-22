@@ -1,7 +1,6 @@
 import type { Files as Door } from '../../engine/system/contract/files.ts';
 import { defineCall } from '../../extension/bind.ts';
 import type { Call } from '../../extension/command.ts';
-import type { History } from '../../extension/concepts.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import type { Key } from '../../extension/key.ts';
@@ -11,7 +10,6 @@ import { bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { withheld } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { applies, follows, nights } from './contract/documents.ts';
 import {
     apply,
     diffOf,
@@ -25,12 +23,15 @@ import {
 } from './contract/machinefile.ts';
 import { followsNone } from './contract/modes.ts';
 import type { Seer } from './internal/application/foreseeing.ts';
+import type { Journal } from './internal/application/gateway/journal.ts';
 import type { Judges } from './internal/application/gateway/judges.ts';
 import type { Root } from './internal/application/gateway/root.ts';
+import { histories } from './internal/application/histories.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { coveredBy, instancing, previewing } from './internal/application/instancing.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ending } from './internal/application/presses.ts';
+import { needed, telling } from './internal/application/reasons.ts';
 import { rowed } from './internal/application/rowed.ts';
 import { imaging, projectOf, recipeFile, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
@@ -48,27 +49,6 @@ type Open = (context: Context, machine: string) => Promise<Machine>;
 // value: the longest a night may run, in seconds: it acts on its machine (an archive read, an update, an apply), each
 // step as long as it takes, and is cut only past three hours.
 const nightBound = 3 * 60 * 60;
-
-const histories: readonly History[] = [
-    {
-        name: follows,
-        description:
-            'The Machinefile a machine follows, by its path, the last one it was made to follow.',
-        keeps: 1,
-    },
-    {
-        name: applies,
-        description:
-            'What an apply of a Machinefile last brought under each key, the bound of a removal.',
-        keeps: 1,
-    },
-    {
-        name: nights,
-        description:
-            'The last night the nightly update of a followed Machinefile took, and the hour it was set to then.',
-        keeps: 1,
-    },
-];
 
 function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readonly Call[] {
     return [
@@ -122,8 +102,9 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
 
 // value: what the brick is composed with: the files of the project, through the door below its folder, every key
 // the program was given, the port of root of each machine, the Library's read of a Machinefile, and the read of a
-// machine's rows, the overview's.
+// machine's rows, the overview's, and the journal a night writes its line in.
 export type Composed = {
+    readonly journal?: Journal | undefined;
     readonly project: Door;
     readonly keys: readonly Key[];
     readonly root: Root | undefined;
@@ -137,7 +118,7 @@ export type Composed = {
 // Library a Library name is no file. Handed the read of a machine's rows, `machinefile list` carries them and their
 // verdict; with none it carries neither.
 export function composed(given: Composed): Extension {
-    const { judges, keys, library, project, root, seer } = given;
+    const { journal, judges, keys, library, project, root, seer } = given;
     const files = sourced(projectOf(project), library);
     const machinefiles = new Machinefiles(files, keys, root);
     return {
@@ -161,12 +142,13 @@ export function composed(given: Composed): Extension {
                 emptyWhen: [followsNone],
             },
         ],
+        checks: [{ name: 'nightly', read: needed }],
         jobs: [
             {
                 acts: { bound: nightBound },
                 name: 'nightly',
                 run: async (context, machine, at) => {
-                    await machinefiles.nightly(withheld(context), machine, at);
+                    await machinefiles.nightly(withheld(context), machine, at, telling(journal));
                 },
             },
         ],

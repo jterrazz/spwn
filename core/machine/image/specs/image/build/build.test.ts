@@ -8,9 +8,10 @@ import { locks } from '../../../composition.ts';
 import { here } from '../../../contract/images.ts';
 import {
     buildFailed,
-    hostFailed,
+    nameHeld,
     noImage,
     noRecipe,
+    occupied,
     running,
     unpinned,
 } from '../../../contract/modes.ts';
@@ -246,7 +247,7 @@ describe('build', () => {
         ]);
     });
 
-    test('testABareBuildRebuildsOnlyWhatChanged', async () => {
+    test('a bare build skips unchanged recipes and refuses to replace an existing image', async () => {
         // Given - the dev image built
         const technology = new Technology();
         const files = project([devFile, from(base)]);
@@ -256,20 +257,13 @@ describe('build', () => {
         // When - a bare build runs, then the file changes and a bare build runs again
         const same = await i.build(context, { machinefile: '' });
         files.get(devFile)?.set('plugins', '["git","node"]');
-        const changed = await i.build(context, { machinefile: '' });
+        const changed = await code(i.build(context, { machinefile: '' }));
 
-        // Then - the unchanged file is current, the changed one is built again, the image held before replaced
+        // Then - the unchanged file is current and the changed one cannot displace it
         expect([same, changed, technology.asked().slice(5)]).toStrictEqual([
             { built: [], current: ['dev'] },
-            { built: ['dev'], current: [] },
-            [
-                `fetch ${devGuest} ${base}`,
-                `boot ${devGuest}`,
-                `stop ${devGuest}`,
-                'delete dev',
-                `create dev ${devGuest}`,
-                `delete ${devGuest}`,
-            ],
+            occupied.code,
+            [],
         ]);
     });
 
@@ -285,7 +279,7 @@ describe('build', () => {
 
             // Then - the build is refused, and the guest is neither asked for nor marked
             expect([built, technology.asked(), [...b.made.keys()]]).toStrictEqual([
-                hostFailed.code,
+                nameHeld.code,
                 [],
                 [],
             ]);

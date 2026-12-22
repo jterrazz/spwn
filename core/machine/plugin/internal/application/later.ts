@@ -13,13 +13,7 @@ import { installs as installing, later, managed } from '../domain/steps.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly, managerOf } from './exact.ts';
 import type { Exact, Later } from './exact.ts';
-
-// value: what a manager that keeps no install record answers of what it holds, asked as the user through the guest's
-// fixed folders: Bun's global packages, uv's tools, mise's tools; empty when it cannot answer (plan amendment 204 (c)).
-async function globalsOf(context: Context, machine: Machine, globals: Globals): Promise<string> {
-    const listed = await machine.run(context, ...globals.asks).catch(() => undefined);
-    return listed?.exit === 0 ? listed.output : '';
-}
+import { listing } from './held.ts';
 
 // value: what a plan says of a name the owner's own file of its manager pins, which wins over a pin of Spwn's.
 function noticeOf(plugin: string, name: string, his: Pinned): string {
@@ -35,7 +29,7 @@ export async function globallyKept(
     globals: Globals,
     asking: readonly string[],
 ): Promise<{ readonly holds: boolean; readonly his: (name: string) => Pinned | undefined }> {
-    const answered = await globalsOf(context, machine, globals);
+    const answered = await listing(context, machine, ...globals.asks);
     const listed = globals.names(answered);
     const pinned = globals.theirs?.(answered) ?? [];
     const normal = globals.normal ?? ((name: string): string => name);

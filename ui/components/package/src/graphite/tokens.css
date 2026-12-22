@@ -73,3 +73,8 @@
         --stack: var(--sp5);
     }
 }
+
+:root {
+    --surface: #101010;
+    --focus: #aa9fff;
+}

@@ -350,3 +350,17 @@
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:53:15Z'
+- case: programs/curl/cases/failing-status.spec.yaml
+  hash: sha256:04fc8b3c28d6a455df7cc42e3c0c061687c4b37532b11be43efe47bf315dc401
+  image: development-linux-mini
+  release: Ubuntu 24.04.5 LTS
+  host: ubuntu
+  runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
+  at: '2026-12-21T21:53:15Z'
+- case: programs/curl/cases/healthy.spec.yaml
+  hash: sha256:43438c8c1a3ff2cd3fb72dba103e00185992d1d2c78a118e4e1fc12d33890ead
+  image: development-linux-mini
+  release: Ubuntu 24.04.5 LTS
+  host: ubuntu
+  runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
+  at: '2026-12-21T21:53:15Z'

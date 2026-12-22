@@ -242,8 +242,6 @@ function miseUse(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
-// value: what apt and dpkg answer: an install puts each package on the guest, and dpkg-query answers a version of each
-// package it holds alone.
 // value: the version a name is held at under a mark of the state, `<mark>:<name>@<version>`: `apt-archive` what the
 // archive names now, `apt-at` what the guest holds; 1.0 when the state says none.
 function aptAt(state: State, mark: string, name: string): string {
@@ -285,6 +283,13 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
             aptSet(state, 'apt-at', name, version);
         }
         return done;
+    }
+    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format.replace('Version', 'Package}\\t${Status')) {
+        const output = [...state.held]
+            .filter((one) => one.startsWith('apt:'))
+            .map((one) => `${one.slice(4)}\tinstall ok installed\n`)
+            .join('');
+        return { exit: 0, output };
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         return state.held.includes(`apt:${args[2] ?? ''}`)

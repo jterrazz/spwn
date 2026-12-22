@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { installer } from '../__setup__/installer.ts';
+
 // value: the folder of the store's plugins.
 const folder = join(import.meta.dirname, '../../../plugins');
 
@@ -36,8 +38,8 @@ const onAMac: ReadonlyMap<string, string> = new Map([
 ]);
 
 // value: whether a method is the script of its maker: fetched from that address, or written to fetch it.
-function makers(method: Scripted | undefined, address: string): boolean {
-    return method?.url === address || (method?.run ?? '').includes(`${address} `);
+function makers(name: string, method: Scripted | undefined, address: string): boolean {
+    return method?.url === address || installer(name, method).includes(`${address} `);
 }
 
 // value: what the spec reads of a method of a plugin: its system, whether it runs as root and its way.
@@ -45,6 +47,7 @@ type Scripted = {
     readonly family?: string;
     readonly os?: string;
     readonly sudo?: boolean;
+    readonly from?: string;
     readonly run?: string;
     readonly url?: string;
 };
@@ -125,7 +128,7 @@ describe('generic', () => {
                 refusals,
                 methods.length,
                 first?.sudo ?? false,
-                makers(first, onLinux.get(name) ?? ' '),
+                makers(name, first, onLinux.get(name) ?? ' '),
             ];
         });
 
@@ -152,7 +155,7 @@ describe('generic', () => {
                 refusals,
                 methods.length,
                 first?.sudo ?? false,
-                makers(first, onAMac.get(name) ?? ' '),
+                makers(name, first, onAMac.get(name) ?? ' '),
             ];
         });
 

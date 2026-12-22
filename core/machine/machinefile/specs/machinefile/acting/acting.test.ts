@@ -9,6 +9,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import { compose } from '../../../composition.ts';
 import { fails, machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
+import { repository } from '../__setup__/repository.ts';
 
 // value: a key of the proof whose one step waits, once it runs, until the proof lets it end, and the count of its runs.
 function waiting(): {
@@ -66,22 +67,23 @@ describe('acting', () => {
     test('while an apply acts on a machine, another is refused with words, and the night waits for a later beat', async () => {
         // Given - a machine that follows a file whose one step waits once it runs, with a night at 03:00
         const slow = waiting();
-        const project = await projectOf({ Machinefile: 'slow: hello\n' });
-        const part = compose(project.files, [slow.key], undefined);
+        const project = await projectOf();
+        const library = repository('slow: hello\n');
+        const part = compose(project.files, [slow.key], undefined, library);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--nightly',
             '03:00',
         );
         await beat(part, dev, new Date('2026-12-01T12:00'));
         const digest = shownDigest(
             refusedOf(
-                await dev.command('machinefile', 'apply', '--on', 'dev', 'Machinefile', '--yes'),
+                await dev.command('machinefile', 'apply', '--on', 'dev', '@studio/dev', '--yes'),
             ),
         );
         const apply = async (): ReturnType<typeof dev.command> =>
@@ -90,7 +92,7 @@ describe('acting', () => {
                 'apply',
                 '--on',
                 'dev',
-                'Machinefile',
+                '@studio/dev',
                 '--seen',
                 digest,
                 '--yes',
@@ -105,7 +107,7 @@ describe('acting', () => {
             'update',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--yes',
         );
         const night = await beat(part, dev, new Date('2026-12-02T03:00'));
@@ -138,15 +140,16 @@ describe('acting', () => {
                 steps: [step],
             });
         });
-        const project = await projectOf({ Machinefile: 'slow: hello\n' });
-        const part = compose(project.files, [key], undefined);
+        const project = await projectOf();
+        const library = repository('slow: hello\n');
+        const part = compose(project.files, [key], undefined, library);
         const dev = machineOf('dev', part);
         await dev.command(
             'machinefile',
             'follow',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--nightly',
             '03:00',
         );
@@ -161,7 +164,7 @@ describe('acting', () => {
             'apply',
             '--on',
             'dev',
-            'Machinefile',
+            '@studio/dev',
             '--yes',
         );
         slow.end();

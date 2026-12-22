@@ -15,7 +15,7 @@ export function setup(shelf = inProcess()) {
         keep: async (_context, _name, ended, detail) => {
             lines.push({
                 at: '2026-12-13T03:00:00Z',
-                rule: detail.rule,
+                rule: detail.rule ?? '',
                 outcome: ended === undefined ? 'done' : 'failed',
             });
         },

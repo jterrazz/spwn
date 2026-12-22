@@ -15,6 +15,7 @@ import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts'
 import { ago, day, gb, plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
+import { identity } from '../library/title.ts';
 import { capitalised, jobName, pct } from './said.ts';
 
 export function valueOf<T>(read: Read<T>): T | undefined {
@@ -118,6 +119,15 @@ export function lastCheck(health: readonly MachineChecks[] | undefined): number 
     return instants.length === 0 ? undefined : Math.max(...instants);
 }
 
+// invariant: the calm verdict rests on the checks and on an empty list of needs: it is as old as the older of them.
+export function lastRead(
+    health: readonly MachineChecks[] | undefined,
+    needs: Read<unknown>,
+): number | undefined {
+    const checked = lastCheck(health);
+    return checked === undefined || needs.kind !== 'read' ? checked : Math.min(checked, needs.at);
+}
+
 export function checkedAgo(at: number | undefined, now: number): string {
     return at === undefined ? '—' : ago(now - at, now);
 }
@@ -211,7 +221,7 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const said = away
         ? `as of ${seen === undefined ? '—' : day(seen)}`
         : free === undefined
-          ? 'Memory not read yet'
+          ? 'Free memory unknown'
           : `${gb(free)} free`;
     return {
         free: said,
@@ -271,7 +281,10 @@ export function jobsOf(library: readonly LibraryEntry[]): readonly Job[] {
                 icon: iconOf(entry),
                 id: entry.id,
                 label: `${entry.name}${word}`,
-                name: jobName(entry.name),
+                name:
+                    servedOf(entry.shipped) === undefined
+                        ? identity(entry).title
+                        : jobName(entry.name),
             };
         });
 }

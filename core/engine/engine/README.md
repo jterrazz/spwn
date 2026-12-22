@@ -76,7 +76,8 @@ does not arrange [delivery](../vault/README.md) at machine start.
   `<part>.<history>` store. A collision blocks composition. It keeps only the
   declared number of recent documents per machine creation. The outer record
   checks a list of JSON texts. The part must interpret each text. A normal
-  reset clears these refillable records.
+  reset clears them, except a history that keeps one document. Its optional
+  `owes` says what a [fresh start](../memory/README.md#before-a-fresh-start) must not forget.
 
 ## Why did a part disappear?
 
@@ -96,10 +97,17 @@ file. A saved switch survives normal reset and follows the creation through a
 rename. Without a creation the name is the key. Switching changes no grant.
 
 An off switch normally hides pages, skips jobs and checks, and blocks direct
-calls. An opt-in part can still answer while off. If the switch cannot be
-read, the engine can let work proceed. After a successful off write,
-[a cleanup hook](internal/application/active.ts) can fail silently. The
-switch stays off. Verify what is still running.
+calls. An opt-in part can still answer while off. A switch that **cannot be
+read** starts nothing. Calls and pages answer `engine.switch-unread`, a job
+is skipped with a line in the log, and a check becomes a need of its own. The
+page stays in the tree so its reason can be opened.
+
+`extensions on` and `extensions off` take `--plan`. It names the machine
+reached and what would change, and writes nothing.
+
+After an off write, [cleanup](internal/application/active.ts) can fail with
+`engine.not-let-go`. The switch stays off. The same `extensions off` tries
+the cleanup again.
 
 ## When does the process stop?
 
@@ -133,9 +141,15 @@ excludes time in the queue. Only inputs covered by confirmation trigger
 these end notices. At 30 seconds or longer the notice can name the call,
 duration, outcome and failure code. It omits input, answer and error text.
 
+[Beats](internal/application/beats.ts) refresh machine names once a minute
+or earlier when a page names an unknown machine. A stalled list still has
+a ten-second deadline. Scheduled samples continue when the window is hidden.
+
 [Notices](internal/application/notices.ts) check needs when watched,
-after such acts and on a 30-second timer. The first successful read per
-watch sets a silent baseline. Later reads report newly present IDs. A read
+after any act and every five minutes. The first successful read per
+watch sets a silent baseline. Later reads report newly present IDs. When
+IDs only disappear, one `needs-left` notice says so without naming them.
+The app redraws its mark from it and posts nothing. A read
 failure keeps the previous set. The machine and need text can appear in
 macOS notifications. Screening and a 240-byte cut plus an ellipsis can
 still leave private text visible. A watch with 16 unread notices drops

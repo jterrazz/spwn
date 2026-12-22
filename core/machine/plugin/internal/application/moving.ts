@@ -11,7 +11,7 @@ import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
-import { reversioned } from './settling.ts';
+import { settled } from './settling.ts';
 import { updatedAll } from './updating.ts';
 
 // value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
@@ -91,8 +91,8 @@ function done(carried: Awaited<ReturnType<typeof carry>>): readonly Done[] {
 }
 
 // invariant: the update of the key `plugins` of a Machinefile moves what Spwn recorded of the plugins the file names,
-// each by the manager it was installed by, to the version that manager names now, and keeps each record as it is but
-// for its versions (`reversioned`), as `plugins update` does. At night, with the word withheld, it moves only what
+// each by the manager it was installed by, to the version that manager names now, and refreshes matching receipts
+// as `plugins update` does. At night, with the word withheld, it moves only what
 // needs no admin: a plugin one of whose updates is an admin step is left whole, with every record it leaves said as a
 // notice, never a step, so the night carries no admin step and fetches nothing it would not run (ADR-027). By day
 // its admin steps run through the one authorization of the plan. Each manager is asked again, at the version the plan
@@ -122,11 +122,17 @@ export async function prepareUpdate(
                 asked(carrying, acts);
                 await still(carrying, machine, acts);
                 const mac = await onMac(carrying, handed, machine, acts);
-                const carried = await carry(carrying, { handed, mac, machine, root }, acts);
-                if (!carried.unsupervised) {
-                    await reversioned(carrying, handed, machine, { ran: carried.ran, records });
-                }
-                return [done(carried), carried.failed];
+                const carried = await carry(
+                    carrying,
+                    { handed, mac, machine, root, update: true },
+                    acts,
+                    records,
+                );
+                const failed = await settled(carrying, { handed, machine }, carried).then(
+                    () => undefined,
+                    errorOf,
+                );
+                return [done(carried), failed];
             } catch (error) {
                 return [[], errorOf(error)];
             }

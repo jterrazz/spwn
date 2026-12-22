@@ -23,6 +23,7 @@ export type MatrixRow = {
     readonly failing: boolean;
     readonly key: string;
     readonly name: string;
+    readonly unread: boolean;
 };
 
 export type Matrix = { readonly groups: readonly Group[]; readonly rows: readonly MatrixRow[] };
@@ -68,6 +69,7 @@ export function matrixOf(devices: readonly Device[], health: readonly MachineChe
         failing: row.fail.size > 0,
         key: row.key,
         name: row.name,
+        unread: row.unread.size > 0,
     }));
     return { groups, rows };
 }

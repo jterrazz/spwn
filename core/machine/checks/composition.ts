@@ -9,7 +9,7 @@ import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import { followed, follows } from '../machinefile/contract/documents.ts';
 import { list, run } from './contract/checks.ts';
-import { checked, listed } from './internal/application/checks.ts';
+import { checked, expectedVerdict, listed } from './internal/application/checks.ts';
 import type { Listing, Reader } from './internal/application/checks.ts';
 import { expectations } from './internal/application/expectations.ts';
 import type { Declared } from './internal/application/expectations.ts';
@@ -39,12 +39,24 @@ export function compose(given: Omit<Reader, 'amend'> & { readonly shelf: Shelf }
     };
 }
 
-export function listing(given: Omit<Listing, 'get'> & { readonly shelf: Shelf }): Handler {
+type Stored = Omit<Listing, 'get'> & { readonly shelf: Shelf };
+
+function reading(given: Stored): Listing {
     const results = new Results(given.shelf);
-    const reads: Listing = {
+    return {
         ...given,
         get: async (context, key) => await results.get(context, key),
     };
+}
+
+export function evidence(given: Stored) {
+    const reads = reading(given);
+    return async (context: Context, machine: string) =>
+        await expectedVerdict(reads, context, machine);
+}
+
+export function listing(given: Stored): Handler {
+    const reads = reading(given);
     return bind(list, async (context) => await listed(reads, context));
 }
 

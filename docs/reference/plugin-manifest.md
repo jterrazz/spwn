@@ -92,17 +92,18 @@ An installer package of macOS, fetched from its address and installed by macOS's
 
 A script that installs an app on the system it names, or on every system when it names none.
 
-| Key            | Holds                    | Presence       | What it is                                                                                                                                         |
-| -------------- | ------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `os`           | one of `macos`           | optional       | The system the script is for.                                                                                                                      |
-| `family`       | one of `debian`, `linux` | optional       | The family of systems the script is for.                                                                                                           |
-| `sudo`         | `true` or `false`        | optional       | Whether this script runs as an administrator, through the one port of root.                                                                        |
-| `url`          | text, never empty        | one of a group | The address the script is fetched from, then run.                                                                                                  |
-| `run`          | text, never empty        | one of a group | The command line run as it is written.                                                                                                             |
-| `shell`        | one of `sh`, `bash`      | optional       | The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none. |
-| `installed-if` | a sign                   | required       | How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.                         |
+| Key            | Holds                                                                              | Presence       | What it is                                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `os`           | one of `macos`                                                                     | optional       | The system the script is for.                                                                                                                                     |
+| `family`       | one of `debian`, `linux`                                                           | optional       | The family of systems the script is for.                                                                                                                          |
+| `sudo`         | `true` or `false`                                                                  | optional       | Whether this script runs as an administrator, through the one port of root.                                                                                       |
+| `url`          | text, never empty                                                                  | one of a group | The address the script is fetched from, then run.                                                                                                                 |
+| `from`         | text, an install script such as `scripts/install.sh` or `scripts/install-linux.sh` | one of a group | A file in the plugin, read into the plan and run by `/bin/sh -c`. Use `scripts/install.sh` or add the system suffix `-linux`, `-debian` or `-macos` before `.sh`. |
+| `run`          | text, never empty                                                                  | one of a group | The command line run as it is written.                                                                                                                            |
+| `shell`        | one of `sh`, `bash`                                                                | optional       | The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; omit this for `run` and `from`.                      |
+| `installed-if` | a sign                                                                             | required       | How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.                                        |
 
-It is fetched from a `url` or written as a `run`: exactly one of `url`, `run`.
+It uses a `url`, a file `from` the plugin or an inline `run`: exactly one of `url`, `from`, `run`.
 
 ### A manager
 

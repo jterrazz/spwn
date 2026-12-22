@@ -316,31 +316,55 @@ chain or its declaration fails. A later plan can still fail.
 
 ### What can run without you?
 
-**A scheduled run requires no new human review.** While the engine is
-running, the [nightly job](internal/application/machinefile.ts) can update
-items and then plan the whole current followed file for the `apply` phase.
-It supplies its own digest, with no `--only` and no `--remove`. Work can
-include keys skipped by hand and values changed by [a source update](../../../primitives/library/README.md).
-The job does not run `sources update`. It cannot authorize admin steps.
-If any remain in the apply plan, it refuses that apply as a whole.
+**A project night updates installed items only.** New work waits for a
+reviewed apply. The night asks the [plugin updater](../plugin/internal/application/moving.ts)
+for completed installations. Ordinary extension update callbacks wait
+for daytime. A bare name, an unpinned Library entry and a project that
+extends a shared file all have this limit.
 
-The job has a three-hour budget and needs an engine beat. It withholds
-the caller's consent even on `engine beat --yes`. An update can leave
-admin work, changed plugins and script upgrades for daytime review.
-An admin step still in that update refuses the night. A failure to
-prepare the update can leave a notice and allow the apply plan to
-proceed. A failed update execution can stop the run before apply.
+**A shared night applies the whole file.** Following the file is your
+word for it, and `follow --plan` says so first. Each file in the chain
+must come from a shared source you added, at a full revision the Library
+verifies when you follow it and again during the night. The word covers
+the [sources](internal/application/sharing.ts) the chain had then, each
+at its address. A source that joins later, or a name that now leads to
+another address, waits until you follow the file again. A source update between nights can change the work, including keys skipped
+in a daytime selection. A revision change during the job stops it. The
+job never runs `sources update` or requests removals.
 
-An apply can refuse a changed plugin with `plugins.source-changed`
-while other keys, including settings, still act on a newly followed
-revision. The [plugin checks](../plugin/internal/application/judged.ts)
-do not require you to approve the entire file again. `machinefile list`
-can show what the last night left for you, including update notices
-and admin steps from a refused apply. A later night can replace them.
+An engine beat gives the job up to three hours. It withholds consent
+even on `engine beat --yes`. Admin work waits for daytime. An update
+failure stops the night before apply. Right before each act the night
+reads the association again. Following another file, changing the hour,
+unfollowing or recreating the machine stops it there, and leaves you
+nothing to do. A plan that has begun its steps finishes them.
 
-Check the [storage key](../../../extensions/storage/README.md#what-will-a-cleanup-remove).
-An apply can clear the target's caches without the two `storage free` flags.
-On This Mac that includes the whole `.cache`.
+### What did last night leave for me?
+
+`spwn machinefile list --on dev` gives the reason and the command to run.
+
+| What it says                       | What to do                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Spwn added nothing new             | Follow the same file again. It keeps its hour and allows what the file reads |
+| New work from your project waits   | Review and apply it by day. A project file always waits                      |
+| The update failed, or Spwn stopped | Read why, then the plan                                                      |
+| Spwn was interrupted twice         | Read the plan. Spwn does not try that night a third time                     |
+| A step needs an administrator      | Apply it by day and give the rights                                          |
+| Spwn went on applying everything   | Nothing. It is said once, after an upgrade                                   |
+
+The [reasons](internal/application/reasons.ts) also appear in what needs
+you, except admin steps. Each failed or interrupted attempt adds a
+`machinefile.nightly` line to the journal. A waiting notice adds one
+line when it first appears. A later night replaces the reason.
+
+A machine that followed a shared file under an earlier version keeps its
+whole night. The first one gives your word for the sources the file has
+then, and says so once. A word that is lost or damaged allows nothing
+until you follow the file again. After a rollback, the earlier engine
+reads the same association and ignores the word. It then applies new
+work at night under its own rule, project files included. Use
+`--no-nightly` before a rollback to prevent it, or `update-at: never`
+when the file sets the hour.
 
 The [first observation](internal/application/night.ts) of a new hour records
 the latest occurrence as passed. It runs nothing. Subsequent missed nights

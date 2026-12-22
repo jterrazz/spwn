@@ -294,6 +294,7 @@ export type Pkg = {
     readonly homebrew?: boolean;
 };
 export type Script = {
+    readonly from?: string;
     readonly url?: string;
     readonly run?: string;
     readonly shell?: 'bash' | 'sh' | undefined;

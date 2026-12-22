@@ -12,7 +12,7 @@ import { document } from '../../../../../plugin/manifest.ts';
 import type { Manifest } from '../../../../../plugin/manifest.ts';
 import { compose } from '../../../composition.ts';
 import { noSystem, silent } from '../../../contract/modes.ts';
-import { systemOf } from '../../../internal/application/system.ts';
+import { osOf, systemOf } from '../../../internal/application/system.ts';
 import type { Waiting } from '../../../internal/application/system.ts';
 import { brings, way } from '../../../internal/domain/method.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
@@ -110,7 +110,9 @@ describe('stored', () => {
         const brewed = newMachine('mac', part)
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask');
-        const bare = newMachine('mac', part).answer('Darwin\n', 0, 'uname', '-s');
+        const bare = newMachine('mac', part)
+            .answer('Darwin\n', 0, 'uname', '-s')
+            .answer('', 1, '/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew');
 
         // When - each is read for the plan
         const systems = [
@@ -129,10 +131,14 @@ describe('stored', () => {
         const mac = recorded('mac', 'macos');
 
         // When - it is read for the plan
-        const system = await systemOf(background(), mac, UNTIMED);
+        const system = await osOf(background(), mac, UNTIMED);
 
-        // Then - a Mac, with no way of Homebrew it could not read
-        expect([system.os, system.ways]).toStrictEqual(['macos', []]);
+        // Then - still a Mac, but inability to read its inventory cannot establish absence
+        expect(system).toBe('macos');
+        const failure = await systemOf(background(), mac, UNTIMED).catch(
+            (error: unknown) => held(error)?.mode.code,
+        );
+        expect(failure).toBe('plugins.step-failed');
     });
 
     // invariant: a machine whose facts name no system and that does not say its kernel is refused by name, never read

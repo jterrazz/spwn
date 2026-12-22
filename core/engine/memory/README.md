@@ -44,7 +44,8 @@ pins it. Refillable stores are outside that table.
 Only a build matching the last stamp in the release ledger migrates earlier
 listed versions. An empty unstamped file can be initialised. A development
 build with a different stamp cannot migrate an old database. The steps
-through ledger entry 0.10 leave earlier rows unchanged. Older journal
+through ledger entry 0.11 leave earlier rows unchanged. Old plugin rows
+have no package receipts and cannot authorize removal. Older journal
 entries can omit the target and failure sentence. Earlier migrations also
 leave missing guest identities and completion times unset. Inspect [older guests](../rules/README.md#why-was-a-guest-left-alone)
 without that evidence manually.
@@ -78,11 +79,11 @@ Append a release and step for a changed kept shape.
 
 ## Can I inspect rows with the engine closed?
 
-The [CLI](../../../app/cli/README.md#what-works-with-the-app-closed)
-can refuse the hidden `memory dump` command with exit 3 when closed.
-The [offline reader](../../../app/engine/recall.ts) is separate. It
-requires a shared engine lock. A busy exclusive lock blocks it. Missing
-state, lock or database can read as empty. It creates none of them.
+`spwn memory dump` answers either way. With the engine closed, the
+[offline reader](../../../app/engine/recall.ts) reads the same rows in the
+same order. It requires a shared engine lock, so an engine that is opening
+or closing refuses it. Missing state, lock or database reads as empty. It
+creates none of them.
 
 [SQLite reads](internal/infrastructure/sqlite/read.ts) use the same file
 checks, read-only and immutable under that lock. No companion files are
@@ -103,7 +104,10 @@ documents and is unsuitable for sharing unreviewed.
   records. It leaves them in place.
 - A normal `spwn reset` asks for `--confirm reset` and empties refillable
   stores in one transaction. Undeclared stores and kept records such as
-  the journal and rule switches remain.
+  the journal and rule switches remain. So does the **last word** on
+  something that still stands: any [extension history](../engine/internal/infrastructure/books/histories.ts)
+  that keeps one document. That covers the file a machine follows, what was
+  applied to it, its shares and a held lid.
 - **`--fresh` also clears kept and unrecognized stores**, including machine
   records, grants and pairings. [Fresh reset](internal/application/memory.ts)
   asks the configured vault to forget the channel's keychain items first.
@@ -111,20 +115,18 @@ documents and is unsuitable for sharing unreviewed.
   can leave records for values already removed. Preferences and machine
   disks stay in place.
 
-## Before either reset
+## Before a fresh start
 
-[Extension histories](../engine/internal/infrastructure/books/histories.ts)
-are refillable. An ordinary reset can remove the records needed to undo work.
+A fresh start empties those last words too. An extension can say what its
+record still has to take back, such as a [served share](../../../extensions/ports/README.md#what-if-a-change-fails)
+or a [lid kept awake](../../../extensions/awake/README.md#what-happens-to-the-lid).
+While one does, the start is refused with `memory.unsettled` before the
+keychain is asked anything. A record that cannot be read counts as one.
 
-- Resolve [network shares](../../../extensions/ports/README.md#what-if-a-change-fails)
-  first. Clearing `ports.ports` loses pending withdrawals and leaves the
-  network configuration in place.
-- Verify that the [lid can sleep](../../../extensions/awake/README.md#what-happens-to-the-lid).
-  Startup recovery depends on `awake.lid`.
-- Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed)
-  and check them again afterward. The followed path, applied records and
-  last night in `machinefile.follows`, `machinefile.applied` and
-  `machinefile.nights` are cleared.
-- A normal reset removes `servers.check` but keeps the saved switch.
-  [Server health](../../../extensions/servers/README.md#what-does-a-check-tell-me)
-  can return to `unset`. Check the probe again.
+- Take back what the refusal names, then start fresh again.
+- If it cannot be taken back, quit Spwn and move `memory.db` out of its
+  folder. The next start is fresh and the file keeps the record.
+- `memory.half-fresh` means the keychain items are gone and the rows are
+  not. The same command finishes the work.
+- Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed).
+  Nothing outside the memory depends on them, so a fresh start forgets them.

@@ -1,6 +1,7 @@
 import { updatesOf, withDocuments } from '../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
+import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { keyRefused, nightRefused } from '../../contract/modes.ts';
@@ -102,7 +103,11 @@ export async function moves(
         if (owner === undefined || !inPhase(owner.phase, 'apply')) {
             k = undefined;
         } else if (own === undefined) {
-            k = await stepped({ context, machine }, owner, wanted);
+            // invariant: ordinary extension callbacks receive the whole wanted value and
+            // have no installed-item boundary. Only the core record-based updater may run alone.
+            k = isWithheld(context)
+                ? undefined
+                : await stepped({ context, machine }, owner, wanted);
         } else {
             k = await carried(
                 name,

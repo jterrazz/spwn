@@ -251,6 +251,35 @@ fn a_name_that_is_no_text_lists_no_name() {
 }
 
 #[test]
+#[ignore = "the other process in the file lock test"]
+fn the_writer_seen_by_a_reader() {
+    let file = fs::File::open("config.json").unwrap();
+    println!("writer={}", verbs::writer(file.as_raw_fd()).unwrap());
+}
+
+#[test]
+fn the_writer_can_be_observed_without_taking_a_lock() {
+    let held = Held::new();
+    held.lay("config.json", "");
+    let file = fs::File::create(held.at("config.json")).unwrap();
+    let mut lock: libc::flock = unsafe { std::mem::zeroed() };
+    lock.l_type = libc::F_WRLCK as _;
+    assert_eq!(unsafe { libc::fcntl(file.as_raw_fd(), libc::F_SETLK, &lock) }, 0);
+    let probe = || {
+        let read = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "verbs_test::the_writer_seen_by_a_reader", "--ignored", "--nocapture"])
+            .current_dir(held.path.join("held"))
+            .output()
+            .unwrap();
+        assert!(read.status.success());
+        String::from_utf8(read.stdout).unwrap()
+    };
+    assert!(probe().contains(&format!("writer={}", std::process::id())));
+    drop(file);
+    assert!(probe().contains("writer=0"));
+}
+
+#[test]
 fn a_lock_another_holds_is_an_answer_and_never_a_wait() {
     let held = Held::new();
     let one = verbs::openat(held.dir, ".", libc::O_RDONLY | libc::O_DIRECTORY, 0).unwrap();

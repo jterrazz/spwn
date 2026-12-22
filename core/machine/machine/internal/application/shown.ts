@@ -5,11 +5,12 @@ import type { CreateInput } from '../../contract/inputs.ts';
 import {
     badMount,
     badNetwork,
-    badSize,
     crowded,
     hostFailed,
+    interrupted,
     lowSpace,
     noImage,
+    noKey,
     noMachine,
     resizeRunning,
     running,
@@ -19,13 +20,15 @@ import {
     unpinned,
     unreached,
 } from '../../contract/modes.ts';
-import { gigabytes, megabytes, mounts } from '../domain/machine.ts';
-import type { Machine, Size } from '../domain/machine.ts';
+import { sized } from '../domain/defaults.ts';
+import { mounts } from '../domain/machine.ts';
+import type { Machine, Order, Size } from '../domain/machine.ts';
+import { idFor, named, unheld } from '../domain/name.ts';
 import { networked } from '../domain/network.ts';
 import type { Networking } from '../domain/network.ts';
 
 // invariant: a create's folders, then its network, are read before anything is asked of the host.
-export function asking(
+function connections(
     input: Pick<CreateInput, 'mount' | 'network'>,
     unshared: readonly string[],
 ): { readonly mounts: readonly string[]; readonly network: Networking } {
@@ -44,6 +47,8 @@ const said = new Set(
         badMount,
         badNetwork,
         crowded,
+        interrupted,
+        noKey,
         unlocked,
         unpinned,
         unreached,
@@ -98,23 +103,29 @@ export function ordered(page: Page): Page {
     };
 }
 
-// value: a count of processors as Go's `strconv.Atoi` reads it: digits with a sign before them at most, within an int.
-function atoi(raw: string): number | undefined {
-    return /^[+-]?[0-9]+$/u.test(raw) && Number.isSafeInteger(Number(raw))
-        ? Number(raw)
-        : undefined;
-}
-
-// invariant: a size is read before anything is asked of the host, so a size that does not read changes nothing.
-export function sized(cpus: string, memory: string, given: string): Size {
-    const processors = cpus === '' ? 0 : atoi(cpus);
-    if (processors === undefined || (cpus !== '' && processors < 1)) {
-        throw badSize.of(cpus);
-    }
-    return { cpus: processors, disk: gigabytes(given), memory: megabytes(memory) };
-}
-
 // value: whether a size asks anything of the host.
 export function sizes(size: Size): boolean {
     return size.cpus !== 0 || size.memory !== 0 || size.disk !== 0;
+}
+
+export { sized };
+
+export async function asking(
+    input: CreateInput,
+    unshared: readonly string[],
+    list: (name: string) => Promise<readonly Machine[]>,
+): Promise<Order> {
+    const name = named(input.name);
+    const size = sized(input.cpus, input.memory, input.disk);
+    const wanted = connections(input, unshared);
+    const fleet = await list(name);
+    unheld(fleet, name, '');
+    return {
+        ephemeral: input.ephemeral === 'true',
+        id: idFor(fleet, [], name),
+        image: input.image,
+        ...wanted,
+        name,
+        size,
+    };
 }

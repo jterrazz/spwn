@@ -94,11 +94,11 @@ export type Shelved = {
     readonly files: (context: Context, name: string) => Promise<ReadonlyMap<string, Uint8Array>>;
     readonly names: (context: Context, kind: string) => Promise<readonly string[]>;
     // value: the read of `files`, and beside it the commit a shared source's record holds, the commit its files were
-    // read at; none for the owner's files and what ships.
+    // read at, and where that source comes from; none for the owner's files and what ships.
     readonly pinned: (
         context: Context,
         name: string,
-    ) => Promise<readonly [ReadonlyMap<string, Uint8Array>, string]>;
+    ) => Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string, origin: string]>;
 };
 
 // invariant: the one place the Library's adapters meet its contracts; a program lists the brick by calling compose with

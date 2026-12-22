@@ -22,7 +22,7 @@ export type Bricks = {
     readonly devices: Device;
     readonly held: Parts;
     readonly needs: Findings;
-    readonly notices: { readonly calls: readonly Handler[] };
+    readonly notices: { readonly again: () => void; readonly calls: readonly Handler[] };
     readonly remembered: Memory;
     readonly secrets: Vault;
 };
@@ -83,7 +83,13 @@ export function beaten(
     const beats = beatsOf(bricks.held);
     return {
         beats,
-        calls: watching(listed(world, bricks), beats),
+        // invariant: every act has the needs read again once: one whose end the process tells is read again there.
+        calls: watching(listed(world, bricks), beats, (told) => {
+            bricks.held.wake?.();
+            if (!told) {
+                bricks.notices.again();
+            }
+        }),
         logSources: bricks.held.parts.map((part) => part.name),
     };
 }

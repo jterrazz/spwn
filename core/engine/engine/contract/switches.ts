@@ -1,5 +1,5 @@
-import type { Acts, InputOf } from '../../../kernel/call/call.ts';
-import { refused } from '../../../kernel/failure/failure.ts';
+import type { InputOf, Plans } from '../../../kernel/call/call.ts';
+import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { bool, Document, label, object, required, wire } from '../../../kernel/schema/schema.ts';
 import { noMachine, unreachable } from '../../host/host.ts';
@@ -74,26 +74,44 @@ export const switchedOff = new Mode({
     when: 'the extension is switched off on this machine: it is absent and idle there until it is turned on',
 });
 
+// invariant: a switch that cannot be read is neither on nor off: what would act, record or check waits until it can be,
+// so a part its owner turned off is never started by a failed read.
+export const switchUnread = new Mode({
+    code: 'engine.switch-unread',
+    repair: 'read the cause above. Correct the `extensions:` lines of the file the machine follows, or quit and open Spwn if its memory did not answer, then try again',
+    type: failed,
+    when: 'whether the extension is on for this machine could not be read, so nothing of it ran there',
+});
+
+// invariant: the switch is off whatever its extension could not let go: the same command tries the rest again.
+export const notLetGo = new Mode({
+    code: 'engine.not-let-go',
+    repair: 'read the cause above, then run the same `extensions off` again: it stays off, and lets go of what is left',
+    type: failed,
+    when: 'the extension is off for this machine, but something it kept there may still be held',
+});
+
 const errors = [noExtension, unnamed, declared, badSwitches, noMachine, unreachable];
 
-// invariant: a switch changes what the engine keeps of a machine, asks no word and answers no plan: it is an act.
-export const on: Acts<typeof turnedInput, Switched> = {
+// invariant: a switch changes what the engine keeps of a machine and asks no word; its plan says what would change
+// there, refuses what the switch would refuse, and writes nothing.
+export const on: Plans<typeof turnedInput, Switched> = {
     answers: switched,
     errors,
     example: 'extensions on example --machine linux-dev',
     inputs: turnedInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'extensions.on',
     summary:
         "Turn an extension on for one machine: its pages come back in that machine's navigation.",
 };
 
-export const off: Acts<typeof turnedInput, Switched> = {
+export const off: Plans<typeof turnedInput, Switched> = {
     answers: switched,
-    errors,
+    errors: [...errors, notLetGo],
     example: 'extensions off example --machine linux-dev',
     inputs: turnedInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'extensions.off',
     summary:
         "Turn an extension off for one machine: it leaves that machine's navigation, and nothing it holds is deleted.",

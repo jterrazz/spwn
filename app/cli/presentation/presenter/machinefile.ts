@@ -34,16 +34,20 @@ export function does(step: unknown): string {
     return [text(step, 'does'), ...marks].filter((word) => word !== '').join(' ');
 }
 
+function noticesOf(document: unknown) {
+    return list(document, 'notices').map((notice) => [
+        cell(text(notice, 'key'), 'strong'),
+        plain(text(notice, 'says')),
+    ]);
+}
+
 // invariant: a plan is said as a person reads it: each step by what it does under its key, marked when it runs as
 // root or takes back, never the command a manager runs, which `--json` carries; then the one line that applies it, by
 // its digest, or that there is nothing to do when it holds no step, named by the program a person runs.
 export function plan(document: unknown, program: string): View {
     const steps = list(document, 'steps');
     const rows = steps.map((step) => [cell(text(step, 'key'), 'strong'), plain(does(step))]);
-    const notices = list(document, 'notices').map((notice) => [
-        cell(text(notice, 'key'), 'strong'),
-        plain(text(notice, 'says')),
-    ]);
+    const notices = noticesOf(document);
     const empty =
         notices.length === 0 ? 'nothing to do: the machine is as the file says' : 'no steps to run';
     const next =
@@ -86,6 +90,10 @@ export function applied(document: unknown): View {
                   { kind: 'lines', lines: [cell('nothing to do: no step ran', 'muted')] },
               ]
             : [where(document), { columns: ['key', 'done', 'said'], kind: 'table', rows }];
+    const notices = noticesOf(document);
+    if (notices.length > 0) {
+        blocks.push({ columns: ['key', 'notice'], kind: 'table', rows: notices });
+    }
     return { blocks };
 }
 

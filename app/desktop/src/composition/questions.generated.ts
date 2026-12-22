@@ -39,7 +39,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'machinefile.unfollow': {
         detail: 'The machine is no longer brought to what the file says.',
-        loses: 'The link between the machine and the file; nothing installed is removed.',
+        loses: 'The link between the machine and the file; nothing installed is removed, and a plan already running finishes.',
         title: 'Stop following this Machinefile?',
     },
     'machinefile.update': {
@@ -74,7 +74,7 @@ export const questions: Readonly<Record<string, Question>> = {
     },
     'memory.reset': {
         detail: 'What the program fills again by itself is emptied.',
-        loses: 'What it mirrors and what it saw, until it reads them again; nothing only you can redo.',
+        loses: 'What it mirrors and what it saw, until it reads them again. What a machine follows, shares or holds stays.',
         title: 'Reset the memory?',
     },
     'plugins.install': {
@@ -93,7 +93,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Update this plugin?',
     },
     'ports.share': {
-        detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.',
+        detail: 'Anyone on the internet reaches the port once it is shared, through its Mac when a guest has no Tailscale signed in; a private share asks nothing.',
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
     },

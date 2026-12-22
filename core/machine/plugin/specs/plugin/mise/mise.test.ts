@@ -4,7 +4,7 @@ import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { mise } from '../../../internal/domain/providers/mise.ts';
-import { following, inWorld, planOf } from '../__setup__/store.ts';
+import { following, inWorld, planOf, sumOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
@@ -251,11 +251,14 @@ describe('mise', () => {
         },
     );
 
-    // invariant: an item that names a script and mise is installed by its script wherever no file pins it
-    // to mise, mise on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise
-    // resolves (R5).
+    // invariant: an item that names a script and mise is installed by its script wherever no file pins it to mise, mise
+    // on the machine or not, and by mise where a file pins it there (`via: mise`), at the version mise resolves (R5).
     test.each([
-        ['names it alone', '["@fleet/runtime"]', 'run the install script of @fleet/runtime'],
+        [
+            'names it alone',
+            '["@fleet/runtime"]',
+            `run the install script of @fleet/runtime:\ninline command from plugin ${sumOf(runtime)}:\n+true`,
+        ],
         [
             'pins it to mise',
             '[{"name":"@fleet/runtime","via":"mise"}]',

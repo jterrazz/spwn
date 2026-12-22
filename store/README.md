@@ -1,18 +1,19 @@
 # store
 
-The built-in source of what a machine or an agent can have, in four sizes that nest: an image, a plugin, a plugin pack, a template.
+The built-in Library of images, plugins, packs, templates and Machinefiles for specific jobs.
 
-| To provide             | Write                             | Example                                           |
-| ---------------------- | --------------------------------- | ------------------------------------------------- |
-| A starting system      | An [image](images/README.md)      | [Ubuntu](images/ubuntu-24.04.yaml)                |
-| One installable item   | A [plugin](plugins/README.md)     | [Git](plugins/git.yaml)                           |
-| A group of plugins     | A [pack](packs/README.md)         | [Agent base](packs/agent-base.yaml)               |
-| An example combination | A [template](templates/README.md) | [Agent workspace](templates/agent-workspace.yaml) |
+| To provide             | Write                                   | Example                                           |
+| ---------------------- | --------------------------------------- | ------------------------------------------------- |
+| A computer for a job   | A [Machinefile](machinefiles/README.md) | [Video editor](machinefiles/video-editor.yaml)    |
+| A starting system      | An [image](images/README.md)            | [Ubuntu](images/ubuntu-24.04.yaml)                |
+| One installable item   | A [plugin](plugins/README.md)           | [Git](plugins/git.yaml)                           |
+| A group of plugins     | A [pack](packs/README.md)               | [Agent base](packs/agent-base.yaml)               |
+| An example combination | A [template](templates/README.md)       | [Agent workspace](templates/agent-workspace.yaml) |
 
 ## Owns
 
 - Built-in data read by the [Library](../primitives/library/README.md).
-  The [zone](zone.yaml) defines the four kinds. A kind's declaration and an individual
+  The [zone](zone.yaml) defines the five kinds. A kind's declaration and an individual
   file's availability answer different questions.
 - Extra files carried with a plugin and the [registered effects](store.ts) that need code.
 
@@ -24,8 +25,8 @@ The built-in source of what a machine or an agent can have, in four sizes that n
   belong to the core or an extension. Each kind's owner resolves, checks
   and applies its entries.
 - Stores one person's settings, project data or credentials. Keep a
-  project's Machinefile with the project. Neither a Machinefile nor an
-  extension is a store entry.
+  project's Machinefile with the project. Only reusable job Machinefiles ship in the store.
+  Extensions live separately.
 
 ## How do I add an item?
 
@@ -33,6 +34,7 @@ Read a file of the same kind and its owner's contract. Each entry is
 `<kind>/<name>.yaml`. Declare `kind` and omit `name`. The filename
 supplies the name. A folder beside it with that name holds extra files.
 
+A job can name an image, packs and individual plugins.
 A template can name an image and packs. A pack names plugins. A plugin
 can name only the plugins it requires. Images name no other entries.
 Do not reference a pack from a plugin or a template from a pack.
@@ -41,6 +43,13 @@ use `'@spwn/<name>'`. A bare name selects the owner's Library.
 For example, the workspace template names an [Ubuntu image](images/ubuntu-24.04.yaml)
 and the [agent-ready pack](packs/agent-ready.yaml). It illustrates the format.
 The [agents](agents/README.md) and [teams](teams/README.md) folders reserve space for drafts.
+
+### Which jobs can I start?
+
+Run `spwn library list --source spwn --kind machinefile`. The [job guide](machinefiles/README.md)
+walks through creating a computer, reviewing the plan and checking the tools.
+The [original targets](../app/engine/specs/whole/fleet/target/library/README.md)
+remain as historical inputs to a separate diagnostic.
 
 ### What can a plugin include?
 

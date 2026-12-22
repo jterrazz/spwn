@@ -142,13 +142,18 @@ export async function sealed(context: Context, files: Files): Promise<void> {
     } catch (error) {
         throw tartUntrusted.because(`${sumName}: no sum was recorded at install`, error);
     }
-    let program;
+    let sum;
     try {
-        program = await files.read(context, programName, programBound);
+        if (files.digest === undefined) {
+            const file = await files.read(context, programName, programBound);
+            ({ sum } = file.seen);
+        } else {
+            sum = await files.digest(context, programName, programBound);
+        }
     } catch (error) {
         throw tartUntrusted.because(programName, error);
     }
-    if (new TextDecoder().decode(recorded.bytes).trim() !== program.seen.sum) {
+    if (new TextDecoder().decode(recorded.bytes).trim() !== sum) {
         throw tartUntrusted.of(`${programName}: its bytes are not the ones summed at install`);
     }
 }

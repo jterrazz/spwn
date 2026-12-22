@@ -1,5 +1,5 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import { bind } from '../../../../kernel/call/call.ts';
+import { bind, bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -49,6 +49,7 @@ import type { Declared } from './switches.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
+    readonly wake?: (() => void) | undefined;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
@@ -208,10 +209,15 @@ export function composeParts(given: Holding): Parts {
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     return {
+        wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
-            bind(on, switches.turn(true)),
-            bind(off, leaving(switches.turn(false), parts, opened, gateOf(known, switches))),
+            bindPlan(on, switches.turn(true), switches.foretold(true)),
+            bindPlan(
+                off,
+                leaving(switches.turn(false), parts, opened, gateOf(known, switches)),
+                switches.foretold(false),
+            ),
             bind(extensionsOf, async () => await Promise.resolve(build(held))),
             bind(
                 extensionOf,

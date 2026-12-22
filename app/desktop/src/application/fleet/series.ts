@@ -6,8 +6,16 @@ export type Span = '1h' | '6m' | '24h';
 // value: holding the measure nearest before it, so that none is ever read as a zero.
 export type Series = {
     readonly cores?: number;
+    readonly sample?: {
+        readonly at: number | undefined;
+        readonly value: number | undefined;
+        readonly high?: boolean;
+    };
+    readonly high?: readonly number[];
     readonly disk?: { readonly free: number; readonly total: number };
     readonly bars: readonly number[];
     readonly gaps?: readonly number[];
+    // value: the milliseconds between two samples as the engine really takes them, when two of them are dated.
+    readonly every?: number;
     readonly max: number;
 };

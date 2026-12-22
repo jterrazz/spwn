@@ -1,6 +1,6 @@
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { unmade } from '../../../../extension/told.ts';
-import { noMachine } from '../../../host/host.ts';
+import { noMachine } from '../../../../engine/host/host.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { emptyHome } from './agentry.ts';
 
@@ -18,12 +18,16 @@ const missing: Ran = { exit: 127, output: '' };
 const folder = '/tmp/spwn-preview';
 
 // value: the probes a fresh guest answers alike, whatever its image: a program no image is taken to hold.
-const detected = new Set(
-    [...providers.values()].flatMap((one) =>
-        [one.detect, one.globals?.asks ?? []].map((words) => words.join('\u0000')),
-    ),
-);
-detected.add(['brew', 'list', '--cask'].join('\u0000'));
+const spelt = (words: readonly string[]): string => words.join('\u0000');
+const detected = new Set([...providers.values()].map((one) => spelt(one.detect)));
+
+// value: the lists of what a manager holds, which a fresh guest answers with nothing in them.
+const listings = new Set([
+    ...[...providers.values()].flatMap((one) => (one.globals ? [spelt(one.globals.asks)] : [])),
+    spelt(['brew', 'list', '--formula']),
+    spelt(['brew', 'list', '--cask']),
+    spelt(['mas', 'list']),
+]);
 
 function archive(command: readonly string[]): Ran | undefined {
     const [program, ...args] = command;
@@ -42,7 +46,7 @@ function archive(command: readonly string[]): Ran | undefined {
         const stanzas = args.slice(at + 1).map((name) => `Package: ${name}\nVersion: ${unchosen}\n`);
         return { exit: 0, output: stanzas.join('\n') };
     }
-    return program === 'dpkg-query' ? absent : undefined;
+    return program === 'dpkg-query' ? done : undefined;
 }
 
 // value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
@@ -97,7 +101,8 @@ export function blank(facts: Traits): Blank {
                 archive(command) ??
                 presence(command) ??
                 emptyHome(command) ??
-                (detected.has(command.join('\u0000')) ? missing : undefined);
+                (detected.has(spelt(command)) ? missing : undefined) ??
+                (listings.has(spelt(command)) ? done : undefined);
             if (answered === undefined) {
                 unanswered.add(`what the command ${command.join(' ').slice(0, 120)} answers`);
             }

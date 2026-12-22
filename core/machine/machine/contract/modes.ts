@@ -1,5 +1,6 @@
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { CpuCount } from './count.ts';
 
 export const notRunning = new Mode({
     code: 'machine.not-running',
@@ -93,6 +94,8 @@ export const badSize = new Mode({
     when: 'a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes',
 });
 
+export const badCount = new CpuCount(badSize);
+
 export const lowSpace = new Mode({
     code: 'machine.low-space',
     type: refused,
@@ -140,6 +143,20 @@ export const unlocked = new Mode({
     repair: 'delete it with `machines delete <machine> --confirm <machine>`, then make it again',
     type: failed,
     when: 'the machine was not read locked down behind the Mac: it printed another host key than the one its first lockdown pinned, or its lockdown did not end, so it was stopped and never put on the network',
+});
+
+export const interrupted = new Mode({
+    code: 'machine.interrupted',
+    repair: 'run `spwn machines stop <machine> --yes`, which checks that it is stopped, then `spwn machines start <machine>`',
+    type: refused,
+    when: 'Spwn ended in the middle of an earlier start of this machine, before it could see whether it was stopped, so it is not started over',
+});
+
+export const noKey = new Mode({
+    code: 'machine.no-key',
+    repair: "open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there",
+    type: refused,
+    when: "this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started",
 });
 
 export const crowded = new Mode({
@@ -214,9 +231,9 @@ export const noMac = new Mode({
 
 export const unaddressed = new Mode({
     code: 'machine.unaddressed',
-    repair: 'wake or unlock that Mac at the Mac itself: Spwn learns where a paired Mac is once the link opens on the network',
+    repair: 'use the Mac itself. Current pairings cannot send wake packets, detect a return or supply a preboot address',
     type: refused,
-    when: 'the link does not know where that Mac is on the local network, or its hardware address, so nothing is sent to it',
+    when: 'the pairing cannot provide the requested wake, return notification or preboot login',
 });
 
 export const badWake = new Mode({

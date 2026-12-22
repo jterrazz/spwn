@@ -3,6 +3,7 @@ purpose: 'What a plugin brings to a machine: the order plugins are installed in,
 status: living
 language: go
 needs:
+    - core/engine/host
     - core/engine/system
     - core/kernel/call
     - core/kernel/configuration
@@ -10,6 +11,7 @@ needs:
     - core/kernel/failure
     - core/kernel/record
     - core/kernel/schema
+    - core/kernel/secret
     - core/kernel/step
 handed:
     - besides
@@ -81,6 +83,7 @@ publishes:
                 plugins.no-system,
                 plugins.silent,
                 plugins.record-unreadable,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
@@ -241,6 +244,7 @@ publishes:
                 plugins.library-unread,
                 plugins.no-system,
                 plugins.silent,
+                plugins.step-failed,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

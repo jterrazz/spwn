@@ -10,9 +10,9 @@ import {
     bench,
     escalates,
     installing,
-    laid,
     recordOf,
     removal,
+    scriptSum,
     Shelf,
     simulates,
 } from '../__setup__/bench.ts';
@@ -199,18 +199,18 @@ describe('guards', () => {
     test('an admin step whose guard was killed stops the plan as unsupervised: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
         // Given - dev, whose port answers the first step of tool as one whose guard was killed after it landed
         const { dev, root, shelf } = bench();
-        root.unsupervised = 'apt-get install -y -qq tool=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool=1.0';
 
         // When - tool is installed
         const told = await dev.command(...installing('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun with tool
+        // Then - unsupervised, nothing ran after it, the rights went back, and the record stays begun without a receipt
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get'],
-            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool=1.0'],
             1,
-            ['tool'],
+            [],
             true,
         ]);
     });
@@ -218,7 +218,7 @@ describe('guards', () => {
     test('an admin step that ran past its bound in a guest stops the plan and tells the owner it may still run: nothing runs after it, the rights are given back, and its record is not read against the machine', async () => {
         // Given - dev, whose port answers the first step of tool as one that ran past its bound
         const { dev, root, shelf } = bench();
-        root.tooLong = 'apt-get install -y -qq tool=1.0';
+        root.tooLong = 'apt-get install -y -qq --no-remove tool=1.0';
 
         // When - tool is installed
         const told = await dev.command(...installing('tool'));
@@ -227,9 +227,9 @@ describe('guards', () => {
         // Then - the owner told it may still run, nothing ran after it, the rights went back, the record stays begun
         expect([told, root.ran, root.ended, record?.added, record?.begun]).toStrictEqual([
             [1, '', 'plugins.root-unsupervised: dev: system.too-long: apt-get'],
-            ['apt-get update -qq', 'apt-get install -y -qq tool=1.0'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool=1.0'],
             1,
-            ['tool'],
+            [],
             true,
         ]);
     });
@@ -245,7 +245,7 @@ describe('guards', () => {
         root.hold('other', false);
         simulates(dev, 'tool');
         await carriedByKey(benched, '["tool"]', []);
-        root.tooLong = 'apt-get install -y -qq other=1.0';
+        root.tooLong = 'apt-get install -y -qq --no-remove other=1.0';
         root.ran.splice(0);
 
         // When - the key is carried for other, with tool gone
@@ -255,8 +255,8 @@ describe('guards', () => {
         // Then - unsupervised over too-long, the removal of tool never ran, and other's record stays as begun
         expect([failed?.message, root.ran, record?.added, record?.begun]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.too-long: apt-get',
-            ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
-            ['other'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove other=1.0'],
+            [],
             true,
         ]);
     });
@@ -291,7 +291,7 @@ describe('guards', () => {
         root.hold('other', false);
         simulates(dev, 'tool');
         await carriedByKey(benched, '["tool"]', []);
-        root.unsupervised = 'apt-get install -y -qq other=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove other=1.0';
         root.ran.splice(0);
 
         // When - the key is carried for other, with tool gone
@@ -302,8 +302,8 @@ describe('guards', () => {
         expect([failed?.message, unsupervised(failed), root.ran, record?.added]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
-            ['apt-get update -qq', 'apt-get install -y -qq other=1.0'],
-            ['other'],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove other=1.0'],
+            [],
         ]);
     });
 
@@ -327,7 +327,7 @@ describe('guards', () => {
             dev.ran.includes('/bin/sh -c install-it'),
             [...rows.keys()],
         ]).toStrictEqual([
-            'plugins.unknown-writes: script: run the install script of script: it runs a script, whose writes are not declared',
+            `plugins.unknown-writes: script: run the install script of script:\ninline command from plugin ${scriptSum}:\n+install-it: it runs a script, whose writes are not declared`,
             false,
             [],
         ]);
@@ -335,9 +335,10 @@ describe('guards', () => {
 
     test('an admin step is asked of the port of the machine named alone, and a step of the user runs on that machine alone', async () => {
         // Given - dev, and a removal of plain, which apt takes as root
-        const { dev, root, shelf } = bench();
-        shelf.lay('plain on dev', laid('plain'));
-        root.hold('plain', true);
+        const { dev, root } = bench();
+        const [started] = await dev.command(...installing('plain'));
+        expect(started).toBe(0);
+        root.asked.splice(0);
         simulates(dev, 'plain');
 
         // When - tool is installed, then plain removed
@@ -372,6 +373,7 @@ describe('guards', () => {
             .answer('Darwin\n', 0, 'uname', '-s')
             .answer('', 0, 'brew', 'list', '--cask')
             .answer('1.4.5\n', 0, 'bun', '--version')
+            .answer('', 0, 'bun', 'pm', 'ls', '-g')
             .answer('{"name":"tool","version":"3.1.0"}\n', 0, 'bun', 'pm', 'view', 'tool', '--json')
             .answer('', 0, 'bun', 'add', '-g', 'tool@3.1.0');
 

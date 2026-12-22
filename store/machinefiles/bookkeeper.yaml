@@ -1,0 +1,16 @@
+kind: machinefile
+summary: 'Match receipts to bank statements and list what does not add up.'
+image: '@spwn/ubuntu-24.04'
+size: { cpus: 2, memory: 4G, disk: 60G }
+packs:
+    - '@spwn/job-base'
+plugins:
+    - '@spwn/bookkeeper-sample'
+    - '@spwn/clock-synced'
+checks:
+    claude-auth: signed-in
+    browser-ready: ok
+    ocr-ready: ok
+    spreadsheet-ready: ok
+    clock-synced: 'on'
+    disk-used: under-80
