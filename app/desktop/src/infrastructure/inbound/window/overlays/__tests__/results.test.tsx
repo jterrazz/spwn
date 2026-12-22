@@ -209,7 +209,8 @@ describe('results', () => {
         await component.render(<Checks source={fleet} store={store} />, async (visitor) => {
             await visitor.click(button('Check m1'));
             timer.pass(4000);
-            notice()?.retry?.();
+            const press = notice()?.retry;
+            press?.();
             engine.of('checks.run')[1]?.tell(verdict('3 of 3 pass'));
             await visitor.see(content('m1 · 3 of 3 pass'));
         });
