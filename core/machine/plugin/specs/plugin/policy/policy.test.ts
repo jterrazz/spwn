@@ -258,7 +258,9 @@ describe('policy', () => {
             planExit,
             answered.includes('install tool (1.0.0) with uv for @fleet/uv-tool'),
             exit,
-            dev.ran.includes('curl -fsSL --globoff https://pypi.org/pypi/tool/json'),
+            dev.ran.includes(
+                'curl -fsSL --globoff --connect-timeout 20 --max-time 60 --max-filesize 67108864 https://pypi.org/pypi/tool/json',
+            ),
             dev.ran.includes('uv tool install tool==1.0.0'),
             await recordOf(dev.shelf, context, '@fleet/uv-tool'),
         ]).toStrictEqual([0, true, 0, true, true, undefined]);

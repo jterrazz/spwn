@@ -8,7 +8,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-notebook-2.0.1-4.7.0-3.11.2-f4e1e87e/.whole }
+              installed-if: { path: ~/.local/share/job-notebook-2.0.1-4.7.0-3.11.2-6392bc90/.whole }
 files:
     - from: start.md
       to: ~/work/start.md

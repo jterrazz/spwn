@@ -35,6 +35,20 @@ const receipt = object('a package receipt', 'The copy installed by a successful 
     copy: required(name, 'the identity read from the package manager after installation', label),
 });
 
+const copies = object(
+    'the copies of another manager',
+    'What a move began to install by another manager, or left there.',
+    {
+        way: required(recorded, 'the key of that manager', label),
+        names: required(asked, 'the names Spwn asked of it', label),
+        receipts: required(
+            list(receipt),
+            'the copies Spwn knows it installed, while their identities still match',
+            label,
+        ),
+    },
+);
+
 const versioned = object(
     'a version',
     'One name an install asked of its manager, at the version it installed.',
@@ -80,6 +94,11 @@ const install = object(
         receipts: optional(
             list(receipt),
             'the installed copies Spwn can remove while their identities still match',
+            label,
+        ),
+        elsewhere: optional(
+            list(copies),
+            'the copies of this plugin by another manager, which an unfinished move may have left',
             label,
         ),
         versions: optional(

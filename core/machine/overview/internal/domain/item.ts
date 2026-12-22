@@ -96,11 +96,11 @@ export function rowOf(standing: Standing): Row {
             ...(picks === undefined ? {} : { manager: picks.manager, package: picks.pkg }),
             fix: 'remove it, then apply: an item moves only once removed',
             state: changed,
-            why: `the file now picks ${moves === '' ? 'no manager' : moves}, and ${picks?.manager ?? 'another manager'} holds it, installed before Spwn`,
+            why: `the file now picks ${moves === '' ? 'no manager' : moves}; ${picks?.manager ?? 'another manager'} holds it, and Spwn does not know who installed it`,
         };
     }
     if (standing.seen === true) {
-        return { ...head, state: present, why: 'it was on the machine before Spwn' };
+        return { ...head, state: present, why: 'Spwn does not know who installed it' };
     }
     return {
         ...head,

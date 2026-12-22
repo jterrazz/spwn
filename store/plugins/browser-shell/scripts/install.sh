@@ -1,10 +1,11 @@
 set -eu
 umask 077
 test "$(uname -m)" = aarch64
-root=browser-shell-1208-152a3893
+root=browser-shell-1208-b181e7d8
 names='chromium'
 fetch() {
-    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --speed-limit 1000 --speed-time 60 --max-time 1200 --max-filesize 1073741824 --retry 3 --retry-max-time 1200 "$1" -o "$3" ||
+        stop "The download from $1 did not come whole: no answer, too slow or too large. Nothing was installed. Apply the job again later."
     echo "$2  $3" | sha256sum -c - > /dev/null 2>&1 || stop "The download from $1 is not the file this job expects. Nothing was installed. Apply the job again later."
 }
 build() {

@@ -32,4 +32,7 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
 - `test` is on it for [`shell.test.ts`](../../../core/machine/plugin/specs/plugin/budget/shell.test.ts) alone. A plan
   asks a machine whether a path is there with `test -e`, and that proof holds the answer of this computer's own `test`
   against the one its shell gives. `test` only looks.
+- `du` is on it for [`scripts.test.ts`](../../../core/machine/plugin/specs/plugin/agents/scripts.test.ts) alone. A skill
+  is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
+  home. `du` only reads sizes.
 - A Mac offers no such guard. Nothing is held there.

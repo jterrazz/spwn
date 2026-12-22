@@ -305,8 +305,8 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');
-    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[6] ?? '') };
+    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[12] ?? '') };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
@@ -456,7 +456,7 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
 }
 
 // value: how `env` asks a read, and an install as root, for messages in English.
-const inEnglish = ['env LC_ALL=C ', 'env -u LC_ALL LC_MESSAGES=C '];
+const inEnglish = ['env LC_ALL=C ', 'env LANGUAGE=C '];
 
 // value: the words `env` runs once it has read its own.
 function unlocated(argv: readonly string[]): readonly string[] {
