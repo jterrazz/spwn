@@ -29,8 +29,8 @@ describe('provider', () => {
     });
 
     // invariant: a manager the machine lacks, which no system gives, is brought only when a file of the plan names a
-    // plugin that brings it; with none naming it the plan is refused with each candidate and why, and no plugin of the
-    // Library, read or not, is searched for one (ADR-022).
+    // plugin that brings it; with none naming it the plan is refused with each candidate and why (ADR-022). While a plugin of
+    // the Library cannot be read, it may be the one that brings it, so the refusal does not say that none does.
     test('a plugin by Bun that no file of the plan brings Bun to is refused, its candidates named', async () => {
         // Given - a fresh Ubuntu of the world whose Library holds a plugin by Bun and an unreadable plugin, and no Bun
         const dev = inWorld('linux', {
@@ -48,6 +48,25 @@ describe('provider', () => {
         expect([exit, refused.includes('@fleet/broken')]).toStrictEqual([2, false]);
         expect(refused).toContain(
             'plugins.no-manager: @fleet/bunned on linux: bun: it is not on the machine, and no file names it under `managers.prefer` or `via:`',
+        );
+    });
+
+    // invariant: a Mac's plan installs Homebrew first by the plugin that brings it; with none in the Library it is refused
+    // before anything runs, as for any other manager.
+    test('a formula on a Mac with no Homebrew, which no plugin brings, is refused by it', async () => {
+        // Given - a Mac without Homebrew, and a Library that holds a formula alone
+        const formula =
+            "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        brew: tool\n";
+        const beside = new Map([['@fleet/tool', formula]]);
+        const dev = inWorld('bare macos', { beside, store: false });
+
+        // When - it is planned
+        const [exit, , refused] = await planOf(dev, '@fleet/tool');
+
+        // Then - refused by what is missing
+        expect(exit).toBe(2);
+        expect(refused).toContain(
+            'plugins.no-manager: @fleet/tool on macos: brew: it is not on the machine, and no plugin of the Library brings it',
         );
     });
 });
