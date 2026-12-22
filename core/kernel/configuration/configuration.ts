@@ -53,7 +53,7 @@ export type Source = {
 
 export const refused = new Mode({
     code: 'configuration.refused',
-    repair: 'correct the named entry in configuration.yaml or its environment override, then open Spwn again',
+    repair: 'correct the named entry in configuration.yaml, then open Spwn again',
     type: refusedType,
     when: 'the configuration contains an unknown key or an invalid value',
 });

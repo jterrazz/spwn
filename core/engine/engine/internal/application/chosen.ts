@@ -4,15 +4,15 @@ import type { Choices } from '../../contract/state.ts';
 import { switchDocument } from '../../contract/switches.ts';
 import type { Switch } from '../../contract/switches.ts';
 
-// value: how far a choice of the owner reaches: one machine, this Mac and its machines, or every machine of this engine.
-export type Level = 'all' | 'mac' | 'switch';
+// value: how far a choice of the owner reaches: one machine, or every machine of this engine.
+export type Level = 'all' | 'switch';
 
 // value: whether an extension is on, and what decided it: the line of the followed file, its owner's choice at one of
-// the three levels, or the default.
+// the two levels, or the default.
 export type Decided = { readonly from: 'default' | 'file' | Level; readonly on: boolean };
 
-// invariant: one order: the choice of the machine, of this Mac and its machines, then of every machine.
-export const levels: readonly Level[] = ['switch', 'mac', 'all'];
+// invariant: one order: the choice of the machine, then of every machine.
+export const levels: readonly Level[] = ['switch', 'all'];
 
 export function word(on: boolean): 'off' | 'on' {
     return on ? 'on' : 'off';
@@ -37,7 +37,7 @@ export class Chosen {
 
     // invariant: a choice of one machine is kept under its creation (plan amendment 206), or its word with none
     // handed. A wider one is kept under a word that opens with `*`, which no machine's name or creation may hold, so a
-    // machine named `all` or `mac` is never read as a level, nor a level as a machine.
+    // machine named `all` is never read as a level, nor a level as a machine.
     async #key(context: Context, level: Level, machine: string, name: string): Promise<string> {
         const about =
             level === 'switch'

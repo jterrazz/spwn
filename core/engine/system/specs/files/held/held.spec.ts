@@ -58,7 +58,7 @@ describe('held', () => {
                 false,
                 [],
                 true,
-                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770`,
+                `${home}/.local may be written by others, mode 0770: every folder the engine's lies in must be yours or root's, and no one else may write in it`,
             ]);
         },
     );
@@ -79,7 +79,7 @@ describe('held', () => {
             // Then - the start is refused by that folder, named, and no folder of state is made
             const { home } = result.value;
             expect(result.value.evidence).toStrictEqual([
-                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local may be written by others, mode 0770`,
+                `${home}/.local may be written by others, mode 0770: every folder the engine's lies in must be yours or root's, and no one else may write in it`,
                 undefined,
             ]);
         },
@@ -100,7 +100,7 @@ describe('held', () => {
             // Then - the home itself is named
             const { home } = result.value;
             expect(result.value.evidence).toBe(
-                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home} may be written by others, mode 0777`,
+                `${home} may be written by others, mode 0777: every folder the engine's lies in must be yours or root's, and no one else may write in it`,
             );
         },
     );
@@ -122,7 +122,7 @@ describe('held', () => {
             // Then - the link is named, and nothing is made where it leads
             const { home } = result.value;
             expect(result.value.evidence).toStrictEqual([
-                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home}/.local is a link`,
+                `${home}/.local is a link: every folder the engine's lies in must be yours or root's, and no one else may write in it`,
                 undefined,
             ]);
         },
@@ -149,7 +149,7 @@ describe('held', () => {
             const { ground, home } = result.value;
             expect(result.value.evidence).toStrictEqual([
                 ['folder', ground.user],
-                `refused: ${home}/gone/state could not be made: ENOENT`,
+                `${home}/gone/state could not be made: ENOENT`,
             ]);
         },
     );
@@ -170,7 +170,7 @@ describe('held', () => {
             // Then - another user's folder is refused by its owner, named; root's is judged like the user's own
             const { home } = result.value;
             expect(result.value.evidence).toStrictEqual([
-                `refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${home} is owned by user 4242`,
+                `${home} is owned by user 4242: every folder the engine's lies in must be yours or root's, and no one else may write in it`,
                 undefined,
             ]);
         },
@@ -190,7 +190,7 @@ describe('held', () => {
             // Then - it is refused as no folder of that home
             const { home } = result.value;
             expect(result.value.evidence).toBe(
-                `refused: the engine's state is held in its home, and /tmp/spwn-next is not under ${home}`,
+                `the engine's state is held in its home, and /tmp/spwn-next is not under ${home}`,
             );
         },
     );
@@ -243,7 +243,7 @@ describe('held', () => {
             // Then - refused, the place and the system's word named
             const { state } = result.value;
             expect(result.value.evidence).toBe(
-                `refused: ${state}/engine.sock could not be listened on: EADDRINUSE`,
+                `${state}/engine.sock could not be listened on: EADDRINUSE`,
             );
         },
     );

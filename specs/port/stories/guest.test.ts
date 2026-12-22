@@ -27,6 +27,7 @@ const fixtures = [
     'automations/absent',
     'automations/agents',
     'ports/asleep',
+    'ports/declared',
     'ports/full',
     'ports/missing',
     'ports/offline',

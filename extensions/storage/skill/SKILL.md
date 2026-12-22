@@ -39,7 +39,7 @@ Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--plan] [--
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--folder`: the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -62,7 +62,7 @@ Usage: `spwn-next storage erase <plugin> [--on <machine>] [--plan] [--confirm <p
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose data is erased
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -86,7 +86,7 @@ Usage: `spwn-next storage move <plugin> [--on <machine>] [--plan] [--confirm <pl
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose folder is moved
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
