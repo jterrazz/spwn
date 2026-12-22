@@ -150,7 +150,12 @@ describe('updates', () => {
         const said = strict(output, changed).notices?.[0] ?? '';
         expect([exit, upgrades(one.trace, name)]).toStrictEqual([0, []]);
         expect(said.startsWith(`${tool}: left ${name}`)).toBe(true);
-        expect(said).toMatch(new RegExp(`${why}\\. An apply brings back what is missing$`, 'u'));
+        expect(said).toMatch(
+            new RegExp(
+                `${why}\\. If (?:it is|they are) missing, an apply brings (?:it|them) back$`,
+                'u',
+            ),
+        );
     });
 
     test('a package that was there before is left by an update, and the others move', async () => {

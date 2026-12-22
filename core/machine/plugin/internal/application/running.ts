@@ -19,6 +19,7 @@ import {
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
 import { besideNow } from './alongside.ts';
+import type { Foretold } from './alongside.ts';
 import { authorized, command } from './authorizing.ts';
 import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
@@ -176,6 +177,7 @@ export async function carry(
     const { machine } = given;
     const update = given.update !== undefined;
     const left = [...(given.update ?? [])];
+    const foretold: Foretold = new Map();
     let failed: Error | undefined;
     try {
         for (const [at, planned] of acts.entries()) {
@@ -191,7 +193,12 @@ export async function carry(
             }
             const { holder } = claim;
             const mine = await before(context, machine, act, { holder, record, update });
-            const beside = await besideNow(context, given, records, { act, update });
+            const beside = await besideNow(context, given, records, {
+                act,
+                acts,
+                foretold,
+                update,
+            });
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());

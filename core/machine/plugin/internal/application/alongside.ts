@@ -20,22 +20,56 @@ type At = { readonly handed: Handed; readonly machine: Machine };
 // receipt, at the version the manager says is to come.
 export type Beside = { readonly exact: Exact; readonly row: Install };
 
-// value: what the manager says the names asked would replace besides them. One that cannot say is a step that will not
-// run, or whose other copies are then nobody's: none is ever taken for Spwn's by a silence.
+// value: what one run of installs asked its managers already: by manager, the names given and what they would replace.
+export type Foretold = Map<
+    string,
+    { readonly moved: readonly Moved[] | undefined; readonly names: ReadonlySet<string> }
+>;
+
+// value: what the manager says a command of the names asked would replace, none when it cannot say. That is a step that
+// will not run, or whose other copies are then nobody's: none is ever taken for Spwn's by a silence.
 async function movedBy(
     context: Context,
     machine: Machine,
     asked: readonly Exact[],
     given: { readonly options: readonly string[]; readonly update: boolean },
-): Promise<readonly Moved[]> {
+): Promise<readonly Moved[] | undefined> {
     const dry = providerOf(asked[0]?.way ?? '')?.dry;
     if (dry === undefined) {
-        return [];
+        return undefined;
     }
     const ran = await machine.run(context, ...inC(dry.asks(asked, given))).catch(() => undefined);
-    return ran?.exit === 0
-        ? dry.moves(ran.output).filter((one) => asked.every(({ name }) => name !== one.name))
-        : [];
+    return ran?.exit === 0 ? dry.moves(ran.output) : undefined;
+}
+
+// value: a step about to run, among the steps of its run (`acts`), and what that run asked already.
+type Running = {
+    readonly act: Act;
+    readonly acts: readonly Act[];
+    readonly foretold: Foretold;
+    readonly update: boolean;
+};
+
+// invariant: a dry run costs seconds. The installs of a run read one archive, so a manager is asked once for them all;
+// when it refuses them together, and for an update, whose packages replace one another, each command is asked alone.
+async function replaced(
+    context: Context,
+    machine: Machine,
+    exact: Exact,
+    { acts, foretold, update }: Running,
+): Promise<readonly Moved[]> {
+    const { way } = exact;
+    if (!update && foretold.get(way)?.names.has(exact.name) !== true) {
+        const others = acts.flatMap((one) => (one.exact?.way === way ? [one.exact] : []));
+        const asked = [exact, ...others.filter(({ name }) => name !== exact.name)];
+        const names = new Set(asked.map((one) => one.name));
+        const all = await movedBy(context, machine, asked, { options: [], update });
+        foretold.set(way, { moved: all, names });
+    }
+    const moved =
+        (update ? undefined : foretold.get(way)?.moved) ??
+        (await movedBy(context, machine, [exact], { options: [], update }));
+    return (moved ?? []).filter((one) => one.name !== exact.name);
 }
 
 // value: whether two ways are one manager's: a cask can bring a formula.
@@ -69,8 +103,9 @@ export async function besideNow(
     context: Context,
     at: At,
     records: ReadonlyMap<string, Install>,
-    { act: { exact }, update }: { readonly act: Act; readonly update: boolean },
+    running: Running,
 ): Promise<readonly Beside[]> {
+    const { exact } = running.act;
     if (exact === undefined || providerOf(exact.way)?.dry === undefined) {
         return [];
     }
@@ -82,7 +117,7 @@ export async function besideNow(
     if (rows.length === 0) {
         return [];
     }
-    const moved = await movedBy(context, at.machine, [exact], { options: [], update });
+    const moved = await replaced(context, at.machine, exact, running);
     const beside: Beside[] = [];
     for (const { name, to } of moved) {
         for (const row of await holding(context, at.machine, rows, { name, way: exact.way })) {
@@ -130,7 +165,8 @@ export async function saidBeside(
         const plugin = own[0]?.plugin ?? '';
         const options = way === 'apt' ? await at.lists.options(context, plugin) : [];
         const asked = own.map((one) => one.exact);
-        const moved = await movedBy(context, at.machine, asked, { options, update: true });
+        const all = await movedBy(context, at.machine, asked, { options, update: true });
+        const moved = (all ?? []).filter((one) => asked.every(({ name }) => name !== one.name));
         const rows = moved.length === 0 ? [] : await recordsOf(context, at.handed, at.machine);
         const foreign: string[] = [];
         for (const { from, name, to } of moved) {

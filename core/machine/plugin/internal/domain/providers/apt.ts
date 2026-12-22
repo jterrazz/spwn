@@ -4,8 +4,13 @@ import { saidInC } from '../spoken.ts';
 import { exactly, fields, lines } from './read.ts';
 
 // value: what a simulation of apt replaces: a line `Inst <name> [<there>] (<to come> …)`; a new package has no version there.
-function moves(output: string): readonly Moved[] {
-    return output.split('\n').flatMap((line) => {
+// invariant: one that would remove a package (`Remv`) is no answer, however apt ends.
+function moves(output: string): readonly Moved[] | undefined {
+    const said = output.split('\n');
+    if (said.some((line) => line.startsWith('Remv '))) {
+        return undefined;
+    }
+    return said.flatMap((line) => {
         const { from, name, to } =
             /^Inst (?<name>[^\s:]+)(?::\S+)? \[(?<from>[^\]]+)\] \((?<to>\S+)/u.exec(line)
                 ?.groups ?? {};
