@@ -29,6 +29,21 @@ name, stops the install **before any download**. For removal, review
 `spwn uninstall --plan` or `spwn-next uninstall --plan` and the
 [limits of uninstall](../../app/engine/README.md).
 
+## Can the app be dragged instead?
+
+Two scripts rehearse it on one Mac. Neither publishes, downloads or signs.
+Each takes its channel's names from the [table](../../specs/shipped/__setup__/words.ts):
+
+    eval "$(bun specs/shipped/__setup__/words.ts release)"
+    sh scripts/install/image.sh path/to/Spwn.app Spwn.dmg
+    sh scripts/install/link.sh /Applications/Spwn.app
+
+[image.sh](image.sh) makes a disk image from an app whose signature holds.
+[link.sh](link.sh) links the command once the app is in `/Applications` or
+`~/Applications`. It refuses an app still on its image and any name already
+taken. The [specs](../../specs/shipped/install/dragged.test.ts) use stand-ins
+for the tools of macOS. A real image, drag and first launch are unproved.
+
 ## How does it choose the build?
 
 Both channels read `checksums.txt` and their [archive](../../docs/guides/release.md#what-should-the-archive-contain)
