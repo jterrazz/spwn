@@ -7,10 +7,10 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { closed as closedError } from '../gateway/engine.ts';
 import type { Answer, Desktop, Engine } from '../gateway/engine.ts';
 import type { Message, Output } from '../gateway/output.ts';
-import type { Header, Question, Seat, Shells } from '../gateway/terminal.ts';
+import type { Header, Question, Seat, Shells, Waiting } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
-import { asked, asksHelp, local } from './local.ts';
+import { asked, asksHelp, local, waited } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
@@ -20,12 +20,12 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // not be; `alone` what answers a command declared `closed` when the engine is not there, and `closed` those commands,
 // by their words; `named` the call the words reach by every call the program declares, and `path` the folders this
 // terminal searches for a program, which the doctor is sent to judge; `terminal` the name of the terminal it runs in,
-// empty outside one, `uses` where its choice is kept, `on` whether the words name a call that acts on a machine and
+// empty outside one, read when a command needs it alone, `uses` where its choice is kept, `on` whether the words name a call that acts on a machine and
 // whether they give `--on`, `header` what is said first of a command `use` redirected, and `now` the clock a choice is
 // dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
 // editor his environment names and his preferences file, empty with no home, `prepare` the making of its folder,
 // `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
-// answers and `inputs` the inputs each call declares; `ssh` the system's own ssh, none to run none, and `reaches` the
+// answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the system's own ssh, none to run none, and `reaches` the
 // declarations of the calls answered by running it.
 export type Composed = {
     readonly alone?: Engine;
@@ -55,8 +55,9 @@ export type Composed = {
     readonly seat?: Seat;
     readonly shells?: Shells;
     readonly ssh?: string;
-    readonly terminal?: string;
+    readonly terminal?: () => Promise<string>;
     readonly uses?: Uses;
+    readonly waiting?: Waiting;
 };
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -153,6 +154,18 @@ export class Run {
                 await engine.ask(again.context, again.args, answer);
             });
         }
+        const last = again ?? { args: sent, context };
+        if (engine !== undefined) {
+            error = await waited(
+                this,
+                context,
+                error,
+                async () =>
+                    await attempted(async () => {
+                        await engine.ask(last.context, last.args, answer);
+                    }),
+            );
+        }
         if (error === closedError && alone !== undefined && this.closed(sent)) {
             error = await attempted(async () => {
                 await alone.ask(context, sent, answer);
@@ -217,17 +230,27 @@ export class Run {
         return [[...flags, `--${onFlag}`, machine, ...words], machine];
     }
 
-    // value: the choice this terminal keeps, none for words that give `--all-machines` or a terminal with no name.
+    // value: the choice this terminal keeps, none for words that name every machine, wherever their flag stands on the
+    // line, or a terminal with no name.
     private async kept(context: Context, args: readonly string[]): Promise<Choice | undefined> {
-        const { terminal = '', uses } = this.composed;
-        return uses === undefined ||
-            flagged(args)[0].includes('--all-machines') ||
-            (args[0] === 'settings' &&
-                (args[1] === 'set' || args[1] === 'unset') &&
-                flagged(args)[0].includes('--all')) ||
-            !terminalName.test(terminal)
-            ? undefined
-            : await uses.read(context, terminal);
+        const { terminal, uses } = this.composed;
+        if (uses === undefined || this.everywhere(args)) {
+            return undefined;
+        }
+        if (!(await uses.chosen())) {
+            return undefined;
+        }
+        const named = (await terminal?.()) ?? '';
+        return terminalName.test(named) ? await uses.read(context, named) : undefined;
+    }
+
+    // value: whether the words name every machine, by the flags of the call they reach.
+    private everywhere(args: readonly string[]): boolean {
+        const [flags] = flagged(args);
+        const [call] = this.composed.named?.(args) ?? [''];
+        const settings = call === 'settings.set' || call === 'settings.unset';
+        const scopes = settings ? ['--all', '--with-machines'] : [];
+        return ['--all-machines', ...scopes].some((flag) => flags.includes(flag));
     }
 
     // value: whether the words typed, before any flag, open with a command declared `closed`, or reach the call of one

@@ -20,14 +20,15 @@ import { is, joined, utc, withoutCancel } from './said.ts';
 import { shares } from './shares.ts';
 import type { Housing } from './shares.ts';
 
-// value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, and the
-// forgetting of a creation whose record a failed make takes back.
+// value: what a make reads of the host that makes the machine: its records, its clock, the owner's home, what follows a
+// machine by its name outside the memory, and the forgetting of a creation whose record a failed make takes back.
 export type Making = Housing & {
     readonly locks?: ((context: Context, image: string) => Promise<boolean>) | undefined;
     readonly pressure?: ((context: Context, disk: number) => Promise<string>) | undefined;
     readonly book: Book<Record>;
     readonly benches?: { readonly started: (one: Record) => void };
     readonly clock: () => Date;
+    readonly follow?: ((context: Context, from: string, to: string) => Promise<void>) | undefined;
     readonly forget?: Forgetting | undefined;
 };
 
@@ -76,7 +77,8 @@ async function forget(context: Context, host: Making, made: Claim, why: unknown)
 // invariant: every record is judged, its guest made or not: a name whose fold a record holds as its id or its folded
 // name is taken, and an id a guest, a record or a record's folded name holds is never made over: the machine takes the
 // first of `<id>-2`, `<id>-3`… none holds. Its record is written under that id, its system unread, with the make's
-// token and the network asked, and the id answered.
+// token and the network asked, and the id answered. The name is the machine's from then on: what followed it to one
+// that had it before no longer does.
 async function claimed(
     context: Context,
     host: Making,
@@ -102,6 +104,7 @@ async function claimed(
             system: unread,
         });
     });
+    await host.follow?.(context, '', name).catch(() => undefined);
     return id;
 }
 

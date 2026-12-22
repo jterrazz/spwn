@@ -7,6 +7,8 @@ import type { Work } from '../../../../application/gateway/work.ts';
 import { useShellView } from './fleet.ts';
 import type { PageModule, TabModule } from './modules.ts';
 import { Shell } from './shell.tsx';
+import { madeIn } from './view.ts';
+import type { Making } from './view.ts';
 import type { Voice } from './voice.ts';
 
 export function Composed({
@@ -14,6 +16,7 @@ export function Composed({
     clock,
     find,
     fleet,
+    making,
     moved,
     pages,
     shell,
@@ -25,6 +28,7 @@ export function Composed({
     readonly clock: () => number;
     readonly find: () => void;
     readonly fleet: Fleet;
+    readonly making?: Making;
     readonly moved?: (at: string) => void;
     readonly pages: readonly PageModule[];
     readonly shell?: App;
@@ -43,7 +47,7 @@ export function Composed({
             pages={pages}
             {...(shell === undefined ? {} : { shell })}
             tabs={tabs}
-            view={view}
+            view={madeIn(view, making)}
             {...(voice === undefined ? {} : { voice })}
             {...(work === undefined ? {} : { work })}
         />

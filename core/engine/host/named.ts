@@ -1,6 +1,7 @@
 import { thisMac } from '../../extension/machine.ts';
 import { field } from '../../kernel/call/call.ts';
 import type { Meta } from '../../kernel/call/call.ts';
+import { namesLeftOut } from '../../kernel/command/usage.ts';
 import { mismatch, named } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 
@@ -33,7 +34,9 @@ export async function thisMacNamed(
     return found && given === written;
 }
 
-// value: whether an input asks the machine's name typed, by the switch of the call that erases.
-export function erasing(own: Meta, raw: string): boolean {
-    return own.erases !== '' && field(raw, own.erases) === 'true';
+// value: whether an input asks the machine's name typed: by the switch of the call that erases, or by a name of its own
+// the call may leave out, left out.
+export function asksMachine(own: Meta, raw: string): boolean {
+    const erases = own.erases !== '' && field(raw, own.erases) === 'true';
+    return erases || (namesLeftOut(own) && field(raw, own.names) === '');
 }

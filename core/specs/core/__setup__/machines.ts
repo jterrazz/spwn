@@ -103,6 +103,7 @@ function systemOf(found: Installed, programs: Runner): System {
         looked: async (where) => await system.looked(where),
         opened: async (state, home) => await system.opened(state, home),
         programs,
+        sessions: system.sessions,
         standing: async (state, home) => await system.standing(state, home),
     };
 }

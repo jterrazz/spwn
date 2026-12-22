@@ -13,7 +13,7 @@ import { itself, recognised } from '../../kernel/confirmation/known.ts';
 import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { noMachine, unreachable } from './modes.ts';
-import { erasing, namedHere, thisMacNamed } from './named.ts';
+import { asksMachine, namedHere, thisMacNamed } from './named.ts';
 import type { Here } from './named.ts';
 import { scoped } from './scoped.ts';
 
@@ -238,7 +238,7 @@ function onMachine(
             if (open === undefined) {
                 throw new Error(`${own.name}: the host was given no way to open a machine`);
             }
-            const judges = namesMachine(e, own) || erasing(own, rest);
+            const judges = namesMachine(e, own) || asksMachine(own, rest);
             const request = { call: own.name, here, judges, open, written };
             const [asked, opened] = await reaching(context, request);
             try {

@@ -55,6 +55,7 @@ import {
     preferenceNames,
     preferenceTarget,
 } from './internal/infrastructure/process/preferences.ts';
+import { following } from './internal/infrastructure/uses/uses.ts';
 
 export type { Line } from './contract/life.ts';
 export type { Doors } from './internal/application/doors.ts';
@@ -186,7 +187,7 @@ export function over(
         forgetting: forgettingOf(keychain, () => secrets),
         needs: async (context, machine) => await ready(late.needs).of(context, machine),
         peers,
-        reach: reachOf(world.home, clock, deliver, late),
+        reach: reachOf(world.home, clock, { deliver, follow: following(world.home) }, late),
         unnamed: async (context, creation) => await secrets.unnamed(context, creation),
     });
     let families: readonly string[] = [];
@@ -233,9 +234,8 @@ export function over(
     };
 }
 
-// invariant: the parts are held before the memory is composed, since the memory keeps a store for each history a part
-// declares; until then the shelf, and every history read through it, refuses. The memory is handed the vault's
-// forgetting of the keychain's items, which a fresh start asks first.
+// invariant: the parts are held before the memory, which keeps a store for each history a part declares; until then its
+// shelf refuses. The memory is handed the vault's forgetting of the keychain's items, which a fresh start asks first.
 function holding(
     world: World,
     spaces: Spaces | undefined,
