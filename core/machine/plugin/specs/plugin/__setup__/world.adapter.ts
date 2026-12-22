@@ -122,6 +122,18 @@ type Held = {
     readonly packages: ReadonlySet<string>;
 };
 
+function runInstaller(state: Held, body: string): Ran {
+    const run = state.scripts.get(body);
+    if (run !== undefined) {
+        return run();
+    }
+    const installer = installedBy(body);
+    if (installer !== undefined) {
+        state.held.add(installer);
+    }
+    return { exit: 0, output: '' };
+}
+
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
 // ends well, and the store's written script of Bun puts Bun on the machine.
 function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
@@ -137,18 +149,6 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         return runInstaller(state, args[1] ?? '');
     }
     return undefined;
-}
-
-function runInstaller(state: Held, body: string): Ran {
-    const run = state.scripts.get(body);
-    if (run !== undefined) {
-        return run();
-    }
-    const installer = installedBy(body);
-    if (installer !== undefined) {
-        state.held.add(installer);
-    }
-    return { exit: 0, output: '' };
 }
 
 // value: what Homebrew answers on a Mac that had none: no program `brew` until its installer ran; then the casks and

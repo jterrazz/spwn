@@ -6,22 +6,20 @@ import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { compose } from '../../../composition.ts';
-import { source } from '../../../internal/application/source.ts';
 import {
     bench,
     escalates,
     installing,
     laid,
-    plugins,
     recordOf,
     removal,
+    scriptSum,
     Shelf,
     simulates,
 } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 import { homeless } from '../__setup__/home.adapter.ts';
 
-const scriptSum = source(new TextEncoder().encode(plugins.get('script')), []);
 const context = background();
 const encoder = new TextEncoder();
 
