@@ -62,6 +62,11 @@ export function machinefileFollowed(
                         });
                     },
                     {
+                        // invariant: the page of the machine says this wait where its plan stands.
+                        coming: (says) => {
+                            const refresh = { acting: `${says}.`, kind: 'waiting' } as const;
+                            heard({ ...listedFile, refresh });
+                        },
                         ready,
                         report: (read) => {
                             heard({ ...listedFile, refresh: read });

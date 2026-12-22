@@ -163,12 +163,15 @@ The field, the keychain and presence require macOS. To learn whether an
 item exists, the adapter asks for a status and no data. No value is read
 for a plan, an approval or a removal.
 
-- Reads and writes can fail with `keychain.locked`. A lock need not
-  prevent deletion. A missing item can count as removed. A missing
-  keychain is a failure and can leave an uninstall warning.
+- Reads and writes can fail with `keychain.locked`. A removal looks first
+  and stops there too, before it changes anything. A missing item can
+  count as removed. A missing keychain is a failure and can leave an
+  uninstall warning.
 - A build's signing identity and identifier can affect read access.
   Ad hoc builds may lose it. The program's path can affect deletion.
-  Access failures can appear as `keychain.untrusted`. Before replacing
+  Access failures appear as `keychain.untrusted`, which names the item to
+  remove in Keychain Access. Any other number macOS answers is said as it
+  is, with `vault.no-keychain`. Before replacing
   an item, the adapter tries to read it and stops on a refusal other
   than item absence.
 - The [error screen](internal/infrastructure/keychain/screened.ts)

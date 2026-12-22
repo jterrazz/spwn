@@ -88,7 +88,7 @@ export async function textOn(page: Page, text: RegExp | string): Promise<void> {
 }
 
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {
-    await page.locator('main .waiting').waitFor({ state, timeout: 3000 });
+    await page.locator('main .notices').waitFor({ state, timeout: 3000 });
 }
 
 export async function diskShown(

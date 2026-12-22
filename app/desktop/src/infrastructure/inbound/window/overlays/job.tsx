@@ -7,7 +7,7 @@ import type { Device, LibraryEntry } from '../../../../application/fleet/model.t
 import { asksAgain, imaged } from '../../../../application/fleet/setup.ts';
 import { CommandLine } from './command.tsx';
 import { NameFields, OnField } from './fields.tsx';
-import { Foretold } from './foretold.tsx';
+import { Foretold, Unknowns } from './foretold.tsx';
 import { Head } from './notice.tsx';
 import { Hardware, Sizes } from './resources.tsx';
 import type { Spawning } from './spawn.tsx';
@@ -109,7 +109,7 @@ export function JobDetail(props: Detail): ReactElement {
                 ) : null}
                 {job?.foreseen === undefined ? null : <Foretold seen={job.foreseen} />}
             </div>
-            <Details {...props} />
+            <Details {...props} job={job} />
         </div>
     );
 }
@@ -135,6 +135,7 @@ function Details({ sheet, entry, device, command, known, job, closed }: Detail):
                 />
                 {device.local && sheet.hardware ? <Hardware follow={sheet.hardware} /> : null}
                 <Sizes known={known} sheet={sheet} />
+                {job?.foreseen === undefined ? null : <Unknowns seen={job.foreseen} />}
                 <CommandLine command={command} copy={sheet.copy} />
                 {entry.kind === 'machinefile' ? (
                     <p className="hint">
