@@ -25,7 +25,7 @@ const user = process.getuid?.() ?? -1;
 
 function said(path: string, what: string): { readonly refused: string } {
     return {
-        refused: `refused: the door is loaded from a folder of this user's alone, and ${path} is ${what}`,
+        refused: `${path} ${what}: the engine works in a folder of yours alone, at mode 0700`,
     };
 }
 
@@ -203,6 +203,8 @@ describe('placed', () => {
                 }
                 await ground.chmod(at('shared'), 0o777);
                 await ground.chmod(at('group'), 0o770);
+                await ground.mkdir(at('closed'), 0o700);
+                await ground.chmod(at('closed'), 0o000);
                 await ground.symlink(at('state'), at('linked'));
                 await ground.write(at('file'), '');
                 await ground.mkdir(open0, 0o700);
@@ -212,6 +214,7 @@ describe('placed', () => {
                 const states = [
                     'shared',
                     'group',
+                    'closed',
                     'linked',
                     'file',
                     'absent',
@@ -228,7 +231,8 @@ describe('placed', () => {
                 for (const folder of [at('shared'), at('group'), at('state'), open0]) {
                     left.push(await ground.list(folder));
                 }
-                return { left, owner, root, told, user: ground.user };
+                await ground.chmod(at('closed'), 0o700);
+                return { left, owner, root, told };
             });
 
             // Then - each is refused, by a sentence that names the folder and what it is, and no door was written anywhere
@@ -236,23 +240,18 @@ describe('placed', () => {
             const at = (name: string): string => `${root}/${name}`;
             expect([told, left]).toStrictEqual([
                 [
-                    said(
-                        '/',
-                        `owned by user ${String(owner)}, and this program runs as user ${String(result.value.user)}`,
-                    ),
-                    said(at('shared'), 'open to others, mode 0777'),
-                    said(at('group'), 'open to others, mode 0770'),
-                    said(at('linked'), 'a link'),
-                    said(at('file'), 'no folder'),
+                    said('/', `is owned by user ${String(owner)}`),
+                    said(at('shared'), 'is open to others, mode 0777'),
+                    said(at('group'), 'is open to others, mode 0770'),
+                    said(at('closed'), 'is at mode 0000'),
+                    said(at('linked'), 'is a link, or no folder'),
+                    said(at('file'), 'is a link, or no folder'),
+                    said(at('absent'), 'cannot be opened: ENOENT'),
                     {
-                        refused: `refused: the door is loaded from a folder of this user's alone, and ${at('absent')} cannot be read: ENOENT`,
+                        refused: `${at('open/door')} is open to others, mode 0755: the engine works in a folder of yours alone, at mode 0700: \`chmod 700 ${at('open/door')}\` makes it yours alone`,
                     },
-                    said(
-                        at('open/door'),
-                        `open to others, mode 0755: \`chmod 700 ${at('open/door')}\` makes it this user's alone`,
-                    ),
-                    said(at('linked-door/door'), 'a link'),
-                    said(at('file-door/door'), 'no folder'),
+                    said(at('linked-door/door'), 'is a link, or no folder'),
+                    said(at('file-door/door'), 'is a link, or no folder'),
                 ],
                 [[], [], [], []],
             ]);

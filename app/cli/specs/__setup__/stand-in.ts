@@ -90,7 +90,7 @@ unlaid() {
 umask 022
 [ -e "$HOME" ] || mkdir -p "$HOME"
 chmod go-w "$HOME"
-name='[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]'
+${MODED}name='[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]'
 made="$(mktemp -d /tmp/s.XXXXXX)" || refused "mktemp failed"
 case "$made" in
     /tmp/s.$name) ;;
@@ -119,6 +119,15 @@ const LOGGED = `if [ -e spwn-next-log ] && [ ! -e "$HOME/.local/state/spwn-next/
     chmod 700 "$HOME/.local/state/spwn-next" "$HOME/.local/state/spwn-next/logs"
     cp spwn-next-log "$HOME/.local/state/spwn-next/logs/engine.log"
     chmod 600 "$HOME/.local/state/spwn-next/logs/engine.log"
+fi
+`;
+
+// invariant: in a ground that holds `spwn-next-modes` each folder it names, a line `<mode> <path in the home>`, is given
+// that mode before a run, so a story of a folder's mode reads the same whatever the mask its checkout was made under.
+const MODED = `if [ -e spwn-next-modes ]; then
+    while read -r mode laid; do
+        chmod "$mode" "$HOME/$laid" || unlaid "$laid"
+    done < spwn-next-modes
 fi
 `;
 

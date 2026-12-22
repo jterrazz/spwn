@@ -6,17 +6,31 @@ runs:
     - command: init --name macbook --plan
       exit: 0
       stdout: |
-          {"data":{"steps":["keep the name macbook in the memory of the engine","make each folder of the program's data that is not there, and keep the ones that are"],"writes":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+          steps
+          make each folder of the program's data that is not there, and keep the ones that are
+          keep the name macbook in the memory of the engine
+          writes
+          ~/.local/share/spwn-next
+          ~/.local/share/spwn-next/vms
+          ~/.local/share/spwn-next/sources
       stderr: ''
     - command: init --name macbook
       exit: 0
       stdout: |
-          {"data":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+          name	macbook
+          folders
+          ~/.local/share/spwn-next
+          ~/.local/share/spwn-next/vms
+          ~/.local/share/spwn-next/sources
       stderr: ''
     - command: init
       exit: 0
       stdout: |
-          {"data":{"name":"macbook","folders":["~/.local/share/spwn-next","~/.local/share/spwn-next/vms","~/.local/share/spwn-next/sources"]},"citation":null,"machine":null}
+          name	macbook
+          folders
+          ~/.local/share/spwn-next
+          ~/.local/share/spwn-next/vms
+          ~/.local/share/spwn-next/sources
       stderr: ''
     - command: preferences show --json
       exit: 0
