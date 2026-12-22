@@ -1,0 +1,39 @@
+description: a local plugin can be filtered, inspected, copied, located for editing and validated
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: library new plugin sample
+      exit: 0
+      stdout: |
+          name	sample
+          path	$PROJECT/plugins/sample.yaml
+      stderr: ''
+    - command: library list --source yours --kind plugin
+      exit: 0
+      stdout: |
+          sources
+          yours	kind plugin; files name sample; summary What it is for, in one sentence.
+      stderr: ''
+    - command: library show sample --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"sample","source":"yours","kind":"plugin","path":"$PROJECT/plugins/sample.yaml","summary":"What it is for, in one sentence.","names":[],"usedBy":[],"text":"kind: plugin\nsummary: 'What it is for, in one sentence.'\n"},"citation":null,"machine":null}
+      stderr: ''
+    - command: library copy sample copy
+      exit: 0
+      stdout: |
+          name	copy
+          path	$PROJECT/plugins/copy.yaml
+      stderr: ''
+    - command: library edit sample
+      exit: 0
+      stdout: |
+          name	sample
+          path	$PROJECT/plugins/sample.yaml
+      stderr: ''
+    - command: library validate sample
+      exit: 0
+      stdout: |
+          checked	1
+      stderr: ''

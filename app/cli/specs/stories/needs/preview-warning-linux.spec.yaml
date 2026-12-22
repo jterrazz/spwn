@@ -1,0 +1,37 @@
+description: previewing clear leaves the disk warning visible under its original id
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: overview --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          needs
+          5816e308	nearly-full	warn	the disk of dev could not be read	check that the machine is running	no	no
+          lines
+          activity	Activity	not sampled yet
+          awake	Awake	Follows its Mac
+          ports	Ports	Nothing shared
+      stderr: ''
+    - command: needs clear 5816e308 --plan
+      exit: 0
+      stdout: |
+          steps
+          clear 5816e308 from the list of this Mac, until it says something else: the disk of dev could not be read
+          writes
+          none
+      stderr: ''
+    - command: needs show 5816e308
+      exit: 0
+      stdout: |
+          id	5816e308
+          from	This Mac
+          machine	dev
+          check	nearly-full
+          tone	warn
+          says	the disk of dev could not be read
+          repair	check that the machine is running
+          unread	no
+          cleared	no
+      stderr: ''
