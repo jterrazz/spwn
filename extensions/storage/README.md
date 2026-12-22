@@ -139,6 +139,9 @@ writes
 /home/admin/.cache
 ```
 
+An erase takes the very folder it checked: another one put at its name while it
+works is kept, and the erase is refused.
+
 A size that could not be measured is said so. The command checks everything
 again when you run it: a link, a mount or a taken place found since the plan
 stops it. **Files added to a folder since the plan go with it.** The command
