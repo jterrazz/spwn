@@ -17,8 +17,6 @@ function headOf(does: string): string {
     return head.length > LONGEST ? `${head.slice(0, LONGEST)}…` : head;
 }
 
-const SCRIPT = /^run the install script of /u;
-
 const rootOf = (step: unknown): Pick<Part, 'root'> =>
     isObject(step) && step.root === true ? { root: true } : {};
 

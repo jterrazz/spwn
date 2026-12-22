@@ -315,12 +315,16 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await shown(page, 'main .pcard');
         // Then - the first 24 cards are useful for starting a computer
         await expect(main.locator('.pcard').count()).resolves.toBe(24);
-        await expect(main.locator('.pcard .job-title').first().textContent()).resolves.toBe('Webdev');
+        await expect(main.locator('.pcard .job-title').first().textContent()).resolves.toBe(
+            'Webdev',
+        );
         await expect(visible(main)).resolves.toMatch(
             /Machinefiles[\s\S]*project[\s\S]*Templates[\s\S]*spwn/iu,
         );
         await page.locator('main').getByRole('button', { name: 'Show the other 125' }).click();
-        await expect(main.locator('.pcard .job-title').last().textContent()).resolves.toBe('Ubuntu 24.04');
+        await expect(main.locator('.pcard .job-title').last().textContent()).resolves.toBe(
+            'Ubuntu 24.04',
+        );
         await page
             .locator('main')
             .getByRole('link', { name: 'Agent workspace', exact: true })
