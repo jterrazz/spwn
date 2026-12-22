@@ -346,8 +346,11 @@ names it.
 - Homebrew uses the install time and the same file details from
   `INSTALL_RECEIPT.json` in the formula's keg or the cask's
   `.metadata` directory. Multiple kegs make the copy ambiguous.
-- Spwn checks each receipt again just before the removal command.
-  A missing, changed or unreadable receipt leaves the package in place.
+- Spwn checks each receipt again just before the removal command, and just
+  before [each update command](internal/application/sharing.ts), by hand or by night.
+  A missing, changed or unreadable receipt leaves the package in place. An
+  update says so once and goes on with the others. To give a package to Spwn,
+  remove it yourself, then apply.
   The answer names it and explains why. If a copy changes after approval,
   the command stops, including other packages in the same APT command.
   Avoid running another installer at the same time. The check and the

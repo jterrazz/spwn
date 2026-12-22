@@ -6,15 +6,13 @@ import { given, withheld } from '../../../../../kernel/confirmation/confirmation
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { composed } from '../../../composition.ts';
-import { source } from '../../../internal/application/source.ts';
 import { confine, escalates } from '../__setup__/bench.ts';
+import { recordedAs as record } from '../__setup__/recorded.ts';
 import { Shelf } from '../__setup__/shelf.adapter.ts';
 import { following, readers } from '../__setup__/store.ts';
 import { rootOf } from '../__setup__/sudo.adapter.ts';
 import { World } from '../__setup__/world.adapter.ts';
 import type { System } from '../__setup__/world.adapter.ts';
-
-const encoder = new TextEncoder();
 
 // value: jq, a formula of Homebrew, as the user; a tool apt installs, as root; and a tool a script fetched from its
 // address installs, as the user.
@@ -65,32 +63,6 @@ function world(
     };
 }
 
-// value: the record of an install on dev, by the way and of the names given, still begun when said.
-function record(
-    plugin: string,
-    text: string,
-    held: {
-        readonly way: string;
-        readonly names: readonly string[];
-        readonly version?: string;
-        readonly begun?: boolean;
-    },
-): string {
-    return JSON.stringify({
-        added: held.names,
-        ...(held.begun === true ? { begun: true } : {}),
-        kind: 'install',
-        machine: 'dev',
-        names: held.names,
-        plugin,
-        source: source(encoder.encode(text), []),
-        way: held.way,
-        ...(held.version === undefined
-            ? {}
-            : { versions: held.names.map((name) => ({ name, version: held.version })) }),
-    });
-}
-
 // value: what a plan of the update says: each step, with its admin mark, and its notices.
 function said(plan: Prepared | undefined): {
     readonly steps: readonly (readonly [string, boolean])[];
@@ -114,7 +86,7 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         shelf.lay(
             '@fleet/jq on dev',
-            record('@fleet/jq', jq, { names: ['jq'], version: '0.9', way: 'brew' }),
+            record('@fleet/jq', jq, { names: ['jq'], on: dev, version: '0.9', way: 'brew' }),
         );
 
         // When - the update is planned, then carried
@@ -142,7 +114,7 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         shelf.lay(
             '@fleet/jq on dev',
-            record('@fleet/jq', jq, { names: ['jq'], version: '1.0', way: 'brew' }),
+            record('@fleet/jq', jq, { names: ['jq'], on: dev, version: '1.0', way: 'brew' }),
         );
 
         // When - the update is planned
@@ -182,7 +154,7 @@ describe('moving', () => {
         dev.archive.set('tool', '1.1');
         shelf.lay(
             '@fleet/tool on dev',
-            record('@fleet/tool', tool, { names: ['tool'], version: '1.0', way: 'apt' }),
+            record('@fleet/tool', tool, { names: ['tool'], on: dev, version: '1.0', way: 'apt' }),
         );
 
         // When - the update is planned, the word given by day and withheld at night
@@ -217,7 +189,7 @@ describe('moving', () => {
             const { dev, shelf, standing, update } = world('linux', ['@fleet/tool']);
             dev.held.add('apt:tool');
             dev.archive.set('tool', '1.9');
-            const now = { names: ['tool'], version: '1.10', way: 'apt' };
+            const now = { names: ['tool'], on: dev, version: '1.10', way: 'apt' };
             shelf.lay('@fleet/tool on dev', record('@fleet/tool', tool, now));
 
             // When - the update is planned
@@ -270,7 +242,7 @@ describe('moving', () => {
         dev.archive.set('tool', '1.1');
         shelf.lay(
             '@fleet/tool on dev',
-            record('@fleet/tool', tool, { names: ['tool'], version: '1.0', way: 'apt' }),
+            record('@fleet/tool', tool, { names: ['tool'], on: dev, version: '1.0', way: 'apt' }),
         );
         shelf.lay(
             '@fleet/fetched on dev',
@@ -333,10 +305,10 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         dev.held.add('apt:tool');
         dev.archive.set('tool', '1.1');
-        const kept = record('@fleet/tool', tool, { names: ['tool'], version: '1.0', way: 'apt' });
+        const kept = record('@fleet/tool', tool, { names: ['tool'], on: dev, version: '1.0', way: 'apt' });
         shelf.lay(
             '@fleet/jq on dev',
-            record('@fleet/jq', jq, { names: ['jq'], version: '0.9', way: 'brew' }),
+            record('@fleet/jq', jq, { names: ['jq'], on: dev, version: '0.9', way: 'brew' }),
         );
         shelf.lay('@fleet/tool on dev', kept);
 
@@ -362,7 +334,7 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         shelf.lay(
             '@fleet/jq on dev',
-            record('@fleet/jq', jq, { begun: true, names: ['jq'], version: '0.9', way: 'brew' }),
+            record('@fleet/jq', jq, { begun: true, names: ['jq'], on: dev, version: '0.9', way: 'brew' }),
         );
 
         // When - the update is planned
@@ -383,7 +355,7 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         shelf.lay(
             '@fleet/jq on dev',
-            record('@fleet/jq', jq, { names: ['jq'], version: '0.9', way: 'brew' }),
+            record('@fleet/jq', jq, { names: ['jq'], on: dev, version: '0.9', way: 'brew' }),
         );
 
         // When - the update is planned

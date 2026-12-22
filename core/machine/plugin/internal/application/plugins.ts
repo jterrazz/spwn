@@ -22,6 +22,7 @@ import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
+import { rightful } from './sharing.ts';
 import { present } from './standing.ts';
 import { switched } from './switching.ts';
 import { systemOf } from './system.ts';
@@ -167,17 +168,19 @@ export class Plugins {
                 (keys.length === 0 || keys.includes(record.way)),
         );
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
-        const acts = await updatedAll(context, this.#handed, machine, chosen);
+        const at = { handed: this.#handed, machine };
+        const updates = await updatedAll(context, this.#handed, machine, chosen);
+        const { acts, left } = await rightful(context, at, chosen, updates);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: chosen.filter((record) => acts.some((act) => act.plugin === record.plugin)),
-            update: true,
+            update: left,
             begun: nothing,
             ready: async () => {
                 await still(context, machine, acts);
             },
         });
-        return await settled(context, { handed: this.#handed, machine }, carried);
+        return await settled(context, at, carried);
     }
 
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {

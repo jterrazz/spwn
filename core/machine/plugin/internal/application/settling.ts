@@ -58,12 +58,15 @@ async function replaced(
 }
 
 // invariant: the last check belongs to this command. A changed member stops the entire approved batch, and so does a
-// package that came to need one since the plan. The answer says which copies this command alone can have brought.
+// package that came to need one since the plan. An update brings one copy, on the record that holds its receipt
+// (`holder`, none for the record itself). The answer says which copies this command alone can have brought.
 export async function before(
     context: Context,
     machine: Machine,
     act: Act,
-    { record, update }: { readonly record: Install | undefined; readonly update: boolean },
+    { holder, record, update }: Readonly<Record<'holder' | 'record', Install | undefined>> & {
+        readonly update: boolean;
+    },
 ): Promise<(one: Act) => boolean> {
     if (act.taking) {
         if (act.taking.record.way === 'apt') {
@@ -87,11 +90,10 @@ export async function before(
     if (!act.exact || !record) {
         return () => false;
     }
-    const { name, way } = act.exact;
     if (update) {
-        const ours = (await leftBecause(context, machine, record, name)) === undefined;
-        return (one) => ours && one === act;
+        return (one) => holder === undefined && one === act;
     }
+    const { way } = act.exact;
     const now = await inventoryOf(context, machine, way);
     return ({ exact, fresh }) => exact?.way === way && fresh !== false && !now.known(exact.name);
 }
@@ -128,14 +130,16 @@ async function verify(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     record: Install,
-    failed: boolean,
+    given: Pick<Carried, 'left'> & { readonly failed: boolean },
 ): Promise<Error | undefined> {
     const { installed } = await inventoryOf(context, at.machine, record.way);
-    const absent = record.names.filter((name) => !installed(name));
+    const mine = given.left.filter((one) => one.plugin === record.plugin);
+    const skipped = new Set(mine.map((one) => one.name));
+    const absent = record.names.filter((name) => !installed(name) && !skipped.has(name));
     const previous = record.versions ?? [];
     const versions = previous.filter((one) => installed(one.name));
     const begun = record.begun === true;
-    if (failed && begun && absent.length === record.names.length && record.added.length === 0) {
+    if (given.failed && begun && absent.length === record.names.length && record.added.length === 0) {
         await save(context, at.handed, record, true);
     } else if (begun || versions.length !== previous.length) {
         await save(context, at.handed, { ...record, begun: begun && absent.length > 0, versions });
@@ -191,7 +195,8 @@ export async function settled(
                 await save(context, at.handed, { ...record, begun: false });
             }
         } else {
-            const missing = await verify(context, at, record, failed !== undefined).catch(
+            const outcome = { failed: failed !== undefined, left: carried.left };
+            const missing = await verify(context, at, record, outcome).catch(
                 (error: unknown) => {
                     throw failed ?? error;
                 },
@@ -202,5 +207,6 @@ export async function settled(
     if (failure) {
         throw failure;
     }
-    return changed;
+    const says = carried.left.map((one) => one.says);
+    return says.length ? { ...changed, notices: says } : changed;
 }

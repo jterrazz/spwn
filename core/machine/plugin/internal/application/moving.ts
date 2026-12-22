@@ -13,6 +13,7 @@ import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
 import { settled } from './settling.ts';
+import { rightful } from './sharing.ts';
 import { updatedAll } from './updating.ts';
 
 // value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
@@ -105,12 +106,17 @@ export async function prepareUpdate(
 ): Promise<Prepared> {
     const { left, moving } = await sorted(context, handed, machine);
     const updates = await updatedAll(context, handed, machine, moving);
-    const all = updates.filter((act) => behind(moving, act));
+    const { acts: all, left: others } = await rightful(
+        context,
+        { handed, machine },
+        moving,
+        updates.filter((act) => behind(moving, act)),
+    );
     const night = isWithheld(context);
     const rooted = new Set(all.filter((act) => night && act.step.root()).map((act) => act.plugin));
     const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
     const notices = [
-        ...left.map((one) => one.says),
+        ...[...left, ...others].map((one) => one.says),
         ...[...rooted].map(
             (plugin) =>
                 `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
@@ -125,7 +131,7 @@ export async function prepareUpdate(
                 const mac = await onMac(carrying, handed, machine, acts);
                 const carried = await carry(
                     carrying,
-                    { handed, mac, machine, root, update: true },
+                    { handed, mac, machine, root, update: others },
                     acts,
                     records,
                 );
@@ -133,7 +139,8 @@ export async function prepareUpdate(
                     () => undefined,
                     errorOf,
                 );
-                return [done(carried), failed];
+                const late = carried.left.slice(others.length).map((one) => one.says);
+                return [done(carried), failed, late];
             } catch (error) {
                 return [[], errorOf(error)];
             }

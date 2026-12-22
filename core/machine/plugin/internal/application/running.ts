@@ -30,18 +30,21 @@ import type { Handed } from './reading.ts';
 import { installedBy } from './receipts.ts';
 import { lists } from './refreshed.ts';
 import { after, before } from './settling.ts';
-import { holderOf, renewed } from './sharing.ts';
+import { claimed, renewed } from './sharing.ts';
+import type { LeftCopy } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
-// guard of an admin step killed, after which nothing is read again, and each act that ran to its end, as it ran.
+// guard of an admin step killed, after which nothing is read again, each act that ran to its end, as it ran, and the
+// copies an update left, those its plan left first.
 export type Carried = {
     readonly changed: Changed;
     readonly outputs: readonly string[];
     readonly failed: Error | undefined;
     readonly unsupervised: boolean;
     readonly records: readonly Install[];
+    readonly left: readonly LeftCopy[];
 };
 
 export function command(step: Step): Command {
@@ -124,7 +127,8 @@ type Execution = {
     readonly machine: Machine;
     readonly mac: boolean;
     readonly root: AsRoot;
-    readonly update?: boolean | undefined;
+    // value: for an update alone, the copies its plan left.
+    readonly update?: readonly LeftCopy[] | undefined;
 };
 
 async function execute(context: Context, given: Execution, act: Act): Promise<Ran> {
@@ -175,7 +179,9 @@ export async function carry(
     const steps: Done[] = [];
     const outputs: string[] = [];
     const records = new Map(installs.map((record) => [record.plugin, record]));
-    const { machine, update = false } = given;
+    const { machine } = given;
+    const update = given.update !== undefined;
+    const left = [...(given.update ?? [])];
     let failed: Error | undefined;
     try {
         for (const [at, planned] of acts.entries()) {
@@ -184,8 +190,13 @@ export async function carry(
                 await still(context, machine, [act]);
             }
             const record = records.get(act.plugin);
-            const mine = await before(context, machine, act, { record, update });
-            const holder = update ? await holderOf(context, given, record, act.exact) : undefined;
+            const claim = update ? await claimed(context, given, record, act) : {};
+            if (claim.left !== undefined) {
+                left.push(claim.left);
+                continue;
+            }
+            const { holder } = claim;
+            const mine = await before(context, machine, act, { holder, record, update });
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
@@ -202,6 +213,7 @@ export async function carry(
     return {
         changed: { machine: machine.name(), steps },
         failed,
+        left,
         outputs,
         records: [...records.values()],
         unsupervised: unsupervised(failed),
@@ -239,7 +251,7 @@ export async function run(
     plan: Readonly<Record<'begun' | 'ready', () => Promise<void>>> & {
         readonly acts: readonly Act[];
         readonly records?: readonly Install[];
-        readonly update?: boolean;
+        readonly update?: readonly LeftCopy[];
     },
 ): Promise<Carried> {
     const { acts, begun, ready } = plan;

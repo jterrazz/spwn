@@ -76,11 +76,15 @@ const commands = {
 
 const unknown = 'no receipt, so Spwn does not know who installed it';
 
+function repairOf(way: string, name: string): string | undefined {
+    return way === 'apt' || way === 'brew' || way === 'cask'
+        ? `\`${commands[way].repair} ${name}\``
+        : undefined;
+}
+
 function manual(way: string, name: string, why = unknown): string {
-    if (way !== 'apt' && way !== 'brew' && way !== 'cask') {
-        return why;
-    }
-    return `${why}. To remove it yourself, run \`${commands[way].repair} ${name}\``;
+    const repair = repairOf(way, name);
+    return repair === undefined ? why : `${why}. To remove it yourself, run ${repair}`;
 }
 
 // value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
@@ -116,24 +120,47 @@ export function legacy(record: Install | undefined): readonly string[] {
     );
 }
 
-export async function leftBecause(
+const first = 'it was there when this plugin was installed, and Spwn does not know who installed it';
+
+async function whyLeft(
     context: Context,
     machine: Machine,
     record: Install,
     name: string,
 ): Promise<string | undefined> {
     const receipt = record.receipts?.find((one) => one.name === name);
-    if (!receipt && heldBy(record).includes(name)) {
-        return 'it was there when this plugin was installed, and Spwn does not know who installed it';
-    }
     if (!receipt) {
-        return manual(record.way, name);
+        return heldBy(record).includes(name) ? first : unknown;
     }
     const now = await copyOf(context, machine, record.way, name);
     if (now === undefined) {
         return 'the installed copy is missing or its receipt is unreadable';
     }
     return now === receipt.copy ? undefined : 'the installed copy changed';
+}
+
+export async function leftBecause(
+    context: Context,
+    machine: Machine,
+    record: Install,
+    name: string,
+): Promise<string | undefined> {
+    const why = await whyLeft(context, machine, record, name);
+    return why === unknown ? manual(record.way, name) : why;
+}
+
+// value: why an update leaves a copy, and how its owner hands it over; a package that was there first is only left.
+export async function notUpdated(
+    context: Context,
+    machine: Machine,
+    record: Install,
+    name: string,
+): Promise<string | undefined> {
+    const why = await whyLeft(context, machine, record, name);
+    const repair = repairOf(record.way, name);
+    return why === undefined || why === first || repair === undefined
+        ? why
+        : `${why}. To give it to Spwn, run ${repair}, then apply`;
 }
 
 // value: a package a removal leaves, by its manager and name, and what is said of it.
