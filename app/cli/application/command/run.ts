@@ -7,10 +7,10 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { closed as closedError } from '../gateway/engine.ts';
 import type { Answer, Desktop, Engine } from '../gateway/engine.ts';
 import type { Message, Output } from '../gateway/output.ts';
-import type { Header, Question, Seat, Shells } from '../gateway/terminal.ts';
+import type { Header, Question, Seat, Shells, Waiting } from '../gateway/terminal.ts';
 import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
-import { asked, asksHelp, local } from './local.ts';
+import { asked, asksHelp, local, waited } from './local.ts';
 import { reached } from './reach.ts';
 import { refuse, say } from './refused.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
@@ -25,7 +25,7 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
 // editor his environment names and his preferences file, empty with no home, `prepare` the making of its folder,
 // `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
-// answers and `inputs` the inputs each call declares; `ssh` the system's own ssh, none to run none, and `reaches` the
+// answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the system's own ssh, none to run none, and `reaches` the
 // declarations of the calls answered by running it.
 export type Composed = {
     readonly alone?: Engine;
@@ -57,6 +57,7 @@ export type Composed = {
     readonly ssh?: string;
     readonly terminal?: () => Promise<string>;
     readonly uses?: Uses;
+    readonly waiting?: Waiting;
 };
 
 // value: the option every command takes that picks the output, and no call reads.
@@ -152,6 +153,18 @@ export class Run {
             error = await attempted(async () => {
                 await engine.ask(context, again, answer);
             });
+        }
+        const last = again ?? sent;
+        if (engine !== undefined) {
+            error = await waited(
+                this,
+                context,
+                error,
+                async () =>
+                    await attempted(async () => {
+                        await engine.ask(context, last, answer);
+                    }),
+            );
         }
         if (error === closedError && alone !== undefined && this.closed(sent)) {
             error = await attempted(async () => {

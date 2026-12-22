@@ -32,3 +32,7 @@ export type Header = {
     readonly unchecked: (machine: string) => void;
     readonly working: (machine: string, since: Date) => void;
 };
+
+// value: the refusal of a read whose work goes on without it, which is asked again while a person waits, and the one
+// line that says so at the terminal, each time in place of the last; empty, the line is taken away.
+export type Waiting = { readonly on: Mode; readonly says: (line: string) => void };
