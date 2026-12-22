@@ -1,0 +1,99 @@
+import { settled } from '@spwn/test/double';
+
+import { alone, bigWorld, count, plannedBy } from './__setup__/big.ts';
+import type { Bend } from './__setup__/big.ts';
+
+const systems = ['linux', 'macos'] as const;
+
+// value: the ways a machine answers a grouped question that says less than each question asked alone, or says it unclearly.
+const bends: Readonly<Record<string, Bend>> = {
+    'an answer cut in the middle of a version': (ran) => ({
+        ...ran,
+        output: ran.output.slice(0, ran.output.lastIndexOf('.')),
+    }),
+    'an answer of which half came': (ran) => ({
+        ...ran,
+        output: ran.output.slice(0, Math.floor(ran.output.length / 2)),
+    }),
+    'an answer that holds another package': (ran) => ({
+        ...ran,
+        output: `Package: other\nVersion: 9\n\n${ran.output}`,
+    }),
+    'an empty answer that says it went well': () => ({ exit: 0, output: '' }),
+    'a command that never answered': () => {
+        throw new Error('the connection was lost');
+    },
+    'a run ended by a signal': (ran) => ({ exit: -1, output: ran.output }),
+    'statuses that say no probe was made': (ran) => ({
+        ...ran,
+        output: ran.output.replaceAll(/^1$/gmu, '2'),
+    }),
+};
+
+// invariant: a question asked with others is answered as it is asked alone, or is asked alone: the plan never depends
+// on how its reads were grouped, nor on a grouped answer that is cut, partial or unclear.
+describe('identity', () => {
+    afterEach(settled);
+
+    test.each(systems)('on %s the plan is the one read name by name', async (system) => {
+        // Given - the same machine twice, one that answers no grouped question
+        const [together, single] = [bigWorld(system), bigWorld(system, alone)];
+
+        // When - the file is planned on each
+        const [one, other] = [await plannedBy(together), await plannedBy(single)];
+
+        // Then - the same steps in the same order, of every plugin, from a third of the commands
+        expect(one).toStrictEqual(other);
+        expect(JSON.stringify(one).match(/ for @big\//gu)?.length).toBeGreaterThan(40);
+        expect(single.dev.ran.length).toBeGreaterThan(together.dev.ran.length * 2);
+    });
+
+    test.each(systems.flatMap((system) => Object.keys(bends).map((bend) => [system, bend] as const)))(
+        'on %s, %s changes nothing of the plan',
+        async (system, bend) => {
+            // Given - the machine as it is, and one whose grouped answers are bent
+            const [whole, bent] = [bigWorld(system, alone), bigWorld(system, bends[bend])];
+
+            // Then - one plan
+            expect(await plannedBy(bent)).toStrictEqual(await plannedBy(whole));
+        },
+    );
+
+    test('a name its manager does not hold is refused as it is alone, and found in few reads', async () => {
+        // Given - an archive that holds every name but one
+        const [together, single] = [bigWorld(), bigWorld('linux', alone)];
+        for (const { dev } of [together, single]) {
+            dev.unknown.add('deb-13');
+        }
+
+        // When - the file is planned on each
+        const [one, other] = [await plannedBy(together), await plannedBy(single)];
+
+        // Then - the same refusal, which names it
+        expect(one).toStrictEqual(other);
+        expect(one).toContain('apt holds no package named exactly "deb-13"');
+        expect(count(together.dev.ran, 'apt-cache')).toBeLessThanOrEqual(16);
+    });
+
+    test('a manager that is not there is refused as it is alone, and is not asked again for each name', async () => {
+        // Given - an Ubuntu whose apt-cache is missing
+        const [together, single] = [bigWorld(), bigWorld('linux', alone)];
+        for (const { dev } of [together, single]) {
+            const { run } = dev;
+            Object.defineProperty(dev, 'run', {
+                value: async (...given: Parameters<typeof run>) => {
+                    const ran = await run(...given);
+                    return given.includes('apt-cache') ? { exit: 127, output: '' } : ran;
+                },
+            });
+        }
+
+        // When - the file is planned on each
+        const [one, other] = [await plannedBy(together), await plannedBy(single)];
+
+        // Then - the same refusal, in two questions
+        expect(one).toStrictEqual(other);
+        expect(one).toContain('apt holds no package named exactly');
+        expect(count(together.dev.ran, 'apt-cache')).toBeLessThanOrEqual(4);
+    });
+});

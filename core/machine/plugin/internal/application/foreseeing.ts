@@ -25,7 +25,7 @@ type Answer = readonly [Words, Ran];
 
 // value: what asks each probe of a list in one run and prints the status of each on its own line: the kind of the
 // probe, then its path or its command.
-const probing = [
+export const probing = [
     'while [ "$#" -gt 1 ]; do',
     'case $1 in',
     'home) test -e "$HOME/$2" ;;',
@@ -46,13 +46,24 @@ function kindOf(words: Words): readonly [kind: string, looked: string] {
     return [words[2]?.startsWith('test ') === true ? 'home' : 'command', looked];
 }
 
+// value: whether a status says a probe found what it looks for or did not: a shell says 127 of a command it does not
+// find, and any other status is a probe that could not be made.
+function clear(words: Words, status: string): boolean {
+    return status === '0' || status === '1' || (status === '127' && kindOf(words)[0] === 'command');
+}
+
+// invariant: an answer of several probes counts only when it is whole, one status a line for each; a probe whose status
+// is unclear is left out, and asked alone.
 const probed: Together = async (context, machine, open) => {
     const ran = await machine.run(context, '/bin/sh', '-c', probing, 'sh', ...open.flatMap(kindOf));
     const said = ran.output.split('\n').slice(0, -1);
-    if (said.length !== open.length || !said.every((one) => /^\d{1,3}$/u.test(one))) {
+    if (ran.exit !== 0 || said.length !== open.length) {
         return [];
     }
-    return open.map((words, at): Answer => [words, { exit: Number(said[at]), output: '' }]);
+    return open.flatMap((words, at): readonly Answer[] => {
+        const status = said[at] ?? '';
+        return clear(words, status) ? [[words, { exit: Number(status), output: '' }]] : [];
+    });
 };
 
 // value: every manifest of the plugins named and of what they require, as the Library gives them; one it cannot give
@@ -100,8 +111,16 @@ export async function foreseeHeld(
     return library;
 }
 
+// value: the statuses past which a run says nothing of the names asked: a program not found or not run, a signal, a
+// connection lost.
+const unran = 126;
+
+// value: the most names one read asks, so the answer of them all stays far below the mebibyte a run keeps of what a
+// guest prints.
+const mostNames = 40;
+
 // invariant: a manager that fails a read of several names, because it holds not one of them, is asked by halves, so
-// the name it misses is found in few reads and is then refused by its own.
+// the name it misses is found in few reads and is then refused by its own. One that did not run is not asked again here.
 async function several(
     context: Context,
     machine: Machine,
@@ -113,9 +132,14 @@ async function several(
     if (names.length < 2 || exact?.apart === undefined || newest === undefined) {
         return new Map();
     }
-    const ran = await machine.run(context, ...inC(newest.asks(names, options)));
-    if (ran.exit === 0) {
-        return exact.apart(names, ran.output);
+    if (names.length <= mostNames) {
+        const ran = await machine.run(context, ...inC(newest.asks(names, options)));
+        if (ran.exit === 0) {
+            return exact.apart(names, ran.output);
+        }
+        if (ran.exit < 0 || ran.exit >= unran) {
+            return new Map();
+        }
     }
     const half = Math.ceil(names.length / 2);
     const [first, rest] = [names.slice(0, half), names.slice(half)];

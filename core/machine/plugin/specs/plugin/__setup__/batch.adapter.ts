@@ -41,8 +41,8 @@ export function batchAnswers(
         return {
             exit: 0,
             output: names
-                .map((name) => `Package: ${name}\nVersion: ${state.archive.get(name) ?? '1.0'}\n`)
-                .join('\n'),
+                .map((name) => `Package: ${name}\nVersion: ${state.archive.get(name) ?? '1.0'}\n\n`)
+                .join(''),
         };
     }
     const listed = names.map((name) =>

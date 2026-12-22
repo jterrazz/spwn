@@ -270,8 +270,8 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
         return {
             exit: 0,
             output: shown
-                .map((name) => `Package: ${name}\nVersion: ${aptAt(state, 'apt-archive', name)}\n`)
-                .join('\n'),
+                .map((name) => `Package: ${name}\nVersion: ${aptAt(state, 'apt-archive', name)}\n\n`)
+                .join(''),
         };
     }
     if (program === 'apt-get' && args[0] === 'install') {
