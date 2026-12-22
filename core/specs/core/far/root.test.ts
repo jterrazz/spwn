@@ -350,7 +350,7 @@ describe('root', () => {
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
         const at = on.asked.findIndex((args) => args.includes('install'));
-        const ended = on.asked[at]?.slice(-5).join(' ');
+        const ended = on.asked[at]?.slice(-6).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
             'apt-get install -y -qq --no-remove tool=1.0',
@@ -373,7 +373,7 @@ describe('root', () => {
 
         // Then - refused as unsupervised over too-long in the real words, the refresh alone run as root, nothing run after it
         const at = on.asked.findIndex((args) => args.includes('install'));
-        const ended = on.asked[at]?.slice(-5).join(' ');
+        const ended = on.asked[at]?.slice(-6).join(' ');
         const after = on.asked.slice(at + 1).filter((args) => args[0] === 'exec');
         expect([ended, told, rooted, after]).toStrictEqual([
             'apt-get install -y -qq --no-remove tool=1.0',

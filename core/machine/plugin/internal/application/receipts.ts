@@ -90,7 +90,7 @@ function before(record: Install): readonly string[] {
 export function heldBefore(
     { names, way }: Pick<Install, 'names' | 'way'>,
     at: Install | undefined,
-    inventory: { readonly installed: (name: string) => boolean } | undefined,
+    inventory: undefined | { readonly installed: (name: string) => boolean },
 ): readonly string[] {
     return names.filter((name) =>
         at?.way === way && at.names.includes(name) ? before(at).includes(name) : inventory?.installed(name) === true,
