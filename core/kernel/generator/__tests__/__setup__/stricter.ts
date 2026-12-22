@@ -44,9 +44,10 @@ function limits(schema: Keyed): Keyed {
 export function strengthened(schema: unknown, at = ''): readonly Drift[] {
     if (Array.isArray(schema)) {
         return schema.flatMap((one, i) =>
-            strengthened(one, `${at}/${String(i)}`).map(
-                ([where, more]): Drift => [where, schema.with(i, more)],
-            ),
+            strengthened(one, `${at}/${String(i)}`).map(([where, more]): Drift => [
+                where,
+                schema.with(i, more),
+            ]),
         );
     }
     if (!keyed(schema)) {
@@ -81,9 +82,10 @@ export function strengthened(schema: unknown, at = ''): readonly Drift[] {
 function within(keyword: string, said: unknown, at: string): readonly Drift[] {
     if (keyword === 'properties' && keyed(said)) {
         return Object.entries(said).flatMap(([key, one]) =>
-            strengthened(one, `${at}/${key}`).map(
-                ([where, more]): Drift => [where, { ...said, [key]: more }],
-            ),
+            strengthened(one, `${at}/${key}`).map(([where, more]): Drift => [
+                where,
+                { ...said, [key]: more },
+            ]),
         );
     }
     const deeper = ['additionalProperties', 'allOf', 'items', 'oneOf', 'propertyNames'];
