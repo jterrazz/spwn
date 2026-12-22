@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 // value: what one run of a program of the guest answers: its status and what it printed.
-type Ran = { readonly errors?: string; readonly exit: number; readonly output: string };
+type Ran = { readonly exit: number; readonly output: string };
 
 // value: the state of an emulated guest, kept in one file between its runs: its system, what is on it, every run it
 // answered, as root or as the user, and every run it had no answer for.
@@ -10,9 +10,6 @@ type State = {
     readonly ran: string[];
     readonly refused: string[];
     readonly system: 'linux' | 'macos';
-    // value: a folder of the proof's own that stands for the home, where a store's installer of files runs for real
-    // with the programs of its `bin`; none runs without it.
-    readonly home?: string;
 };
 
 // value: the folder a run starts in: the root of the guest, stricter than a guest of `tart exec`, which starts a
@@ -310,17 +307,6 @@ function script(state: State, argv: readonly string[]): Ran | undefined {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
             return { exit: 2, output: 'sh: 2: Syntax error: "(" unexpected (expecting "then")\n' };
         }
-        if (state.home !== undefined && args[1]?.includes('/.oh-my-zsh"') === true) {
-            const ran = Bun.spawnSync(['/bin/sh', '-c', args[1]], {
-                cwd: '/',
-                env: { HOME: state.home, PATH: `${state.home}/bin:/usr/bin:/bin` },
-            });
-            return {
-                errors: ran.stderr.toString(),
-                exit: ran.exitCode,
-                output: ran.stdout.toString(),
-            };
-        }
         const installer = installedBy(args[1] ?? '');
         if (installer !== undefined) {
             state.held.push(installer);
@@ -491,5 +477,4 @@ if (ran === undefined) {
 }
 writeFileSync(kept, JSON.stringify(state));
 process.stdout.write(ran?.output ?? '');
-process.stderr.write(ran?.errors ?? '');
 process.exit(ran?.exit ?? 127);

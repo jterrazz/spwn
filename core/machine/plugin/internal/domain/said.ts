@@ -4,11 +4,9 @@ const most = 65_536;
 const lines = 5;
 const letters = 600;
 
-// value: whether a line is one a shell writes of the script it runs, a trace or the words it could not read, never a
-// line the script wrote for a person.
-function echoes(line: string): boolean {
-    return /^\++ /u.test(line) || /: line \d+: `/u.test(line);
-}
+// value: a line a shell writes of the script it runs, a trace or the words it could not read, never one the script wrote
+// for a person.
+const echo = /^\++ |: line \d+: `/u;
 
 // invariant: the end of what a failed script wrote on its errors: at most five lines and 600 letters, screened whole
 // before it is cut, each control letter drawn by its code, and no line its shell wrote of the script itself.
@@ -17,7 +15,7 @@ export function lastSaid(errors: string): string {
     const said = managerText(kept)
         .split(/\r\n|\n|\r/u)
         .map((line) => line.trim())
-        .filter((line) => line !== '' && !echoes(line))
+        .filter((line) => line !== '' && !echo.test(line))
         .slice(-lines)
         .map((line) => inertOutput(line).slice('| '.length))
         .join('; ');

@@ -7,12 +7,18 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import type { Given } from '../../../composition.ts';
 import type { Declared } from '../../../internal/application/followed.ts';
+import { source } from '../../../internal/application/source.ts';
 import { confine, escalates, installing, recordOf, Shelf } from './bench.ts';
 import { rootOf } from './sudo.adapter.ts';
 import { World } from './world.adapter.ts';
 import type { System } from './world.adapter.ts';
 
 const encoder = new TextEncoder();
+
+// value: the sum of a plugin written as the text given, beside which it keeps no file, as a step of its script shows it.
+export function sumOf(text: string): string {
+    return source(encoder.encode(text), []);
+}
 
 // value: the folder of the store's plugins, each a manifest `<name>.yaml` and the files it keeps in `<name>/`.
 export const folder = join(import.meta.dir, '../../../../../../store/plugins');

@@ -281,6 +281,7 @@ describe('conversion', () => {
         const plan = await planOf(dev, name);
         const installed = await dev.command(...installing(name));
         const next = await planOf(dev, name);
+        const ended = await recordOf(dev.shelf, context, name);
 
         // Then - the first answer says what to do, and the last plan has nothing left
         expect([refused[0], begun?.begun]).toStrictEqual([1, true]);
@@ -292,7 +293,7 @@ describe('conversion', () => {
         expect([
             readFileSync(target, 'utf8'),
             readFileSync(join(home, 'aside/mine'), 'utf8'),
-            (await recordOf(dev.shelf, context, name))?.begun,
+            ended?.begun,
         ]).toStrictEqual(['cloned\n', 'owner', undefined]);
     });
 });

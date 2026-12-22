@@ -44,7 +44,7 @@ export function endedAs(one: Operation, end: End, ended: number): Operation {
     }
     const failure = from(end.error);
     const said = [failure.mode.when, failure.subject, failure.said()]
-        .filter((one) => one !== '')
+        .filter((part) => part !== '')
         .join(': ');
     return { ...one, ended, failure: failure.mode.code, said, state: 'failed', steps };
 }

@@ -21,9 +21,9 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
-import { lastSaid } from '../domain/said.ts';
 import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
+import { heard } from './hearing.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -43,18 +43,6 @@ export type Carried = {
 export function command(step: Step): Command {
     const [program = '', ...args] = step.run();
     return { args, program };
-}
-
-// invariant: a script that failed says why in its own words, the end of its errors (`lastSaid`), in the failure and in
-// the journal; what it printed on its output, its body and what it ran with are told in neither. A script that wrote
-// nothing there is told by its exit alone.
-function heard(context: Context, act: Act, ran: Ran): Ran {
-    const said = ran.exit === 0 || !act.step.unknown()[1] ? '' : lastSaid(ran.errors ?? '');
-    if (said === '') {
-        return ran;
-    }
-    managerOutput(context, { output: said });
-    throw new Error(`exit ${String(ran.exit)}: ${said}`);
 }
 
 // invariant: a plan that holds a step whose writes cannot be said runs only once the owner gave the word for it.
@@ -117,7 +105,8 @@ async function ranOf(
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        return heard(context, act, await given.machine.run(context, ...confine(act.step.run())));
+        const run = confine(act.step.run());
+        return heard(context, act, await given.machine.run(context, ...run));
     }
     return heard(context, act, await given.machine.run(context, ...act.step.run()));
 }
