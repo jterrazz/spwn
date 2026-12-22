@@ -8,9 +8,9 @@ type Kernel = ReturnType<typeof realKernel>;
 // value: the longest one signature is waited for, in milliseconds.
 const patience = 30_000;
 
-// value: who reads a signature, the clock its wait is held to, and whether one was already waited for in vain.
+// value: who reads a signature, the kernel whose clock its wait is held to, and whether one was already waited for in vain.
 export type Reader = {
-    readonly clock: Kernel['clock'];
+    readonly kernel: Kernel;
     silent: boolean;
     readonly signatures: Pick<Signatures, 'identifier'>;
 };
@@ -26,7 +26,7 @@ export async function identifierOf(
     if (reader.silent) {
         return undefined;
     }
-    const { clock, signatures } = reader;
+    const { kernel: { clock }, signatures } = reader;
     const [reading, end] = withCancel(context);
     const waited = new AbortController();
     const late = async (): Promise<undefined> => {
@@ -52,10 +52,10 @@ export async function identifierOf(
 export async function copiesIn(
     reader: Reader,
     context: Context,
-    boot: Kernel['boot'],
     paths: readonly string[],
     running: string,
 ): Promise<string[]> {
+    const { boot } = reader.kernel;
     const copied = async (path: string): Promise<boolean> => {
         const told = await boot.lstat(path);
         const led = await boot.realpath(path);

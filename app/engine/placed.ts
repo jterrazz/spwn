@@ -90,10 +90,15 @@ export async function placed(
     }
     const at = real.value.slice(0, -inside.length);
     const signatures = given.signatures ?? codesign(made.system.programs);
-    const reader: Reader = { clock: kernel.clock, silent: false, signatures };
+    const reader: Reader = { kernel, silent: false, signatures };
     const others = folders.filter((folder) => folder !== at);
     const copies = async (context: Context): Promise<string[]> =>
-        await copiesIn(reader, context, kernel.boot, others.map((folder) => join(folder, bundle)), join(at, bundle));
+        await copiesIn(
+            reader,
+            context,
+            others.map((folder) => join(folder, bundle)),
+            join(at, bundle),
+        );
     if (!folders.includes(at)) {
         return {
             app: bundle,
