@@ -119,11 +119,12 @@ The program lists the few jobs that only let a hold go (`World.releasing`).
 They run while the switch is off or unread too, so a kept Mac still ends its
 hold on a low battery. An extension cannot claim this for its own job.
 
-### Which of the three decided?
+### What decided it?
 
 `extensions state --machine <machine>` says for each extension whether it is on,
-off, absent on that kind of machine, or not read, and whether the file, the
-owner's switch or the default decided it. It writes nothing.
+off, absent on that kind of machine, or not read. `from` is what decided it: the
+file, the owner's choice or the default. `choices` holds each choice made, even
+one a file covers. `off` is what turning it off there would do. It writes nothing.
 
 ### What does turning a switch do?
 
@@ -133,6 +134,27 @@ reached and what would change, and writes nothing.
 After an off write, [cleanup](internal/application/active.ts) can fail with
 `engine.not-let-go`. The switch stays off. The same `extensions off` tries
 the cleanup again.
+
+### Which choice wins?
+
+The followed file, then the machine's own choice, then the one for this Mac and
+its machines (`--with-machines`), then the one for every machine of this engine
+(`--all`), then the default. A choice made on This Mac alone stays there. These
+are the words and the order of [settings](../../machine/setting/README.md#which-choice-wins).
+
+A choice for several machines is [one row](internal/application/chosen.ts). It
+never touches a machine's own choice or a file. The answer, and `--plan` before
+it, name each machine that changes and each that keeps what it has, with why.
+A linked Mac is listed as left out, since its own engine keeps its choices. A
+Mac that is only paired to reach this one is not told apart from a phone, so it
+is not listed.
+
+### How do I take a choice back?
+
+`extensions unset` removes the choice made for one machine, or the wider one
+with the same two switches. What stands beneath decides again, and `from` says
+what it is. If that leaves the extension off, it lets go as `extensions off`
+does. Where the file names the extension, the file still decides.
 
 ## When does the process stop?
 

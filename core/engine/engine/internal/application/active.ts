@@ -4,8 +4,7 @@ import type { Machine, Traits } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { notLetGo, switchUnread } from '../../contract/switches.ts';
-import type { Turned } from '../../contract/switches.ts';
-import type { Switches } from './switches.ts';
+import type { Aimed, Switches } from './switches.ts';
 
 // value: what a machine says it is, as the engine last read it (plan amendment 159).
 export type Told = (context: Context, machine: string) => Promise<Traits>;
@@ -89,18 +88,18 @@ export async function listable(
 // row is written, through the part's handle there, and is waited for; a part that does not apply there holds nothing
 // there and is not asked. It uninstalls nothing. The switch is off whatever it fails with, and the failure is said, so
 // what is still held is known: the same ask writes the same row and lets go again. The machine is the one the switch
-// answers, by its id.
-export function leaving<Answer extends { readonly machine: string }>(
-    turn: (context: Context, input: Turned) => Promise<Answer>,
+// answers, by its id; one the turn leaves on there is not asked.
+export function leaving<Answer extends { readonly machine: string; readonly on: boolean }>(
+    turn: (context: Context, input: Aimed) => Promise<Answer>,
     parts: readonly Extension[],
     opened: (part: Extension) => (context: Context, machine: string) => Promise<Machine>,
     gate: Gate,
-): (context: Context, input: Turned) => Promise<Answer> {
+): (context: Context, input: Aimed) => Promise<Answer> {
     return async (context, input) => {
         const answer = await turn(context, input);
         const part = parts.find((one) => one.name === input.extension);
         const { leaves } = part ?? {};
-        if (part === undefined || leaves === undefined) {
+        if (answer.on || part === undefined || leaves === undefined) {
             return answer;
         }
         try {

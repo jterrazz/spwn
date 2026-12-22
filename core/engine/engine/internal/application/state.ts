@@ -10,6 +10,7 @@ import { unnamed } from '../../contract/switches.ts';
 import { here } from './active.ts';
 import type { Gate } from './active.ts';
 import { build, shownExtension } from './build.ts';
+import { word } from './chosen.ts';
 import type { Switches } from './switches.ts';
 
 // value: what a state is read with: the gate that starts the work of a part, the machines, and the switches.
@@ -18,6 +19,24 @@ type Read = {
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly switches: Switches;
 };
+
+function whyOf(error: unknown): string {
+    return kept(error instanceof Error ? error.message : String(error));
+}
+
+// value: the choices that bear on a machine, or why one could not be read: what decided stands all the same.
+async function beneath(
+    switches: Switches,
+    context: Context,
+    machine: string,
+    name: string,
+): Promise<Pick<Standing, 'choices' | 'says'>> {
+    try {
+        return { choices: await switches.chosen.every(context, machine, name) };
+    } catch (error) {
+        return { says: whyOf(error) };
+    }
+}
 
 async function standingOf(
     given: Pick<Read, 'gate' | 'switches'>,
@@ -31,10 +50,15 @@ async function standingOf(
             return { name, state: 'absent' };
         }
         const { from, on } = await given.switches.decided(context, machine, name);
-        return { from, name, state: on ? 'on' : 'off' };
+        return {
+            from,
+            name,
+            state: word(on),
+            off: await given.switches.offWould(context, machine, name),
+            ...(await beneath(given.switches, context, machine, name)),
+        };
     } catch (error) {
-        const said = error instanceof Error ? error.message : String(error);
-        return { name, says: kept(said), state: 'unread' };
+        return { name, says: whyOf(error), state: 'unread' };
     }
 }
 

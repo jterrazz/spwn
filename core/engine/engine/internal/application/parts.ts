@@ -1,5 +1,4 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import { bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -11,8 +10,7 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
-import { off, on } from '../../contract/switches.ts';
-import { gateOf, leaving } from './active.ts';
+import { gateOf } from './active.ts';
 import type { Told } from './active.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
@@ -38,10 +36,13 @@ import {
 } from './planned.ts';
 import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
+import { openSwitches } from './rows.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
 import { shownCalls } from './state.ts';
-import { openSwitches, Switches } from './switches.ts';
+import { Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
+import { linkedOf, turnsOf } from './turns.ts';
+import type { Turns } from './turns.ts';
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
 // order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
@@ -163,6 +164,21 @@ function settle(
     }
 }
 
+// value: the calls that turn the extensions, over the machines of the fleet and the Macs linked to this one.
+function turningOf(
+    given: Holding,
+    settled: Settled,
+    held: Pick<Turns, 'opened' | 'parts' | 'switches'> & { readonly known: Known },
+): readonly Handler[] {
+    return turnsOf({
+        ...held,
+        gate: gateOf(held.known, held.switches),
+        linked: linkedOf(given.peers),
+        locate: reachedOf(() => settled.fleet).locate,
+        machines: namedOf(() => settled.fleet).listed,
+    });
+}
+
 // value: whether a host key is pinned for a machine of this Mac when the machines say nothing of it: none is.
 async function unpinned(): Promise<boolean> {
     return await Promise.resolve(false);
@@ -218,12 +234,7 @@ export function composeParts(given: Holding): Parts {
         wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
-            bindPlan(on, switches.turn(true), switches.foretold(true)),
-            bindPlan(
-                off,
-                leaving(switches.turn(false), parts, opened, gateOf(known, switches)),
-                switches.foretold(false),
-            ),
+            ...turningOf(given, settled, { known, opened, parts, switches }),
             ...shownCalls(held, {
                 gate: gateOf(known, switches),
                 locate: reachedOf(() => settled.fleet).locate,

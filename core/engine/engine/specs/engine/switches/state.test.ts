@@ -18,15 +18,72 @@ describe('state', () => {
         expect(exit).toBe(0);
         expect(JSON.parse(answered)).toStrictEqual({
             extensions: [
-                { from: 'file', name: 'example', state: 'off' },
+                {
+                    choices: { default: 'on' },
+                    from: 'file',
+                    name: 'example',
+                    off: ['Machinefile decides it: write `example: off` there under `extensions:`'],
+                    state: 'off',
+                },
                 { name: 'probe', says: 'engine.bad-switches: probe: maybe', state: 'unread' },
-                { from: 'default', name: 'chosen', state: 'off' },
-                { from: 'default', name: 'reach', state: 'off' },
+                {
+                    choices: { default: 'off' },
+                    from: 'default',
+                    name: 'chosen',
+                    off: ['chosen is already off on dev'],
+                    state: 'off',
+                },
+                {
+                    choices: { default: 'off' },
+                    from: 'default',
+                    name: 'reach',
+                    off: ['reach is already off on dev'],
+                    state: 'off',
+                },
                 { name: 'local', state: 'absent' },
-                { from: 'switch', name: 'watcher', state: 'off' },
+                {
+                    choices: { default: 'on', switch: 'off' },
+                    from: 'switch',
+                    name: 'watcher',
+                    off: [
+                        'watcher is already off on dev',
+                        'it is asked again to let go of anything it still keeps alive there',
+                    ],
+                    state: 'off',
+                },
             ],
             file: 'Machinefile',
             machine: 'dev',
+        });
+    });
+
+    test('what turning an extension off would do is said before it is asked, and the choice a file covers is still told', async () => {
+        // Given - dev follows a file that keeps the watcher on over its owner's off, example never chosen
+        const on = { declared: '', follows: '' };
+        const { run } = await composed(on);
+        await run('extensions', 'off', 'watcher', '--machine', 'dev');
+        Object.assign(on, { declared: '{"watcher":"on"}', follows: 'Machinefile' });
+
+        // When - the state of dev is read
+        const [, answered] = await toldOf(run, 'extensions', 'state', '--machine', 'dev');
+
+        // Then - example would stop there alone; the watcher is the file's, its owner's off told beneath it
+        expect(JSON.parse(answered)).toHaveProperty('extensions.0', {
+            choices: { default: 'on' },
+            from: 'default',
+            name: 'example',
+            off: [
+                'its pages, calls, jobs and checks stop on dev, and on no other machine',
+                'it lets go of what it keeps alive there; nothing it holds is deleted',
+            ],
+            state: 'on',
+        });
+        expect(JSON.parse(answered)).toHaveProperty('extensions.5', {
+            choices: { default: 'on', switch: 'off' },
+            from: 'file',
+            name: 'watcher',
+            off: ['Machinefile decides it: write `watcher: off` there under `extensions:`'],
+            state: 'on',
         });
     });
 

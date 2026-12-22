@@ -95,13 +95,14 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## extensions
 
-| Command                                   | Call               | Link eligibility | Takes         | Options                            |
-| ----------------------------------------- | ------------------ | ---------------- | ------------- | ---------------------------------- |
-| `spwn extensions list`, `spwn extensions` | `extensions.list`  | No               |               |                                    |
-| `spwn extensions off`                     | `extensions.off`   | No               | `<extension>` | `--machine, -m <machine>` `--plan` |
-| `spwn extensions on`                      | `extensions.on`    | No               | `<extension>` | `--machine, -m <machine>` `--plan` |
-| `spwn extensions show`                    | `extensions.show`  | No               | `<extension>` |                                    |
-| `spwn extensions state`                   | `extensions.state` | No               |               | `--machine, -m <machine>`          |
+| Command                                   | Call               | Link eligibility | Takes         | Options                                                      |
+| ----------------------------------------- | ------------------ | ---------------- | ------------- | ------------------------------------------------------------ |
+| `spwn extensions list`, `spwn extensions` | `extensions.list`  | No               |               |                                                              |
+| `spwn extensions off`                     | `extensions.off`   | No               | `<extension>` | `--machine, -m <machine>` `--all` `--with-machines` `--plan` |
+| `spwn extensions on`                      | `extensions.on`    | No               | `<extension>` | `--machine, -m <machine>` `--all` `--with-machines` `--plan` |
+| `spwn extensions show`                    | `extensions.show`  | No               | `<extension>` |                                                              |
+| `spwn extensions state`                   | `extensions.state` | No               |               | `--machine, -m <machine>`                                    |
+| `spwn extensions unset`                   | `extensions.unset` | No               | `<extension>` | `--machine, -m <machine>` `--all` `--with-machines` `--plan` |
 
 ## hypervisor
 
@@ -352,6 +353,7 @@ An exit number is the [default status](../../core/kernel/failure/failure.ts) for
 | [`device.unreached`](../../core/engine/device/contract/modes.ts)                       | 1    | the other engine did not answer over SSH                                                                                                                                                                                                                                                                            |
 | [`engine.bad-lines`](../../core/engine/engine/contract/life.ts)                        | 2    | Use a nonnegative safe integer for the log line count. Omission selects 50.                                                                                                                                                                                                                                         |
 | [`engine.bad-preferences`](../../core/engine/engine/contract/preferences.ts)           | 2    | the preferences file is not one line per preference, its name then its value                                                                                                                                                                                                                                        |
+| [`engine.bad-scope`](../../core/engine/engine/contract/switches.ts)                    | 2    | the choice names more than one reach, so which machines it is for cannot be told                                                                                                                                                                                                                                    |
 | [`engine.bad-since`](../../core/engine/engine/contract/life.ts)                        | 2    | Use a positive integer with no leading zero followed by `m`, `h` or `d`.                                                                                                                                                                                                                                            |
 | [`engine.bad-switches`](../../core/engine/engine/contract/switches.ts)                 | 2    | what the key `extensions` holds is not each extension of this build by its name, `on` or `off`                                                                                                                                                                                                                      |
 | [`engine.busy`](../../core/engine/engine/contract/status.ts)                           | 2    | the engine takes no call now                                                                                                                                                                                                                                                                                        |
