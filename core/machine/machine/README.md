@@ -27,9 +27,30 @@ the host asks Tart to clone.
 and `size` once as [defaults](internal/domain/defaults.ts). Applying a
 file to an existing machine does not resize it or switch its image.
 Use a Library image name. Only the last component names the image.
-`size` accepts integer `cpus` and text `memory` and `disk` only. Invalid
-defaults can give `machine.no-image` or `machine.bad-size`. Nonempty
-flags override the parsed defaults.
+`size` accepts a positive whole number for `cpus` and sizes such as
+`8G` for `memory` and `256G` for `disk`. The disk must be a whole number
+of GiB. A default no machine could have, such as zero CPUs, makes nothing
+unless a flag replaces it.
+
+Preview creation or start with `--plan`. A preview resolves the file,
+guest id, network and share paths against the current inventory.
+It makes no claim, downloads nothing and follows no file. An installed
+Tart is required to read its guests. The actual operation checks again
+because the inventory may have changed.
+
+### Which login does a new machine get?
+
+On a Mac the engine requires a usable device key before it claims a guest
+made from an image Spwn fetched or built, because the only login left on
+it is that key's. Without one the answer is `machine.no-key` and nothing is
+made. A completed Linux build locks the base password before saving the
+image. Supported macOS images use the first-boot checks below.
+
+**An image you made with Tart works as before.** Spwn does not know how
+its login was set, so the machine is made without asking for a key and
+stays behind the Mac. The answer says so in one sentence: Spwn will never
+remove or change a password it did not set. The Linux simulator has no
+native Tart guests or Mac device identity.
 
 A failed file read can stop creation. After creation Spwn asks the new
 machine to follow the file. If that last step fails, the machine can already exist.
@@ -105,14 +126,32 @@ tries the guest's own poweroff as root. If accepted, or if a Linux
 check suggests shutdown is underway, the engine waits up to about
 two minutes by default. A dropped or refused request, a failed state
 read or an expired wait can lead to a hard stop. A restart can leave
-the guest stopped if the next start fails.
+the guest stopped if the next start fails. During a start you can see
+boot and verification steps. During a stop or restart you can follow
+the shutdown request, the wait if the guest accepts it and any hard stop.
+Cancelling during the wait does not authorize a hard stop. Check
+whether shutdown already began.
+
+A Mac at its login window answers no command until someone logs in. Spwn
+asks it again 15 seconds after the first silence, then [once a minute](internal/domain/silence.ts)
+for as long as it stays silent, one probe at a time. A login is therefore
+found within a minute with nothing to do. **No probe can lock an account.**
+A probe asks the guest's agent to run one word through Tart. It opens no
+session and offers no password, so it uses none of the ten attempts
+[macOS allows at its login window](https://support.apple.com/guide/security/passcodes-and-passwords-sec20230a10d/web)
+after a start. The [guest dial](../../engine/link/README.md#how-does-a-guest-login-differ)
+offers a key alone. An explicit action always runs and does not move the
+next probe. An answer, a start, a stop or a deletion clears the silence,
+and a probe asked during a start says nothing of the machine that follows.
+Other guests keep their shorter retries.
 
 ### What changes with the network?
 
 New machines default to `nat`. Only images requiring lockdown can
 request `bridged`. A locked guest whose old record omits the network
 uses **bridged**. Check before starting it. See [the two boots](../hypervisor/README.md#what-does-a-bridged-boot-require)
-for shares, Wi-Fi limits and interrupted starts.
+for shares, Wi-Fi limits and interrupted starts. A start answered
+`machine.interrupted` is freed by `spwn machines stop <machine> --yes`.
 
 [Lockdown](internal/infrastructure/own/lockdown.ts) runs through Tart
 as root in a recorded guest. The first run pins the guest's host key
@@ -135,8 +174,8 @@ Other guests [start behind the Mac](internal/infrastructure/own/boot.ts).
 The host reads the key through Tart, retrying an unavailable print
 for up to two minutes by default. The wait doubles from 250 milliseconds
 to five seconds. Later boots must match the pin. The host tries to
-install this Mac's device key for `admin` on each start. Without a key
-it can skip installation. Pin or installation errors can trigger a stop.
+install this Mac's device key for `admin` on each start. A missing
+required key, a failed pin or an installation error can trigger a stop.
 
 **Installing the key replaces `admin`'s `.ssh/authorized_keys`** with this
 Mac's key alone. This applies to both kinds of startup.
@@ -153,8 +192,9 @@ skips the update. `make guest-programs` prepares the programs and sums
 for embedding. This update is separate from `machines keep`.
 
 1. Ask the channel's program under `~/.local/bin` for its version.
-   A matching first word, ignoring a leading `v`, skips the write.
-   This does not verify the installed bytes.
+   When the first word matches, ignoring a leading `v`, check the installed
+   SHA-256 against the sum embedded with this build. Only an exact match
+   skips the write. An unreadable sum stops the update.
 2. Check the packed program's bytes against the build sum. Write a
    `.new` sibling and check its SHA-256 in the guest before renaming.
    A failure can leave staging data.
@@ -258,8 +298,8 @@ pairing, [the shipped adapter](internal/application/paired.ts) supplies no
 network or hardware address, no packet sender and no indication that the
 Mac has returned. Ordinary [`machines unlock` and `machines wake`](internal/application/macs.ts)
 requests fail with `machine.unaddressed`. A notification-only request such
-as `spwn machines wake mini --tell --no-packet` can be accepted but cannot
-notify you when the Mac answers. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
+as `spwn machines wake mini --tell --no-packet` is refused before a
+watch starts. A successful [SSH build probe](../../engine/device/README.md#how-do-i-check-an-ssh-route)
 supplies none of these capabilities. `--no-packet` requires `--tell`.
 
 If a provider supplied an address, the [preboot login](../../../app/cli/application/command/reach.ts)
@@ -277,6 +317,13 @@ A running throwaway is left alone. A `not-made` throwaway claim can be
 removed too. Naming a kept machine is refused. Deletions run in sequence
 and a later error need not undo earlier removals. Check [the selection](internal/domain/machine.ts)
 before consenting.
+
+After removing guests, `space` compares the available bytes before and
+after cleanup on the device holding Tart's VM store. Clones can share
+blocks. The signed change includes concurrent writes. A zero change is
+a measurement. An empty list means no comparable pair of readings.
+A partial failure names earlier removals and gives the observed change
+when available. No capacity is inferred from a guest's logical disk size.
 
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).

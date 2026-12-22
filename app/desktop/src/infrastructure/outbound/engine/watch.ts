@@ -8,6 +8,9 @@ import type { Acts, Link, Told } from './watched.ts';
 export const LINE_EVERY = 10_000;
 export const TREE_EVERY = 60_000;
 
+// value: the wait of a poll that keeps answering: a hung engine is said late after it and the slow notice.
+const STEADY_EVERY = 30_000;
+
 type Schedule = {
     readonly acts?: Acts;
     readonly every?: number | undefined;
@@ -17,23 +20,52 @@ type Schedule = {
     readonly poll?: boolean;
 };
 
+// invariant: an act wakes every watch that waits. A lost engine wakes only a poll resting on a good answer, so two polls
+// invariant: never wake each other while it is away.
+function hearing(
+    link: Link,
+    { acts, poll = false }: Schedule,
+    watch: {
+        readonly open: () => void;
+        readonly rests: () => boolean;
+        readonly waits: () => boolean;
+    },
+): () => void {
+    const off = acts?.heard(() => {
+        if (watch.waits()) {
+            watch.open();
+        }
+    });
+    const mended = link.waits?.onBreak(() => {
+        if (poll && watch.rests()) {
+            watch.open();
+        }
+    });
+    return () => {
+        off?.();
+        mended?.();
+    };
+}
+
 // invariant: the schedule starts after a reply or expiry, never while a request is outstanding.
 // invariant: a one-time read retries absence only and rechecks its seat on every attempt.
-// invariant: each good answer doubles the wait before the next up to a minute, and a break or an expiry starts over.
+// invariant: a good answer settles a poll at its steady wait, and a break or an expiry starts over.
 export function watched(
     link: Link,
     asked: Request,
     heard: (told: Told) => void,
     options: Schedule = {},
 ): () => void {
-    const { every, acts, poll = false } = options;
+    const { every, poll = false } = options;
     let finished = false;
     const breaks = breaking(poll ? 0 : 1);
     return whileVisible(link.visibility, () => {
         let wait: (() => void) | undefined;
         let hang: (() => void) | undefined;
         let pace = every;
+        let resting = false;
         function open(): void {
+            wait?.();
             wait = undefined;
             if (finished) {
                 return;
@@ -50,12 +82,13 @@ export function watched(
         function answer(told: Told) {
             const broken = told.kind === 'absent' || (poll && told.kind === 'lost');
             let ms = pace;
+            resting = !broken;
             if (broken) {
                 ms = breaks.after(told.kind === 'absent');
                 pace = every;
             } else {
                 breaks.clear();
-                pace &&= Math.min(TREE_EVERY, pace * 2);
+                pace &&= Math.max(STEADY_EVERY, pace);
             }
             if (ms === undefined) {
                 finished = true;
@@ -65,14 +98,13 @@ export function watched(
             heard(told);
         }
         open();
-        const off = acts?.heard(() => {
-            if (wait) {
-                wait();
-                open();
-            }
+        const off = hearing(link, options, {
+            open,
+            rests: () => resting && wait !== undefined,
+            waits: () => wait !== undefined,
         });
         return () => {
-            off?.();
+            off();
             wait?.();
             hang?.();
         };

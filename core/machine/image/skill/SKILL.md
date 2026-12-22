@@ -57,13 +57,15 @@ When it fails:
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: inspect any leftover guest or image in the hypervisor and resolve the reported cause before rebuilding.
+- `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; if the name is then said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
+- `image.occupied` (refused, exit 2): this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 
 ## images build
 
-Build from one or more Machinefiles with a digest pinned in `vm.image.from`. Can replace a stopped image without confirmation.
+Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is never replaced.
 
 ```sh
 spwn-next images build @spwn/ubuntu-24.04
@@ -77,8 +79,10 @@ When it fails:
 
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a build step failed and an image, build guest or record may remain for manual recovery. Repair: inspect any leftover guest or image in the hypervisor and resolve the reported cause before rebuilding.
+- `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; if the name is then said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
+- `image.occupied` (refused, exit 2): this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 
 ## images delete

@@ -4,6 +4,38 @@ import { ABSENT, clock, FLEET, heard, last, line } from '../fleet/__tests__/benc
 import { countedTimer } from '../tauri.ts';
 import { windowed } from './windowed.ts';
 
+const GOOD = line({ answer: { compatible: true, pid: 1 } });
+
+// value: a window whose engine line is ready and steady, a minute after it opened, its streams held open.
+function steady() {
+    const window = windowed();
+    const { engine, fleet, timer } = window;
+    const lines = heard(fleet.engine);
+    heard(fleet.devices);
+    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    const polls = () => engine.asked.filter(({ call }) => call.startsWith('engine.'));
+    let told = 0;
+    const answer = (heardAs = GOOD): void => {
+        for (const one of polls().slice(told)) {
+            told += 1;
+            one.tell(heardAs);
+        }
+    };
+    const ready = (): boolean => {
+        const read = last(lines);
+        return read?.kind === 'read' && read.value.state === 'running';
+    };
+    const seconds = (count: number, then: () => void): void => {
+        for (let second = 0; second < count; second += 1) {
+            timer.pass(1000);
+            then();
+        }
+    };
+    answer();
+    seconds(60, answer);
+    return { ...window, answer, polls, ready, seconds };
+}
+
 describe('visible', () => {
     test('a window probe counts its own timers and never counts a cancelled tick', () => {
         // Given - two windows use the same clock, the first cancels one pending read
@@ -150,6 +182,66 @@ describe('visible', () => {
 
         // Then - a quick first recheck backs off
         expect(answered).toBe(6);
+    });
+
+    test('no visible minute asks more than two rounds once the engine line is steady', () => {
+        // Given - ten more minutes of good answers, counted by the second
+        const { answer, polls, seconds } = steady();
+        const counts = [polls().length];
+        seconds(600, () => {
+            answer();
+            counts.push(polls().length);
+        });
+
+        // Then - a status and a verdict every half minute, in whichever minute is measured
+        const minutes = counts.slice(60).map((count, at) => count - (counts[at] ?? 0));
+        expect(new Set(minutes)).toStrictEqual(new Set([4]));
+    });
+
+    test('a killed engine withdraws ready in one round trip, and its absence starts no storm', () => {
+        // Given - a steady window, then its open stream lost between two polls
+        const { answer, engine, polls, ready, timer } = steady();
+        timer.pass(1000);
+        const before = polls().length;
+        engine.of('machines.watch')[0]?.tell({ kind: 'lost', said: 'the engine closed' });
+        const woken = polls().length;
+        answer(ABSENT);
+
+        // Then - each poll asked once at once, then only on its own search
+        expect([woken - before, ready(), polls().length - woken]).toStrictEqual([2, false, 0]);
+        timer.pass(1000);
+        expect(polls().length - woken).toBe(2);
+    });
+
+    test('a hung engine is never said ready past thirty-four seconds', () => {
+        // Given - sockets left open and no answer from just after a poll
+        const { answer, polls, ready, seconds } = steady();
+        const asked = polls().length;
+        while (polls().length === asked) {
+            seconds(1, () => undefined);
+        }
+        answer();
+        let shown = 0;
+        seconds(60, () => {
+            shown += ready() ? 1 : 0;
+        });
+
+        // Then - half a minute to the next poll, then the slow notice
+        expect(shown).toBe(33);
+    });
+
+    test('an act refused before it is sent reads nothing again', async () => {
+        // Given - a healthy fleet and a guest it does not hold
+        const { engine, fleet } = windowed();
+        const devices = heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        const asked = engine.asked.length;
+        const act = { inputs: { name: 'nobody' }, name: 'machines.stop' };
+        await expect(fleet.run(act, { kind: 'yes' })).resolves.toMatchObject({ kind: 'refused' });
+
+        // Then - no call left, and the list stays fresh
+        expect(engine.asked).toHaveLength(asked);
+        expect(last(devices)).toMatchObject({ kept: false, kind: 'read' });
     });
 
     test('a machine shares its activity read across charts for one minute', () => {

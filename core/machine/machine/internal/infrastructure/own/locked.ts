@@ -45,6 +45,16 @@ export async function lockedStart(
     }
 }
 
+// invariant: a machine whose image declares no lockdown runs behind the Mac alone, booted once.
+export async function behindStart(context: Context, at: At, shared: Shared): Promise<void> {
+    const { shares } = shared;
+    await at.opened
+        .start(context, at.name, { lockdown: undefined, network: 'behind', shares })
+        .catch((error: unknown) => {
+            throw refusedOnto(at.name, error);
+        });
+}
+
 // invariant: a machine is asked bridged only from an image locked down before it reaches the network: such a machine
 // alone is ever booted there, so any other is refused `machine.bad-network` before anything is written or made.
 export async function networkFor(

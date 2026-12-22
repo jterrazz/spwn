@@ -250,7 +250,7 @@ export const unfollow: Confirms<typeof unfollowInput, Following> = {
     answers: following,
     confirm: () => ({
         consequence:
-            'the machine is no longer brought to what its file says; nothing installed is removed',
+            'the machine is no longer brought to what its file says; nothing installed is removed, and a plan already running its steps finishes them',
     }),
     errors: [],
     example: 'machinefile unfollow --on dev --yes',

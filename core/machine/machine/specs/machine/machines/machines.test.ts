@@ -9,7 +9,9 @@ import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
     crowded,
+    interrupted,
     lowSpace,
+    noKey,
     noMachine,
     unpinned,
     unreached,
@@ -81,17 +83,23 @@ function hosts() {
         { name: 'keyless', state: 'stopped' },
         { name: 'crowd', state: 'stopped' },
         { name: 'swapped', state: 'stopped' },
+        { name: 'halfway', state: 'stopped' },
+        { name: 'unkeyed', state: 'stopped' },
     );
     unkept.fails = new Map([
         ['pinless', unpinned],
         ['keyless', unreached],
         ['crowd', crowded],
         ['swapped', badMount],
+        ['halfway', interrupted],
+        ['unkeyed', noKey],
     ]);
     const full = new Host({ name: 'dev', state: 'stopped' });
     full.create = async () => await Promise.reject(lowSpace.of('14% free'));
     const lost = new Host({ name: 'dev', state: 'stopped' });
     lost.create = async (_context, order) => await Promise.reject(noMachine.of(order.name));
+    const locking = new Host({ name: 'dev', state: 'stopped' });
+    locking.create = async (_context, order) => await Promise.reject(noKey.of(order.image));
     const unfollowing = new Host();
     unfollowing.images = ['base'];
     unfollowing.disk = 50;
@@ -106,6 +114,7 @@ function hosts() {
         onHost: over(host, pages).calls,
         onFull: over(full, pages).calls,
         onLost: over(lost, pages).calls,
+        onKeyless: over(locking, pages).calls,
         onMacs: over(macs, pages).calls,
         onUnkept: over(unkept, pages).calls,
         onUnfollowed: over(unfollowing, pages, { machinefiles }).calls,
@@ -158,6 +167,9 @@ const lines = [
     'machines.start | machine.unreached | onUnkept | machines start keyless | 1 |  | machine.unreached: keyless',
     'machines.start | machine.crowded | onUnkept | machines start crowd | 2 |  | machine.crowded: crowd',
     'machines.start | machine.bad-mount | onUnkept | machines start swapped | 2 |  | machine.bad-mount: swapped',
+    'machines.start | machine.interrupted | onUnkept | machines start halfway | 2 |  | machine.interrupted: halfway',
+    'machines.start | machine.no-key | onUnkept | machines start unkeyed | 2 |  | machine.no-key: unkeyed',
+    'machines.create | machine.no-key | onKeyless | machines create box --image base | 2 |  | machine.no-key: base',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--confirm <name>] [--json]',

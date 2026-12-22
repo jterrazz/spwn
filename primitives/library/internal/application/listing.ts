@@ -129,15 +129,15 @@ async function walk(
 
 // invariant: an entry is read whole as its file and the folder beside it, each file through its source's tree: a
 // folder that cannot be read, a link among them, fails the whole read, and nothing of it is answered. A file is
-// answered as its bytes, and nothing of it ever runs; beside it, the commit a shared source's record holds, none for
-// the owner's files and what ships.
+// answered as its bytes, and nothing of it ever runs; beside it, the commit a shared source's record holds and where the
+// source comes from, none for the owner's files and what ships.
 export async function entryOf(
     sources: Sources,
     context: Context,
     written: string,
-): Promise<readonly [ReadonlyMap<string, Uint8Array>, string]> {
+): Promise<readonly [files: ReadonlyMap<string, Uint8Array>, commit: string, origin: string]> {
     const { entry, name, raw } = await found(sources, context, written);
-    const [tree, commit] = await pinnedOf(sources, context, name);
+    const [tree, commit, origin] = await pinnedOf(sources, context, name);
     const files = new Map([[fileOf(entry), raw]]);
     const folder = `${entry.kind.folder}/${entry.base}`;
     const held = await tree.stat(context, folder).catch((error: unknown): 'nothing' => {
@@ -155,5 +155,5 @@ export async function entryOf(
     } catch (error) {
         throw unreadable.because(written, error);
     }
-    return [files, commit];
+    return [files, commit, origin];
 }

@@ -10,7 +10,7 @@ import type { Paired } from '../domain/mac.ts';
 // how long a told wake looks, in milliseconds; and who holds the watch of a told wake, which runs on after the wake
 // answered, until it settles: Go ran it as a goroutine, and here no promise is dropped.
 export type Macs = {
-    readonly answers: (context: Context, name: string) => Promise<boolean>;
+    readonly answers: ((context: Context, name: string) => Promise<boolean>) | undefined;
     readonly held: (watch: Promise<void>) => void;
     readonly known: string;
     readonly look: (context: Context) => Promise<boolean>;
@@ -42,6 +42,11 @@ async function paired(macs: Macs, context: Context, name: string): Promise<Paire
 // the link does not know, is refused before anything is dialed.
 export async function unlock(macs: Macs, context: Context, input: MacInput): Promise<Unlocking> {
     const mac = await paired(macs, context, input.mac);
+    if (mac.state !== undefined && mac.state !== 'preboot') {
+        throw unaddressed.of(
+            `${input.mac}: the Mac is ${mac.state}. Unlock requires its preboot login and a separate host key`,
+        );
+    }
     if (!addressed(mac.address)) {
         throw unaddressed.of(input.mac);
     }
@@ -54,10 +59,15 @@ export async function unlock(macs: Macs, context: Context, input: MacInput): Pro
 
 // value: a told wake's watch: the Mac's engine asked after each look, until it answers, when the owner is told once,
 // or until it is to look no more, or `within` has passed.
-async function watched(macs: Macs, asked: Context, name: string): Promise<void> {
+async function watched(
+    macs: Macs,
+    asked: Context,
+    name: string,
+    answers: NonNullable<Macs['answers']>,
+): Promise<void> {
     const context: Context = { signal: AbortSignal.timeout(macs.within), values: asked.values };
     const answered = async (): Promise<void> => {
-        if (await surely(macs.answers(context, name))) {
+        if (await surely(answers(context, name))) {
             macs.tell('A Mac answers again', `${name} answers again`);
             return;
         }
@@ -88,6 +98,9 @@ export async function wake(macs: Macs, context: Context, input: WakeInput): Prom
         throw badWake.of(input.mac);
     }
     const mac = await paired(macs, context, input.mac);
+    if (tell && !macs.answers) {
+        throw unaddressed.of(`${input.mac}: this pairing cannot detect a return or notify you`);
+    }
     if (send) {
         const sent = packet(mac.hardware);
         if (sent === undefined || macs.send === undefined) {
@@ -99,8 +112,8 @@ export async function wake(macs: Macs, context: Context, input: WakeInput): Prom
             throw hostFailed.because(input.mac, error);
         }
     }
-    if (tell) {
-        macs.held(watched(macs, context, input.mac));
+    if (tell && macs.answers) {
+        macs.held(watched(macs, context, input.mac, macs.answers));
     }
     return { mac: input.mac, sent: send, told: tell };
 }

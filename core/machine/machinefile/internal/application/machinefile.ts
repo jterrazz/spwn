@@ -40,7 +40,7 @@ import type { Keyed, Owners } from './planning.ts';
 import { previewOf } from './preview.ts';
 import { appliedByDay, followedAgain } from './reasons.ts';
 import type { Tell } from './reasons.ts';
-import { allow, allowed } from './sharing.ts';
+import { allow, wordOf } from './sharing.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
 
@@ -128,7 +128,7 @@ export class Machinefiles {
     }
 
     // invariant: following a file of keys this build owns applies nothing, runs nothing and never writes the file: its
-    // path is kept, its hour (`hourFollowed`), and the shared sources the night may apply from then on (`allow`).
+    // path is kept, its hour (`hourFollowed`), then the shared sources the night may apply from then on (`allow`).
     async follow(context: Context, machine: Machine, input: FollowInput): Promise<Following> {
         const [last, file] = [await lastFollowed(context, machine), input.machinefile];
         const flag = flagOf(input.nightly, input['no-nightly'] === 'true');
@@ -141,9 +141,9 @@ export class Machinefiles {
             last: last.nightly,
             nightly: input.nightly,
         });
-        await allow(context, machine, file, source.shared() ? source.sources() : []);
         await remember(context, machine, follows, { file, ...kept });
-        await followedAgain(context, machine, file, last.file);
+        await allow(context, machine, file, source.shared() ? source.sources() : {});
+        await followedAgain(context, machine, { ...answered, same: file === last.file });
         return { machine: machine.name(), file, was: last.file, ...answered };
     }
 
@@ -159,7 +159,9 @@ export class Machinefiles {
         const every = { only: null, phase: '' };
         await this.#acting.taken(context, machine, 'the night', async () => {
             await night(context, machine, at, {
-                allowed: async (file) => await allowed(context, machine, file, source.sources()),
+                allow: async (file) => {
+                    await allow(context, machine, file, source.sources());
+                },
                 apply: async (machinefile, same, seen) => {
                     const input = { ...every, machinefile, remove: '', same, seen };
                     await scoped.apply(context, machine, input);
@@ -173,10 +175,12 @@ export class Machinefiles {
                     leave(noticesOf(keys).notices ?? []);
                     const seen = nightDigest({ file, keys, machine: machine.name(), pins });
                     if (seen !== '') {
+                        await same();
                         await scoped.update(context, machine, { machinefile: file, same, seen });
                     }
                     return source.shared();
                 },
+                word: async (file) => await wordOf(context, machine, file, source.sources()),
             });
         });
     }
@@ -244,9 +248,11 @@ export class Machinefiles {
     }
 
     async preview(context: Context, machine: Machine, input: FollowInput) {
-        const declared = await this.#read(context, input.machinefile);
+        const source = tracked(this.#files);
+        const declared = await declaredOf(source, context, input.machinefile, this.#owners);
         ordered([...declared.keys()], this.#owners.owned);
-        return await previewOf(context, machine, input, declared);
+        const shared = source.shared() ? Object.keys(source.sources()) : [];
+        return await previewOf(context, machine, input, { declared, shared });
     }
 
     // invariant: baking applies the image phase under the digest of that phase.

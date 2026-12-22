@@ -51,10 +51,7 @@ export class Library {
         return await shownOf(this.#sources, context, input.name);
     }
 
-    async files(
-        context: Context,
-        name: string,
-    ): Promise<readonly [ReadonlyMap<string, Uint8Array>, string]> {
+    async files(context: Context, name: string): ReturnType<typeof entryOf> {
         return await entryOf(this.#sources, context, name);
     }
 

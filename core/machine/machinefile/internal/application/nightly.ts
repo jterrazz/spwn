@@ -5,25 +5,26 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import { night as nightDocument, nights } from '../../contract/documents.ts';
 import type { Followed, Night, Notice, Plan } from '../../contract/documents.ts';
 import {
-    followsAnother,
-    followsNone,
     nightCut,
+    nightEnded,
     nightRefused,
     nightUnpinned,
     nightWaits,
-    planChanged,
 } from '../../contract/modes.ts';
 import { lastFollowed } from './history.ts';
 import { due, rfc3339 } from './night.ts';
 import {
     adminLeft,
     cutLeft,
+    grantedLeft,
+    isGranted,
     stoppedLeft,
     unpinnedLeft,
     updateFailed,
     waitsLeft,
 } from './reasons.ts';
 import type { Tell } from './reasons.ts';
+import type { Word } from './sharing.ts';
 
 // value: what is asked again right before the night acts, which throws once a person changed what the machine follows.
 export type Same = () => Promise<void>;
@@ -34,7 +35,8 @@ export type Once = { readonly same?: Same };
 export type Hour = (last: Followed) => Promise<string>;
 
 // value: the acts of a night on one file: the update, which answers whether the whole chain is shared at verified
-// commits; whether a person allowed the night to apply that chain; the plan, and its apply.
+// commits; what a person said of the night applying that chain, and that word given for an association from before it was
+// kept; the plan, and its apply.
 export type Nights = {
     readonly hour: Hour;
     readonly update: (
@@ -42,7 +44,8 @@ export type Nights = {
         same: Same,
         leave: (notices: readonly Notice[]) => void,
     ) => Promise<boolean>;
-    readonly allowed: (file: string) => Promise<boolean>;
+    readonly word: (file: string) => Promise<Word>;
+    readonly allow: (file: string) => Promise<void>;
     readonly plan: (file: string) => Promise<Plan>;
     readonly apply: (file: string, same: Same, seen: string) => Promise<void>;
     readonly tell: Tell;
@@ -90,39 +93,53 @@ function leaving(left: readonly Notice[]): Pick<Night, 'left'> {
 function unchanged(context: Context, machine: Machine, came: Coming, hourOf: Hour): Same {
     return async () => {
         const now = await lastFollowed(context, machine);
-        if (now.file === '') {
-            throw followsNone.of(machine.name());
-        }
-        if (now.file !== came.file) {
-            throw followsAnother.of(now.file);
-        }
-        if ((await hourOf(now)) !== came.hour) {
-            throw planChanged.of(came.file);
+        if (now.file !== came.file || (await hourOf(now)) !== came.hour) {
+            throw nightEnded.of(machine.name());
         }
     };
 }
 
-// value: what a night left once its update ran, and the refusal it is told by when a person has a word to give.
+// value: how a night ended for the journal: done, or on the refusal that says a person has a word to give.
+type Ended = { readonly ended: unknown };
+
+type Work = { readonly came: Coming; readonly left: Notice[]; readonly nightsOf: Nights };
+
+// invariant: an association from before the word was kept was already the word for the whole file, so its first night
+// gives it for the sources the file has then, and says so once: the notice is kept before the word, since a night cut
+// between the two gives it again, and one cut after it still has it to say.
+async function granted(context: Context, machine: Machine, work: Work): Promise<Ended> {
+    const { came, left, nightsOf } = work;
+    left.push(grantedLeft(machine, came.file));
+    await remember(context, machine, nights, { ...came.written, begun: came.tries, left });
+    await nightsOf.allow(came.file);
+    return { ended: undefined };
+}
+
+// value: what a night left once its update ran, and how the journal says it, none when nothing is to be said.
 async function applied(
+    context: Context,
     machine: Machine,
-    file: string,
-    nightsOf: Nights,
-    given: { readonly left: Notice[]; readonly same: Same; readonly shared: boolean },
-): Promise<Error | undefined> {
-    const { left, same, shared } = given;
+    work: Work,
+    given: { readonly same: Same; readonly shared: boolean },
+): Promise<Ended | undefined> {
+    const { left, nightsOf } = work;
+    const { file } = work.came;
+    const { same, shared } = given;
     await same();
-    if (shared && !(await nightsOf.allowed(file))) {
-        left.push(unpinnedLeft(machine, file));
-        return nightUnpinned.of(`${file} on ${machine.name()}`);
+    const word = shared ? await nightsOf.word(file) : 'allowed';
+    if (typeof word !== 'string') {
+        left.push(unpinnedLeft(machine, file, word.why));
+        return { ended: nightUnpinned.of(`${file} on ${machine.name()}`) };
     }
+    const said = word === 'older' ? await granted(context, machine, work) : undefined;
     const plan = await nightsOf.plan(file);
     await same();
     if (plan.steps.length === 0) {
-        return undefined;
+        return said;
     }
     if (!shared) {
         left.push(waitsLeft(machine, plan));
-        return nightWaits.of(`${file} on ${machine.name()}`);
+        return { ended: nightWaits.of(`${file} on ${machine.name()}`) };
     }
     const admin = plan.steps.filter((step) => step.root === true);
     if (admin.length > 0) {
@@ -130,15 +147,16 @@ async function applied(
         throw nightRefused.of(`${plan.file} on ${machine.name()}`);
     }
     await nightsOf.apply(file, same, plan.digest);
-    return undefined;
+    return said;
 }
 
-async function worked(
-    context: Context,
-    machine: Machine,
-    given: { readonly came: Coming; readonly left: Notice[]; readonly nightsOf: Nights },
-): Promise<Error | undefined> {
-    const { came, left, nightsOf } = given;
+// invariant: a night a person ended by changing what the machine follows left them nothing to do.
+function byPerson(error: unknown): boolean {
+    return held(error)?.mode.code === nightEnded.code;
+}
+
+async function worked(context: Context, machine: Machine, work: Work): Promise<Ended | undefined> {
+    const { came, left, nightsOf } = work;
     const same = unchanged(context, machine, came, nightsOf.hour);
     let shared: boolean;
     try {
@@ -146,16 +164,18 @@ async function worked(
             left.push(...notices);
         });
     } catch (error) {
-        left.push(updateFailed(error));
+        if (!byPerson(error)) {
+            left.push(updateFailed(machine, error));
+        }
         throw error;
     }
     if (context.signal.aborted) {
         return undefined;
     }
     try {
-        return await applied(machine, came.file, nightsOf, { left, same, shared });
+        return await applied(context, machine, work, { same, shared });
     } catch (error) {
-        if (held(error)?.mode.code !== nightRefused.code) {
+        if (!byPerson(error) && held(error)?.mode.code !== nightRefused.code) {
             left.push(stoppedLeft(machine, error));
         }
         throw error;
@@ -223,19 +243,21 @@ export async function night(
     if (came.tries === 0) {
         return;
     }
-    const left: Notice[] = [];
-    let told: unknown;
+    const cut = came.kept?.begun !== undefined;
+    const left: Notice[] = cut ? before.filter(isGranted) : [];
+    let told: Ended | undefined;
     try {
-        const waits = await worked(context, machine, { came, left, nightsOf });
-        told = repeated(left, before) ? undefined : waits;
+        const said = await worked(context, machine, { came, left, nightsOf });
+        told = repeated(left, before) ? undefined : said;
     } catch (error) {
-        told = error;
+        told = { ended: error };
         throw error;
     } finally {
         if (!context.signal.aborted) {
-            await ended(context, machine, came.written, left);
+            const kept = byPerson(told?.ended) ? left.filter((one) => one.key !== '') : left;
+            await ended(context, machine, came.written, kept);
             if (told !== undefined) {
-                await nightsOf.tell(context, machine, told);
+                await nightsOf.tell(context, machine, told.ended);
             }
         }
     }
