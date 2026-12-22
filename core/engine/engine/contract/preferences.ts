@@ -1,5 +1,5 @@
 import type { Acts, Reads } from '../../../kernel/call/call.ts';
-import { preferences } from '../../../kernel/configuration/place.ts';
+import { preferences as placed } from '../../../kernel/configuration/place.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -21,7 +21,7 @@ const former: Readonly<Record<string, string>> = {
 
 // value: what is told of a program the configuration of a folder names, by the command line and by an engine alike.
 export function formerly(key: string): string {
-    return `\`${formerSection}.${key}\` in the configuration.yaml of this folder names ${former[key] ?? 'a program'}: Spwn no longer reads it there; put it in ~/${preferences()} as \`${key}\``;
+    return `\`${formerSection}.${key}\` in the configuration.yaml of this folder names ${former[key] ?? 'a program'}: Spwn no longer reads it there; put it in ~/${placed()} as \`${key}\``;
 }
 
 // value: a line of the preferences file that the program does not read, with what to write instead.
