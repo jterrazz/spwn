@@ -3,6 +3,8 @@
 **Status:** Proposed
 **Date:** 2026-12-16
 
+**Status note (2026-12-22):** the owner answered "Later" on 2026-12-19. No stable id is kept. A line can now hold the [resolved machine name](../../primitives/journal/README.md) as `target`, which a later machine can reuse.
+
 ## Context
 
 The Journal needs a location and a machine filter. Its metadata excludes arguments. A name from a request can contain private text and can later identify a different machine.

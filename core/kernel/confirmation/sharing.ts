@@ -1,26 +1,17 @@
 import { value, withValue } from './context.ts';
 import type { Context } from './context.ts';
 
-// value: what the parts of one piece of work share while it lasts, each thing by what it is of, and what is done as it
-// ends.
+// value: what the parts of one piece of work share while it lasts, each thing by what it is of.
 export class Shared {
     readonly kept = new Map<object, unknown>();
-    readonly #ends: (() => Promise<void>)[] = [];
     #over = false;
 
     get over(): boolean {
         return this.#over;
     }
 
-    ending(act: () => Promise<void>): void {
-        this.#ends.push(act);
-    }
-
-    async end(): Promise<void> {
+    end(): void {
         this.#over = true;
-        for (const act of this.#ends.splice(0)) {
-            await act();
-        }
     }
 }
 
@@ -36,7 +27,7 @@ export async function asOne<T>(
     try {
         return await work(withValue(context, sharedKey, shared));
     } finally {
-        await shared.end();
+        shared.end();
     }
 }
 
