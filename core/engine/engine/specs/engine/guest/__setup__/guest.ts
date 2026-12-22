@@ -14,6 +14,7 @@ import { join } from 'node:path';
 
 import type { Home } from '../../../../../../extension/machine.ts';
 import { FailureError } from '../../../../../../kernel/failure/failure.ts';
+import { from } from '../../../../../../kernel/failure/mode.ts';
 import { guestHome } from '../../../../internal/application/door.ts';
 import type { Run } from '../../../../internal/application/walk.ts';
 import { guestFiles } from '../../../../internal/application/written.ts';
@@ -60,6 +61,33 @@ export function swapped(home: string, other = '/bin/mkdir -- "$f"; echo other > 
             await run(
                 context,
                 command.map((word) => word.replace(renamed, () => `{ ${swap}; ${renamed}; }`)),
+            ),
+    );
+}
+
+// value: the moments of a move a program can write in the folder it carries: once its copy is made, once its place
+// was seen free, right before its copy lands there, and right after.
+const copied = '/bin/cp -Rp -- "$f" "$n"';
+const freed = 'if [ -e "$t" ] ||';
+const landed = '/bin/mv -- "$n" "$t"';
+const write = 'echo late > "$f/late"';
+const moments = {
+    copied: [copied, `${copied} && ${write}`],
+    free: [freed, `${write}; ${freed}`],
+    landed: [landed, `{ ${landed} && ${write}; }`],
+    landing: [landed, `{ ${write}; ${landed}; }`],
+} as const;
+
+// value: the same home, where a program writes in the folder a move carries at one moment of it.
+export function written(home: string, when: keyof typeof moments): Home {
+    const run = shell(home, []);
+    const [at, both] = moments[when];
+    return guestHome(
+        'dev',
+        async (context, command) =>
+            await run(
+                context,
+                command.map((word) => word.replace(at, () => both)),
             ),
     );
 }
@@ -140,6 +168,19 @@ export async function ended(asked: Promise<unknown>): Promise<string> {
         throw error;
     }
 }
+
+export async function refusal(asked: Promise<unknown>): Promise<string> {
+    try {
+        await asked;
+        return 'kept';
+    } catch (error) {
+        return from(error).message;
+    }
+}
+
+// value: what a move says that kept both its folder and the copy.
+export const bothKept = (from: string, to: string): string =>
+    `system.failed: dev: ${from}: it changed as it was moved, so it is whole there still, and ~/${to} is a copy without that change; move ~/${to} aside, then move ~/${from} again`;
 
 // value: the homes the proofs made, each removed once its test ends.
 export const homes: string[] = [];
