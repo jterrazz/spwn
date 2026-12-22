@@ -23,7 +23,7 @@ import type {
     NameInput,
 } from '../../contract/inputs.ts';
 import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
-import { hostFailed, noMachine, resizeRunning, unasked } from '../../contract/modes.ts';
+import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Cleanup, Machine, Order, Size } from '../domain/machine.ts';
@@ -34,7 +34,7 @@ import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 import { unkept } from './unkept.ts';
 
 // value: an edit as it was read: the machine, the name and the size it is to have, and whether the host is asked for
@@ -113,14 +113,11 @@ export class Machines {
 
     // invariant: a machine is resized only stopped, and its disk only grows; a rename changes its name alone, never its
     // id, so it is given running or stopped, under a name no other machine holds, their case aside. Everything asked is
-    // read before the host is asked anything, so a size or a name that does not read changes nothing, and an edit that
-    // asks for neither is refused.
+    // read before the host is asked anything, so a size or a name that does not read changes nothing.
     async editing(context: Context, input: EditInput): Promise<Editing> {
         const fleet = await this.fleet(context, input.machine);
         const machine = acted(fleet, called(input.machine));
-        if ([input.name, input.cpus, input.memory, input.disk].every((asked) => asked === '')) {
-            throw unasked.of(machine.name);
-        }
+        changes(machine.name, input);
         const wanted = sized(input.cpus, input.memory, input.disk);
         const name = input.name === '' ? machine.name : named(input.name);
         unheld(fleet, name, machine.id);

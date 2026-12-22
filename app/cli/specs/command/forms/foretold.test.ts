@@ -29,6 +29,7 @@ function said(call: string, document: unknown, reader: Reader = pipe): string {
 // what it writes, never the empty fields of the answer the call gives once it ran.
 describe('foretold', () => {
     test('the calls that take --plan are read from the program', () => {
+        // Given - the calls the program declares with a plan
         // Then - the ones with a presenter of their own answer are among them
         expect(planning).toStrictEqual(
             expect.arrayContaining(['machines.create', 'machines.edit', 'machines.stop']),
@@ -49,7 +50,10 @@ describe('foretold', () => {
     });
 
     test.each(planning)('a plan of %s with nothing to do is never blank', (call) => {
-        // Then - each list says it is empty
-        expect(said(call, { steps: [], writes: [] })).toBe('steps\nnone\nwrites\nnone\n');
+        // Given - a plan of two empty lists
+        const nothing = { steps: [], writes: [] };
+
+        // Then - each says it is empty
+        expect(said(call, nothing)).toBe('steps\nnone\nwrites\nnone\n');
     });
 });

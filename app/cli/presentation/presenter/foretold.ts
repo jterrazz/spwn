@@ -1,4 +1,4 @@
-import { held, isDocument } from './read.ts';
+import { held } from './read.ts';
 
 function texts(value: unknown): boolean {
     return Array.isArray(value) && value.every((one) => typeof one === 'string');
@@ -8,8 +8,9 @@ function texts(value: unknown): boolean {
 // whatever the call asked: it is known by itself, so no presenter of a call's own answer ever draws it.
 export function isForetold(document: unknown): boolean {
     return (
-        isDocument(document) &&
-        Object.keys(document as object).toSorted().join(' ') === 'steps writes' &&
+        typeof document === 'object' &&
+        document !== null &&
+        Object.keys(document).toSorted().join(' ') === 'steps writes' &&
         texts(held(document, 'steps')) &&
         texts(held(document, 'writes'))
     );
