@@ -32,6 +32,7 @@ publishes:
                 memory.half-fresh,
                 memory.no-record,
                 memory.readable,
+                memory.two-resets,
             ]
     questions:
         memory.reset:

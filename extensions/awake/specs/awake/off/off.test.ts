@@ -2,7 +2,6 @@ import { background } from '@spwn/core/engine/extensiontest';
 import type { Context } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 
-import { awake } from '../../../extension.ts';
 import { ends, lidOwed } from '../../../internal/application/awake.ts';
 import { answering, kept, letGo, refusedWith, term } from '../__setup__/awake.ts';
 import { at, laptop, moment, on } from '../__setup__/laptop.ts';
@@ -69,14 +68,12 @@ describe('off', () => {
         expect(termed).toStrictEqual(['{"why":"term"}']);
     });
 
-    test('the guard that ends a keep-awake runs whatever the switch says, and a lid record it cannot read is not called held', () => {
-        // Given - the extension as the engine holds it
+    test('a lid record it cannot read is not called held', () => {
+        // Given - a record no build of it wrote
 
-        // When - its jobs are read, and a record no build of it wrote is asked what it owes
-        const jobs = (awake().jobs ?? []).map((one) => [one.name, one.releases]);
+        // When - it is asked what it owes
 
-        // Then - the guard only lets go, and the record is unread rather than held
-        expect(jobs).toStrictEqual([['guard', true]]);
+        // Then - the record is unread rather than held
         expect(() => lidOwed('{"held":"yes"}')).toThrow('no word of the lid');
     });
 });

@@ -49,3 +49,4 @@ When it fails:
 - `memory.half-fresh` (failed, exit 1): Spwn's items are gone from the keychain, but its memory could not be emptied, so its records are still there. Repair: run the same fresh start again: it finishes what is left.
 - `memory.no-record` (not-found, exit 2): no record a reset would leave is kept under that name, so nothing was dropped. Repair: write the record as the refusal that names it does, `<store>/<key>`; `memory dump` lists every one.
 - `memory.readable` (refused, exit 2): the record can be read, and only one that cannot is dropped alone, so it was left. Repair: use the command of the extension that keeps it: it can still read the record and take back what it says.
+- `memory.two-resets` (refused, exit 2): --fresh and --record are two different resets, so nothing was emptied. Repair: ask for one: `--record <record>` drops that record alone, `--fresh` empties everything.

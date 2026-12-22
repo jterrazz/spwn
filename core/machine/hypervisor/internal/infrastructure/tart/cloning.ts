@@ -1,6 +1,6 @@
 import type { Ran } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { identityOf, review, verified } from '../../../contract/hypervisor.ts';
+import { identityOf, provedBy, review, verified } from '../../../contract/hypervisor.ts';
 import type { Expected, Receipt } from '../../../contract/hypervisor.ts';
 import { taken } from '../../../contract/modes.ts';
 import type { Technology } from '../../application/gateway/technology.ts';
@@ -107,8 +107,7 @@ export async function beforeDispatch(
     const { expected, verb } = command;
     if (typeof expected === 'string') {
         if (
-            !expected ||
-            (await identityOf(technology, context, name)) !== expected ||
+            provedBy(expected, await identityOf(technology, context, name)) !== 'same' ||
             context.signal.aborted
         ) {
             throw new Error('The image guest changed.');

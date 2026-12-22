@@ -3,6 +3,7 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Dialled } from '@spwn/core/kernel/command/lines';
 import type { Action } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { counted } from '@spwn/core/kernel/confirmation/counting';
 import { failed, refused } from '@spwn/core/kernel/failure/failure';
 import { Mode } from '@spwn/core/kernel/failure/mode';
 import { wire } from '@spwn/core/kernel/schema/schema';
@@ -12,6 +13,7 @@ import { wire } from '@spwn/core/kernel/schema/schema';
 export const names = {
     built: (image: string) => `build-${image.replaceAll('.', '-')}`,
     idOf: (name: string) => name.toLowerCase(),
+    next: (image: string) => `next-${image}`,
     pinned: ['macos'],
 };
 
@@ -213,4 +215,23 @@ export function joined(): readonly [Dialled, Dialled] {
         },
     });
     return [end(toHere, toThere), end(toThere, toHere)];
+}
+
+// value: a bound that comes soon, whatever the time it is asked for.
+export async function soon(): Promise<void> {
+    await Bun.sleep(20);
+}
+
+// value: a read that asks a machine for one command, which never answers.
+export function waitsOn(machine: string, program: string): Handler {
+    const { run } = counted({
+        run: async (_context: Context, _machine: string, _command: readonly string[]) =>
+            await Promise.withResolvers<string>().promise,
+    });
+    return {
+        ...read('waiting', async () => await Promise.resolve({})),
+        invoke: async (context) => {
+            await run(context, machine, [program]);
+        },
+    };
 }
