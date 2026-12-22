@@ -1,4 +1,4 @@
-import { typed as typedAs } from '../../../../../kernel/confirmation/confirmation.ts';
+import { given, named, typed as typedAs } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { shownAs } from '../../../../../kernel/confirmation/known.ts';
@@ -259,6 +259,31 @@ describe('guests', () => {
             expect([row?.unproved ?? '', one.unproved ?? '']).toStrictEqual([doubt, doubt]);
         },
     );
+
+    test.each(names)('a call for %s that nobody attends never answers a doubt', async (name) => {
+        // Given - an image nothing can prove, and the words a script or a paired device sends with nobody there
+        const { ask, images, technology } = await ground(name, 'unkept');
+        const remove = async (on: Context) => await images.delete(on, { image: name });
+        const doubt = await shownBy(remove(context));
+        const words = [
+            context,
+            given(context),
+            named(given(context), name),
+            typedAs(context, name),
+            shownAs(given(context), doubt),
+        ];
+
+        // When - each is sent with a replacement and with a delete
+        const before = await listed(technology);
+        const codes = [];
+        for (const on of words) {
+            codes.push(await ended(ask(on)), await ended(remove(on)));
+        }
+
+        // Then - every one is refused with the question, and the guest stands
+        expect(codes).toStrictEqual([...words, ...words].map(() => 'image.unproved'));
+        expect([doubt !== '', await listed(technology)]).toStrictEqual([true, before]);
+    });
 
     test.each(names)('a word for %s counts for the guest it was shown alone', async (name) => {
         // Given - a doubtful guest shown to a person, and the mark another doubtful image was shown by
