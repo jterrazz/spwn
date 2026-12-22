@@ -3,8 +3,8 @@ import type { Call } from '@spwn/core/extension';
 
 import type { Ports } from './ports.ts';
 
-// value: the failure of a call that waits for its word, by the code the core gives it.
-const waiting = 'confirmation.word-needed';
+// value: the type of the failure of a call that ran nothing and waits for its word.
+const waiting: Mode['type'] = 'needs-confirmation';
 
 type Waits = { readonly mode: Mode; readonly subject: string };
 
@@ -13,7 +13,7 @@ function waits(error: unknown): error is Waits {
         error instanceof Error &&
         'mode' in error &&
         error.mode instanceof Mode &&
-        error.mode.code === waiting &&
+        error.mode.type === waiting &&
         'subject' in error &&
         typeof error.subject === 'string'
     );

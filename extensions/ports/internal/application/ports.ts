@@ -4,7 +4,6 @@ import {
     audience,
     audiences,
     badURL,
-    needsYou,
     notAPort,
     notDeclared,
     notShared,
@@ -16,8 +15,8 @@ import {
     unknownScheme,
     unnamed,
 } from '../../contract/ports.ts';
-import type { Ports as Answered } from '../../contract/ports.ts';
-import { onMachine, onNetwork, onTailnet } from '../domain/address.ts';
+import type { Ports as Answered } from '../../contract/answered.ts';
+import { onNetwork, onTailnet } from '../domain/address.ts';
 import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import type { Table } from '../domain/table.ts';
@@ -26,11 +25,8 @@ import { Alone } from './alone.ts';
 import { Networks } from './networks.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
-import { answer, save, tableOf } from './table.ts';
+import { answer, others, save, tableOf } from './table.ts';
 import { instead, still } from './tailscale.ts';
-
-// value: who reaches a port that listens, in the words of the list, by its reach from the narrowest.
-const reaches: readonly string[] = [audience.local, audience.private, needsYou];
 
 type Served = Share & { readonly entry: Entry };
 
@@ -60,21 +56,7 @@ export class Ports {
         const table = await tableOf(context, machine);
         const heard = await this.#runner.listeners(context, machine);
         const widest = (await this.#networks.behind(context, machine)) ? onTailnet : onNetwork;
-        const known = new Set([
-            ...table.shares.map((one) => one.port),
-            ...table.declared.map((one) => one.port),
-        ]);
-        const listening = heard
-            .filter(
-                (one) =>
-                    !known.has(one.port) && (one.reach() !== onMachine || input.all === 'true'),
-            )
-            .map((one) => ({
-                on: one.on,
-                port: one.port,
-                ...(one.program === undefined ? {} : { program: one.program }),
-                reach: reaches[Math.min(one.reach(), widest)] ?? needsYou,
-            }));
+        const listening = others(heard, table, { all: input.all === 'true', widest });
         return { ...this.#answer(machine, table), listening };
     }
 

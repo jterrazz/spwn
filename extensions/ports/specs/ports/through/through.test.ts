@@ -80,13 +80,14 @@ describe('through', () => {
         // When - it is unshared, then listed
         const refused = await failure(p.unshare(background(), guest, { port: '9000' }));
         const listed = await p.list(background(), guest, { all: '' });
+        const page = JSON.stringify(drawn(JSON.stringify(listed)));
 
         // Then - each says the Mac still serves it
         expect(refused).toBe(
             'ports.still-shared: dev: 9000, still reached by private through This Mac',
         );
         expect(listed.owed.map((one) => one.through)).toStrictEqual(['This Mac']);
-        expect(JSON.stringify(drawn(JSON.stringify(listed)))).toContain(
+        expect(page).toContain(
             '"taken back at the next beat, on 40000 · through This Mac"',
         );
     });
@@ -146,7 +147,7 @@ describe('through', () => {
 
         // When - each is shared to the internet with no word given
         const [exit, answered, asked] = await guest.command(...words);
-        const [, , asksOwn] = await own.command(...words);
+        const ownAnswered = await own.command(...words);
         const before = [...mac.ran];
 
         // Then - the first names the Mac beside what opens, the second names none, and the Mac ran nothing
@@ -155,7 +156,7 @@ describe('through', () => {
         expect(asked).toBe(
             `confirmation.word-needed: ${opens}, through This Mac, as dev has no Tailscale signed in`,
         );
-        expect(asksOwn).toBe(`confirmation.word-needed: ${opens}`);
+        expect(ownAnswered[2]).toBe(`confirmation.word-needed: ${opens}`);
         expect(before).toStrictEqual([]);
     });
 
@@ -207,7 +208,8 @@ describe('through', () => {
         const refusals: string[] = [];
         for (const mac of [out, bare, full]) {
             const p = await openedOn(mac);
-            refusals.push(await failure(share(p, guestOf('dev'), '9000', audience.public)));
+            const guest = guestOf('dev');
+            refusals.push(await failure(share(p, guest, '9000', audience.public)));
         }
 
         // Then - each names the Mac first, then the guest and its port

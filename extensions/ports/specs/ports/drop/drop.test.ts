@@ -1,7 +1,7 @@
 import { background } from '@spwn/core/engine/extensiontest';
 
 import { audience } from '../../../contract/ports.ts';
-import type { Ports as Answered } from '../../../contract/ports.ts';
+import type { Ports as Answered } from '../../../contract/answered.ts';
 import { Ports } from '../../../internal/application/ports.ts';
 import { failure, share, shared, signedIn, tailnet, unbounded } from '../__setup__/machines.ts';
 import type { Flaky } from '../__setup__/machines.ts';

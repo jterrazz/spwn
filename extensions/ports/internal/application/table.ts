@@ -1,8 +1,10 @@
 import { remember, strict, wire } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
-import { audience, unreadable } from '../../contract/ports.ts';
-import type { Ports as Answered } from '../../contract/ports.ts';
+import { audience, needsYou, unreadable } from '../../contract/ports.ts';
+import type { Ports as Answered } from '../../contract/answered.ts';
+import { onMachine } from '../domain/address.ts';
+import type { Listener } from '../domain/listeners.ts';
 import type { Entry } from '../domain/ports.ts';
 import { Table } from '../domain/table.ts';
 import { shown } from '../domain/url.ts';
@@ -110,4 +112,25 @@ export async function brief(context: Context, machine: Machine): Promise<string>
     const open = table.shares.filter((one) => one.to === audience.public).length;
     const line = `${String(table.shares.length)} shared`;
     return open > 0 ? `${line} · ${String(open)} public` : line;
+}
+
+// value: who reaches a port that listens, in the words of the list, by its reach from the narrowest.
+const reaches: readonly string[] = [audience.local, audience.private, needsYou];
+
+// value: the ports that listen and are neither shared nor declared, each by who reaches it, none past the widest reach
+// the machine's network gives; those only the machine reaches are left out unless all are asked.
+export function others(
+    heard: readonly Listener[],
+    table: Table,
+    asked: { readonly all: boolean; readonly widest: number },
+): Answered['listening'] {
+    const known = new Set([...table.shares, ...table.declared].map((one) => one.port));
+    return heard
+        .filter((one) => !known.has(one.port) && (one.reach() !== onMachine || asked.all))
+        .map((one) => ({
+            on: one.on,
+            port: one.port,
+            ...(one.program === undefined ? {} : { program: one.program }),
+            reach: reaches[Math.min(one.reach(), asked.widest)] ?? needsYou,
+        }));
 }

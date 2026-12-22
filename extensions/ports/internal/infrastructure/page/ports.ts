@@ -15,7 +15,8 @@ import {
 } from '@spwn/core/extension';
 import type { Badge, Cell, Document } from '@spwn/core/extension';
 
-import { audience, needsYou, portsDocument, share } from '../../../contract/ports.ts';
+import { portsDocument } from '../../../contract/answered.ts';
+import { audience, needsYou, share } from '../../../contract/ports.ts';
 
 // value: what each audience is called on the page, and its tone: the wider, the louder.
 const audiences: Readonly<Record<string, Badge>> = {
