@@ -58,7 +58,8 @@ function probe(
     );
 }
 
-const lines = wire.document('Lines', { lines: wire.list(wire.map(wire.text())) });
+const texts = wire.map(wire.text());
+const lines = wire.document('Lines', { lines: wire.list(texts) });
 
 // value: a declaration of a proof that takes nothing and answers the lines of a journal.
 function read(name: string) {
