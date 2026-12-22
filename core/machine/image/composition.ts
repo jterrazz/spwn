@@ -19,6 +19,9 @@ import { document, store as kept } from './internal/infrastructure/own/record.ts
 import { Images as Own } from './internal/infrastructure/own/store.ts';
 import type { Builds } from './internal/infrastructure/own/store.ts';
 
+// value: the refusals a face with a person answers by asking for the name of the image.
+export { asking } from './contract/images.ts';
+
 export type { Builds } from './internal/infrastructure/own/store.ts';
 
 // value: the store of the images the engine fetched or built, kept in its memory.

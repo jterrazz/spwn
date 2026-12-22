@@ -24,11 +24,14 @@ function held(own: Own): Gated {
             gate.resolve(undefined);
         },
         store: {
+            adopt: async (asked, name) => {
+                await own.adopt(asked, name);
+            },
             build: async (asked, recipe, beside) => {
                 await own.build(asked, recipe, beside);
             },
             built: async (asked) => await own.built(asked),
-            delete: async (asked, name) => await own.delete(asked, name),
+            delete: async (asked, name, typed) => await own.delete(asked, name, typed),
             fetch: async (asked, image, beside) => {
                 begun.resolve(undefined);
                 await gate.promise;

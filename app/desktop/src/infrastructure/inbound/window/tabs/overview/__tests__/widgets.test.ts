@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Metric } from '../../../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../../../application/fleet/read.ts';
-import { NB } from '../../../../../../application/fleet/said.ts';
+import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx';
 import { seatOf, stateOf } from '../../../pages/machine/machine.ts';
 import { widgetsOf } from '../widgets.ts';
@@ -42,7 +41,7 @@ describe('widgets', () => {
         expect(figures(id)).toStrictEqual([
             `CPU: 21 (8 cores)`,
             'Memory: 7 (held for it on Mac mini)',
-            `Disk: 49 (59${NB}% used)`,
+            'Disk: 49 (59% used)',
             'Accounts: Its own GitHub sign-in (Changed here)',
         ]);
         expect(widgets(id).map((one) => one.by ?? '')).toStrictEqual([
@@ -54,7 +53,7 @@ describe('widgets', () => {
     });
 
     test('give way to the need that says a full disk, and keep a device awake until its hour', () => {
-        // Given - the Mac mini, its disk 86 % full
+        // Given - the Mac mini, its disk 86% full
         const id = 'mac-mini';
 
         // Then - the Mac mini
@@ -66,6 +65,35 @@ describe('widgets', () => {
             'Accounts: GitHub and npm, from the vault (From All machines)',
             'Awake: Until 18:00 (Then while machines run)',
         ]);
+    });
+
+    test('date the accounts and the ports of an unreachable device, and call neither fine', () => {
+        // Given - the old Mac mini, unreachable, with what it last said
+        const fleet = fleetOf('drawn');
+        const seat = seatOf(once(fleet.devices), 'mac-mini-old');
+        if (seat === undefined) {
+            throw new Error('the fixture holds mac-mini-old');
+        }
+        const shown = widgetsOf({
+            cpu: undefined,
+            accounts: [{ id: 'github', name: 'GitHub', said: 'Signed in', signedIn: true }],
+            extensions: once(fleet.extensions),
+            needs: [],
+            memory: undefined,
+            network: { ports: [], signIn: UNSERVED },
+            now: NOW,
+            operations: [],
+            seat,
+            state: stateOf(seat, undefined),
+        }).filter((one) => ['accounts', 'ports'].includes(one.key));
+
+        // Then - each says when it was checked
+        expect(shown.length).toBeGreaterThan(0);
+        expect(
+            shown.map(({ body }) =>
+                body.kind === 'said' ? [body.tone, body.line.startsWith('Last checked')] : [],
+            ),
+        ).toStrictEqual(shown.map(() => ['off', true]));
     });
 
     test('draw an unreachable device unmeasured, with when it was last read', () => {

@@ -54,23 +54,24 @@ function Starter({ entry }: { readonly entry: LibraryEntry }): ReactElement {
         </article>
     );
 }
+export const startersOf = (library: readonly LibraryEntry[]): readonly LibraryEntry[] =>
+    ordered(library.filter((entry) => entry.kind === 'machinefile')).slice(0, 3);
+
 export function Start({
     library,
 }: {
     readonly library: readonly LibraryEntry[];
 }): null | ReactElement {
-    const jobs = ordered(library.filter((entry) => entry.kind === 'machinefile')).slice(0, 3);
+    const jobs = startersOf(library);
     if (!jobs.length) {
         return null;
     }
     return (
-        <Section bare title="Start with a Machinefile">
-            <div className="starters">
-                {jobs.map((entry) => (
-                    <Starter entry={entry} key={entry.id} />
-                ))}
-            </div>
-        </Section>
+        <section aria-label="Start with a Machinefile" className="starters">
+            {jobs.map((entry) => (
+                <Starter entry={entry} key={entry.id} />
+            ))}
+        </section>
     );
 }
 

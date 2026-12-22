@@ -63,6 +63,26 @@ describe('data', () => {
         );
     });
 
+    test('a bar that stands above the line is tinted from the line up, unless its threshold tints it whole', async () => {
+        // Given - a peak over the line, the same in a lasting run, and one under it
+        const html = await drawn(
+            <Chart
+                axis={['1 h', '', 'now']}
+                label="Load"
+                line={100}
+                max={300}
+                say={String}
+                threshold={[1]}
+                values={[200, 200, 50]}
+            />,
+        );
+
+        // Then - the first carries where the line crosses it, the second is whole, the third plain
+        expect(html).toContain('class="peak" style="height: 66.6667%; --line: 50.00%;"');
+        expect(html.match(/<i class="hi" style="height: 66\.6667%;"/gu)).toHaveLength(1);
+        expect(html).toContain('<i style="height: 16.6667%;"');
+    });
+
     test('a ring fills its share of 24 px, amber once a check fails', async () => {
         // Given - eight of nine passing, one failing
         const html = await drawn(<Ring failing pass={8} total={9} />);

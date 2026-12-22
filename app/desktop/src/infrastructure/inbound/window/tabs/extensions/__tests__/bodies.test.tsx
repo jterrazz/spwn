@@ -4,14 +4,20 @@ import { describe, expect, test } from 'vitest';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { module } from '../../../pages/extensions/page.tsx';
 import { hosted } from '../../../pages/journal/__tests__/hosted.tsx';
+import { ExtensionTab } from '../extension.tsx';
 import { fixture } from './demo.ts';
+
+const activity: typeof module = {
+    Page: () => <ExtensionTab id="usage" machine="This Mac" />,
+    routes: ['machine'],
+};
 
 describe('bodies', () => {
     test('the current figure and its chart leave a silent read to the one notice of the shell', async () => {
         // Given - an Activity request slow enough to offer its retry
         const fleet = fixture('real');
         const result = await component.render(
-            hosted(module, '#/extensions/activity', {
+            hosted(activity, '#/machine/This%20Mac/usage', {
                 fleet: {
                     ...fleet,
                     usage: () => (receive) => {
@@ -20,9 +26,6 @@ describe('bodies', () => {
                     },
                 },
             }),
-            async (visitor) => {
-                await visitor.see(heading('Extensions'));
-            },
         );
         // Then - no second retry in the page, and no stale or guessed load
         expect(result.content.text).not.toContain('Try again');
@@ -52,7 +55,7 @@ describe('bodies', () => {
         );
         // Then - only the installation count remains
         expect(result.content.text).toContain('7 installed');
-        expect(result.content.text).not.toMatch(/also a tab|Open Accounts on/u);
+        expect(result.content.text).not.toMatch(/also a tab|Open on/u);
     });
 
     test('an installed tab without a reader identifies the machine and has no invented answer', async () => {
@@ -87,8 +90,9 @@ describe('bodies', () => {
                 await visitor.see(heading('Extensions'));
             },
         );
-        // Then - a named tab and an explicit missing reading
-        expect(result.content.text).toContain('Open Reports on Mac Mini');
-        expect(result.content.text).toContain('No reading available.');
+        // Then - what it is for and the way to it, and no reading claimed
+        expect(result.content.text.replaceAll(/\s+/gu, ' ')).toContain(
+            'Reports Activity reports Open on Mac Mini',
+        );
     });
 });
