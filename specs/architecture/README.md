@@ -78,7 +78,8 @@ The [contract checks](contracts/) inspect declared values.
 [W-03](__setup__/declared/confirmed.ts) requires `acts`, `confirm`, `plans`
 or `reads`. A listed destructive verb needs a confirmation function to
 explain the loss. A listed change marked `reads` needs a reason in
-`readsThough`. [L-21](__setup__/declared/pathed.ts) requires `here`
+`readsThough`. [W-05](__setup__/declared/planned.ts) requires a call marked
+`acts` or `confirm` to have a reason in `unplanned` for answering no plan. [L-21](__setup__/declared/pathed.ts) requires `here`
 for a marked path. A remote call with a place-like input needs `here` or
 a written exception in `notAPlace`. These checks cannot prove what a
 handler does. Exercise the [declaration fixtures](declarations/) as well.

@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
+import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
 import {
     cleaned,
     copied,
@@ -160,18 +160,18 @@ export const create: Plans<typeof createInput, Machine> = {
     summary: 'Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.',
 };
 
-export const edit: Acts<typeof editInput, Machine> = {
+export const edit: Plans<typeof editInput, Machine> = {
     answers: machine,
     errors: [badName, thisMacName, noMachine, badSize, smallDisk, taken, resizeRunning, hostFailed],
     example: 'machines edit dev --memory 16G',
     inputs: editInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'machines.edit',
     summary:
         'Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.',
 };
 
-export const restart: Confirms<typeof machineInput, Machine> = {
+export const restart: Plans<typeof machineInput, Machine> = {
     answers: machine,
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
@@ -180,12 +180,12 @@ export const restart: Confirms<typeof machineInput, Machine> = {
     example: 'machines restart dev --yes',
     inputs: machineInput,
     lasts: 'operation',
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.restart',
     summary: 'Stop a machine by its own shutdown, then start it again.',
 };
 
-export const cleanup: Confirms<typeof cleanupInput, Cleaned> = {
+export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
     answers: cleaned,
     confirm: () => ({
         consequence: 'every throwaway machine that is stopped, its disk and everything on it',
@@ -193,13 +193,13 @@ export const cleanup: Confirms<typeof cleanupInput, Cleaned> = {
     errors: [badName, noMachine, kept, hostFailed],
     example: 'machines cleanup --yes',
     inputs: cleanupInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.cleanup',
     summary:
         'Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.',
 };
 
-export const stop: Confirms<typeof machineInput, Machine> = {
+export const stop: Plans<typeof machineInput, Machine> = {
     answers: machine,
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
@@ -208,13 +208,13 @@ export const stop: Confirms<typeof machineInput, Machine> = {
     example: 'machines stop dev --yes',
     inputs: machineInput,
     lasts: 'operation',
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.stop',
     summary: 'Stop a machine that runs, its disk kept.',
 };
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.
-export const remove: Confirms<typeof nameInput, Deleted> = {
+export const remove: Plans<typeof nameInput, Deleted> = {
     answers: deleted,
     confirm: (input) => ({
         consequence: `the machine ${input.name}, its disk and everything on it`,
@@ -223,7 +223,7 @@ export const remove: Confirms<typeof nameInput, Deleted> = {
     example: 'machines delete dev --confirm dev',
     far: true,
     inputs: nameInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.delete',
     names: 'name',
     summary: 'Delete a machine and its disk, for good.',

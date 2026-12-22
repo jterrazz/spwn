@@ -1,3 +1,4 @@
+import { planning } from '../../kernel/call/call.ts';
 import { background } from '../../kernel/confirmation/context.ts';
 import { wire } from '../../kernel/schema/schema.ts';
 import {
@@ -40,6 +41,9 @@ async function planned(key: Key, raw: string): Promise<readonly string[]> {
     const steps = await key.plan?.(background(), machineOf(), raw);
     return said(steps);
 }
+
+const word = async () => await Promise.resolve({ said: 'word' });
+const nothing = async () => await Promise.resolve({ steps: [], writes: [] });
 
 describe('bind', () => {
     test('a wanted document that is not the key own is refused before the plan is asked', async () => {
@@ -246,5 +250,67 @@ describe('bind', () => {
             { machine: 'dev', said: 'hi' },
             { machine: 'ci', said: 'hi' },
         ]);
+    });
+
+    test('a call marked plans answers its plan for the machine it is called for, and runs nothing', async () => {
+        // Given - a call bound with its plan
+        const ran: string[] = [];
+        const declaration = {
+            answers: wire.document('', { said: wire.text() }),
+            confirm: () => ({ consequence: 'the words' }),
+            errors: [],
+            example: 'example drop hello',
+            inputs: { words: { how: 'argument' } },
+            mark: 'plans',
+            name: 'example.drop',
+            summary: 'Drop words on a machine.',
+        } as const;
+        const call = defineCall({
+            declaration,
+            plan: async (_context, machine, input) =>
+                await Promise.resolve({
+                    steps: [`Drop ${input.words} on ${machine.name()}`],
+                    writes: ['words'],
+                }),
+            run: async (_context, _machine, input) => {
+                ran.push(input.words);
+                return await Promise.resolve({ said: input.words });
+            },
+        });
+        const dev = call(machineOf({ name: 'dev' }));
+
+        // When - it is asked for its plan, with no word given
+        const plan = await dev.invoke(planning(background()), '{"words":"hi"}');
+
+        // Then - it says what it would do, and did none of it
+        expect([plan, ran, dev.meta().plans]).toStrictEqual([
+            { steps: ['Drop hi on dev'], writes: ['words'] },
+            [],
+            true,
+        ]);
+    });
+
+    test('a mark and a plan that do not go together are refused when the call is bound', () => {
+        // Given - a call marked plans with no plan, and one that reads with a plan
+        const declaration = {
+            answers: wire.document('', { said: wire.text() }),
+            errors: [],
+            example: 'example say',
+            inputs: {},
+            name: 'example.say',
+            summary: 'Say a word.',
+        } as const;
+        // @ts-expect-error -- a call marked as planned is defined with its plan
+        const bare = defineCall({ declaration: { ...declaration, mark: 'plans' }, run: word });
+        const read = defineCall({
+            declaration: { ...declaration, mark: 'reads' },
+            // @ts-expect-error -- a plan is given to a call marked as planned, never to a read
+            plan: nothing,
+            run: word,
+        });
+
+        // Then - each is refused, saying which of the two is missing
+        expect(() => bare(machineOf({}))).toThrow('is marked plans, and is bound with no plan');
+        expect(() => read(machineOf({}))).toThrow('is bound with a plan, and is not marked plans');
     });
 });

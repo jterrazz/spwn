@@ -115,9 +115,10 @@ Stop a machine that runs, its disk kept.
 spwn-next machines stop dev --yes
 ```
 
-Usage: `spwn-next machines stop <machine> [--yes] [--json]`
+Usage: `spwn-next machines stop <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -169,9 +170,10 @@ Delete a machine and its disk, for good.
 spwn-next machines delete dev --confirm dev
 ```
 
-Usage: `spwn-next machines delete <name> [--confirm <name>] [--json]`
+Usage: `spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]`
 
 - `<name>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--confirm`: type `<name>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -189,13 +191,14 @@ Rename a machine, its id kept, or resize a stopped one: its processors, its memo
 spwn-next machines edit dev --memory 16G
 ```
 
-Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
+Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--plan] [--json]`
 
 - `<machine>`: the machine, by its id or its name
 - `--name`: its new name, which no other machine holds; its id stays; unchanged when left out
 - `--cpus`: processors; unchanged when left out
 - `--memory`: memory, like 16G; unchanged when left out
 - `--disk`: disk, like 300G; it only grows
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -216,9 +219,10 @@ Stop a machine by its own shutdown, then start it again.
 spwn-next machines restart dev --yes
 ```
 
-Usage: `spwn-next machines restart <machine> [--yes] [--json]`
+Usage: `spwn-next machines restart <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -236,9 +240,10 @@ Delete every throwaway machine that is stopped, or only those named, and name th
 spwn-next machines cleanup --yes
 ```
 
-Usage: `spwn-next machines cleanup [<machine>] [--yes] [--json]`
+Usage: `spwn-next machines cleanup [<machine>] [--plan] [--yes] [--json]`
 
 - `<machine>`: only this throwaway
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
