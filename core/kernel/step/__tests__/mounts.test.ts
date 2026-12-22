@@ -21,7 +21,8 @@ function at(place: string): string {
 }
 
 describe('mounts', () => {
-    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'a (mount) on ')));
+    const made = mkdtempSync(join(tmpdir(), 'a (mount) on '));
+    const folder = realpathSync(made);
 
     afterAll(() => {
         rmSync(folder, { force: true, recursive: true });
