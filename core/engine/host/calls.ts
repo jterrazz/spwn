@@ -52,6 +52,7 @@ export const nowhere: Machine = {
     root: absent,
     run: absent,
     turn: absent,
+    fileNaming: absent,
     turnedOn: absent,
 };
 

@@ -1,4 +1,4 @@
-import { bind, bindWatch } from '../../../../kernel/call/call.ts';
+import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
@@ -15,6 +15,7 @@ import { rebuild, keep as retaining } from '../../contract/rebuild.ts';
 import { unshared } from '../domain/machine.ts';
 import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
+import { copying } from './copying.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
 import type { Host } from './gateway/host.ts';
@@ -178,7 +179,11 @@ function fleetOf(
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),
             bind(executing, async (context, input) => await exec(machines, context, input)),
-            bind(copy, async (context, input) => await copier.copy(context, input)),
+            bindPlan(
+                copy,
+                async (context, input) => await copier.copy(context, input),
+                async (context, input) => await copying(copier, context, input),
+            ),
         ],
         find: async (context, name) => await idOf(machines, context, name),
         guests,

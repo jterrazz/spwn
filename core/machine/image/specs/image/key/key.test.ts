@@ -33,6 +33,7 @@ const nowhere: Machine = {
     root: nothing,
     run: nothing,
     turn: nothing,
+    fileNaming: nothing,
     turnedOn: nothing,
 };
 

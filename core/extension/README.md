@@ -59,7 +59,8 @@ followed Machinefile first, then the saved choice in `extensions.switches`,
 then the default. Turning it off hides its pages and leaves files and history in
 place. Use `turnedOn` to read the result. A file entry must be changed in that
 file. When it wins, `turn` returns the file name without writing, so the handler
-can explain the refusal.
+can explain the refusal. A plan reads the same name with `fileNaming`, which
+writes nothing and is empty when no file names the extension.
 
 The generic [switch commands](../engine/engine/contract/switches.ts) ask for
 no confirmation. A command such as [servers enable](../../extensions/servers/extension.ts)

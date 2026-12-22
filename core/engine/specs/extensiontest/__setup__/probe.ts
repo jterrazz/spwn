@@ -46,6 +46,7 @@ export function probe(): { readonly machine: Machine; readonly reached: Grant[] 
             return await Promise.resolve({ exit: 127, output: '' });
         },
         turn: async () => await Promise.resolve(''),
+        fileNaming: async () => await Promise.resolve(''),
         turnedOn: async () => await Promise.resolve(true),
     };
     return { machine, reached };

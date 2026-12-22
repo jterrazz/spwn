@@ -89,7 +89,7 @@ export const signOut = {
     errors: [noProvider, notSignedIn, machineFailed],
     example: 'accounts sign-out gh --on dev --yes',
     inputs: serviceInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'accounts.sign-out',
     summary: 'Sign a machine out of a provider.',
 } as const;

@@ -158,6 +158,12 @@ export class Switches {
         return file;
     }
 
+    // value: the file the machine follows when it names the extension, which then decides; none otherwise.
+    async fileNaming(context: Context, machine: string, name: string): Promise<string> {
+        const [file, line] = await this.#line(context, machine, name);
+        return line === undefined ? '' : file;
+    }
+
     // invariant: a switch writes one row of the memory and nothing else: what the extension holds on the machine, its
     // histories and its files, is never reached. The row is keyed by the machine's id, whatever word named it. A switch
     // of an extension the file the machine follows names is refused with the line to write there, since the file wins,

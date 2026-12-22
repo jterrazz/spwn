@@ -109,6 +109,9 @@ export type Machine = {
     // `extensions:`, the file wins: nothing is written, and the file's name is answered, for the extension to refuse
     // in its own words.
     readonly turn: (context: Context, on: boolean) => Promise<string>;
+    // invariant: the name of the file the machine follows, when that file names this extension under `extensions:`, so
+    // it decides and `turn` would write nothing; empty when none does. It is read, and nothing is written.
+    readonly fileNaming: (context: Context) => Promise<string>;
     // invariant: the process the engine runs as when it runs on this machine, which a program run here may watch so
     // that it ends with the engine however the engine ends; 0 on a machine the engine does not run on.
     readonly engine: () => number;

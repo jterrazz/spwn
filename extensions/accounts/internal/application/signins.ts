@@ -124,15 +124,39 @@ export async function signIn(
     return { machine: machine.name(), provider: found.provider.name, code: printed };
 }
 
+// value: the sign-in a sign-out takes away, read and refused alike by the sign-out and by its plan.
+async function leaving(context: Context, machine: Machine, name: string): Promise<Reading> {
+    const found = await offered(context, machine, name);
+    if (found.state === signedOut) {
+        throw notSignedIn.of(found.provider.name);
+    }
+    return found;
+}
+
+// invariant: a sign-out foretold says whose sign-in goes when the provider's tool said it, and never claims to know
+// what that tool deletes: it alone chooses where its credentials are.
+export async function signingOut(
+    context: Context,
+    machine: Machine,
+    input: { readonly service: string },
+): Promise<{ steps: readonly string[]; writes: readonly string[] }> {
+    const { provider: one, who } = await leaving(context, machine, input.service);
+    const whose = who === '' ? '' : ` as ${who}`;
+    return {
+        steps: [
+            `Sign ${machine.name()} out of ${one.label}${whose}, by \`${one['sign-out'].join(' ')}\``,
+            `Which files or keychain items go is not known: ${one['sign-out'][0] ?? one.name} keeps its credentials where it chooses`,
+        ],
+        writes: [],
+    };
+}
+
 export async function signOut(
     context: Context,
     machine: Machine,
     input: { readonly service: string },
 ): Promise<{ machine: string; provider: string }> {
-    const found = await offered(context, machine, input.service);
-    if (found.state === signedOut) {
-        throw notSignedIn.of(found.provider.name);
-    }
+    const found = await leaving(context, machine, input.service);
     await run(context, machine, found.provider['sign-out']);
     return { machine: machine.name(), provider: found.provider.name };
 }

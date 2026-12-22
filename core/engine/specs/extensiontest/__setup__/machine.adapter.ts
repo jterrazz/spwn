@@ -188,6 +188,9 @@ export class Machine implements Handle {
     readonly turnedOn = async (): Promise<boolean> =>
         await Promise.resolve(this.#declared ?? this.#turned ?? !(this.#of.opt ?? false));
 
+    readonly fileNaming = async (): Promise<string> =>
+        await Promise.resolve(this.#declared === undefined ? '' : this.#follows);
+
     readonly turn = async (_context: Context, on: boolean): Promise<string> => {
         if (this.#declared !== undefined) {
             return await Promise.resolve(this.#follows);

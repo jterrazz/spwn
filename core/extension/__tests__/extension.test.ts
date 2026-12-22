@@ -115,7 +115,7 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Extension', ['adapters', 'leaves']],
     ['History', ['owes']],
     ['Job', ['acts', 'every']],
-    ['Machine', ['address', 'facts', 'now']],
+    ['Machine', ['address', 'facts', 'fileNaming', 'now']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it

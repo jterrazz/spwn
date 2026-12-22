@@ -1,4 +1,4 @@
-import { bind } from '@spwn/core/kernel/call/call';
+import { bind, bindPlan } from '@spwn/core/kernel/call/call';
 import type { Handler } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
@@ -85,7 +85,11 @@ export function over(library: Library): readonly Handler[] {
         bind(sourcesOf, async (context) => await library.sources(context)),
         bind(add, async (context, input) => await library.add(context, input)),
         bind(remove, async (context, input) => await library.remove(context, input)),
-        bind(update, async (context, input) => await library.update(context, input)),
+        bindPlan(
+            update,
+            async (context, input) => await library.update(context, input),
+            async (context, input) => await library.updating(context, input),
+        ),
     ];
 }
 

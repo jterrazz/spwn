@@ -22,6 +22,7 @@ import {
     list as listed,
     plan,
     signIn as signingIn,
+    signingOut as foretold,
     signOut as signingOut,
 } from './internal/application/signins.ts';
 import { signIns } from './internal/domain/page.ts';
@@ -83,6 +84,7 @@ function signOutCall(): Call {
             refuses: ['accounts.no-provider', 'accounts.not-signed-in', 'accounts.machine-failed'],
         },
         declaration: signOut,
+        plan: foretold,
         run: signingOut,
     });
 }

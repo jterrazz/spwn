@@ -33,7 +33,7 @@ function shown(one: Source): Followed {
 }
 
 // value: a source the record holds as a clone the owner keeps, by its path; none for a copy.
-function clonedOf(one: Source): (Source & { clone: string }) | undefined {
+export function clonedOf(one: Source): (Source & { clone: string }) | undefined {
     return one.clone === undefined || one.clone === '' ? undefined : { ...one, clone: one.clone };
 }
 
@@ -208,9 +208,12 @@ function partly(moves: readonly Moved[], name: string, error: unknown): unknown 
           );
 }
 
-// invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
-// copy and its commit stay as they were.
-export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
+// value: the sources an update moves: the one named, or every one followed, each checked as the record holds it.
+export async function chosen(
+    sources: Sources,
+    context: Context,
+    name: string,
+): Promise<readonly Source[]> {
     let followed: readonly Source[];
     try {
         followed = await sources.followed.list(context);
@@ -230,6 +233,13 @@ export async function updated(sources: Sources, context: Context, name: string):
             throw unkept.because(one.name, error);
         }
     }
+    return followed;
+}
+
+// invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
+// copy and its commit stay as they were.
+export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
+    const followed = await chosen(sources, context, name);
     const moves: Moved[] = [];
     for (const one of followed) {
         const clone = clonedOf(one);

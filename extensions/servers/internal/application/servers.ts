@@ -91,6 +91,41 @@ export async function enable(
     return await read(context, machine);
 }
 
+// invariant: an enable foretold is refused where the enable is: by a check that is none, and by a file that says off.
+// It asks nothing of the machine, and says what a mark is not: nothing starts with the Mac, and nothing is brought back.
+export async function enabling(
+    context: Context,
+    machine: Machine,
+    input: { readonly check: string },
+): Promise<{ readonly steps: readonly string[]; readonly writes: readonly string[] }> {
+    if (input.check !== '' && !parse(input.check)[1]) {
+        throw badCheck.of(machine.name());
+    }
+    const name = machine.name();
+    const file = await machine.fileNaming(context);
+    const on = await machine.turnedOn(context);
+    if (file !== '' && !on) {
+        throw declared.of(`${file}: servers: off`);
+    }
+    const before = shown(await checked(context, machine));
+    const check = input.check === '' ? before : shown(input.check);
+    const instead = input.check === '' || before === '' ? '' : `, in place of ${before}`;
+    const by = file === '' ? '' : `, by ${file}`;
+    return {
+        steps: [
+            on ? `Leave ${name} marked as a server${by}` : `Mark ${name} as a server`,
+            check === ''
+                ? 'Ask it no check: whether it answers is all Spwn says of it'
+                : `Ask ${check} from ${name} each time its servers are listed${instead}`,
+            'Start nothing now or with the Mac, and bring nothing back when it stops',
+        ],
+        writes: [
+            ...(file === '' ? [`the switch of servers on ${name}: on`] : []),
+            ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
+        ],
+    };
+}
+
 // invariant: a disable turns the switch off and changes nothing else: the machine keeps running, it is only read, and
 // its check and every history are kept. A machine that is no server, and one whose file says it is, are refused, and
 // nothing changes.

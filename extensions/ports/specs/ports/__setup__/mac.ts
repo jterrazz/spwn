@@ -175,6 +175,7 @@ export function signedInMac(): Mac {
         root: machine.root,
         run,
         turn: machine.turn,
+        fileNaming: machine.fileNaming,
         turnedOn: machine.turnedOn,
     };
     return {
