@@ -39,9 +39,10 @@ async function runnable({ kernel }: Given, path: string): Promise<boolean> {
     );
 }
 
-// value: the first program of a name in the folders this terminal searches, those named from the root alone.
+// invariant: the first program of a name in the folders this terminal searches; the kernel reads nothing by a path from
+// where the terminal stands, so a folder named from no root holds none.
 async function lookedFor(given: Given, name: string): Promise<string | undefined> {
-    for (const folder of given.path.split(':').filter((one) => isAbsolute(one))) {
+    for (const folder of given.path.split(':')) {
         const path = join(folder, name);
         if (await runnable(given, path)) {
             return path;
