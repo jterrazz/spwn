@@ -19,6 +19,10 @@ spwn-next vault list
 
 Usage: `spwn-next vault list [--json]`
 
+When it fails:
+
+- `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
+
 ## vault add
 
 Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.
@@ -35,6 +39,7 @@ Usage: `spwn-next vault add <name> [--kind <kind>] [--plan] [--json]`
 
 When it fails:
 
+- `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
 - `vault.bad-name` (refused, exit 2): a secret is named with small letters, digits and dashes, a letter first, 63 at most. Repair: name the secret again, as `deploy-token`.
 - `vault.bad-kind` (refused, exit 2): a secret is a password, a token or a key. Repair: say --kind password, --kind token or --kind key, or leave it out for a token.
 - `vault.duplicate` (refused, exit 2): the vault already keeps a secret of that name. Repair: remove the secret of that name first, or keep this one under another name.
@@ -60,6 +65,7 @@ Usage: `spwn-next vault remove <secret> [--plan] [--yes] [--json]`
 
 When it fails:
 
+- `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
 
@@ -79,6 +85,7 @@ Usage: `spwn-next vault grant <secret> [--to <to>] [--plan] [--json]`
 
 When it fails:
 
+- `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.unknown-machine` (not-found, exit 2): this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets. Repair: run `spwn machines list` to read the name of each machine of this Mac.
 - `vault.bench-denied` (refused, exit 2): the rule for benches keeps this machine from every secret, so nothing was recorded. Repair: choose a kept machine for this account.
@@ -104,5 +111,6 @@ Usage: `spwn-next vault revoke <secret> [--from <from>] [--plan] [--yes] [--json
 
 When it fails:
 
+- `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
 - `vault.not-granted` (refused, exit 2): no approval of that machine for that secret is recorded. Repair: approve it with `spwn vault grant <secret> --to <machine>`, asked at this Mac.

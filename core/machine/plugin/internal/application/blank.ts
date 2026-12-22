@@ -4,7 +4,7 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
-import { refreshing } from './archive.ts';
+import { refreshing, refreshingAnew } from './archive.ts';
 import { probing } from './foreseeing.ts';
 import { lookup } from './held.ts';
 
@@ -43,7 +43,7 @@ const listings = new Set([
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
-    if (spelt(command) === spelt(['/bin/sh', '-c', refreshing])) {
+    if (command[0] === '/bin/sh' && [refreshing, refreshingAnew].includes(command[2] ?? '')) {
         return { exit: 0, output: `${folder}\n` };
     }
     const [program, ...args] = command;
@@ -55,6 +55,21 @@ function archive(command: readonly string[]): Ran | undefined {
         return { exit: 0, output: stanzas.join('') };
     }
     return program === 'dpkg-query' ? done : undefined;
+}
+
+// value: the words of each manager's dry run, but the names it is asked and the options that say which lists it reads. A
+// blank guest holds nothing an install could replace.
+const rehearsals = [...providers.values()].flatMap((one) =>
+    one.dry === undefined ? [] : [one.dry.asks([], { options: [], update: false })],
+);
+
+function rehearsal(command: readonly string[]): Ran | undefined {
+    return rehearsals.some(
+        ([program, ...words]) =>
+            command[0] === program && words.every((word) => command.includes(word)),
+    )
+        ? { exit: 0, output: 'nothing is replaced\n' }
+        : undefined;
 }
 
 // value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
@@ -122,6 +137,7 @@ function homeFile(command: readonly string[]): string | undefined {
 function tabled(command: readonly string[]): Ran | undefined {
     return (
         archive(command) ??
+        rehearsal(command) ??
         presence(command) ??
         emptyHome(command) ??
         (detected.has(spelt(command)) ? missing : undefined) ??
