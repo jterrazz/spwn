@@ -37,6 +37,22 @@ export function counting(context: Context): readonly [Context, () => string] {
     return [withValue(context, answers, kept), () => kept.said()];
 }
 
+// value: the program a command runs, by its own name: the one `env` runs when `env` opens the command, past the
+// variables it sets and the options it takes.
+function programOf(command: readonly string[]): string {
+    const [first = '', ...rest] = command.map((word) => word.split('/').at(-1) ?? '');
+    if (first !== 'env') {
+        return first;
+    }
+    const at = rest.findIndex(
+        (_, one) =>
+            !(command[one + 1] ?? '').startsWith('-') &&
+            !(command[one + 1] ?? '').includes('=') &&
+            command[one] !== '-u',
+    );
+    return rest[at] ?? first;
+}
+
 type Runs<T> = {
     readonly run: (context: Context, machine: string, command: readonly string[]) => Promise<T>;
 };
@@ -49,7 +65,7 @@ export function counted<T, R extends Runs<T>>(reached: R): R {
             const kept = value(context, answers);
             const ran = reached.run(context, machine, command);
             return kept instanceof Answers
-                ? await kept.waited(machine, command[0]?.split('/').at(-1) ?? '', ran)
+                ? await kept.waited(machine, programOf(command), ran)
                 : await ran;
         },
     };

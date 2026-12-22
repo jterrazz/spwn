@@ -11,19 +11,28 @@ import {
 import { lines } from '../../__setup__/port.ts';
 
 const passing = 'specs/port/stories-passing.txt';
+// value: the fields a plugin may declare that nothing reads yet, each with why.
+const unread = 'core/plugin/specs/schema/no-consumer.yaml';
 const story = /^(?:app\/cli|extensions\/[^/]+)\/specs\/stories\/.*\.spec\.yaml$/u;
 
 // value: the debts a decision closed, each line citing its own: reviewed, so counted beside what is owed, never in it.
 const reviewed = new Set([droppedCases, droppedLines, droppedStories]);
 
-// value: what a readiness check reads: the counts of the tree; its files; the proofs `make test` leaves to another
-// target, and those of them a report says passed; and the files `make generate` changed.
+// value: how one test ended in one report.
+export type Case = {
+    readonly ended: 'failed' | 'passed' | 'skipped';
+    readonly file: string;
+    readonly name: string;
+};
+
+// value: what a readiness check reads: the cases of the reports it is handed; the counts of the tree; its files; the
+// proofs `make test` leaves to another target; and the files `make generate` changed.
 export type Evidence = {
+    readonly cases: readonly Case[];
     readonly counts: readonly Measured[];
     readonly drifted: readonly string[];
     readonly elsewhere: readonly string[];
     readonly files: Files;
-    readonly ran: ReadonlySet<string>;
     readonly tracked: readonly string[];
 };
 
@@ -48,6 +57,57 @@ function unselected(files: Files, tracked: readonly string[]): readonly string[]
         .filter((file) => tells(file, files.read(file) ?? '', sentence));
 }
 
+// value: the cases of a JUnit report, as `bun test` and `make real` write one.
+export function casesIn(report: string): readonly Case[] {
+    const written =
+        /<testcase name="(?<name>[^"]*)" classname="(?<of>[^"]*)"[^>]*? file="(?<file>[^"]*)"[^>]*?(?:\/>|>(?<said>.*?)<\/testcase>)/gsu;
+    return [...report.matchAll(written)].map((one) => {
+        const { file = '', name = '', of = '', said = '' } = one.groups ?? {};
+        const failed = /<(?:failure|error)\b/u.test(said);
+        const passed = !said.includes('<skipped');
+        return {
+            ended: failed ? 'failed' : passed ? 'passed' : 'skipped',
+            file,
+            name: `${of} ${name}`,
+        };
+    });
+}
+
+// invariant: a proof counts for the cases that passed alone: a failed one is a gap, one skipped is a gap until another
+// report passes it, and a proof of another host is run once a case of it passed. With no report of `make test` nobody
+// knows what it skips, which is a gap of its own.
+function unproved(cases: readonly Case[], elsewhere: readonly string[]): readonly string[] {
+    const keyed = (one: Case): string => `${one.file}\t${one.name}`;
+    const passed = cases.filter((one) => one.ended === 'passed');
+    const done = new Set(passed.map(keyed));
+    const run = new Set(passed.map((one) => one.file));
+    const away = new Set(elsewhere);
+    const counted = (ended: Case['ended'], keep: (one: Case) => boolean): readonly string[] => {
+        const files = Map.groupBy(
+            cases.filter((one) => one.ended === ended && keep(one)),
+            (one) => one.file,
+        );
+        return [...files].map(
+            ([file, held]) => `${ended}: ${file} holds ${String(new Set(held.map(keyed)).size)}`,
+        );
+    };
+    return [
+        ...elsewhere.filter((file) => !run.has(file)).map((file) => `not run: ${file}`),
+        ...counted('failed', () => true),
+        ...counted('skipped', (one) => !done.has(keyed(one))),
+        ...(cases.some((one) => !away.has(one.file))
+            ? []
+            : [
+                  'not given: the report of make test, .artifacts/reach/tests.xml, which names what it skips',
+              ]),
+    ];
+}
+
+function unreadFields(files: Files): readonly string[] {
+    const held = lines(files.read(unread) ?? '').length;
+    return held > 0 ? [`no effect: ${unread} holds ${String(held)}`] : [];
+}
+
 // invariant: ready is nothing left: every ledger empty, every story counted, every proof run where it runs, and the
 // generated files as their scripts write them. The ceilings say a debt does not grow; this says whether one remains.
 export function readiness(given: Evidence): Readiness {
@@ -59,9 +119,8 @@ export function readiness(given: Evidence): Readiness {
         gaps: [
             ...ceilings.filter((one) => !reviewed.has(one.name)).flatMap(owed),
             ...unselected(given.files, given.tracked).map((file) => `unselected: ${file}`),
-            ...given.elsewhere
-                .filter((file) => !given.ran.has(file))
-                .map((file) => `not run: ${file}`),
+            ...unreadFields(given.files),
+            ...unproved(given.cases, given.elsewhere),
             ...given.drifted.map((file) => `drifted: ${file} is not what make generate writes`),
         ],
     };

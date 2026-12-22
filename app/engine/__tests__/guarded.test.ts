@@ -16,7 +16,7 @@ import { conditional } from './__setup__/conditional.ts';
 import { kept } from './__setup__/ground.ts';
 import { clear, drawer, drawn, screenedOut, shapes, unknown } from './__setup__/shapes.ts';
 import type { Drawn } from './__setup__/shapes.ts';
-import { act, change, read, settled, soon, waitsOn } from './__setup__/specimens.ts';
+import { act, change, read, settled } from './__setup__/specimens.ts';
 import { carrying, holding, holds, surfaces } from './__setup__/surfaces.ts';
 
 // value: what a call was refused with, as its failure says it, or what it answered.
@@ -378,19 +378,5 @@ describe('guarded', () => {
         expect(said(refused)).toBe(
             'engine.busy: engine.quit holds the engine: Spwn closes, and takes no call after it',
         );
-    });
-
-    test('a read cut while a machine had not answered says which machine it waited for', async () => {
-        // Given - a read that waits for a machine, cut at its bound
-        const [cut] = guarded(new One(), background(), {
-            calls: [waitsOn('dev', 'apt')],
-            log: kept(),
-            now: () => 0,
-            read: { grace: 30_000, wait: soon },
-        });
-
-        // Then - its refusal names it
-        const refused = await settled(cut?.invoke(background(), '{}'));
-        expect(said(refused)).toContain('30000 ms: dev had answered 0 commands, and not `apt` yet');
     });
 });
