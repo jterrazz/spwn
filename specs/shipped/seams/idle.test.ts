@@ -92,7 +92,9 @@ describe('idle', () => {
             'parts/aged.ts',
             'parts/number.tsx',
         ]);
-        expect(moving.filter(({ text }) => !/unseen\(\)[\s\S]*onSeen\(/u.test(text))).toStrictEqual([]);
+        expect(moving.filter(({ text }) => !/unseen\(\)[\s\S]*onSeen\(/u.test(text))).toStrictEqual(
+            [],
+        );
         expect(source('src/infrastructure/inbound/window/parts/unseen.ts')).toContain(
             "addEventListener('spwn-window-change'",
         );

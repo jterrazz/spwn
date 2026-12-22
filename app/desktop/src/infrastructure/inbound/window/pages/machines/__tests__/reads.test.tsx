@@ -1,5 +1,5 @@
 import { component, heading } from '@jterrazz/test';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { UNSERVED } from '../../../../../../application/fleet/read.ts';
@@ -29,6 +29,8 @@ describe('reads', () => {
         let now = NOW;
         const root = document.documentElement.classList;
         const seen: boolean[] = [];
+        const ticking: boolean[] = [];
+        const clocks = vi.spyOn(globalThis, 'setInterval');
         await component.render(
             <Overlaying seen={[]}>
                 <Composed
@@ -44,6 +46,7 @@ describe('reads', () => {
                 seen.push(loads());
                 for (const covered of [true, false]) {
                     now = NOW + 600_000;
+                    clocks.mockClear();
                     root.toggle('window-paused', covered);
                     document.dispatchEvent(new Event('spwn-window-change'));
                     // value: two frames, so what the event draws is on the page.
@@ -53,11 +56,15 @@ describe('reads', () => {
                         });
                     }
                     seen.push(loads());
+                    ticking.push(clocks.mock.calls.some(([, every]) => every === 60_000));
                 }
             },
         );
 
-        // Then - current, still while covered, then withdrawn before any new answer
+        clocks.mockRestore();
+
+        // Then - current, still and without a clock while covered, then withdrawn before any new answer
         expect(seen).toStrictEqual([true, true, false]);
+        expect(ticking).toStrictEqual([false, true]);
     });
 });

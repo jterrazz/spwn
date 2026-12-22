@@ -265,9 +265,9 @@ describe('exposed', () => {
 
         // Then - asked by its span; the gap named, never a zero; the same capacity scale for every reading
         expect(engine.of('activity.show')[0]?.input).toStrictEqual({ machine: 'm1', span: '6m' });
-        const at = Date.parse('2026-12-13T09:59:00Z');
-        const load = { every: 60_000, bars: [12, 12, 140], gaps: [1], max: 300, sample: { at, value: 140 } };
-        const ram = { every: 60_000, bars: [4, 4, 8], gaps: [1], max: 16, sample: { at, value: 8 } };
+        const [at, every, gaps] = [Date.parse('2026-12-13T09:59:00Z'), 60_000, [1]];
+        const load = { bars: [12, 12, 140], every, gaps, max: 300, sample: { at, value: 140 } };
+        const ram = { bars: [4, 4, 8], every, gaps, max: 16, sample: { at, value: 8 } };
         expect([valueOf(last(cpu)), valueOf(last(memory))]).toStrictEqual([load, ram]);
     });
 
