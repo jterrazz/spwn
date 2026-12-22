@@ -1,4 +1,5 @@
 kind: pack
+title: Agent-ready workspace
 summary: 'What a machine needs before an agent works on it; illustrative, to show the shape of a plugin pack.'
 plugins:
     - '@spwn/git'

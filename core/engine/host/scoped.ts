@@ -86,6 +86,7 @@ export function scoped(e: Extension, machine: Machine): Machine {
         facts: () => machine.facts(),
         guest: () => machine.guest(),
         name: () => machine.name(),
+        now: () => machine.now(),
         turn: async (context, on) => await machine.turn(context, on),
         turnedOn: async (context) => await machine.turnedOn(context),
         entries: async (context, kind) =>

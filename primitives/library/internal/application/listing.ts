@@ -6,9 +6,11 @@ import { noSource, unreadable } from '../../contract/modes.ts';
 import { errNotExist } from '../../contract/ports.ts';
 import type { Filesystem } from '../../contract/ports.ts';
 import { jobOf } from '../domain/job.ts';
+import type { Job } from '../domain/job.ts';
 import { kindOf, kinds } from '../domain/kind.ts';
 import type { Kind as Of } from '../domain/kind.ts';
 import { fileOf, references, summary } from '../domain/layout.ts';
+import type { ListedEntry } from '../domain/layout.ts';
 import { Name, named, resolved, shipped } from '../domain/name.ts';
 import type { Sources } from './gateway/gateways.ts';
 import { read } from './layout.ts';
@@ -18,19 +20,34 @@ import type { Read } from './reading.ts';
 const decoder = new TextDecoder();
 
 // invariant: only the store this build carries can supply proof. Copying a job never copies its verdict.
-async function job(context: Context, one: Read, kind: Of, base: string) {
+async function job(
+    context: Context,
+    one: Pick<Read, 'name' | 'tree'>,
+    kind: Of,
+    base: string,
+): Promise<Job | undefined> {
     if (one.name !== shipped || kind.word !== 'machinefile') {
-        return {};
+        return undefined;
     }
     const path = `${kind.folder}/${base}/job.yaml`;
     try {
         return jobOf(await one.tree.read(context, path));
     } catch (error) {
         if (error === errNotExist) {
-            return {};
+            return undefined;
         }
         throw unreadable.because(path, error);
     }
+}
+
+// value: the human name of an entry: the one its own file says, or the one the store this build carries gives it.
+function titled(sources: Sources, one: Read, entry: ListedEntry): { readonly title?: string } {
+    const given =
+        one.name === shipped
+            ? sources.titles?.get(`${entry.kind.folder}/${entry.base}`)
+            : undefined;
+    const title = entry.title === '' ? given : entry.title;
+    return title === undefined ? {} : { title };
 }
 
 async function kindsOf(
@@ -44,10 +61,12 @@ async function kindsOf(
     for (const each of kinds.filter((kind) => only === undefined || kind === only)) {
         const files: File[] = [];
         for (const entry of entries.filter((held) => held.kind === each)) {
+            const card = await job(context, one, each, entry.base);
             files.push({
                 name: new Name(sourced(one.name), entry.base).toString(),
                 summary: entry.summary,
-                ...(await job(context, one, each, entry.base)),
+                ...titled(sources, one, entry),
+                ...card?.listed,
             });
         }
         if (files.length > 0) {
@@ -97,6 +116,8 @@ async function usedBy(sources: Sources, context: Context, name: Name): Promise<s
 
 export async function shownOf(sources: Sources, context: Context, written: string): Promise<Shown> {
     const { entry, name, raw } = await found(sources, context, written);
+    const from = { name: name.listed(), tree: sources.shipped };
+    const card = await job(context, from, entry.kind, entry.base);
     return {
         name: name.toString(),
         source: name.listed(),
@@ -108,6 +129,7 @@ export async function shownOf(sources: Sources, context: Context, written: strin
         names: references(raw),
         usedBy: await usedBy(sources, context, name),
         text: decoder.decode(raw),
+        ...(card === undefined ? {} : { start: card.start }),
     };
 }
 
