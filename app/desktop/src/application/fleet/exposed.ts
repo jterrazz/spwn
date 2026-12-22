@@ -32,10 +32,44 @@ export type BackgroundJob = {
     readonly broken?: true;
     readonly many?: number;
     readonly name: string;
+    // value: one of Spwn's own jobs, which the engine never removes.
+    readonly own?: true;
     readonly running?: true;
     readonly state: string;
 };
-export type Network = { readonly ports: readonly Port[]; readonly signIn: Served<string> };
+// value: a port shared beyond its machine: its link, who can use it, and the machine that serves it when it is another.
+export type Shared = {
+    readonly link: string;
+    readonly port: number;
+    readonly reach: string;
+    readonly through?: string;
+};
+export type Network = {
+    readonly ports: readonly Port[];
+    readonly shares?: readonly Shared[];
+    readonly signIn: Served<string>;
+};
+
+// value: a folder a tool left behind on a machine: which, where it goes and its size, or why it cannot be moved.
+export type Left = {
+    readonly plugin: string;
+    readonly from?: string;
+    readonly size?: string;
+    readonly to?: string;
+    readonly why?: string;
+};
+
+// value: how an extension stands on one machine: on, off, not for this kind of machine, or unread with why; what
+// value: decided it, the choices beneath, and the file when the file decides.
+export type Standing = {
+    readonly all?: string;
+    readonly default?: string;
+    readonly file?: string;
+    readonly from?: 'all' | 'default' | 'file' | 'switch';
+    readonly own?: string;
+    readonly says?: string;
+    readonly state: 'absent' | 'off' | 'on' | 'unread';
+};
 
 // value: one service a place is offered a sign-in to: its id, its name, whether it is signed in, and the sentence
 // value: that says so; whether its sign-in is opened in Terminal, and whether nobody could read it.

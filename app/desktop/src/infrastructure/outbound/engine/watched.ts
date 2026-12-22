@@ -18,9 +18,11 @@ export type Heard =
  * placed by the engine in its input; the yes, `confirmed`; or the name `typed` to give the word, which the engine holds
  * against the name of what the call destroys. When the owner was shown another name than the target, `shown` is that
  * name: the process holds the text typed against it and gives the engine the target. A read carries none of them.
+ * A plan is asked with `planned` alone: the engine answers what the call would do and does none of it.
  */
 export type Word = {
     readonly confirmed?: true;
+    readonly planned?: true;
     readonly shown?: string;
     readonly target?: string;
     readonly typed?: string;

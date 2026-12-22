@@ -6,6 +6,7 @@ import type { Timer, Transport } from '../engine/watched.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
 import { JOBS } from './jobs.ts';
+import { IDLE, plannedOf } from './plans.ts';
 import { FIXED_NOW } from './state.ts';
 
 const PLUGINS =
@@ -185,6 +186,7 @@ function extensions(machine: string) {
             unread: [],
         },
         'ports.list': {
+            shares: [{ link: 'https://mac-mini.example.ts.net', port: 3000, to: 'private' }],
             listening: [
                 ...Array.from({ length: 30 }, (_, i) => ({ port: 4336 + i, reach: 'local' })),
                 ...[5000, 7000].map((port) => ({
@@ -232,8 +234,7 @@ function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>>
             paired: '',
             ...(legacy ? {} : HARDWARE),
         },
-        'operations.list': { operations: [] },
-        'needs.list': { needs: [] },
+        ...IDLE,
         'extensions.list': {
             extensions: EXTENSIONS.map(([name, title, icon, summary]) => ({
                 name,
@@ -241,7 +242,6 @@ function answers(at: number, legacy: boolean): Readonly<Record<string, unknown>>
                 pages: [{ title, icon }],
             })),
         },
-        'machinefile.list': { files: [] },
         'checks.list': {
             at: new Date(at).toISOString(),
             machines: [{ machine, device: machine, machinefile: '', rows: [], observed: {} }],
@@ -280,8 +280,10 @@ export function realFleet(
 ): Fleet {
     const now = () => timer.now?.().getTime() ?? FIXED_NOW;
     const docs = answers(now(), legacy);
-    const transport: Transport = (call, input, heard) => {
-        const answer = call === 'activity.show' ? activity(now(), input.span, legacy) : docs[call];
+    const transport: Transport = (call, input, heard, word) => {
+        const answer =
+            plannedOf(call, input, word) ??
+            (call === 'activity.show' ? activity(now(), input.span, legacy) : docs[call]);
         if (answer !== undefined) {
             heard({ kind: 'line', line: JSON.stringify({ answer }) });
         } else if (!call.endsWith('.watch')) {

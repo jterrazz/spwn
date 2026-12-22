@@ -5,7 +5,7 @@ import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
 import type { Failure, Link, Told } from '../watched.ts';
-import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
+import { everyOf, isObject, listOf, numberOf, textOf, unreadOf } from './asked.ts';
 import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
@@ -134,8 +134,10 @@ function reason(failure: Failure): string {
 }
 
 function refusedOf(call: Call, asking: Asking, told: Unanswered, completed: number): Ran {
-    const way = told.kind === 'failure' ? wayOutOf(call, told.failure) : undefined;
-    return way ?? failureOf(asking, told, completed);
+    const way = told.kind === 'failure' ? wayOutOf(call, told.failure, asking) : undefined;
+    return way?.kind === 'refused' && completed > 0
+        ? { ...way, completed }
+        : (way ?? failureOf(asking, told, completed));
 }
 
 function failureOf(asking: Asking, told: Unanswered, completed: number): Ran {
@@ -228,6 +230,17 @@ function signInOf(service: string, said: string, answer: unknown): string {
     return printed === '' ? `${ran}. Check Accounts for the result.` : `${ran}: ${printed}`;
 }
 
+// invariant: a share the private network did not take back yet is never said to be over.
+function owedOf(asking: Asking, answer: unknown): Ran | undefined {
+    const owed = everyOf(listOf(answer, 'owed') ?? [], (one) => numberOf(one, 'port'));
+    return asking.call === 'ports.unshare' && owed?.includes(Number(asking.input.port)) === true
+        ? {
+              kind: 'done',
+              said: `Port ${asking.input.port ?? ''} of ${asking.said} stays open on the private network for now. Spwn asks again until it closes.`,
+          }
+        : undefined;
+}
+
 function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined {
     if (asking.call === 'checks.run' && isObject(answer)) {
         const verdict = textOf(answer.verdict, 'says');
@@ -241,5 +254,7 @@ function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined 
     if (asking.call === 'accounts.sign-in') {
         return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };
     }
-    return asking.call.startsWith('settings.') ? settingResult(asking, answer) : undefined;
+    return asking.call.startsWith('settings.')
+        ? settingResult(asking, answer)
+        : owedOf(asking, answer);
 }

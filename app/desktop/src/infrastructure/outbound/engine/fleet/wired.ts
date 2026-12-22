@@ -6,6 +6,7 @@ import type { Asking } from './asking.ts';
 import { creating } from './creating.ts';
 import { targetsOf, verified } from './placed.ts';
 import type { Known, Mine } from './placed.ts';
+import { isSeated, seatedOf } from './seated.ts';
 import { setting } from './setting.ts';
 
 function direct(
@@ -185,6 +186,9 @@ export function wiredOf(call: Call, known: Known): readonly Asking[] | undefined
                 word: 'yes',
             },
         ];
+    }
+    if (isSeated(call)) {
+        return seatedOf(call, known);
     }
     if (call.name === 'machines.create') {
         return creating(call, known, given);

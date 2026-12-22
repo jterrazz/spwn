@@ -1,11 +1,29 @@
 import { actOf } from './acts.ts';
 import type { Act } from './acts.ts';
+import { needOf, PLANNED } from './commands.ts';
 import type { Fleet } from './gateway.ts';
 import type { Call, MachineMachinefile, Plan } from './model.ts';
 import type { Attempt } from './read.ts';
 import { UNSERVED } from './read.ts';
-import { list } from './viewed.ts';
+import { list, seatName, text } from './viewed.ts';
 import type { View } from './viewed.ts';
+
+// invariant: an act that destroys, moves or frees shows its plan; one that is undone by its own button folds it, one
+// invariant: press away.
+function foretold(act: Act, view: View, plan: readonly string[]): Act {
+    const id = text(act.call, act.call.name === 'storage.free' ? 'device' : 'on');
+    const name = seatName(view, id);
+    const steps = plan.map((step) =>
+        step
+            .split(/(?<![\w.-])(This Mac|[\w.-]*\w)/u)
+            .map((word) => (word === id ? name : word))
+            .join(''),
+    );
+    const plain = act.typed === undefined && act.call.name !== 'storage.free';
+    return plain
+        ? { ...act, exact: steps }
+        : { ...act, consequences: steps.map((step) => ({ text: step })) };
+}
 
 export async function reviewed(
     call: Call,
@@ -13,7 +31,11 @@ export async function reviewed(
     fleet: Fleet,
     attempt?: Attempt,
 ): Promise<Act | undefined> {
-    const { preview } = fleet;
+    const { plan, preview } = fleet;
+    if (plan !== undefined && PLANNED.has(call.name) && needOf(call) === '') {
+        const act = actOf(call, view, fleet.built);
+        return 'waits' in act.command ? act : foretold(act, view, await plan(act.call, attempt));
+    }
     if (
         call.name !== 'machinefile.apply' ||
         preview === undefined ||

@@ -8,6 +8,7 @@
     "listDownloading": "plugins.list-downloading",
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
+    "notLeft": "storage.not-misplaced",
     "readTimeout": "engine.read-timeout",
     "unproved": "image.unproved",
     "unseen": "machinefile.unseen"

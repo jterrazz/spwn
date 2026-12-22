@@ -13,7 +13,7 @@ use tauri::State;
 // value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
 // and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 34] = [
+pub const ASKED: [&str; 35] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -30,6 +30,7 @@ pub const ASKED: [&str; 34] = [
     "engine.judge",
     "engine.status",
     "extensions.list",
+    "extensions.state",
     "hypervisor.show",
     "images.list",
     "library.list",
@@ -64,8 +65,8 @@ pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts outside the older lists. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 13] =
-    ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
+pub const FLEET_ACTS: [&str; 17] =
+    ["extensions.off", "extensions.on", "extensions.unset", "ports.unshare", "devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
@@ -85,8 +86,40 @@ pub use acts::ACTS;
 
 // value: the acts the pages of the program declare that the window forms: an account signed in on a machine, this
 // Mac kept awake for a term or let sleep again, a
-// Machinefile applied, a machine created, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
-pub const WINDOW_ACTS: [&str; 6] = ["accounts.sign-in", "awake.keep", "awake.off", "machinefile.apply", "machines.create", "needs.fix"];
+// Machinefile applied, a machine created, and a need met by the call it carries; an account signed out, a job removed,
+// and room freed or a folder moved on a machine. Each leaves only while `ACTS` still declares it.
+pub const WINDOW_ACTS: [&str; 10] = [
+    "accounts.sign-in",
+    "accounts.sign-out",
+    "automations.remove",
+    "awake.keep",
+    "awake.off",
+    "machinefile.apply",
+    "machines.create",
+    "needs.fix",
+    "storage.free",
+    "storage.move",
+];
+
+// value: the acts whose plan the window reads before its question, and what each must say: the plan changes nothing and
+// carries no word.
+pub const PLANNED: [(&str, &[&str]); 8] = [
+    ("accounts.sign-out", &["machine", "service"]),
+    ("automations.remove", &["label", "machine"]),
+    ("extensions.off", &["extension", "machine"]),
+    ("extensions.on", &["extension", "machine"]),
+    ("extensions.unset", &["extension", "machine"]),
+    ("ports.unshare", &["machine", "port"]),
+    ("storage.free", &["machine"]),
+    ("storage.move", &["machine", "plugin"]),
+];
+
+// value: the one folder This Mac empties, which its owner types.
+const CACHE: &str = ".cache";
+
+// value: the acts that destroy or move a thing of a machine, by the input that names the thing: the owner types that
+// name, and the machine stays in the input.
+const NAMED: [(&str, &str); 2] = [("automations.remove", "label"), ("storage.move", "plugin")];
 
 // value: the terms the question « Keep awake » offers, and no other: the longest is a day, the one until an hour is
 // value: midnight. They are the `TERMS` of the window's `held.ts`, from which that question is worded.
@@ -94,14 +127,19 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 28] = [
+pub const HOLDS: [(&str, &[&str]); 36] = [
     ("accounts.sign-in", &["service"]),
+    ("accounts.sign-out", &["service"]),
+    ("automations.remove", &["label", "machine"]),
     ("awake.keep", &["for"]),
     ("awake.off", &[]),
     ("checks.run", &["machine", "only"]),
     ("devices.forget", &["device"]),
     ("devices.link", &["name"]),
     ("devices.reach", &["device"]),
+    ("extensions.off", &["extension", "machine"]),
+    ("extensions.on", &["extension", "machine"]),
+    ("extensions.unset", &["extension", "machine"]),
     ("images.delete", &["image", "unproved"]),
     ("images.update", &["image", "unproved"]),
     ("machinefile.apply", &["machine", "only", "remove", "seen"]),
@@ -114,6 +152,7 @@ pub const HOLDS: [(&str, &[&str]); 28] = [
     ("machines.stop", &[]),
     ("needs.fix", &["id"]),
     ("operations.cancel", &["id"]),
+    ("ports.unshare", &["port"]),
     ("rules.choose", &["choice", "machine", "rule"]),
     ("rules.disable", &["rule"]),
     ("rules.enable", &["rule"]),
@@ -122,6 +161,8 @@ pub const HOLDS: [(&str, &[&str]); 28] = [
     ("settings.set", &["all", "name", "seen", "value", "with-machines"]),
     ("settings.unset", &["all", "name", "seen", "with-machines"]),
     ("setup.init", &["name"]),
+    ("storage.free", &["folder"]),
+    ("storage.move", &["machine", "plugin"]),
     ("upkeep.set", &["at"]),
 ];
 
@@ -150,7 +191,7 @@ fn unasked(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
     }
     if let (Some(machine), Some(target)) = (input["machine"].as_str(), word.target.as_deref()) {
-        if machine != target {
+        if machine != target && !NAMED.iter().any(|(name, _)| *name == call) {
             return Some(format!("{call} names two machines"));
         }
     }
@@ -175,6 +216,11 @@ pub struct Word {
 impl Word {
     fn carried(&self) -> bool {
         self.confirmed || self.target.is_some() || self.typed.is_some()
+    }
+
+    // value: a yes made on one machine, by its name.
+    fn placed(&self) -> bool {
+        self.confirmed && self.typed.is_none() && self.target.as_deref().is_some_and(|target| !target.trim().is_empty())
     }
 
     fn names(&self, input: &Value, key: &str) -> bool {
@@ -265,6 +311,29 @@ fn created(input: &Value) -> bool {
     }
 }
 
+// invariant: This Mac empties the one folder its owner typed; any other machine empties what its tools build again.
+fn freed(input: &Value, machine: Option<&str>) -> bool {
+    match input.get("folder") {
+        Some(folder) => machine == Some("This Mac") && folder == CACHE,
+        None => machine != Some("This Mac"),
+    }
+}
+
+// invariant: a plan is read of the acts of `PLANNED` alone, whole and with no word, so it never runs what it says.
+pub fn unplanned(call: &str, input: &Value, word: &Word) -> Option<String> {
+    let Some((_, must)) = PLANNED.iter().find(|(name, _)| *name == call) else {
+        return Some(format!("{call} is no act this desktop reads the plan of"));
+    };
+    if word.carried() {
+        return Some(format!("the plan of {call} carries no word"));
+    }
+    let may: &[&str] = if call == "storage.free" { &["folder"] } else { &[] };
+    if !holds(input, must, may) || (call == "storage.free" && !freed(input, input["machine"].as_str())) {
+        return Some(format!("the plan of {call} takes only what its question names"));
+    }
+    None
+}
+
 // invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS`, or
 // `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
 // invariant: carry no word. Window acts take only the form of approval their contract permits.
@@ -341,6 +410,16 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),
         "machines.delete" => word.names(input, "name"),
+        "accounts.sign-out" => holds(input, &["service"], &[]) && word.placed(),
+        "ports.unshare" => holds(input, &["port"], &[]) && word.placed(),
+        "extensions.off" | "extensions.on" | "extensions.unset" => {
+            holds(input, &["extension", "machine"], &[]) && word.confirmed && word.typed.is_none() && word.target.is_none()
+        }
+        "automations.remove" | "storage.move" => {
+            holds(input, &["machine"], &[])
+                && NAMED.iter().any(|(name, key)| *name == call && word.names(input, key))
+        }
+        "storage.free" => word.placed() && freed(input, word.target.as_deref()),
         "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {
@@ -361,15 +440,6 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
 // invariant: one connection asks one call: its line is written, then every line the engine answers is told as it
 // came, until the engine ends the call or the connection breaks. A line longer than `LONGEST` is the call lost.
 pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
-    let mut stream = match UnixStream::connect(path) {
-        Ok(stream) => stream,
-        Err(error) => {
-            told(Heard::Absent { at: path.display().to_string(), said: error.to_string() });
-            return;
-        }
-    };
-    let _ = stream.set_write_timeout(Some(WITHIN));
-    held(&stream);
     let mut asked = json!({ "call": call, "input": input });
     if let Some(target) = &word.target {
         asked["target"] = json!(target);
@@ -380,6 +450,24 @@ pub fn ask(path: &Path, call: &str, input: &Value, word: &Word, told: &dyn Fn(He
     if let Some(typed) = &word.typed {
         asked["typed"] = json!(typed);
     }
+    send(path, &asked, told, held);
+}
+
+// invariant: a plan is asked with no word, and an engine whose call has no plan refuses it, never runs it.
+pub fn plan(path: &Path, call: &str, input: &Value, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
+    send(path, &json!({ "call": call, "input": input, "planned": true }), told, held);
+}
+
+fn send(path: &Path, asked: &Value, told: &dyn Fn(Heard) -> bool, held: &dyn Fn(&UnixStream)) {
+    let mut stream = match UnixStream::connect(path) {
+        Ok(stream) => stream,
+        Err(error) => {
+            told(Heard::Absent { at: path.display().to_string(), said: error.to_string() });
+            return;
+        }
+    };
+    let _ = stream.set_write_timeout(Some(WITHIN));
+    held(&stream);
     let mut written = asked.to_string();
     written.push('\n');
     if let Err(error) = stream.write_all(written.as_bytes()) {
@@ -421,18 +509,25 @@ pub async fn next_ask(
     target: Option<String>,
     typed: Option<String>,
     shown: Option<String>,
+    planned: Option<bool>,
     channel: Channel<Heard>,
 ) -> Result<u32, String> {
     let typed = settled(typed, shown.as_deref(), target.as_deref())?;
     let word = Word { confirmed, target, typed };
-    if let Some(refused) = refusal(&call, &input, &word) {
+    let planned = planned == Some(true);
+    if let Some(refused) = if planned { unplanned(&call, &input, &word) } else { refusal(&call, &input, &word) } {
         return Err(refused);
     }
     let calls = std::sync::Arc::clone(&calls);
     let handle = calls.reserve(&call)?;
     tauri::async_runtime::spawn_blocking(move || {
         let told = |heard: Heard| channel.send(heard).is_ok();
-        ask(&socket_path(), &call, &input, &word, &told, &|stream| calls.hold(handle, stream));
+        let held = |stream: &UnixStream| calls.hold(handle, stream);
+        if planned {
+            plan(&socket_path(), &call, &input, &told, &held);
+        } else {
+            ask(&socket_path(), &call, &input, &word, &told, &held);
+        }
         calls.hang(handle);
     });
     Ok(handle)

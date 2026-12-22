@@ -83,9 +83,11 @@ window also reads its own clock, so a wake with no event counts as a return.
 
 Read the [fleet commands](src/application/fleet/commands.ts), the form the adapter
 can send and the native check together. The native host accepts only listed
-calls and input forms. Its [four window actions](native/src/next.rs) are
-`accounts.sign-in`, `machinefile.apply`, `machines.create` and `needs.fix`.
+calls and input forms, as [two lists](native/src/next.rs) name them.
 A generated action alone grants no permission.
+Before it asks, the window reads the plan of the eight actions in `PLANNED`.
+A plan carries no approval and changes nothing. If the engine refuses the plan,
+the page says why and asks no question.
 Keep is available for a known local guest.
 Rebuild stays disabled. [ADR-042](../../docs/decisions/042-a-rebuild-keeps-the-original-disk-through-the-first-boot.md)
 explains the required guarantees.
@@ -118,6 +120,9 @@ before each one. Declining one stops the rest.
 | Rules          | Switches and the upkeep hour are local. For [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own), the warning appears beside the switch and again at confirmation. Cancel has focus. Only **Turn on** sends consent.                                                           |
 | Journal        | Actor, rule and elapsed time appear only when recorded.                                                                                                                                                                                                                                                                      |
 | Extensions     | Public plugin settings are separate from extension policies. [Refresh](src/infrastructure/inbound/window/pages/extensions/choices.tsx) retries pending work. A returned replacement digest prompts for approval again.                                                                                                       |
+| Turning off    | [Each tab](src/infrastructure/inbound/window/tabs/extensions/turned.tsx) says whether its extension is on for that machine and what decided it. A Machinefile that decides leaves no button. The list of tabs does not mark the ones that are off.                                                                           |
+| Freeing space  | On this Mac it empties `.cache` once you type its name. A machine empties what its tools rebuild. Only the folder npm left behind can be moved.                                                                                                                                                                              |
+| Jobs           | The window removes a named job of a machine once you type its label. It never offers to remove a job of this Mac, nor one of Spwn's own.                                                                                                                                                                                     |
 | Machinefile    | [Keep](src/infrastructure/inbound/window/tabs/machinefile/selection.tsx) skips whole keys for one review. An empty selection or plan runs nothing here. Apply sends the reviewed keys and digest in order. **Include removals** with no skips targets the whole file, and removal needs one local target and its typed name. |
 | Settings       | **Open at login** waits for a successful read. Only the login item has a stored preference.                                                                                                                                                                                                                                  |
 | Open terminal  | [Open terminal](src/infrastructure/inbound/window/overlays/terminal.tsx) opens This Mac or a running local guest by ID through the native shell. A remote target or a stopped guest cannot open a terminal here.                                                                                                             |

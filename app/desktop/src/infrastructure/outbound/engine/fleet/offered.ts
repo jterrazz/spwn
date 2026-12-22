@@ -2,6 +2,7 @@ import type { Offer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import type { Failure } from '../watched.ts';
+import type { Asking } from './asking.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
 const deletion = (image: string): Offer => ({
@@ -79,8 +80,36 @@ function roomOf(image: string, { subject, when }: Failure): string {
         : `Not updated: the new copy of ${image} needs up to ${sizes.needs} GB, and ${sizes.free} GB are free.`;
 }
 
+// value: the skill a Machinefile could not place, and for which agent, wherever the refusal holds it.
+function unplaced(
+    failure: Failure,
+): undefined | { readonly agent: string; readonly skill: string } {
+    const said = [failure.subject, failure.said, failure.when].join(' ');
+    const { agent, skill } =
+        /place the skill (?<skill>\S+) for (?<agent>\S+) in /u.exec(said)?.groups ?? {};
+    if (agent !== undefined && skill !== undefined) {
+        return { agent, skill };
+    }
+    return failure.holds === undefined ? undefined : unplaced(failure.holds);
+}
+
+// invariant: a skill that failed is named with what to check, and the retry reads the plan again before it asks.
+function skillOf(call: Call, failure: Failure, { said, target }: Asking): Ran | undefined {
+    const found = call.name === 'machinefile.apply' ? unplaced(failure) : undefined;
+    return (
+        found && {
+            kind: 'refused',
+            offer: {
+                call: { inputs: { machines: [target] }, name: 'machinefile.apply' },
+                verb: 'Try again…',
+            },
+            said: `The skill ${found.skill} was not installed for ${found.agent} on ${said}. Check that ${said} can reach the internet, then try again.`,
+        }
+    );
+}
+
 // value: a refusal one act of the window gets out of, said with that act beside it; every other keeps its own words.
-export function wayOutOf(call: Call, failure: Failure): Ran | undefined {
+export function wayOutOf(call: Call, failure: Failure, asking: Asking): Ran | undefined {
     const { code, subject } = failure;
     const [image, machine] = [text(call, 'image'), text(call, 'name')];
     if (code === refusals.interrupted && machine !== '') {
@@ -100,7 +129,7 @@ export function wayOutOf(call: Call, failure: Failure): Ran | undefined {
             said: roomOf(image, failure),
         };
     }
-    return undefined;
+    return skillOf(call, failure, asking);
 }
 
 // value: what follows an act that ran: an image deleted can be fetched again, a guest a build or an update left cannot.

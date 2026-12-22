@@ -1,33 +1,32 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
-import type { Follow, Served } from '../../../../application/fleet/read.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
-import type { Acts, Link } from '../watched.ts';
+import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
-import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
+import { askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf } from './choices.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
-import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { lingering } from './lingering.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { goneOf, placedOf, targetsOf } from './placed.ts';
-import type { Known, Placed } from './placed.ts';
+import { goneOf, targetsOf } from './placed.ts';
+import type { Known } from './placed.ts';
+import { exposed } from './places.ts';
 import { machinefileFollowed } from './planned.ts';
-import { keeping, renewed, SIGNS } from './renewed.ts';
-import { jobsOf, journalOf } from './reports.ts';
+import { keeping, renewed } from './renewed.ts';
+import { journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
-import { usageOf } from './usage.ts';
-import { secretsOf } from './vault.ts';
+import { planOf } from './steps.ts';
 
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
 function operationsFollowed(link: Link): Follow<readonly Operation[]> {
@@ -50,101 +49,6 @@ function operationsFollowed(link: Link): Follow<readonly Operation[]> {
             },
             heard,
         );
-    };
-}
-
-// value: one read of what an extension exposes on a place: the call asked, what it takes beside its machine, whether
-// value: it takes no machine at all (`placeless`: the vault is this device's, and its list is read for the place), how
-// value: its answer is read once the place is known, and what it reads, for the sentence of a read that breaks.
-type Exposed<T> = {
-    readonly call: string;
-    readonly input?: Readonly<Record<string, string>>;
-    readonly placeless?: true;
-    readonly read: (answer: unknown, placed: Placed, at: number) => T | undefined;
-    readonly what: string;
-};
-
-// invariant: what an extension exposes is asked once per subscription, with no word: its machine is named in its
-// invariant: input, as the engine places `--on`, and this device by naming none. A place this engine does not answer
-// invariant: for is unserved at once.
-function exposedOf<T>(
-    link: Link,
-    known: Known,
-    place: string,
-    asked: Exposed<T>,
-): Follow<Served<T>> {
-    return (heard) => {
-        const placed = placedOf(known, place);
-        if (placed === undefined) {
-            return answered<Served<T>>(link, UNSERVED)(heard);
-        }
-        return askedOnce<Served<T>>(link, {
-            call: asked.call,
-            input: {
-                ...asked.input,
-                ...(placed.machine === undefined || asked.placeless === true
-                    ? {}
-                    : { machine: placed.machine }),
-            },
-            read: (answer) => asked.read(answer, placed, takenAt(link, answer)),
-            what: asked.what,
-        })(heard);
-    };
-}
-
-// value: the reads of what an extension exposes on a place, each over its one call of the engine.
-function exposed(
-    link: Link,
-    known: Known,
-    left: Acts,
-): Pick<
-    Fleet,
-    'accounts' | 'automations' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'
-> {
-    const of =
-        <T>(asked: Exposed<T>) =>
-        (place: string): Follow<Served<T>> =>
-            exposedOf(link, known, place, asked);
-    const accounts = of({ call: 'accounts.list', read: accountsOf, what: 'accounts' });
-    const awake = of({
-        call: 'awake.show',
-        read: (answer, _, at) => awakeOf(answer, at),
-        what: 'a keep-awake',
-    });
-    const servers = of({
-        call: 'servers.list',
-        read: (answer, _, at) => servingOf(answer, at),
-        what: 'servers',
-    });
-    return {
-        accounts: (place) => {
-            const signed = renewed(link, keeping(accounts(place)), SIGNS);
-            return renewed({ ...link, acts: left }, signed);
-        },
-        automations: of({
-            call: 'automations.list',
-            input: { all: 'true' },
-            read: jobsOf,
-            what: 'background jobs',
-        }),
-        awake: (place) => renewed(link, awake(place)),
-        network: of({
-            call: 'ports.list',
-            input: { all: 'true' },
-            read: networkOf,
-            what: 'ports',
-        }),
-        passwords: (place) =>
-            exposedOf(link, known, place, {
-                call: 'vault.list',
-                placeless: true,
-                read: (answer, placed) =>
-                    secretsOf(answer, placed.machine === undefined ? undefined : placed.names),
-                what: 'a vault',
-            }),
-        servers: (place) => renewed(link, servers(place)),
-        storage: of({ call: 'storage.show', read: storageOf, what: 'a disk' }),
-        usage: usageOf(link, known),
     };
 }
 
@@ -226,6 +130,7 @@ export function engineFleet(source: Link): Fleet {
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
+        plan: planOf(link, gate.acting),
         operations: shared(operationsFollowed(link), link.visibility),
         run: running(link, { away: left.away, gate, known }),
         source: 'engine',

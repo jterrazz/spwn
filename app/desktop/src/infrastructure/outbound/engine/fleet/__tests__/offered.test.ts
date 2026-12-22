@@ -38,6 +38,29 @@ function listing(...names: string[]) {
 }
 
 describe('offered', () => {
+    test('a skill that was not placed is named with its agent and its machine, and is tried again on that machine', async () => {
+        // Given - an apply whose skill could not be cloned
+        const ran = await refused(
+            { inputs: { machines: ['m1'], seen: ['6f5f'] }, name: 'machinefile.apply' },
+            {
+                code: 'machinefile.step-failed',
+                subject:
+                    '@spwn/office-skills: place the skill review for claude in ~/.claude/skills/review, from example/skills at main (exit 128); plugins: 2 step(s) after it not run',
+                when: 'a step failed',
+            },
+        );
+
+        // Then - what failed, what to check, and a retry that reads its plan again
+        expect(ran).toStrictEqual({
+            kind: 'refused',
+            offer: {
+                call: { inputs: { machines: ['m1'] }, name: 'machinefile.apply' },
+                verb: 'Try again…',
+            },
+            said: 'The skill review was not installed for claude on development-linux. Check that development-linux can reach the internet, then try again.',
+        });
+    });
+
     test('a start refused after an interrupted one offers the stop that frees it', async () => {
         // Given - a machine an engine left in the middle of its start
         const ran = await refused(

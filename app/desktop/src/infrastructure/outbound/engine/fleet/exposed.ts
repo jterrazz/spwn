@@ -4,6 +4,7 @@ import type {
     Network,
     Port,
     Serving,
+    Shared,
     Storage,
 } from '../../../../application/fleet/exposed.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
@@ -65,10 +66,22 @@ function portOf(value: unknown): Port | undefined {
         : { port, program: textOf(value, 'program') ?? UNSERVED, reach, what: UNSERVED };
 }
 
-// invariant: an unknown reach makes the document unreadable. The listening program is optional.
+function sharedOf(value: unknown): Shared | undefined {
+    const [port, link] = [numberOf(value, 'port'), textOf(value, 'link')];
+    const [reach, through] = [REACHES[textOf(value, 'to') ?? ''], textOf(value, 'through')];
+    return port === undefined || link === undefined || reach === undefined
+        ? undefined
+        : { link, port, reach, ...(through === undefined ? {} : { through }) };
+}
+
+// invariant: an unknown reach makes the document unreadable. The listening program is optional, and an engine that
+// invariant: says no shares has none to draw.
 export function networkOf(answer: unknown): Network | undefined {
     const ports = everyOf(listOf(answer, 'listening'), portOf);
-    return ports === undefined ? undefined : { ports, signIn: UNSERVED };
+    const shares = everyOf(listOf(answer, 'shares') ?? [], sharedOf);
+    return ports === undefined || shares === undefined
+        ? undefined
+        : { ports, ...(shares.length === 0 ? {} : { shares }), signIn: UNSERVED };
 }
 
 // value: the sentence of a sign-in, by the state accounts.list says (extensions/accounts/internal/domain/signin.ts).

@@ -7,6 +7,7 @@ import { Signing, unreadOf } from '../../parts/signing.tsx';
 import type { Again } from '../../parts/signing.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Here } from './here.tsx';
+import { Offer } from './offer.tsx';
 
 // invariant: an account nobody could read is offered a check, never a sign-in.
 function Offered({
@@ -25,6 +26,17 @@ function Offered({
                     <span className="val">{one.name}</span>
                 </div>
                 <span className="t3">{one.said}</span>
+                <Offer
+                    call={{
+                        inputs: { account: one.id, on: here.spot.id },
+                        name: 'accounts.sign-out',
+                        windowService: one.name,
+                    }}
+                    here={here}
+                    row
+                >
+                    Sign out…
+                </Offer>
             </>
         );
     }

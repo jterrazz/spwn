@@ -56,18 +56,21 @@ const STATES: Readonly<Record<string, string>> = {
     orphan: 'Program missing',
 };
 
+const OWN = { app: 'Spwn', own: true } as const;
+
 function jobOf(one: unknown): BackgroundJob | undefined {
     const [name, group, run] = [textOf(one, 'label'), textOf(one, 'group'), textOf(one, 'run')];
     if (name === undefined || group === undefined || run === undefined) {
         return undefined;
     }
     const broken = Object.hasOwn(STATES, group) ? STATES[group] : undefined;
-    const app = group === 'spwn' ? 'Spwn' : textOf(one, 'app');
+    const app = textOf(one, 'app') ?? '';
     const running = run === 'running';
     return {
-        ...(app === undefined || app === '' ? {} : { app }),
+        ...(app === '' ? {} : { app }),
         ...(broken === undefined ? {} : { broken: true }),
         name,
+        ...(group === 'spwn' ? OWN : {}),
         ...(running ? { running } : {}),
         state: broken ?? (running ? 'Running' : 'Waiting'),
     };

@@ -5,6 +5,7 @@ import type { Doubt } from '@spwn/core/machine/image/contract/documents';
 import { noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
+import { notLeft } from '@spwn/extensions/storage/contract/storage';
 import { fileURLToPath } from 'node:url';
 
 // value: the codes behind desktop confirmations, slow reads, the legacy Journal and the refusals an act leads out of.
@@ -26,6 +27,7 @@ export function emitRefusals(): string {
         listDownloading: listDownloading.code,
         needed: needed.code,
         noRoom: noRoom.code,
+        notLeft: notLeft.code,
         readTimeout: readTimeout.code,
         unproved: unproved.code,
         unseen: unseen.code,

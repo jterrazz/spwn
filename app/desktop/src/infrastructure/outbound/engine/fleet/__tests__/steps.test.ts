@@ -1,0 +1,73 @@
+import { describe, expect, test } from 'vitest';
+
+import { heard, last, line, valueOf } from './bench.ts';
+import { told } from './told.ts';
+
+describe('steps', () => {
+    test('a plan is asked with no yes, everything it names in its input, and read step by step', async () => {
+        // Given - the move of what npm left
+        const { engine, fleet } = told();
+        const plan = fleet.plan?.({ inputs: { on: 'm1', plugin: 'npm' }, name: 'storage.move' });
+        await Promise.resolve();
+        engine
+            .of('storage.move')[0]
+            ?.tell(line({ answer: { steps: ['Copy .npm', 'then delete .npm'], writes: [] } }));
+
+        // Then - planned alone, and each step a sentence
+        expect(engine.of('storage.move').map((one) => [one.input, one.word])).toStrictEqual([
+            [{ machine: 'm1', plugin: 'npm' }, { planned: true }],
+        ]);
+        await expect(plan).resolves.toStrictEqual(['Copy .npm', 'Then delete .npm']);
+    });
+
+    test('a plan refused says its cause then its repair', async () => {
+        // Given - an extension its Machinefile decides
+        const { engine, fleet } = told();
+        const plan = fleet.plan?.({
+            inputs: { extension: 'storage', on: 'm1' },
+            name: 'extensions.off',
+        });
+        await Promise.resolve();
+        engine.of('extensions.off')[0]?.tell(
+            line({
+                failure: {
+                    code: 'engine.declared',
+                    repair: 'edit `extensions` in its file',
+                    when: 'the Machinefile decides',
+                },
+            }),
+        );
+
+        // Then - both, as sentences
+        await expect(plan).rejects.toThrow('The Machinefile decides. Edit extensions in its file.');
+    });
+
+    test('what npm left is read from the plan of its move; nothing left is nothing to draw', () => {
+        // Given - one machine where npm left a folder, then one where it did not
+        const [left, none] = [told(), told()];
+        const [one, other] = [left, none].map(({ fleet }) => {
+            const follow = fleet.left?.('m1');
+            return follow === undefined ? [] : heard(follow);
+        });
+        left.engine.of('storage.move')[0]?.tell(
+            line({
+                answer: {
+                    steps: ['Copy .npm to .local/npm in the home of m1: 1.2 GB'],
+                    writes: [],
+                },
+            }),
+        );
+        none.engine
+            .of('storage.move')[0]
+            ?.tell(line({ failure: { code: 'storage.not-misplaced', when: 'nothing to move' } }));
+
+        // Then - the folder, its size and where it goes; and nothing
+        expect(valueOf(last(one ?? []))).toStrictEqual({
+            from: '.npm',
+            plugin: 'npm',
+            size: '1.2 GB',
+            to: '.local/npm',
+        });
+        expect(valueOf(last(other ?? []))).toBeUndefined();
+    });
+});

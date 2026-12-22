@@ -4,9 +4,11 @@ import type {
     Account,
     Awake,
     BackgroundJob,
+    Left,
     Network,
     Secret,
     Serving,
+    Standing,
     Storage,
 } from './exposed.ts';
 import type { Foreseen } from './foreseen.ts';
@@ -141,6 +143,10 @@ export type Covered = {
 };
 export type Progress = (operation: Operation, index: number) => void;
 export type Fleet = {
+    // value: what an act would do, step by step in the engine's words; it changes nothing, and throws why it cannot.
+    readonly plan?: (call: Call, attempt?: Attempt) => Promise<readonly string[]>;
+    readonly standing?: (extension: string, place: string) => Follow<Served<Standing>>;
+    readonly left?: (place: string) => Follow<Served<Left | undefined>>;
     readonly job?: (file: string) => Promise<Job | undefined>;
     readonly verify?: (job: Job, guest: Guest, claim: Operation) => Promise<boolean>;
     readonly covered?: (

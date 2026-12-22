@@ -112,6 +112,9 @@ export function waitsOf() {
 }
 
 export function acts({ call, input, word }: Request): boolean {
+    if (word?.planned === true) {
+        return false;
+    }
     if (call === 'machinefile.apply') {
         return (
             input.remove !== 'true' ||
