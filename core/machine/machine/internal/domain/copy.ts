@@ -94,14 +94,16 @@ t=$(mktemp) || exit 1
 printf %s "$t"`;
 
 // value: what a source of a machine is, read and never archived: a file, as its bytes; a folder, as the bytes and the
-// number of what it holds, and how many of them are neither a file nor a folder. Nothing there ends 20.
-export const looker = `${placed}if [ -f "$p" ]; then printf 'file %s 1 0' "$(wc -c <"$p" | tr -d ' ')"; exit 0; fi
+// number of what it holds, and how many of them are neither a file nor a folder. A folder past the number a copy may
+// carry is not measured, its bytes said 0, and no file is read whole for its size. Nothing there ends 20.
+export const looker = `${placed}if [ -f "$p" ]; then n=$(wc -c <"$p") || exit 1; printf 'file %s 1 0' $n; exit 0; fi
 [ -d "$p" ] || exit 20
 cd "$p" || exit 1
-s=$(find . -type f -exec cat {} + | wc -c | tr -d ' ') || exit 1
 n=$(find . ! -name . -print | wc -l | tr -d ' ')
 o=$(find . ! -type f ! -type d -print | wc -l | tr -d ' ')
-printf 'folder %s %s %s' "$s" "$n" "$o"`;
+[ "$n" -gt "$2" ] && { printf 'folder 0 %s %s' "$n" "$o"; exit 0; }
+s=$(find . -type f -exec sh -c 'for f do wc -c <"$f" || exit 1; done' sh {} +) || exit 1
+printf 'folder %s %s %s' "$(printf '%s\\n' "$s" | awk '{ t += $1 } END { printf "%.0f", t }')" "$n" "$o"`;
 
 // value: where a write would land and what is there, as `writer` reads them, and nothing written: `free`, `file` or
 // `folder`, then the path. A file whose folder is not there ends 1, as its write would.

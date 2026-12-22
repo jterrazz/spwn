@@ -48,7 +48,7 @@ async function sourceOf(copier: Copier, context: Context, from: End): Promise<So
         return await copier.read(context, from);
     }
     const name = readName(machine, path, base(path.replace(/\/$/u, '')));
-    const said = await asked(copier, context, machine, [looker, path]);
+    const said = await asked(copier, context, machine, [looker, path, String(mostEntries)]);
     if (said.exit === noFile) {
         throw badPath.of(`${machine}:${path}`);
     }
