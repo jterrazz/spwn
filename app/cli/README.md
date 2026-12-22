@@ -67,10 +67,13 @@ still the terminal, the choice holds, in a script too, unless a wrapper such as
 `setsid` opens a session of its own, which chose nothing: `--json` alone does not
 make a script safe. A script names `--on` in every command.
 `--all` and `--with-machines` of `settings set` and `settings unset` win too.
+`ports list --all` asks for more ports of one machine, so it follows the choice.
 
 A choice that cannot be read, or that names a machine no longer there, stops
 the call. It never falls back to This Mac by itself: `use -` or
-`use "This Mac"` replaces a broken file. The choice holds a name, as `--on`
+`use "This Mac"` replaces a broken file, or one another account can write.
+When the system does not tell this terminal from the others, both take away the
+choice that is its own, or name the files to remove. The choice holds a name, as `--on`
 does, so a machine deleted and made again under that name is followed. Renaming a machine renames it in
 every choice. One that could not be rewritten follows at the next command,
 which says the new name first. A new machine that takes an old name keeps it.
