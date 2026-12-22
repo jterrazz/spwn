@@ -15,6 +15,7 @@ import type { Host, Machinefiles } from './internal/application/gateway/host.ts'
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
+import { provedOn } from './internal/application/proved.ts';
 import type { Reaching } from './internal/application/reaching.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { login as worded } from './internal/domain/login.ts';
@@ -272,19 +273,12 @@ export function own(given: Owned): OwnFleet {
         looking,
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
-        proved: async (context, name) => await provedIn(host, context, name),
+        proved: async (context, name) => await provedOn(host, context, name),
         seal: host.seal.bind(host),
         spell: host.spell.bind(host),
         unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
-}
-
-async function provedIn(host: OwnHost, context: Context, name: string): Promise<boolean> {
-    const machines = await host.machines(context);
-    const machine = machines.find((one) => one.id === name);
-    const read = machine === undefined ? undefined : await host.proof(context, machine);
-    return read?.proof === 'proved';
 }
 
 // value: what the engine asks of the fleet for its own beats, as it asks it.

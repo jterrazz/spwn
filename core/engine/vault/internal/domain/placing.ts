@@ -68,7 +68,8 @@ export function giving(secret: string): readonly string[] {
             `trap 'rm -f "$t" "$t.whole"' EXIT`,
             `cat >"$t" || exit ${String(unwritten)}`,
             `[ "$(tail -c ${size} "$t" | tr -d '\\000')" = '${ending}' ] || exit ${String(cut)}`,
-            `head -c -${size} "$t" >"$t.whole" && mv -fT "$t.whole" "$d/$1" || exit ${String(unwritten)}`,
+            `head -c "$(($(wc -c <"$t") - ${size}))" "$t" >"$t.whole" || exit ${String(unwritten)}`,
+            `[ ! -d "$d/$1" ] && mv -f "$t.whole" "$d/$1" || exit ${String(unwritten)}`,
         ),
         secret,
     );

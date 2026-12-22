@@ -1,4 +1,6 @@
 import { held } from '../../../../kernel/failure/failure.ts';
+import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { noKeychain } from '../../contract/modes.ts';
 import type { Granted, Revoked } from '../../contract/vault.ts';
 import { grantee } from '../domain/book.ts';
 import { fileOf, usedBy } from '../domain/placing.ts';
@@ -18,6 +20,11 @@ export function reasonOf(error: unknown): string {
 // value: the steps of an addition, once its value is asked.
 export function addSteps(name: string): readonly string[] {
     return ["keep it in this Mac's keychain", `write ${name} in the book of the vault`];
+}
+
+// value: a value kept in the keychain whose name the book did not take.
+export function unwritten(name: string): FailureError {
+    return noKeychain.of(name, `\`spwn vault list\` before you add or remove ${name} again`);
 }
 
 // value: the steps of an approval, for a machine that runs or not.

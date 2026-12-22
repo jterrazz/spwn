@@ -138,12 +138,12 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Move the folder this plugin left?',
     },
     'vault.remove': {
-        detail: 'The secret is removed from the vault.',
+        detail: 'The secret is removed from the vault, and from the memory of each machine that holds it.',
         loses: 'Its value, which is kept nowhere else.',
         title: 'Remove this secret?',
     },
     'vault.revoke': {
-        detail: 'The machine is no longer approved for this secret.',
+        detail: 'The machine is no longer approved for this secret, and its copy is deleted. What a program already read stays with it.',
         loses: 'Your approval, until you give it again.',
         title: 'Take back this approval?',
     },

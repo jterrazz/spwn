@@ -209,7 +209,10 @@ describe('handed', () => {
         // Given - a memory that fails as the approval is taken out
         const mac = await granted();
         const put = mac.shelf.put.bind(mac.shelf);
-        mac.shelf.put = async () => await Promise.reject(new Error('interrupted'));
+        mac.shelf.put = async () => {
+            await Promise.resolve();
+            throw new Error('interrupted');
+        };
         const cut = await asked(mac, 'vault.revoke', revoke);
         mac.shelf.put = put;
 

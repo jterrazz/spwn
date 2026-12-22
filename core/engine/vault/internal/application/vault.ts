@@ -39,6 +39,7 @@ import {
     removeSteps,
     revokeOf,
     revokeSteps,
+    unwritten,
 } from './told.ts';
 
 // value: what the vault is handed: its book, its clock, the doors to this Mac, and the machines of this Mac, the one
@@ -161,10 +162,7 @@ export class Vault {
             try {
                 await this.#write(context, next);
             } catch {
-                throw noKeychain.of(
-                    input.name,
-                    `\`spwn vault list\` before you add or remove ${input.name} again`,
-                );
+                throw unwritten(input.name);
             }
             return rowOf(next.find(input.name) ?? entry);
         });
@@ -275,7 +273,11 @@ export class Vault {
     // as a grant reads them, and one there again under the id keeps the book as it is (FORGET-NAMED-DOCS).
     async unnamed(context: Context, creation: string): Promise<number> {
         const { machines, shelf } = this.#given;
-        const naming = { held: machines ?? (async () => await Promise.resolve([])), shelf, unnamed };
+        const naming = {
+            held: machines ?? (async () => await Promise.resolve([])),
+            shelf,
+            unnamed,
+        };
         return await this.#alone(async () => await unnamedIn(naming, context, creation));
     }
 

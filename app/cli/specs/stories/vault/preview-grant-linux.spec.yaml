@@ -7,7 +7,8 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          TO-FILL
+          Spwn cannot prove that it made this machine, so it hands it no secret: dev
+            repair: read `spwn-next machines show <machine> --json`, whose `proof` says what is known of it, or make a new machine and approve that one
     - command: vault list --json
       exit: 0
       stdout: |
