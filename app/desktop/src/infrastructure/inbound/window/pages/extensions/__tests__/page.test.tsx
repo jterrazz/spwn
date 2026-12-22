@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { Extension } from '../../../../../../application/fleet/model.ts';
 import { fixture, silent, unread } from '../../../tabs/extensions/__tests__/demo.ts';
 import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
+import { ExtensionTab } from '../../../tabs/extensions/extension.tsx';
 import { module } from '../page.tsx';
 
 const { Page } = module;
@@ -47,6 +48,9 @@ async function openCard() {
     expect(got.opened).toStrictEqual([{ id: 'servers', page: 'extension' }]);
 }
 
+// value: the tab of an extension on the one Mac, where its reading is drawn.
+const placeOf = (tab: string) => ({ machine: 'This Mac', page: 'machine', tab }) as const;
+
 describe('page', () => {
     test('is registered for the Extensions page and for one extension', () => {
         // Given - the module of the page
@@ -58,6 +62,23 @@ describe('page', () => {
         'draws one card per extension with its sentence, and the open one levels below',
         listedCards,
     );
+
+    test('the card of a Mac holds what keeps it awake, under the one title of the page', async () => {
+        // Given - the page of the extension
+        const route = { id: 'awake', page: 'extension' } as const;
+
+        // When - it is drawn
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture(), heard(), route),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+
+        // Then - its figure, straight in the card
+        expect(result.html.text).toContain('class="kept"');
+        expect(result.html.text.match(/<h2>Keep awake<\/h2>/gu)).toHaveLength(1);
+    });
 
     test('an extensions list not read yet counts a dash, never zero installed', async () => {
         // Given - a fleet whose extensions never answer
@@ -202,10 +223,10 @@ describe('page', () => {
         ['unread', SAID],
     ])('keeps vault %s distinct', async (state, text) => {
         // Given - a read on demand
-        const route = { id: 'accounts', page: 'extension' } as const;
+        const route = placeOf('accounts');
         const result = await component.render(
             drawn(
-                <Page route={route} />,
+                <ExtensionTab id={route.tab} machine={route.machine} />,
                 {
                     ...fixture('real'),
                     passwords: () => (receive) => {
@@ -226,41 +247,43 @@ describe('page', () => {
         );
         // Then - the answer stays with the right machine
         expect(result.content.text).toContain(text);
-        expect(result.content.text).toContain('on Mac Mini');
         expect(result.content.text).toContain('Signed in as alex');
         expect(result.content.text).not.toMatch(/token stays|never copied|written to its disk/u);
     });
 
     test.each([
         ['accounts', 'GitHub'],
-        ['activity', '113'],
+        ['usage', '113'],
         ['awake', 'May sleep'],
-        ['automations', 'Known apps'],
-        ['ports', 'AirPlay'],
+        ['automations', 'Docker'],
+        ['network', 'AirPlay'],
         ['servers', 'not a server'],
         ['storage', '392'],
     ])('%s shows its own result', async (id, text) => {
         // Given - an installed extension without levels
-        const route = { id, page: 'extension' } as const;
+        const route = placeOf(id);
         const result = await component.render(
-            drawn(<Page route={route} />, fixture('real'), heard(), route),
-            async (visitor) => {
-                await visitor.see(heading('Extensions'));
-            },
+            drawn(
+                <ExtensionTab id={route.tab} machine={route.machine} />,
+                fixture('real'),
+                heard(),
+                route,
+            ),
         );
-        // Then - a reading and a path to the Mac
+        // Then - its reading
         expect(result.content.text).toContain(text);
-        expect(result.content.text).toContain('on Mac Mini');
     });
 
     test('connects the warning to unplanned network access', async () => {
         // Given - the network listeners from the installed extension
-        const route = { id: 'ports', page: 'extension' } as const;
+        const route = placeOf('network');
         const result = await component.render(
-            drawn(<Page route={route} />, fixture('real'), heard(), route),
-            async (visitor) => {
-                await visitor.see(heading('Extensions'));
-            },
+            drawn(
+                <ExtensionTab id={route.tab} machine={route.machine} />,
+                fixture('real'),
+                heard(),
+                route,
+            ),
         );
         // Then - an explanation, without claiming public accessibility
         expect(result.content.text).toContain('Other devices may reach');
@@ -269,13 +292,13 @@ describe('page', () => {
 
     test('vault permissions open only on demand', async () => {
         // Given - the Accounts view on the Mac
-        const route = { id: 'accounts', page: 'extension' } as const;
+        const route = placeOf('accounts');
         const fleet = fixture('real');
         let before = 0;
         let reads = 0;
         const result = await component.render(
             drawn(
-                <Page route={route} />,
+                <ExtensionTab id={route.tab} machine={route.machine} />,
                 {
                     ...fleet,
                     passwords: () => (receive) => {
@@ -293,7 +316,7 @@ describe('page', () => {
                 route,
             ),
             async (visitor) => {
-                await visitor.see(heading('Extensions'));
+                await visitor.see(content('Signed in as alex'));
                 before = reads;
                 await visitor.click(button('Vault approvals'));
             },
@@ -306,14 +329,39 @@ describe('page', () => {
 
     test('a non-server offers no inert docs button', async () => {
         // Given - the Mac is not serving
-        const route = { id: 'servers', page: 'extension' } as const;
+        const route = placeOf('servers');
         const result = await component.render(
-            drawn(<Page route={route} />, fixture('real'), heard(), route),
-            async (visitor) => {
-                await visitor.see(heading('Extensions'));
-            },
+            drawn(
+                <ExtensionTab id={route.tab} machine={route.machine} />,
+                fixture('real'),
+                heard(),
+                route,
+            ),
         );
         // Then - the answer stands on its own
         expect(result.content.text).not.toContain('Docs');
+    });
+
+    test('with one Mac, says what each extension is for and leads to it, never a copy of its tabs', async () => {
+        // Given - the one Mac, and the address of an extension
+        const route = { id: 'storage', page: 'extension' } as const;
+        const got = heard();
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture('real'), got, route),
+            async (visitor) => {
+                await visitor.click(button('Awake', { exact: false }));
+            },
+        );
+
+        // Then - seven, each with its sentence, the addressed one marked, and no reading of the Mac
+        expect(result.html.text.match(/class="xcard"/gu)).toHaveLength(7);
+        expect(result.content.text).toContain(
+            'Keep a machine from sleeping while work runs on it.',
+        );
+        expect(
+            result.html.text.match(/aria-current="true"[^>]*>[\s\S]*?<b>Storage/gu),
+        ).toHaveLength(1);
+        expect(result.content.text).not.toMatch(/May sleep|392/u);
+        expect(got.opened).toStrictEqual([{ machine: 'This Mac', page: 'machine', tab: 'awake' }]);
     });
 });

@@ -14,6 +14,7 @@ date
 dd
 diff
 dirname
+du
 env
 false
 find

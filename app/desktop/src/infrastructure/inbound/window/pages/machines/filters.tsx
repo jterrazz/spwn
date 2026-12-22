@@ -39,7 +39,7 @@ function Choice({
             }}
             value={value ?? ''}
         >
-            <option value="">{`${label}: all`}</option>
+            <option value="">{label}</option>
             {options.map(([key, said]) => (
                 <option key={key} value={key}>{`${label}: ${said}`}</option>
             ))}
