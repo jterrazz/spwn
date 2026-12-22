@@ -53,6 +53,29 @@ plugin by name. Its contents belong in the plugin.
   no service relay or browser session provider for these declarations.
   Do not assume a script will keep data on the host.
 
+## How do I add an installer file?
+
+Place [the installer](../../store/plugins/git/scripts/install.sh) in the plugin's
+`scripts/` folder. For `plugins/tool.yaml` the folder is `plugins/tool/scripts/`.
+For `plugins/tool/plugin.yaml` it is the same folder.
+
+```yaml
+kind: plugin
+summary: A command for Linux.
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/bin/tool }
+```
+
+Choose one source per entry. Use `url` for a publisher's installer, `from`
+for a reviewed file or `run` for an inline command in a single-file plugin.
+Only `url` accepts `shell`. The plugin can provide separate installers named
+`install-macos.sh`, `install-linux.sh` or `install-debian.sh` matching the
+entry's `os` or `family`. Read [what approval covers](../machine/plugin/README.md#what-does-a-direct-plugin-plan-cover).
+
 ## Does the effect need admin rights?
 
 Pair `sudo: true` on the setting in the [manifest](../../store/plugins/firewall.yaml)
