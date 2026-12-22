@@ -2,9 +2,9 @@ import type { Call } from '../../../../extension/command.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { apply, follow, unfollow, update } from '../../contract/machinefile.ts';
-import type { Foresee } from './gateway/foresee.ts';
-import type { Foreseen } from '../domain/covering.ts';
 import type { Target } from '../../contract/preview.ts';
+import type { Foreseen } from '../domain/covering.ts';
+import type { Foresee } from './gateway/foresee.ts';
 
 // value: a preview the engine showed, kept to hold a plan to it: the file, the target and what it foresaw.
 export type Shown = Foreseen & { readonly file: string; readonly target: Target };
@@ -68,22 +68,19 @@ const acts: ReadonlySet<string> = new Set([apply.name, follow.name, unfollow.nam
 // invariant: an act on a machine ends its press before it runs, so whatever it did, even a step that failed, the preview
 // is no longer held to that machine.
 export function ending(calls: readonly Call[], presses: Presses | undefined): readonly Call[] {
-    return calls.map(
-        (call): Call =>
-            (machine) => {
-                const handler = call(machine);
-                if (!acts.has(handler.meta().name)) {
-                    return handler;
-                }
-                return {
-                    invoke: async (context, raw, each) => {
-                        presses?.end(machine.name());
-                        return await handler.invoke(context, raw, each);
-                    },
-                    meta: () => handler.meta(),
-                };
+    return calls.map((call): Call => (machine) => {
+        const handler = call(machine);
+        if (!acts.has(handler.meta().name)) {
+            return handler;
+        }
+        return {
+            invoke: async (context, raw, each) => {
+                presses?.end(machine.name());
+                return await handler.invoke(context, raw, each);
             },
-    );
+            meta: () => handler.meta(),
+        };
+    });
 }
 
 // invariant: a create that names a preview presses the machine it just made, once it follows the file; one that names

@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 
-import type { Machine, Traits } from '../../../../extension/machine.ts';
+import { noMachine } from '../../../../engine/host/host.ts';
 import type { Key } from '../../../../extension/key.ts';
+import type { Machine, Traits } from '../../../../extension/machine.ts';
 import { Witness, witnessed } from '../../../../extension/told.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import { noMachine } from '../../../../engine/host/host.ts';
 import { applies, nights } from '../../contract/documents.ts';
 import type { Notice, Plan } from '../../contract/documents.ts';
 import { keyRefused, noTarget } from '../../contract/modes.ts';
@@ -115,7 +115,9 @@ export class Foreseeing {
             ...noticesOf(keys),
         };
         const steps = stepsOf(keys, witness);
-        const digest = createHash('sha256').update(marshal({ ...told, held: steps })).digest('hex');
+        const digest = createHash('sha256')
+            .update(marshal({ ...told, held: steps }))
+            .digest('hex');
         this.#seer.presses.show(digest, { file, sources: told.sources, steps, target });
         return { ...told, digest };
     }
@@ -140,7 +142,14 @@ export class Foreseeing {
                 'this engine showed no preview of that digest: read the preview again',
                 ...pressed,
             ];
-            return { machine: machine.name(), preview, covered: false, differences, absent: [], plan };
+            return {
+                machine: machine.name(),
+                preview,
+                covered: false,
+                differences,
+                absent: [],
+                plan,
+            };
         }
         const { absent, strange } = uncovered(
             seen.steps,
@@ -182,7 +191,11 @@ export class Foreseeing {
             } catch (error) {
                 const failure = held(error);
                 const key = failure?.subject ?? '';
-                if (failure?.mode.code !== keyRefused.code || !left.has(key) || !machineOnly(error)) {
+                if (
+                    failure?.mode.code !== keyRefused.code ||
+                    !left.has(key) ||
+                    !machineOnly(error)
+                ) {
                     throw error;
                 }
                 left.delete(key);

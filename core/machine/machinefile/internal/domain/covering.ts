@@ -88,6 +88,18 @@ function strangeness(real: Held, seen: readonly Held[], mark: string): string {
     return `${real.key}: ${headline(real.does)}: ${why}`;
 }
 
+// value: where the preview shows the very step, from a place of its order on; -1 where it does not.
+function shownAt(
+    seen: readonly Held[],
+    real: Held,
+    of: { readonly from: number; readonly mark: string },
+): number {
+    return seen.findIndex(
+        (each, index) =>
+            index >= of.from && changedIn(filled(each, real, of.mark), real).length === 0,
+    );
+}
+
 // invariant: a plan is covered when each of its steps is one of the preview's, to the letter but for the version the
 // guest's manager chose, each previewed step met once at most and in the preview's order. A previewed step the plan
 // does not hold is no difference, since it does less: it is said as absent.
@@ -100,9 +112,7 @@ export function uncovered(
     const met = new Set<number>();
     let from = 0;
     for (const one of real) {
-        const at = seen.findIndex(
-            (each, index) => index >= from && changedIn(filled(each, one, mark), one).length === 0,
-        );
+        const at = shownAt(seen, one, { from, mark });
         if (at === -1) {
             strange.push(strangeness(one, seen, mark));
         } else {
@@ -110,7 +120,9 @@ export function uncovered(
             from = at + 1;
         }
     }
-    const absent = seen.filter((_, index) => !met.has(index)).map((one) => `${one.key}: ${headline(one.does)}`);
+    const absent = seen
+        .filter((_, index) => !met.has(index))
+        .map((one) => `${one.key}: ${headline(one.does)}`);
     return { absent, strange };
 }
 
@@ -135,6 +147,8 @@ export function moved(seen: Foreseen['sources'], real: Foreseen['sources']): rea
         if (is === undefined) {
             return [`${name}, which the preview read, was not read`];
         }
-        return JSON.stringify(was) === JSON.stringify(is) ? [] : [`${name} changed since the preview`];
+        return JSON.stringify(was) === JSON.stringify(is)
+            ? []
+            : [`${name} changed since the preview`];
     });
 }

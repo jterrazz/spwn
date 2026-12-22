@@ -49,6 +49,9 @@ import { plugins as drawn } from './internal/infrastructure/page/plugins.ts';
 
 export type { Root } from './internal/application/gateway/gateway.ts';
 
+// value: a guest that does not exist yet, and the version its managers answer, which a preview is planned with.
+export const blanks = { blank, unchosen } as const;
+
 // value: the store of the install records, which the engine keeps in its memory: only the owner's installs could
 // fill it again, so a reset never empties it.
 export const store = declare('plugins.installs', kept, installDocument, aboutInstall);
@@ -193,11 +196,7 @@ export type Standings = (context: Context, machine: Machine) => Promise<readonly
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
 // plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
 // files, so is a plugin that takes one; with no home or no door, so is an import, before it reads anything.
-export function composed(given: Given): {
-    readonly blanks: { readonly blank: typeof blank; readonly unchosen: string };
-    readonly part: Extension;
-    readonly standing: Standings;
-} {
+export function composed(given: Given): { readonly part: Extension; readonly standing: Standings } {
     const handed = handedOf(given);
     const plugins = new Plugins(handed);
     const drafted = { drafts: drafts(given.home), handed };
@@ -251,7 +250,6 @@ export function composed(given: Given): {
         keys: keysOf(handed),
     };
     return {
-        blanks: { blank, unchosen },
         part,
         standing: async (context, machine) => await standings(context, handed, machine),
     };

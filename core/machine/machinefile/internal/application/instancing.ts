@@ -26,8 +26,7 @@ const asking: Extension = {
     summary: 'What a machine says it is, read to hold its plan to a preview.',
 };
 
-// value: what previews are read with, and the memory of the machines created with one, which the calls of this brick and
-// the create of a machine share; none with no creation to tell a machine by.
+// value: what previews are read with, and the one memory of presses this brick and a create share.
 export function foreseeing(
     given: Pick<Foresee, 'blank' | 'unchosen'>,
     creation: Foresee['creation'] | undefined,
@@ -88,7 +87,10 @@ export type Followed = {
 // refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
 // made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as
 // the machine had it.
-export function instancing(files: Files, given: Followed): {
+export function instancing(
+    files: Files,
+    given: Followed,
+): {
     readonly follow: (
         context: Context,
         machine: string,
@@ -99,11 +101,11 @@ export function instancing(files: Files, given: Followed): {
 } {
     const machinefiles = new Machinefiles(files, given.keys, given.root);
     return {
-        follow: async (context, machine, file, press = { preview: '', word: '' }) => {
+        follow: async (context, machine, file, press) => {
             const opened = await given.open(context, machine);
             const input = { machinefile: file, nightly: null, 'no-nightly': '' };
             await machinefiles.follow(context, opened, input);
-            await pressed(context, given.seer, opened, { file, ...press });
+            await pressed(context, given.seer, opened, { file, preview: '', word: '', ...press });
         },
         resolved: async (context, file) =>
             followable(await machinefiles.resolved(context, file), ownersOf(given.keys)),

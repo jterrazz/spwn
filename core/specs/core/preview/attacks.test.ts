@@ -3,14 +3,14 @@ import { join } from 'node:path';
 
 import { defineExtension, machineSpace, runOnMachine } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
-import { uncovered } from '../../../machine/machinefile/internal/domain/covering.ts';
-import type { Held } from '../../../machine/machinefile/internal/domain/covering.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
+import { uncovered } from '../../../machine/machinefile/internal/domain/covering.ts';
+import type { Held } from '../../../machine/machinefile/internal/domain/covering.ts';
 import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';
-import { covered, create, file, preview, pressing, written } from '../__setup__/pressing.ts';
-import type { Pressing } from '../__setup__/pressing.ts';
+import { covered, create, file, pressing, preview, written } from './__setup__/pressing.ts';
+import type { Pressing } from './__setup__/pressing.ts';
 
 afterEach(settled);
 
@@ -21,6 +21,17 @@ const setup = (run: string, rest = ''): string =>
     `kind: plugin\nsummary: 'Sets the tool up.'\nrequires: [tool]\napp:\n    install:\n        script:\n            - run: '${run}'\n              installed-if: { path: /opt/setup }\n${rest}`;
 
 const same = 'curl -fsSL https://tools.example/setup.tgz -o setup.tgz';
+
+const stranger = (name: string): string =>
+    `${name} is not a machine this engine just created with a preview and left as it was made`;
+
+// value: a step that asks apt for `tool` at a version.
+const asks = (version: string): Held => ({
+    asked: { name: 'tool', version, way: 'apt' },
+    does: `install tool (${version}) with apt for tool`,
+    key: 'plugins',
+    run: ['apt-get', 'install', `tool=${version}`],
+});
 
 // value: each edit of a source between the preview and the plan, what does it, and every difference it is named by.
 const edits: readonly (readonly [string, (pressed: Pressing) => void, readonly string[]])[] = [
@@ -115,7 +126,8 @@ describe('attacks', () => {
         shelf.plugin.set('setup', before);
 
         // Then - covered
-        expect(await covered(on, digest)).toMatchObject({ covered: true, differences: [] });
+        const held = await covered(on, digest);
+        expect(held).toMatchObject({ covered: true, differences: [] });
     });
 
     // invariant: a script fetched from its address is not known before the machine reads it: the preview says so, and
@@ -165,7 +177,8 @@ describe('attacks', () => {
             key: 'greeting',
             says: 'what this key does is planned on the machine itself, once it exists',
         });
-        expect(await covered(on, seen.digest)).toMatchObject({
+        const held = await covered(on, seen.digest);
+        expect(held).toMatchObject({
             covered: false,
             differences: ['greeting: say hello: the preview showed no such step'],
         });
@@ -194,8 +207,6 @@ describe('attacks', () => {
         const followed = await covered(on, digest, 'web');
 
         // Then - none is covered, each by its reason
-        const stranger = (name: string): string =>
-            `${name} is not a machine this engine just created with a preview and left as it was made`;
         expect([web, lab, again, followed].map((one) => one.covered)).toStrictEqual(
             Array.from({ length: 4 }, () => false),
         );
@@ -227,11 +238,13 @@ describe('attacks', () => {
         // Then - the first is covered for its press alone, and neither the second nor one that replays the word is
         expect([mine.covered, mine.differences]).toStrictEqual([true, []]);
         expect(unsaid.differences).toStrictEqual(['dev was created by another press']);
-        expect(await again('theirs')).toMatchObject({
+        const theirs = await again('theirs');
+        const replayed = await again('mine');
+        expect(theirs).toMatchObject({
             covered: false,
             differences: ['dev was created by another press'],
         });
-        expect(await again('mine')).toMatchObject({
+        expect(replayed).toMatchObject({
             covered: false,
             differences: [
                 'dev is not a machine this engine just created with a preview and left as it was made',
@@ -246,22 +259,35 @@ describe('attacks', () => {
         await create(on, digest, { image: 'ubuntu-24.04' });
 
         // Then - the preview is not held to it
-        expect(await covered(on, digest)).toMatchObject({ covered: false });
+        const held = await covered(on, digest);
+        expect(held).toMatchObject({ covered: false });
     });
 
     test.each([
-        ['version', { release: '26.04' }, 'the preview is for the version 24.04, and the machine says 26.04'],
-        ['architecture', { arch: 'x86_64' }, 'the preview is for the architecture arm64, and the machine says x86_64'],
-    ])('a machine of another %s than the one previewed is not covered', async (_part, is, named) => {
-        // Given - a guest that says it is another
-        const { guest, on } = await pressing();
-        Object.assign(guest, is);
-        const { digest } = await preview(on);
-        await create(on, digest);
+        [
+            'version',
+            { release: '26.04' },
+            'the preview is for the version 24.04, and the machine says 26.04',
+        ],
+        [
+            'architecture',
+            { arch: 'x86_64' },
+            'the preview is for the architecture arm64, and the machine says x86_64',
+        ],
+    ])(
+        'a machine of another %s than the one previewed is not covered',
+        async (_part, is, named) => {
+            // Given - a guest that says it is another
+            const { guest, on } = await pressing();
+            Object.assign(guest, is);
+            const { digest } = await preview(on);
+            await create(on, digest);
 
-        // Then - the difference is named
-        expect(await covered(on, digest)).toMatchObject({ covered: false, differences: [named] });
-    });
+            // Then - the difference is named
+            const held = await covered(on, digest);
+            expect(held).toMatchObject({ covered: false, differences: [named] });
+        },
+    );
 
     // invariant: the guest fills a version and nothing else: words that are no version leave the plan uncovered.
     test('a guest that answers words in place of a version is not covered', async () => {
@@ -280,21 +306,18 @@ describe('attacks', () => {
     // be chosen at install may be filled, so a file that pins another version between the two is not covered.
     test('a version the preview did not leave to the machine is filled by none', () => {
         // Given - a step previewed at a version, and one previewed at the version the guest chooses
-        const step = (version: string) => ({
-            asked: { name: 'tool', version, way: 'apt' },
-            does: `install tool (${version}) with apt for tool`,
-            key: 'plugins',
-            run: ['apt-get', 'install', `tool=${version}`],
-        });
-
-        // Then - the plan at another version is outside the first and within the second, and never as administrator
         const mark = 'chosen-at-install';
         const strange = (seen: Held, real: Held) => uncovered([seen], [real], mark).strange.length;
+
+        // Then - the plan at another version is outside the first and within the second, and never as administrator
         expect([
-            strange(step('1.0'), step('2.0')),
-            strange(step(mark), step('2.0')),
-            strange(step(mark), { ...step('2.0'), root: true }),
-            strange(step(mark), { ...step('2.0'), asked: { ...step('2.0').asked, name: 'other' } }),
+            strange(asks('1.0'), asks('2.0')),
+            strange(asks(mark), asks('2.0')),
+            strange(asks(mark), { ...asks('2.0'), root: true }),
+            strange(asks(mark), {
+                ...asks('2.0'),
+                asked: { name: 'other', version: '2.0', way: 'apt' },
+            }),
         ]).toStrictEqual([1, 0, 1, 1]);
     });
 

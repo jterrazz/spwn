@@ -49,15 +49,15 @@ import type { Guest, Home, SSH } from './machine/machine/composition.ts';
 import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     followed,
-    forFleet,
     foreseeing,
+    forFleet,
     composed as machinefile,
     placed,
     resolved,
 } from './machine/machinefile/composition.ts';
 import { list } from './machine/machinefile/contract/machinefile.ts';
 import { judging, compose as overview } from './machine/overview/composition.ts';
-import { store as installs, composed as plugin } from './machine/plugin/composition.ts';
+import { blanks, store as installs, composed as plugin } from './machine/plugin/composition.ts';
 import type { Given as Plugged } from './machine/plugin/composition.ts';
 import { forgetting, lead, levelStore, compose as setting } from './machine/setting/composition.ts';
 import { here, compose as setup, store as setups } from './machine/setup/composition.ts';
@@ -193,7 +193,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
-            const { blanks, part: plugins, standing: items } = plugin({
+            const { part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
                 declared,
@@ -207,14 +207,13 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             const reads = { ...given.reads, checked, evidence: evidence(observing(given)) };
             const read = overview(given.needs, given.briefs, given.stopped, reads);
             const keys = [
-                ...given.keys,
-                ...defaultKeys(),
-                ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
+                ...[given, { keys: defaultKeys() }, plugins, prefs, read].flatMap((one) => one.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const of = { keys, library, project, root, seer: foreseeing(blanks, born, given) };
-            const files = machinefile({ ...of, journal, judges: judging(checked) });
-            builds.by = forFleet({ ...of, folder, open: given.open(files) });
+            const [judges, seer] = [judging(checked), foreseeing(blanks, born, given)];
+            const files = machinefile({ journal, judges, keys, library, project, root, seer });
+            const open = given.open(files);
+            builds.by = forFleet({ folder, keys, library, open, project, root, seer });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checks];

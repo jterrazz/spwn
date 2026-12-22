@@ -3,7 +3,6 @@ purpose: 'What a plugin brings to a machine: the order plugins are installed in,
 status: living
 language: go
 needs:
-    - core/engine/host
     - core/engine/system
     - core/kernel/call
     - core/kernel/configuration

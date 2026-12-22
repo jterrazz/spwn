@@ -123,7 +123,11 @@ export const listing = wire.document('MachinefileListing', {
 // value: one value a file ends up with, as it is written, and the file it comes from: the one named, or one it extends.
 export type Value = { readonly key: string; readonly value: unknown; readonly from: string };
 
-export const value = wire.document('Value', { key: wire.text(), value: wire.any(), from: wire.text() });
+export const value = wire.document('Value', {
+    key: wire.text(),
+    value: wire.any(),
+    from: wire.text(),
+});
 
 export type Explained = {
     readonly machine: string;

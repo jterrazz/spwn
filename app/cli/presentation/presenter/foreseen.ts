@@ -14,8 +14,8 @@ function table(columns: readonly string[], rows: readonly (readonly ReturnType<t
 // value: the system a preview was read for, its parts a word apart.
 function targeted(document: unknown): string {
     const target = held(document, 'target');
-    const system = text(target, 'distro') || text(target, 'system');
-    return [system, text(target, 'release'), text(target, 'arch')]
+    const [distro, system] = [text(target, 'distro'), text(target, 'system')];
+    return [distro === system ? '' : distro, system, text(target, 'release'), text(target, 'arch')]
         .filter((word) => word !== '')
         .join(' ');
 }
@@ -37,6 +37,7 @@ export function previewed(document: unknown, program: string): View {
         plain([text(one, 'manager'), asked(one)].filter((word) => word !== '').join(': ')),
         plain(yes(one, 'admin') ? 'administrator' : 'user'),
         plain(words(list(one, 'fetches'))),
+        plain(words(list(one, 'requires'))),
     ]);
     const steps = list(document, 'steps').map((one) => [
         cell(text(one, 'key'), 'strong'),
@@ -67,7 +68,10 @@ export function previewed(document: unknown, program: string): View {
             ],
             kind: 'fields',
         },
-        ...table(['plugin', 'what it is', 'installed by', 'runs as', 'fetches'], plugins),
+        ...table(
+            ['plugin', 'what it is', 'installed by', 'runs as', 'fetches', 'requires'],
+            plugins,
+        ),
         ...table(['key', 'does'], steps),
         ...table(['key', 'value', 'from'], values),
         ...table(['source', 'name', 'sum'], sources),
@@ -86,10 +90,7 @@ export function covered(document: unknown, program: string): View {
             cell('differs', 'strong', 'broken'),
             plain(words([one])),
         ]),
-        ...list(document, 'absent').map((one) => [
-            cell('left out', 'muted'),
-            plain(words([one])),
-        ]),
+        ...list(document, 'absent').map((one) => [cell('left out', 'muted'), plain(words([one]))]),
     ];
     return {
         blocks: [

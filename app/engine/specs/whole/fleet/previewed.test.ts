@@ -14,7 +14,7 @@ afterAll(async () => {
 function saidOf(stdout: string, list: string, field: string): readonly unknown[] {
     const rows = dataOf(stdout, list);
     return (Array.isArray(rows) ? rows : []).map((one: unknown) =>
-        typeof one === 'object' && one !== null ? Reflect.get(one, field) : undefined,
+        typeof one === 'object' && one !== null ? (Reflect.get(one, field) as unknown) : undefined,
     );
 }
 
@@ -50,14 +50,16 @@ describe('previewed', () => {
                     Array.from({ length: 5 }, () => [0, '']),
                 );
                 expect([
-                    dataOf(held.stdout, 'differences'),
-                    dataOf(held.stdout, 'absent'),
-                    dataOf(held.stdout, 'covered'),
-                ]).toStrictEqual([[], [], true]);
-                expect(doesOf(planned.stdout).length).toBe(doesOf(seen.stdout).length);
+                    ...['differences', 'absent', 'covered'].map((one) => dataOf(held.stdout, one)),
+                    doesOf(planned.stdout).length,
+                ]).toStrictEqual([[], [], true, doesOf(seen.stdout).length]);
                 expect(doesOf(planned.stdout).length).toBeGreaterThan(5);
-                expect(saidOf(seen.stdout, 'plugins', 'name')).toContain('@spwn/job-workspace');
-                expect(saidOf(seen.stdout, 'sources', 'name')).toContain('@spwn/job-base');
+                const named = ['plugins', 'sources'].flatMap((one) =>
+                    saidOf(seen.stdout, one, 'name'),
+                );
+                expect(
+                    ['@spwn/job-workspace', '@spwn/job-base'].filter((one) => !named.includes(one)),
+                ).toStrictEqual([]);
                 expect(
                     saidOf(seen.stdout, 'unknown', 'says').filter((one) =>
                         /what the command|the script/u.test(String(one)),

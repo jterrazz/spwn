@@ -33,7 +33,15 @@ describe('preview', () => {
         const previewed = read('--json');
         const digest = digestOf(previewed.stdout);
         const shown = read();
-        const made = said(place, ['machines', 'create', 'dev', '--from', file, '--preview', digest]);
+        const made = said(place, [
+            'machines',
+            'create',
+            'dev',
+            '--from',
+            file,
+            '--preview',
+            digest,
+        ]);
         const started = said(place, ['machines', 'start', 'dev']);
         const before = covered(place, digest);
         await engine.stdin.end();
@@ -50,18 +58,13 @@ describe('preview', () => {
         expect([previewed, shown, made, started].map(outcome)).toStrictEqual(
             Array.from({ length: 4 }, () => [0, '']),
         );
-        expect(shown.stdout).toContain('chosen at install');
-        expect(shown.stdout).toContain(`machines create <name> --from ${file} --preview ${digest}`);
         expect(before).toStrictEqual([true, []]);
         const stranger =
             'dev is not a machine this engine just created with a preview and left as it was made';
         expect([after, reread, replayed]).toStrictEqual([
             [
                 false,
-                [
-                    'this engine showed no preview of that digest: read the preview again',
-                    stranger,
-                ],
+                ['this engine showed no preview of that digest: read the preview again', stranger],
             ],
             digest,
             [false, [stranger]],

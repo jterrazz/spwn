@@ -1,5 +1,5 @@
 import { thisMac } from '../../../../../extension/machine.ts';
-import { unmade } from '../../../../../extension/told.ts';
+import { unmade as unborn } from '../../../../../extension/told.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
@@ -179,8 +179,8 @@ export function creationOf(shelf: Shelf): (context: Context, machine: string) =>
         if (machine === thisMac) {
             return thisMacCreation;
         }
-        if (machine === unmade) {
-            return unmade;
+        if (machine === unborn) {
+            return unborn;
         }
         const [rows] = await book.list(context);
         const found = rows

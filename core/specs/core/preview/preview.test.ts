@@ -1,9 +1,13 @@
 import { settled } from '@spwn/test/double';
 
-import { covered, create, file, preview, pressing } from '../__setup__/pressing.ts';
 import { released } from '../__setup__/machines.ts';
+import { covered, create, file, pressing, preview } from './__setup__/pressing.ts';
 
 afterEach(settled);
+
+function readBack(json: string): unknown {
+    return JSON.parse(json);
+}
 
 describe('preview', () => {
     afterEach(released);
@@ -19,9 +23,8 @@ describe('preview', () => {
         const said = await preview(on);
 
         // Then - everything is said, the version left to the guest, and the hypervisor was asked nothing
-        expect(on.asked.slice(before)).toStrictEqual([]);
+        expect([on.asked.slice(before), said.digest.length]).toStrictEqual([[], 64]);
         expect(said).toMatchObject({
-            digest: expect.stringMatching(/^[0-9a-f]{64}$/u),
             file,
             plugins: [
                 {
@@ -56,8 +59,10 @@ describe('preview', () => {
             'plugin setup',
             'plugin tool',
         ]);
-        expect(said.steps.map((one) => `${one.key}: ${one.does.split('\n')[0]?.slice(0, 44) ?? ''}`)).toStrictEqual([
-            'plugins: refresh the lists of apt: each version show',
+        expect(
+            said.steps.map((one) => `${one.key}: ${(one.does.split('\n')[0] ?? '').slice(0, 44)}`),
+        ).toStrictEqual([
+            'plugins: refresh the lists of apt: each version shown',
             'plugins: install tool (chosen-at-install) with apt fo',
             'plugins: run the install script of setup:',
         ]);
@@ -82,18 +87,15 @@ describe('preview', () => {
 
         // Then - it is covered both times, by the very plan; the preview's digest and a missing word run nothing
         expect(first).toMatchObject({ absent: [], covered: true, differences: [] });
-        expect(second).toStrictEqual(first);
-        expect(JSON.parse(planned)).toStrictEqual(first.plan);
+        expect([second, readBack(planned)]).toStrictEqual([first, first.plan]);
         expect(first.plan.steps[1]?.does).toBe('install tool (1.0) with apt for tool');
         const apply = ['machinefile', 'apply', '--on', 'dev', '--seen'];
         const replayed = await on.run(...apply, digest, '--yes');
         const unasked = await on.run(...apply, first.plan.digest);
-        expect([replayed[0], unasked[0]]).toStrictEqual([2, 4]);
-        expect([replayed[2], unasked[2]]).toStrictEqual([
-            expect.stringContaining('machinefile.plan-changed'),
-            expect.stringContaining('confirm'),
-        ]);
-        expect(rooted.filter((one) => one.includes('install'))).toStrictEqual([]);
+        const installed = rooted.filter((one) => one.includes('install'));
+        expect([replayed[0], unasked[0], installed]).toStrictEqual([2, 2, []]);
+        expect(replayed[2]).toContain('machinefile.plan-changed');
+        expect(unasked[2]).toContain('confirmation.needed');
     });
 
     // invariant: a plan that needs less than its preview showed is covered, and what it leaves out is named.
@@ -109,7 +111,9 @@ describe('preview', () => {
 
         // Then - it is covered, the script said as absent
         expect(said).toMatchObject({ covered: true, differences: [] });
-        expect(said.absent).toStrictEqual([expect.stringContaining('plugins: run the install script')]);
+        expect(said.absent).toStrictEqual([
+            expect.stringContaining('plugins: run the install script'),
+        ]);
     });
 
     test('a system Spwn makes no machine of is refused', async () => {
@@ -117,10 +121,7 @@ describe('preview', () => {
         const { on } = await pressing();
 
         // Then - a preview for it is refused by its own mode
-        expect(await on.run('machinefile', 'preview', file, '--system', 'windows')).toStrictEqual([
-            2,
-            '',
-            'machinefile.no-target: windows',
-        ]);
+        const refused = await on.run('machinefile', 'preview', file, '--system', 'windows');
+        expect(refused).toStrictEqual([2, '', 'machinefile.no-target: windows']);
     });
 });

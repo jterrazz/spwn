@@ -23,7 +23,10 @@ export const previewInput = {
         help: 'the system of the machine it would make: ubuntu, debian, linux or macos; linux when left out',
         how: 'flag',
     },
-    release: { help: 'the version of that system, like 24.04; not checked when left out', how: 'flag' },
+    release: {
+        help: 'the version of that system, like 24.04; not checked when left out',
+        how: 'flag',
+    },
     arch: { help: 'the architecture, like arm64; not checked when left out', how: 'flag' },
 } as const;
 

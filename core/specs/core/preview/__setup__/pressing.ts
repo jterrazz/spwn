@@ -1,10 +1,10 @@
-import type { Ran } from '../../../engine/system/contract/local.ts';
 import { join } from 'node:path';
 
-import { lay } from './laid.ts';
-import { debian } from './library.ts';
-import { fleet } from './machines.ts';
-import type { Fleet, Options } from './machines.ts';
+import type { Ran } from '../../../../engine/system/contract/local.ts';
+import { lay } from '../../__setup__/laid.ts';
+import { debian } from '../../__setup__/library.ts';
+import { fleet } from '../../__setup__/machines.ts';
+import type { Fleet, Options } from '../../__setup__/machines.ts';
 
 const encoder = new TextEncoder();
 
@@ -122,35 +122,71 @@ export type Covered = {
     readonly absent: readonly string[];
     readonly covered: boolean;
     readonly differences: readonly string[];
-    readonly plan: { readonly digest: string; readonly steps: readonly { readonly does: string }[] };
+    readonly plan: {
+        readonly digest: string;
+        readonly steps: readonly { readonly does: string }[];
+    };
 };
 
-async function answered<T>(on: Fleet, ...args: readonly string[]): Promise<T> {
+// value: whether an answer is a document that holds every key given, which its proof then reads.
+function holding(read: unknown, ...keys: readonly string[]): boolean {
+    return typeof read === 'object' && read !== null && keys.every((key) => key in read);
+}
+
+function isPreviewed(read: unknown): read is Previewed {
+    return holding(read, 'digest', 'plugins', 'sources', 'steps', 'unknown');
+}
+
+function isCovered(read: unknown): read is Covered {
+    return holding(read, 'absent', 'covered', 'differences', 'plan');
+}
+
+async function answered(on: Fleet, ...args: readonly string[]): Promise<unknown> {
     const [exit, out, told] = await on.run(...args);
     if (exit !== 0) {
         throw new Error(`${args.join(' ')}: ${String(exit)}: ${told}`);
     }
-    return JSON.parse(out) as T;
+    return JSON.parse(out);
 }
 
 export async function preview(on: Fleet, of = file): Promise<Previewed> {
-    return await answered(
+    const read = await answered(
         on,
-        ...['machinefile', 'preview', of, '--system', 'ubuntu', '--release', '24.04'],
-        ...['--arch', 'arm64'],
+        'machinefile',
+        'preview',
+        of,
+        '--system',
+        'ubuntu',
+        '--release',
+        '24.04',
+        '--arch',
+        'arm64',
     );
+    if (!isPreviewed(read)) {
+        throw new Error('the preview answered another document');
+    }
+    return read;
 }
 
 // value: a machine made from a file with the preview of that digest, and started.
 export async function create(
     on: Fleet,
     digest: string,
-    of: { readonly from?: string; readonly image?: string; readonly name?: string; readonly press?: string } = {},
+    of: {
+        readonly from?: string;
+        readonly image?: string;
+        readonly name?: string;
+        readonly press?: string;
+    } = {},
 ): Promise<void> {
     const { from = file, image, name = 'dev', press } = of;
     await answered(
         on,
-        ...['machines', 'create', name, '--from', from],
+        'machines',
+        'create',
+        name,
+        '--from',
+        from,
         ...(digest === '' ? [] : ['--preview', digest]),
         ...(press === undefined ? [] : ['--press', press]),
         ...(image === undefined ? [] : ['--image', image]),
@@ -165,5 +201,9 @@ export async function covered(
     press?: string,
 ): Promise<Covered> {
     const given = press === undefined ? [] : ['--press', press];
-    return await answered(on, 'machinefile', 'covered', digest, '--on', name, ...given);
+    const read = await answered(on, 'machinefile', 'covered', digest, '--on', name, ...given);
+    if (!isCovered(read)) {
+        throw new Error('the coverage answered another document');
+    }
+    return read;
 }

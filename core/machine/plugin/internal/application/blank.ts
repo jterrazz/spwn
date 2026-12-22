@@ -1,7 +1,8 @@
+import { noMachine } from '../../../../engine/host/host.ts';
 import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { unmade } from '../../../../extension/told.ts';
-import { noMachine } from '../../../../engine/host/host.ts';
 import { providers } from '../domain/providers/registry.ts';
+import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
 
 // value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
@@ -20,6 +21,12 @@ const folder = '/tmp/spwn-preview';
 // value: the probes a fresh guest answers alike, whatever its image: a program no image is taken to hold.
 const spelt = (words: readonly string[]): string => words.join('\u0000');
 const detected = new Set([...providers.values()].map((one) => spelt(one.detect)));
+
+// value: the words of a read with no word of the language it is asked in (`inC`).
+function bare(words: readonly string[]): readonly string[] {
+    const language = inC([]);
+    return language.every((word, at) => words[at] === word) ? words.slice(language.length) : words;
+}
 
 // value: the lists of what a manager holds, which a fresh guest answers with nothing in them.
 const listings = new Set([
@@ -43,7 +50,9 @@ function archive(command: readonly string[]): Ran | undefined {
     }
     const at = args.indexOf('--no-all-versions');
     if (program === 'apt-cache' && at !== -1) {
-        const stanzas = args.slice(at + 1).map((name) => `Package: ${name}\nVersion: ${unchosen}\n\n`);
+        const stanzas = args
+            .slice(at + 1)
+            .map((name) => `Package: ${name}\nVersion: ${unchosen}\n\n`);
         return { exit: 0, output: stanzas.join('') };
     }
     return program === 'dpkg-query' ? done : undefined;
@@ -69,13 +78,16 @@ function presence(command: readonly string[]): Ran | undefined {
         : undefined;
 }
 
+async function nowhere(): Promise<never> {
+    return await Promise.reject(noMachine.of('a new guest'));
+}
+
 // invariant: a blank guest answers from this closed table alone, and touches nothing: no guest, no hypervisor and no
 // network is asked. It answers what makes a plan say the most: nothing is installed, no file is in its home, and `git`
 // and `jq` are there, since a plan that lacks them leaves steps out. A read outside the table is answered as a program
 // the guest lacks and kept as unanswered, so what only the guest knows is named and never guessed.
 export function blank(facts: Traits): Blank {
     const unanswered = new Set<string>();
-    const nowhere = async (): Promise<never> => await Promise.reject(noMachine.of('a new guest'));
     const machine: Machine = {
         address: async () => await Promise.resolve(''),
         configuration: () => new Map(),
@@ -91,7 +103,8 @@ export function blank(facts: Traits): Blank {
         remember: nowhere,
         remove: nowhere,
         root: nowhere,
-        run: async (_context, ...command) => {
+        run: async (_context, ...words) => {
+            const command = bare(words);
             const body = served(command);
             if (body !== undefined) {
                 unanswered.add(`the script ${command.at(-1) ?? ''} serves`);
