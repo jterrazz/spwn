@@ -18,10 +18,12 @@ import type { Command, Extension } from '@spwn/core/extension';
 
 import { list, noJobManager, remove } from './contract/automations.ts';
 import {
+    asking,
     list as listJobs,
     removal,
     remove as removeJob,
 } from './internal/application/automations.ts';
+import { Marks } from './internal/application/marks.ts';
 import { automations as drawn } from './internal/application/page.ts';
 import { folder } from './internal/domain/automations.ts';
 
@@ -54,6 +56,7 @@ const removing: Omit<Command, 'call'> = {
 // files it reads and removes are the user's `~/Library/LaunchAgents` alone, through the one door of files; and its
 // removal asks the label typed again before anything runs.
 export function automations(): Extension {
+    const marks = new Marks();
     return defineExtension({
         name: 'automations',
         summary: 'See what runs on a Mac with no window, and remove it from a guest Mac.',
@@ -73,7 +76,14 @@ export function automations(): Extension {
                     refuses: ['automations.no-job-manager', 'automations.unreadable'],
                 },
             }),
-            defineCall({ command: removing, declaration: remove, plan: removal, run: removeJob }),
+            defineCall({
+                command: removing,
+                declaration: remove,
+                plan: removal,
+                run: async (context, machine, input) =>
+                    await removeJob(marks, context, machine, input),
+                sees: asking(marks),
+            }),
         ],
         pages: [
             {

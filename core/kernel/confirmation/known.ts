@@ -15,9 +15,9 @@ export const shared = new Mode({
 
 export const changed = new Mode({
     code: 'confirmation.changed',
-    repair: 'look at it as it is now, then type the name it has now',
+    repair: 'look again, then answer for what is there now',
     type: needsConfirmation,
-    when: 'nothing ran: what the question was about was renamed or made again since, so it is asked again',
+    when: 'nothing ran: this changed since you read it',
 });
 
 // value: a thing a person knows by its name and every program by its id, as it is now: the ids of the others that have

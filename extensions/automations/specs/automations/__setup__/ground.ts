@@ -1,7 +1,7 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine, System } from '@spwn/core/engine/extensiontest';
 import { systemOf } from '@spwn/core/engine/extensiontest/systems';
-import type { Ask, Document } from '@spwn/core/extension';
+import type { Ask, Document, Extension } from '@spwn/core/extension';
 import { defineSystem, macos } from '@spwn/test/double';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,8 +64,8 @@ export class Ground {
         );
     }
 
-    on(): Machine {
-        return newMachine('mac', automations()).on(this.system()).homed(this.home, backup);
+    on(extension: Extension = automations()): Machine {
+        return newMachine('mac', extension).on(this.system()).homed(this.home, backup);
     }
 }
 
