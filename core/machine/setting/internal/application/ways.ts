@@ -62,9 +62,9 @@ const linked: Find = (place, file) => {
     }
     const [from, copy] = [word(place), copyOf(place)];
     return {
-        repair: run(
-            `if [ -L ${from} ]; then rm -rf ${copy} && cp -RpL ${from} ${copy} && rm ${from}; fi; [ -e ${from} ] || mv ${copy} ${from}`,
-        ),
+        repair: `${run(
+            `if [ -L ${from} ]; then rm -rf ${copy}; if cp -RpL ${from} ${copy}; then ( trap '' HUP INT TERM; rm ${from} && mv ${copy} ${from} ); else rm -rf ${copy}; false; fi; elif [ ! -e ${from} ]; then mv ${copy} ${from}; fi`,
+        )}. If it ends on an entry cp cannot copy, nothing was changed: look at that entry, a link that leads nowhere or a file its user may not read, then mend it or take it away, and run the command again`,
         why: `${place} is a link`,
     };
 };
@@ -74,6 +74,19 @@ function shutOf({ kind }: ShutError, place: string, file: string): Way {
         return {
             repair: 'nothing in it was changed. Free some space on its disk, which may be full, then ask again',
             why: `the machine could not write ${place}`,
+        };
+    }
+    if (kind === 'mode') {
+        return {
+            repair: 'nothing in it was changed. Look at whether the disk of this home lets its user change the mode of a file, then ask again',
+            why: `the machine would not change the mode of the copy it writes ${place} from`,
+        };
+    }
+    if (kind === 'copy') {
+        const [from, copy] = [word(place), copyOf(place)];
+        return {
+            repair: run(`[ -e ${from} ] || mv ${copy} ${from}`),
+            why: `${place} is not there, and ${copy} holds what a repair that was cut copied of it`,
         };
     }
     if (kind === 'file') {
@@ -129,9 +142,25 @@ function numbered(lines: readonly number[]): string {
     return more > 0 ? `${said} and ${String(more)} more` : said;
 }
 
+// value: the command that converts a file to UTF-8 once: one that is UTF-8 already is left as it is.
+function guarded(file: string, from: string): string {
+    const convert = copying(file, `iconv -f ${from} -t UTF-8`);
+    return `iconv -f UTF-8 -t UTF-8 < ${word(file)} > /dev/null 2>&1 || { ${convert}; }`;
+}
+
 // invariant: a line already read as UTF-8 is never offered to a conversion, which would change a command or a path in
 // the options of a key; nor is a file converted twice.
-function textOf({ latin, lines, nul }: TextError, file: string): Way {
+function textOf({ latin, lines, nul, wide }: TextError, file: string): Way {
+    if (wide !== 'no') {
+        const convert = guarded(file, 'UTF-16');
+        return {
+            repair:
+                wide === 'whole'
+                    ? run(convert)
+                    : `on the machine, open ${file}, check every line and save it as UTF-8 text, then ask again`,
+            why: `${file} is UTF-16 text`,
+        };
+    }
     const at = numbered(lines);
     if (nul) {
         return {
@@ -144,8 +173,7 @@ function textOf({ latin, lines, nul }: TextError, file: string): Way {
     if (!latin) {
         return { repair: retype, why };
     }
-    const convert = copying(file, 'iconv -f LATIN1 -t UTF-8');
-    const command = `iconv -f UTF-8 -t UTF-8 < ${word(file)} > /dev/null 2>&1 || { ${convert}; }`;
+    const command = guarded(file, 'LATIN1');
     return {
         repair: `${retype}. If it was written in Latin-1, you can instead, from the home folder, run \`${command}\`, then ask again: it rewrites every accented letter of the file, so check its lines with options afterwards`,
         why,

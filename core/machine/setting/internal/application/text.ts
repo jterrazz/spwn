@@ -59,19 +59,37 @@ function latin(bytes: Uint8Array): boolean {
     );
 }
 
+// value: whether a file opens with the mark of UTF-16, and is it whole: every letter of it below U+0250, so no line in
+// another encoding was added to it, which a conversion would spoil.
+function wideOf(bytes: Uint8Array): 'no' | 'part' | 'whole' {
+    const [first, second] = bytes;
+    const little = first === 0xff && second === 0xfe;
+    if (!little && !(first === 0xfe && second === 0xff)) {
+        return 'no';
+    }
+    try {
+        const text = new TextDecoder(little ? 'utf-16le' : 'utf-16be', { fatal: true }).decode(bytes);
+        return /^[\u{1}-\u{24F}]*$/u.test(text) ? 'whole' : 'part';
+    } catch {
+        return 'part';
+    }
+}
+
 // value: a file that is no text Spwn could write back, by a NUL in it or by bytes that are no UTF-8: the numbers of the
-// lines at fault, never what they hold, and whether the file may be Latin-1.
+// lines at fault, never what they hold, and whether the file may be Latin-1 or is UTF-16.
 export class TextError extends Error {
     readonly latin: boolean;
     readonly lines: readonly number[];
     override readonly name = 'TextError';
     readonly nul: boolean;
+    readonly wide: ReturnType<typeof wideOf>;
 
     constructor(bytes: Uint8Array) {
         const nul = bytes.includes(0);
         super(`managed text must ${nul ? 'contain no NUL' : 'be valid UTF-8'}`);
         this.nul = nul;
         this.latin = latin(bytes);
+        this.wide = wideOf(bytes);
         this.lines = linesOf(bytes).flatMap((line, at) =>
             (nul ? line.includes(0) : !readable(line)) ? [at + 1] : [],
         );

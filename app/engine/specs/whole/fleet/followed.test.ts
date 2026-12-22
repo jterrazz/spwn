@@ -27,6 +27,7 @@ const states: readonly (readonly [name: string, made: string, added?: string, ro
             String.raw`printf '# caf\351\n' >> ${file}; chmod 400 ${file}`,
             '# café',
         ],
+        ['UTF-16', `iconv -f UTF-8 -t UTF-16 < ${file} > new && cat new > ${file} && rm new`],
         ['a NUL', String.raw`printf '# a\000b\n' >> ${file}`, '# ab'],
         [
             'a NUL beside Latin-1, read-only',
@@ -41,6 +42,7 @@ const states: readonly (readonly [name: string, made: string, added?: string, ro
         ],
         ['a link', `mv ${file} kept && ln -s ../kept ${file}`],
         ['a link of the folder', 'mv .ssh dot && ln -s dot .ssh && mkdir .ssh.spwn-copy'],
+        ['a repair of the folder cut before its copy took its name', 'mv .ssh .ssh.spwn-copy'],
         ['a second name', `ln ${file} kept`],
         ['a folder others write', 'chmod 777 .ssh'],
         ['a folder its group writes', 'chmod 770 .ssh'],
@@ -149,4 +151,40 @@ describe('followed', () => {
             states.map(([name]) => [name, [0, 0, 0, 0], [], [false, true], []]),
         );
     }, 180_000);
+
+    test('a linked folder with an entry nobody can copy is left whole, says what to look at, and is mended once that is gone', async () => {
+        // Given - his keys in a folder reached by a link, beside a link that leads nowhere
+        const { engine, place } = await openedOver('linux');
+        const seen: unknown[] = [];
+        try {
+            const home = realHome(place);
+            sharing(place, { first: { 'authorized-key': one }, next: { 'authorized-key': two } });
+            await started(place);
+            mkdirSync(join(home, 'dot'), { mode: 0o700 });
+            writeFileSync(join(home, 'dot', 'authorized_keys'), `${his.join('\n')}\n`, {
+                mode: 0o600,
+            });
+            ran(home, 'ln -s dot .ssh && ln -s /nowhere dot/gone');
+
+            // When - the sentence is followed as it is, then once the entry is taken away
+            const [, refused] = applied(place, 'next');
+            const command = /run `(?<command>[^`]+)`/u.exec(refused.stderr)?.groups?.command ?? '';
+            seen.push(
+                refused.stderr.includes('look at that entry, a link that leads nowhere'),
+                ran(home, command) !== 0,
+                readdirSync(home).filter((name) => name.endsWith('.spwn-copy')),
+                ran(home, '[ -L .ssh ] && rm dot/gone'),
+                ran(home, command),
+                applied(place, 'next')[1].exit,
+            );
+            const lines = readFileSync(join(home, file), 'utf8').split('\n');
+            seen.push(his.filter((line) => !lines.includes(line)));
+        } finally {
+            await engine.stdin.end();
+            await endedWithin(engine);
+        }
+
+        // Then - it failed and changed nothing, then mended the folder with every line of his
+        expect(seen).toStrictEqual([true, true, [], 0, 0, 0, []]);
+    }, 120_000);
 });

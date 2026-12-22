@@ -190,6 +190,8 @@ The writer preserves surrounding text. A last line without a line end
 gets one before the block, and keeps it once the block is taken back. It
 uses the block's requested mode. A read-only file is written too, and
 stays read-only. The next write removes the copy a cut
-one left. Files are written one at a time. [Rollback](internal/application/blocks.ts)
+one left. A folder that is gone while its `.spwn-copy` stands was
+cut out of a repair. It is never made anew, and the refusal says how to
+put it back. Files are written one at a time. [Rollback](internal/application/blocks.ts)
 can fail silently. Taking back leaves edited blocks alone and can
 leave the file, even empty, and its directory behind.

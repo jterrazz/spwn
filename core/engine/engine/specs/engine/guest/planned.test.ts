@@ -58,6 +58,23 @@ describe('planned', () => {
         expect(refused).toStrictEqual(want);
     });
 
+    test('a folder that is gone while the copy of a repair stands is never made anew', async () => {
+        // Given - a home whose folder of keys is only in the copy a cut repair left
+        const home = madeHome();
+        laid(home, { '.ssh.spwn-copy/authorized_keys': 'his\n' });
+        const files = filed(home);
+        const refused = [
+            await refusal(files.read(context, keys)),
+            await refusal(files.make(context, '.ssh')),
+        ];
+
+        // Then - reading and making it say so, and nothing is made
+        const why = ['system.failed', 'dev: .ssh'];
+        expect(refused.map((one) => one.slice(0, 2))).toStrictEqual([why, why]);
+        expect(refused[0]?.[2]).toContain('the copy a repair made of it');
+        expect(readdirSync(home)).toStrictEqual(['.ssh.spwn-copy']);
+    });
+
     test('a folder reached by a link is said as the folder, and a home of another account gets nothing', async () => {
         // Given - a linked folder, and a home that is root's
         const home = madeHome();

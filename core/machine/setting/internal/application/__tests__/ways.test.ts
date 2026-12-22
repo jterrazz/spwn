@@ -45,6 +45,18 @@ describe('ways', () => {
         expect(said).not.toContain('iconv');
     });
 
+    test('a file in UTF-16 is said as such, converted once and only when it is UTF-16 to its end', () => {
+        // Given - a file in UTF-16, and one that another program added a line of ASCII to
+        const wide = Buffer.from('\u{FEFF}key one\n# caf\u{E9}\n', 'utf16le').toString('latin1');
+        const [whole, part] = [told(wide), told(`${wide}key two\n`)];
+
+        // Then - both are named, and the second is never converted
+        expect(whole).toContain(`${file} is UTF-16 text;`);
+        expect(whole).toContain(command.replace('LATIN1', 'UTF-16'));
+        expect(part).toContain('check every line and save it as UTF-8 text');
+        expect(part).not.toContain('iconv');
+    });
+
     test('a file with many lines at fault names the first ten', () => {
         // Given - twelve lines at fault
         const said = told('\u00E9\n'.repeat(12));

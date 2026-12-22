@@ -20,6 +20,9 @@ const nothing = '-';
 // a setting reaches only the files named here, and none that may hold a secret is ever named.
 export const settable: readonly string[] = ['.ssh/authorized_keys'];
 
+// value: what the name of a copy ends with that a repair said to a person makes, and that no act of this door makes.
+export const repaired = '.spwn-copy';
+
 const { base64, basename, chmod, cmp, cp, dirname, find, id, ln, mkdir, mv, rm, sync } = system;
 
 // value: what the scripts open with, after the words of the home: `x` ends on a status and says where, from the home;
@@ -33,6 +36,8 @@ const helpers = [
     `d() { printf %s "$1" | ${base64} $b; }`,
     `u=$(${id} -u); o() { [ -n "$(${find} -H "$1" -prune -user "$u" -print)" ] || x 78 "$1"; }`,
     `s() { if [ "$1" = '${nothing}' ]; then if [ -e "$p" ] || [ -L "$p" ]; then exit 81; fi; else [ ! -L "$p" ] && [ -f "$p" ] && d "$1" | ${cmp} -s - "$p" || exit 81; fi; }`,
+    // invariant: a folder that is not there while its copy stands is the owner's, cut out of a repair: never made anew.
+    `v() { if [ ! -e "$1" ] && [ ! -L "$1" ] && [ -d "$1${repaired}" ]; then x 86 "$1"; fi; }`,
     `t() { g=$(${dirname} -- "$p"); [ -d "$g" ] || x 74 "$g"; o "$g"; [ -z "$(${find} -H "$g" -prune \\( -perm -020 -o -perm -002 \\) -print)" ] || x 83 "$g"; [ -w "$g" ] && [ -x "$g" ] || x 84 "$g"; }`,
     `k() { [ -f "$p" ] || exit 74; [ -z "$(${find} "$p" -links +1 -print)" ] || exit 75; o "$p"; }`,
 ].join('\n');
@@ -45,11 +50,11 @@ const swept = `m=$(${basename} -- "$p"); set +f; for f in "$g/.$m.spwn."*; do ca
 // the mode of a file that was not there. A read asks all a write asks, so a plan says what its write would refuse.
 const acts = {
     make: [
-        'c "$1"; if w "$1"; then [ -d "$p" ] || exit 74; exit 0; fi; t; umask 077',
+        'v "$h/$1"; c "$1"; if w "$1"; then [ -d "$p" ] || exit 74; exit 0; fi; t; umask 077',
         `${mkdir} -p -- "$h/$1" || exit 82`,
     ],
     read: [
-        `y=$h/$(${dirname} -- "$1"); if [ -L "$y" ]; then x 71 "$y"; fi`,
+        `y=$h/$(${dirname} -- "$1"); if [ -L "$y" ]; then x 71 "$y"; fi; v "$y"`,
         'w "$1"; e=$?; c "$1"; t; [ "$e" = 0 ] || exit 73; k; [ -r "$p" ] || exit 85',
         ...reading.slice(2),
     ],
@@ -59,21 +64,24 @@ const acts = {
         swept,
         'n="$g/.$m.spwn.$$"; if [ -e "$n" ] || [ -L "$n" ]; then exit 82; fi; umask 077',
         `trap '${rm} -f -- "$n"' EXIT`,
-        `if [ "$2" = '${nothing}' ]; then (set -C; : > "$n") && ${chmod} "$4" "$n"; else ${cp} -p -- "$p" "$n"; fi || exit 82`,
-        `if [ ! -w "$n" ]; then ${chmod} u+w "$n" && r=1 || exit 82; fi`,
+        `if [ "$2" = '${nothing}' ]; then (set -C; : > "$n") || exit 82; ${chmod} "$4" "$n" || exit 87; else ${cp} -p -- "$p" "$n" || exit 82; fi`,
+        `if [ ! -w "$n" ]; then ${chmod} u+w "$n" && r=1 || exit 87; fi`,
         `d "$3" > "$n" && d "$3" | ${cmp} -s - "$n" || exit 82`,
-        `if [ "$r" = 1 ]; then ${chmod} u-w "$n" || exit 82; fi`,
+        `if [ "$r" = 1 ]; then ${chmod} u-w "$n" || exit 87; fi`,
         `${sync} "$n" 2> /dev/null || ${sync} || exit 82`,
         's "$2"',
         `if [ "$2" = '${nothing}' ]; then ${ln} -- "$n" "$p" || exit 81; else ${mv} -f -- "$n" "$p" || exit 82; fi`,
     ],
 } as const;
 
-// value: the statuses that say a mode shuts its own user out, or that the disk took no write.
+// value: the statuses that say a mode shuts its own user out, that the disk took no write or no mode, or that a repair
+// was cut.
 const shut = new Map([
     [82, 'room'],
     [84, 'folder'],
     [85, 'file'],
+    [86, 'copy'],
+    [87, 'mode'],
 ] as const);
 
 // invariant: where a guest says an act stopped is believed only when it is the path asked or a folder on its way.
