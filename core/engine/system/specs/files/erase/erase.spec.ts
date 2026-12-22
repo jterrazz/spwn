@@ -138,16 +138,17 @@ describe('erase', () => {
                 await home.ground.chmod(home.at('.npm/_logs'), 0o500);
 
                 // When - it is erased
-                const said = await files.erase(context, '.npm').then(
-                    () => '',
-                    (error: unknown) => String(error),
-                );
+                const said = await files.erase(context, '.npm').then(() => '', String);
                 const names = await home.names('.');
                 const left = names.find((name) => name.startsWith('..npm.spwn-'));
                 if (left !== undefined) {
                     await home.ground.chmod(home.at(`${left}/_logs`), 0o700);
                 }
-                return [said === '', left === undefined, said.includes(`what is left of it is ${left}`)];
+                return [
+                    said === '',
+                    left === undefined,
+                    said.includes(`what is left of it is ${left}`),
+                ];
             });
 
             // Then - it went whole, or what it left is named
