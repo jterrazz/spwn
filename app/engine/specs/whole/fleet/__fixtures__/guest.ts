@@ -441,7 +441,7 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
     for (let at = 0; at + 1 < looked.length; at += 2) {
         const [kind, name = ''] = looked.slice(at);
         if (kind === 'path') {
-            exits.push(0);
+            exits.push(state.system === 'linux' && name.startsWith('/System/') ? 1 : 0);
             continue;
         }
         const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
