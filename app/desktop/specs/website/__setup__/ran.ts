@@ -49,17 +49,19 @@ const references = onDisk('specs/website/window/reference/*/*.json').map((path) 
     return `${lot} ${name.replace('.json', '').replaceAll('.', ' ')} is drawn where the demo draws it`;
 });
 const measured = new Set(passed.map(({ name }) => name));
+const unrun = files.filter((file) => !passed.some((one) => one.file === file));
+const unmeasured = references.filter((name) => !measured.has(name));
 const missing = [
-    ...files
-        .filter((file) => !passed.some((one) => one.file === file))
-        .map((file) => `ran no test: ${file}`),
-    ...references.filter((name) => !measured.has(name)).map((name) => `not measured: ${name}`),
+    ...unrun.map((file) => `ran no test: ${file}`),
+    ...unmeasured.map((name) => `not measured: ${name}`),
     ...told
         .filter(({ status }) => status !== 'passed')
         .map(({ file, name, status }) => `${status}: ${file}: ${name}`),
 ];
+const of = (all: readonly string[], left: readonly string[]): string =>
+    `${String(all.length - left.length)} of ${String(all.length)}`;
 process.stdout.write(
-    `${String(passed.length)} stories passed in ${String(files.length)} files, ${String(references.length)} references measured, from ${String(reports.length)} report(s)\n`,
+    `${String(passed.length)} stories passed, ${of(files, unrun)} files ran, ${of(references, unmeasured)} references measured, from ${String(reports.length)} report(s)\n`,
 );
 if (missing.length > 0 || files.length === 0 || references.length === 0) {
     process.stderr.write(`${missing.join('\n')}\nThe stories did not all run and pass.\n`);
