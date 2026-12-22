@@ -2,6 +2,7 @@ import { ENGINE_ACTS } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { DEADLINE } from '../deadline.ts';
+import { whileVisible } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { withoutGuests } from './placed.ts';
 import type { Known, Seen } from './placed.ts';
@@ -35,9 +36,12 @@ export function gateOf(link: Link, known: Seen, devices: Fleet['devices']): Gate
     const acting = (): Known => (stale() ? withoutGuests(known) : known);
     const fresh = async (): Promise<boolean> => {
         const { promise, resolve } = Promise.withResolvers<boolean>();
-        const late = link.timer.after(DEADLINE, () => {
-            resolve(false);
-        });
+        // invariant: a hidden window reads nothing, so its wait has no limit. The limit starts again once it is seen.
+        const late = whileVisible(link.visibility, () =>
+            link.timer.after(DEADLINE, () => {
+                resolve(false);
+            }),
+        );
         const stop = devices(() => {
             if (known.devices !== undefined && !stale()) {
                 resolve(true);

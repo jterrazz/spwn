@@ -4,6 +4,7 @@ import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { installs, names, updates } from '../domain/steps.ts';
+import { saidBeside } from './alongside.ts';
 import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
@@ -12,6 +13,7 @@ import { lost } from './held.ts';
 import type { Act, Notice } from './planning.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
+import type { LeftCopy } from './receipts.ts';
 
 // value: what an update of one record reads: the brick's handed ports, the machine, and the lists apt is asked from.
 type At = { readonly handed: Handed; readonly machine: Machine; readonly lists: Lists };
@@ -106,23 +108,33 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     });
 }
 
+// value: what an update runs, what it leaves, and what it says of the copies its steps replace besides their own.
+type Updates = {
+    readonly acts: readonly Act[];
+    readonly besides: readonly Notice[];
+    readonly left: readonly LeftCopy[];
+};
+
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
-// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new.
+// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. The
+// archive is removed once they are read. Those the update runs (`sifted`) are asked of the same one for what else they
+// replace.
 export async function updatedAll(
     context: Context,
-    handed: Handed,
-    machine: Machine,
+    at: Pick<At, 'handed' | 'machine'>,
     records: readonly Install[],
-): Promise<readonly Act[]> {
+    sifted: (acts: readonly Act[]) => Promise<Omit<Updates, 'besides'>>,
+): Promise<Updates> {
     return await reading(
         context,
-        machine,
+        at.machine,
         async (lists) => {
-            const acts: Act[] = [];
+            const all: Act[] = [];
             for (const record of records) {
-                acts.push(...(await updated(context, { handed, lists, machine }, record)));
+                all.push(...(await updated(context, { ...at, lists }, record)));
             }
-            return acts;
+            const { acts, left } = await sifted(all);
+            return { acts, besides: await saidBeside(context, { ...at, lists }, acts), left };
         },
         refreshingAnew,
     );

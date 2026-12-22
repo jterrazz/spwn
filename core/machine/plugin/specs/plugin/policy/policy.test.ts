@@ -3,14 +3,12 @@ import { settled } from '@spwn/test/double';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { source } from '../../../internal/application/source.ts';
 import { recordOf } from '../__setup__/bench.ts';
+import { recordedAs } from '../__setup__/recorded.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
 
 const context = background();
-const encoder = new TextEncoder();
-
 // value: a tool apt, Homebrew, Bun and uv can each install, and a script for Linux of its own, seen by what it creates.
 const tool =
     "kind: plugin\nsummary: 'A tool.'\napp:\n    install:\n        apt: [tool]\n        brew: tool\n        bun: tool\n        uv: tool\n        script:\n            - family: linux\n              run: make install\n              installed-if: { path: /usr/local/bin/tool }\n";
@@ -165,7 +163,7 @@ describe('policy', () => {
         const dev = world('linux', { '@fleet/tool': tool }, ['uv', 'apt:tool']);
         dev.shelf.lay(
             '@fleet/tool on dev',
-            `{"kind":"install","machine":"dev","plugin":"@fleet/tool","way":"apt","names":["tool"],"added":["tool"],"source":"${source(encoder.encode(tool), [])}"}`,
+            recordedAs('@fleet/tool', tool, { names: ['tool'], on: dev, way: 'apt' }),
         );
 
         // When - a file that prefers uv is planned

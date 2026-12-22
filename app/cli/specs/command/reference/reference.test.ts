@@ -39,4 +39,18 @@ describe('reference', () => {
                 .map(([call]) => call),
         ]).toStrictEqual([true, []]);
     });
+
+    test('each failure of the reference says the exit a command that ends on it takes', () => {
+        // Given - the rows of its failures, each its code and its exit
+        const rows = [
+            ...readFileSync(page, 'utf8').matchAll(
+                /^\| \[?`(?<code>[a-z0-9.-]+)`(?:\]\([^)]*\))? +\| (?<exit>\d?) +\|/gmu,
+            ),
+        ].map(({ groups }) => [groups?.code, groups?.exit] as const);
+
+        // Then - none is empty, one only ever met inside another included
+        expect(rows.length).toBeGreaterThan(300);
+        expect(rows.filter(([, exit]) => exit !== '1' && exit !== '2')).toStrictEqual([]);
+        expect(new Map(rows).get('engine.switch-unread')).toBe('1');
+    });
 });

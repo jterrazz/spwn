@@ -162,6 +162,7 @@ function failureOf(
         return {
             kind: 'refused',
             said: reason(told.failure),
+            ...(told.failure.code === create.unread ? { stale: true as const } : {}),
             ...(completed > 0 ? { completed } : {}),
         };
     }
