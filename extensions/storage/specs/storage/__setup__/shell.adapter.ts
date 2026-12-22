@@ -121,6 +121,12 @@ function tools(written: Readonly<Record<string, string>>): string {
     return `${folder}:/usr/bin:/bin`;
 }
 
+// value: where a shell finds an `id` that names a user with no program on Linux, so what other programs of this computer
+// hide is not said in a proof of what one of its own holds.
+export function alone(): string {
+    return tools({ id: '[ ! -d /proc/self/fd ] || { echo 4294967294; exit; }\nexec /usr/bin/id "$@"' });
+}
+
 // value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
 export function blinded(): string {
     return tools({ ls: '', perl: '' });

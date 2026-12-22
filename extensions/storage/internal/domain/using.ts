@@ -35,6 +35,14 @@ const linux = [
     `[ -n "$seen" ] || echo "${unsure}"; }`,
 ].join('\n');
 
+// invariant: a program caught as it starts or ends hides its files for a moment, so a look that cannot tell is made once
+// more, whole, and the second one is what is believed.
+const twice = [
+    `once() {\n${linux}\n}`,
+    `said=$(once); case "$said" in (*"${unsure}"*) sleep 1; said=$(once);; esac`,
+    String.raw`[ -z "$said" ] || printf "%s\n" "$said"`,
+].join('\n');
+
 // invariant: `lsof` is ended by the alarm it is started under after twenty seconds. An answer cut there, one that did
 // not end well and one that gives a program no file at all do not count; it writes a letter out of ASCII in its own
 // way, so a folder named with one is not told.
@@ -54,7 +62,7 @@ const mac = [
 // path with a line break is not told, since what is read says one path a line.
 export const look = [
     `look() { case "$here" in (*'
-'*) echo "${unsure}"; return;; esac; if [ -d /proc/self/fd ]; then\n${linux}\nelse\n${mac}\nfi; }`,
+'*) echo "${unsure}"; return;; esac; if [ -d /proc/self/fd ]; then\n${twice}\nelse\n${mac}\nfi; }`,
     'used=$(look)',
 ] as const;
 
