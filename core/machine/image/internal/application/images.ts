@@ -279,13 +279,7 @@ export class Images {
             return known.lockdown;
         }
         const [held, recorded] = await saying(name, this.store.recorded(context, name));
-        if (!recorded || held.machinefile === '') {
-            if (purpose === 'create') {
-                throw noImage.of(`${name}: no completed build establishes a locked login`);
-            }
-            return false;
-        }
-        return locks(name, held);
+        return locks(name, recorded ? held : undefined, purpose);
     }
 
     // invariant: only an image this Mac holds is deleted; its guest goes first, then its record.

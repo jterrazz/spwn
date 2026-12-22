@@ -1,5 +1,6 @@
 import { failed, notFound, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
+import { CpuCount } from './count.ts';
 
 export const notRunning = new Mode({
     code: 'machine.not-running',
@@ -92,11 +93,6 @@ export const badSize = new Mode({
     type: refused,
     when: 'a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes',
 });
-
-class CpuCount extends Mode {
-    override readonly repair = 'use a positive whole number of CPUs, for example `--cpus 2`';
-    override readonly when = 'the CPU count must be a positive whole number';
-}
 
 export const badCount = new CpuCount(badSize);
 
