@@ -57,7 +57,7 @@ async function carriedWith(
     prepared: Prepared,
     authorized: Authorized | undefined,
     word = true,
-): Promise<readonly [readonly Carried[], Error | undefined]> {
+): Promise<Awaited<ReturnType<NonNullable<Prepared['carry']>>>> {
     const carried = await prepared.carry?.(word ? given(context) : context, async (ran, step) => {
         const [program = '', ...args] = step.run();
         if (authorized === undefined) {
