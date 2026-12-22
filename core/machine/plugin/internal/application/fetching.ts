@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { kept } from '../../../../kernel/secret/screen.ts';
+import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { scriptTooLarge, stepFailed } from '../../contract/modes.ts';
 import { unheard, within } from '../domain/bounded.ts';
 import { way } from '../domain/method.ts';
@@ -25,7 +25,7 @@ export async function fetched(
     plugin: string,
     address: string,
 ): Promise<string> {
-    const said = kept(address);
+    const said = shownAddress(address);
     let got: Awaited<ReturnType<Machine['run']>>;
     try {
         got = await machine.run(

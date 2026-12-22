@@ -11,6 +11,11 @@ import { installing, plugins } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
 import { rootOf } from '../__setup__/sudo.adapter.ts';
 
+// value: a plugin whose one step is a script run by its name.
+function scripted(run: string): string {
+    return `kind: plugin\nsummary: 'A script.'\napp:\n    install:\n        script:\n            - run: ${run}\n              installed-if: { path: ~/.${run} }\n`;
+}
+
 describe('said', () => {
     afterEach(settled);
 
@@ -166,5 +171,28 @@ describe('said', () => {
         expect(recordedOutput(context)).toBe('script: move ~/.it aside');
         const told = await dev.command(...installing('script'));
         expect(told).toStrictEqual([1, '', failed?.message ?? '']);
+    });
+
+    test('a plan that stops names the plugins after it that no step was run for', async () => {
+        // Given - two scripts, the first of which fails
+        const beside = new Map([
+            ['one', scripted('install-one')],
+            ['two', scripted('install-two')],
+        ]);
+        const dev = inWorld('linux', { beside, store: false });
+        dev.scripts.set('install-one', () => ({ errors: '', exit: 3, output: '' }));
+        const context = recording(given(background()), 'plugins.install');
+        const keyOf = dev.part.keys?.find((one) => one.name === 'plugins');
+        const plan = await keyOf?.prepare?.(context, dev, '["one","two"]', []);
+
+        // When - the plan is carried
+        const [, failed] = (await plan?.carry?.(context, async () => {
+            throw new Error('no admin step');
+        })) ?? [[], undefined];
+
+        // Then - it says which failed and which was never tried
+        expect(failed?.message).toBe(
+            'plugins.step-failed: one: run the install script of one (exit 3); not tried: two',
+        );
     });
 });

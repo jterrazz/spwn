@@ -89,7 +89,7 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
             body,
             held: new Map(),
             source: one.source,
-        }).map((step) => ({ fetched: true, plugin: one.name, step }));
+        }).map((step) => ({ fetched: true, from: script.url, plugin: one.name, step }));
     }
     if (names(one.method).some((name) => !record.names.includes(name))) {
         throw stepFailed.of(

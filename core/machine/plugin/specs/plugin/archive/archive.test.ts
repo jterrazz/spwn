@@ -156,7 +156,7 @@ describe('archive', () => {
         [
             'reaches no source',
             reachedNot,
-            'http://ppa.example/ubuntu noble InRelease: Could not connect',
+            'http://withheld@ppa.example/ubuntu noble InRelease: Could not connect',
         ],
         [
             'does not know the key of a source that answered, beside one it took',
@@ -263,7 +263,7 @@ describe('archive', () => {
             'three days',
             3 * 86_400 + 60,
             [
-                'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed',
+                'the package list of http://withheld@ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed',
             ],
         ],
     ])(

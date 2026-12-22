@@ -1,3 +1,4 @@
+import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { holder } from '../../../../plugin/held.ts';
 import type {
     App,
@@ -142,8 +143,8 @@ export function shellOf(method: Method): 'bash' | 'sh' {
     return (method.script?.run ?? '') === '' ? (method.script?.shell ?? 'sh') : 'sh';
 }
 
-// invariant: the direct plan digest covers the displayed steps. Include the whole
-// source sum and every line, for an inline installer as for a file.
+// invariant: the direct plan digest covers the displayed steps. A hidden part of the address
+// that changed is a change of the source sum. Include the whole source sum and every line, for an inline installer as for a file.
 export function scriptedStep(name: string, method: Method, source: string): string {
     const { from, run, url } = method.script ?? {};
     if (from !== undefined && run !== undefined) {
@@ -160,5 +161,5 @@ export function scriptedStep(name: string, method: Method, source: string): stri
               `inline command from plugin ${source}:`,
               ...changeOf('', `${(run ?? '').replace(/\n$/u, '')}\n`),
           ].join('\n')
-        : `run the install script of ${name}, fetched from ${url} as the install runs${by}, of the plugin ${source}`;
+        : `run the install script of ${name}, fetched from ${shownAddress(url)} as the install runs${by}, of the plugin ${source}`;
 }
