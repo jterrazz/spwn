@@ -95,6 +95,22 @@ describe('wide', () => {
         expect(dev).toStrictEqual([0, '{"on":true}', '']);
     });
 
+    test('a machine whose switch cannot be read is not done: off, on and unset for every machine each name it and end 1', async () => {
+        // Given - both machines follow a file whose line for the probe is neither on nor off
+        const { run } = await composed({ declared: '{"probe":"maybe"}', follows: 'Machinefile' });
+
+        // When - the probe is turned off, on, then its choice removed, each for every machine
+        const told = [];
+        for (const verb of ['off', 'on', 'unset']) {
+            const [exit, answered, refused] = await run('extensions', verb, 'probe', '--all');
+            told.push([exit, answered.includes('"state":"unread"'), refused]);
+        }
+
+        // Then - each answer says what was not read, and each command ends 1 naming both machines
+        const undone = [1, true, `call.some-not-done: ${thisMac}, dev`];
+        expect(told).toStrictEqual([undone, undone, undone]);
+    });
+
     test('a choice made on this Mac alone never reaches its machines', async () => {
         // Given - the probe turned off on This Mac alone
         const { run } = await composed(none());
