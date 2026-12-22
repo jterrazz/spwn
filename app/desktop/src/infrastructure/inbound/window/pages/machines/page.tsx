@@ -228,7 +228,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
     const query: Query = 'query' in route ? route.query : {};
     const { filter, open } = usePage();
 
-    const { devices, slow, seen, view } = useFleetwide();
+    const { checked, devices, slow, seen, view } = useFleetwide();
     const { act, refused } = useActing(view);
     const rows = useRows(seen);
     const selection = useSelection(rows);
@@ -278,6 +278,7 @@ function Machines({ route }: { readonly route: Route }): ReactElement {
             ) : (
                 <>
                     <Cards acts={acts} cards={cards} selection={selection} />
+                    {checked === undefined ? null : <p className="mono t3 aged">{checked}</p>}
                     <LoadNote rows={rows} />
                 </>
             )}

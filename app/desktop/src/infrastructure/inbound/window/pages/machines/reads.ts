@@ -13,7 +13,8 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
-import { observed } from '../../parts/activity.ts';
+import { historyOf, observed } from '../../parts/activity.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { useRetry } from '../../parts/wait.tsx';
 import { listening, usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
@@ -37,7 +38,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
             .flatMap((id) =>
                 METRICS.map((metric) =>
                     listening(
-                        fleet.usage(id, metric, '1h'),
+                        historyOf(fleet, { id, metric }),
                         (read) => {
                             const value = observed(read, clock());
                             setSeries((before) => {
@@ -63,7 +64,18 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
     return series;
 }
 
+// value: when the Checks column was read, once it is old enough to need its date and has a result to date.
+function checkedOf(
+    health: Read<Served<readonly MachineChecks[]>>,
+    now: number,
+): string | undefined {
+    const listed = health.kind === 'read' ? servedOf(health.value) : undefined;
+    const date = listed?.some((one) => one.checks.length > 0) ? agedOf(health, now) : undefined;
+    return date && `Checks ${date}`;
+}
+
 export type Fleetwide = {
+    readonly checked: string | undefined;
     readonly slow: null | React.ReactElement;
     readonly devices: Read<readonly Device[]>;
     readonly seen: Seen;
@@ -73,7 +85,7 @@ export type Fleetwide = {
 // value: what the Machines page and a device's Machines tab read: the devices with their machines, the checks, the
 // value: Library's names, the operations running and each machine's usage.
 export function useFleetwide(): Fleetwide {
-    const { clock, fleet } = usePage();
+    const { fleet } = usePage();
     const [devices, slow] = useRetry(fleet.devices);
     const health = useRead<Served<readonly MachineChecks[]>>(fleet.health);
     const library = useRead<readonly LibraryEntry[]>(fleet.library);
@@ -88,7 +100,7 @@ export function useFleetwide(): Fleetwide {
         [known],
     );
     const usage = useUsage(ids);
-    const now = clock();
+    const now = useNow();
     return useMemo(() => {
         const seen: Seen = {
             devices: known,
@@ -105,7 +117,7 @@ export function useFleetwide(): Fleetwide {
             operations: seen.operations,
             usual: fleet.usual,
         };
-        return { devices, slow, seen, view };
+        return { checked: checkedOf(health, now), devices, slow, seen, view };
     }, [slow, devices, known, health, library, operations, usage, now, fleet]);
 }
 

@@ -9,9 +9,10 @@ import type {
 } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
-import { gb, stampOf } from '../../../../../application/fleet/said.ts';
+import { gb } from '../../../../../application/fleet/said.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { usePage, useRead } from '../../shell/context.tsx';
+import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
 import { capital, powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -87,15 +88,15 @@ function Kept({
 export function Awake({ here }: { readonly here: Here }): ReactElement {
     const { fleet } = here.held;
     const follow = useMemo(() => fleet.awake(here.spot.id), [fleet, here.spot.id]);
-    const { clock } = usePage();
     const read = useRead(follow);
+    const now = useNow();
     if (read.kind === 'waiting') {
         return <div aria-busy="true" className="bones" />;
     }
     if (read.kind === 'unread') {
         return <Unread said={read.said} />;
     }
-    return <Kept awake={servedOf(read.value)} here={here} stamp={stampOf(read, clock())} />;
+    return <Kept awake={servedOf(read.value)} here={here} stamp={agedOf(read, now)} />;
 }
 
 const SLOTS: Readonly<Record<string, Slot>> = {

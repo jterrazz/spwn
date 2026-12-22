@@ -10,6 +10,7 @@ import { module as extensions } from '../../pages/extensions/page.tsx';
 import { fixture, flat, hosted, NOW } from '../../pages/journal/__tests__/hosted.tsx';
 import { cpuOf } from '../../pages/machines/load.ts';
 import { module as post } from '../../pages/overview/page.tsx';
+import { historyOf } from '../activity.ts';
 
 const GB = 1024 ** 3;
 type End = 'gap' | 'low' | 'old';
@@ -103,6 +104,32 @@ describe('activity', () => {
             ]).toStrictEqual([true, true, true, true]);
         },
     );
+
+    test('a refresh keeps the chart for its quick wait, and gives it up once the wait is slow', () => {
+        // Given - a first wait, an answer, a quick refresh, then a refresh that never answers
+        const answer = { at: NOW, kept: false, kind: 'read', value: UNSERVED } as const;
+        const slow = { kind: 'waiting', retry: () => undefined } as const;
+        const lost = { kind: 'unread', said: 'No response.' } as const;
+        const told = [{ kind: 'waiting' }, answer, { kind: 'waiting' }, answer] as const;
+        const usage: Fleet['usage'] = () => (receive) => {
+            for (const read of [...told, { kind: 'waiting' } as const, slow, lost]) {
+                receive(read);
+            }
+            return () => undefined;
+        };
+
+        // When - a chart follows it
+        const heard: string[] = [];
+        historyOf(
+            { ...fixture('real'), usage },
+            { id: 'This Mac', metric: 'cpu' },
+        )((read) => {
+            heard.push(read.kind === 'waiting' && read.retry ? 'slow' : read.kind);
+        });
+
+        // Then - only the first wait and the slow one reach it, never the moment of a refresh
+        expect(heard).toStrictEqual(['waiting', 'read', 'read', 'slow', 'unread']);
+    });
 
     test('three separate peaks cannot combine into a warning', () => {
         // Given - sixty pairs ending with alternating spikes and low readings

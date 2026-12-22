@@ -12,6 +12,7 @@ import { cpuOf, diskOf, memoryOf } from './vitals.ts';
 export type { Around, Body } from './body.ts';
 
 export type Widget = Spans & {
+    readonly aged?: string;
     readonly body: Body;
     readonly by?: string;
     readonly figure: boolean;
@@ -183,11 +184,14 @@ export function widgetsOf(around: Around): readonly Widget[] {
             return [];
         }
         const resolved = resolvedOn(extension, around.seat);
-        const body = measured(key, around) ?? (resolved && kind.body?.(around, resolved));
-        return body ? [{ extension, key, kind, body }] : [];
+        const read = measured(key, around);
+        const body = read ?? (resolved && kind.body?.(around, resolved));
+        const aged = read && around.aged?.[key];
+        return body ? [{ aged, extension, key, kind, body }] : [];
     });
     const spans = spansOf(shown.map(({ kind }) => kind));
-    return shown.map(({ extension, key, kind, body }, at) => ({
+    return shown.map(({ aged, extension, key, kind, body }, at) => ({
+        ...(aged === undefined ? {} : { aged }),
         body,
         ...(extension.name === kind.title ? {} : { by: extension.name }),
         figure: kind.figure,

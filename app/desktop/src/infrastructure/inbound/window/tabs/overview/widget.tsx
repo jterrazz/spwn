@@ -216,7 +216,9 @@ export function WidgetBox({
                 >
                     {widget.title}
                 </button>
-                {widget.by === undefined ? null : <span className="by">{widget.by}</span>}
+                {widget.by === undefined && widget.aged === undefined ? null : (
+                    <span className="by">{widget.aged ?? widget.by}</span>
+                )}
             </div>
             <BodyOf acting={acting} body={widget.body} load={widget.title === 'Load'} />
         </section>

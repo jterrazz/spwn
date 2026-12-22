@@ -1,10 +1,36 @@
-import type { Series } from '../../../../application/fleet/model.ts';
-import type { Read, Served } from '../../../../application/fleet/read.ts';
+import type { Fleet } from '../../../../application/fleet/gateway.ts';
+import type { Metric, Series, Span } from '../../../../application/fleet/model.ts';
+import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { stamp } from '../../../../application/fleet/said.ts';
+import { FRESH } from './aged.ts';
 
-// value: two regular sampling intervals. A new receipt does not reset a sample's age.
-const FRESH = 120_000;
+// invariant: every chart and figure of activity is followed here. The history is read again each minute, and a chart in
+// invariant: place must not leave for the moment a refresh takes: a wait after an answer is told once it is slow enough
+// invariant: to offer a retry. The figure itself still ages by the date of its sample.
+export function historyOf(
+    fleet: Fleet,
+    {
+        id,
+        metric,
+        span = '1h',
+    }: { readonly id: string; readonly metric: Metric; readonly span?: Span },
+): Follow<Served<Series>> {
+    return (heard) => {
+        let drawn = false;
+        return fleet.usage(
+            id,
+            metric,
+            span,
+        )((read) => {
+            if (drawn && read.kind === 'waiting' && read.retry === undefined) {
+                return;
+            }
+            drawn = read.kind === 'read';
+            heard(read);
+        });
+    };
+}
 
 export function observed(read: Read<Served<Series>>, now: number): Series | undefined {
     if (read.kind !== 'read') {

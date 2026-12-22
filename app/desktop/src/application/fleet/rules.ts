@@ -110,11 +110,7 @@ export function checkRows(fleet: readonly MachineChecks[]): readonly CheckRow[] 
             rows.set(key, row);
             row.machinefiles.add(one.machinefile);
             const into =
-                check.state === 'fail'
-                    ? row.fail
-                    : check.state === 'unread'
-                      ? row.unread
-                      : row.pass;
+                check.state === 'fail' ? row.fail : check.state === 'pass' ? row.pass : row.unread;
             into.add(one.machine);
         }
     }
@@ -154,16 +150,33 @@ export function healthOf(fleet: readonly MachineChecks[]): Health {
     const unchecked = fleet.filter(
         (one) => one.checks.length > 0 && one.checks.every((check) => check.state === 'unread'),
     ).length;
+    const wholly = new Set(
+        fleet
+            .filter((one) => one.checks.every((check) => check.state === 'unread'))
+            .map((one) => one.machine),
+    );
+    const missing = rows.reduce(
+        (sum, row) => sum + [...row.unread].filter((machine) => !wholly.has(machine)).length,
+        0,
+    );
     const said =
         fail > 0
             ? `${plural(fail, 'check')} fail${fail > 1 ? '' : 's'} on ${plural(failingOn.size, 'machine')}`
             : pass === 0
               ? 'No checks read yet'
-              : 'Every check passes';
+              : missing > 0
+                ? 'No check fails'
+                : 'Every check passes';
     return {
         fail,
         failing: failingOn.size,
-        line: `${said}${unchecked > 0 ? ` · ${plural(unchecked, 'machine')} can't be checked` : ''}`,
+        line: [
+            said,
+            ...(missing > 0
+                ? [`${plural(missing, 'check')} ${missing > 1 ? 'have' : 'has'} no result`]
+                : []),
+            ...(unchecked > 0 ? [`${plural(unchecked, 'machine')} can't be checked`] : []),
+        ].join(' · '),
         pass,
         total: pass + fail,
         unchecked,

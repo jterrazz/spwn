@@ -7,6 +7,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { Head } from './head.tsx';
 import { Stated } from './stated.tsx';
 
@@ -123,12 +124,15 @@ export function Images({
     readonly open: (route: Route) => void;
     readonly update: (image: Image) => void;
 }): ReactElement {
+    const live = useNow();
+    const aged = images.kind === 'read' && !images.kept ? agedOf(images, live) : undefined;
     return (
         <>
             <Head open={open} tab="images" />
             <Stated label="Reading the System images" now={now} read={images}>
                 {(listed) => <Listed images={listed} update={update} />}
             </Stated>
+            {aged === undefined ? null : <p className="mono t3 aged">{aged}</p>}
         </>
     );
 }

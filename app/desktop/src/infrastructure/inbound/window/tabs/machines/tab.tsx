@@ -28,7 +28,7 @@ function SpawnHere({ press }: { readonly press: () => void }): ReactElement {
 // value: and without a checkbox; Spawn here while the device answers.
 function Machines({ machine }: { readonly machine: string }): ReactElement {
     const { announce, open } = usePage();
-    const { seen, view } = useFleetwide();
+    const { checked, seen, view } = useFleetwide();
     const { act } = useActing(view);
     const overlays = useOverlays();
     const rows = useMemo(
@@ -77,7 +77,10 @@ function Machines({ machine }: { readonly machine: string }): ReactElement {
                         verb={spawn}
                     />
                 ) : (
-                    <FleetTable acts={acts} drawn={{ kids: false, quiet: false }} rows={rows} />
+                    <>
+                        <FleetTable acts={acts} drawn={{ kids: false, quiet: false }} rows={rows} />
+                        {checked === undefined ? null : <p className="mono t3 aged">{checked}</p>}
+                    </>
                 )}
             </Section>
         </>

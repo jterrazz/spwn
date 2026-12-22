@@ -36,6 +36,9 @@
 .stile .sth b {
     font: var(--f-title);
 }
+.stile .sth .mono {
+    margin: 0 var(--sp2) 0 auto;
+}
 .stile .mt {
     color: var(--t3);
     font: var(--f-label);

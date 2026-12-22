@@ -136,12 +136,14 @@ function JobCard({
 }
 
 export function Summary({
+    aged,
     now,
     health,
     journal,
     open,
     rules,
 }: {
+    readonly aged: { readonly health: string | undefined; readonly rules: string | undefined };
     readonly health: Served<readonly MachineChecks[]> | undefined;
     readonly now: number;
     readonly journal: readonly JournalEntry[] | undefined;
@@ -152,6 +154,7 @@ export function Summary({
         <section aria-label="Health and rules" className="sx">
             <div className="sums">
                 <SummaryTile
+                    aged={aged.health}
                     open={() => {
                         open({ page: 'health' });
                     }}
@@ -159,6 +162,7 @@ export function Summary({
                     title="Checks"
                 />
                 <SummaryTile
+                    aged={aged.rules}
                     open={() => {
                         open({ page: 'rules' });
                     }}

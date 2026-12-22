@@ -4,7 +4,8 @@ import type { ReactElement } from 'react';
 
 import type { Metric, Series, Span } from '../../../../../application/fleet/model.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
-import { latest, loadState, observed, through } from '../../parts/activity.ts';
+import { historyOf, latest, loadState, observed, through } from '../../parts/activity.ts';
+import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
 import { useRetry } from '../../parts/wait.tsx';
 import { usePage, useReading } from '../../shell/context.tsx';
@@ -90,17 +91,17 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     const [span, setSpan] = useState<Span>('1h');
     const { fleet } = here.held;
     const probe = useMemo(
-        () => fleet.usage(here.spot.id, 'cpu', span),
+        () => historyOf(fleet, { id: here.spot.id, metric: 'cpu', span }),
         [fleet, here.spot.id, span],
     );
     const ram = useMemo(
-        () => fleet.usage(here.spot.id, 'memory', span),
+        () => historyOf(fleet, { id: here.spot.id, metric: 'memory', span }),
         [fleet, here.spot.id, span],
     );
     const [probed, slow] = useRetry(probe);
-    const { clock } = usePage();
-    const cpu = observed(probed, clock());
-    const memory = observed(useReading(ram).read, clock());
+    const now = useNow();
+    const cpu = observed(probed, now);
+    const memory = observed(useReading(ram).read, now);
     const power = powerOf(here);
     if (power !== 'on') {
         return (

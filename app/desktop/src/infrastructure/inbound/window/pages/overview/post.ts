@@ -119,6 +119,15 @@ export function lastCheck(health: readonly MachineChecks[] | undefined): number 
     return instants.length === 0 ? undefined : Math.max(...instants);
 }
 
+// invariant: the calm verdict rests on the checks and on an empty list of needs: it is as old as the older of them.
+export function lastRead(
+    health: readonly MachineChecks[] | undefined,
+    needs: Read<unknown>,
+): number | undefined {
+    const checked = lastCheck(health);
+    return checked === undefined || needs.kind !== 'read' ? checked : Math.min(checked, needs.at);
+}
+
 export function checkedAgo(at: number | undefined, now: number): string {
     return at === undefined ? '—' : ago(now - at, now);
 }

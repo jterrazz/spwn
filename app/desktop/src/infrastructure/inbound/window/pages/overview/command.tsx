@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import type { Device, MachineChecks, Need } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
-import { stampOf } from '../../../../../application/fleet/said.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -13,7 +13,7 @@ import { useAct, usePost } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { everyOne, lastCheck, lastChecked, rulesTile, served, valueOf } from './post.ts';
+import { everyOne, lastChecked, lastRead, rulesTile, served, valueOf } from './post.ts';
 import { Recent, Start } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 
@@ -59,6 +59,7 @@ function Needs({
     const list = valueOf(needs);
     const present = useMemo(() => list?.filter((one) => one.band === 'now'), [list]);
     const gone = useGone(present);
+    const stamp = agedOf(needs, now);
     if (needs.kind !== 'read') {
         return (
             <Section title="Needs you">
@@ -66,7 +67,6 @@ function Needs({
             </Section>
         );
     }
-    const stamp = stampOf(needs, now);
     const nowBand = present ?? [];
     if (nowBand.length === 0 && gone.length === 0) {
         const later = <Later around={around} needs={needs.value} />;
@@ -139,15 +139,17 @@ function statusOf(
 }
 
 export function CommandPost(): ReactElement {
-    const { clock, fleet, open } = usePage();
+    const { fleet, open } = usePage();
     const { view, devices, slow } = usePost();
     const act = useAct(view);
     const needs = useRead(fleet.needs);
     const results = useRead(fleet.health);
     const health = valueOf(results);
-    const rules = valueOf(useRead(fleet.rules));
+    const ruled = useRead(fleet.rules);
+    const rules = valueOf(ruled);
     const journal = served(useRead(fleet.journal));
-    const now = clock();
+    const now = useNow();
+    const aged = { health: agedOf(results, now), rules: agedOf(ruled, now) };
     if (devices.kind !== 'read' || slow !== null) {
         return <Waiting devices={devices} slow={slow} />;
     }
@@ -167,7 +169,7 @@ export function CommandPost(): ReactElement {
                     checked={
                         isUnserved(health)
                             ? 'Checks unavailable'
-                            : lastChecked(lastCheck(health), now)
+                            : lastChecked(lastRead(health, needs), now)
                     }
                     needs={needs}
                     now={now}
@@ -177,7 +179,14 @@ export function CommandPost(): ReactElement {
                 <Unchecked health={unchecked} rules={rulesTile(rules, journal, now)} />
             )}
             {unchecked ? null : (
-                <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
+                <Summary
+                    aged={aged}
+                    health={health}
+                    journal={journal}
+                    now={now}
+                    open={open}
+                    rules={rules}
+                />
             )}
             {first ? <Start library={view.library} /> : null}
             {first ? (

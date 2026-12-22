@@ -216,6 +216,9 @@
 .asof .asv {
     opacity: 0.6;
 }
+.aged {
+    padding: var(--sp2) 0;
+}
 
 .recorded summary {
     display: grid;

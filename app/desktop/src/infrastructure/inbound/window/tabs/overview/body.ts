@@ -42,9 +42,10 @@ export type Body =
     | { readonly kind: 'said'; readonly line: string; readonly text: string; readonly tone: Tone };
 
 // value: what the widgets of a place are drawn from: the place and its state, the extensions with their levels, the
-// value: needs, the operations, its usage series as served, and the clock.
+// value: needs, the operations, its usage series as served, the date of each answer no longer fresh, and the clock.
 export type Around = {
     readonly accounts?: readonly Account[] | undefined;
+    readonly aged?: Readonly<Record<string, string | undefined>>;
     readonly awake?: Awake | undefined;
     readonly network?: Network | undefined;
     readonly cpu: Series | undefined;
