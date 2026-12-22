@@ -159,6 +159,24 @@ async function nowhere(): Promise<never> {
     return await Promise.reject(noMachine.of('a new guest'));
 }
 
+// value: what a blank guest answers of a command handed an input: the script of the address it holds, read later.
+function servedTo(unanswered: Map<string, Unanswered['kind']>): Machine['runGiven'] {
+    return async (_context, input, ...words) => {
+        const command = bare(words);
+        const at = served(command, input);
+        if (at === undefined) {
+            const said = shownWords(command).join(' ').slice(0, 120);
+            unanswered.set(`what the command ${said} answers`, 'command');
+            return await Promise.resolve(missing);
+        }
+        unanswered.set(`the script ${at} serves`, 'script');
+        return await Promise.resolve({
+            exit: 0,
+            output: `# the script ${at} serves, read once the machine exists`,
+        });
+    };
+}
+
 // invariant: a blank guest answers from this closed table alone, and touches nothing: no guest, no hypervisor and no
 // network is asked. It answers what makes a plan say the most: nothing is installed, no file is in its home, and `git`
 // and `jq` are there, since a plan that lacks them leaves steps out. A read outside the table is answered as a program
@@ -204,20 +222,7 @@ export function blank(facts: Traits): Blank {
             }
             return await Promise.resolve(answered ?? standIn(command) ?? missing);
         },
-        runGiven: async (_context, input, ...words) => {
-            const command = bare(words);
-            const at = served(command, input);
-            if (at === undefined) {
-                const said = shownWords(command).join(' ').slice(0, 120);
-                unanswered.set(`what the command ${said} answers`, 'command');
-                return await Promise.resolve(missing);
-            }
-            unanswered.set(`the script ${at} serves`, 'script');
-            return await Promise.resolve({
-                exit: 0,
-                output: `# the script ${at} serves, read once the machine exists`,
-            });
-        },
+        runGiven: servedTo(unanswered),
         turn: nowhere,
         fileNaming: async () => await Promise.resolve(''),
         turnedHere: async () => await Promise.resolve(false),

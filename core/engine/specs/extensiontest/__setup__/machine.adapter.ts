@@ -254,8 +254,7 @@ export class Machine implements Handle {
         return await program.told(this.commandContext ?? background(), args);
     }
 
-    // value: one line a face asks of the engine, its target, yes and name typed beside its input, served as the engine
-    // serves a line, the target placed and the word judged by the wire; answered as the line the engine writes.
+    // value: one line a face asks of the engine, its target, yes and name typed beside its input, served by the wire.
     async served(asked: Readonly<Record<string, unknown>>): Promise<string> {
         return await servedLine(this.#calls(), asked);
     }

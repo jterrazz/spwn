@@ -25,5 +25,7 @@ export const nowhere: Machine = {
     run: absent,
     runGiven: absent,
     turn: absent,
+    fileNaming: absent,
+    turnedHere: absent,
     turnedOn: absent,
 };

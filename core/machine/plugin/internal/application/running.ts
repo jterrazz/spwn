@@ -23,7 +23,7 @@ import { besideNow } from './alongside.ts';
 import type { Foretold } from './alongside.ts';
 import { authorized, command } from './authorizing.ts';
 import { checked, signedOutStep, still } from './exact.ts';
-import { asUser, titleOf } from './guarding.ts';
+import { asUser, confined, titleOf } from './guarding.ts';
 import { heard } from './hearing.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
@@ -57,11 +57,6 @@ export function asked(context: Context, acts: readonly Act[]): void {
             throw unknownWrites.of(`${act.plugin}: ${act.step.does()}: ${why}`);
         }
     }
-}
-
-// value: whether a step runs confined on a Mac: a script, whose writes are not declared, that is no admin step.
-function confined(act: Act): boolean {
-    return act.step.unknown()[1] && !act.step.root();
 }
 
 // value: whether the plan's scripts run on a Mac, read once and only when the plan has one; on a Mac with no
