@@ -67,6 +67,10 @@ async function setup(present = true) {
         }
         return one.eligible;
     };
+    const look = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return one;
+    };
     const night = async () => {
         const [one] = await host.benches.inspect(context, claims);
         return { gone: one?.gone, manual: one?.manual };
@@ -96,6 +100,7 @@ async function setup(present = true) {
         await host.delete(context, id);
     };
     return {
+        look,
         list: async () => await host.machines(context),
         advance,
         another,
@@ -275,6 +280,34 @@ async function competing() {
     expect(decisions).toStrictEqual([kept, kept]);
 }
 
+// value: the night's proof alone: a guest that took the name is never offered, whatever its record still grants.
+async function unproven() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.delete(context, id);
+    await proof.opened.fetch(context, id, pinned);
+    const seen = await proof.look();
+    expect(seen).toMatchObject({ eligible: false, manual: true, stopped: false });
+}
+
+// value: the permission alone: once a night met another guest, the first one back under its name is proved again and
+// still never offered, however long it stays.
+async function withdrawn() {
+    const proof = await setup();
+    await proof.inspect();
+    await proof.opened.rename(context, id, 'another');
+    await proof.inspect();
+    await proof.opened.rename(context, 'another', id);
+    const back = await proof.look();
+    proof.advance();
+    const later = await proof.look();
+    const kept = { eligible: false, manual: false, stopped: true };
+    expect(back).toMatchObject({ ...kept, completed: '' });
+    expect(later).toMatchObject(kept);
+    const removed = await proof.remove();
+    expect(removed).toBe(false);
+}
+
 async function departed() {
     const proof = await setup();
     await proof.inspect();
@@ -323,6 +356,10 @@ describe('ownership', () => {
         'a guest missing only during ordinary listing confers no age on its replacement',
         replaced,
     );
+
+    test('a guest that took the name of a throwaway is not proved, and is never offered', unproven);
+
+    test('a permission withdrawn by a night is never given back to the first guest', withdrawn);
 
     test('a night forgets a throwaway only once its guest is known to be gone', departed);
 
