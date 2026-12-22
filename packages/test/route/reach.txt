@@ -22,6 +22,7 @@ git
 grep
 gzip
 head
+iconv
 id
 jq
 ld
