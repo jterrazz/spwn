@@ -72,8 +72,8 @@ machine names. A link at the folder or on its way is left, with everything
 it leads to. A folder with anything mounted in it is left whole, and
 so is one whose mounts cannot be read. An erase and a move refuse it too. A disk mounted higher, at `~/.npm` for
 example, does not protect `~/.npm/_cacache`: that folder is emptied. On a Mac
-Spwn asks `find` to stay on the disk of the folder. That was not tried with a
-disk mounted inside a cache, so unmount it first.
+Spwn reads the mounts `/sbin/mount` lists. That was not tried with a disk
+mounted inside a cache, so unmount it first.
 
 Spwn never empties a folder with something mounted in it, however often you
 ask. Empty it by hand, or lower `storage` in the Machinefile that asks for the
