@@ -1,6 +1,6 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Carries, Changed, Install, Planned, Shown } from '../../contract/documents.ts';
+import type { Carries, Changed, Planned, Shown } from '../../contract/documents.ts';
 import type {
     InstallInput,
     ListInput,
@@ -10,12 +10,9 @@ import type {
     UpdateInput,
 } from '../../contract/inputs.ts';
 import { notInstalled, noWay } from '../../contract/modes.ts';
-import type { Method } from '../domain/method.ts';
 import { way } from '../domain/method.ts';
-import { names } from '../domain/steps.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { heldOf } from './held.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recorded, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
@@ -25,9 +22,10 @@ import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
 import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
+import { present } from './standing.ts';
 import { switched } from './switching.ts';
 import { systemOf } from './system.ts';
-import { updatedAll } from './updating.ts';
+import { unlessGone, updatedAll } from './updating.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {
@@ -36,22 +34,6 @@ async function nothing(): Promise<void> {
 
 function words(given: string): readonly string[] {
     return given.split(/\s+/u).filter((one) => one !== '');
-}
-
-async function present(
-    context: Context,
-    machine: Machine,
-    method: Method | undefined,
-    record: Install | undefined,
-): Promise<boolean> {
-    if (method === undefined) {
-        return false;
-    }
-    if (way(method) === 'script') {
-        return record?.way === 'script' && record.begun !== true;
-    }
-    const required = names(method);
-    return required.length > 0 && required.every(await heldOf(context, machine, way(method)));
 }
 
 export class Plugins {
@@ -86,7 +68,7 @@ export class Plugins {
             throw await missingPlugin(context, this.#handed.library, input.plugin);
         }
         const at = records.find((record) => record.plugin === one.name);
-        const installed = await present(context, machine, one.method, at);
+        const installed = await present(context, machine, one, at);
         return {
             added: at?.added ?? [],
             installed,
@@ -100,8 +82,8 @@ export class Plugins {
 
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
     // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
-    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder of the plan's own and
-    // removed after (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
+    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep
+    // (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
     // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const records = await recordsOf(context, this.#handed, machine);
@@ -185,17 +167,19 @@ export class Plugins {
                 (keys.length === 0 || keys.includes(record.way)),
         );
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
-        const acts = await updatedAll(context, this.#handed, machine, chosen);
+        const { here, left } = await unlessGone(context, this.#handed, machine, chosen);
+        const acts = await updatedAll(context, this.#handed, machine, here);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
-            records: chosen.filter((record) => acts.some((act) => act.plugin === record.plugin)),
+            records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
             update: true,
             begun: nothing,
             ready: async () => {
                 await still(context, machine, acts);
             },
         });
-        return await settled(context, { handed: this.#handed, machine }, carried);
+        const moved = await settled(context, { handed: this.#handed, machine }, carried);
+        return left.length === 0 ? moved : { ...moved, notices: left.map((one) => one.says) };
     }
 
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {

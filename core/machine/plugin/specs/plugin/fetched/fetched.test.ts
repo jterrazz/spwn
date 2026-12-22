@@ -6,9 +6,11 @@ import { digestOf, planning, seeing } from '../__setup__/asked.ts';
 import {
     address,
     aMac,
+    archiveRead,
     bench,
     confine,
     fetchedPlugin,
+    fetchOf,
     installing,
     recordOf,
     requiring,
@@ -20,16 +22,7 @@ import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
 
-const fetching = [
-    'curl',
-    '-fsSL',
-    '--globoff',
-    '--proto',
-    '=https',
-    '--proto-redir',
-    '=https',
-    address,
-];
+const fetching = fetchOf(address);
 
 function curls(ran: readonly string[]): number {
     return ran.filter((line) => line.startsWith('curl ')).length;
@@ -47,7 +40,11 @@ async function installedFirst(): Promise<Bench> {
 
 // value: whether a line the machine ran is a script by its shell, never the read of the path a script creates.
 function shellRan(line: string): boolean {
-    return line.startsWith('/bin/sh ') && !line.startsWith('/bin/sh -c test -e ');
+    return (
+        line.startsWith('/bin/sh ') &&
+        !line.startsWith('/bin/sh -c test -e ') &&
+        line !== archiveRead.update
+    );
 }
 
 describe('fetched', () => {
@@ -195,6 +192,28 @@ describe('fetched', () => {
             undefined,
         ]);
     });
+
+    test.each([
+        [28, 'plugins.step-failed', 'did not answer whole within 60 seconds'],
+        [63, 'plugins.script-too-large', 'serves more than the 131072 bytes Spwn takes'],
+        [56, 'plugins.step-failed', 'stopped before its whole answer came'],
+    ])(
+        'a plan whose address curl gives up on with %i is refused in words that name the address',
+        async (exit, code, why) => {
+            // Given - an address curl gives up on
+            const { dev, root } = bench();
+            root.library.set('fetched', fetchedPlugin);
+            dev.answer('', exit, ...fetching);
+
+            // When - it is planned
+            const told = await dev.command(...planning('fetched'));
+
+            // Then - the address and the limit are said, and no shell ran
+            expect(told[0]).not.toBe(0);
+            expect(told[2]).toBe(`${code}: fetched: ${address} ${why}`);
+            expect(dev.ran.some(shellRan)).toBe(false);
+        },
+    );
 
     test('a fetched script is recorded by its address, and installed again it fetches nothing and runs nothing', async () => {
         // Given - the fetched plugin installed

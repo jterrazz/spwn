@@ -18,12 +18,14 @@ export type Runs = {
 
 // value: how a manager is asked, as the user, whether it holds exactly one package of a name: the words it runs,
 // given the options that say which lists it reads, and how its answer reads as the version it holds that very name
-// at, or none; and, for a manager that may reach root by itself, whether that answer says the package would (`climbs`);
-// and, for a manager that takes several names (`newest`), what it would have answered of each asked alone, read from
-// one answer of them all (`apart`), a name it answers otherwise, or not at all, left out.
+// at, or none; for one asked over the network by Spwn, why it could not be heard (`unheard`), which is not the same
+// as holding nothing; for a manager that may reach root by itself, whether that answer says the package would
+// (`climbs`); and, for a manager that takes several names (`newest`), what it would have answered of each asked alone,
+// read from one answer of them all (`apart`), a name it answers otherwise, or not at all, left out.
 export type Asking = {
     readonly asks: (name: string, options: readonly string[]) => readonly string[];
     readonly holds: (name: string, output: string) => string;
+    readonly unheard?: ((name: string, exit: number) => string | undefined) | undefined;
     readonly climbs?: ((output: string) => boolean) | undefined;
     readonly apart?:
         | ((names: readonly string[], output: string) => ReadonlyMap<string, string>)

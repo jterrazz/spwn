@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 
 function percent(share: number): string {
     return `${Math.max(0, Math.min(1, share)) * 100}%`;
@@ -69,14 +69,27 @@ export function ShareBar({
 // value: a chart's value that was never measured is null, drawn as a gap and never as a zero.
 export type Measured = null | number;
 
-function barTone(threshold: number | readonly number[], value: number, index: number) {
+// invariant: a bar past `line` is tinted from the line up; one its threshold names is tinted whole.
+function barOf(
+    { line, max, threshold }: Pick<Parameters<typeof Chart>[0], 'line' | 'max' | 'threshold'>,
+    value: number,
+    index: number,
+): { readonly className: string | undefined; readonly style: CSSProperties } {
+    const height = percent(value / max);
     const high = typeof threshold === 'number' ? value > threshold : threshold.includes(index);
-    return high ? 'hi' : undefined;
+    if (high || line === undefined || value <= line) {
+        return { className: high ? 'hi' : undefined, style: { height } };
+    }
+    const crossed: Record<'--line', string> = {
+        '--line': `${((line / Math.min(value, max)) * 100).toFixed(2)}%`,
+    };
+    return { className: 'peak', style: { height, ...crossed } };
 }
 
 export function Chart({
     axis,
     label,
+    line,
     max,
     say,
     threshold,
@@ -84,6 +97,8 @@ export function Chart({
 }: {
     readonly axis: readonly [string, string, string];
     readonly label: string;
+    // value: the value a bar may stand above for a moment: only its part over it is tinted.
+    readonly line?: number | undefined;
     readonly max: number;
     readonly say: (value: number) => string;
     readonly threshold: number | readonly number[];
@@ -106,12 +121,11 @@ export function Chart({
                         <i className="gap" key={at} />
                     ) : (
                         <i
-                            className={barTone(threshold, value, at)}
+                            {...barOf({ line, max, threshold }, value, at)}
                             key={at}
                             onMouseEnter={() => {
                                 hover(at);
                             }}
-                            style={{ height: percent(value / max) }}
                         />
                     ),
                 )}

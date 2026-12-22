@@ -75,7 +75,8 @@ describe('images', () => {
         const shelf = inProcess();
         const i = images(technology, shelf);
         await fake(technology).fetch(context, 'macos', older);
-        plant(shelf, { fetched: '2026-10-01T09:00:00Z', name: 'macos', source: older });
+        const guest = await technology.identity(context, 'macos');
+        plant(shelf, { fetched: '2026-10-01T09:00:00Z', guest, name: 'macos', source: older });
 
         // When - its state is read, every image held is updated, and its state read again
         const before = await state(i);

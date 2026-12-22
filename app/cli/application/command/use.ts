@@ -1,12 +1,21 @@
 import { openOf } from '@spwn/core/engine/engine/contract/open';
-import { here, noneBefore, noTerminal, useOf } from '@spwn/core/engine/engine/contract/use';
+import {
+    here,
+    noMachine,
+    noneBefore,
+    noTerminal,
+    useOf,
+} from '@spwn/core/engine/engine/contract/use';
 import type { Choice, Used } from '@spwn/core/engine/engine/contract/use';
 import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held } from '@spwn/core/kernel/failure/failure';
 
 import type { Output } from '../gateway/output.ts';
-import { terminalName } from '../gateway/uses.ts';
+import { BrokenError, terminalName } from '../gateway/uses.ts';
+import type { Uses } from '../gateway/uses.ts';
+import { known } from './existing.ts';
 import { answeredHere } from './local.ts';
 import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
@@ -41,24 +50,69 @@ function said(terminal: string, choice: Choice | undefined): Used {
 
 // invariant: a command that runs in no terminal has no `use`: bare, it answers This Mac, where every command it types
 // runs, and a machine named is refused before anything is read. Bare, `use` answers the machine the terminal uses,
-// This Mac when it chose none. A machine named is kept as it is typed, This Mac as no machine, and is judged where it
-// is used, as `--on` judges it; `-` takes the one used before, which the machine it leaves becomes in turn, and is
-// refused when the terminal used no other. The choice is kept whole.
+// This Mac when it chose none. A machine named is kept as it is typed, This Mac as no machine, once it is known to be
+// there; `-` takes the one used before, by its new name when it was renamed, which the machine it leaves becomes in
+// turn, and is refused when the terminal used no other. The choice is kept whole. A choice that is not whole is
+// refused bare, and is replaced by the machine named: `-` and This Mac both bring the terminal back to This Mac, since
+// the one used before cannot be read either.
 async function chose(run: Run, context: Context, typed: string): Promise<Used> {
-    const { now = () => new Date(), terminal = '', uses } = run.composed;
+    const { now = () => new Date(), uses } = run.composed;
+    const terminal = (await run.composed.terminal?.()) ?? '';
     if (!terminalName.test(terminal) || uses === undefined) {
         if (typed === '') {
             return { before: '', machine: here, since: '', terminal: '' };
         }
         throw noTerminal.of(terminal);
     }
-    const kept = await uses.read(context, terminal);
     if (typed === '') {
-        return said(terminal, kept);
+        return said(terminal, await uses.read(context, terminal));
     }
-    const next = choiceOf(machineFor(typed, kept, terminal), kept, now());
+    const { kept, lost } = await leaving(uses, context, terminal);
+    const named = machineFor(lost && typed === back ? here : typed, kept, terminal);
+    const machine = typed === back ? await current(uses, context, named) : named;
+    await judged(run, context, machine);
+    const next = choiceOf(machine, kept, now());
     await uses.write(context, terminal, next);
     return said(terminal, next);
+}
+
+// value: the name a machine has now: the new one when it was renamed, its own otherwise.
+async function current(uses: Uses, context: Context, named: string): Promise<string> {
+    const renamed = named === '' ? '' : await uses.renamed(context, named);
+    return renamed === undefined || renamed === '' ? named : renamed;
+}
+
+// value: the choice a terminal leaves for another, and whether it was lost: a file that is not one whole choice, which
+// the new one replaces. Any other refusal of the file or its folder refuses the new choice too.
+async function leaving(
+    uses: Uses,
+    context: Context,
+    terminal: string,
+): Promise<{ readonly kept: Choice | undefined; readonly lost: boolean }> {
+    try {
+        return { kept: await uses.read(context, terminal), lost: false };
+    } catch (error) {
+        if (!(held(error)?.unwrap() instanceof BrokenError)) {
+            throw error;
+        }
+        return { kept: undefined, lost: true };
+    }
+}
+
+// invariant: a machine the engine does not know is refused with the names it does, and nothing is kept; with no engine to
+// answer, the machine is kept and said to be unchecked, since the terminal's choice is made with Spwn closed as open.
+async function judged(run: Run, context: Context, machine: string): Promise<void> {
+    if (machine === '') {
+        return;
+    }
+    const found = await known(run, context, machine);
+    if (found === undefined) {
+        run.composed.header?.unchecked(machine);
+        return;
+    }
+    if (!found.there) {
+        throw noMachine.of(`${machine}; there is ${found.names.join(', ')}`);
+    }
 }
 
 // value: the machine `use` keeps for the word typed, none for This Mac: `-` takes the one used before, and is refused
@@ -95,8 +149,8 @@ function inOrder(used: Used): Used {
     };
 }
 
-// invariant: `use` is answered here and by no engine, open or not: it is the state of the terminal that types it,
-// read by its words, its argument and its help as every command is. Words that name no `use` are not asked here.
+// invariant: `use` is answered here, with an engine or without: it is the state of the terminal that types it, read by
+// its words, its argument and its help as every command is, and an engine is asked only which machines there are. Words that name no `use` are not asked here.
 export async function use(
     run: Run,
     context: Context,
@@ -126,7 +180,8 @@ export async function use(
 // invariant: a choice whose machine was renamed while the engine could not rewrite it follows the new name, and says
 // it first; the choice is rewritten to it, and one that cannot be rewritten says it again at the next command.
 export async function followed(run: Run, context: Context, choice: Choice): Promise<Choice> {
-    const { header, terminal = '', uses } = run.composed;
+    const { header, uses } = run.composed;
+    const terminal = (await run.composed.terminal?.()) ?? '';
     const machine = choice.machine ?? '';
     const now = await uses?.renamed(context, machine);
     if (now === undefined || now === '') {

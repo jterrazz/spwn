@@ -31,16 +31,26 @@
     flex-wrap: wrap;
     align-items: center;
     align-content: flex-start;
-    gap: 0 var(--sp2);
     min-height: 20px;
-    margin-top: var(--sp1);
+    margin: var(--sp1) 0 0 -20px;
+    clip-path: inset(0 0 0 20px);
     color: var(--t2);
     white-space: nowrap;
     overflow: hidden;
     min-width: 0;
 }
+/* invariant: each fact brings its own dot in the margin the line is clipped of, so a fact that wraps never starts its
+   line with one. */
 .mh .facts > * {
+    position: relative;
     flex: none;
+    padding-left: 20px;
+}
+.mh .facts > *::before {
+    content: '·';
+    position: absolute;
+    left: 8px;
+    color: var(--t3);
 }
 .mh .facts > :first-child {
     flex: 0 1 auto;
@@ -48,11 +58,6 @@
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-.mh .facts > * + *::before {
-    content: '·';
-    padding-right: var(--sp2);
-    color: var(--t3);
 }
 .mh .facts .lnk {
     color: var(--t2);

@@ -53,13 +53,10 @@
 }
 .spark i {
     flex: 1;
-    background: var(--t4);
+    background: var(--bar);
     background-clip: padding-box;
     border-right: 2px solid transparent;
     min-height: 2px;
-}
-.spark i.hi {
-    background-color: var(--warn);
 }
 @container pg (max-width:760px) {
     .wg {
@@ -160,16 +157,34 @@
         padding: 18px;
         gap: 8px;
     }
-    .in .wgrid[data-histories] > .wg:is([data-widget='cpu'], [data-widget='memory']) {
-        grid-column: 1;
-        grid-row: span 2;
-        padding: 22px;
-    }
+    /* invariant: the load is what a person comes for: its chart takes the height of three cards, and a memory that
+       hardly moves the height of one. */
     .in .wgrid[data-histories] > .wg[data-widget='cpu'] {
-        grid-row: 1/3;
+        grid-column: 1;
+        grid-row: 1/4;
+    }
+    .in .wgrid[data-histories] > .wg[data-widget='cpu'] .spark {
+        flex: 1;
+        margin-top: var(--sp3);
     }
     .in .wgrid[data-histories] > .wg[data-widget='memory'] {
-        grid-row: 3/5;
+        display: grid;
+        grid-column: 1;
+        grid-row: 4;
+        grid-template-columns: minmax(150px, auto) minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        column-gap: var(--sp5);
+    }
+    .wgrid[data-histories] > .wg[data-widget='memory'] > .wgh {
+        grid-column: 1/-1;
+    }
+    .in .wgrid[data-histories] > .wg[data-widget='memory'] > .spark {
+        grid-column: 2;
+        grid-row: 2/4;
+        height: auto;
+        min-height: 48px;
+        align-self: stretch;
+        margin: 0;
     }
 }
 .wgrid:has(> .wg[aria-label='Load']) .spark {
@@ -191,4 +206,8 @@
         font: var(--f-verdict);
         white-space: normal;
     }
+}
+
+.strained[data-strain='Overloaded'] {
+    color: var(--warn);
 }

@@ -2,18 +2,22 @@ import { background, withMaintenance } from '../../../../../kernel/confirmation/
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import type { Image } from '../../../contract/documents.ts';
 import { buildLeft } from '../../../contract/modes.ts';
 import { buildsLeft, settled } from '../../../internal/infrastructure/own/interrupted.ts';
 import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
 
 const context = background();
-const row = {
-    name: devGuest,
-    repair: `If nothing of yours is in ${devGuest}, run \`spwn images delete ${devGuest} --confirm ${devGuest}\`. It removes that guest alone. Your images and machines stay.`,
-    source: base,
-    state: 'interrupted',
-    system: '',
+// value: the row of that guest, and the repair of it by what is known: nothing, or that it is another one.
+const repairs = {
+    none: `If nothing of yours is in ${devGuest}, run \`spwn images delete ${devGuest} --confirm ${devGuest} --unproved ${devGuest}\`. It removes that guest alone. Your images and machines stay.`,
+    other: `The guest ${devGuest} is not one Spwn made. Rename it, or delete it yourself, with Tart. Your images and machines stay.`,
 };
+
+function rowOf(proof: 'none' | 'other'): Image {
+    const row = { name: devGuest, repair: repairs[proof], source: base, state: 'interrupted' };
+    return { ...row, system: '', ...(proof === 'none' ? { unproved: 'unkept' as const } : {}) };
+}
 
 // value: dev held whole, and the guest its next build was cut in, up, its identity kept as `proof` says; and what
 // settles it as an engine that opens does, `free` saying whether nothing else holds the turn and the images.
@@ -122,7 +126,7 @@ describe('interrupted', () => {
                 await standing(),
                 listed.at(-1),
                 await images.show(context, { image: devGuest }),
-                need?.repair.includes(`spwn images delete ${devGuest} --confirm ${devGuest}`),
+                need?.repair,
                 others,
             ]).toStrictEqual([
                 true,
@@ -130,22 +134,22 @@ describe('interrupted', () => {
                 true,
                 'behind',
                 [devGuest, 'dev', 'neighbor'],
-                row,
-                row,
-                true,
+                rowOf(proof),
+                rowOf(proof),
+                repairs[proof],
                 [],
             ]);
         },
     );
 
-    test.each(['none', 'other', 'same'] as const)(
+    test.each(['none', 'same'] as const)(
         'images delete of a build guest whose kept identity is %s takes it alone, and the build goes on',
         async (proof) => {
             // Given - a guest a build was cut in, beside dev whole
             const { ask, images, standing } = await cut(proof);
 
             // When - it is deleted by its own name, then dev is built
-            const deleted = await images.delete(context, { image: devGuest });
+            const deleted = await images.delete(context, { image: devGuest, unproved: devGuest });
             const left = await standing();
             const again = await ask();
 

@@ -15,9 +15,10 @@ export function versionOf(held: ReadonlySet<string>, argv: readonly string[]): R
 // value: what the Python index answers of a project, asked by curl as the user: the one project of that very name at
 // 1.0.0.
 export function indexAnswers(argv: readonly string[]): Ran | undefined {
-    const project = /^curl -fsSL --globoff https:\/\/pypi\.org\/pypi\/(?<name>[^/]+)\/json$/u.exec(
-        argv.join(' '),
-    )?.groups?.name;
+    const project =
+        /^curl -fsSL --globoff --connect-timeout 20 --max-time 60 --max-filesize 67108864 https:\/\/pypi\.org\/pypi\/(?<name>[^/]+)\/json$/u.exec(
+            argv.join(' '),
+        )?.groups?.name;
     return project === undefined
         ? undefined
         : { exit: 0, output: `{"info":{"name":"${project}","version":"1.0.0"}}\n` };

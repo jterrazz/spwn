@@ -615,16 +615,21 @@ button.chip:hover {
 }
 .bars i {
     flex: 1;
-    background: var(--t4);
+    background: var(--bar);
     background-clip: padding-box;
     border-right: 2px solid transparent;
     min-height: 1px;
 }
-.bars i:hover {
-    background-color: var(--t1);
+.bars i.hi,
+.spark i.hi {
+    background: var(--warn) padding-box;
 }
-.bars i.hi {
-    background-color: var(--warn);
+.bars i.peak,
+.spark i.peak {
+    background: linear-gradient(to top, var(--bar) var(--line), var(--peak) var(--line)) padding-box;
+}
+.bars i:hover {
+    background: var(--t1) padding-box;
 }
 .axis {
     display: flex;

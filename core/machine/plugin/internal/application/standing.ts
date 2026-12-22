@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install, Standing } from '../../contract/documents.ts';
-import { way } from '../domain/method.ts';
+import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { newer } from '../domain/ordering.ts';
 import { providerOf } from '../domain/providers/registry.ts';
@@ -9,7 +9,7 @@ import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
 import { newest } from './exact.ts';
 import { followedPolicies } from './followed.ts';
-import { created, heldOf, seenBy } from './held.ts';
+import { created, heldOf, heldUnlessAbsent, lost, seenBy } from './held.ts';
 import { globallyKept } from './later.ts';
 import { read, recordsOf } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
@@ -75,7 +75,8 @@ function held(one: Chosen, at: Install, latest: Latest): Standing {
 
 // invariant: an app no record holds is on the machine when the manager its method names holds every name it asks,
 // read as the plan reads it, as the user: a manager that keeps no record by its globals and by the owner's own pin
-// (`globallyKept`), one that keeps records by its own list (`heldOf`).
+// (`globallyKept`), one that keeps records by its own list (`heldOf`). A manager the machine lacks, which a plan would
+// bring, holds nothing.
 async function managerHolds(context: Context, machine: Machine, method: Method): Promise<boolean> {
     const by = way(method);
     const asking = managed(method);
@@ -83,11 +84,44 @@ async function managerHolds(context: Context, machine: Machine, method: Method):
     if (asking.length === 0 || provider === undefined) {
         return false;
     }
-    if (provider.globals !== undefined) {
-        const { holds } = await globallyKept(context, machine, provider.globals, asking);
+    const { globals } = provider;
+    return await heldUnlessAbsent(context, machine, by, async () => {
+        if (globals === undefined) {
+            return asking.every(await heldOf(context, machine, by));
+        }
+        const { holds } = await globallyKept(context, machine, globals, asking);
         return holds;
+    });
+}
+
+// value: whether what a record says Spwn installed is a manager the machine lacks now (`lost`).
+async function gone(
+    context: Context,
+    machine: Machine,
+    one: Chosen,
+    at: Install,
+): Promise<boolean> {
+    const { manifest, method, name } = one;
+    return (
+        method !== undefined &&
+        at.begun !== true &&
+        (await lost(context, machine, { brings: managersOf(manifest), method, name }))
+    );
+}
+
+// invariant: a plugin is shown as installed when its script ran whole and what it brought is there still, or when the
+// machine holds it, whoever installed it.
+export async function present(
+    context: Context,
+    machine: Machine,
+    one: Chosen,
+    at: Install | undefined,
+): Promise<boolean> {
+    if (at?.way === 'script' && one.method !== undefined && way(one.method) === 'script') {
+        return at.begun !== true && !(await gone(context, machine, one, at));
     }
-    return asking.every(await heldOf(context, machine, by));
+    const { seen } = await unheld(context, machine, one);
+    return seen === true;
 }
 
 // invariant: an app no record holds is seen on the machine as its plan sees it: by its script's or its app's
@@ -139,9 +173,12 @@ export async function standings(
     const standing: Standing[] = [];
     for (const one of apps) {
         const at = records.find((record) => record.plugin === one.name);
-        standing.push(
-            at === undefined ? await unheld(context, machine, one) : held(one, at, latest),
-        );
+        if (at === undefined) {
+            standing.push(await unheld(context, machine, one));
+            continue;
+        }
+        const away = await gone(context, machine, one, at);
+        standing.push({ ...held(one, at, latest), ...(away ? { gone: true } : {}) });
     }
     const listed = new Set(chosen.map((one) => one.name));
     for (const at of records.filter((record) => !listed.has(record.plugin))) {
