@@ -23,9 +23,10 @@ export type Message = {
     readonly says: string;
 };
 
-// value: where a command writes, for the reader it has: drawn for a person or a pipe, or written as data.
+// value: where a command writes, for the reader it has: drawn for a person or a pipe, or written as data. An answer
+// that names machines not done comes with the refusal its command ends with, which is told with it and never again.
 export type Output = {
-    readonly answer: (answer: Answer) => void;
+    readonly answer: (answer: Answer, undone?: Refusal) => void;
     readonly refuse: (refusal: Refusal) => void;
 };
 

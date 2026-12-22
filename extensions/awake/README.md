@@ -1,6 +1,6 @@
 # awake
 
-Keep a machine from sleeping while work runs on it, and say when it is kept.
+Keep a Mac from sleeping when idle for a set time, and say when it is kept.
 
 In this build, a hold applies to the Mac. Guests follow it. A lid hold needs separate approval to start and release, and release can fail.
 

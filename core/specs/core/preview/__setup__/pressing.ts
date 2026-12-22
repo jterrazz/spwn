@@ -39,11 +39,12 @@ function shelf(): Shelf {
 }
 
 // value: what the guests of a proof answer now: the version apt holds `tool` at, what they say they are, a path they
-// hold, and how apt ends its dry run.
+// hold, how apt ends its dry run, and what the refresh of its lists prints.
 export type Guest = {
     arch: string;
     dry?: Ran;
     holds?: string;
+    lists?: string;
     release: string;
     version: string;
 };
@@ -72,6 +73,9 @@ function answering(guest: Guest, before: NonNullable<ReturnType<typeof debian>['
         }
         if (guest.dry !== undefined && command[0] === 'apt-get' && command.includes('-s')) {
             return guest.dry;
+        }
+        if (guest.lists !== undefined && /^\/bin\/sh -c [^]*apt-get -q /u.test(line)) {
+            return said(guest.lists);
         }
         if (guest.holds !== undefined && line === `test -e ${guest.holds}`) {
             return said('');

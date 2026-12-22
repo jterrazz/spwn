@@ -1,5 +1,6 @@
 import type { Extension } from '@spwn/core/extension';
 import { accounts } from '@spwn/extensions/accounts';
+import { needsTerminal, signIn } from '@spwn/extensions/accounts/contract/signins';
 import { activity } from '@spwn/extensions/activity';
 import { automations } from '@spwn/extensions/automations';
 import { awake } from '@spwn/extensions/awake';
@@ -18,6 +19,10 @@ export const extensions: readonly Extension[] = [
     servers(),
     storage(),
 ];
+
+// value: the refusals a person being at the terminal answers: the switch of the call that says one is there, and the
+// refusal as its extension declares it.
+export const standing = [{ call: signIn.name, input: 'attended', refused: needsTerminal }] as const;
 
 // invariant: the jobs that run while their extension is off or its switch cannot be read, `<extension>.<job>`. Each
 // begins nothing and only lets a hold go; the program grants it here, and no extension can take it for itself.
