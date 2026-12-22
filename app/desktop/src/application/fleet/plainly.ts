@@ -21,7 +21,8 @@ function lineOf(
     library: readonly LibraryEntry[],
 ): Consequence {
     const name = plugin === undefined ? undefined : nameOf(plugin, library);
-    const at = version === CHOSEN ? `, version ${CHOSEN}` : version === undefined ? '' : ` ${version}`;
+    const at =
+        version === CHOSEN ? `, version ${CHOSEN}` : version === undefined ? '' : ` ${version}`;
     const text =
         name === undefined
             ? capital(says)

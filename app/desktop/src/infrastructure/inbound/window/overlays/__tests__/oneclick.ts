@@ -231,8 +231,7 @@ function pairOf(fault: string) {
 
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
-    const engine = holding();
-    const time = clock();
+    const [engine, time] = [holding(), clock()];
     const { reply, guest, op } = replyTo(fault);
     const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
     let known: readonly object[] = ['existing', 'expired', 'settled'].includes(fault)
@@ -280,10 +279,10 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
-            } else if (refusal !== undefined) {
-                tell({ failure: { code: refusal, when: 'not yet' } });
-            } else {
+            } else if (refusal === undefined) {
                 tell({ answer: reply(call, String(input.key)) });
+            } else {
+                tell({ failure: { code: refusal, when: 'not yet' } });
             }
         }
         return stop;
