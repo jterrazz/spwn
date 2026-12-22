@@ -109,7 +109,7 @@ function hosts() {
         promised: async () => await Promise.resolve<'unread' | undefined>(undefined),
         resolved: async () => await Promise.resolve(new Map<string, string>()),
     };
-    const untied = (why: 'spent' | 'unread') => ({
+    const untied = (why: 'spent' | 'uncoverable' | 'unread') => ({
         ...machinefiles,
         promised: async () => await Promise.resolve(why),
         resolved: async () => await Promise.resolve(new Map([['image', '"base"']])),
@@ -131,6 +131,7 @@ function hosts() {
             },
         }).calls,
         onUnshown: over(unfollowing, pages, { machinefiles: untied('unread') }).calls,
+        onUncoverable: over(unfollowing, pages, { machinefiles: untied('uncoverable') }).calls,
         onSpent: over(unfollowing, pages, { machinefiles: untied('spent') }).calls,
         onUnlocked: over(locked, pages).calls,
     };
@@ -202,6 +203,7 @@ const lines = [
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
     'machines.create | machine.bad-machinefile | onUnread | machines create box --image base --from keep.yaml | 2 |  | machine.bad-machinefile: keep.yaml: a key nothing owns: tags',
     'machines.create | machine.preview-unread | onUnshown | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-unread: box',
+    'machines.create | machine.preview-uncoverable | onUncoverable | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-uncoverable: box',
     'machines.create | machine.press-needed | onSpent | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.press-needed: box',
     'machines.create | machine.unfollowed | onUnfollowed | machines create box --image base --from keep.yaml | 1 |  | machine.unfollowed: box was made, and follows no keep.yaml: box could not be opened',
     'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',

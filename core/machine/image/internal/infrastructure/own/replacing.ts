@@ -8,9 +8,11 @@ import { nextOf, nextRemoved, unproved } from './copy.ts';
 import { foundAt, sight } from './found.ts';
 import type { Naming } from './found.ts';
 import { freed } from './naming.ts';
+import { identified } from './reclaim.ts';
 import { written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { uncancelled } from './undo.ts';
+import { asks, doubtfulOut, judged } from './verdict.ts';
 
 // value: the bytes of a gigabyte, as the hypervisor counts a disk.
 const gigabyte = 1_000_000_000;
@@ -22,23 +24,43 @@ function whole(record: ImageRecord | undefined, name: string): record is ImageRe
     return record?.name === name && record.fetched !== '' && !lost;
 }
 
-// invariant: only a whole image Spwn made, stopped and still the guest its record says, is ever replaced. A record kept
-// before identities were says none, and its guest is taken for the one it made.
+// invariant: only a whole image Spwn made, stopped and still the guest its record says, is ever replaced. One nothing can
+// tell waits for the name of the image to be typed.
 async function replaceable(context: Context, at: Naming, name: string): Promise<Guest | undefined> {
-    const { guests, record } = await foundAt(context, at, name);
-    const [guest, other] = guests;
-    const alone = guest?.name === name && other === undefined;
-    if (!alone || !whole(record, name) || (await at.holds?.(context, name)) === 'machine') {
+    const { record, recorded } = await foundAt(context, at, name);
+    if (!whole(record, name) || (await at.holds?.(context, name)) === 'machine') {
         return undefined;
     }
-    if (guest.running) {
+    const one = await judged(context, at.opened, name, { record, recorded });
+    if (one.is === 'absent' || one.is === 'strange') {
+        return undefined;
+    }
+    if (one.guest.running) {
         throw running.of(name);
     }
-    if (record.guest === undefined) {
-        return guest;
+    if (one.is === 'doubtful') {
+        const { machinefile: file = '' } = record;
+        const again = file === '' ? `update ${name}` : `build ${file}`;
+        throw asks(name, one, `spwn images ${again} --unproved ${name}`);
     }
-    const { proof } = await sight(context, at.opened, name, record.guest);
-    return proof === 'same' ? guest : undefined;
+    return one.guest;
+}
+
+// invariant: the name typed for the doubt is what lets a guest nothing can tell be replaced. It takes an identity then,
+// kept with the record, so from here on it is compared as any other, by this update and by the next.
+export async function adopted(context: Context, at: Naming, name: string): Promise<void> {
+    const { record, recorded } = await foundAt(context, at, name);
+    if (!whole(record, name) || (await at.holds?.(context, name)) === 'machine') {
+        return;
+    }
+    const one = await judged(context, at.opened, name, { record, recorded });
+    if (one.is !== 'doubtful' || one.guest.running) {
+        return;
+    }
+    const identity = await identityOf(at.opened, context, name, true);
+    if (identity !== '') {
+        await identified(context, at.book, record, identity);
+    }
 }
 
 // invariant: the room both disks may take is said, and refused when it is missing, before anything is fetched. The old
@@ -75,7 +97,7 @@ export async function replaces(
         );
     }
     if (guests.length > 0) {
-        throw await unproved(context, at, name, true);
+        throw await unproved(context, at, name);
     }
     await room(context, at, name, disk ?? old.disk);
     return true;
@@ -92,8 +114,7 @@ async function oldRemoved(context: Context, at: Naming, name: string): Promise<v
         await freed(context, at, name);
     }
     progressOf(context).step(`replace ${name}`);
-    const kept = record?.guest ?? (await identityOf(at.opened, context, name));
-    await at.opened.delete(uncancelled(context), name, kept === '' ? undefined : kept);
+    await at.opened.delete(uncancelled(context), name, record?.guest ?? '');
 }
 
 async function renamed(context: Context, at: Naming, name: string): Promise<void> {
@@ -132,10 +153,16 @@ async function swapped(
     } else {
         const there = await sight(context, opened, name, kept);
         if (there.proof !== 'same' && proof !== 'absent') {
-            throw await unproved(context, at, name, proof === 'other');
+            throw await unproved(context, at, name);
         }
-        if (there.proof === 'unproved') {
-            throw await unproved(context, at, name, false);
+        if (there.proof === 'unproved' && there.guest !== undefined) {
+            const doubt = {
+                guest: there.guest,
+                identity: '',
+                is: 'doubtful',
+                why: 'unread',
+            } as const;
+            throw asks(name, doubt, doubtfulOut(name));
         }
         if (there.proof !== 'same') {
             await book.delete(going, copy);
@@ -168,7 +195,7 @@ export async function settle(context: Context, at: Naming, name: string): Promis
         return await swapped(context, at, name, next);
     }
     if (!(await nextRemoved(context, at, name))) {
-        throw await unproved(context, at, name, false);
+        throw await unproved(context, at, name);
     }
     return false;
 }

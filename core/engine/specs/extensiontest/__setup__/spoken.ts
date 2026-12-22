@@ -6,7 +6,7 @@ export type Spoken = { readonly argv: readonly string[]; readonly english: boole
 
 const locales: readonly (readonly string[])[] = [
     ['env', 'LC_ALL=C'],
-    ['env', '-u', 'LC_ALL', 'LC_MESSAGES=C'],
+    ['env', 'LANGUAGE=C'],
 ];
 
 export function spoken(argv: readonly string[]): Spoken {

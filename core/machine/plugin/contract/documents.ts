@@ -35,6 +35,20 @@ const receipt = object('a package receipt', 'The copy installed by a successful 
     copy: required(name, 'the identity read from the package manager after installation', label),
 });
 
+const copies = object(
+    'the copies of another manager',
+    'What a move began to install by another manager, or left there.',
+    {
+        way: required(recorded, 'the key of that manager', label),
+        names: required(asked, 'the names Spwn asked of it', label),
+        receipts: required(
+            list(receipt),
+            'the copies Spwn knows it installed, while their identities still match',
+            label,
+        ),
+    },
+);
+
 const versioned = object(
     'a version',
     'One name an install asked of its manager, at the version it installed.',
@@ -82,6 +96,11 @@ const install = object(
             'the installed copies Spwn can remove while their identities still match',
             label,
         ),
+        elsewhere: optional(
+            list(copies),
+            'the copies of this plugin by another manager, which an unfinished move may have left',
+            label,
+        ),
         versions: optional(
             list(versioned),
             'each name its manager was asked for, with the version it answered and the step installed it at; none for a script, and none for a step whose manager the same plan installed until it ran',
@@ -110,7 +129,7 @@ export const installDocument = new Document({
 // manager an app with no record is held by, as its script, its list or its globals say, else the one the file picks
 // for it, and the name it is asked by (`picks`); for an app kept by another manager than the file now picks, recorded
 // or not, the one it picks (`moves`); whether its plugin changed since its install; whether its install
-// is still begun; and, for a recorded app its manager names a newer version of, that version (`latest`).
+// is still begun; whether it is a manager Spwn installed that the machine lacks now (`gone`); and, for a recorded app its manager names a newer version of, that version (`latest`).
 export type Standing = {
     readonly plugin: string;
     readonly named: boolean;
@@ -120,6 +139,7 @@ export type Standing = {
     readonly moves?: string;
     readonly rewritten?: boolean;
     readonly begun?: boolean;
+    readonly gone?: boolean;
     readonly latest?: string;
 };
 

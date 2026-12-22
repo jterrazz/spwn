@@ -13,6 +13,6 @@ done
 export BUN_INSTALL="$base"
 d=$(mktemp -d)
 trap 'rm -rf -- "$d"' EXIT
-curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL https://bun.sh/install -o "$d/install"
+curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --connect-timeout 20 --max-time 120 --max-filesize 1048576 https://bun.sh/install -o "$d/install" || { s=$?; echo "bun: https://bun.sh/install could not be fetched whole within 2 minutes and 1 MiB" >&2; exit "$s"; }
 SHELL=/bin/sh bash "$d/install"
 "$HOME/.bun/bin/bun" --version

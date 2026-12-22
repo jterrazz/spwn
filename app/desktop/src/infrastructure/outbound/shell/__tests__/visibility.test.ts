@@ -136,4 +136,42 @@ describe('visibility', () => {
         expect([awake, woken, later, beats - kept]).toStrictEqual([1, 3, 3, 0]);
         expect(changes).toStrictEqual([true, false, true, false]);
     });
+
+    test('a plain hide stops the clock, with no wake before it', async () => {
+        // Given - a window shown, then hidden before any sleep
+        const base = clock();
+        let beats = 0;
+        const timer = {
+            ...base,
+            after: (ms: number, then: () => void) => {
+                beats += 1;
+                return base.after(ms, then);
+            },
+        };
+        const page = Object.assign(new EventTarget(), { hidden: false });
+        const observed = new Set<(shown: boolean) => void>();
+        const work = working(() => undefined);
+        const visibility = await windowVisibility(
+            page,
+            work,
+            async (report) => {
+                observed.add(report);
+                return await Promise.resolve(() => undefined);
+            },
+            timer,
+        );
+        const [native] = observed;
+        native?.(true);
+        base.pass(4000);
+        const seen = beats;
+        native?.(false);
+        for (let second = 0; second < 60; second += 1) {
+            base.pass(1000);
+        }
+        visibility.close();
+
+        // Then - it beat while it was seen, and never behind
+        expect(seen).toBe(2);
+        expect(beats).toBe(seen);
+    });
 });

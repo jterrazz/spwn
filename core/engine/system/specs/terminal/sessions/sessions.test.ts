@@ -60,7 +60,7 @@ onGuest('sessions', () => {
         const kernel = realKernel(ending);
         const { door, state } = await kernelDoor(kernel, temporaryFolder);
         places.adopt(state);
-        const read = sessions(kernel, door);
+        const read = sessions(kernel, async () => await Promise.resolve(door));
 
         // When - this process's own id, one no process leads, and none are asked
         const told = [
@@ -71,5 +71,21 @@ onGuest('sessions', () => {
 
         // Then - only the first runs
         expect(told).toStrictEqual([true, false, false]);
+    });
+
+    test('the start of the computer is one word, the same however often and by whom it is read', async () => {
+        // Given - the sessions of this computer, read by two that share nothing
+        const kernel = realKernel(ending);
+        const { door, state } = await kernelDoor(kernel, temporaryFolder);
+        places.adopt(state);
+        const read = () => sessions(kernel, async () => await Promise.resolve(door));
+        const first = read();
+
+        // When - each reads it, the first twice
+        const told = [await first.booted(), await first.booted(), await read().booted()];
+
+        // Then - all say one word of 32 digits
+        expect(told[0]).toMatch(/^[\da-f]{32}$/u);
+        expect(new Set(told).size).toBe(1);
     });
 });
