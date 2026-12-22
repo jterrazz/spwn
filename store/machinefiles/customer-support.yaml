@@ -1,17 +1,12 @@
 kind: machinefile
-summary: 'Sort incoming tickets, draft replies and flag the cases that need a person.'
+summary: 'Sort three tickets by urgency and draft a reply for review.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 2, memory: 4G, disk: 60G }
 packs:
-    - '@spwn/agent-base'
+    - '@spwn/job-base'
 plugins:
-    - '@spwn/mise'
-    - { name: '@spwn/node', via: mise, version: '24.22.2' }
-    - '@spwn/agent-browser'
-    - '@spwn/support-skills'
+    - '@spwn/support-sample'
     - '@spwn/clock-synced'
-    - '@spwn/job-workspace'
-    - '@spwn/browser-shell'
 checks:
     claude-auth: signed-in
     browser-ready: ok

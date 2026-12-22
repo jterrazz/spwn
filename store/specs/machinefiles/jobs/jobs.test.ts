@@ -5,22 +5,36 @@ const folder = join(import.meta.dirname, '../../../machinefiles');
 const jobs = [
     [
         'developer',
-        'developer-skills',
+        'developer-sample',
         { 'github-auth': 'signed-in', 'compiler-ready': 'ok', 'docker-daemon': 'answers' },
     ],
-    ['customer-support', 'support-skills', { 'browser-ready': 'ok', 'clock-synced': 'on' }],
+    ['customer-support', 'support-sample', { 'browser-ready': 'ok', 'clock-synced': 'on' }],
     [
         'bookkeeper',
-        'bookkeeper-skills',
+        'bookkeeper-sample',
         { 'spreadsheet-ready': 'ok', 'ocr-ready': 'ok', 'browser-ready': 'ok' },
     ],
-    ['data-analyst', 'analyst-skills', { 'duckdb-answers': 'ok', 'jupyter-kernel': 'python3' }],
+    ['data-analyst', 'notebook-sample', { 'duckdb-answers': 'ok', 'jupyter-kernel': 'python3' }],
     [
         'video-editor',
-        'hyperframes',
+        'video-sample',
         { 'hyperframes-doctor': 'ok', 'hyperframes-telemetry': 'off', 'hyperframes-renders': 'ok' },
     ],
 ] as const;
+
+function skills(name: string): unknown[] {
+    const path = join(folder, '../plugins', `${name}.yaml`);
+    const value = Bun.YAML.parse(readFileSync(path, 'utf8'));
+    if (
+        typeof value !== 'object' ||
+        value === null ||
+        !('skills' in value) ||
+        !Array.isArray(value.skills)
+    ) {
+        throw new Error(name);
+    }
+    return value.skills;
+}
 
 describe('jobs', () => {
     test.each(jobs)(
@@ -40,7 +54,7 @@ describe('jobs', () => {
             expect(Bun.YAML.parse(file)).toMatchObject({
                 kind: 'machinefile',
                 image: '@spwn/ubuntu-24.04',
-                packs: ['@spwn/agent-base'],
+                packs: ['@spwn/job-base'],
                 checks: {
                     'disk-used': 'under-80',
                     'claude-auth': 'signed-in',
@@ -50,4 +64,19 @@ describe('jobs', () => {
             expect(file).not.toMatch(/^(?:accounts|signins|vm):/mu);
         },
     );
+
+    test.each([
+        ['developer-sample', ['developer-skills']],
+        ['bookkeeper-sample', ['bookkeeper-skills', 'office-skills']],
+        ['support-sample', ['support-skills']],
+        ['notebook-sample', ['analyst-skills', 'office-skills']],
+        ['video-sample', ['hyperframes', 'remotion-skills']],
+        ['job-agent-browser', ['agent-browser']],
+    ] as const)('%s keeps the full skill set and revisions', (sample, originals) => {
+        // Given - the skills from the store plugins with general installers
+        const expected = originals.flatMap(skills);
+
+        // Then - using the verified job installers preserves every skill
+        expect(skills(sample)).toStrictEqual(expected);
+    });
 });

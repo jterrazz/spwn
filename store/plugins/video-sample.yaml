@@ -1,13 +1,94 @@
 kind: plugin
-summary: 'A four-second animated title to test the editor, its privacy setting and the video it produces.'
+summary: HyperFrames, video skills and a captioned cut from two local pictures.
+provides: [hyperframes]
 requires:
+    - '@spwn/job-node'
     - '@spwn/browser-shell'
-    - '@spwn/hyperframes-quiet'
+    - '@spwn/ffmpeg'
+    - '@spwn/fonts'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  umask 077
+                  test "$(uname -m)" = aarch64
+                  export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
+                  root="$HOME/.local/share/job-hyperframes"
+                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
+                  trap 'rm -rf -- "$d"' EXIT
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://registry.npmjs.org/hyperframes/-/hyperframes-0.10.41.tgz -o "$d/hyperframes.tgz"
+                  echo "900c1683c42f4deaf6770c520ead051e6f5640fa2f2ac8d30c75a7ec889381e36b7b7e0566cfa0949da09f24b488e88c23c86655f93eb7bf7233c2da1dc02f80  $d/hyperframes.tgz" | sha512sum -c -
+                  mkdir "$d/tools"
+                  npm install --prefix "$d/tools" --ignore-scripts --no-audit --no-fund "$d/hyperframes.tgz"
+                  "$d/tools/node_modules/.bin/hyperframes" telemetry disable
+                  cat > "$d/tools/hyperframes.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
+                  export HYPERFRAMES_BROWSER_PATH="$HOME/.local/bin/chromium"
+                  exec "$HOME/.local/share/job-hyperframes/node_modules/.bin/hyperframes" "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/hyperframes.sh"
+                  test ! -L "$root"
+                  mv -Tn "$d/tools" "$root"
+                  test ! -d "$d/tools"
+                  link="$HOME/.local/bin/hyperframes"
+                  if [ "$(readlink "$link" || true)" != "$root/hyperframes.sh" ]; then
+                      ln -sT "$root/hyperframes.sh" "$link"
+                  fi
+              installed-if: { path: ~/.local/share/job-hyperframes/hyperframes.sh }
 files:
     - from: index.html
-      to: ~/work/example/index.html
+      to: ~/work/sample/example/index.html
+    - from: dawn.svg
+      to: ~/work/sample/example/dawn.svg
+    - from: dusk.svg
+      to: ~/work/sample/example/dusk.svg
     - from: render.sh
-      to: ~/work/render.sh
+      to: ~/work/sample/run.sh
+skills:
+    - name: hyperframes
+      summary: 'Write a HyperFrames composition: the HTML contract, the timeline, and the validate loop with `hyperframes check --json`.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: hyperframes-cli
+      summary: 'Drive the hyperframes command: init, check, preview, render, doctor.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-cli
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: hyperframes-registry
+      summary: 'Add the blocks and components of the HyperFrames catalogue to a composition.'
+      repo: heygen-com/hyperframes
+      path: skills/hyperframes-registry
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: media-use
+      summary: 'Work with the media of a video: footage, audio, captions and stills.'
+      repo: heygen-com/hyperframes
+      path: skills/media-use
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: remotion-to-hyperframes
+      summary: 'Port a Remotion video to HyperFrames.'
+      repo: heygen-com/hyperframes
+      path: skills/remotion-to-hyperframes
+      ref: c1e063de69d0a0ba9beacbffcc51c09118ad7b55
+    - name: remotion-best-practices
+      summary: 'Write a Remotion video the way its makers do.'
+      repo: remotion-dev/skills
+      path: skills/remotion-best-practices
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+    - name: remotion-render
+      summary: 'Render a Remotion composition to a file.'
+      repo: remotion-dev/skills
+      path: skills/remotion-render
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
+    - name: remotion-captions
+      summary: 'Add and style captions in a Remotion video.'
+      repo: remotion-dev/skills
+      path: skills/remotion-captions
+      ref: 95b307d6c8b2de01548b5c8f8a1e396c18c83bbd
 checks:
     - name: hyperframes-telemetry
       summary: 'Whether usage telemetry is disabled in the editor configuration.'
@@ -18,27 +99,14 @@ checks:
       fix: 'Run `hyperframes telemetry disable` in the guest.'
     - name: hyperframes-doctor
       summary: 'Whether HyperFrames reported a healthy installation at the last sample run.'
-      read: [jq, -r, '.ok', work/doctor.json]
+      read: [jq, -r, '.ok', work/sample/doctor.json]
       values:
           ok: 'true'
           failed: 'false'
-      fix: 'Run `sh ~/work/render.sh` in the guest and review the doctor report.'
+      fix: 'Run `sh ~/work/sample/run.sh` in the guest and review the doctor report.'
     - name: hyperframes-renders
-      summary: 'Whether the sample video decodes to 96 frames.'
-      read:
-          [
-              ffprobe,
-              -v,
-              error,
-              -select_streams,
-              'v:0',
-              -count_frames,
-              -show_entries,
-              stream=nb_read_frames,
-              -of,
-              'default=noprint_wrappers=1',
-              work/preview.mp4,
-          ]
+      summary: 'Whether the last sample run decoded exactly 96 frames.'
+      read: [cat, work/sample/frames.txt]
       values:
-          ok: 'nb_read_frames=96'
-      fix: 'Run `sh ~/work/render.sh` in the guest to render a sample.'
+          ok: 'decoded:96:complete'
+      fix: 'Run `sh ~/work/sample/run.sh` in the guest to render a sample.'

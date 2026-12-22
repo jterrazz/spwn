@@ -1,13 +1,16 @@
 set -eu
-cd "$HOME/work"
 umask 077
-export PATH="$HOME/.local/share/mise/shims:$PATH"
-export HYPERFRAMES_BROWSER_PATH="$HOME/.local/bin/chromium"
-export HYPERFRAMES_NO_UPDATE_CHECK=1
-unset HYPERFRAMES_NO_TELEMETRY
-hyperframes telemetry status --json | jq -e '.enabled == false'
-export HYPERFRAMES_NO_TELEMETRY=1
+cd "$HOME/work/sample"
+rm -f frames.txt preview.mp4 doctor.json
+export PATH="$HOME/.local/bin:$PATH"
+printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. npm resolves HyperFrames dependencies during setup. The browser hash is pinned locally.'
+hyperframes telemetry status --json > telemetry.json
+jq -e '.enabled == false' telemetry.json
 hyperframes doctor --json > doctor.json
 jq -e '.ok == true' doctor.json
 hyperframes render example --output preview.mp4 --fps 24 --workers 1
-ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=codec_name,width,height,nb_read_frames -of default=noprint_wrappers=1 preview.mp4
+ffmpeg -v error -xerror -i preview.mp4 -map 0:v:0 -f null -
+frames=$(ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 preview.mp4)
+test "$frames" = 96
+printf 'decoded:%s:complete\n' "$frames" > frames.txt
+cat frames.txt

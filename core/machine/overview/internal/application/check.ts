@@ -23,6 +23,23 @@ function declared(read: readonly string[], values: Readonly<Record<string, strin
     };
 }
 
+// invariant: only gh's precise signed-out diagnostic on stderr earns a repair.
+// A failed request can also print the details of an account on stdout.
+function github(answer: (Answered & { readonly errors?: string }) | undefined): string | undefined {
+    if (answer?.exit === 0 && /^\s*✓ Logged in to \S+ account /mu.test(answer.output)) {
+        return 'signed-in';
+    }
+    if (
+        answer?.exit === 1 &&
+        answer.output.trim() === '' &&
+        answer.errors?.trim() ===
+            'You are not logged into any GitHub hosts. To log in, run: gh auth login'
+    ) {
+        return 'signed-out';
+    }
+    return undefined;
+}
+
 // invariant: a read this build holds under a check's name is the one that check is read by, whatever its plugin
 // declares: no file replaces a read compiled here. Otherwise a check is asked by the read it names, and one that
 // names none is not read.
@@ -32,7 +49,13 @@ export function askedOf(given: Check): Asked | undefined {
         return held;
     }
     const { read, values } = given;
-    return read === undefined || values === undefined ? undefined : declared(read, values);
+    if (read === undefined || values === undefined) {
+        return undefined;
+    }
+    const asked = declared(read, values);
+    return given.name === 'github-auth' && read.join(' ') === 'gh auth status'
+        ? { ...asked, value: ([answer]) => github(answer) }
+        : asked;
 }
 
 // invariant: the setting supplies the expectation. No check declaration or plugin read can override it.

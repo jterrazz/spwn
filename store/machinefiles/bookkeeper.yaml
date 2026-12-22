@@ -1,22 +1,12 @@
 kind: machinefile
-summary: 'Match receipts to statements and prepare the monthly books for someone to review.'
+summary: 'Match receipts to a bank statement and list the differences.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 2, memory: 4G, disk: 60G }
 packs:
-    - '@spwn/agent-base'
+    - '@spwn/job-base'
 plugins:
-    - '@spwn/mise'
-    - { name: '@spwn/node', via: mise, version: '24.22.2' }
-    - '@spwn/agent-browser'
-    - '@spwn/uv'
-    - '@spwn/libreoffice'
-    - '@spwn/poppler'
-    - '@spwn/tesseract'
-    - '@spwn/bookkeeper-skills'
-    - '@spwn/office-skills'
+    - '@spwn/bookkeeper-sample'
     - '@spwn/clock-synced'
-    - '@spwn/job-workspace'
-    - '@spwn/browser-shell'
 checks:
     claude-auth: signed-in
     browser-ready: ok

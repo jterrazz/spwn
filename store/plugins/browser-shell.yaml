@@ -1,25 +1,49 @@
 kind: plugin
-summary: 'Chromium without a display for testing pages and rendering video on Ubuntu for Apple silicon.'
+summary: Chromium headless shell for Ubuntu on Apple silicon.
+provides: [chromium]
 requires:
     - '@spwn/browser-libraries'
-    - '@spwn/node'
-    - '@spwn/mise'
 app:
     install:
         script:
             - family: linux
               run: |
                   set -eu
-                  export PATH="$HOME/.local/share/mise/shims:$PATH"
-                  npx --yes playwright@1.58.2 install chromium --only-shell
-                  browser="$HOME/.cache/ms-playwright/chromium_headless_shell-1208/chrome-linux/headless_shell"
-                  "$browser" --version
-                  ln -sT "$browser" "$HOME/.local/bin/chromium"
-              installed-if: { path: ~/.local/bin/chromium }
+                  umask 077
+                  test "$(uname -m)" = aarch64
+                  root="$HOME/.local/share/browser-shell-1208"
+                  link="$HOME/.local/bin/chromium"
+                  old="$HOME/.cache/ms-playwright/chromium_headless_shell-1208/chrome-linux/headless_shell"
+                  target="$root/chrome-linux/headless_shell"
+                  if [ -e "$link" ] || [ -L "$link" ]; then
+                      current=$(readlink "$link") || exit 1
+                      test "$current" = "$old" || test "$current" = "$target" || exit 1
+                  fi
+                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
+                  trap 'rm -rf -- "$d"' EXIT
+                  mkdir "$d/tools"
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://cdn.playwright.dev/dbazure/download/playwright/builds/chromium/1208/chromium-headless-shell-linux-arm64.zip -o "$d/archive"
+                  echo "6bdb4349429ec33e7c0267e0eaa039c2131fa0b3b2997dec0ec96b0d40f579fd  $d/archive" | sha256sum -c -
+                  unzip -q "$d/archive" -d "$d/tools"
+                  "$d/tools/chrome-linux/headless_shell" --version
+                  if [ -e "$root" ] || [ -L "$root" ]; then
+                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
+                  else
+                      mv -Tn "$d/tools" "$root"
+                      test ! -d "$d/tools"
+                  fi
+                  if [ "$(readlink "$link" || true)" = "$old" ]; then
+                      unlink "$link"
+                  fi
+                  if [ "$(readlink "$link" || true)" != "$target" ]; then
+                      ln -sT "$target" "$link"
+                  fi
+              installed-if: { path: ~/.local/share/browser-shell-1208/chrome-linux/headless_shell }
 checks:
     - name: browser-ready
       summary: 'Whether the Chromium headless shell can load its libraries.'
       read: [chromium, --version]
       values:
           ok: Chromium
-      fix: 'Check the browser and its libraries, then reapply the job.'
+      fix: 'Check the libraries and the chromium link in ~/.local/bin against the job guide.'

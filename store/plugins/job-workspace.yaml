@@ -1,7 +1,59 @@
 kind: plugin
-summary: 'A work folder with startup instructions and checks for Claude sign-in, development and bookkeeping tools.'
+summary: Claude Code and RTK with telemetry off, a quick start and checks for job tools.
+provides: [claude, rtk]
 requires:
-    - '@spwn/claude-code'
+    - '@spwn/git'
+    - '@spwn/jq'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  umask 077
+                  test "$(uname -m)" = aarch64
+                  root="$HOME/.local/share/job-workspace"
+                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
+                  trap 'rm -rf -- "$d"' EXIT
+                  mkdir "$d/tools"
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://downloads.claude.ai/claude-code-releases/2.1.352/linux-arm64/claude -o "$d/tools/claude"
+                  echo "c8cb45c2b0d99c8ff8c8d5c82bee3164a367da500de74635afb656278edf8588  $d/tools/claude" | sha256sum -c -
+                  chmod 700 "$d/tools/claude"
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-aarch64-unknown-linux-gnu.tar.gz -o "$d/archive"
+                  echo "cc57c1abe7d087bbcc161143d77551f1040ca07012d94d934d13f9db4f5c09f6  $d/archive" | sha256sum -c -
+                  tar -xzf "$d/archive" -C "$d/tools" rtk
+                  cat > "$d/tools/rtk.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export RTK_TELEMETRY_DISABLED=1
+                  exec "$HOME/.local/share/job-workspace/rtk" "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/rtk.sh"
+                  cat > "$d/tools/claude.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
+                  export DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 DO_NOT_TRACK=1
+                  export CLAUDE_CODE_ENABLE_TELEMETRY=0 OTEL_SDK_DISABLED=true
+                  exec "$HOME/.local/share/job-workspace/claude" "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/claude.sh"
+                  if [ -e "$root" ] || [ -L "$root" ]; then
+                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
+                  else
+                      mv -Tn "$d/tools" "$root"
+                      test ! -d "$d/tools"
+                  fi
+                  link="$HOME/.local/bin/rtk"
+                  if [ "$(readlink "$link" || true)" != "$root/rtk.sh" ]; then
+                      ln -sT "$root/rtk.sh" "$link"
+                  fi
+                  link="$HOME/.local/bin/claude"
+                  if [ "$(readlink "$link" || true)" != "$root/claude.sh" ]; then
+                      ln -sT "$root/claude.sh" "$link"
+                  fi
+              installed-if: { path: ~/.local/share/job-workspace/claude.sh }
 files:
     - from: start.md
       to: ~/work/start.md

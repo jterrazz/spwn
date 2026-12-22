@@ -1,22 +1,15 @@
 kind: machinefile
-summary: 'Build and test software, review changes and prepare pull requests on GitHub.'
+summary: 'Fix a failing test and review the change in a local project.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 4, memory: 8G, disk: 64G }
 packs:
-    - '@spwn/agent-base'
+    - '@spwn/job-base'
 plugins:
     - '@spwn/gh'
     - '@spwn/fd'
     - '@spwn/build-essential'
     - '@spwn/docker'
-    - '@spwn/mise'
-    - '@spwn/uv'
-    - '@spwn/bun'
-    - { name: '@spwn/node', via: mise, version: '24.22.2' }
-    - '@spwn/agent-browser'
-    - '@spwn/developer-skills'
-    - '@spwn/job-workspace'
-    - '@spwn/browser-shell'
+    - '@spwn/developer-sample'
 checks:
     claude-auth: signed-in
     browser-ready: ok

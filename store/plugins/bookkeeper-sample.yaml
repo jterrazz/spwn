@@ -1,0 +1,42 @@
+kind: plugin
+summary: Bookkeeping and office skills with a small reconciliation.
+requires:
+    - '@spwn/job-agent-browser'
+    - '@spwn/job-uv'
+    - '@spwn/libreoffice'
+    - '@spwn/poppler'
+    - '@spwn/tesseract'
+files:
+    - from: run.sh
+      to: ~/work/sample/run.sh
+skills:
+    - name: reconciliation
+      summary: 'Reconcile an account against its bank statement.'
+      repo: anthropics/knowledge-work-plugins
+      path: finance/skills/reconciliation
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: journal-entry-prep
+      summary: 'Prepare the journal entries a period needs, for a person to post.'
+      repo: anthropics/knowledge-work-plugins
+      path: finance/skills/journal-entry-prep
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: close-management
+      summary: 'Run the month-end close as a checklist.'
+      repo: anthropics/knowledge-work-plugins
+      path: finance/skills/close-management
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: variance-analysis
+      summary: 'Explain why an actual differs from its budget.'
+      repo: anthropics/knowledge-work-plugins
+      path: finance/skills/variance-analysis
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: xlsx
+      summary: 'Read, write and recalculate a spreadsheet.'
+      repo: anthropics/skills
+      path: skills/xlsx
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
+    - name: pdf
+      summary: 'Read, fill, merge and split a PDF.'
+      repo: anthropics/skills
+      path: skills/pdf
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0

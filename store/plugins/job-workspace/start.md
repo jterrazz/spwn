@@ -1,23 +1,19 @@
 # Start work
 
-Keep your projects here. The job installs tools in your home. To use them
-from a new shell, run the following command.
+Downloads: Ubuntu chooses signed packages at plan time. Python and npm resolve dependencies during setup for analysis and video respectively. The browser uses a locally pinned archive hash.
+
+Once setup finishes, inspect the sample and run it in this guest.
 
 ```sh
-export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.bun/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+sh ~/work/sample/run.sh
 ```
 
-Sign in with `claude auth login` and check with `claude auth status`.
-Keep your credentials out of this folder. Review the installed skills under
-`~/.claude/skills` before using them on private files.
+Everything in the sample is fictional. Reruns replace its outputs.
+Keep projects outside `~/work/sample`. Remove that folder when finished.
+Applying the job again can restore its managed files.
 
-If you have the headless browser, select it for the current shell.
-
-```sh
-export AGENT_BROWSER_EXECUTABLE_PATH="$HOME/.local/bin/chromium"
-export HYPERFRAMES_BROWSER_PATH="$HOME/.local/bin/chromium"
-```
-
-For the analysis job, run `sh ~/work/notebook.sh` to try the Python kernel.
-For the video job, run `sh ~/work/render.sh` to check the editor and make
-a sample video. You can inspect each script here before running it.
+Once Claude is signed in, you can ask it to help with your own work.
+Use `claude auth login`, then `claude auth status`. Review the skills in
+`~/.claude/skills` before using them on private files. Keep credentials
+out of this folder and check drafts and changes before sharing them.

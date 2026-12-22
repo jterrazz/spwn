@@ -1,0 +1,47 @@
+kind: plugin
+summary: Drive the local browser from the terminal.
+provides: [agent-browser]
+requires:
+    - '@spwn/browser-shell'
+    - '@spwn/job-workspace'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  umask 077
+                  test "$(uname -m)" = aarch64
+                  root="$HOME/.local/share/job-agent-browser"
+                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
+                  trap 'rm -rf -- "$d"' EXIT
+                  mkdir "$d/tools"
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/vercel-labs/agent-browser/releases/download/v0.45.1/agent-browser-linux-arm64 -o "$d/tools/agent-browser"
+                  echo "dfb777dc8730ed24ddbb9f832265307d3027c302660a04bd6c83f60fc7dc78c3  $d/tools/agent-browser" | sha256sum -c -
+                  chmod 700 "$d/tools/agent-browser"
+                  cat > "$d/tools/agent-browser.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export AGENT_BROWSER_EXECUTABLE_PATH="$HOME/.local/bin/chromium"
+                  export DO_NOT_TRACK=1
+                  exec "$HOME/.local/share/job-agent-browser/agent-browser" "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/agent-browser.sh"
+                  if [ -e "$root" ] || [ -L "$root" ]; then
+                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
+                  else
+                      mv -Tn "$d/tools" "$root"
+                      test ! -d "$d/tools"
+                  fi
+                  link="$HOME/.local/bin/agent-browser"
+                  if [ "$(readlink "$link" || true)" != "$root/agent-browser.sh" ]; then
+                      ln -sT "$root/agent-browser.sh" "$link"
+                  fi
+              installed-if: { path: ~/.local/share/job-agent-browser/agent-browser.sh }
+skills:
+    - name: agent-browser
+      summary: 'Drive agent-browser, the browser automation command.'
+      repo: vercel-labs/agent-browser
+      path: skills/agent-browser
+      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e

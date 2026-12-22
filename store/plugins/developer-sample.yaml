@@ -1,0 +1,98 @@
+kind: plugin
+summary: Bun, development skills and a local test to fix and review.
+provides: [bun]
+requires:
+    - '@spwn/job-agent-browser'
+    - '@spwn/job-uv'
+    - '@spwn/job-node'
+    - '@spwn/build-essential'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  umask 077
+                  test "$(uname -m)" = aarch64
+                  root="$HOME/.local/share/developer-sample"
+                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
+                  trap 'rm -rf -- "$d"' EXIT
+                  mkdir "$d/tools"
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip -o "$d/archive"
+                  echo "24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159  $d/archive" | sha256sum -c -
+                  unzip -qj "$d/archive" bun-linux-aarch64/bun -d "$d/tools"
+                  cat > "$d/tools/bun.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export DO_NOT_TRACK=1
+                  exec "$HOME/.local/share/developer-sample/bun" "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/bun.sh"
+                  cat > "$d/tools/gh.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export GH_TELEMETRY=0 GH_NO_UPDATE_NOTIFIER=1 DO_NOT_TRACK=1
+                  exec /usr/bin/gh "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/gh.sh"
+                  cat > "$d/tools/docker.sh" <<'LAUNCH'
+                  #!/bin/sh
+                  set -eu
+                  export OTEL_SDK_DISABLED=true
+                  exec /usr/bin/docker "$@"
+                  LAUNCH
+                  chmod 700 "$d/tools/docker.sh"
+                  if [ -e "$root" ] || [ -L "$root" ]; then
+                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
+                  else
+                      mv -Tn "$d/tools" "$root"
+                      test ! -d "$d/tools"
+                  fi
+                  link="$HOME/.local/bin/bun"
+                  if [ "$(readlink "$link" || true)" != "$root/bun.sh" ]; then
+                      ln -sT "$root/bun.sh" "$link"
+                  fi
+                  link="$HOME/.local/bin/gh"
+                  if [ "$(readlink "$link" || true)" != "$root/gh.sh" ]; then
+                      ln -sT "$root/gh.sh" "$link"
+                  fi
+                  link="$HOME/.local/bin/docker"
+                  if [ "$(readlink "$link" || true)" != "$root/docker.sh" ]; then
+                      ln -sT "$root/docker.sh" "$link"
+                  fi
+              installed-if: { path: ~/.local/share/developer-sample/docker.sh }
+files:
+    - from: run.sh
+      to: ~/work/sample/run.sh
+skills:
+    - name: test-driven-development
+      summary: 'Write the failing test first, then the code that passes it.'
+      repo: obra/superpowers
+      path: skills/test-driven-development
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: systematic-debugging
+      summary: 'Find the cause of a bug before changing anything.'
+      repo: obra/superpowers
+      path: skills/systematic-debugging
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: verification-before-completion
+      summary: 'Run the proof before saying a change is done.'
+      repo: obra/superpowers
+      path: skills/verification-before-completion
+      ref: 522986dabe61efd8bee711a6ffe30df679cf6195
+    - name: code-review
+      summary: 'Review a change for correctness, security and clarity.'
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/code-review
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: testing-strategy
+      summary: 'Decide what to test, at which level, and what proves it.'
+      repo: anthropics/knowledge-work-plugins
+      path: engineering/skills/testing-strategy
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: webapp-testing
+      summary: 'Test a web app in a real browser with Playwright.'
+      repo: anthropics/skills
+      path: skills/webapp-testing
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0

@@ -1,31 +1,88 @@
 kind: plugin
-summary: 'Try a DuckDB query and check the last calculation in a real Python notebook kernel.'
+summary: DuckDB, JupyterLab and skills for working with tables and charts.
+provides: [jupyter-lab, duckdb]
 requires:
-    - '@spwn/duckdb'
-    - '@spwn/jupyterlab'
+    - '@spwn/job-uv'
+app:
+    install:
+        script:
+            - family: linux
+              run: |
+                  set -eu
+                  umask 077
+                  test "$(uname -m)" = aarch64
+                  root="$HOME/.local/share/job-duckdb"
+                  mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
+                  d=$(mktemp -d "$HOME/.local/share/.install-XXXXXXXX")
+                  trap 'rm -rf -- "$d"' EXIT
+                  mkdir "$d/tools"
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-arm64.tar.gz -o "$d/archive"
+                  echo "84e37891fcc45c887e30220f51a4914995cd8174139e87f8efd311ac83c956a7  $d/archive" | sha256sum -c -
+                  tar -xzf "$d/archive" -C "$d/tools" duckdb
+                  if [ -e "$root" ] || [ -L "$root" ]; then
+                      test ! -L "$root" && diff -qr --no-dereference "$d/tools" "$root" || exit 1
+                  else
+                      mv -Tn "$d/tools" "$root"
+                      test ! -d "$d/tools"
+                  fi
+                  link="$HOME/.local/bin/duckdb"
+                  if [ "$(readlink "$link" || true)" != "$root/duckdb" ]; then
+                      ln -sT "$root/duckdb" "$link"
+                  fi
+                  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 https://files.pythonhosted.org/packages/5a/6c/0d41e03cfe2040eacdab390a7218a4d4e010c942ca67189be93cdec8b6bf/jupyterlab-4.7.0-py3-none-any.whl -o "$d/jupyterlab-4.7.0-py3-none-any.whl"
+                  echo "90370f33a822029fb5729f40a392883088b416cad3ad4611f44893b87cd20f39  $d/jupyterlab-4.7.0-py3-none-any.whl" | sha256sum -c -
+                  uv tool install --python 3.12 "$d/jupyterlab-4.7.0-py3-none-any.whl"
+              installed-if: { path: ~/.local/bin/jupyter-lab }
 files:
     - from: notebook.sh
-      to: ~/work/notebook.sh
+      to: ~/work/sample/run.sh
+skills:
+    - name: explore-data
+      summary: 'Profile a dataset before analysing it.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/explore-data
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: write-query
+      summary: 'Write the SQL that answers a question.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/write-query
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: statistical-analysis
+      summary: 'Test whether a difference is real.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/statistical-analysis
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: data-visualization
+      summary: 'Chart a result so it reads at a glance.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/data-visualization
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: validate-data
+      summary: 'Check the numbers before they are reported.'
+      repo: anthropics/knowledge-work-plugins
+      path: data/skills/validate-data
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: xlsx
+      summary: 'Read, write and recalculate a spreadsheet.'
+      repo: anthropics/skills
+      path: skills/xlsx
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
+    - name: pdf
+      summary: 'Read, fill, merge and split a PDF.'
+      repo: anthropics/skills
+      path: skills/pdf
+      ref: c82f95bc9d46711013adb11f692bcd915f559ce0
 checks:
     - name: duckdb-answers
       summary: 'Whether an in-memory DuckDB query returns the expected answer.'
       read:
-          [
-              .local/share/mise/shims/duckdb,
-              -init,
-              /dev/null,
-              -csv,
-              -noheader,
-              ':memory:',
-              -c,
-              "SELECT 'answer=' || (6 * 7)",
-          ]
+          [duckdb, -init, /dev/null, -csv, -noheader, ':memory:', -c, "SELECT 'answer=' || (6 * 7)"]
       values:
           ok: 'answer=42'
       fix: 'Check the DuckDB installation and run the query again.'
     - name: jupyter-kernel
       summary: 'Whether the last notebook sample started a Python kernel and got the correct answer.'
-      read: [cat, work/kernel.txt]
+      read: [cat, work/sample/kernel.txt]
       values:
           python3: 'python3 answered 42'
-      fix: 'Run `sh ~/work/notebook.sh` in the guest to test the Python kernel.'
+      fix: 'Run `sh ~/work/sample/run.sh` in the guest to test the Python kernel.'

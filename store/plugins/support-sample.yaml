@@ -1,0 +1,28 @@
+kind: plugin
+summary: Support skills and a local queue of three tickets.
+requires:
+    - '@spwn/job-agent-browser'
+files:
+    - from: run.sh
+      to: ~/work/sample/run.sh
+skills:
+    - name: ticket-triage
+      summary: 'Sort a ticket by urgency, topic and who owns it.'
+      repo: anthropics/knowledge-work-plugins
+      path: customer-support/skills/ticket-triage
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: draft-response
+      summary: 'Draft a reply that a person sends.'
+      repo: anthropics/knowledge-work-plugins
+      path: customer-support/skills/draft-response
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: kb-article
+      summary: 'Turn a solved ticket into a knowledge-base article.'
+      repo: anthropics/knowledge-work-plugins
+      path: customer-support/skills/kb-article
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25
+    - name: customer-escalation
+      summary: 'Hand a ticket to a person with what they need to act.'
+      repo: anthropics/knowledge-work-plugins
+      path: customer-support/skills/customer-escalation
+      ref: ac1fedc80c3113d3e2dee55b7c5a17ff887d0c25

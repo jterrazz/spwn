@@ -5,6 +5,14 @@ import { endedWithin, unmade } from '../__setup__/homes.ts';
 import { call } from '../__setup__/life.ts';
 import { doesOf, openedOver, outcome, said } from './__setup__/fleet.ts';
 
+const promises = {
+    bookkeeper: 'Match receipts to a bank statement and list the differences.',
+    'customer-support': 'Sort three tickets by urgency and draft a reply for review.',
+    'data-analyst': 'Turn sales figures into a table and a chart you can share.',
+    developer: 'Fix a failing test and review the change in a local project.',
+    'video-editor': 'Cut two pictures into a short video with captions.',
+};
+
 const jobs = [
     [
         'bookkeeper',
@@ -40,7 +48,6 @@ describe('jobs', () => {
             );
 
             // Then - every job has its own sentence and sector and none claims a verified VM
-            const sentence: unknown = expect.stringMatching(/^.+\.$/u);
             expect(JSON.parse(listed)).toMatchObject({
                 answer: {
                     sources: [
@@ -51,7 +58,7 @@ describe('jobs', () => {
                                     kind: 'machinefile',
                                     files: jobs.map(([name, sector, icon, , tags]) => ({
                                         name: `@spwn/${name}`,
-                                        summary: sentence,
+                                        summary: promises[name],
                                         tags: [sector, ...tags],
                                         sector,
                                         icon,
@@ -72,7 +79,7 @@ describe('jobs', () => {
     }, 30_000);
 
     test.each(jobs)(
-        '%s creates a Linux machine from its own defaults and plans its tools',
+        '%s creates a Linux machine from the Library and plans its tools',
         async (job, _sector, _icon, tool) => {
             // Given - an isolated fleet with just the Ubuntu image
             const { engine, place } = await openedOver('linux');
@@ -100,7 +107,15 @@ describe('jobs', () => {
                 expect(JSON.parse(planned.stdout)).toMatchObject({
                     data: { file: name, machine: 'dev' },
                 });
-                expect(doesOf(planned.stdout).some((step) => step.includes(tool))).toBe(true);
+                const steps = doesOf(planned.stdout).join('\n');
+                expect(
+                    ['Downloads: Ubuntu', '~/work/sample/', tool].filter(
+                        (text) => !steps.includes(text),
+                    ),
+                ).toStrictEqual([]);
+                expect(planned.stdout).not.toMatch(
+                    /refs\/heads\/master|bun\.sh\/install|mise\.run|astral\.sh\/uv\/install|claude\.ai\/install/u,
+                );
             } finally {
                 await engine.stdin.end();
                 await endedWithin(engine);

@@ -1,18 +1,10 @@
 kind: machinefile
-summary: 'Turn text, pictures and captions into a finished video you can share.'
+summary: 'Cut two pictures into a short video with captions.'
 image: '@spwn/ubuntu-24.04'
 size: { cpus: 6, memory: 12G, disk: 80G }
 packs:
-    - '@spwn/agent-base'
+    - '@spwn/job-base'
 plugins:
-    - '@spwn/mise'
-    - { name: '@spwn/node', via: mise, version: '24.22.2' }
-    - '@spwn/ffmpeg'
-    - '@spwn/fonts'
-    - { name: '@spwn/hyperframes', via: mise, version: '0.10.41' }
-    - '@spwn/hyperframes-quiet'
-    - '@spwn/remotion-skills'
-    - '@spwn/job-workspace'
     - '@spwn/video-sample'
 checks:
     claude-auth: signed-in
