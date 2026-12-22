@@ -52,6 +52,7 @@ export function useActing(
                     refuse(
                         ran.offer === undefined ? ran.said : undefined,
                         ran.old === true ? again : undefined,
+                        ran.unanswered,
                     );
                 } else {
                     refuse();

@@ -3,6 +3,17 @@ import type { ReactElement } from 'react';
 
 import { OLDER_SAID } from '../../../../application/fleet/read.ts';
 
+// invariant: what an older Spwn does not give is said once a page, with what to do.
+export function olderSaid(lacks: Readonly<Record<string, boolean>>): string | undefined {
+    const names = Object.keys(lacks).filter((name) => lacks[name] === true);
+    const last = names.at(-1);
+    if (last === undefined) {
+        return undefined;
+    }
+    const listed = names.length < 2 ? last : `${names.slice(0, -1).join(', ')} or ${last}`;
+    return `This Spwn is older: it does not give ${listed}. Install the latest Spwn to see them.`;
+}
+
 type Lacks = (id: string, is: boolean) => void;
 
 // value: the parts of a page this Spwn is too old to fill, for the page to say so once.

@@ -6,6 +6,7 @@ import type { Cause } from '../../../../../application/fleet/gateway.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { hm, percent } from '../../../../../application/fleet/said.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
+import type { Spot } from './levels.ts';
 
 // value: what a cause says: a sentence for anyone, and under it the engine's words or the exact figures.
 export type Because = {
@@ -40,6 +41,9 @@ const spanOf = (over: number | undefined): string =>
 
 // value: what the page is about, as its sentences call it.
 export type Whose = 'this Mac' | 'this machine';
+
+export const whoseOf = (spot: Pick<Spot, 'isDevice'>): Whose =>
+    spot.isDevice ? 'this Mac' : 'this machine';
 
 function named({ over, programs }: Cause, whose: Whose): string {
     const [first] = programs;

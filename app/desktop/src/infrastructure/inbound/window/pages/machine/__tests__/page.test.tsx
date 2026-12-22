@@ -43,6 +43,21 @@ const box = (): HTMLInputElement | null =>
 const OLD = `Machines last read at ${hm(Date.parse('2026-12-13T10:00:00Z'))}. The list could not be refreshed: the host is unplugged.`;
 
 describe('page', () => {
+    test('on an older Spwn, says once under its needs what it does not give, and why a verb is held', async () => {
+        // Given - the page of the Mac on an engine that does not know the activity call
+        at('#/machine/mac-mini/overview');
+        const result = await component.render(machine([], fleetOf('unserved')), async (visitor) => {
+            await visitor.see(disabled(button('Free space…')));
+        });
+
+        // Then - the needs come first, then the one sentence
+        const text = result.content.text.replaceAll(/\s+/gu, ' ');
+        expect(text).toMatch(
+            /Its disk is 86% full.*This Spwn cannot do this yet\..*This Spwn is older: it does not give CPU or memory\. Install the latest Spwn to see them\./u,
+        );
+        expect(text.match(/Spwn is older/gu)).toHaveLength(1);
+    });
+
     test('draws its header, its tabs, the needs here, its widgets and its history', async () => {
         // Given - development-linux, no other lot's tab registered: a served extension with a page has the generic tab
         at('#/machine/development-linux/overview');

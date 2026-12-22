@@ -19,7 +19,8 @@ import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
-import { Why } from './because.tsx';
+import { whoseOf, Why } from './because.tsx';
+import type { Whose } from './because.tsx';
 import { powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import type { Spot } from './levels.ts';
@@ -148,6 +149,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
             setSpan={setSpan}
             span={span}
             strain={strain}
+            whose={whoseOf(here.spot)}
         />
     );
 }
@@ -157,10 +159,12 @@ function Current({
     cpu,
     machine,
     strain,
+    whose,
 }: {
     readonly cpu: Series;
     readonly machine: Spot | undefined;
     readonly strain: Strain | undefined;
+    readonly whose: Whose;
 }): ReactElement {
     const { clock } = usePage();
     const value = latest(cpu);
@@ -190,7 +194,7 @@ function Current({
                     key={machine.id}
                     machine={machine.id}
                     sampled={cpu.sample?.at ?? 0}
-                    whose={machine.isDevice ? 'this Mac' : 'this machine'}
+                    whose={whose}
                 />
             ) : null}
         </div>
@@ -205,6 +209,7 @@ function Charts({
     span,
     setSpan,
     strain,
+    whose,
 }: {
     readonly strain: Strain | undefined;
     readonly machine: Spot | undefined;
@@ -213,17 +218,18 @@ function Charts({
     readonly span: Span;
     readonly setSpan: (span: Span) => void;
     readonly load: boolean;
+    readonly whose: Whose;
 }): ReactElement {
     const lasted =
         (cpu.high?.length ?? 0) > 0 ? ' Solid colour marks an overload that lasted.' : '';
     return (
         <>
-            {load ? <Current cpu={cpu} machine={machine} strain={strain} /> : null}
+            {load ? <Current cpu={cpu} machine={machine} strain={strain} whose={whose} /> : null}
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
                     load && cpu.cores !== undefined
-                        ? `Above 100% means more work than this machine can handle at once.${lasted}`
+                        ? `Above 100% means more work than ${whose} can handle at once.${lasted}`
                         : undefined
                 }
                 pad

@@ -180,6 +180,9 @@ function answeringLater() {
 
 const verdict = (says: string) => line({ answer: { verdict: { says } } });
 
+// value: what the engine says of a Mac that gives no answer (core/engine/device, `reach`).
+const ADVICE = 'Open Spwn on the other Mac and check SSH access.';
+
 describe('results', () => {
     test('two checks at once each tell their own answer, whatever page is opened meanwhile', async () => {
         // Given - a second check pressed while the first still runs, then another page
@@ -309,9 +312,10 @@ describe('results', () => {
                 await visitor.click(button('Try again', { exact: true }));
                 await visitor.see(content('Trying…'));
                 seen.push(headVerb()?.textContent, headVerb()?.disabled.toString());
-                tried.resolve({ kind: 'refused', said: 'Mac mini (old) does not answer' });
-                await visitor.see(content('Mac mini (old) does not answer'));
-                seen.push(headVerb()?.textContent, headSaid());
+                tried.resolve({ kind: 'refused', said: ADVICE, unanswered: true });
+                await visitor.see(content(`Last tried ${hm(NOW)}. ${ADVICE}`, { exact: false }));
+                const elsewhere = String(document.querySelector('.refusal, .act-result'));
+                seen.push(headVerb()?.textContent, headSaid(), elsewhere);
             },
         );
 
@@ -322,7 +326,30 @@ describe('results', () => {
             'Trying…',
             'true',
             'Try again',
-            `Mac mini (old) is away. Check that it is on, awake and connected to the network, then try again. Last tried ${hm(NOW)}.`,
+            `Mac mini (old) is away. Check that it is on, awake and connected to the network, then try again. Last tried ${hm(NOW)}. ${ADVICE}`,
+            'null',
         ]);
+    });
+
+    test('a try that fails for another reason keeps its own line', async () => {
+        // Given - the same page, and an engine that refuses to try
+        globalThis.history.replaceState(null, '', '#/machine/studio-infrastructure/overview');
+        const fleet: Fleet = {
+            ...fleetOf(),
+            run: async () => await Promise.resolve({ kind: 'refused', said: 'no such device' }),
+        };
+        const drawn: (string | undefined)[] = [];
+        await component.render(
+            <Overlaid clock={() => NOW} fleet={fleet} pages={[machinePage]} tabs={[]} />,
+            async (visitor) => {
+                await visitor.click(button('Try again', { exact: true }));
+                await visitor.see(content('no such device'));
+                drawn.push(document.querySelector('.refusal')?.textContent, headSaid());
+            },
+        );
+
+        // Then - the reason is drawn, and the header advises nothing the engine did not
+        expect(drawn[0]).toBe('no such device');
+        expect(drawn[1]).toMatch(/Last tried [\d:]+\.$/u);
     });
 });

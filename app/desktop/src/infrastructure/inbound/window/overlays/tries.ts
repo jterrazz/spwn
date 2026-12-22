@@ -4,6 +4,15 @@ import type { Fleet, Ran } from '../../../../application/fleet/gateway.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 import type { Tried, Tries } from '../parts/tries.ts';
 
+const afterOf = (ran: Ran, now: number): Tried =>
+    ran.kind === 'done'
+        ? { trying: false }
+        : {
+              ...(ran.unanswered === true ? { advice: ran.said } : {}),
+              failed: now,
+              trying: false,
+          };
+
 // invariant: a try is said from its press to its answer, and one with no answer is dated by the window's clock. A
 // invariant: try asked over again leaves what it says to the one that took its place.
 export function useTries(source: Fleet, clock: () => number): readonly [Fleet, Tries] {
@@ -23,13 +32,13 @@ export function useTries(source: Fleet, clock: () => number): readonly [Fleet, T
                     }
                 };
                 mark({ trying: true });
-                let answered = false;
+                let after: Tried | undefined;
                 try {
                     const ran = await running();
-                    answered = ran.kind === 'done';
+                    after = afterOf(ran, clock());
                     return ran;
                 } finally {
-                    mark(answered ? { trying: false } : { failed: clock(), trying: false });
+                    mark(after ?? { failed: clock(), trying: false });
                 }
             },
         }),

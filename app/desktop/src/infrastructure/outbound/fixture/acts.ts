@@ -89,8 +89,11 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'devices.reach': async (run) =>
         await new Promise((resolve) => {
             run.timer.after(1500, () => {
-                const name = nameOf(run.state, text(run.call, 'device'));
-                resolve({ kind: 'refused', said: `${name} does not answer` });
+                resolve({
+                    kind: 'refused',
+                    said: 'Open Spwn on the other Mac and check SSH access.',
+                    unanswered: true,
+                });
             });
         }),
     'images.update': async (run) =>

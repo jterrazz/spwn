@@ -13,8 +13,9 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { agedOf } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { olderSaid } from '../../parts/older.tsx';
 import { onEnter } from './linked.ts';
-import { olderLine, tileOf } from './older.ts';
+import { tileOf } from './older.ts';
 import { checksTile, jobsOf, rulesTile } from './post.ts';
 import type { Job } from './post.ts';
 import { SummaryTile } from './tiles.tsx';
@@ -61,10 +62,10 @@ export function Summary({
     readonly memoryless: boolean;
     readonly rules: Read<Served<Rules>>;
 }): ReactElement {
-    const older = olderLine({
-        checks: isOlder(health),
-        memory: memoryless,
+    const older = olderSaid({
+        'check results': isOlder(health),
         rules: isOlder(rules),
+        'free memory': memoryless,
     });
     return (
         <section aria-label="Health and rules" className="sx">

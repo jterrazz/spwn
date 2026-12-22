@@ -2,13 +2,14 @@ import { Section } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
 import { verbOf } from '../../../../../application/fleet/commands.ts';
+import type { Fleet } from '../../../../../application/fleet/gateway.ts';
 import type { JournalEntry, Need, Operation } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { parsed } from '../../../../../application/routes/route.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
 import { capital, idOf, runningOn } from '../../pages/machine/machine.ts';
-import { NeedRow } from '../../parts/need.tsx';
+import { heldOf, NeedRow } from '../../parts/need.tsx';
 import type { Verb } from '../../parts/need.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { History } from './journal.tsx';
@@ -20,6 +21,8 @@ import sheet from './overview.css?inline';
 
 type Open = (address: string) => void;
 
+type Doing = { readonly acting: Acting; readonly fleet: Fleet; readonly go: Open };
+
 function useOpenAddress(): Open {
     const { open } = usePage();
     return (address) => {
@@ -27,7 +30,7 @@ function useOpenAddress(): Open {
     };
 }
 
-function verbOfNeed(need: Need, acting: Acting, busy: boolean, go: Open): Verb {
+function verbOfNeed(need: Need, { acting, fleet, go }: Doing, busy: boolean): Verb {
     const { resolution } = need;
     if (resolution.kind === 'place') {
         return { place: resolution.where };
@@ -41,7 +44,8 @@ function verbOfNeed(need: Need, acting: Acting, busy: boolean, go: Open): Verb {
         };
     }
     return {
-        disabled: busy || acting.closed(resolution.call),
+        disabled: busy,
+        held: heldOf(fleet, resolution.call),
         label: servedOf(resolution.verb) ?? verbOf(resolution.call) ?? 'Fix…',
         press: () => {
             acting.run(resolution.call);
@@ -58,6 +62,7 @@ function NeedsHere({
     readonly needs: readonly Need[];
     readonly operations: readonly Operation[];
 }): ReactElement {
+    const { fleet } = usePage();
     const go = useOpenAddress();
     return (
         <Section title="Needs here">
@@ -81,7 +86,7 @@ function NeedsHere({
                         now={need.band === 'now'}
                         sentence={need.sentence}
                         subject={capital(need.text)}
-                        verb={verbOfNeed(need, acting, busy, go)}
+                        verb={verbOfNeed(need, { acting, fleet, go }, busy)}
                         why={`Why: ${need.text}`}
                     />
                 );
@@ -131,6 +136,7 @@ export function Overview({
     journal,
     needs,
     now,
+    older,
     operations,
     place,
     widgets,
@@ -139,6 +145,7 @@ export function Overview({
     readonly journal: Served<readonly JournalEntry[]> | undefined;
     readonly needs: readonly Need[];
     readonly now: number;
+    readonly older: string | undefined;
     readonly operations: readonly Operation[];
     readonly place: Parameters<typeof idOf>[0];
     readonly widgets: readonly Widget[];
@@ -155,6 +162,7 @@ export function Overview({
             {here.length === 0 ? null : (
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}
+            {older === undefined ? null : <p className="t2">{older}</p>}
             <Grid acting={acting} id={id} seen={lastSeen(place, now)} widgets={widgets} />
             <History
                 away={awayWord(place)}

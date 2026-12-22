@@ -81,6 +81,8 @@ export type Ran =
           readonly stale?: true;
           // value: refused before it was sent, on a list not read again: the same act may pass once it is.
           readonly old?: true;
+          // value: the Mac that was tried gave no answer: it is still away, and nothing else went wrong.
+          readonly unanswered?: true;
           readonly kind: 'refused';
           readonly said: string;
       };

@@ -1,4 +1,4 @@
-import { button, component, content, heading, link } from '@jterrazz/test';
+import { button, component, content, disabled, heading, link } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { NB } from '../../../../../../application/fleet/said.ts';
@@ -31,6 +31,20 @@ async function unmeasured() {
 }
 
 describe('command', () => {
+    test('an act this Spwn has no call for is held, and its row says why', async () => {
+        // Given - the needs of a Spwn that cannot free space
+        const result = await component.render(
+            windowAt('#/overview', 'unserved'),
+            async (visitor) => {
+                await visitor.see(disabled(button('Free space…')));
+            },
+        );
+
+        // Then - the reason is written once, and what it can do stays open
+        expect(result.content.text.match(/This Spwn cannot do this yet\./gu)).toHaveLength(1);
+        expect(result.html.text).toMatch(/<button class="btn sm" type="button">Restart…/u);
+    });
+
     test('pauses Command post motion while the native window is covered', async () => {
         // Given - the mounted page, still visible to the document during occlusion
         const reports = new Set<(shown: boolean) => void>();

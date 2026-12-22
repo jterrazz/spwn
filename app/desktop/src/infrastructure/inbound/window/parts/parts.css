@@ -122,6 +122,10 @@
     min-height: var(--row);
     justify-content: center;
 }
+/* invariant: a held need says why on a line of its own. */
+.row.need.two .tx {
+    min-height: var(--row2);
+}
 /* invariant: a long need takes a second line before its fact is cut. */
 .row.need .tx b {
     white-space: normal;

@@ -5,9 +5,14 @@ import type { ReactElement } from 'react';
 import type { PageContext } from '../shell/context.tsx';
 
 // value: why the last act was refused, and how to ask it again when the list it was judged on was old.
-export type Refused = { readonly again: (() => void) | undefined; readonly said: string };
+export type Refused = {
+    readonly again: (() => void) | undefined;
+    // value: the page already says it in its header.
+    readonly carried?: boolean;
+    readonly said: string;
+};
 
-export type Refuse = (said?: string, again?: () => void) => void;
+export type Refuse = (said?: string, again?: () => void, carried?: boolean) => void;
 
 // invariant: a refusal belongs to the place it was asked from, and the next act that passes takes it away.
 export function useRefused(place = ''): {
@@ -16,8 +21,8 @@ export function useRefused(place = ''): {
 } {
     const [last, setLast] = useState<Refused & { readonly place: string }>();
     const refuse = useCallback<Refuse>(
-        (said, again) => {
-            setLast(said === undefined ? undefined : { again, place, said });
+        (said, again, carried = false) => {
+            setLast(said === undefined ? undefined : { again, carried, place, said });
         },
         [place],
     );
@@ -58,6 +63,14 @@ export function Refusal({
     }, [refused, withdraw]);
     if (refused === undefined) {
         return null;
+    }
+    // invariant: what the header carries is told to who listens, and drawn nowhere else.
+    if (refused.carried === true) {
+        return (
+            <p className="vh-only" role="alert">
+                {refused.said}
+            </p>
+        );
     }
     return (
         <p className="st refusal" role="alert">

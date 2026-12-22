@@ -142,7 +142,9 @@ function Next({
     if (state.sub === undefined) {
         return null;
     }
-    const last = tried?.failed === undefined ? '' : ` Last tried ${stamp(tried.failed, clock())}.`;
+    const advice = tried?.advice === undefined ? '' : ` ${tried.advice}`;
+    const last =
+        tried?.failed === undefined ? '' : ` Last tried ${stamp(tried.failed, clock())}.${advice}`;
     return (
         <div className="away2">{`${capital(state.sub)}${state.key === 'away' ? last : ''}`}</div>
     );
