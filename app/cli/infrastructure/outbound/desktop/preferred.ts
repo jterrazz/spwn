@@ -52,16 +52,28 @@ async function readIn(
     }
 }
 
-// invariant: a program Spwn starts for the owner is named by preferences of their own under their home, and nowhere
-// else. Preferences that are not there, cannot be read or hold no text for it name none, so the file that is broken can
+// value: a file of the owner's as it is read through the link that stands there if one does, none when it cannot be
+// found, or when the link or the file is another user's.
+async function ownIn({ home, kernel, uid }: Own, name: string): Promise<Uint8Array | undefined> {
+    const path = join(home, name);
+    const [there, real] = [await kernel.boot.lstat(path), await kernel.boot.realpath(path)];
+    if (!('value' in there) || there.value.uid !== uid || !('value' in real)) {
+        return undefined;
+    }
+    const { bytes, owner } = await readIn(kernel, dirname(real.value), basename(real.value));
+    return owner === uid ? bytes : undefined;
+}
+
+// invariant: a program Spwn starts for the owner is named by preferences of their own under their home, kept there or
+// linked from there, and nowhere else. Preferences that are not there, cannot be read or hold no text for it name none, so the file that is broken can
 // still be opened and corrected.
 export async function preferred(own: Own, key: string): Promise<string> {
     if (own.home === '') {
         return '';
     }
     try {
-        const { bytes, owner } = await readIn(own.kernel, own.home, preferences());
-        const said = owner === own.uid ? plain(bytes) : undefined;
+        const bytes = await ownIn(own, preferences());
+        const said = bytes === undefined ? undefined : plain(bytes);
         const program: unknown = said instanceof Map ? said.get(key) : undefined;
         return typeof program === 'string' ? program.trim() : '';
     } catch {
