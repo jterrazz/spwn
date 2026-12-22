@@ -8,7 +8,7 @@ import { help } from '../usage.ts';
 import { across } from './__setup__/connection.ts';
 import { burn, burnInputs, erase, machined, tidy, tidyInputs } from './__setup__/specimens.ts';
 import type { Greeting } from './__setup__/specimens.ts';
-import { demo, failure, tell, wanted, wrong } from './__setup__/told.ts';
+import { demo, failure, tell, unread, wanted, wrong } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
 
 const wipe = bind(
@@ -81,20 +81,8 @@ const on = ['specimen', 'tidy', 'letter', '--on', 'dev'];
 const tidied: readonly Case[] = [
     ['without the switch, a yes', [...on, '--yes'], 0, '{"name":"letter","remove":""}\n', ''],
     ['without the switch, no word', on, 2, '', 'confirmation.needed: letter is tidied'],
-    [
-        'without the switch, a name typed',
-        [...on, '--confirm', 'dev'],
-        2,
-        '',
-        wrong(tidyUsage, '--confirm is not an option here'),
-    ],
-    [
-        'the switch and a yes alone',
-        [...on, '--remove', '--yes'],
-        2,
-        '',
-        wrong(tidyUsage, '--yes is not an option here'),
-    ],
+    ['no switch, a name typed', [...on, '--confirm', 'dev'], 2, '', unread(tidyUsage, '--confirm')],
+    ['the switch and a yes alone', [...on, '--remove', '--yes'], 2, '', unread(tidyUsage, '--yes')],
     [
         'the switch and no word',
         [...on, '--remove'],
@@ -165,13 +153,7 @@ const byName: readonly Case[] = [
         '',
         'confirmation.mismatch',
     ],
-    [
-        'the yes of another call',
-        ['specimen', 'erase', 'letter', '--yes'],
-        2,
-        '',
-        wrong(eraseUsage, '--yes is not an option here'),
-    ],
+    ['a yes', ['specimen', 'erase', 'letter', '--yes'], 2, '', unread(eraseUsage, '--yes')],
     [
         'no name after --confirm',
         ['specimen', 'erase', 'letter', '--confirm'],
@@ -206,13 +188,7 @@ const wiped: readonly Case[] = [
         '',
         'confirmation.mismatch: clean',
     ],
-    [
-        'a yes',
-        ['specimen', 'wipe', '--yes'],
-        2,
-        '',
-        wrong(wipeUsage, '--yes is not an option here'),
-    ],
+    ['a yes', ['specimen', 'wipe', '--yes'], 2, '', unread(wipeUsage, '--yes')],
     ['the word, empty', ['specimen', 'wipe', '--confirm='], 2, '', 'confirmation.mismatch'],
 ];
 
@@ -227,7 +203,7 @@ const published: readonly Case[] = [
         [...to, 'friends', '--confirm', 'everyone'],
         2,
         '',
-        wrong(publishUsage, '--confirm is not an option here'),
+        unread(publishUsage, '--confirm'),
     ],
     [
         'to everyone, no word',
@@ -236,13 +212,7 @@ const published: readonly Case[] = [
         '',
         'confirmation.word-needed: everyone: letter read by everyone',
     ],
-    [
-        'to everyone, a yes',
-        [...to, 'everyone', '--yes'],
-        2,
-        '',
-        wrong(publishUsage, '--yes is not an option here'),
-    ],
+    ['to everyone, a yes', [...to, 'everyone', '--yes'], 2, '', unread(publishUsage, '--yes')],
     [
         'to everyone, another word',
         [...to, 'everyone', '--confirm', 'letter'],

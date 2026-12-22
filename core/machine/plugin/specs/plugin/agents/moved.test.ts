@@ -44,6 +44,7 @@ describe('moved', () => {
         // When - the plugins are planned, carried with nobody there, and planned again
         const first = await loreSteps(machine, documents);
         const failed = await carried(machine, documents);
+        const again = await loreSteps(machine, documents);
 
         // Then - one copy is left, the owner's stays, and nothing more is planned
         expect(first).toStrictEqual([placed, back('codex'), back('gemini')]);
@@ -56,7 +57,7 @@ describe('moved', () => {
                 machine.homeFiles.has(`.${one}/skills/lore/.spwn-skill`),
             ),
         ).toStrictEqual([]);
-        expect(await loreSteps(machine, documents)).toStrictEqual([]);
+        expect(again).toStrictEqual([]);
     });
 
     test.each([
@@ -80,10 +81,11 @@ describe('moved', () => {
 
         // When - the plugins are planned
         const said = await loreSteps(machine, documents);
+        const notices = await loreNotices(machine, documents);
 
         // Then - it is not taken back, and the shared copy is placed only where nothing is
         expect(said).toStrictEqual(owned === undefined ? [placed] : []);
-        expect(await loreNotices(machine, documents)).toHaveLength(owned === undefined ? 0 : 1);
+        expect(notices).toHaveLength(owned === undefined ? 0 : 1);
     });
 
     test('the older copy stays when the machine has no git to place the new one', async () => {
@@ -93,8 +95,11 @@ describe('moved', () => {
         machine.homeFiles.set('.codex/skills/lore', null);
         machine.homeFiles.set('.codex/skills/lore/.spwn-skill', marked());
 
+        // When - the plugins are planned
+        const said = await loreSteps(machine, documents);
+
         // Then - nothing is planned
-        expect(await loreSteps(machine, documents)).toStrictEqual([]);
+        expect(said).toStrictEqual([]);
     });
 
     test('an older copy at another commit goes too, as the shared one is placed at the one named', async () => {
@@ -103,7 +108,10 @@ describe('moved', () => {
         machine.homeFiles.set('.gemini/skills/lore', null);
         machine.homeFiles.set('.gemini/skills/lore/.spwn-skill', marked('@fleet/lore', later));
 
+        // When - the plugins are planned
+        const said = await loreSteps(machine, documents);
+
         // Then - the shared one is placed, then the older one goes
-        expect(await loreSteps(machine, documents)).toStrictEqual([placed, back('gemini')]);
+        expect(said).toStrictEqual([placed, back('gemini')]);
     });
 });

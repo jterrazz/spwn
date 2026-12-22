@@ -16,7 +16,7 @@ import {
     tail,
     tally,
 } from './__setup__/specimens.ts';
-import { demo, failure, tell, wanted, wrong } from './__setup__/told.ts';
+import { demo, failure, tell, unread, wanted, wrong } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
 
 const hello = '{"text":"hello ada","heard":[{"rank":1,"who":"ada"}]}\n';
@@ -53,7 +53,7 @@ const declared: readonly Case[] = [
         ['specimen', 'greet', 'ada', '--colour', 'red'],
         2,
         '',
-        wrong(greetUsage, '--colour is not an option here'),
+        unread(greetUsage, '--colour'),
     ],
     [
         'a flag with no value',
@@ -271,7 +271,7 @@ const placed: readonly Case[] = [
         ['specimen', 'greet', 'ada', '--on', 'dev'],
         2,
         '',
-        wrong(greetUsage, '--on is not an option here'),
+        unread(greetUsage, '--on'),
     ],
 ];
 

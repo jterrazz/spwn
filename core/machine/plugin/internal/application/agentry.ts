@@ -16,14 +16,13 @@ import {
     sameOwner,
     says,
     skillMark,
-    unplacesSkill,
 } from '../domain/agented.ts';
 import type { Given, Owner } from '../domain/agented.ts';
 import { ledgerOf, readersOf } from '../domain/agents.ts';
-import type { Agent, Reader } from '../domain/agents.ts';
+import type { Agent } from '../domain/agents.ts';
 import { heldElsewhere, heldOf } from './holders.ts';
 import type { Held } from './holders.ts';
-import { goneOf, leftBehind, movedOf, ownedOf } from './owning.ts';
+import { goneOf, leftBehind, movings, ownedOf } from './owning.ts';
 import { serverSteps } from './serving.ts';
 
 // value: what the home holds at a path asked: a file and its text, a folder, or nothing.
@@ -195,37 +194,6 @@ function skillSteps(owner: Owner, agent: Agent, skill: Skill, home: Home): reado
         ];
     }
     return placed();
-}
-
-// value: whether the skill stands where the agent reads it, as this plugin's, once the plan ran: its mark is there, or
-// its folder is not and the plan places it.
-function standing(plugin: string, agent: Agent, skill: Skill, home: Home): boolean {
-    const place = placeOf(agent, skill);
-    const mark = home.at.get(`${place}/${skillMark}`);
-    if (mark?.kind === 'file') {
-        return markRead(mark.text).owner?.plugin === plugin;
-    }
-    const free = (home.at.get(place)?.kind ?? 'none') === 'none';
-    return free && home.git && sourceOf(skill) !== undefined;
-}
-
-// value: the steps that take back the copies an older Spwn placed elsewhere, once each skill stands where it is read.
-function movings(
-    plugin: string,
-    manifest: Manifest,
-    given: {
-        readonly agents: readonly Reader[];
-        readonly found: ReturnType<typeof ownedOf>;
-        readonly home: Home;
-    },
-): readonly Given[] {
-    return given.agents.flatMap((agent) =>
-        movedOf(given.found, agent, manifest, (name) =>
-            (manifest.skills ?? []).some(
-                (skill) => skill.name === name && standing(plugin, agent, skill, given.home),
-            ),
-        ).map((one) => plain(unplacesSkill(plugin, one))),
-    );
 }
 
 // invariant: a plugin's skills and MCP servers go to every agent of the machine, found by the commands its plugins

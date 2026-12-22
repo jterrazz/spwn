@@ -53,10 +53,12 @@ describe('validating', () => {
             ['team.yaml'],
             { owned: ['words'], owner: (name) => (name === 'words' ? words : undefined) },
             {
-                plan: async () =>
-                    await (plan === undefined
-                        ? Promise.resolve()
-                        : Promise.reject(keyRefused.because(key, plan))),
+                plan: async () => {
+                    await Promise.resolve();
+                    if (plan !== undefined) {
+                        throw keyRefused.because(key, plan);
+                    }
+                },
                 read: async () =>
                     await (read === undefined
                         ? Promise.resolve(new Map([[key, '["hello"]']]))

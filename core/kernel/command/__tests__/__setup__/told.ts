@@ -63,3 +63,8 @@ export async function handed(calls: readonly Handler[], args: readonly string[])
 export function wrong(refused: string, why: string): string {
     return refused.replace('command.bad-usage: ', () => `command.bad-usage: ${why}. Usage: `);
 }
+
+// value: a usage refused for an option the command does not read.
+export function unread(refused: string, option: string): string {
+    return wrong(refused, `${option} is not an option here`);
+}

@@ -1,7 +1,7 @@
 import { bind } from '../../call/call.ts';
 import { wire } from '../../schema/schema.ts';
 import { help } from '../usage.ts';
-import { demo, tell, wanted, wrong } from './__setup__/told.ts';
+import { demo, tell, unread, wanted, wrong } from './__setup__/told.ts';
 import type { Case } from './__setup__/told.ts';
 
 const same = async <T>(_context: unknown, input: T): Promise<T> => await Promise.resolve(input);
@@ -154,7 +154,7 @@ const turned: readonly Case[] = [
         ['specimen', 'turn', 'lamp', '-x', 'dev'],
         2,
         '',
-        wrong(turnUsage, '-x is not an option here'),
+        unread(turnUsage, '-x'),
     ],
     [
         'its letter with no value',

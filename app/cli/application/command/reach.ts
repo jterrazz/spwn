@@ -114,35 +114,32 @@ function personless(
     return seat === undefined || ssh === '' || (named === sshCall && !seat.here());
 }
 
+// value: whether the words name a call of a paired Mac no build can make yet.
+function recovers(run: Run, args: readonly string[]): boolean {
+    const [call, found] = run.composed.named?.(args) ?? ['', false];
+    return found && unmade.includes(call);
+}
+
 // invariant: `machines ssh` and `machines exec` ask the engine the same call, which refuses what it declares, then run
 // the system's own ssh at this terminal on Spwn's own configuration alone (`-F`), from the words `login` of the machine
 // brick builds, `--` before the machine, so his own file never adds a forwarding to them and no machine nor word is
 // read as an option; the exit is ssh's, which is the command's. `machines ssh` opens a session only with a
 // person at this terminal, and is refused otherwise before the engine is asked; with no seat or no ssh composed, both
 // are refused so, and none ends well having run nothing. `machines exec` hands the command as its words, each quoted
-// whole for the machine's shell, as one word after the machine. No word of what the engine answered reaches ssh but the machine and its configuration,
-// and no environment is handed. A refusal of the engine, Spwn closed included, is
-// said before ssh runs. `machines unlock` and `machines wake` are refused in one sentence, whatever follows them, with
-// Spwn open or closed, and nothing is asked.
+// whole for the machine's shell, as one word after the machine. No word of what the engine answered reaches ssh but the
+// machine and its configuration, and no environment is handed. A refusal of the engine, Spwn closed included, is said
+// before ssh runs. `machines unlock` and `machines wake` are refused in one sentence, whatever follows them, with Spwn
+// open or closed, and nothing is asked.
 export async function reached(
     run: Run,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const {
-        name = '',
-        needsTerminal,
-        noRecovery,
-        notOpen,
-        reaches = [],
-        seat,
-        ssh = '',
-    } = run.composed;
-    const [asked, known] = run.composed.named?.(args) ?? ['', false];
-    if (known && unmade.includes(asked)) {
-        return say(out, noRecovery, 'refused');
+    if (recovers(run, args)) {
+        return say(out, run.composed.noRecovery, 'refused');
     }
+    const { name = '', needsTerminal, notOpen, reaches = [], seat, ssh = '' } = run.composed;
     let exit = 0;
     const session: Session = async (asking, argv) => {
         const [program = '', ...rest] = argv;

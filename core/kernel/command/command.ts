@@ -13,7 +13,7 @@ import { placedWords } from './placed.ts';
 import type { Place } from './placed.ts';
 import { help, index, on, typedOf, usage, wrongOption } from './usage.ts';
 import { worded } from './word.ts';
-import { input, machinery, parse } from './words.ts';
+import { input, machinery, parse, unreadOf } from './words.ts';
 import type { Machinery } from './words.ts';
 
 export type { Answer } from './answered.ts';
@@ -106,12 +106,10 @@ export class Program {
     // value: what is wrong with the option that ends the words with no value, by the command they name; nothing when
     // they name none.
     private lacking(said: readonly string[], bare: string | undefined): string | undefined {
-        const [handler] = said.length === 0 ? [undefined] : this.lookup(said);
-        if (bare === undefined || handler === undefined) {
-            return undefined;
-        }
-        const meta = handler.meta();
-        return wrongOption(bare, usage(this.name, meta, this.typed(meta)));
+        const meta = said.length === 0 ? undefined : this.lookup(said)[0]?.meta();
+        return bare === undefined || meta === undefined
+            ? undefined
+            : wrongOption(bare, usage(this.name, meta, this.typed(meta)));
     }
 
     // value: the context a command's call is asked in, once its word is judged; a word the call does not ask, or a
@@ -124,15 +122,9 @@ export class Program {
     ): Context {
         const erases = meta.erases !== '' && asked.erasing === 'true';
         const naming = meta.names !== '' || asksItsWord(meta, raw) || erases;
-        const unread = [
-            asked.plan && !meta.plans ? '--plan' : undefined,
-            asked.yes && naming ? '--yes' : undefined,
-            asked.named && !naming ? '--confirm' : undefined,
-        ].find((one) => one !== undefined);
+        const unread = unreadOf(meta, asked, naming);
         if (unread !== undefined) {
-            throw badUsage.of(
-                `${unread} is not an option here. Usage: ${usage(this.name, meta, this.typed(meta))}`,
-            );
+            throw badUsage.of(wrongOption(unread, usage(this.name, meta, this.typed(meta))));
         }
         const confirmed = worded(context, meta, raw, asked);
         return asked.plan ? planning(confirmed) : confirmed;

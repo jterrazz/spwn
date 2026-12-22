@@ -188,3 +188,14 @@ export function input(
     }
     return [marshalMap([...document].map(([key, held]) => [key, marshal(held)])), document];
 }
+
+// value: the option of the machinery the call does not ask, none when it asks each one typed.
+export function unreadOf(meta: Meta, asked: Machinery, naming: boolean): string | undefined {
+    if (asked.plan && !meta.plans) {
+        return '--plan';
+    }
+    if (asked.yes && naming) {
+        return '--yes';
+    }
+    return asked.named && !naming ? '--confirm' : undefined;
+}

@@ -61,9 +61,7 @@ export function shownWords(words: readonly string[]): readonly string[] {
     return words.map((word) => (/^https?:\/\/\S+$/iu.test(word) ? shownAddress(word) : word));
 }
 
-// value: the words of a command as the sentence that says it failed says them: every address in them, whole words or not,
-// as an address is shown, and any other secret whose shape is known withheld. A script a person is to approve is shown
-// as it runs (`shownWords`); one that failed is only named.
+// value: the words of a command that failed, each address inside them shown as an address alone is.
 export function failedWords(words: readonly string[]): string {
     return kept(shownAddresses(words.join(' ')));
 }

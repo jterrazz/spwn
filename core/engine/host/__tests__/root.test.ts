@@ -150,10 +150,10 @@ describe('root', () => {
             found ?? held(),
         );
 
+        const said = await failureOf(rooted.run(background()));
+
         // Then - its place alone is said
-        expect(await failureOf(rooted.run(background()))).toBe(
-            '`fetch --url=https://withheld@get.example/a` answered exit 3',
-        );
+        expect(said).toBe('`fetch --url=https://withheld@get.example/a` answered exit 3');
     });
 
     test('an end asked while the steps run waits for them, so nothing is taken back before it was set', async () => {

@@ -1,4 +1,4 @@
-description: a wake or an unlock of another Mac is refused in one sentence, Spwn closed and its help asked alike, exit 2
+description: a wake or an unlock of another Mac is refused, even with the app closed
 
 runs:
     - command: machines unlock mini
