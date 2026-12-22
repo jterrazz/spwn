@@ -2,15 +2,12 @@ import {
     tooLong,
     rootUnsupervised as unsupervisedBySystem,
 } from '../../../../engine/system/contract/errors.ts';
-import type { Command } from '../../../../engine/system/contract/local.ts';
-import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { Step } from '../../../../kernel/step/step.ts';
 import type { Changed, Done, Install } from '../../contract/documents.ts';
 import {
     escalates,
@@ -21,6 +18,9 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
+import { besideNow } from './alongside.ts';
+import type { Foretold } from './alongside.ts';
+import { authorized, command } from './authorizing.ts';
 import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
 import { heard } from './hearing.ts';
@@ -28,26 +28,24 @@ import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { installedBy } from './receipts.ts';
+import type { LeftCopy } from './receipts.ts';
 import { lists } from './refreshed.ts';
 import { after, before } from './settling.ts';
-import { holderOf, renewed } from './sharing.ts';
+import { claimed, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
 
 // value: what a plan's steps did: the steps that ran, what each answered, the failure that stopped them, whether it is a
-// guard of an admin step killed, after which nothing is read again, and each act that ran to its end, as it ran.
+// guard of an admin step killed, after which nothing is read again, each act that ran to its end, as it ran, and the
+// copies an update left, those its plan left first.
 export type Carried = {
     readonly changed: Changed;
     readonly outputs: readonly string[];
     readonly failed: Error | undefined;
     readonly unsupervised: boolean;
     readonly records: readonly Install[];
+    readonly left: readonly LeftCopy[];
 };
-
-export function command(step: Step): Command {
-    const [program = '', ...args] = step.run();
-    return { args, program };
-}
 
 // invariant: a plan that holds a step whose writes cannot be said runs only once the owner gave the word for it.
 export function asked(context: Context, acts: readonly Act[]): void {
@@ -108,7 +106,7 @@ async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran>
 
 // value: one step as an answer says it, a plan's and a step that ran alike: the words a person approves, whether it
 // runs as root, and the files it may change, or why it cannot say them.
-export function doneOf(act: Act): Done {
+export function doneOf(act: Pick<Act, 'plugin' | 'step'>): Done {
     const [why, unknown] = act.step.unknown();
     return {
         does: act.step.does(),
@@ -119,12 +117,13 @@ export function doneOf(act: Act): Done {
     };
 }
 
-type Execution = {
+export type Execution = {
     readonly handed: Handed;
     readonly machine: Machine;
     readonly mac: boolean;
     readonly root: AsRoot;
-    readonly update?: boolean | undefined;
+    // value: for an update alone, the copies its plan left.
+    readonly update?: readonly LeftCopy[] | undefined;
 };
 
 async function execute(context: Context, given: Execution, act: Act): Promise<Ran> {
@@ -175,7 +174,10 @@ export async function carry(
     const steps: Done[] = [];
     const outputs: string[] = [];
     const records = new Map(installs.map((record) => [record.plugin, record]));
-    const { machine, update = false } = given;
+    const { machine } = given;
+    const update = given.update !== undefined;
+    const left = [...(given.update ?? [])];
+    const foretold: Foretold = new Map();
     let failed: Error | undefined;
     try {
         for (const [at, planned] of acts.entries()) {
@@ -184,8 +186,19 @@ export async function carry(
                 await still(context, machine, [act]);
             }
             const record = records.get(act.plugin);
-            const mine = await before(context, machine, act, { record, update });
-            const holder = update ? await holderOf(context, given, record, act.exact) : undefined;
+            const claim = update ? await claimed(context, given, record, act) : {};
+            if (claim.left !== undefined) {
+                left.push(claim.left);
+                continue;
+            }
+            const { holder } = claim;
+            const mine = await before(context, machine, act, { holder, record, update });
+            const beside = await besideNow(context, given, records, {
+                act,
+                acts,
+                foretold,
+                update,
+            });
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
@@ -194,7 +207,7 @@ export async function carry(
                 brought: ({ exact }) => exact !== undefined && installedBy(exact, done, update),
                 mine,
             });
-            await renewed(context, given, records, { done, exact: act.exact, holder });
+            await renewed(context, given, records, { beside, done, exact: act.exact, holder });
         }
     } catch (error) {
         failed = errorOf(error);
@@ -202,33 +215,11 @@ export async function carry(
     return {
         changed: { machine: machine.name(), steps },
         failed,
+        left,
         outputs,
         records: [...records.values()],
         unsupervised: unsupervised(failed),
     };
-}
-
-async function authorized(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    acts: readonly Act[],
-): Promise<Authorized | undefined> {
-    const admin: Admin[] = acts
-        .filter((act) => act.step.root())
-        .map((act) => ({ command: command(act.step), does: `${act.plugin}: ${act.step.does()}` }));
-    if (admin.length === 0) {
-        return undefined;
-    }
-    if (handed.root === undefined) {
-        throw rootRefused.of(machine.name());
-    }
-    try {
-        const port = await handed.root(context, machine);
-        return await port.authorize(context, admin);
-    } catch (error) {
-        throw rootRefused.because(machine.name(), error);
-    }
 }
 
 // invariant: one exact authorization covers the refresh and all manager steps. Release it on every exit.
@@ -239,7 +230,7 @@ export async function run(
     plan: Readonly<Record<'begun' | 'ready', () => Promise<void>>> & {
         readonly acts: readonly Act[];
         readonly records?: readonly Install[];
-        readonly update?: boolean;
+        readonly update?: readonly LeftCopy[];
     },
 ): Promise<Carried> {
     const { acts, begun, ready } = plan;

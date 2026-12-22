@@ -70,7 +70,7 @@ export type Device = {
 // invariant: the declaration of `devices.key` as a face that holds no brick asks it of the engine: nobody answers it
 // invariant: through here, so what that face hears is the engine's own answer, or its refusal.
 export function keyAsked(): Meta {
-    return bind(key, unanswered).meta();
+    return bindPlan(key, unanswered, unanswered).meta();
 }
 
 async function unnamed(): Promise<string> {
@@ -107,7 +107,11 @@ export function compose(given: Given): Device {
             bind(reach, async (context, input) => await devices.reach(context, input.device)),
             bind(list, async (context) => await devices.list(context)),
             bind(show, async (context, input) => await devices.show(context, input)),
-            bind(key, async (context) => await devices.key(context)),
+            bindPlan(
+                key,
+                async (context) => await devices.key(context),
+                async (context) => await devices.keyPlan(context),
+            ),
             bindPlan(
                 pair,
                 async (context, input) => await devices.pair(context, input),

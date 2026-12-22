@@ -6,6 +6,9 @@ import { Book, next } from '../domain/book.ts';
 import { channels, named, publicOf, read } from '../domain/key.ts';
 import type { Given, Standing, Trust } from './trust.ts';
 
+// value: the step of a plan whose act makes this Mac's key.
+const makesKey = "make this Mac's key, which it does not hold yet";
+
 // value: a moment as Go's `time.RFC3339` writes it in UTC, truncated to the second.
 function rfc3339(moment: Date): string {
     return `${moment.toISOString().slice(0, 19)}Z`;
@@ -90,7 +93,7 @@ export async function pairPlan(
     return {
         steps: [
             ...restarting(standing),
-            ...(keyed ? [] : ["make this Mac's key, which it does not hold yet"]),
+            ...(keyed ? [] : [makesKey]),
             'ask you at this Mac',
             letting(entry),
         ],
@@ -100,6 +103,14 @@ export async function pairPlan(
             "its head in this Mac's keychain",
         ],
     };
+}
+
+// value: what asking for this Mac's key would do: make it when there is none, and nothing else.
+export async function keyPlan(trust: Trust, context: Context): Promise<Plan> {
+    const shows = 'show its public line and its fingerprint';
+    return (await trust.kept(context)) === undefined
+        ? { steps: [makesKey, shows], writes: ["this Mac's key"] }
+        : { steps: ['find the key this Mac holds', shows], writes: [] };
 }
 
 // value: what a forgetting would take: the route of a linked Mac, or a paired device and the book left without it.
