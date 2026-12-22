@@ -51,6 +51,10 @@ export async function checked(
     return answer;
 }
 
+// value: the two verdicts of a machine nothing is expected of: it follows no file, or its file expects no check.
+const followsNone = 'No Machinefile';
+const expectsNone = 'No checks expected';
+
 // invariant: counts describe only the rows shown (ADR-040). Coverage and age
 // qualify their verdict without inventing observations for missing checks.
 function observedVerdict(
@@ -62,13 +66,13 @@ function observedVerdict(
     const rows = known?.rows ?? [];
     const result = verdictOf(rows);
     if (file === '') {
-        return { ...result, says: 'No Machinefile' };
+        return { ...result, says: followsNone };
     }
     if (expected === undefined) {
         return { ...result, says: 'Machinefile unreadable' };
     }
     if (expected.size === 0) {
-        return { ...result, says: 'No checks expected' };
+        return { ...result, says: expectsNone };
     }
     if (rows.length === 0 || result.differ > 0 || result.unread > 0) {
         return result;
@@ -110,6 +114,17 @@ export async function last(
         verdict: observedVerdict(known, expected, machinefile, given.clock()),
         ...(known === undefined || rows.length === 0 ? {} : { at: known.at }),
     };
+}
+
+// invariant: the overview carries the verdict of a machine only when a check is expected of it. With none there is
+// nothing to verify, so there is no verdict to miss.
+export async function expectedVerdict(
+    given: Listing,
+    context: Context,
+    machine: string,
+): Promise<undefined | Verdict> {
+    const { verdict } = await last(given, context, machine, '');
+    return [followsNone, expectsNone].includes(verdict.says) ? undefined : verdict;
 }
 
 export async function listed(given: Listing, context: Context): Promise<Fleet> {

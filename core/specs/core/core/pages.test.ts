@@ -103,7 +103,7 @@ const paged: readonly Step[] = [
 
 const greetings = String.raw`{"rows":[{"store":"example.greetings","key":"dev@20261130T000000Z","document":"{\"documents\":[\"{\\\"at\\\":\\\"1970-01-01T00:01:00Z\\\"}\",\"{\\\"at\\\":\\\"1970-01-01T00:02:00Z\\\"}\"],\"kind\":\"history\"}"}]}`;
 const brief =
-    '{"verdict":{"differ":0,"says":"No Machinefile","unread":0},"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}';
+    '{"machine":"dev","lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}';
 
 // value: each concept of the specimen asked of its owner, over dev running with two greetings kept and lab stopped.
 const concepts: readonly Step[] = [
@@ -149,7 +149,7 @@ const concepts: readonly Step[] = [
     [
         ['overview', 'read', '--on', 'dev'],
         0,
-        '{"machine":"dev","needs":[],"verdict":{"differ":0,"says":"No Machinefile","unread":0},"lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}',
+        '{"machine":"dev","needs":[],"lines":[{"page":"example","title":"Example","says":"2 greetings kept, the last at 1970-01-01T00:02:00Z"}]}',
         '',
     ],
     [['settings', 'show', '--on', 'dev', 'example-mode'], 2, '', 'settings.not-set: example-mode'],

@@ -287,18 +287,46 @@ for completed installations. Ordinary extension update callbacks wait
 for daytime. A bare name, an unpinned Library entry and a project that
 extends a shared file all have this limit.
 
-Following a shared repository can also enable an unattended apply.
-Each file in the chain must come from a shared source you added, at
-a full revision verified by the Library both when you follow it and
-during the night. Follow an older association again to enable this.
-A source update between nights can change the work, including keys
-skipped in a daytime selection. A revision change during the job
-stops it. The job never runs `sources update` or requests removals.
+**A shared night can apply new work once you allow it.** Following the
+file is that word. Each file in the chain must come from a shared source
+you added, at a full revision the Library verifies when you follow it
+and again during the night. The word covers the [sources](internal/application/sharing.ts)
+the chain had then. A source that joins later needs a new follow. A
+source update between nights can change the work, including keys skipped
+in a daytime selection. A revision change during the job stops it. The
+job never runs `sources update` or requests removals.
 
 An engine beat gives the job up to three hours. It withholds consent
 even on `engine beat --yes`. Admin work waits for daytime. An update
-failure stops the night before apply. Check `machinefile list` for
-pending work, notices and failures. A later night can replace them.
+failure stops the night before apply. Right before each act the night
+reads the association again. Following another file, changing the hour,
+unfollowing or recreating the machine stops it there. A plan that has
+begun its steps finishes them.
+
+### Why did last night do nothing?
+
+`spwn machinefile list --on dev` gives the reason and the command to run.
+
+| What it says                                  | What to do                                                                    |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| The night no longer applies new work          | Follow the same file again. It keeps its hour and turns shared nights back on |
+| New work waits for you                        | Review and apply it by day. A project file always waits                       |
+| The update failed or the night stopped        | Read the failure, then the plan                                               |
+| The night was interrupted twice               | Read the plan. Spwn does not try that night a third time                      |
+| An admin step is behind                       | Apply it by day and give the rights                                           |
+
+The [reasons](internal/application/reasons.ts) also appear in what needs
+you, except admin steps. Each failed or interrupted attempt adds a
+`machinefile.nightly` line to the journal. A waiting notice adds one
+line when it first appears. A later night replaces the reason.
+
+A machine that followed a shared file under an earlier version has not
+allowed unattended work. Its night still updates installed items and
+says once how to turn the rest on. After a rollback, the earlier engine
+reads the same association and ignores that word. It then applies new
+work at night under its own rule, project files included. Use
+`--no-nightly` before a rollback to prevent it, or `update-at: never`
+when the file sets the hour.
 
 The [first observation](internal/application/night.ts) of a new hour records
 the latest occurrence as passed. It runs nothing. Subsequent missed nights

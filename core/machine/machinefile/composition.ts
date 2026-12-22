@@ -9,7 +9,7 @@ import type { Machine } from '../../extension/machine.ts';
 import { checklistIcon, object } from '../../extension/page.ts';
 import { withheld } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { applies, follows, nights } from './contract/documents.ts';
+import { applies, follows, nights, shares } from './contract/documents.ts';
 import {
     apply,
     diffOf,
@@ -23,11 +23,13 @@ import {
 } from './contract/machinefile.ts';
 import { followsNone } from './contract/modes.ts';
 import { followable } from './internal/application/followable.ts';
+import type { Journal } from './internal/application/gateway/journal.ts';
 import type { Judges } from './internal/application/gateway/judges.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ownersOf } from './internal/application/planning.ts';
+import { needed, telling } from './internal/application/reasons.ts';
 import { rowed } from './internal/application/rowed.ts';
 import { imaging, projectOf, recipeFile, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
@@ -56,6 +58,12 @@ const histories: readonly History[] = [
         name: applies,
         description:
             'What an apply of a Machinefile last brought under each key, the bound of a removal.',
+        keeps: 1,
+    },
+    {
+        name: shares,
+        description:
+            'The shared sources a machine was allowed to apply at night, by the file it was made to follow.',
         keeps: 1,
     },
     {
@@ -117,8 +125,9 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
 
 // value: what the brick is composed with: the files of the project, through the door below its folder, every key
 // the program was given, the port of root of each machine, the Library's read of a Machinefile, and the read of a
-// machine's rows, the overview's.
+// machine's rows, the overview's, and the journal a night writes its line in.
 export type Composed = {
+    readonly journal?: Journal | undefined;
     readonly project: Door;
     readonly keys: readonly Key[];
     readonly root: Root | undefined;
@@ -131,7 +140,7 @@ export type Composed = {
 // Library a Library name is no file. Handed the read of a machine's rows, `machinefile list` carries them and their
 // verdict; with none it carries neither.
 export function composed(given: Composed): Extension {
-    const { judges, keys, library, project, root } = given;
+    const { journal, judges, keys, library, project, root } = given;
     const machinefiles = new Machinefiles(sourced(projectOf(project), library), keys, root);
     return {
         name: 'machinefile',
@@ -151,12 +160,13 @@ export function composed(given: Composed): Extension {
                 emptyWhen: [followsNone],
             },
         ],
+        checks: [{ name: 'nightly', read: needed }],
         jobs: [
             {
                 acts: { bound: nightBound },
                 name: 'nightly',
                 run: async (context, machine, at) => {
-                    await machinefiles.nightly(withheld(context), machine, at);
+                    await machinefiles.nightly(withheld(context), machine, at, telling(journal));
                 },
             },
         ],

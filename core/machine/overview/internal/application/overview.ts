@@ -23,7 +23,7 @@ export type Titled = (context: Context, machine: string) => Promise<string | und
 // value: what a read of a machine is handed beside its needs and its lines: the size what runs it holds now, none
 // saying none holds any, and the title it is shown by, none saying each is shown by its name.
 export type Reads = {
-    readonly evidence?: (context: Context, machine: string) => Promise<Verdict>;
+    readonly evidence?: (context: Context, machine: string) => Promise<undefined | Verdict>;
     readonly sized?: Reading;
     readonly titled?: Titled;
 };
@@ -72,7 +72,8 @@ export class Overviews {
             return {};
         }
         try {
-            return { verdict: await this.#evidence(context, machine.name()) };
+            const verdict = await this.#evidence(context, machine.name());
+            return verdict === undefined ? {} : { verdict };
         } catch {
             return { verdict: { says: 'Checks unavailable', differ: 0, unread: 0 } };
         }

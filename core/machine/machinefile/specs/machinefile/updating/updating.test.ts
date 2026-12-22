@@ -204,10 +204,16 @@ describe('updating', () => {
         await beat(part, dev, at('2026-12-02T03:00'));
         const [, morning] = await dev.command('machinefile', 'list', '--on', 'dev');
 
-        // Then - nothing was left before; in the morning, the package the night left, by its key
+        // Then - nothing was left before; in the morning, the package the night left by its key, and the new work that waits
         expect([leftOf(before), leftOf(morning)]).toStrictEqual([
             undefined,
-            [{ key: 'apps', says: 'the package is behind, and needs you by day' }],
+            [
+                { key: 'apps', says: 'the package is behind, and needs you by day' },
+                {
+                    key: '',
+                    says: 'new work waits for you, since the night applies no file of a project: words; run `spwn machinefile apply --on dev` to review it',
+                },
+            ],
         ]);
     });
 

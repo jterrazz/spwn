@@ -22,11 +22,20 @@ Pages without a brief add no line. A failed brief leaves a
 remain. A failed size or title lookup can leave those fields out.
 
 The [page](internal/infrastructure/page/overview.ts) can combine reads
-from several machines. A stopped machine with no needs says it was
-not read while stopped. An unread row cannot establish that the
-machine is fine. The brief and full answers can carry a saved verdict
-when supplied by [checks](../checks/README.md). Without that evidence
-a machine cannot earn a Fine badge. Check the [overview specs](specs/overview/overview/).
+from several machines. The brief and full answers carry a saved verdict
+from [checks](../checks/README.md) once the followed file expects a check.
+[One rule](internal/domain/standing.ts) gives the row, the head and the
+tiles the same answer:
+
+| Badge     | When                                                         | Counted as    |
+| --------- | ------------------------------------------------------------ | ------------- |
+| Needs you | It has a need or a check that differs                        | Needing you   |
+| Not read  | No answer, or an expected check has no current observation   | Not read      |
+| Fine      | Every expected check passed within a day                     | Nothing       |
+| No checks | It follows no file, or its file expects no check             | Nothing       |
+| Stopped   | It is stopped, so nothing is read of it                      | Nothing       |
+
+Check the [overview specs](specs/overview/overview/).
 
 A need carries a flag indicating whether a fix is available. The Fix
 button calls `needs fix` by id. It cannot run an arbitrary command from

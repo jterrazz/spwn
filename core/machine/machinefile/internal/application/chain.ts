@@ -102,5 +102,9 @@ export function tracked(files: Files) {
         }
         return answer;
     };
-    return { read, shared: () => shared && revisions.size > 0 };
+    return {
+        read,
+        shared: () => shared && revisions.size > 0,
+        sources: () => [...revisions.keys()].toSorted(),
+    };
 }

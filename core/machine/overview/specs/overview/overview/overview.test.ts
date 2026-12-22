@@ -337,7 +337,7 @@ describe('overview', () => {
         const read = await stopped.command('overview', 'read', '--on', 'dev');
         const document = every(scoped);
 
-        // Then - the read says dev is stopped, and lab's row is Stopped, not read while it is, and counted in no need
+        // Then - the read says dev is stopped, and lab's row is Stopped, not read while it is, and counted nowhere
         expect(read).toStrictEqual([
             0,
             '{"machine":"dev","needs":[],"lines":[],"stopped":true}\n',
@@ -346,7 +346,7 @@ describe('overview', () => {
         expect(marshal(document.blocks)).toContain(
             '[{"kind":"named","label":"lab","mark":"purple","nested":true,"opens":"machine/lab"},{"kind":"text","quiet":true,"text":"Virtual machine"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"—"},{"kind":"text","quiet":true,"text":"not read while stopped"},{"kind":"badge","text":"Stopped","tone":"ok"}]',
         );
-        expect(document.says).toBe('All machines · 2 machines not read');
+        expect(document.says).toBe('All machines · nothing needs you');
     });
 
     test('the Overview of every machine offers New machine and Add a Mac, each asking its name, and its page declares both', () => {

@@ -328,15 +328,10 @@ describe('core', () => {
                 [
                     ['overview', 'read', '--on', 'dev'],
                     0,
-                    '{"machine":"dev","needs":[],"verdict":{"differ":0,"says":"No Machinefile","unread":0},"lines":[]}',
+                    '{"machine":"dev","needs":[],"lines":[]}',
                     '',
                 ],
-                [
-                    ['overview', 'brief', '--on', 'dev'],
-                    0,
-                    '{"verdict":{"differ":0,"says":"No Machinefile","unread":0},"machine":"dev","lines":[]}',
-                    '',
-                ],
+                [['overview', 'brief', '--on', 'dev'], 0, '{"machine":"dev","lines":[]}', ''],
             ],
             [],
         ]);

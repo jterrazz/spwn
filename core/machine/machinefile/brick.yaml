@@ -13,6 +13,7 @@ needs:
     - core/machine/overview
 handed:
     - folder
+    - journal
     - judges
     - keys
     - library

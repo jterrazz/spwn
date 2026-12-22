@@ -1,0 +1,124 @@
+import { settled } from '@spwn/test/double';
+
+import { defineKey } from '../../../../../extension/key.ts';
+import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { commit, hooked, quiet, sleeping } from '../__setup__/nights.ts';
+import type { Shelf } from '../__setup__/nights.ts';
+import { admin, chores } from '../__setup__/proofs.ts';
+
+const broken = defineKey({
+    name: 'broken',
+    plan: async () => await Promise.reject(new Error('the disk is gone')),
+    wanted: wire.text(),
+});
+
+const shared = (text: string): Shelf => ({ '@studio/dev': { commit, text } });
+
+describe('reasons', () => {
+    afterEach(settled);
+
+    test.each([
+        ['a step fails', 'chores: shout\n', 'machinefile.step-failed'],
+        ['a key cannot be planned', 'broken: now\n', 'machinefile.key-refused'],
+    ])('when %s, the list, the needs and the journal say so', async (_, text, code) => {
+        // Given - a night allowed to apply a file that cannot be carried out
+        const on = await sleeping({ keys: [chores, broken], shelf: shared(text) });
+        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+        await on.night('2026-12-01T12:00');
+
+        // Then - the reason outlives the beat, with the command to read what is left
+        const [, thrown] = await on.night('2026-12-02T03:00');
+        expect(thrown).toContain(code);
+        const left = JSON.stringify(await on.left());
+        expect(left).toContain(`the night stopped before it finished: ${code}: `);
+        expect(left).toContain('run `spwn machinefile plan --on dev` by day to see what is left');
+        expect(JSON.stringify(await on.needs())).toContain(code);
+        expect(on.journal).toStrictEqual([`machinefile.nightly dev ${code}`]);
+    });
+
+    test('a source that moves during the night stops it with its reason', async () => {
+        // Given - a commit that changes once the update ran
+        const shelf = shared('words: [hello]\n');
+        let moves = false;
+        const key = hooked(async (at) => {
+            if (moves && at === 'update run') {
+                shelf['@studio/dev'] = { commit: 'b'.repeat(40), text: 'words: [there]\n' };
+            }
+            await Promise.resolve();
+        });
+        const on = await sleeping({ keys: [key], shelf });
+        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+        await on.night('2026-12-01T12:00');
+        moves = true;
+
+        // Then - neither revision is applied, and the reason stays
+        const [ran] = await on.night('2026-12-02T03:00');
+        expect(ran).toStrictEqual(['say done']);
+        expect(JSON.stringify(await on.left())).toContain('machinefile.plan-changed');
+        expect(on.journal).toStrictEqual(['machinefile.nightly dev machinefile.plan-changed']);
+    });
+
+    test('admin work the night refuses is left by its key and written in the journal', async () => {
+        // Given - a shared file whose plan needs the rights of an administrator
+        const on = await sleeping({ keys: [admin], shelf: shared('admin: git\n') });
+        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+        await on.night('2026-12-01T12:00');
+        await on.night('2026-12-02T03:00');
+
+        // Then - each admin step is said, and the refusal is a line
+        expect(JSON.stringify(await on.left())).toContain('install git as root: an admin step');
+        expect(on.journal).toStrictEqual(['machinefile.nightly dev machinefile.night-refused']);
+    });
+
+    test('a night interrupted twice is said once it is given up, and each cut is a line', async () => {
+        // Given - a night whose context ends while its updater runs, twice
+        let cut: (() => void) | undefined;
+        const key = hooked(async (at) => {
+            if (at === 'update run') {
+                cut?.();
+            }
+            await Promise.resolve();
+        });
+        const on = await sleeping({ keys: [key], shelf: shared('words: [hello]\n') });
+        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+        await on.night('2026-12-01T12:00');
+        for (const when of ['2026-12-02T03:00', '2026-12-02T03:01']) {
+            const [context, end] = withCancel(background());
+            cut = end;
+            await on.night(when, context);
+        }
+        cut = undefined;
+
+        // Then - the next beat runs nothing, says why, and does not say it again
+        const beats = [await on.night('2026-12-02T03:02'), await on.night('2026-12-02T03:03')];
+        expect(beats).toStrictEqual([
+            [[], ''],
+            [[], ''],
+        ]);
+        expect(await on.left()).toStrictEqual([
+            {
+                key: '',
+                says: 'the night was interrupted twice before it finished; run `spwn machinefile plan --on dev` by day to see what is left',
+            },
+        ]);
+        const line = 'machinefile.nightly dev machinefile.night-cut';
+        expect(on.journal).toStrictEqual([line, line]);
+    });
+
+    test('a journal that cannot be written hides neither the reason nor the failure', async () => {
+        // Given - a night that fails while the journal refuses its line
+        const on = await sleeping({
+            keep: async () => await Promise.reject(new Error('the journal is full')),
+            keys: [hooked(quiet), chores],
+            shelf: shared('chores: shout\n'),
+        });
+        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+        await on.night('2026-12-01T12:00');
+
+        // Then - the beat throws the step's failure, and the list keeps it
+        const [, thrown] = await on.night('2026-12-02T03:00');
+        expect(thrown).toContain('machinefile.step-failed');
+        expect(JSON.stringify(await on.left())).toContain('machinefile.step-failed');
+    });
+});

@@ -37,7 +37,7 @@ afterEach(settled);
 describe('evidence', () => {
     afterEach(released);
 
-    test('only current saved checks earn Fine and the stopped guest stays unread', async () => {
+    test('only current saved checks earn Fine, and a guest stopped on purpose is counted nowhere', async () => {
         // Given - dev answers its check, and lab is stopped
         let now = new Date('2026-12-01T04:00:00Z');
         const on = await fleet(devAndLab, {
@@ -77,9 +77,34 @@ describe('evidence', () => {
             [['nothing needs you', 'Fine'], stopped],
             [['1 stale', 'Not read'], stopped],
         ]);
-        expect([fresh.running, fresh.says]).toStrictEqual([
-            '1 not read',
-            'All machines · 1 machine not read',
+        expect(seen.map((one) => [one.running, one.says])).toStrictEqual([
+            ['1 not read', 'All machines · 1 machine not read'],
+            ['read now', 'All machines · nothing needs you'],
+            ['1 not read', 'All machines · 1 machine not read'],
+        ]);
+    });
+
+    test.each([
+        ['follows no file', undefined],
+        ['follows a file that expects no check', '{}'],
+    ])('a machine that %s is never said not read', async (_, text) => {
+        // Given - dev runs, and nothing is expected of it
+        const on = await fleet(devAndLab, { besides: () => library() });
+        if (text !== undefined) {
+            lay(join(on.project, 'dev.yaml'), text);
+            await ask(on, 'machinefile', 'follow', '--on', 'dev', 'dev.yaml');
+        }
+
+        // Then - its answers carry no verdict, and the list, the head and the tile are quiet
+        const seen = await overview(on);
+        expect(seen.verdicts).toStrictEqual([undefined, undefined]);
+        expect(seen.rows).toStrictEqual([
+            ['nothing needs you', 'No checks'],
+            ['not read while stopped', 'Stopped'],
+        ]);
+        expect([seen.running, seen.says]).toStrictEqual([
+            'read now',
+            'All machines · nothing needs you',
         ]);
     });
 });
