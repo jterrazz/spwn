@@ -1,4 +1,3 @@
-import { PageHead } from '@spwn/components/graphite';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -7,10 +6,12 @@ import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../application/routes/route.ts';
-import { identity } from '../pages/library/title.ts';
-import { Icon } from '../parts/icons.tsx';
+import { Ahead } from '../pages/library/offer.tsx';
+import { Sign } from '../pages/library/sign.tsx';
+import { Computer } from '../parts/computer.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { PageModule } from '../shell/modules.ts';
+import type { Making } from '../shell/view.ts';
 import type { Layering } from './held.ts';
 import { SetupLine } from './line.tsx';
 import { SetupHeader } from './progress.tsx';
@@ -160,15 +161,22 @@ function Progress({
     const entry = view.library.find((one) => one.id === job.file);
     return (
         <>
-            <PageHead
+            <Computer
                 actions={actions}
-                sub={<span role="status">{message || statusOf(job, pending)}</span>}
-                tile={<Icon name={entry ? identity(entry).icon : 'cube'} />}
+                life={pending ? 'waking' : 'asleep'}
+                line={
+                    pending && job.approved ? (
+                        <SetupLine
+                            at={0}
+                            part={operation.step / Math.max(1, operation.steps.length)}
+                        />
+                    ) : null
+                }
+                mark={<Sign entry={entry} />}
+                says={<span role="status">{message || statusOf(job, pending)}</span>}
                 title={nameOf(job, pending)}
             />
-            {pending && job.approved ? (
-                <SetupLine at={0} part={operation.step / Math.max(1, operation.steps.length)} />
-            ) : null}
+            {pending ? <Ahead file={job.file} library={view.library} /> : null}
         </>
     );
 }
@@ -242,4 +250,21 @@ function GuestPage({
             {children}
         </SetupHeader>
     );
+}
+
+const stopped = ({ busy, left, ready }: Setup): boolean =>
+    busy !== true && left !== true && ready !== true;
+
+// value: what the frame says of the computers of this window: the name of each one still being made, by the address its
+// value: page already has, and those whose setup stopped until their owner looks at it.
+export function makingIn({ jobs }: Journey): Making {
+    const named = jobs.filter(
+        ({ name, operation }) => name !== undefined || operation.ended === undefined,
+    );
+    return {
+        creating: Object.fromEntries(named.map((job) => [job.operation.target, nameOf(job, true)])),
+        waiting: jobs
+            .filter(({ setup }) => setup !== undefined && stopped(setup))
+            .map(({ operation }) => operation.target),
+    };
 }

@@ -73,11 +73,11 @@ export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']>
             },
             attempt,
         );
-        return preview(told, machine, remove);
+        return plannedOf(told, machine, remove);
     };
 }
 
-function preview(told: Told, machine: string, remove: boolean) {
+export function plannedOf(told: Told, machine: string, remove = false) {
     const target = told.kind === 'answer' ? textOf(told.answer, 'machine') : undefined;
     if (target !== undefined && target !== machine) {
         throw new Error('The plan is for another computer. Review the current machine.');
