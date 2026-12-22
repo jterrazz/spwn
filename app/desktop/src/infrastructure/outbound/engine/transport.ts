@@ -9,8 +9,12 @@ export type Request = {
     readonly stuck?: Stuck;
 };
 // value: an act that may wait for a person, for good: what is `said` of it once it lasts, and what is said once the
-// value: window has `left` it, which stops nothing.
-type Stuck = { readonly left: string; readonly said: string };
+// value: window has `left` it, which stops nothing; `away` is told then.
+type Stuck = {
+    readonly away?: (() => void) | undefined;
+    readonly left: string;
+    readonly said: string;
+};
 export type Waits = ReturnType<typeof waitsOf>;
 
 // invariant: one notice per request, independent of how many pages, charts or overlays use it.

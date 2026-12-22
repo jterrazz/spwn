@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { Offered } from './offered.tsx';
 
 type Report = (said: string, offer?: Offer) => void;
 type Told = { readonly offer?: Offer; readonly said: string };
@@ -52,25 +53,19 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
 function Notice({
     perform,
     show,
+    source,
     told: { offer, said },
 }: {
     readonly perform: (call: Call) => void;
     readonly show: Report;
+    readonly source: Fleet;
     readonly told: Told;
 }): null | ReactElement {
     return said === '' ? null : (
         <aside aria-label="Action result" className="act-result">
             <span>{said}</span>
             {offer === undefined ? null : (
-                <button
-                    className="btn sm"
-                    onClick={() => {
-                        perform(offer.call);
-                    }}
-                    type="button"
-                >
-                    {offer.verb}
-                </button>
+                <Offered offer={offer} perform={perform} show={show} source={source} />
             )}
             <button
                 className="btn sm"
@@ -130,5 +125,9 @@ export function useResults(
         }),
         [checks, show, source],
     );
-    return [fleet, (perform) => <Notice perform={perform} show={show} told={told} />, show];
+    return [
+        fleet,
+        (perform) => <Notice perform={perform} show={show} source={source} told={told} />,
+        show,
+    ];
 }

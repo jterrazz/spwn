@@ -1,6 +1,7 @@
 import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { needed } from '@spwn/core/kernel/confirmation/confirmation';
-import { noRoom } from '@spwn/core/machine/image/contract/modes';
+import type { Doubt } from '@spwn/core/machine/image/contract/documents';
+import { noRoom, unproved } from '@spwn/core/machine/image/contract/modes';
 import { badMachinefile, interrupted } from '@spwn/core/machine/machine/contract/modes';
 import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
 import { fileURLToPath } from 'node:url';
@@ -13,13 +14,18 @@ export const refusalsFile = fileURLToPath(
     ),
 );
 
+// value: every word `images.list` says a doubt in, which the compiler holds to the contract's own type.
+const doubts: Readonly<Record<Doubt, true>> = { unkept: true, unread: true };
+
 export function emitRefusals(): string {
     const codes = {
         badMachinefile: badMachinefile.code,
+        doubts: Object.keys(doubts),
         interrupted: interrupted.code,
         needed: needed.code,
         noRoom: noRoom.code,
         readTimeout: readTimeout.code,
+        unproved: unproved.code,
         unseen: unseen.code,
     };
     return `${JSON.stringify(codes, null, 4)}\n`;

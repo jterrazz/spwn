@@ -15,6 +15,15 @@ async function refused(call: Call, failure: object) {
     return await run;
 }
 
+// value: the refusal of a guest nothing can tell, as the engine writes it.
+const doubt = (command: string) => ({
+    code: 'image.unproved',
+    repair: `try \`${command}\` if nothing of yours is in it, or rename that guest with Tart first, to keep it`,
+    subject:
+        "macos: Spwn kept no identity of the guest it made there, so the guest macos may not be Spwn's. It would go for good with its disk of 50 GB",
+    when: 'Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that',
+});
+
 const image = (name: string) => ({ name, state: 'here', system: 'darwin' });
 
 // value: a window whose acts are wired, on an engine that listed its images once.
@@ -67,6 +76,37 @@ describe('offered', () => {
             },
             said: 'Not updated: the new copy of macos needs up to 60 GB, and 41 GB are free.',
         });
+    });
+
+    test.each([
+        ['images.delete', 'images delete macos --confirm macos', 'images.delete'],
+        ['images.update', 'images delete macos --confirm macos', 'images.delete'],
+        ['images.update', 'images update macos', 'images.update'],
+    ])('%s of a doubtful guest offers what `%s` does, once', async (name, command, offered) => {
+        // Given - the engine's own refusal, then the same one of the act its offer asks
+        const call = { inputs: { image: 'macos' }, name };
+        const failure = doubt(`spwn ${command} --unproved macos`);
+        const first = await refused(call, failure);
+        const again = await refused({ ...call, unproved: true }, failure);
+
+        // Then - an act on that image which says the doubt, and nothing new the second time
+        expect(first).toMatchObject({
+            offer: { call: { inputs: { image: 'macos' }, name: offered, unproved: true } },
+            said: 'Nothing changed: Spwn cannot tell whether it made macos.',
+        });
+        expect(again).not.toHaveProperty('offer');
+    });
+
+    test.each([
+        ['another image', 'dev', 'spwn images delete macos --confirm macos'],
+        ['a build', 'macos', 'spwn images build machines/macos.yaml'],
+    ])('a doubt that names %s offers nothing', async (_what, image, command) => {
+        // Given - a refusal the act of the window does not answer
+        const ran = await refused({ inputs: { image }, name: 'images.update' }, doubt(command));
+
+        // Then - no button
+        expect(ran.kind).toBe('refused');
+        expect(ran).not.toHaveProperty('offer');
     });
 
     test('any other refusal offers nothing', async () => {

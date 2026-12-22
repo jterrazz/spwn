@@ -7,7 +7,7 @@ import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
-import type { Link } from '../watched.ts';
+import type { Acts, Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, textOf } from './asked.ts';
 import { choicesOf, previewOf } from './choices.ts';
@@ -17,6 +17,7 @@ import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.
 import { gateOf } from './gate.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
+import { lingering } from './lingering.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -131,6 +132,7 @@ function exposedOf<T>(
 function exposed(
     link: Link,
     known: Known,
+    left: Acts,
 ): Pick<
     Fleet,
     'accounts' | 'automations' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'
@@ -141,7 +143,10 @@ function exposed(
             exposedOf(link, known, place, asked);
     const accounts = of({ call: 'accounts.list', read: accountsOf, what: 'accounts' });
     return {
-        accounts: (place) => renewed(link, keeping(accounts(place)), SIGNS),
+        accounts: (place) => {
+            const signed = renewed(link, keeping(accounts(place)), SIGNS);
+            return renewed({ ...link, acts: left }, signed);
+        },
         automations: of({ call: 'automations.list', read: jobsOf, what: 'background jobs' }),
         awake: of({
             call: 'awake.show',
@@ -183,9 +188,10 @@ export function engineFleet(source: Link): Fleet {
     const devices = observed(link, known);
     const gate = gateOf(link, known, devices);
     const { local } = targetsOf(known);
+    const left = lingering(link);
     return {
         waiting: waits.waiting,
-        ...exposed(link, known),
+        ...exposed(link, known, left.acts),
         ...reports(link),
         choices: renewed(
             link,
@@ -200,11 +206,7 @@ export function engineFleet(source: Link): Fleet {
         devices,
         leftovers: leftoversOf(devices),
         engine: shared(engineLine(link)),
-        extensions: askedOnce(link, {
-            call: 'extensions.list',
-            read: extensionsOf,
-            what: 'extensions',
-        }),
+        ...listed(link),
         hypervisor: askedOnce(link, {
             call: 'hypervisor.show',
             read: hypervisorOf,
@@ -215,17 +217,13 @@ export function engineFleet(source: Link): Fleet {
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         operations: shared(operationsFollowed(link), link.visibility),
-        permissions: askedOnce(link, {
-            call: 'permissions.list',
-            read: permissionsOf,
-            what: 'permissions',
-        }),
         run: async (call, answer, attempt, progress) => {
             if (gate.held(call)) {
                 return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
             const sent = gate.built(call.name, call);
-            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
+            const given = { answer, attempt, away: left.away, progress };
+            const ran = await run(link, gate.acting(), call, given);
             if (sent) {
                 link.acts?.answered(call.name);
             }
@@ -235,6 +233,22 @@ export function engineFleet(source: Link): Fleet {
         usual: () => UNSERVED,
     };
 }
+// value: the extensions the engine has, and what each may do.
+function listed(link: Link): Pick<Fleet, 'extensions' | 'permissions'> {
+    return {
+        extensions: askedOnce(link, {
+            call: 'extensions.list',
+            read: extensionsOf,
+            what: 'extensions',
+        }),
+        permissions: askedOnce(link, {
+            call: 'permissions.list',
+            read: permissionsOf,
+            what: 'permissions',
+        }),
+    };
+}
+
 function reports(link: Link): Pick<Fleet, 'health' | 'images' | 'rules' | 'rulesFor' | 'upkeep'> {
     return {
         health: renewed(

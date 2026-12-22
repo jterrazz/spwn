@@ -112,6 +112,7 @@ function alarms(
                 ...(stuck && {
                     leave: () => {
                         expired(stuck.left);
+                        stuck.away?.();
                     },
                 }),
             });

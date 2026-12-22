@@ -10,6 +10,7 @@ import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
+import { fresh } from '../../parts/fresh.ts';
 import { usePage } from '../../shell/context.tsx';
 import { Head } from './head.tsx';
 import { Stated } from './stated.tsx';
@@ -103,21 +104,26 @@ export function wayOutOf(image: Image): undefined | WayOut {
     return named?.act === 'delete' && named.name === image.name ? deletion : undefined;
 }
 
-// value: the way out of what was left: in words with the button beside them, its command under details; the engine's
-// value: own sentence when no button of the window does it.
-function Repair({
-    repair,
+// value: what is said under a row, if anything: that its maker is unknown, before any press; and the way out of what was
+// value: left, in words with the button beside them, its command under details, or the engine's own sentence when no
+// value: button of the window does it.
+function Under({
+    image: { repair, unproved },
     words,
 }: {
-    readonly repair: string;
+    readonly image: Image;
     readonly words: string | undefined;
-}): ReactElement {
-    const command = repair.split('`')[1];
-    return (
+}): null | ReactElement {
+    const said = [
+        ...(unproved ? ['Spwn cannot tell whether it made this one.'] : []),
+        ...(repair === undefined ? [] : [words ?? repair.replaceAll('`', '')]),
+    ];
+    const command = words === undefined ? undefined : repair?.split('`')[1];
+    return said.length === 0 ? null : (
         <tr>
             <td className="t3 way" colSpan={6}>
-                {words ?? repair.replaceAll('`', '')}
-                {words === undefined || command === undefined ? null : (
+                {said.join(' ')}
+                {command === undefined ? null : (
                     <details>
                         <summary>Details</summary>
                         <span className="mono">{command}</span>
@@ -148,10 +154,7 @@ function useDeletion(
         (call) => {
             stop.current?.();
             check(true);
-            stop.current = follow((read) => {
-                if (read.kind === 'waiting' || (read.kind === 'read' && read.kept)) {
-                    return;
-                }
+            stop.current = fresh(follow, (read) => {
                 check(false);
                 const now =
                     read.kind === 'read'
@@ -222,9 +225,7 @@ function ImageRow({
                     )}
                 </td>
             </tr>
-            {image.repair === undefined ? null : (
-                <Repair repair={image.repair} words={way?.words} />
-            )}
+            <Under image={image} words={way?.words} />
         </>
     );
 }

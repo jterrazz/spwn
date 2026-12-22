@@ -14,11 +14,7 @@ function useWaiting(except?: readonly string[]): Pending | undefined {
     return waiting;
 }
 
-export function Waiting({
-    except,
-}: {
-    readonly except?: readonly string[];
-}): null | ReactElement {
+export function Waiting({ except }: { readonly except?: readonly string[] }): null | ReactElement {
     const { clock } = usePage();
     return <Line said={noticesOf(useWaiting(except), clock())} />;
 }

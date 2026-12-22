@@ -50,10 +50,11 @@ const serviceOf = (call: Call): string => serviceName(text(call, 'account'), cal
 
 // invariant: a service that waits for an answer typed in a terminal never ends here: the owner is told where to go, and
 // invariant: may stop waiting, which is never said to stop the sign-in.
-function stuckOf(call: Call, { said }: Asking): Pick<Request, 'stuck'> {
+function stuckOf(call: Call, { said }: Asking, away?: () => void): Pick<Request, 'stuck'> {
     return call.name === 'accounts.sign-in'
         ? {
               stuck: {
+                  away,
                   left: `Spwn no longer waits for the sign-in to ${serviceOf(call)} on ${said}. It may still be running there.`,
                   said: `${serviceOf(call)} may be waiting for an answer. Sign in from a terminal on ${said}, or stop waiting.`,
               },
@@ -63,13 +64,18 @@ function stuckOf(call: Call, { said }: Asking): Pick<Request, 'stuck'> {
 
 // invariant: `unproved` is the name typed under the sentence of the doubt, and is sent for no other question.
 const provenOf = (call: Call, answer: Answer): Asking['input'] =>
-    call.unproved && answer.kind === 'typed' ? { unproved: answer.name } : {};
+    ['images.delete', 'images.update'].includes(call.name) &&
+    call.unproved &&
+    answer.kind === 'typed' &&
+    answer.name === text(call, 'image')
+        ? { unproved: answer.name }
+        : {};
 
-const requestOf = (call: Call, asking: Asking, answer: Answer): Request => ({
+const requestOf = (call: Call, asking: Asking, answer: Answer, away?: () => void): Request => ({
     call: asking.call,
     input: { ...asking.input, ...provenOf(call, answer) },
     word: wordOf(answer, asking),
-    ...stuckOf(call, asking),
+    ...stuckOf(call, asking, away),
 });
 
 type Unanswered = Exclude<Told, { kind: 'answer' }>;
@@ -99,10 +105,12 @@ export async function run(
     {
         answer,
         attempt,
+        away,
         progress,
     }: {
         readonly answer: Answer;
         readonly attempt?: Attempt | undefined;
+        readonly away?: () => void;
         readonly progress?: Progress | undefined;
     },
 ): Promise<Ran> {
@@ -129,7 +137,7 @@ export async function run(
             if (why !== undefined) {
                 return refused(why);
             }
-            const asked = requestOf(call, asking, answer);
+            const asked = requestOf(call, asking, answer, away);
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return refusedOf(call, asking, told, done.length);

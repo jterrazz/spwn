@@ -1,16 +1,20 @@
 import { button, component, content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
-import {
-    clock,
-    FLEET,
-    holding,
-    line,
-} from '../../../../outbound/engine/fleet/__tests__/bench.ts';
+import { clock, FLEET, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { module as journal } from '../../pages/journal/page.tsx';
 import { Composed } from '../../shell/composed.tsx';
+
+// value: what every other read of the window is answered, so the Journal alone is silent.
+const ANSWERS: Readonly<Record<string, unknown>> = {
+    'devices.list': { devices: [] },
+    'extensions.list': { extensions: [] },
+    'machines.show': { cpus: 4, memory: 8192 },
+    'needs.list': { needs: [] },
+    'operations.list': { operations: [] },
+};
 
 const main = () => document.querySelector('main')?.textContent ?? '';
 
@@ -32,9 +36,10 @@ describe('unread', () => {
             />,
             async (visitor) => {
                 engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
-                engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
-                for (const one of engine.of('machines.show')) {
-                    one.tell(line({ answer: { cpus: 4, memory: 8192 } }));
+                for (const one of engine.asked) {
+                    if (!['journal.show', 'machines.watch', 'operations.watch'].includes(one.call)) {
+                        one.tell(line({ answer: ANSWERS[one.call] ?? {} }));
+                    }
                 }
                 void fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
                 timer.pass(32_000);

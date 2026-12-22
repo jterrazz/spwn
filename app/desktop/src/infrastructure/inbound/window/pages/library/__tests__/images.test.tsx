@@ -140,8 +140,11 @@ describe('images', () => {
                 ],
             },
         });
+        let shown = '';
         await component.render(drawn, async (visitor) => {
             tell('images.list', rows);
+            await visitor.see(button('Delete…'));
+            shown = page();
             await visitor.click(button('Delete…'));
             again('images.list', rows);
             await visitor.see(
@@ -151,7 +154,8 @@ describe('images', () => {
             await visitor.click(button('Delete', { exact: true }));
         });
 
-        // Then - the name goes as the word, and as the answer to the doubt
+        // Then - the row said it before the press, and the name goes as the word and as the answer to the doubt
+        expect(shown).toContain('Spwn cannot tell whether it made this one.');
         expect(engine.of('images.delete')).toMatchObject([
             { input: { unproved: 'build-dev' }, word: { typed: 'build-dev' } },
         ]);

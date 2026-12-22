@@ -1,8 +1,13 @@
 {
     "badMachinefile": "machine.bad-machinefile",
+    "doubts": [
+        "unkept",
+        "unread"
+    ],
     "interrupted": "machine.interrupted",
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
     "readTimeout": "engine.read-timeout",
+    "unproved": "image.unproved",
     "unseen": "machinefile.unseen"
 }

@@ -4,6 +4,8 @@ import type { Image } from '../../../../application/fleet/model.ts';
 import { lined } from '../fleet/__tests__/bench.ts';
 import type { Lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
+import refusals from '../fleet/refusals.generated.json' with { type: 'json' };
+import { imagesIn } from '../images.ts';
 import type { Heard, Word } from '../watched.ts';
 
 type Held = {
@@ -118,6 +120,18 @@ describe('images', () => {
         // Then - the image, in that state
         expect(heard).toStrictEqual([[{ name: 'macos', state, system: 'darwin' }]]);
     });
+
+    test.each([...refusals.doubts, 'a word of a later engine', true])(
+        'whatever the engine says in `unproved` is a doubt: %s',
+        (unproved) => {
+            // Given - an image nothing can tell the maker of, and one that is proved
+            const image = { name: 'macos', state: 'older', system: 'darwin' };
+            const read = imagesIn({ images: [{ ...image, unproved }, image] });
+
+            // Then - the doubt of the first alone
+            expect(read?.map((one) => one.unproved)).toStrictEqual([true, undefined]);
+        },
+    );
 
     test.each([
         ['nobody at the socket', { at: '/x/engine.sock', kind: 'absent', said: 'no' }],

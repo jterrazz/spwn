@@ -29,6 +29,18 @@ function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
     return named;
 }
 
+function NeedsUnread({ needs }: { readonly needs: Read<readonly Need[]> }): ReactElement {
+    return (
+        <Section title="Needs you">
+            {needs.kind === 'unread' ? (
+                <Unread read={needs} said={needs.said} />
+            ) : (
+                <div className="row" />
+            )}
+        </Section>
+    );
+}
+
 // invariant: the needs band says only what was read: bones while waiting, the engine's sentence when it could not be
 // read, then the now band, or the calm when nothing needs the owner now and nothing was just met.
 function Needs({
@@ -51,11 +63,7 @@ function Needs({
     const gone = useGone(present);
     const stamp = agedOf(needs, now);
     if (needs.kind !== 'read') {
-        return (
-            <Section title="Needs you">
-                {needs.kind === 'unread' ? <Unread read={needs} said={needs.said} /> : <div className="row" />}
-            </Section>
-        );
+        return <NeedsUnread needs={needs} />;
     }
     const nowBand = present ?? [];
     if (nowBand.length === 0 && gone.length === 0) {
