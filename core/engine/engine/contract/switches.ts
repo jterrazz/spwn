@@ -46,7 +46,7 @@ export const switchesKey = 'extensions';
 
 export const declared = new Mode({
     code: 'engine.declared',
-    repair: 'write the line in the file it follows, then apply it with `spwn machinefile apply`',
+    repair: 'edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`',
     type: refused,
     when: 'the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead',
 });
