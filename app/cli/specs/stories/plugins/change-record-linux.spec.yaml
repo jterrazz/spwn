@@ -8,7 +8,7 @@ runs:
       stdout: ''
       stderr: |
           the machine holds no record of an install of that plugin: missing
-            repair: run `spwn-next plugins list` to read what the machine carries
+            repair: run `spwn-next plugins list --on <machine>` to see which installations Spwn recorded there
     - command: plugins remove missing --on dev
       exit: 2
       stdout: ''
@@ -20,7 +20,7 @@ runs:
       stdout: ''
       stderr: |
           the machine holds no record of an install of that plugin: missing
-            repair: run `spwn-next plugins list` to read what the machine carries
+            repair: run `spwn-next plugins list --on <machine>` to see which installations Spwn recorded there
     - command: plugins list --on dev --all
       exit: 0
       stdout: |

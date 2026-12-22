@@ -13,8 +13,8 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          a folder to share is not a folder of your home named by its path from it: the home whole, a path that climbs, a link, a folder not there, a folder of keys, of the Mac's own data or of Spwn, or one above them, or two folders of one last name: ../outside
-            repair: name a folder inside your home by its path from it, like `code/app`
+          Spwn cannot share this folder with the guest: ../outside
+            repair: choose an existing folder under your home like `code/app` and avoid links, private folders and duplicate folder names
     - command: machines create demo --image ubuntu --network public
       exit: 2
       stdout: ''

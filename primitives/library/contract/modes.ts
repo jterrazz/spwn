@@ -3,9 +3,9 @@ import { Mode } from '@spwn/core/kernel/failure/mode';
 
 export const badName = new Mode({
     code: 'library.bad-name',
-    repair: 'name a file of yours bare, `agent-ready`, and one that ships `@spwn/agent-ready`',
+    repair: 'use a name like `agent-ready` with lowercase letters, digits, dots and dashes',
     type: refused,
-    when: 'the name is neither a bare name of yours nor `@<source>/<name>`, each part lowercase letters, digits, dots and dashes',
+    when: 'the Library needs a file name or a reference like `@spwn/agent-ready`',
 });
 
 export const badKind = new Mode({
@@ -45,9 +45,9 @@ export const notYours = new Mode({
 
 export const invalid = new Mode({
     code: 'library.invalid',
-    repair: 'change each file by hand as its line says: the Library never rewrites a file of yours',
+    repair: 'correct the listed files or references, then run `library validate` again',
     type: refused,
-    when: 'a file breaks the layout of the Library or names a file no source holds, as each line above says',
+    when: 'the Library found an unexpected file layout or a missing reference',
 });
 
 class InvalidFolder extends Mode {
@@ -60,7 +60,7 @@ export const invalidFolder = new InvalidFolder(invalid);
 
 export const unreadable = new Mode({
     code: 'library.unreadable',
-    repair: 'check the rights of the folder named above, then run it again',
+    repair: 'check that the path exists and that you have permission to access it',
     type: failed,
     when: 'the files of a source could not be read or written',
 });
@@ -74,16 +74,16 @@ export const reserved = new Mode({
 
 export const badAddress = new Mode({
     code: 'library.bad-address',
-    repair: 'give the https or the ssh address of the repository',
+    repair: 'copy the HTTPS or SSH clone URL from the repository',
     type: refused,
-    when: 'the address is no git repository over https or ssh: a path, `file://`, `http://` and a transport git runs as a program are refused',
+    when: 'the source address must be an HTTPS or SSH Git URL',
 });
 
 export const signedAddress = new Mode({
     code: 'library.signed-address',
-    repair: 'give the address without the sign-in: git signs in with your own credentials',
+    repair: 'remove the sign-in details from the URL and let Git handle authentication',
     type: refused,
-    when: 'the address carries a sign-in, which would be kept in the memory and printed; it is not repeated here',
+    when: 'the repository URL includes sign-in details that Spwn would have to save',
 });
 
 export const taken = new Mode({
@@ -95,9 +95,9 @@ export const taken = new Mode({
 
 export const unreachable = new Mode({
     code: 'library.unreachable',
-    repair: 'check the address and that git signs in to it alone, `git ls-remote <address>`, then run it again',
+    repair: 'check the local destination and verify repository access with `git ls-remote <address>` before retrying',
     type: failed,
-    when: 'git could not reach the repository or sign in to it, and never asks for a password: what this Mac held of the source is kept as it was',
+    when: 'Git could not download the source, so Spwn kept any previous copy',
 });
 
 export const cloneMoved = new Mode({

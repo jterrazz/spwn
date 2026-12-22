@@ -1,0 +1,7 @@
+kind: plugin
+summary: Print a word
+app:
+    install:
+        script:
+            - run: echo su
+              installed-if: { path: ~/.it }

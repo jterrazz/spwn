@@ -1,0 +1,25 @@
+description: source addresses are checked before Git runs and sign-in details stay out of the error
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: sources add spwn https://example.invalid/repo --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.reserved","type":"refused","subject":"spwn","when":"`spwn` and `yours` are the names of the two sources the program has, and no shared source takes one","repair":"give the shared source another name"}}
+      stderr: ''
+    - command: sources add mine bad --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.bad-address","type":"refused","subject":"bad","when":"the source address must be an HTTPS or SSH Git URL","repair":"copy the HTTPS or SSH clone URL from the repository"}}
+      stderr: ''
+    - command: sources add mine https://user@example.invalid/x --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.signed-address","type":"refused","subject":"https://…@example.invalid/x","when":"the repository URL includes sign-in details that Spwn would have to save","repair":"remove the sign-in details from the URL and let Git handle authentication"}}
+      stderr: ''
+    - command: sources update ghost --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.not-followed","type":"not-found","subject":"ghost","when":"this Mac follows no shared source of that name","repair":"run `sources list` to read the names"}}
+      stderr: ''

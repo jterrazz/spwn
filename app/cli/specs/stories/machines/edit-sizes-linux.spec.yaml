@@ -9,6 +9,12 @@ runs:
           name	dev
           state	running
       stderr: ''
+    - command: machines edit dev --name dev --cpus 2
+      exit: 2
+      stdout: ''
+      stderr: |
+          the machine must be stopped before you can resize it: dev
+            repair: save your work, run `machines stop <machine> --yes`, then retry the edit
     - command: machines edit dev --disk 8G
       exit: 2
       stdout: ''

@@ -194,7 +194,7 @@ When it fails:
 
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
-- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`.
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
@@ -216,7 +216,7 @@ When it fails:
 
 - `engine.no-extension` (not-found, exit 2): this build holds no extension of that name. Repair: run `extensions list` to read the names.
 - `engine.no-machine-named` (refused, exit 2): no machine was named, and this terminal works on none. Repair: name the machine with --machine.
-- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: write the line in the file it follows, then apply it with `spwn machinefile apply`.
+- `engine.declared` (refused, exit 2): the Machinefile the machine follows names this extension under `extensions:`, and the file wins, which Spwn never rewrites: write this line there instead. Repair: edit the entry under `extensions` in the followed file. Check the result with `machinefile explain extensions --on <machine>`.
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
@@ -245,5 +245,5 @@ Usage: `spwn-next preferences show [--json]`
 
 When it fails:
 
-- `engine.bad-preferences` (refused, exit 2): the preferences file is not one line per preference, its name then its value. Repair: open the file spwn preferences show names in your editor, and write one line per preference, its name then its value.
-- `engine.unreadable-preferences` (failed, exit 1): the preferences file is there but could not be read. Repair: check that the file and its folder are yours and readable, then run it again.
+- `engine.bad-preferences` (refused, exit 2): the preferences file is not one line per preference, its name then its value. Repair: edit the named file under your home as a YAML mapping with one preference per line, then run `preferences show`.
+- `engine.unreadable-preferences` (failed, exit 1): the preferences file is there but could not be read. Repair: check that the path names a readable file you own. Back up any folder occupying that path and move it aside before retrying.

@@ -25,4 +25,4 @@ runs:
       stdout: ''
       stderr: |
           the memory keeps no store of that name: missing
-            repair: print the whole memory to read the name of each store
+            repair: omit --store to read all saved rows. For a specific store use its exact name, for example `memory dump --store machine.machines`
