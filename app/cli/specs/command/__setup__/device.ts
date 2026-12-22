@@ -2,6 +2,7 @@ import type { Handler } from '@spwn/core/kernel/call/call';
 import { serve } from '@spwn/core/kernel/command/wire';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +13,7 @@ const entry = fileURLToPath(new URL('../../../spwn.bin.ts', import.meta.url));
 const made: string[] = [];
 
 export function homeOf(): string {
-    const home = mkdtempSync('/tmp/spwn-cli-');
+    const home = mkdtempSync(join(tmpdir(), 'spwn-cli-'));
     made.push(home);
     return home;
 }
