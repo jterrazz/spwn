@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
@@ -10,7 +11,7 @@ import { book, Held, outcome, pair } from './__setup__/held.ts';
 
 // value: a folder of the proof's own under the short temporary folder, so a socket's path stays under 104 bytes.
 function scratch(): string {
-    return mkdtempSync('/tmp/link-apart-');
+    return mkdtempSync(join(tmpdir(), 'link-apart-'));
 }
 
 // invariant: a dial and a guest dial log in with the device key handed and nothing else: no agent of the owner is

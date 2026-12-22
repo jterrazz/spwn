@@ -11,6 +11,9 @@ export const EVERY_STORY = resolve(ROOT, '.artifacts/port/stories-build');
 export const BINARY = resolve(MEMBER, '.artifacts/go/spwn');
 export const OPENED = resolve(MEMBER, '.artifacts/go/spwn-opened');
 export const ENGINE = resolve(MEMBER, '.artifacts/go/spwn-engine');
+
+// value: the guard of the programs a story starts, built where the kernel offers one.
+export const GUARD = resolve(MEMBER, '.artifacts/go/spwn-guard');
 export const LOST = resolve(MEMBER, '.artifacts/go/spwn-lost.mjs');
 
 // value: the engine's own `tart` a ground of machines lays at its place, built once a run, and the file of its sum.

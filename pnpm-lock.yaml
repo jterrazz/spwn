@@ -50,6 +50,9 @@ importers:
       '@spwn/primitives':
         specifier: workspace:*
         version: link:../../primitives
+      '@spwn/test':
+        specifier: workspace:*
+        version: link:../../packages/test
       '@types/bun':
         specifier: 1.4.5
         version: 1.4.5
