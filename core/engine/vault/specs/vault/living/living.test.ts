@@ -4,7 +4,7 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import { presenting } from '../../../../device/contract/presented.ts';
 import { store } from '../../../composition.ts';
 import type { Mac } from '../__setup__/mac.ts';
-import { ask, asked, code, list, must, newMac, thrown } from '../__setup__/mac.ts';
+import { ask, asked, code, handed, list, must, newMac } from '../__setup__/mac.ts';
 
 const context = background();
 const encoder = new TextEncoder();
@@ -20,7 +20,7 @@ async function kept(): Promise<Mac> {
 }
 
 async function delivered(mac: Mac): Promise<string> {
-    return await thrown(async () => await mac.vault.deliver(context, 'build', secret));
+    return (await handed(mac, 'build', secret)) === undefined ? 'nothing' : 'handed';
 }
 
 async function book(mac: Mac): Promise<string> {
@@ -45,39 +45,42 @@ describe('living', () => {
 
         // Then - the old grant is no grant, the owner was asked twice, and the new grant took its place
         expect([first, before[0].secrets[0]?.granted, before[1]]).toStrictEqual([
-            '',
+            'handed',
             [],
-            'vault.not-granted',
+            'nothing',
         ]);
         expect([code(again.error), mac.presence.asked.length]).toStrictEqual(['', 2]);
-        expect([after[0].secrets[0]?.granted, after[1]]).toStrictEqual([['build'], '']);
-        expect(document).toContain(`"granted":["build@${later}"]`);
+        expect([after[0].secrets[0]?.granted, after[1]]).toStrictEqual([['build'], 'handed']);
+        expect(document).toContain(`"granted":["build@${later}+value"]`);
     });
 
-    test('a bare grant of an older build reaches no machine', async () => {
-        // Given - a book whose grant names the id alone
-        const mac = await kept();
-        const document = await book(mac);
-        mac.shelf.plant(
-            store.name,
-            'book',
-            encoder.encode(document.replace('"granted":[]', '"granted":["build"]')),
-        );
+    test.each(['build', 'build@20261130T000000Z'])(
+        'a grant of an older build, kept as %s, hands nothing: its owner was told no value goes',
+        async (older) => {
+            // Given - a book that build wrote
+            const mac = await kept();
+            const document = await book(mac);
+            mac.shelf.plant(
+                store.name,
+                'book',
+                encoder.encode(document.replace('"granted":[]', `"granted":["${older}"]`)),
+            );
 
-        // When - it is listed, delivered, then revoked
-        const listing = await list(mac);
-        const refused = await delivered(mac);
-        const revoked = await asked(mac, 'vault.revoke', { from: 'build', secret });
-        const after = await book(mac);
+            // When - it is listed, delivered, then revoked
+            const listing = await list(mac);
+            const refused = await delivered(mac);
+            const revoked = await asked(mac, 'vault.revoke', { from: 'build', secret });
+            const after = await book(mac);
 
-        // Then - it is no grant, and it can still be taken out of the book
-        expect([listing.secrets[0]?.granted, refused, code(revoked.error)]).toStrictEqual([
-            [],
-            'vault.not-granted',
-            '',
-        ]);
-        expect(after).toContain('"granted":[]');
-    });
+            // Then - it is no grant, and it can still be taken out of the book
+            expect([listing.secrets[0]?.granted, refused, code(revoked.error)]).toStrictEqual([
+                [],
+                'nothing',
+                '',
+            ]);
+            expect(after).toContain('"granted":[]');
+        },
+    );
 
     test('an approval given for a machine replaced, deleted or losing its value while the owner was asked writes no grant', async () => {
         // Given - what changes while the sheet is open
@@ -129,7 +132,7 @@ describe('living', () => {
         const refused = await delivered(mac);
 
         // Then - the value read goes nowhere
-        expect(refused).toBe('vault.not-granted');
+        expect(refused).toBe('nothing');
     });
 
     test('a revoke asked before a delivery is written before it', async () => {
@@ -143,7 +146,7 @@ describe('living', () => {
         await revoking;
 
         // Then - it is refused
-        expect(refused).toBe('vault.not-granted');
+        expect(refused).toBe('nothing');
     });
 
     test('a machine whose creation cannot be told is granted nothing, and nobody is asked', async () => {

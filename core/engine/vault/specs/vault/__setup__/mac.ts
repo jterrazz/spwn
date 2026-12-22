@@ -12,6 +12,7 @@ import { unknownMachine } from '../../../contract/modes.ts';
 import type { Listing } from '../../../contract/vault.ts';
 import { assertListing } from './answers.ts';
 import { Field, signIns } from './field.ts';
+import { Guests } from './guests.ts';
 import { Keychain } from './keychain.adapter.ts';
 import { Presence } from './presence.ts';
 
@@ -31,6 +32,7 @@ export const clock = { now: (): Date => new Date(Date.UTC(2026, 10, 30, 6, 0, 0)
 // it runs.
 export type Mac = {
     readonly field: Field;
+    readonly guests: Guests;
     readonly keychain: Keychain;
     machines: readonly string[];
     // value: when each machine was made, for a proof to make one again; all at one moment until it does.
@@ -56,6 +58,7 @@ export function newMac(denied?: () => Promise<boolean>): Mac {
     const keychain = new Keychain();
     const field = new Field(typed);
     const presence = new Presence();
+    const guests = new Guests();
     const fleet: { machines: readonly string[]; readonly made: Map<string, string> } = {
         machines: ['build', 'web'],
         made: new Map(),
@@ -65,6 +68,7 @@ export function newMac(denied?: () => Promise<boolean>): Mac {
         clock,
         creation: async (_context, machine) => await creationIn(fleet, machine),
         field,
+        guests,
         keychain,
         machines: async () => await Promise.resolve(fleet.machines),
         presence,
@@ -73,6 +77,7 @@ export function newMac(denied?: () => Promise<boolean>): Mac {
     });
     return {
         field,
+        guests,
         keychain,
         get machines(): readonly string[] {
             return fleet.machines;
@@ -130,6 +135,18 @@ export async function list(mac: Mac): Promise<Listing> {
 // value: the code of the failure an answer carries, empty when it carries none.
 export function code(error: unknown): string {
     return held(error)?.mode.code ?? '';
+}
+
+// value: what a machine holds of a secret once it started again, its memory empty before; undefined when nothing.
+export async function handed(
+    mac: Pick<Mac, 'guests' | 'vault'>,
+    machine: string,
+    secret: string,
+    context: Context = background(),
+): Promise<Uint8Array | undefined> {
+    mac.guests.forget(machine);
+    await mac.vault.started(context, machine);
+    return mac.guests.holds.get(`${machine}/${secret}`);
 }
 
 // value: the code of the failure an act threw, empty when it threw none.

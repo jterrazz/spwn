@@ -47,6 +47,8 @@ export type Given = Making & {
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
+    // value: what follows a machine that runs whole after a start; it never fails the start.
+    readonly started?: ((context: Context, id: string) => Promise<void>) | undefined;
     readonly unplaced?: undefined | Unplaced;
 };
 
@@ -126,6 +128,16 @@ function keeping(given: Given, machines: () => Machines): Keep | undefined {
     };
 }
 
+// invariant: what follows a start is asked once the machine holds this build's program, never of one a failed keep stops.
+function followed(keep: Keep | undefined, started: Given['started']): Keep | undefined {
+    return started === undefined
+        ? keep
+        : async (context, name, system) => {
+              await keep?.(context, name, system);
+              await started(context, name);
+          };
+}
+
 function withKeep(keep: Keep | undefined): { readonly keep?: Keep } {
     return keep === undefined ? {} : { keep };
 }
@@ -160,13 +172,14 @@ function fleetOf(
 ): Fleet {
     const guests = given.guests ?? undialed;
     const made = given.made ?? unmade;
+    const keep = followed(proved ?? keeping(given, () => machines), given.started);
     const machines: Machines = new Machines({
         host,
         pages,
         unplaced: given.unplaced,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
-        ...withKeep(proved ?? keeping(given, () => machines)),
+        ...withKeep(keep),
     });
     const watching = watchOver(machines);
     const planned = changing(machines, given);

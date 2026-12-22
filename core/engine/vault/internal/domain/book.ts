@@ -52,6 +52,18 @@ export function grantee(grant: string): string {
     return at === -1 ? grant : grant.slice(0, at);
 }
 
+// value: an approval as the book keeps it: the creation it is of, and that its owner was told the value goes there. An
+// approval recorded while no build handed a value is the creation alone, equals none of these, and hands nothing.
+const handed = '+value';
+
+export function approval(creation: string): string {
+    return `${creation}${handed}`;
+}
+
+export function creationIn(grant: string): string | undefined {
+    return grant.endsWith(handed) ? grant.slice(0, -handed.length) : undefined;
+}
+
 export class Book {
     readonly secrets: readonly Entry[];
 
@@ -99,11 +111,11 @@ export class Book {
     grant(secret: string, creation: string): Book {
         const machine = grantee(creation);
         return this.#change(secret, (entry) => {
-            if (entry.granted.includes(creation)) {
+            if (entry.granted.includes(approval(creation))) {
                 throw alreadyGranted.of(`${secret} to ${machine}`);
             }
             const others = entry.granted.filter((one) => grantee(one) !== machine);
-            return { ...entry, granted: [...others, creation].toSorted(byBytes) };
+            return { ...entry, granted: [...others, approval(creation)].toSorted(byBytes) };
         });
     }
 
@@ -116,15 +128,24 @@ export class Book {
         });
     }
 
+    // value: the creations a secret may have been handed to, of the machine named or of every one.
+    creations(secret: string, machine?: string): readonly string[] {
+        return (this.find(secret)?.granted ?? [])
+            .map(creationIn)
+            .filter((one) => one !== undefined)
+            .filter((one) => machine === undefined || grantee(one) === machine);
+    }
+
     // invariant: a secret reaches a creation of a machine only while the book grants it that very one.
-    grants(secret: string, creation: string): void {
-        const entry = this.find(secret);
-        if (entry === undefined) {
-            throw unknown.of(secret);
-        }
-        if (!entry.granted.includes(creation)) {
-            throw notGranted.of(`${secret} to ${grantee(creation)}`);
-        }
+    grantedTo(creation: string): readonly string[] {
+        return this.secrets
+            .filter((entry) => entry.granted.includes(approval(creation)))
+            .map((entry) => entry.name);
+    }
+
+    // value: whether any secret is granted to a machine of that id, whichever creation.
+    names(machine: string): boolean {
+        return this.secrets.some((entry) => this.creations(entry.name, machine).length > 0);
     }
 
     #change(secret: string, edit: (entry: Entry) => Entry): Book {

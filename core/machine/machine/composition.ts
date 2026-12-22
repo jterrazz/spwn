@@ -176,6 +176,7 @@ export type Owned = {
     readonly root?: Root;
     readonly shelf: Shelf;
     readonly ssh?: SSH;
+    readonly started?: Given['started'];
     readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
     readonly unplaced?: Parameters<typeof fleetOver>[2]['unplaced'];
     readonly warn?: (title: string, body: string) => void;
@@ -191,6 +192,8 @@ export type OwnFleet = Fleet &
         readonly benches: OwnHost['benches'];
         readonly mark: (context: Context, name: string, image: string) => Promise<void>;
         readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
+        // value: whether the guest of a machine is proved to be the one Spwn made.
+        readonly proved: (context: Context, name: string) => Promise<boolean>;
         readonly seal: (context: Context, name: string, system: string) => Promise<void>;
         readonly spell: (context: Context) => Promise<void>;
         readonly unled: (context: Context) => Promise<void>;
@@ -253,6 +256,7 @@ export function own(given: Owned): OwnFleet {
             pinned,
         },
         made: async (context, name) => await host.made(context, name),
+        started: given.started,
         unplaced: given.unplaced,
         ...(given.home && { home: given.home }),
         ...(given.machinefiles && { machinefiles: given.machinefiles }),
@@ -268,11 +272,24 @@ export function own(given: Owned): OwnFleet {
         looking,
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
+        proved: async (context, name) => await provedIn(host, context, name),
         seal: host.seal.bind(host),
         spell: host.spell.bind(host),
         unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
+}
+
+async function provedIn(host: OwnHost, context: Context, name: string): Promise<boolean> {
+    const machines = await host.machines(context);
+    const machine = machines.find((one) => one.id === name);
+    const read = machine === undefined ? undefined : await host.proof(context, machine);
+    return read?.proof === 'proved';
+}
+
+// value: what the engine asks of the fleet for its own beats, as it asks it.
+export function hosted({ looking: look, proved, spell, unled, ...rest }: OwnFleet) {
+    return { looking: look, proved, spell, unled, wake: rest.wake };
 }
 
 // value: the calls that reach a paired Mac, on any fleet: a Mac is the link's, whatever runs the machines.

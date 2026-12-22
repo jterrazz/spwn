@@ -6,6 +6,7 @@ import { spoken } from '../../../engine/specs/extensiontest/__setup__/spoken.ts'
 import type { KernelClock } from '../../../engine/system/contract/kernel.ts';
 import type { Command, Ran, Runner } from '../../../engine/system/contract/local.ts';
 import type { Context } from '../../../kernel/confirmation/context.ts';
+import type { Value } from '../../../kernel/secret/value.ts';
 
 // value: the PATH and the variable every run of the engine's own `tart` is handed, and no other.
 const environment = ['PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'TART_HOME='];
@@ -28,6 +29,8 @@ export type Guests = {
     readonly answers?: (name: string, command: readonly string[]) => Ran | undefined;
     readonly bases?: Readonly<Record<string, { readonly machine: string; readonly os: string }>>;
     readonly boots?: boolean;
+    // value: what a running guest does with a command handed an input, before it answers as `answers` says.
+    readonly given?: (name: string, command: readonly string[], input: Value) => void;
     readonly holds?: (name: string, command: readonly string[]) => boolean;
     readonly leases?: Readonly<Record<string, string>>;
     readonly registry?: string;
@@ -245,6 +248,12 @@ function resized(stood: Stood, name: string, args: readonly string[]): Ran {
         : asks(stood.double, args);
 }
 
+function hand(guests: Guests, args: readonly string[], input: undefined | Value): void {
+    if (input !== undefined && args.slice(0, 2).join(' ') === 'exec -i') {
+        guests.given?.(args[2] ?? '', args.slice(3), input);
+    }
+}
+
 // invariant: a run of `tart` is answered by the double only when it is the engine's own `tart`, handed the engine's
 // folder of guests and nothing else; any other run is a finding the proof fails on.
 export function tartOf(
@@ -277,6 +286,7 @@ export function tartOf(
                 return { errors: '', exit: 127, output: '' };
             }
             try {
+                hand(guests, args, command.input);
                 return await answered(stood, context, args);
             } catch (error) {
                 const why = error instanceof Error ? error.message : String(error);

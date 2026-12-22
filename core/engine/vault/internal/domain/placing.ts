@@ -1,0 +1,90 @@
+import { leaf } from '../../../../kernel/configuration/place.ts';
+
+// value: the folder of a machine its secrets are in, in the memory of the machine, and the file of one.
+const root = '/dev/shm';
+const folder = `${root}/${leaf}`;
+
+export function fileOf(secret: string): string {
+    return `${folder}/${secret}`;
+}
+
+// value: how a program of the machine is handed a secret, as a person copies it: the file's path, never the value.
+export function usedBy(secret: string): string {
+    const variable = secret.replaceAll('-', '_').toUpperCase();
+    return `${variable}="$(cat ${fileOf(secret)})" your-program`;
+}
+
+// value: what ends a value on the input of the command that writes it, so one cut on its way is known and never kept.
+export const ending = '=spwn-end';
+
+const [notLinux, noMemory, swaps, strange, unwritten, cut] = [71, 72, 73, 74, 75, 76] as const;
+
+// value: why a machine cannot hold a secret, by the status the scripts below end with. What the machine wrote is never read.
+export const reasons: ReadonlyMap<number, string> = new Map([
+    [notLinux, 'it does not run Linux'],
+    [noMemory, `${root} is not in its memory`],
+    [swaps, 'its swap is on, or could not be read, so its memory can reach its disk'],
+    [strange, `${folder} is there and is not a folder of its user alone`],
+    [unwritten, `a file could not be written or deleted in ${folder}`],
+    [cut, 'the value did not arrive whole'],
+]);
+
+const opening = ['umask 077', 'export LC_ALL=C PATH=/usr/bin:/bin', `d=${folder}`];
+
+const alone = `[ -n "$(find "$d" -maxdepth 0 -type d -user "$(id -u)" -perm 700 2>/dev/null)" ] || exit ${String(strange)}`;
+const there = '[ -e "$d" ] || [ -L "$d" ]';
+
+const memory = [
+    `[ "$(uname)" = Linux ] || exit ${String(notLinux)}`,
+    `awk '$2 == "${root}" { on = $3 } END { exit on != "tmpfs" }' /proc/self/mounts || exit ${String(noMemory)}`,
+    `[ -r /proc/swaps ] && [ "$(wc -l </proc/swaps)" -le 1 ] || exit ${String(swaps)}`,
+];
+
+function script(...lines: readonly string[]): string {
+    return [...opening, ...lines].join('\n');
+}
+
+function asked(said: string, secret?: string): readonly string[] {
+    return ['/bin/sh', '-c', said, 'spwn', ...(secret === undefined ? [] : [secret])];
+}
+
+// invariant: whether a machine can hold a secret is read there, and nothing is written.
+export const looking: readonly string[] = asked(
+    script(...memory, `if ${there}; then`, alone, 'fi', 'exit 0'),
+);
+
+// invariant: a value is read on the input alone, into a new file of a folder that is the user's own, a real folder, closed
+// to every other user, and takes its name once whole. The folder is made then judged, since every user of the machine can
+// write beside it.
+export function giving(secret: string): readonly string[] {
+    const size = String(ending.length);
+    return asked(
+        script(
+            ...memory,
+            'mkdir -m 700 "$d" 2>/dev/null',
+            alone,
+            'rm -f "$d"/.new.*',
+            `t=$(mktemp "$d/.new.XXXXXXXXXX") || exit ${String(unwritten)}`,
+            `trap 'rm -f "$t" "$t.whole"' EXIT`,
+            `cat >"$t" || exit ${String(unwritten)}`,
+            `[ "$(tail -c ${size} "$t" | tr -d '\\000')" = '${ending}' ] || exit ${String(cut)}`,
+            `head -c -${size} "$t" >"$t.whole" && mv -fT "$t.whole" "$d/$1" || exit ${String(unwritten)}`,
+        ),
+        secret,
+    );
+}
+
+// invariant: a secret is taken back from the folder Spwn made alone, with what a hand-over cut on its way left there; one
+// already gone is taken back.
+export function taking(secret: string): readonly string[] {
+    return asked(
+        script(
+            `${there} || exit 0`,
+            alone,
+            `rm -f "$d/$1" "$d"/.new.* || exit ${String(unwritten)}`,
+            'rmdir "$d" 2>/dev/null',
+            'exit 0',
+        ),
+        secret,
+    );
+}

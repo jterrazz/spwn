@@ -110,7 +110,7 @@ function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactEl
     return (
         <Section title="Vault entries">
             <div className="empty">
-                An approval is a record. No build of Spwn hands the value to a machine yet.
+                A machine you approve holds the value in its memory, each time Spwn starts it.
             </div>
             {secrets.length === 0 ? <div className="empty">No vault entries listed.</div> : null}
             {secrets.map((one) => (

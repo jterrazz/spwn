@@ -11,11 +11,11 @@ import {
     clock,
     code,
     creationIn,
+    handed,
     list,
     must,
     newMac,
     signedIn,
-    thrown,
     typed,
 } from '../__setup__/mac.ts';
 
@@ -24,7 +24,7 @@ const name = 'deploy-token';
 const other = 'unrelated';
 
 function restart(mac: Mac): Mac {
-    const { shelf, field, keychain, presence } = mac;
+    const { shelf, field, guests, keychain, presence } = mac;
     return {
         ...mac,
         vault: compose({
@@ -32,6 +32,7 @@ function restart(mac: Mac): Mac {
             creation: async (_context, machine) => await creationIn(mac, machine),
             shelf,
             field,
+            guests,
             keychain,
             presence,
             machines: async () => await Promise.resolve(mac.machines),
@@ -139,12 +140,10 @@ describe('interruption', () => {
 
                 // When - the process restarts and the owner retries
                 const next = restart(mac);
-                const delivery = await thrown(
-                    async () => await next.vault.deliver(here, 'build', name),
-                );
+                const delivery = await handed(next, 'build', name);
                 const retry = await asked(next, 'vault.add', { name });
-                const old = await next.vault.deliver(here, 'web', other);
-                seen.push([failed.error !== undefined, delivery, code(retry.error), old.reveal()]);
+                const old = await handed(next, 'web', other);
+                seen.push([failed.error !== undefined, delivery, code(retry.error), old]);
                 await must(next, 'vault.remove', { secret: name });
                 await must(next, 'vault.add', { name });
             }
@@ -152,10 +151,10 @@ describe('interruption', () => {
 
         // Then - only the first interruption can be retried directly
         expect(seen).toStrictEqual([
-            [true, 'vault.unknown', '', signedIn],
-            [true, 'vault.unknown', 'vault.duplicate', signedIn],
-            [true, 'vault.unknown', 'vault.duplicate', signedIn],
-            [true, 'vault.not-granted', 'vault.duplicate', signedIn],
+            [true, undefined, '', signedIn],
+            [true, undefined, 'vault.duplicate', signedIn],
+            [true, undefined, 'vault.duplicate', signedIn],
+            [true, undefined, 'vault.duplicate', signedIn],
         ]);
     });
 
@@ -194,21 +193,19 @@ describe('interruption', () => {
                 mac.shelf.put = put;
                 mac.shelf.delete = drop;
                 const next = restart(mac);
-                const access = await thrown(
-                    async () => await next.vault.deliver(here, 'build', name),
-                );
+                const access = await handed(next, 'build', name);
                 const retry = await asked(next, 'vault.remove', { secret: name });
-                const old = await next.vault.deliver(here, 'web', other);
-                seen.push([code(failed.error), access, code(retry.error), old.reveal()]);
+                const old = await handed(next, 'web', other);
+                seen.push([code(failed.error), access, code(retry.error), old]);
             }
         }
 
         // Then - before the marker lands the original survives, afterwards no grant can be used
         expect(seen).toStrictEqual([
-            ['vault.no-keychain', '', '', signedIn],
-            ['vault.no-keychain', 'vault.unknown', '', signedIn],
-            ['vault.no-keychain', 'vault.unknown', '', signedIn],
-            ['vault.no-keychain', 'vault.unknown', 'vault.unknown', signedIn],
+            ['vault.no-keychain', typed, '', signedIn],
+            ['vault.no-keychain', undefined, '', signedIn],
+            ['vault.no-keychain', undefined, '', signedIn],
+            ['vault.no-keychain', undefined, 'vault.unknown', signedIn],
         ]);
     });
 
@@ -230,22 +227,20 @@ describe('interruption', () => {
                     'vault.deploy-token',
                     hold('replacement', Uint8Array.of(7, 42)),
                 );
-                const delivery = await thrown(
-                    async () => await next.vault.deliver(here, 'build', name),
-                );
+                const delivery = await handed(next, 'build', name);
                 const grant = await asked(next, 'vault.grant', { secret: name, to: 'web' });
                 const plan = await ask(next.vault.calls, planning(here), 'vault.remove', {
                     secret: name,
                 });
                 await must(next, 'vault.remove', { secret: name });
-                const old = await next.vault.deliver(here, 'web', other);
+                const old = await handed(next, 'web', other);
                 const listing = await list(next);
                 seen.push([
                     failed.error !== undefined,
                     delivery,
                     code(grant.error),
                     code(plan.error),
-                    old.reveal(),
+                    old,
                     listing.secrets.length,
                 ]);
             }
@@ -253,14 +248,7 @@ describe('interruption', () => {
 
         // Then - reconciliation touches the named entry alone
         expect(seen).toStrictEqual(
-            Array.from({ length: 4 }, () => [
-                true,
-                'vault.unknown',
-                'vault.unknown',
-                '',
-                signedIn,
-                1,
-            ]),
+            Array.from({ length: 4 }, () => [true, undefined, 'vault.unknown', '', signedIn, 1]),
         );
     });
 });
