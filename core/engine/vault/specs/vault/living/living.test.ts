@@ -181,7 +181,7 @@ describe('living', () => {
             code(planned.error),
             ...refused.map((one) => code(one.error)),
             mac.presence.asked,
-        ]).toStrictEqual(['', 'vault.no-presence', 'vault.no-presence', []]);
+        ]).toStrictEqual(['', 'vault.far', 'vault.no-presence', []]);
     });
 
     test('a locked keychain says so to a grant, and never that the secret is unknown', async () => {

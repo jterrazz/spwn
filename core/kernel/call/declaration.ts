@@ -17,7 +17,8 @@ type Here<I extends Inputs> = [PathOf<I>] extends [never]
 // value: what every call states once in its brick's contract, from which the command, its help and the brick's skill
 // are derived: `name` is `<brick>.<verb>`, `example` the words after the program's name, and a call `far` a paired Mac
 // may ask; one not marked is answered at this Mac alone. `answers` is the document it answers, declared as a value, so
-// what two builds compare of the call and the type its handler answers are one declaration.
+// what two builds compare of the call and the type its handler answers are one declaration. A call that says `secret`
+// names a secret of this Mac in its line of the journal, which no other device is ever told.
 type Stated<I extends Inputs, Out> = Here<I> & {
     readonly answers: Wired<Out>;
     readonly errors: readonly Mode[];
@@ -25,6 +26,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly far?: boolean;
     readonly inputs: I;
     readonly name: string;
+    readonly secret?: true;
     readonly summary: string;
 };
 
