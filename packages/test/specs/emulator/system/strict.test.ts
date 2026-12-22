@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { packageData } from '../../../case/own.ts';
+import { attest } from '../../../double/src/attest.ts';
 import { attestation } from '../../../double/src/attested.ts';
 import { mapTree } from '../../../double/src/case.ts';
 import { memoryPackageData } from '../../../double/src/data.ts';
@@ -8,6 +9,7 @@ import { macOS, ubuntu } from '../../../double/src/held-systems.ts';
 import { refusal } from '../../../double/src/proof.ts';
 import { unread } from '../../../double/src/refused.ts';
 import { settled } from '../../../double/src/settle.ts';
+import { all } from '../../../double/src/systems.ts';
 
 const system = mapTree(packageData().files);
 
@@ -18,7 +20,7 @@ const file = 'programs/true/cases/answers.spec.yaml';
 
 function row(bytes: string, at = file): string {
     const hash = createHash('sha256').update(bytes).digest('hex');
-    return `- case: ${at}\n  hash: sha256:${hash}\n  host: bench\n  runner: 0000000\n  at: '2026-12-01T00:00:00Z'\n`;
+    return `- case: ${at}\n  hash: sha256:${hash}\n  release: Ubuntu 24.04.5 LTS\n  host: bench\n  runner: 0000000\n  at: '2026-12-01T00:00:00Z'\n`;
 }
 
 describe('strict', () => {
@@ -59,6 +61,31 @@ describe('strict', () => {
             mac.run(['netstat', '-ib']).attested,
             mac.unattested,
         ]).toStrictEqual([true, [], false, ['netstat -ib']]);
+    });
+
+    test('a row attests a case no more once a file it starts from changed, nor when its release is another system’s', () => {
+        // Given - a removal that starts from one file, and the row a real run of it on Ubuntu left
+        const path = 'programs/rm/cases/force.spec.yaml';
+        const held = 'programs/rm/cases/__fixtures__/held/notes.txt';
+        const files = { [held]: system.read(held) ?? '', [path]: system.read(path) ?? '' };
+        const { row: left } = attest(
+            memoryPackageData(files, 'a removal'),
+            path,
+            () => ({ exit: 0, stderr: '', stdout: '' }),
+            { at: '', host: '', image: '', release: 'Ubuntu 24.04.5 LTS', runner: '' },
+        );
+        const pending = (rows: string, bytes = files[held] ?? ''): readonly string[] =>
+            attestation(
+                mapTree({ ...files, 'attested/ubuntu-24.04.yaml': rows, [held]: bytes }),
+                all().filter((each) => each.name === 'ubuntu-24.04'),
+            ).pending;
+
+        // Then - the row holds for the same files on the same system alone
+        expect([
+            pending(left),
+            pending(left, 'other notes\n'),
+            pending(left.replace('Ubuntu 24.04.5 LTS', 'macOS 26.6.2')),
+        ]).toStrictEqual([[], [path], [path]]);
     });
 
     test('a scenario is attested on a system only when every case that runs it there is', () => {
