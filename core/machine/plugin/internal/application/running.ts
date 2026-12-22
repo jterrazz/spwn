@@ -30,6 +30,7 @@ import type { Handed } from './reading.ts';
 import { installedBy } from './receipts.ts';
 import { lists } from './refreshed.ts';
 import { after, before } from './settling.ts';
+import { holderOf, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
 import { osOf } from './system.ts';
 
@@ -184,6 +185,7 @@ export async function carry(
             }
             const record = records.get(act.plugin);
             const mine = await before(context, machine, act, { record, update });
+            const holder = update ? await holderOf(context, given, record, act.exact) : undefined;
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
@@ -192,6 +194,7 @@ export async function carry(
                 brought: ({ exact }) => exact !== undefined && installedBy(exact, done, update),
                 mine,
             });
+            await renewed(context, given, records, { done, exact: act.exact, holder });
         }
     } catch (error) {
         failed = errorOf(error);

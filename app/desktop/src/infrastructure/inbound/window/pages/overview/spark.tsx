@@ -1,25 +1,62 @@
 import type { ReactElement } from 'react';
 
 import type { Series } from '../../../../../application/fleet/model.ts';
-import { latest, loadState, through } from '../../parts/activity.ts';
+import { barStyle, crossed, lastReadOf, latest, tintOf } from '../../parts/activity.ts';
+import type { Strain } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
+
+// value: one bar as it is drawn: a gap where nothing was measured, otherwise its height and what the capacity line
+// value: makes of it.
+function Bar({
+    at,
+    capacity,
+    series,
+}: {
+    readonly at: number;
+    readonly capacity: boolean;
+    readonly series: Series;
+}): ReactElement {
+    if (series.gaps?.includes(at) === true) {
+        return <i className="gap" style={{ height: 0 }} />;
+    }
+    const value = Math.min(series.max, series.bars[at] ?? 0);
+    const tint = capacity ? tintOf(value, series.high?.includes(at) === true) : undefined;
+    const height = Math.max(4, (value / series.max) * 100);
+    return (
+        <i
+            className={tint}
+            style={barStyle({ height, ...(tint === 'peak' ? { line: crossed(value) } : {}) })}
+        />
+    );
+}
 
 export function Spark({
     series,
     cpu,
+    strain,
 }: {
     readonly series: Series;
     readonly cpu: boolean;
+    readonly strain?: Strain | undefined;
 }): ReactElement {
     const { clock } = usePage();
     const value = latest(series);
+    const scaled = cpu && series.max > 100;
+    const word = value === undefined ? lastReadOf(series, clock()) : scaled ? strain : undefined;
     return (
         <div className="reading">
-            <span>{cpu ? 'Load' : 'Memory'}</span>
+            <span>
+                {cpu ? 'Load' : 'Memory'}
+                {word === undefined ? null : (
+                    <span className="strain" data-strain={word === strain ? strain : undefined}>
+                        {` ${word}`}
+                    </span>
+                )}
+            </span>
             <b>
                 {value === undefined ? (
-                    <span className="t3">{through(series, clock())}</span>
+                    <span className="t3">No reading</span>
                 ) : (
                     <Reading
                         suffix="%"
@@ -27,31 +64,18 @@ export function Spark({
                     />
                 )}
             </b>
-            {cpu && series.max > 100 && value !== undefined ? (
-                <span className="load-state">{loadState(value, series.sample?.high)}</span>
-            ) : null}
             <div aria-hidden="true" className="spark">
-                {cpu && series.max > 100 ? (
+                {scaled && series.cores !== undefined ? (
                     <span className="scale-line" style={{ bottom: `${10_000 / series.max}%` }}>
                         <span>100%</span>
                     </span>
                 ) : null}
-                {series.bars.map((bar, i) => (
-                    <i
-                        className={
-                            series.gaps?.includes(i) === true
-                                ? 'gap'
-                                : cpu && series.high?.includes(i) === true
-                                  ? 'hi'
-                                  : undefined
-                        }
-                        key={i}
-                        style={{
-                            height:
-                                series.gaps?.includes(i) === true
-                                    ? 0
-                                    : `${String(Math.max(4, (bar / series.max) * 100))}%`,
-                        }}
+                {series.bars.map((_, at) => (
+                    <Bar
+                        at={at}
+                        capacity={scaled && series.cores !== undefined}
+                        key={at}
+                        series={series}
                     />
                 ))}
             </div>

@@ -17,6 +17,7 @@ async function asked(
             channel,
             confirmed: word.confirmed === true,
             input,
+            shown: word.shown ?? null,
             target: word.target ?? null,
             typed: word.typed ?? null,
         });

@@ -40,6 +40,7 @@ export type Live = Writable<Operation> & { cancelled: boolean };
 // value: what the fixture holds and its acts change, as the demo's `S` and `M` do.
 export type Mutable = {
     awake: string | undefined;
+    servers: Set<string>;
     calm: boolean;
     checking: Record<
         string,
@@ -76,6 +77,7 @@ export function fresh(calm: boolean): Mutable {
     );
     return {
         awake: '18:00',
+        servers: new Set(['web-server', 'studio-infrastructure']),
         calm,
         checking: {},
         extOverrides: {},

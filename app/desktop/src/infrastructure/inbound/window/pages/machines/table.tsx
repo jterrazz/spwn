@@ -3,7 +3,7 @@ import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 
 import { Icon } from '../../parts/icons.tsx';
 import { OperationLine } from '../../parts/operation.tsx';
-import { ChecksCell, LoadCell, PhoneCell, StateCell } from './cells.tsx';
+import { ChecksCell, LoadCell, LoadHeads, PhoneCell, StateCell } from './cells.tsx';
 import type { Row, Verb } from './rows.ts';
 
 // value: what a checkbox reads and does: the machines of a device, the machines selected, and a press on a row's box.
@@ -16,6 +16,7 @@ export type Selecting = {
 // value: how one table of machines is drawn: whether its rows carry a checkbox, whether machines are indented under
 // value: their device, and whether its heads are said for a screen reader alone (every card but the first).
 export type Drawn = {
+    readonly alone?: boolean;
     readonly kids: boolean;
     readonly quiet: boolean;
     readonly select?: Selecting;
@@ -97,11 +98,19 @@ function NameCell({ open, row }: { readonly open: () => void; readonly row: Row 
 }
 
 // value: the row's verb, shown over its load on hover or focus, closed while an operation runs on it.
-function VerbCell({ acts, row }: { readonly acts: Acts; readonly row: Row }): ReactElement {
+function VerbCell({
+    acts,
+    alone,
+    row,
+}: {
+    readonly acts: Acts;
+    readonly alone: boolean;
+    readonly row: Row;
+}): ReactElement {
     const { verb } = row;
     return (
         <td className="ldc vcl">
-            <LoadCell load={row.load} />
+            <LoadCell alone={alone} load={row.load} />
             <span
                 className="vc"
                 onClick={(event) => {
@@ -147,12 +156,12 @@ function FleetRow({
             {drawn.select === undefined ? null : <Check row={row} select={drawn.select} />}
             <NameCell open={open} row={row} />
             <td className="stc">
-                <StateCell row={row} />
+                <StateCell alone={drawn.alone === true} row={row} />
             </td>
             <td className="hc">
                 <ChecksCell checks={row.checks} />
             </td>
-            <VerbCell acts={acts} row={row} />
+            <VerbCell acts={acts} alone={drawn.alone === true} row={row} />
             <PhoneCell load={row.load} shown={!drawn.quiet && first} />
         </tr>
     );
@@ -191,7 +200,7 @@ export function FleetTable({
                             <Head drawn={drawn} word="Checks" />
                         </th>
                         <th className="ldh">
-                            <Head drawn={drawn} word="Load" />
+                            {drawn.quiet ? <Head drawn={drawn} word="Load" /> : <LoadHeads />}
                         </th>
                     </tr>
                 </thead>

@@ -1,5 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Dumped, Provider } from '../../../contract/provider.ts';
+import { unheard, within } from '../bounded.ts';
 import { exactly, held, printed, text } from './read.ts';
 
 const written = ['.local/share', '.local/bin'];
@@ -28,6 +29,13 @@ function tools(output: string): readonly string[] {
     return listed(output).map((one) => one.name);
 }
 
+// value: what the Python index may take to answer of one project, whose every release it lists.
+const index = { bytes: 64 * 1_048_576, seconds: 60 };
+
+function indexOf(name: string): string {
+    return `https://pypi.org/pypi/${name}/json`;
+}
+
 // value: uv, which installs a tool written in Python into the user's home, each in its own environment, at the very
 // version the plan named (`<name>==<version>`); the version is read from the Python index uv installs from, asked as
 // the user over https. It keeps no install record, as Bun does not.
@@ -36,7 +44,8 @@ export const uv: Provider = {
     detect: ['uv', '--version'],
     dump: { asks: ['uv', 'tool', 'list'], holds: listed },
     exact: {
-        asks: (name) => ['curl', '-fsSL', '--globoff', `https://pypi.org/pypi/${name}/json`],
+        asks: (name) => ['curl', '-fsSL', '--globoff', ...within(index), indexOf(name)],
+        unheard: (name, exit) => unheard(indexOf(name), exit, index),
         holds,
     },
     globals: { asks: ['uv', 'tool', 'list'], names: tools, normal },
