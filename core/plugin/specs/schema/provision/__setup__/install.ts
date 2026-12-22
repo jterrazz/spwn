@@ -4,7 +4,7 @@ import type { Ground, Machine } from './machine.ts';
 import { pkg, placed, server } from './machine.ts';
 
 const refresh = ['apt-get', 'update', '-qq'];
-const apt = ['apt-get', 'install', '-y', '-qq', 'clock=1.0'];
+const apt = ['apt-get', 'install', '-y', '-qq', '--no-remove', 'clock=1.0'];
 const brew = ['env', 'HOMEBREW_NO_AUTO_UPDATE=1', 'HOMEBREW_NO_AUTOREMOVE=1', 'brew', 'install'];
 const sh = ['/bin/sh', '-c', 'install-clock'];
 const address = 'https://example.org/clock.sh';
@@ -116,11 +116,16 @@ async function manager({ machine, text }: Input): Promise<void> {
     const formula = [...brew, '--formula', 'clock'];
     deepStrictEqual(steps, [script, formula]);
     deepStrictEqual(admin, []);
-    deepStrictEqual(ran, [
+    // invariant: the installer reads what Homebrew holds before the formula, then the receipt of the copy it installed.
+    const receipt = ran.findIndex((argv) => argv[1] === '-ec');
+    match(ran[receipt]?.[2] ?? '', /INSTALL_RECEIPT\.json/u);
+    deepStrictEqual(ran.with(receipt, ran[receipt]?.toSpliced(2, 1) ?? []), [
         ['uname', '-s'],
         ['/usr/bin/sandbox-exec', '-p', 'profile', ...script],
         ['brew', 'info', '--formula', '--json=v2', 'clock'],
+        ['brew', 'list', '--formula'],
         formula,
+        ['/bin/sh', '-ec', 'sh', 'brew', 'clock'],
         ['brew', 'list', '--formula'],
     ]);
     deepStrictEqual([...dev.held], ['brew', 'formula:clock']);
