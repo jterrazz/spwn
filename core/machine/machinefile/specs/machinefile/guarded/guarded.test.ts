@@ -9,21 +9,25 @@ const shelf = (): Shelf => ({
 });
 
 const acts = {
-    'another file is followed': [['follow', '@studio/other'], 'machinefile.follows-another'],
-    'the hour is changed': [
-        ['follow', '@studio/dev', '--nightly', '05:00'],
-        'machinefile.plan-changed',
-    ],
-    'the night is turned off': [
-        ['follow', '@studio/dev', '--no-nightly'],
-        'machinefile.plan-changed',
-    ],
-    'the file is unfollowed': [['unfollow', '--yes'], 'machinefile.follows-none'],
+    'another file is followed': ['follow', '@studio/other'],
+    'the hour is changed': ['follow', '@studio/dev', '--nightly', '05:00'],
+    'the night is turned off': ['follow', '@studio/dev', '--no-nightly'],
+    'the file is unfollowed': ['unfollow', '--yes'],
 } as const;
 
-const cases = Object.entries(acts).flatMap(([name, [words, code]]) =>
-    (['update planned', 'update run', 'plan'] as const).map(
-        (moment) => [name, moment, words, code] as const,
+// value: the moments a person acts at, each by the reads of the plan it lets pass: the second one is the apply's own.
+const moments = {
+    'plan read again by the apply': ['plan', 1],
+    plan: ['plan', 0],
+    'update planned': ['update planned', 0],
+    'update run': ['update run', 0],
+} as const;
+
+const code = 'machinefile.night-ended';
+
+const cases = Object.entries(acts).flatMap(([name, words]) =>
+    Object.entries(moments).map(
+        ([when, [moment, after]]) => [name, when, { after, moment, words }] as const,
     ),
 );
 
@@ -32,32 +36,41 @@ const cases = Object.entries(acts).flatMap(([name, [words, code]]) =>
 describe('guarded', () => {
     afterEach(settled);
 
-    test.each(cases)('%s during the %s, and nothing more runs', async (_, moment, words, code) => {
-        // Given - a night allowed to apply, and a person who acts once at one moment of it
-        let act: ((at: Moment) => Promise<void>) | undefined;
-        const on = await sleeping({
-            keys: [
-                hooked(async (at) => {
-                    await act?.(at);
-                }),
-            ],
-            shelf: shelf(),
-        });
-        await on.ask('follow', '@studio/dev', '--nightly', '03:00');
-        await on.night('2026-12-01T12:00');
-        act = async (at) => {
-            if (at === moment) {
-                act = undefined;
-                await on.ask(...words);
-            }
-        };
+    test.each(cases)(
+        '%s during the %s, and nothing more runs',
+        async (_, __, { after, moment, words }) => {
+            // Given - a night allowed to apply, and a person who acts once at one moment of it
+            let act: ((at: Moment) => Promise<void>) | undefined;
+            const on = await sleeping({
+                keys: [
+                    hooked(async (at) => {
+                        await act?.(at);
+                    }),
+                ],
+                shelf: shelf(),
+            });
+            await on.ask('follow', '@studio/dev', '--nightly', '03:00');
+            await on.night('2026-12-01T12:00');
+            let passed = 0;
+            act = async (at) => {
+                if (at !== moment) {
+                    return;
+                }
+                passed += 1;
+                if (passed > after) {
+                    act = undefined;
+                    await on.ask(...words);
+                }
+            };
 
-        // Then - what had begun ended, the plan never ran, and both the beat and the journal say why
-        const [ran, thrown] = await on.night('2026-12-02T03:00');
-        expect(ran).toStrictEqual(moment === 'update planned' ? [] : ['say done']);
-        expect(thrown).toContain(code);
-        expect(on.journal).toStrictEqual([`machinefile.nightly dev ${code}`]);
-    });
+            // Then - what had begun ended, the plan never ran, the journal says why, and the person has nothing to do
+            const [ran, thrown] = await on.night('2026-12-02T03:00');
+            expect(ran).toStrictEqual(moment === 'update planned' ? [] : ['say done']);
+            expect(thrown).toContain(code);
+            expect(on.journal).toStrictEqual([`machinefile.nightly dev ${code}`]);
+            expect([await on.left(), await on.needs()]).toStrictEqual([undefined, []]);
+        },
+    );
 
     test('an unchanged association lets the same night apply, and one hour later nothing runs again', async () => {
         // Given - the same night with nobody acting
@@ -103,7 +116,7 @@ describe('guarded', () => {
         // Then - the night ended before its apply
         const [ran, thrown] = await on.night('2026-12-02T03:00');
         expect(ran).toStrictEqual(['say done']);
-        expect(thrown).toContain('machinefile.plan-changed');
+        expect(thrown).toContain(code);
     });
 
     test('a day apply is never refused by a night that is not due', async () => {

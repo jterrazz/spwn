@@ -224,16 +224,13 @@ async function retryAfterAct(): Promise<void> {
             },
         }),
     );
-    const stopped = fleet.run(
-        { inputs: { names: ['development-linux'] }, name: 'machines.stop' },
-        { kind: 'yes' },
-    );
-    engine
-        .of('machines.stop')[0]
-        ?.tell(line({ answer: { id: 'm1', name: 'development-linux', state: 'stopped' } }));
-    await stopped;
-    const afterStop = engine.of('machines.watch').length;
+    const kept = fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
+    engine.of('upkeep.set')[0]?.tell(line({ answer: { at: '03:00' } }));
+    await kept;
+    const afterUpkeep = engine.of('machines.watch').length;
     timer.pass(60_000);
 
-    expect([afterInstall, afterStop, engine.of('machines.watch').length]).toStrictEqual([2, 3, 3]);
+    expect([afterInstall, afterUpkeep, engine.of('machines.watch').length]).toStrictEqual([
+        2, 3, 3,
+    ]);
 }

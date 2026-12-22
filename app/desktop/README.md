@@ -72,10 +72,12 @@ the list of devices is fresh, even if the machine list fails.
 While no engine answers, a visible window looks for it at least every four
 seconds. A list that fails on a running engine backs off to a minute.
 Readers share the fleet, operations and engine watches. The status check
-backs off from ten seconds to a minute. CPU and memory charts for one
+settles at half a minute, and asks at once when any call loses the engine.
+A hung engine leaves **Engine ready** within 34 seconds. CPU and memory charts for one
 machine and span share an Activity read and refresh once a minute. Their
 figures stay through a normal refresh and leave when it is slow.
-The engine keeps collecting history independently of the window.
+The engine keeps collecting history independently of the window. A seen
+window also reads its own clock, so a wake with no event counts as a return.
 
 ## How do I check an action?
 

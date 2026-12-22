@@ -17,7 +17,7 @@ export type Pin = { readonly source: string; readonly commit: string };
 // the door's reason, never read some other way. A file of a shared source leaves the commit it was read at among the
 // pins.
 async function one(files: Files, context: Context, file: string, pins: Pins): Promise<Declared> {
-    let found: readonly [ReadonlyMap<string, string>, boolean, string?];
+    let found: Awaited<ReturnType<Files['read']>>;
     try {
         found = await files.read(context, file);
     } catch (error) {
@@ -84,6 +84,7 @@ export function pinned(pins: Pins): readonly Pin[] {
 // have a full revision from the Library. One beat cannot cross a source update.
 export function tracked(files: Files) {
     const revisions = new Map<string, string>();
+    const origins: Record<string, string> = {};
     let shared = true;
     const read: Files['read'] = async (context, name) => {
         const answer = await files.read(context, name);
@@ -99,12 +100,13 @@ export function tracked(files: Files) {
                 throw planChanged.of(name);
             }
             revisions.set(source, commit);
+            origins[source] = answer[3] ?? '';
         }
         return answer;
     };
     return {
         read,
         shared: () => shared && revisions.size > 0,
-        sources: () => [...revisions.keys()].toSorted(),
+        sources: (): Readonly<Record<string, string>> => ({ ...origins }),
     };
 }
