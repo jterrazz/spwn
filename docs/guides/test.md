@@ -35,6 +35,9 @@ pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec
 The [CLI project](../../app/cli/studio.config.ts) normally selects the
 [passing stories](../../specs/port/stories-passing.txt). Include a new passing story there.
 The [coverage checks](../../specs/architecture/ceilings/) keep gaps from growing.
+Run `make port-stories` on Linux only. It compares all passing paths against the
+full list, including `*-linux.spec.yaml` stories that the CLI project excludes on macOS
+to keep the host out of the test fleet.
 Check that the intended stories ran. An empty selection proves nothing.
 `make test` runs the CLI project. `make skeleton` omits it.
 

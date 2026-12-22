@@ -1,0 +1,32 @@
+description: the closed app cannot follow, unfollow, apply or update a Machinefile
+
+runs:
+    - command: status --json
+      exit: 0
+      stdout: |
+          {"data":{"open":false,"pid":0,"since":"","socket":"{{path}}/.local/state/spwn-next/engine.sock"},"citation":null,"machine":null}
+      stderr: ''
+    - command: machinefile apply
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: machinefile update
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: machinefile follow first.yaml
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
+    - command: machinefile unfollow --yes
+      exit: 3
+      stdout: ''
+      stderr: |
+          Spwn Next is not open
+            repair: open it: spwn-next open
