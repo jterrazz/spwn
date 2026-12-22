@@ -1,4 +1,3 @@
-import type { Description } from '../../../../kernel/channel/channel.ts';
 import { unexpected } from '../../../../kernel/failure/mode.ts';
 import { keyOf } from './peer.ts';
 import type { Held, Peer } from './peer.ts';
@@ -32,11 +31,5 @@ export class Peers {
 
     without(line: string): void {
         this.#list = this.#list.filter((one) => keyOf(this.heldOf(one).line) !== keyOf(line));
-    }
-
-    // value: the descriptions the other build gave, when this Mac dialed the device that holds this key.
-    theirs(line: string): ReadonlyMap<string, Description> {
-        const peer = this.#list.find((one) => keyOf(this.heldOf(one).line) === keyOf(line));
-        return peer === undefined ? new Map() : this.heldOf(peer).theirs;
     }
 }

@@ -136,4 +136,18 @@ describe('setup', () => {
         // Then - it is ready, with what it waits for beside
         expect(setup).toMatchObject({ label: 'Ready', ready: true, waits });
     });
+
+    test('an account nobody could read keeps a computer ready only when it was waited for', () => {
+        // Given - the same look, with and without that wait before it
+        const checks = { installed: [], machine: 'lab-2', ready: false, unread: ['Claude'] };
+        const ran = { kind: 'done', said: '1 not read', checks } as const;
+
+        // Then - never signed in, never signed out
+        expect(checkedSetup(ran, 'lab-2', { waits })).toMatchObject({
+            ready: true,
+            signed: [],
+            waits: [{ name: 'Claude', unknown: true }],
+        });
+        expect(checkedSetup(ran, 'lab-2').ready).toBeUndefined();
+    });
 });
