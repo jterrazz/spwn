@@ -18,4 +18,4 @@ runs:
       exit: 2
       stderr: |
           the plan is no longer the one you read: the file or the machine changed since, so nothing ran: 56f8546ff48a3ae7
-            repair: read the plan again with `spwn-next machinefile plan`, then apply it with the digest it answers
+            repair: review a fresh preview on the same machine with the same options. For a normal apply, run `spwn-next machinefile plan --on <machine>` and use the new digest with --seen if you approve

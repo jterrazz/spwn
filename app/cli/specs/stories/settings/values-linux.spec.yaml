@@ -1,0 +1,30 @@
+description: an unknown setting and an invalid value both leave the timezone unset
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: settings show ghost --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.unknown-setting","type":"not-found","subject":"ghost","when":"no plugin of the store holds this setting","repair":"run `settings levels --on <machine>` to check the available setting names"}}
+      stderr: ''
+    - command: settings set timezone Wrong --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.bad-value","type":"refused","subject":"timezone=Wrong","when":"the setting does not take this value","repair":"check the allowed values in `library show <plugin>` and match their spelling and case"}}
+      stderr: ''
+    - command: settings show timezone --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"settings.not-set","type":"not-found","subject":"timezone","when":"the setting was never set on this machine","repair":"check `settings levels <name> --on <machine>`. If no value is set, there is nothing to remove. To assign one, run `settings set <name> <value> --on <machine>`"}}
+      stderr: ''
+    - command: settings set timezone utc --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","name":"timezone","value":"utc","effect":"kept"},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: settings show timezone --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","name":"timezone","value":"utc"},"citation":null,"machine":"dev"}
+      stderr: ''

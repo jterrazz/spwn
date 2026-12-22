@@ -1,0 +1,14 @@
+description: a file blocking the local clone survives a failed source registration
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/occupied/]
+
+runs:
+    - command: sources add team https://example.invalid/tools --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"library.unreachable","type":"failed","subject":"team","when":"Git could not download the source, so Spwn kept any previous copy","repair":"check the local destination and verify repository access with `git ls-remote <address>` before retrying","cause":"the repository could not be reached or signed in to: system.failed: git clone: fatal: destination path '{{workdir}}/.home/.local/share/spwn-next/sources/team' already exists and is not an empty directory."}}
+      stderr: ''
+      files:
+          .home/.local/share/spwn-next/sources/team:
+              equals: |
+                  occupied

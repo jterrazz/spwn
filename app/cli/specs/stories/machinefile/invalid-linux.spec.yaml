@@ -1,0 +1,40 @@
+description: a plan checks structure, parents and keys before accepting a core setting
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/invalid/]
+
+runs:
+    - command: machinefile plan bad.yaml --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.bad-file","type":"refused","subject":"$PROJECT/bad.yaml","when":"the file is not a document of keys","repair":"write it as YAML, one top-level key per thing the machine should have","cause":"it is no document of keys: a Machinefile holds one key per thing the machine should have"}}
+      stderr: ''
+    - command: machinefile plan loop.yaml --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.bad-extends","type":"refused","subject":"a loop: $PROJECT/loop.yaml -> $PROJECT/loop.yaml","when":"the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values","repair":"break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent"}}
+      stderr: ''
+    - command: machinefile plan child.yaml --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.bad-extends","type":"refused","subject":"$PROJECT/left.yaml and $PROJECT/right.yaml give settings differently, and neither extends the other","when":"the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values","repair":"break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent"}}
+      stderr: ''
+    - command: machinefile plan unknown.yaml --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.unknown-key","type":"refused","subject":"setings","when":"nothing in this build owns that key, so the whole file is refused and nothing was planned","repair":"run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`"}}
+      stderr: ''
+    - command: machinefile plan wrong.yaml --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.key-refused","type":"refused","subject":"plugins","when":"the owner of the key did not accept what the file declares under it","repair":"correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`","cause":"json: the document holds a number, not a list"}}
+      stderr: ''
+    - command: machinefile validate unknown.yaml --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.invalid","type":"refused","subject":"$PROJECT/unknown.yaml: setings: nothing in this build owns that key, so the whole file is refused and nothing was planned; the nearest key it owns is `settings`","when":"a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused","repair":"write each key named as its owner reads it, then validate again"}}
+      stderr: ''
+    - command: machinefile validate left.yaml --on dev --json
+      exit: 0
+      stdout: |
+          {"data":{"valid":true,"files":[{"file":"$PROJECT/left.yaml","refused":[]}]},"citation":null,"machine":"dev"}
+      stderr: ''

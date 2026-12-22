@@ -1,0 +1,15 @@
+description: an update refuses a different file while the machine follows the first
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/two-files/]
+
+runs:
+    - command: machinefile follow --on dev first.yaml --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","file":"$PROJECT/first.yaml","was":""},"citation":null,"machine":"dev"}
+      stderr: ''
+    - command: machinefile update --on dev second.yaml --yes --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"machinefile.follows-another","type":"refused","subject":"$PROJECT/first.yaml","when":"the machine follows another file, and only the file it follows is applied to it","repair":"use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`"}}
+      stderr: ''

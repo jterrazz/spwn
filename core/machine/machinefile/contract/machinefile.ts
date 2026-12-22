@@ -50,6 +50,11 @@ import {
 // The path stays verbatim for the reader's confinement check, including every dot and empty step.
 export const projectPrefix = 'project:';
 
+// value: the recipe as named by the caller, without the project carried to the reader.
+export function imagePath(file: string): string {
+    return file.startsWith(projectPrefix) ? file.slice(file.indexOf('/') + 1) : file;
+}
+
 export function imageFiles(folder: string, word: string): string {
     return word
         .split(/(?<space>\s+)/u)
