@@ -1,4 +1,5 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import type { Book } from '../../../../../kernel/record/record.ts';
 import { badNetwork } from '../../../contract/modes.ts';
 import type { Order } from '../../domain/machine.ts';
 import { bridged, nat } from '../../domain/network.ts';
@@ -7,6 +8,7 @@ import type { Booting } from './boot.ts';
 import { lockdown } from './lockdown.ts';
 import type { Locking } from './lockdown.ts';
 import { refusedOnto } from './onto.ts';
+import { written } from './record.ts';
 import type { Record } from './record.ts';
 import type { At } from './said.ts';
 import { still } from './shares.ts';
@@ -42,6 +44,20 @@ export async function lockedStart(
     await still(context, given.shared, at);
     if (!onNetwork) {
         await pinBehind(context, host, at);
+    }
+}
+
+// invariant: a machine made before its record kept the policy gets it at its first locked start since, while its image
+// still says it.
+export async function lockedHere(
+    context: Context,
+    book: Book<Record>,
+    kept: Record,
+): Promise<void> {
+    if (kept.lockdown === undefined) {
+        await book.amend(context, kept.id, (found) =>
+            written({ ...(found ?? kept), lockdown: true }),
+        );
     }
 }
 

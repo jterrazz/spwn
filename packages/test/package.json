@@ -12,6 +12,8 @@
         "./double": "./double/src/index.ts",
         "./kernel": "./case/kernel.ts",
         "./bin": "./double/src/face.ts",
+        "./guard": "./run/guard.ts",
+        "./run": "./run/folder.ts",
         "./specification": "./specification/specification.ts",
         "./systems": "./double/src/services.ts",
         "./tiers": "./tiers.ts"

@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 
-import { filesOf } from '../../__setup__/files.ts';
-import { answersNotOpen, runsOf } from '../../__setup__/told.ts';
+import { filesOf } from './files.ts';
+import { answersNotOpen, runsOf } from './told.ts';
 
 // value: one story of the command line as the runner reported it: the story file from the repository's root, its title
 // (empty for a file that failed before any story ran), and the first line of why it failed (empty for a story that

@@ -12,7 +12,7 @@ import { nextEngine } from '../infrastructure/outbound/engine/engine.ts';
 import { hypervisorOf } from '../infrastructure/outbound/engine/hypervisor.ts';
 import { tauriTransport, windowTimer } from '../infrastructure/outbound/engine/tauri.ts';
 import { tellerOf } from '../infrastructure/outbound/engine/told.ts';
-import type { Acts, Timer, Transport } from '../infrastructure/outbound/engine/watched.ts';
+import type { Acts, Line, Timer } from '../infrastructure/outbound/engine/watched.ts';
 import type { Variant } from '../infrastructure/outbound/fixture/world.ts';
 import { answering } from './answered.ts';
 import type { Framed } from './confirmed.ts';
@@ -114,7 +114,7 @@ export function stepsOn(reached: {
     readonly after?: Timer['after'];
     readonly timer?: Timer;
     readonly shell: Shell;
-    readonly transport?: Transport;
+    readonly transport?: Line;
     readonly work: Work;
 }): Framed {
     const { shell, timer = windowTimer } = reached;

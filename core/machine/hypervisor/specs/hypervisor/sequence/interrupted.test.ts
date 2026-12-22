@@ -217,7 +217,7 @@ describe('interrupted', () => {
         expect([before, gone, after]).toStrictEqual([interrupted.code, false, '']);
     });
 
-    test('the check of the guests on the network passes over one in doubt and reads the others', async () => {
+    test('the check of the guests on the network stops one in doubt unread and reads the others', async () => {
         // Given - dev in doubt, neighbor on the network with no lockdown read on it
         const { technology } = await reserved('behind');
         await technology.boot(context, 'dev', []);
@@ -226,10 +226,32 @@ describe('interrupted', () => {
         // When - the guests on the network are checked
         const stopped = await over(technology).opened(context, ['dev', 'neighbor'], undefined);
 
-        // Then - neighbor was judged, and dev left to its owner
-        expect([stopped.map((one) => one.name), technology.where('dev')]).toStrictEqual([
-            ['neighbor'],
+        // Then - dev was stopped with its doubt settled, no lockdown read on it, and neighbor was judged
+        expect([
+            stopped.map((one) => one.name),
+            technology.where('dev'),
+            await technology.pending.held(context, 'dev'),
+            technology.asked().includes('address dev bridged'),
+        ]).toStrictEqual([['dev', 'neighbor'], '', false, false]);
+    });
+
+    test('a guest in doubt that cannot be stopped fails the check once the others were read', async () => {
+        // Given - dev in doubt and refusing every stop, neighbor on the network unread
+        const { technology } = await reserved('behind');
+        await technology.boot(context, 'dev', []);
+        await technology.pending.reserve(context, 'dev');
+        technology.unstoppable('dev');
+
+        // When - the guests on the network are checked
+        const checked = await code(
+            over(technology).opened(context, ['dev', 'neighbor'], undefined),
+        );
+
+        // Then - it is said, and neighbor was stopped all the same
+        expect([checked, technology.where('dev'), technology.where('neighbor')]).toStrictEqual([
+            unstopped.code,
             'behind',
+            '',
         ]);
     });
 });

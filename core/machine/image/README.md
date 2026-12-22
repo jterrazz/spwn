@@ -22,19 +22,54 @@ reads one. A Library entry can appear before it has ever been built.
 
 | Command after `spwn`                  | Effect                                                                                                       |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `images update macos`                 | Fetch the pinned image. One held at another digest blocks the update until you delete it.                    |
-| `images update`                       | Check only the pinned images this Mac already holds. One that is blocked holds back no other.                |
-| `images update ubuntu-24.04`          | Build the missing Library image. One built from another recipe blocks it until you delete it.                |
-| `images build @spwn/ubuntu-24.04`     | Build from the named Library file if the name is free.                                                       |
-| `images build machines/dev.yaml`      | Build `dev` from the current project if the name is free.                                                    |
+| `images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                   |
+| `images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other.           |
+| `images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                   |
+| `images build @spwn/ubuntu-24.04`     | Build from the named Library file, and replace the image of that name.                                       |
+| `images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                    |
 | `images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks. |
 
-**Build and update refuse to replace an image in place.** Even a stopped
-guest and its saved record cannot be switched together across a crash.
-The refusal is `image.occupied`. Run `spwn images delete <image> --confirm
-<image>`, then ask again. To compare both first, save the recipe under an
-unused project filename such as `machines/new-name.yaml` and build that.
-Pinned fetches have fixed names, so for them the delete is the way.
+### How is an image replaced?
+
+**The old image stays usable until the new one is whole.** An update or a
+build of an image this Mac holds makes the new copy in a second guest,
+`next-<image>`, then [swaps the two](internal/infrastructure/own/replacing.ts):
+the old guest is deleted and the copy takes its name. During `images update
+<image>`, machines can still be made from the old one. A fetch or build that
+fails or is cancelled removes its copy and changes nothing else.
+
+Before anything is fetched, the call says the room the copy may take and
+what this Mac has free. The size is the whole disk of the image, so the
+copy often takes less. Too little gives `image.no-room` with the old image
+as it was, and says that the copy might have fitted. Free some space, or
+choose to delete the image first. Then no image is left if the fetch fails. Space that cannot be read is said as
+unread and blocks nothing.
+
+A running image is never replaced (`image.running`). Neither is a guest
+Spwn did not make, nor what an interrupted first fetch left
+(`image.occupied`). To keep both images, save the recipe under another
+project filename such as `machines/new-name.yaml` and build that.
+
+### How does Spwn know a guest is its own?
+
+**By an identity kept with the image's record.** It holds a random mark
+Spwn writes in the guest's folder, then the device and the number the disk
+gives that folder and the guest's disk file. [Three answers](../hypervisor/contract/hypervisor.ts)
+follow, and only the first lets Spwn delete a guest on its own.
+
+| What is read                               | Answer               | What Spwn does                   |
+| ------------------------------------------ | -------------------- | -------------------------------- |
+| The same mark, folder and disk             | It is the same guest | Replaces it when asked           |
+| Another mark                               | It is another guest  | Leaves it, and says so           |
+| No mark, or the same mark in another place | Nothing is proved    | Leaves it, and says to ask again |
+
+A restart or a macOS update can number the disk's device again. That alone
+changes nothing. A guest moved to another disk or restored from a backup
+keeps its mark in another place, so it is no longer proved. `images delete`
+by its name is then the way to a fresh image. An image recorded before
+identities were kept is trusted until a read finds its guest gone.
+
+### Who can hold the name already?
 
 A name held by a machine, or by a guest Spwn did not make, gives
 `image.name-held`. Nothing is removed. Use another filename for the recipe
@@ -67,8 +102,8 @@ A later failure can leave earlier builds in place.
 - Use 1–63 lowercase letters, digits, dots or dashes, beginning with
   a letter or digit. Local builds allow at most 57. Use the project
   filename without its extension or the entire last part of the Library
-  name, including any dots. The temporary guest is `build-<image>` with
-  dots replaced by dashes. A recipe cannot take a pinned image's name.
+  name, including any dots. The temporary guests are `build-<image>` and
+  `next-<image>`, with dots replaced by dashes. A recipe cannot take a pinned image's name.
 - A [recipe](internal/domain/image.ts) needs `vm.image.from`. There is
   no default. A missing base gives `image.no-recipe`. Supply
   `<repository>@sha256:<digest>`. A tag alone fails as `image.unpinned`
@@ -125,15 +160,52 @@ catalog. `here` alone cannot prove that the local recipe is unchanged.
 
 ## What can a failed build leave?
 
+### What does the next request clear by itself?
+
+**An engine that dies during a replacement needs no repair by hand.** The
+next update or build of that image looks at what is there. A copy that was
+whole takes the image's name. If the old image was already gone, the next
+engine [finishes the swap](internal/infrastructure/own/halves.ts) as it
+opens. Until then `images list` says the image is `interrupted`, and its
+`repair` says what to run.
+
+A guest under `next-<image>` that is not proved to be the copy stops the
+update with `image.build-left`, and nothing is removed. Ask again first,
+since a read can fail once. If nothing of yours is in it, run
+`spwn images delete next-<image> --confirm next-<image>`. It removes that
+guest alone. This also covers an engine that died in the moment between the
+end of a copy and the keeping of its identity.
+
 A crash, a full disk or a guest removed with Tart can leave a record, a
 guest or both. **A record alone never holds a name.** Once Tart lists no
 guest under it, the next update or build clears it and goes on. If Tart's
 list cannot be read, nothing is cleared and the request is refused.
 
+### What if the engine dies during a build?
+
+**The next engine removes the guest it was building in.** That guest,
+`build-<image>`, is a process of its own and stays up when the engine is
+killed. The build keeps the identity of the guest it made. Once the next
+engine answers, it stops and deletes a guest that still has that identity,
+as soon as no other act holds the images. The image held before is not
+touched, and an update asked first removes the leftover itself. See
+[how it is settled](internal/infrastructure/own/interrupted.ts).
+
+A guest with another identity, or a build cut before its identity was
+kept, proves nothing. Spwn never touches it, since another channel or a
+person may have made it. `images list` says it as `interrupted` under its
+own name with its `repair`, `doctor` and `needs list` name it too, and a
+build of that image is refused with `image.build-left`. If nothing of yours is in it, run
+`spwn images delete build-<image> --confirm build-<image>`. It removes that
+guest alone.
+
+### What needs a delete?
+
 A guest that is there keeps the name. `images delete` removes it with its
 record, finished or not, and the guest `build-<image>` an interrupted build
-left, which it stops first. The image's own guest is never stopped for a
-delete. A guest no record holds is left alone, except under a pinned name.
+left, which it stops first, unless that guest is known to be another one
+now. A copy beside the image goes too when it is proved. The image's own
+guest is never stopped for a delete. A guest no record holds is left alone, except under a pinned name.
 See [who holds a name](internal/infrastructure/own/naming.ts).
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
@@ -142,12 +214,15 @@ A failed observation can be retried once without cancellation. The check
 does not repeat a dispatched stop or deletion. A mismatch or continued
 uncertainty blocks cleanup with that receipt. Failure to remove a verified
 build guest can leave it running with its record retained. Failure to
-clean up a fetch can leave a guest behind. Its record then stays with it,
-so `images delete` can remove both.
+clean up a fetch can leave a guest behind. No record stays with it, so
+nothing takes it for an image. `images delete` still frees a pinned name
+or `next-<image>`. Under another name, remove the guest with Tart.
 
 **A completed record can outlive the guest it described.** A missing
-or different fetched guest can cause a read to withdraw its saved
-identity. A replacement at that name can still count as present.
+or different guest marks the record, and the identity stays in it, so no
+later guest under that name is taken for the image. Finding the same guest
+again takes the mark away. A replacement at that name can still count as
+present in the listing.
 Manual deletion can ask Tart to delete by name without
 a live receipt. A running guest can cause Tart to refuse that request.
 Check for a reused name even when the listing looks current.

@@ -7,6 +7,7 @@ import { working } from '../../../../../application/gateway/work.ts';
 import type { Work } from '../../../../../application/gateway/work.ts';
 import {
     clock as fakeClock,
+    heard,
     holding,
     line,
     FLEET as listed,
@@ -55,6 +56,8 @@ function Failing(): ReactElement {
         </>
     );
 }
+
+const rows = () => Array.from(document.querySelectorAll('.row.waiting'), (one) => one.textContent);
 
 function composed(
     Page: () => ReactElement,
@@ -147,6 +150,90 @@ describe('context', () => {
 
         // Then - one press asked once
         expect(watches()).toHaveLength(2);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('an act that lasts and a read that fails are two notices, and the button names the read', async () => {
+        // Given - the devices read, an act sent, and one read of the page that never answers
+        globalThis.history.replaceState(null, '', '#/machines');
+        const timer = fakeClock();
+        const engine = holding();
+        const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
+        const drawn: (readonly (null | string)[])[] = [];
+        await component.render(
+            <Composed
+                clock={() => 7}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[{ Page: Reading, routes: ['machines'] }]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                engine.of('devices.list')[0]?.tell(line({ answer: { devices: [] } }));
+                for (const one of engine.of('machines.show')) {
+                    one.tell(line({ answer: { cpus: 4, memory: 8192 } }));
+                }
+                await visitor.see(heading('1 devices at 7 on machines in no app'));
+                heard(fleet.extensions);
+                void fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
+                timer.pass(4000);
+                await visitor.see(button('Read again'));
+                drawn.push(rows());
+                timer.pass(26_000);
+                await visitor.see(content('No response.', { exact: false }));
+                drawn.push(rows());
+            },
+        );
+
+        // Then - nothing offers to try again beside the words of the act
+        expect(drawn).toStrictEqual([
+            [
+                'Waiting for the engine to finish.',
+                'This page is taking longer than usual to read.Read again',
+            ],
+            [
+                'Still waiting. The action may be running. Do not repeat it.',
+                'This page could not be read in full. No response.Read again',
+            ],
+        ]);
+    });
+
+    test('a list of the other devices that fails says so, and never that the machines did', async () => {
+        // Given - this device read, the others refused
+        globalThis.history.replaceState(null, '', '#/machines');
+        const engine = holding();
+        const fleet = engineFleet({
+            acts: actsOf(),
+            timer: fakeClock(),
+            transport: engine.transport,
+        });
+        const failure = { code: 'device.broken', when: 'the list is locked' };
+        const result = await component.render(
+            <Composed
+                clock={() => 7}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[{ Page: Reading, routes: ['machines'] }]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                engine.of('devices.list')[0]?.tell(line({ failure }));
+                await visitor.see(
+                    content('Your other devices could not be read: the list is locked.'),
+                );
+                await visitor.click(button('Try again'));
+                engine
+                    .of('devices.list')[1]
+                    ?.tell(line({ answer: { devices: [], linked: [{ name: 'lab' }] } }));
+                await visitor.see(heading('2 devices at 7 on machines in no app'));
+                await visitor.gone(button('Try again'));
+            },
+        );
+
+        // Then - the page was never closed, and nothing else was asked again
+        expect(engine.of('machines.watch')).toHaveLength(1);
         expect(result.errors.text).toBe('');
     });
 

@@ -37,8 +37,8 @@ runs:
             machines cp: Copy a file or a folder between this Mac and a machine, or between two machines; what is there is replaced whole only when it is asked.
             images list: List the images this build knows, each with whether this Mac holds it.
             images show: Read one image: its system, its source pinned by digest, and whether this Mac holds it.
-            images update: Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.
-            images build: Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is never replaced.
+            images update: Fetch the image named, or each one this Mac holds, at the digest this build pins, or build it from its Library file. One already current is left alone. A new copy is made beside the old one, which goes only once the new one is whole.
+            images build: Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.
             images delete: Delete an image from this Mac; the machines made from it keep their own disks.
             machines unlock: Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
             machines wake: Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
