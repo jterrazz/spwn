@@ -249,15 +249,9 @@ describe('page', () => {
         // Then - no plan, no check, no spec drawn from the fixture
         expect(result.content.text).not.toContain('Creates a Linux machine');
         expect(result.content.text).not.toContain('Disk encryption');
-        expect(result.content.text).toContain(
-            'Spwn does not read what this Machinefile installs yet.',
-        );
-        expect(result.content.text).toContain(
-            'Spwn does not read what this Machinefile checks yet.',
-        );
-        expect(result.content.text).toContain(
-            'Spwn does not read what this Machinefile asks of a machine yet.',
-        );
+        expect(result.content.text).toContain('Source');
+        expect(result.content.text).toContain('machinefile');
+        expect(result.content.text).not.toContain('What the agent gets');
     });
 
     test('a Library never answered draws bones under its head, never the empty state', async () => {

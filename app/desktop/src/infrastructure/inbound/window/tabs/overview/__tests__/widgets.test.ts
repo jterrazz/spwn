@@ -60,6 +60,7 @@ describe('widgets', () => {
         // Then - the Mac mini
         expect(figures(id)).toStrictEqual([
             'CPU: 28 (14 cores)',
+            'Memory: 50 (In use)',
             'Disk: 140',
             'Capacity: 19',
             'Accounts: GitHub and npm, from the vault (From All machines)',
@@ -81,7 +82,7 @@ describe('widgets', () => {
         ]);
     });
 
-    test('show none when the source serves no extension levels, never the fixture', () => {
+    test('show none when the source serves neither readings nor levels, never the fixture', () => {
         // Given - the engine-shaped fixture
         const id = 'development-linux';
 

@@ -93,7 +93,7 @@ function asker(
 }
 
 describe('page', () => {
-    test('says the four switches, the permissions with their state, the version and the sentence, never a switch for it', async () => {
+    test('says the login switch, the permissions with their state, the version and the sentence, never a switch for it', async () => {
         // Given - the Settings page of the demo
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
             await visitor.see(focused(heading('Settings')));
@@ -107,21 +107,19 @@ describe('page', () => {
         expect(text).toContain(
             'Full disk access Not needed: Spwn never reads your own files. Not asked',
         );
-        expect(text).toContain(
-            'Spwn asks before every action and never changes a setting by itself.',
-        );
-        expect(states(result.html.text)).toStrictEqual([true, true, true, true]);
+        expect(text).toContain('Scheduled rules can run without asking again.');
+        expect(states(result.html.text)).toStrictEqual([true]);
     });
 
     test('a switch flips on a press and says so to a screen reader', async () => {
         // Given - the page, a switch pressed
         const result = await component.render(hosted(module, '#/settings'), async (visitor) => {
             // testId: a switch has the role `switch`, which the visitor does not name
-            await visitor.click(testId('switch-1'));
+            await visitor.click(testId('switch-0'));
         });
 
-        // Then - exactly one of the four is off
-        expect(states(result.html.text)).toStrictEqual([true, false, true, true]);
+        // Then - the login switch is off
+        expect(states(result.html.text)).toStrictEqual([false]);
     });
 
     test('open at login goes through the shell, and what macOS then holds is what the switch says', async () => {
@@ -142,7 +140,7 @@ describe('page', () => {
 
         // Then - the shell was asked to turn it off, and the switch follows macOS
         expect(asked).toStrictEqual([false]);
-        expect(states(result.html.text)).toStrictEqual([false, true, true, true]);
+        expect(states(result.html.text)).toStrictEqual([false]);
     });
 
     test('a login the process refuses is said in its own words, and the switch stays where it was', async () => {
@@ -161,7 +159,7 @@ describe('page', () => {
         );
 
         // Then - every switch is still on
-        expect(states(result.html.text)).toStrictEqual([true, true, true, true]);
+        expect(states(result.html.text)).toStrictEqual([true]);
     });
 
     test('the version row says the engine its own word and version, never a claim of being up to date', async () => {
@@ -250,7 +248,7 @@ describe('page', () => {
             }),
         );
         expect(switches).toStrictEqual(
-            Array.from({ length: 4 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
+            Array.from({ length: 1 }, () => ({ disabled: true, mixed: true, unmeasured: true })),
         );
     });
 

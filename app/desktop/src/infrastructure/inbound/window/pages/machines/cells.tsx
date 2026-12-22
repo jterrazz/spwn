@@ -1,8 +1,9 @@
 import { Dot, HealthCount } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
+import { barStyle } from '../../parts/activity.ts';
 import { StateWord } from '../../parts/state.tsx';
-import { CPU_HIGH, pct } from './load.ts';
+import { pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
 import type { Checked, Row } from './rows.ts';
 
@@ -33,6 +34,9 @@ export function ChecksCell({ checks }: { readonly checks: Checked }): ReactEleme
                     Checking…
                 </span>
             );
+        }
+        case 'none': {
+            return <span className="t3">No checks</span>;
         }
         case 'unread': {
             return <span className="t3">Can't check</span>;
@@ -84,13 +88,13 @@ function CpuPart({ cpu }: { readonly cpu: Cpu | undefined }): ReactElement {
         );
     }
     return (
-        <span className="cpus" title={`CPU ${pct(cpu.value)}`}>
+        <span className="cpus" title={`CPU load ${pct(cpu.value)}`}>
             <div aria-hidden="true" className="spark sm">
                 {cpu.bars.map((bar, at) => (
                     <i
                         className={bar.high ? 'hi' : undefined}
                         key={at}
-                        style={{ height: `${String(bar.height)}%` }}
+                        style={barStyle(bar.height)}
                     />
                 ))}
             </div>
@@ -144,7 +148,7 @@ function Phone({
 function cpuGauge(cpu: Cpu | undefined): Gauge | undefined {
     return cpu === undefined
         ? undefined
-        : { high: cpu.value > CPU_HIGH, share: cpu.value / 100, text: pct(cpu.value) };
+        : { high: cpu.high, share: cpu.value / 100, text: pct(cpu.value) };
 }
 
 // value: a phone's row: the three meters on one line, under the name.
@@ -157,7 +161,7 @@ export function PhoneCell({
 }): ReactElement {
     return (
         <td className="pm">
-            <Phone gauge={cpuGauge(load.cpu)} label="CPU" shown={shown} />
+            <Phone gauge={cpuGauge(load.cpu)} label="Load" shown={shown} />
             <Phone gauge={load.memory} label="Mem" shown={shown} />
             <Phone gauge={load.disk} label="Disk" shown={shown} />
         </td>

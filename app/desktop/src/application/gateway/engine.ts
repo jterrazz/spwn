@@ -8,6 +8,7 @@ import type {
     PageRead,
 } from '@spwn/core/extension/display';
 
+import type { Pending } from '../fleet/read.ts';
 import type { Fed, Operation } from '../operations/state.ts';
 
 /** The three spaces the window draws: the Machine space, and the two it shows as coming. */
@@ -99,24 +100,13 @@ export type Engine = {
     readonly operations?: (heard: (fed: Fed) => void) => () => void;
     readonly follow: (heard: (line: EngineLine) => void) => () => void;
     readonly list: (heard: (pages: readonly ListedPage[]) => void) => () => void;
-    readonly navigate: (heard: (navigation: Navigation<Space>) => void) => () => void;
+    readonly navigate: (
+        heard: (navigation: Navigation<Space>) => void,
+        pending?: (read: Pending | undefined) => void,
+    ) => () => void;
     readonly plan: (call: CallLine) => Promise<Planned>;
     readonly read: (page: string, asked: Asked, heard: (read: PageRead) => void) => () => void;
 };
-
-/**
- * One image the engine knows, as `images.list` answers it: its `name`, the `system` its machines run, and its `state`
- * on this Mac, `here` at the digest this build pins, `older` at another, `absent`, or `fetching` while the engine
- * fetches it.
- */
-export type Image = {
-    readonly name: string;
-    readonly state: 'absent' | 'fetching' | 'here' | 'older';
-    readonly system: string;
-};
-
-/** The images asked of the engine once: `heard` is told them, or none when they could not be read. */
-export type ImagesRead = (heard: (images: readonly Image[] | undefined) => void) => () => void;
 
 /**
  * The hypervisor in use, as the engine reads its own copy: its `name`; its `trust`, `trusted` when the engine would run

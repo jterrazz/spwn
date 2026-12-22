@@ -16,11 +16,12 @@ import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import { Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
+import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
 import { Usage } from './usage.tsx';
 
 const notRead = (here: Here, word: string): string =>
-    `${here.extension.name} on ${here.spot.name} is not read yet: no engine call serves ${word}.`;
+    `Spwn could not read ${word} on ${here.spot.name}.`;
 
 const SLOTS: readonly Slot[] = ['k1', 'k2', 'k3', 'k4'];
 
@@ -226,6 +227,7 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
 // value: what each extension exposes on its tab, by its id.
 export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
     accounts: Accounts,
+    automations: Jobs,
     awake: Awake,
     network: Network,
     passwords: Passwords,

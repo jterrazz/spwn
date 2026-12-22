@@ -38,6 +38,7 @@ const DRAWER_PARTS: readonly Part[] = [
 export const STATES: readonly State[] = [
     {
         decided: [],
+        source: 'built',
         demo: '/overview',
         id: 'drawer',
         lot: 'shell',
@@ -48,6 +49,7 @@ export const STATES: readonly State[] = [
     },
     {
         decided: [],
+        source: 'built',
         demo: '/overview',
         id: 'overview',
         lot: 'shell',

@@ -139,7 +139,7 @@ describe('page', () => {
         expect(got.asked).toStrictEqual([]);
     });
 
-    test('on the engine, the levels are not served: each card keeps its sentence and the levels say so', async () => {
+    test('on the engine, the levels are not served: each card keeps its sentence and the button opens its tab', async () => {
         // Given - the fleet as the engine serves it
         const got = heard();
         const route = { id: 'network', page: 'extension' } as const;
@@ -154,7 +154,7 @@ describe('page', () => {
 
         // Then - no level is drawn from the fixture, and no command no call forms
         expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
-        expect(result.content.text).toContain('The levels of Network are not read yet');
+        expect(result.content.text).toContain('Open Network on Mac mini');
         expect(result.content.text).not.toContain('spwn settings');
         expect(result.content.text).not.toContain('spwn-next settings');
     });
