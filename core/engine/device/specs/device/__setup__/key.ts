@@ -29,6 +29,12 @@ export class Key {
         return await Promise.resolve(this.made ? line(this.#public) : undefined);
     }
 
+    async make(context: Context): Promise<boolean> {
+        const first = !this.made;
+        await this.public(context);
+        return first;
+    }
+
     async public(_context: Context): Promise<string> {
         if (!this.taken) {
             throw noKey.of('this Mac');

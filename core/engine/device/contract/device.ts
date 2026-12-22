@@ -127,15 +127,18 @@ export type Shown = Hardware & {
 };
 
 // value: this Mac's device key as another Mac pairs it: the public line, its type then its base64, and its fingerprint,
-// the one `devices show` says. The private half never leaves the enclave, so no answer can hold it.
+// the one `devices show` says, and whether this asking made the key or found it. The private half never leaves the
+// enclave, so no answer can hold it.
 const keyed = wire.document('Keyed', {
     key: wire.text(),
     fingerprint: wire.text(),
+    made: wire.bool(),
 });
 
 export type Keyed = {
     readonly fingerprint: string;
     readonly key: string;
+    readonly made: boolean;
 };
 
 const forgot = wire.document('Forgot', { name: wire.text() });
@@ -204,15 +207,15 @@ export const show: Reads<typeof showInput, Shown> = {
         "Show one device, or this Mac when none is named: its name, its key's fingerprint and never its key, its channels.",
 };
 
-export const key: Reads<typeof keyInput, Keyed> = {
+export const key: Plans<typeof keyInput, Keyed> = {
     answers: keyed,
     errors: [noKey],
     example: 'devices key',
     inputs: keyInput,
-    mark: 'reads',
+    mark: 'plans',
     name: 'devices.key',
     summary:
-        "Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.",
+        "Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half. The key is made if there is none.",
 };
 
 export const pair: Plans<typeof pairInput, Row> = {

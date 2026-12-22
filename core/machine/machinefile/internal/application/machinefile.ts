@@ -33,12 +33,13 @@ import { flagOf, hourFollowed, hourRead, updateAt, updateAtKey } from './night.t
 import { coming, night, nightOf } from './nightly.ts';
 import type { Hour, Once } from './nightly.ts';
 import { picked } from './picking.ts';
-import { errorOf, flat, noticesOf, ownersOf } from './planning.ts';
+import { noticesOf, ownersOf } from './planning.ts';
 import type { Owners } from './planning.ts';
 import { foreseeing, moved, movingKeys, planKeys, selected, whole } from './reading.ts';
 import type { At, Foresees } from './reading.ts';
 import { appliedByDay, followedAgain } from './reasons.ts';
 import type { Tell } from './reasons.ts';
+import { changingOf } from './rowed.ts';
 import { associate, grant, wordOf } from './sharing.ts';
 import { planDocument, rowOf, seenOf, valuesOf } from './shown.ts';
 import { validation } from './validating.ts';
@@ -180,7 +181,8 @@ export class Machinefiles {
         });
     }
 
-    // invariant: a listing reports plan refusals alongside the last night, without acting.
+    // invariant: a listing reports plan refusals alongside the last night, without acting: a line that cannot be read is
+    // said, and the keys beside it are read as a night reads them.
     async listed(
         context: Context,
         machine: Machine,
@@ -195,15 +197,13 @@ export class Machinefiles {
         );
         const source = sourceOf(last.file);
         const head = { file: last.file, source, ...(await nightOf(context, machine, nightly)) };
-        try {
-            const [keys] = await planKeys(context, this.#at(machine), last.file, whole);
-            const changing = [...new Set(flat(keys).map((one) => one.key))];
-            const matches = changing.length === 0;
-            return [{ machine: machine.name(), files: [{ ...head, matches }] }, changing];
-        } catch (error) {
-            const refused = errorOf(error).message;
-            return [{ machine: machine.name(), files: [{ ...head, matches: false, refused }] }, []];
-        }
+        const read = await changingOf(context, async (asked) => {
+            const [keys] = await planKeys(asked, this.#at(machine), last.file, whole);
+            return keys;
+        });
+        const { changing, ...said } = read;
+        const matches = read.refused === undefined && changing.length === 0;
+        return [{ machine: machine.name(), files: [{ ...head, matches, ...said }] }, changing];
     }
 
     // invariant: an explanation reads the file's chain and nothing else: no owner is asked and nothing runs, and a key
