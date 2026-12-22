@@ -24,6 +24,9 @@ function machineOf(listed: Listed, device: string, shown: Shown | undefined): Ma
         disk: listed.disk ?? UNSERVED,
         id: listed.id,
         ip: UNSERVED,
+        ...(listed.ephemeral === true && listed.state === 'stopped' && shown?.leftover
+            ? { leftover: shown.leftover }
+            : {}),
         life: listed.ephemeral === true ? 'temporary' : 'kept',
         memory: memory === undefined ? UNSERVED : memory / 1024,
         name: listed.name,

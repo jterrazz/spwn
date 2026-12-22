@@ -1,0 +1,46 @@
+import { describe, expect, test } from 'vitest';
+
+import { partsOf } from '../parts.ts';
+
+const of = (does: string, more: object = {}) =>
+    partsOf({ steps: [{ key: 'plugins', does, run: 'x', ...more }] })[0];
+
+describe('parts', () => {
+    test.each([
+        'install ruff (1.0) with uv for @spwn/ruff',
+        'install ruff with mise for @spwn/ruff, checked once @spwn/mise is installed',
+        'run the install script of @spwn/ruff, fetched from https://ruff.example as the install runs, of the plugin sha256:1',
+        'run the install script of @spwn/ruff:\ninline command from plugin sha256:1:\n+echo for @spwn/other',
+        'run the install script of @spwn/ruff from install.sh, of the plugin sha256:1:\n+true',
+        '@spwn/ruff: place the skill ruff',
+    ])('%s is for the plugin the engine names', (does) => {
+        // Given - a sentence of the engine
+        const part = of(does);
+
+        // Then - the script's own text never names another
+        expect(part?.plugin).toBe('@spwn/ruff');
+    });
+
+    test.each([
+        ['remove ruff with apt for @spwn/ruff', { removes: true }],
+        ['open port 8080', { key: 'network' }],
+        ['run the install script of @fleet/tool:\n+rm -rf /', {}],
+    ])('%s is for no named plugin', (does, more) => {
+        // Given - a step that does more than install a plugin of Spwn
+        const part = of(does, more);
+
+        // Then - its first line alone is said
+        expect(part).toStrictEqual({ says: does.split('\n')[0]?.replace(/:$/u, '') });
+    });
+
+    test('a notice is part of what the plan holds', () => {
+        // Given - a plan with a sentence and no step
+        const parts = partsOf({
+            steps: [],
+            notices: [{ key: 'network', says: 'Port 80 is open' }],
+        });
+
+        // Then - it is said too
+        expect(parts).toStrictEqual([{ says: 'Port 80 is open' }]);
+    });
+});

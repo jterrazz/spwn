@@ -26,6 +26,7 @@ import { spawnOf } from '../held.ts';
 import { Overlaid } from '../overlaid.tsx';
 import { SpawnSheet } from '../spawn.tsx';
 import { spawnable, spawnCall } from '../spawning.ts';
+import { libraryEngine } from './creating.ts';
 
 function alone() {
     const engine = holding();
@@ -84,7 +85,7 @@ async function submit(id: string, input: Readonly<Record<string, string>>): Prom
             view={view}
         />,
         async (visitor) => {
-            const buttonOf = button('Spawn it', { exact: false });
+            const buttonOf = button('Create only', { exact: false });
             await visitor.see(enabled(buttonOf));
             await visitor.click(buttonOf);
         },
@@ -109,26 +110,6 @@ function choices(): void {
     ]);
 }
 
-function libraryEngine(name: string) {
-    const engine = holding();
-    const files = [{ name, summary: 'Web' }];
-    const sources = [{ source: 'yours', kinds: [{ kind: 'machinefile', files }] }];
-    const fleet = engineFleet({
-        timer: clock(),
-        transport: (call, input, tell, word) => {
-            if (call === 'machines.watch') {
-                tell(line({ each: { machines: [] } }));
-            } else if (call === 'devices.list') {
-                tell(line({ answer: { devices: [] } }));
-            } else if (call === 'library.list') {
-                tell(line({ answer: { sources } }));
-            }
-            return engine.transport(call, input, tell, word);
-        },
-    });
-    return { engine, fleet };
-}
-
 async function retrySpawn(): Promise<void> {
     const { engine, fleet } = libraryEngine('webdev');
     let refusedAt = '';
@@ -140,8 +121,8 @@ async function retrySpawn(): Promise<void> {
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            const spawnButton = button('Spawn it', { exact: false });
-            const sheet = dialog('webdev');
+            const spawnButton = button('Create only', { exact: false });
+            const sheet = dialog('Webdev');
             await visitor.hover(content('webdev'));
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'first');
@@ -171,7 +152,7 @@ async function retrySpawn(): Promise<void> {
 }
 
 async function retryBatch(): Promise<void> {
-    const { engine, fleet } = libraryEngine('web');
+    const { engine, fleet, second } = libraryEngine('web');
     const create = () => engine.of('machines.create');
     const when =
         'the new disk would leave less than 15% free on the host or its capacity is unreadable';
@@ -179,7 +160,7 @@ async function retryBatch(): Promise<void> {
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            const sheet = dialog('web');
+            const sheet = dialog('Web');
             await visitor.hover(content('web'));
             await visitor.click(button('Spawn'));
             await visitor.click(button('2'));
@@ -191,8 +172,10 @@ async function retryBatch(): Promise<void> {
                 watch.tell(line({ each: { machines: [made] } }));
             }
             await visitor.see(disabled(button('Spawning…', { exact: false })));
+            await second;
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
             await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
+            await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-2 --from web'));
             await visitor.click(button('Retry web-2', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
@@ -213,7 +196,7 @@ const unfollowed = {
 };
 
 async function continueBatch(): Promise<void> {
-    const { engine, fleet } = libraryEngine('web');
+    const { engine, fleet, second } = libraryEngine('web');
     const create = () => engine.of('machines.create');
     globalThis.history.replaceState(null, '', '#/library/gallery');
     await component.render(
@@ -230,16 +213,18 @@ async function continueBatch(): Promise<void> {
             }));
             create()[0]?.tell(line({ answer: machines[0] }));
             await visitor.see(disabled(button('Spawning…', { exact: false })));
+            await second;
             create()[1]?.tell(line({ failure: unfollowed }));
             for (const watch of engine.of('machines.watch')) {
                 watch.tell(line({ each: { machines } }));
             }
             const words = `Created web-1, web-2. ${unfollowed.when}. To make web-2 follow its Machinefile, run spwn-next machinefile follow web --on web-2`;
-            await visitor.see(within(dialog('web'), content(words)));
+            await visitor.see(within(dialog('Web'), content(words)));
+            await visitor.click(content('Details'));
             await visitor.see(content('spwn-next machines create web-3 --from web'));
             await visitor.click(button('Retry web-3', { exact: false }));
             create()[2]?.tell(line({ answer: {} }));
-            await visitor.gone(dialog('web'));
+            await visitor.gone(dialog('Web'));
         },
     );
     expect(create().map((one) => one.input)).toStrictEqual([
@@ -258,11 +243,11 @@ async function keptMachine(): Promise<void> {
         async (visitor) => {
             await visitor.hover(content('web'));
             await visitor.click(button('Spawn'));
-            await visitor.click(button('Spawn it', { exact: false }));
+            await visitor.click(button('Create only', { exact: false }));
             engine.of('machines.create')[0]?.tell(line({ failure: unfollowed }));
             await visitor.see(within(dialog('Spawn a computer'), content(words)));
             await visitor.gone(button('Retry', { exact: false }));
-            await visitor.gone(button('Spawn it', { exact: false }));
+            await visitor.gone(button('Create only', { exact: false }));
             await visitor.click(button('Close'));
             await visitor.gone(dialog('Spawn a computer'));
         },
@@ -289,7 +274,68 @@ describe('spawn', () => {
     test.each([
         ['@spwn/ubuntu-24.04', { image: 'ubuntu-24.04', name: 'ubuntu-24-04-1' }],
         ['@spwn/web', { from: '@spwn/web', name: 'web-1' }],
-    ] as const)('the Spawn it button carries %s with no paired devices', submit);
+    ] as const)('the Create only button carries %s with no paired devices', submit);
 
     test('the empty-state default and palette offer only creation sources', choices);
+
+    test('a name and the reviewed overrides go unchanged to the engine', async () => {
+        // Given - an image override for a followed file
+        const { engine, fleet, view } = alone();
+        const entry = view.library[1];
+        if (!entry) {
+            throw new Error('Missing fixture');
+        }
+        const spawn = {
+            ...spawnOf({ view }, { machinefile: entry.id }),
+            name: 'Équipe Test',
+            options: { image: 'debian', cpus: '3', memory: '6G', disk: '90G' },
+        };
+        const ran = fleet.run(spawnCall(view, entry, spawn, 'engine'), { kind: 'yes' });
+        const create = engine.of('machines.create')[0];
+        create?.tell(line({ answer: {} }));
+        await ran;
+
+        // Then - only the engine assigns an id
+        expect(create?.input).toStrictEqual({
+            from: '@spwn/web',
+            name: 'Équipe Test',
+            image: 'debian',
+            cpus: '3',
+            memory: '6G',
+            disk: '90G',
+        });
+    });
+
+    test('a failed download explains its deepest cause and repair', async () => {
+        // Given - the failure chain carried by the engine
+        const { engine, fleet, view } = alone();
+        const entry = view.library[0];
+        if (!entry) {
+            throw new Error('Missing fixture');
+        }
+        const ran = fleet.run(spawnCall(view, entry, spawnOf({ view }), 'engine'), {
+            kind: 'yes',
+        });
+        const holds = {
+            code: 'hypervisor.unbooted',
+            when: 'the guest did not boot',
+            subject: 'Virtualization is not available on this hardware',
+            repair: 'Choose a Mac with virtualization support.',
+        };
+        engine.of('machines.create')[0]?.tell(
+            line({
+                failure: {
+                    code: 'machine.no-image',
+                    when: 'no image',
+                    holds: { code: 'image.build-failed', when: 'build failed', holds },
+                },
+            }),
+        );
+
+        // Then - selecting the same image again is not the proposed repair
+        await expect(ran).resolves.toStrictEqual({
+            kind: 'refused',
+            said: 'Virtualization is not available on this hardware. Choose a Mac with virtualization support.',
+        });
+    });
 });

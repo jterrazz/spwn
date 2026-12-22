@@ -51,9 +51,13 @@ function Named({
 function triedAs(drawn: Drawn): Said | undefined {
     const { found, said } = drawn.walked.network;
     if (drawn.busy) {
-        return ['busy', 'macOS is asking'];
+        return ['busy', 'Checking access'];
     }
-    return found === 'untried' ? undefined : said;
+    return found === 'untried'
+        ? undefined
+        : found === 'refused'
+          ? ['warn', 'Access uncertain']
+          : said;
 }
 
 // invariant: the step previews the prompt macOS shows, and never draws one of its own: the pick drawn is the answer
@@ -65,11 +69,11 @@ function Preview({ drawn }: { readonly drawn: Drawn }): ReactElement {
     const state = triedAs(drawn);
     const before = found === 'untried' && !busy;
     return (
-        <div className="gd-pv" data-ln={busy ? 'busy' : refused ? 'denied' : found}>
-            <small>{before ? 'macOS will ask' : 'macOS asked'}</small>
+        <div className="gd-pv" data-ln={busy ? 'busy' : refused ? 'uncertain' : found}>
+            <small>{before ? 'macOS may ask' : 'Local Network check'}</small>
             <b>{named(PROMPT, app)}</b>
             <div>
-                <span {...(refused ? { 'data-pick': '' } : {})}>Don’t Allow</span>
+                <span>Don’t Allow</span>
                 <span {...(refused ? {} : { 'data-pick': '' })}>Allow</span>
             </div>
             {state === undefined ? null : (

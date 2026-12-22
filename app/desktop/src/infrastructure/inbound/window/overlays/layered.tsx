@@ -1,26 +1,31 @@
 import type { ReactElement, ReactNode } from 'react';
 
 import { commandOf } from '../../../../application/fleet/commands.ts';
-import type { Fleet, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Fleet, Job } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Consequence, View } from '../../../../application/fleet/viewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import type { Changing } from './change.tsx';
 import { MachinefileChange } from './change.tsx';
 import { Confirmation } from './confirm.tsx';
-import { opened, returned } from './focus.ts';
+import { opened } from './focus.ts';
 import type { Layer, Layering } from './held.ts';
+import type { Creation } from './journey.tsx';
+import { launch } from './launch.ts';
 import { Pairing } from './pairing.tsx';
 import type { Quit } from './quitting.tsx';
 import { Quitting } from './quitting.tsx';
 import { SpawnSheet } from './spawn.tsx';
 import type { Spawn } from './spawning.ts';
-import { editedSpawn, refusedSpawn, spawnable, spawnCall, submitting } from './spawning.ts';
+import { editedSpawn, spawnable, spawnCall, submitting } from './spawning.ts';
 import type { Upkeeping } from './upkeep.tsx';
 import { Upkeep } from './upkeep.tsx';
 
 export type Around = {
+    readonly alive: () => boolean;
+    readonly record: (creation: Creation) => void;
     readonly announce: (said: string) => void;
+    readonly report: (said: string) => void;
     readonly begin: Begin;
     readonly close: () => void;
     readonly copy: (line: string) => void;
@@ -33,8 +38,8 @@ export type Around = {
 };
 
 function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: Spawn }): ReactNode {
-    const { announce, begin, close, copy, fleet, shown, view } = around;
-    const go = (): void => {
+    const { begin, close, copy, fleet, shown, view } = around;
+    const go = (job?: Job): void => {
         const entry = spawnable(view).find((one) => one.id === spawn.machinefile);
         if (entry === undefined) {
             return;
@@ -45,31 +50,21 @@ function Spawned({ around, spawn }: { readonly around: Around; readonly spawn: S
         }
         const call = spawnCall(view, entry, pending, fleet.source);
         begin(async () => {
-            const ran: Ran = await fleet.run(call, { kind: 'yes' }).catch((error: unknown) => ({
-                kind: 'refused' as const,
-                said: error instanceof Error ? error.message : String(error),
-            }));
-            if (ran.kind === 'refused') {
-                const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
-                if (shown({ kind: 'spawn', spawn: retry }, pending.request)) {
-                    announce(retry.refusal);
-                }
-                return;
-            }
-            if (shown(null, pending.request)) {
-                opened('machines');
-                returned(null);
-            }
+            await launch(around, pending, call, job);
         });
     };
     return (
         <SpawnSheet
+            begin={begin}
             built={fleet.built}
             change={(next) => {
                 shown({ kind: 'spawn', spawn: editedSpawn(spawn, next) });
             }}
             close={close}
             copy={copy}
+            defaults={fleet.defaults}
+            job={fleet.job}
+            {...(fleet.source === 'engine' ? { hardware: fleet.device } : {})}
             go={go}
             source={fleet.source}
             spawn={spawn}

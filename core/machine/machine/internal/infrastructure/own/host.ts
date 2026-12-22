@@ -30,6 +30,7 @@ import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
 import { forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, lockedStart, networkFor } from './locked.ts';
@@ -139,6 +140,10 @@ export class Host {
         const dial = async (): Promise<Shell> => await this.dial(context, name, print);
         const listening = async (): Promise<Shell> => await listened(context, this, dial);
         return await this.onNetwork.dial(context, name, dial, listening);
+    }
+
+    async leftover(context: Context, id: string) {
+        return await leftover(this.shelf, context, id, this.open);
     }
 
     // invariant: only recorded guests and incomplete makes are visible, in id order.

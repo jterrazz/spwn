@@ -66,13 +66,13 @@ describe('walk', () => {
             'Spwn Next is ready',
         );
         expect(headOf('ready', refused, drawn)).toStrictEqual({
-            said: 'Local Network: find it in Settings, under Permissions, and in the Inbox. Spwn Next reminds you once per version.',
+            said: 'Check Local Network in System Settings under Privacy & Security.',
             title: 'Spwn Next runs. One thing is missing.',
         });
         expect(headOf('ready', other, drawn).title).toBe('Spwn Next runs no machine on this Mac');
         expect(headOf('reach', refused, drawn)).toStrictEqual({
             need: 'Needed to reach your machines',
-            said: 'macOS refused. A new machine would never answer.',
+            said: 'Check your connection and Local Network access.',
             title: 'Let Spwn Next reach your machines',
         });
     });
@@ -107,7 +107,7 @@ describe('walk', () => {
         ]);
         expect(summed(held)).toStrictEqual([
             ['This Mac', ['ok', 'Apple silicon · 212 GB free']],
-            ['Local Network', ['warn', 'Not allowed']],
+            ['Local Network', ['warn', 'Access uncertain']],
             ['Open at login', ['bad', 'Denied']],
             ['Notifications', ['bad', 'Turned off']],
         ]);
