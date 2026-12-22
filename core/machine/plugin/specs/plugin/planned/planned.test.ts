@@ -13,8 +13,8 @@ import {
     removal,
     serve,
     simulates,
-    updating,
     simulating,
+    updating,
 } from '../__setup__/bench.ts';
 
 const context = background();
