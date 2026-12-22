@@ -268,7 +268,11 @@ describe('formula', () => {
         ]).toStrictEqual([
             0,
             0,
-            [`${brewing}install --cask zed`, `${brewing}uninstall --cask zed`],
+            [
+                `${brewing}install --dry-run --cask zed`,
+                `${brewing}install --cask zed`,
+                `${brewing}uninstall --cask zed`,
+            ],
             [],
             ['libyaml'],
         ]);

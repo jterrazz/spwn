@@ -1,4 +1,5 @@
-import { background } from '../../../../../../kernel/confirmation/context.ts';
+import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
+import { UnansweredError } from '../../../application/gateway/transport.ts';
 import { dial } from '../dial.ts';
 import { answer } from '../door.ts';
 import type { Door } from '../door.ts';
@@ -48,5 +49,38 @@ describe('carried', () => {
         // Then - one ran beside the ask, and each reply came in its place
         expect([beside, stops]).toStrictEqual([1, 50]);
         expect(said).toStrictEqual(['served', ...Array.from({ length: 50 }, () => 'told')]);
+    });
+
+    // invariant: a stop the far door never answers ends with its context, and its connection with it: a reply that came
+    // later would be read as the next ask's.
+    test('a stop never answered ends with its context, and closes the way', async () => {
+        // Given - a door that answers a frame and never a stop
+        const context = background();
+        const [mini, studio] = [new Held(), new Held()];
+        const asked = Promise.withResolvers<undefined>();
+        const door: Door = {
+            key: mini.key,
+            recognize: book(studio),
+            serve: async () => await Promise.resolve(Buffer.from('served')),
+            stop: async () => {
+                asked.resolve(undefined);
+                return await Promise.withResolvers<Uint8Array>().promise;
+            },
+        };
+        const [near, far] = await pair();
+        void outcome(answer(door, context, far));
+        const way = await dial(context, near, studio.key, mini.fingerprint);
+        const [bounded, cut] = withCancel(context);
+
+        // When - a stop is sent, and its context ends
+        const told = outcome(way.stop(bounded, Buffer.of(1)));
+        await asked.promise;
+        cut();
+        const ended = await told;
+        const next = await outcome(way.send(context, Buffer.from('a frame')));
+
+        // Then - neither it nor what is asked behind it is answered
+        expect(ended).toBeInstanceOf(UnansweredError);
+        expect(next).toBeInstanceOf(Error);
     });
 });

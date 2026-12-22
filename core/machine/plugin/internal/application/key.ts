@@ -128,12 +128,15 @@ function ours(
 }
 
 // value: what a plan says beside its steps, without what the other key says of its own plugins (`theirs`): then of the
-// tools no record names, those of the plugins a file names no longer (`left`) and those of the plugins it names.
+// tools no record names, those of the plugins a file names no longer (`left`) and those of the plugins it names. What it
+// says of the copies its packages replace is said by the key that installs them, once: one that installs none, its
+// packages being all the other key's, says nothing of them.
 async function noticesOf(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     records: readonly Install[],
     of: {
+        readonly installing: readonly Act[];
         readonly left: readonly string[];
         readonly planned: Planned;
         readonly taking: Planned;
@@ -141,13 +144,15 @@ async function noticesOf(
     },
 ): Promise<readonly string[]> {
     const mine = ({ plugin }: { readonly plugin: string }): boolean => !of.theirs.includes(plugin);
+    const silent = of.installing.some((act) => act.exact !== undefined)
+        ? []
+        : (of.planned.besides ?? []);
+    const beside = of.planned.notices.filter((one) => mine(one) && !silent.includes(one));
     const gone = await droppedOf(context, at, records, of.left);
     const stays = await saidStays(context, at.machine, gone, []);
     const seen = (of.planned.seen ?? []).filter(mine);
     return [
-        ...[...of.planned.notices.filter(mine), ...of.taking.notices, ...stays].map(
-            (one) => one.says,
-        ),
+        ...[...beside, ...of.taking.notices, ...stays].map((one) => one.says),
         ...(await saidLeft(context, at.machine, seen)),
     ];
 }
@@ -188,14 +193,15 @@ export async function prepare(
     const dropped = gone.filter((name) => !wantedStill.has(name));
     const left = dropped.filter((name) => !(keyed.theirs ?? []).includes(name));
     const taking = await removals(context, handed, machine, { names: left, records, incoming });
-    const of = { left, planned, taking, theirs };
+    const installing = ours(planned.acts, theirs, before.length ? neighbours : []);
+    const of = { installing, left, planned, taking, theirs };
     const notices = await noticesOf(context, { handed, machine }, records, of);
     const mine = planned.needed.filter((name) => !theirs.includes(name));
     const asking = await confirming(context, machine, records, mine);
     const plan: Plan = {
         confirming: asking,
         begun: planned.records.filter((record) => !theirs.includes(record.plugin)),
-        installs: ours(planned.acts, theirs, before.length ? neighbours : []),
+        installs: installing,
         taking,
     };
     const prepared: Prepared = {

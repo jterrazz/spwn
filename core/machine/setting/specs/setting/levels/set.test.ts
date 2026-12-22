@@ -25,7 +25,7 @@ async function checkResult(): Promise<void> {
     expect(body).toMatchObject({
         machines: [
             { machine: 'This Mac', status: 'set' },
-            { machine: 'dev', status: 'not reached' },
+            { machine: 'dev', status: 'stopped' },
             { machine: 'lab', status: 'set' },
         ],
     });

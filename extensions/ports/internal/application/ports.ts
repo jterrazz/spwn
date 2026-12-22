@@ -3,36 +3,34 @@ import type { Context, Machine } from '@spwn/core/extension';
 import type { Ports as Answered } from '../../contract/answered.ts';
 import {
     audience,
-    audiences,
     badURL,
-    notAPort,
     notDeclared,
     notShared,
-    reserved,
     routes,
-    schemes,
-    unknownAudience,
+    taken,
     unknownRoute,
-    unknownScheme,
-    unnamed,
 } from '../../contract/ports.ts';
 import { onNetwork, onTailnet } from '../domain/address.ts';
-import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
 import type { Table } from '../domain/table.ts';
 import { reachable } from '../domain/url.ts';
 import { Alone } from './alone.ts';
+import { plainOf, portOf, serverOf, wanted } from './asked.ts';
+import type { Asking, Wanted } from './asked.ts';
 import { Networks } from './networks.ts';
+import { Plans } from './plans.ts';
 import { Runner } from './runner.ts';
 import type { Bound } from './runner.ts';
 import { answer, others, save, tableOf } from './table.ts';
-import { instead, still } from './tailscale.ts';
+import { still } from './tailscale.ts';
 
 type Served = Share & { readonly entry: Entry };
 
 // value: the use cases of the ports of every machine, and how long each program they run may take. A change of a
 // machine's table reads it, asks the private network and writes it back whole, one change at a time.
 export class Ports {
+    readonly plans: Plans;
+    readonly #asking: Asking;
     readonly #runner: Runner;
     readonly #networks: Networks;
     readonly #queue = new Alone();
@@ -40,6 +38,8 @@ export class Ports {
     constructor(bound: Bound) {
         this.#runner = new Runner(bound);
         this.#networks = new Networks(this.#runner);
+        this.#asking = { networks: this.#networks, runner: this.#runner };
+        this.plans = new Plans(this.#asking, this.#queue);
     }
 
     async opens(_context: Context, machine: Machine): Promise<void> {
@@ -61,31 +61,13 @@ export class Ports {
         return { ...this.#answer(machine, table), listening, at };
     }
 
-    // invariant: a share reaches the audience it names, and the private network when it names none, as the command's
-    // words say: a default never reaches the internet, which a share reaches only once `--confirm public` gave its
-    // word. A port already shared to that audience changes nothing. A share that was served before is taken back from
-    // the private network in the mode it was served in, before anything else is set: when the network does not take it
-    // back, nothing changes and the share is still what it was. A share beyond the machine needs Tailscale signed in,
-    // reads what the network serves before it takes a port, and never takes a port the network serves anything on: a
-    // private share is served on its own port, a public one on the first port the internet reaches that is free.
     async share(
         context: Context,
         machine: Machine,
         input: { readonly port: string; readonly to: string },
     ): Promise<Answered> {
-        const name = machine.name();
-        const shared = shareable(input.port);
-        if (shared === 'reserved') {
-            throw reserved.of(`${name}: ${input.port}`);
-        }
-        if (shared === 'not-a-port') {
-            throw notAPort.of(input.port);
-        }
-        const to = input.to === '' ? unnamed : input.to;
-        if (!audiences.includes(to)) {
-            throw unknownAudience.of(input.to);
-        }
-        return await this.#alone(async () => await this.#shared(context, machine, shared, to));
+        const asked = wanted(machine.name(), input);
+        return await this.#alone(async () => await this.#shared(context, machine, asked));
     }
 
     // value: the name of the Mac that would serve a share of the machine beyond itself, none when the machine would.
@@ -98,29 +80,25 @@ export class Ports {
     // `on` over https; a public share stays https, the one scheme Funnel takes. A share served by the other scheme is
     // taken back first by the scheme it was served in, then served by the new one: when the network does not take it
     // back, it is still what it was and the switch stops there and says so. The scheme is kept before any share moves,
-    // so a share made after a switch that stopped is served by it.
+    // so a share made after a switch that stopped is served by it. A port the network gave to something else since is
+    // never taken from it: the switch is refused before the scheme or any share changes,
+    // and one taken while it moves the others stops it there.
     async https(
         context: Context,
         machine: Machine,
         input: { readonly state: string },
     ): Promise<Answered> {
-        if (!schemes.includes(input.state)) {
-            throw unknownScheme.of(input.state);
-        }
-        const plain = input.state === 'off';
+        const plain = plainOf(input.state);
         return await this.#alone(async () => {
             let table = await tableOf(context, machine);
+            for (const one of table.moving(plain)) {
+                await this.#untaken(context, machine, one);
+            }
             if (table.plain !== plain) {
                 table = table.served(plain);
                 await save(context, machine, table);
             }
-            const moving = table.shares.filter(
-                (one): one is Served =>
-                    one.entry !== undefined &&
-                    !one.entry.funnel &&
-                    (one.entry.plain ?? false) !== plain,
-            );
-            for (const one of moving) {
+            for (const one of table.moving(plain)) {
                 table = await this.#moved(context, machine, { one, plain, table });
             }
             return this.#answer(machine, table);
@@ -136,10 +114,7 @@ export class Ports {
         input: { readonly port: string },
     ): Promise<Answered> {
         const name = machine.name();
-        const shared = port(input.port);
-        if (shared === undefined) {
-            throw notAPort.of(input.port);
-        }
+        const shared = portOf(input.port);
         return await this.#alone(async () => {
             const table = await tableOf(context, machine);
             const current = table.share(shared);
@@ -164,10 +139,7 @@ export class Ports {
         machine: Machine,
         input: { readonly port: string; readonly url: string; readonly via: string },
     ): Promise<Answered> {
-        const declared = port(input.port);
-        if (declared === undefined) {
-            throw notAPort.of(input.port);
-        }
+        const declared = portOf(input.port);
         if (!routes.includes(input.via)) {
             throw unknownRoute.of(input.via);
         }
@@ -188,10 +160,7 @@ export class Ports {
         machine: Machine,
         input: { readonly port: string },
     ): Promise<Answered> {
-        const declared = port(input.port);
-        if (declared === undefined) {
-            throw notAPort.of(input.port);
-        }
+        const declared = portOf(input.port);
         return await this.#alone(async () => {
             const table = await tableOf(context, machine);
             if (!table.declared.some((one) => one.port === declared)) {
@@ -223,24 +192,22 @@ export class Ports {
         });
     }
 
-    async #shared(
-        context: Context,
-        machine: Machine,
-        shared: number,
-        to: string,
-    ): Promise<Answered> {
+    // invariant: a share reaches the audience it names, and the private network when it names none, as the command's
+    // words say: a default never reaches the internet, which a share reaches only once `--confirm public` gave its
+    // word. A port already shared to that audience changes nothing. A share that was served before is taken back from
+    // the private network in the mode it was served in, before anything else is set: when the network does not take it
+    // back, nothing changes and the share is still what it was. A share beyond the machine needs Tailscale signed in,
+    // reads what the network serves before it takes a port, and never takes a port the network serves anything on: a
+    // private share is served on its own port, a public one on the first port the internet reaches that is free.
+    async #shared(context: Context, machine: Machine, asked: Wanted): Promise<Answered> {
+        const { shared, to } = asked;
         const name = machine.name();
         let table = await tableOf(context, machine);
         const current = table.share(shared);
         if (current?.to === to) {
             return this.#answer(machine, table);
         }
-        const server =
-            to === audience.local ? machine : await this.#networks.server(context, machine);
-        if (to !== audience.local) {
-            const said = server === machine ? name : instead(server.name(), name, shared);
-            await this.#runner.signedIn(context, server, said);
-        }
+        const server = await serverOf(this.#asking, context, machine, asked);
         if (current?.entry !== undefined) {
             if (!(await this.#networks.removed(context, machine, current.entry))) {
                 throw still(name, current, this.#networks.through(current.entry));
@@ -260,12 +227,22 @@ export class Ports {
         return this.#answer(machine, table);
     }
 
+    // invariant: asked of every link before the switch changes anything, and of each again just before it moves, so a
+    // port another program took during the switch is not taken from it either.
+    async #untaken(context: Context, machine: Machine, { entry, port }: Served): Promise<void> {
+        const serving = this.#networks.at(machine, entry) ?? machine;
+        if ((await this.#runner.found(context, serving, entry)) === 'other') {
+            throw taken.of(`${machine.name()}: ${String(port)}`);
+        }
+    }
+
     async #moved(
         context: Context,
         machine: Machine,
         moving: { readonly one: Served; readonly plain: boolean; readonly table: Table },
     ): Promise<Table> {
         const { one, plain, table } = moving;
+        await this.#untaken(context, machine, one);
         const aimed = await this.#networks.aimedAgain(context, machine, one.entry);
         const at = await this.#networks.takenBack(context, machine, one.entry);
         if (at === undefined) {

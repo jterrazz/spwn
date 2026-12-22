@@ -1,14 +1,15 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
+import { mountedIn } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
 import { free } from '../../../internal/application/disk.ts';
-import { clearing, mountedIn } from '../../../internal/domain/clearing.ts';
+import { clearing, clearingUnused } from '../../../internal/domain/clearing.ts';
 import { laid } from '../__setup__/homes.ts';
 import { context } from '../__setup__/said.ts';
-import { shellOf, unlocked } from '../__setup__/shell.adapter.ts';
+import { alone, shellOf, unlocked } from '../__setup__/shell.adapter.ts';
 
 // value: a path as Linux writes it in its list of mounts.
 function listed(path: string): string {
@@ -80,6 +81,37 @@ describe('mounted', () => {
         expect(names.map((name) => cleared(name, lists[1]))).toStrictEqual(
             names.map(() => [0, false]),
         );
+    });
+
+    test('a plain file at the name of a cache folder goes, whatever is mounted elsewhere', () => {
+        // Given - a home whose .cache is a file
+        const home = laid({ '.cache': 'a' });
+
+        // When - it is freed
+        const { exit } = shellOf(home).boot().run(clearing(home, '.cache'));
+
+        // Then - it is gone
+        expect([exit, existsSync(join(home, '.cache'))]).toStrictEqual([0, false]);
+    });
+
+    test('something mounted while a night looks who uses the folder leaves it whole', () => {
+        // Given - a home whose .cache gets a mount as the look at the programs begins
+        const home = laid({ '.cache/mnt/a': 'a' });
+        const lines = join(laid({}), 'mounts');
+        writeFileSync(lines, root);
+        const mount = inside(join(home, '.cache')).slice(root.length).trim();
+        const look = 'said=$(once)';
+        const command = clearingUnused(home, '.cache').map((word) =>
+            word
+                .replaceAll('/proc/self/mountinfo', () => lines)
+                .replace(look, () => `echo '${mount}' >> '${lines}'; ${look}`),
+        );
+
+        // When - the night empties it
+        const { exit } = shellOf(home, undefined, alone()).boot().run(command);
+
+        // Then - it is left for the mount, whole
+        expect([exit, existsSync(join(home, '.cache/mnt/a'))]).toStrictEqual([mountedIn, true]);
     });
 
     test('a list of mounts that is empty, cut or not understood leaves the folder whole', () => {
