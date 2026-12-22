@@ -50,11 +50,11 @@ const mac = [
     `esac; done; [ -n "$seen" ] && [ -n "$ended" ] && [ -n "$files" ] && [ -z "$blind" ] || echo "${unsure}"; };; esac`,
 ].join('\n');
 
-// value: what looks, in a shell where `here` is the whole path of the folder, whether a program of the user uses it.
+// value: what looks, in a shell where `here` is the whole path of the folder, whether a program of the user uses it. A
+// path with a line break is not told, since what is read says one path a line.
 export const look = [
-    'LC_ALL=C',
-    'export LC_ALL',
-    `look() { if [ -d /proc/self/fd ]; then\n${linux}\nelse\n${mac}\nfi; }`,
+    `look() { case "$here" in (*'
+'*) echo "${unsure}"; return;; esac; if [ -d /proc/self/fd ]; then\n${linux}\nelse\n${mac}\nfi; }`,
     'used=$(look)',
 ] as const;
 
@@ -74,7 +74,7 @@ export const emptyUnused = [
     '[ -z "$used" ] || left "$here"',
     `aside=".spwn-emptying-$$-\${at#.}"`,
     '[ ! -e "$aside" ] && [ ! -L "$aside" ] || exit 1',
-    `back() { [ ! -e "$at" ] && [ ! -L "$at" ] && mv -- "$aside" "$at" && return; echo "a program used it meanwhile, so its files are whole in \${here%/*}/$aside" >&2; exit 5; }`,
+    `back() { [ ! -e "$at" ] && [ ! -L "$at" ] && mv -- "$aside" "$at" && return; echo "a program used it meanwhile, so its files are whole in \${here%/*}/$aside" >&2; exit 7; }`,
     `trap 'back; exit 1' HUP INT TERM`,
     'mv -- "$at" "$aside" || exit 1',
     `whole=$here; here="\${here%/*}/$aside"; used=$(look); here=$whole`,

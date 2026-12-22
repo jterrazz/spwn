@@ -52,6 +52,32 @@ describe('changed', () => {
         expect([runs(machine), existsSync(file)]).toStrictEqual([['launchctl list'], true]);
     });
 
+    test('a file Spwn cannot read the label of is refused as such, and a label given twice counts once, the first', async () => {
+        // Given - a Mac whose file of the backup is written in binary, gives no label, or gives two
+        const ground = mac();
+        const file = join(ground.agents(), 'com.example.backup.plist');
+        const two = plist(backup, 'com.example.other').replace(
+            '</dict>',
+            '<key>Label</key><string>com.example.backup</string></dict>',
+        );
+
+        // When - the backup is removed under each
+        const said: string[] = [];
+        for (const written of ['bplist00\u0001', '<plist><dict></dict></plist>', two]) {
+            lay(file, written);
+            const told = await ground.on().command(...removing('com.example.backup'));
+            said.push(told[2].split('backup.plist ').at(-1) ?? '');
+        }
+
+        // Then - each says why, and the file stays
+        expect(said).toStrictEqual([
+            'is written in binary, so Spwn cannot read its label',
+            'gives no label Spwn can read',
+            'is the file of another job',
+        ]);
+        expect(existsSync(file)).toBe(true);
+    });
+
     test('a file edited while its job is stopped is left, and the removal says so', async () => {
         // Given - a Mac whose owner writes the file of the backup as its job is taken out
         const ground = mac();

@@ -143,7 +143,7 @@ describe('used', () => {
         const aside = readdirSync(remade).find((name) => name.startsWith('.spwn-emptying-')) ?? '';
         expect(ran).toStrictEqual([
             [0, `sleep is using ${came}/.cache, so it was left whole`],
-            [5, undefined],
+            [7, undefined],
             [0, undefined],
         ]);
         expect(

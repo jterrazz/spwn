@@ -18,7 +18,15 @@ import type {
     Usage,
     Wanted,
 } from '../../contract/storage.ts';
-import { clearing, clearingUnused, emptiedOn, leftBy, within } from '../domain/clearing.ts';
+import {
+    clearing,
+    clearingUnused,
+    emptiedOn,
+    leftBy,
+    mountedIn,
+    notThere,
+    within,
+} from '../domain/clearing.ts';
 import {
     absent,
     caches,
@@ -155,6 +163,10 @@ export class Disk {
 // value: what a free did so far, each folder by its whole path: the ones cleared, and the ones left, each with why.
 type Progress = { readonly cleared: readonly string[]; readonly left: readonly string[] };
 
+// value: the way out of a folder with a mount in it, which no later cleanup empties either.
+const byHand =
+    'empty by hand the folder with something mounted in it: Spwn never does. If a Machinefile asks for its space, lower `storage` there or remove it';
+
 function told(machine: Machine, { cleared, left }: Progress): string {
     const gone = cleared.length === 0 ? 'nothing else is gone' : `gone: ${cleared.join(', ')}`;
     return `${machine.name()}: not cleared whole: ${left.join(', ')}; ${gone}`;
@@ -170,24 +182,26 @@ async function clear(
 ): Promise<readonly string[]> {
     const cleared: string[] = [];
     const left: string[] = [];
+    let mounted = false;
     for (const [at, folder] of folders.entries()) {
         const path = within(home, folder);
-        let exit: number;
+        let ran: { readonly exit: number; readonly output: string };
         try {
-            ({ exit } = await machine.run(context, ...clearing(home, folder)));
+            ran = await machine.run(context, ...clearing(home, folder));
         } catch (error) {
             const untried = folders.slice(at + 1).map((one) => `${within(home, one)} (not tried)`);
             left.push(`${path} (no answer)`, ...untried);
             throw notFreed.because(told(machine, { cleared, left }), error);
         }
-        if (exit === 0) {
+        mounted ||= ran.exit === mountedIn;
+        if (ran.exit !== 0) {
+            left.push(`${path} (${leftBy(ran.exit)})`);
+        } else if (ran.output.trim() !== notThere) {
             cleared.push(path);
-        } else {
-            left.push(`${path} (${leftBy(exit)})`);
         }
     }
     if (left.length > 0) {
-        throw notFreed.of(told(machine, { cleared, left }));
+        throw notFreed.of(told(machine, { cleared, left }), mounted ? byHand : undefined);
     }
     return cleared;
 }
@@ -200,17 +214,20 @@ export async function free(context: Context, machine: Machine, input: FolderInpu
     const named = input.folder === cacheFolder;
     if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
         throw homeCache.of(
-            `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
+            input.folder !== '' && !named
+                ? `${machine.name()}: ${JSON.stringify(input.folder)} is no folder a free empties alone`
+                : `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
         );
     }
     const home = await asked(context, machine);
     const cleared = await clear(context, machine, emptied(input.folder), home);
+    const gone = cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;
     try {
         const disk = await measured(context, machine);
         return { machine: machine.name(), free: disk.free };
     } catch (error) {
         throw unreadable.because(
-            `${machine.name()}: gone: ${cleared.join(', ')}; the space free after is not known`,
+            `${machine.name()}: ${gone}; the space free after is not known`,
             error,
         );
     }
@@ -230,7 +247,7 @@ export async function plan(
         return [];
     }
     const home = await asked(context, machine);
-    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using`;
+    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using; exit ${String(mountedIn)} says something is mounted in it, so nothing went: empty it by hand, or lower \`storage\` in the file`;
     const command = isWithheld(context) ? clearingUnused : clearing;
     return emptiedOn(machine.name() === thisMac).map((folder) => {
         const shared = folder === cacheFolder ? ', which every program of the user shares' : '';

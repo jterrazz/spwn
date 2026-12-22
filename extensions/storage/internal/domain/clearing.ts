@@ -8,23 +8,56 @@ export const throughLink = 3;
 export const mountedIn = 4;
 
 // value: how it ends when a program came to use the folder while it was emptied, and made another in its place.
-export const keptAside = 5;
+export const keptAside = 7;
+
+// value: how it ends when the mounts of a Linux machine could not be read or understood: nothing was removed.
+const mountsUnread = 5;
+
+// value: how it ends when it is not handed a whole path as the home and a folder of the table: nothing was removed.
+const notNamed = 6;
+
+// value: what it answers of a folder that is not there.
+export const notThere = 'not there';
+
+// invariant: Linux writes a backslash, a space, a tab and a line break of a mounted path as `\134`, `\040`, `\011` and
+// `\012`, so the folder is written the same way before the two are compared, letter by letter.
+const written = [
+    `tab=$(printf '\\t'); line='\n'; way=; rest=$here`,
+    `while [ -n "$rest" ]; do one=\${rest%"\${rest#?}"}; rest=\${rest#?}; case "$one" in`,
+    `('\\') way="$way"'\\134';; (' ') way="$way"'\\040';; ("$tab") way="$way"'\\011';; ("$line") way="$way"'\\012';; (*) way="$way$one";;`,
+    'esac; done',
+].join('\n');
+
+// invariant: on Linux a mount in the folder is one the system lists, since one of the same disk looks like any folder
+// to `find`. A list that cannot be read, that is empty or that holds a line with no path leaves the folder. A Mac has no
+// such list, and there `-xdev` alone keeps to the disk of the folder.
+const mounts = [
+    'case "$(uname -s)" in (Darwin) ;; (*)',
+    `[ -r /proc/self/mountinfo ] || exit ${String(mountsUnread)}`,
+    written,
+    `seen=; while read -r a b c d on e || [ -n "$a" ]; do case "$on" in ("$way"|"$way"/*) exit ${String(mountedIn)};; (/*) ;; (*) exit ${String(mountsUnread)};; esac; [ -n "$e" ] || exit ${String(mountsUnread)}; seen=1; done < /proc/self/mountinfo`,
+    `[ -n "$seen" ] || exit ${String(mountsUnread)};; esac`,
+].join('\n');
 
 // value: what clears one folder below a home, as a shell reads it: `$1` the home, `$2` the folder from it.
-// invariant: it walks down from the home one part at a time and stops at a link, so nothing outside the folder is
-// reached; a folder with a mount in it is left whole where the system lists its mounts, since one of the same disk looks
-// like any folder to `find`, and elsewhere `-xdev` keeps to the disk of the folder; a folder not there is cleared; and it
-// ends well only once the folder is gone, whatever the tool that removed it answered.
-const reach = [
+// invariant: it takes a whole path and a folder of the table alone, walks down from the home one part at a time and
+// stops at a link, so nothing outside the folder is reached; a folder with a mount in it is left whole on Linux; a
+// folder not there is said so.
+const reach: readonly string[] = [
+    'LC_ALL=C; export LC_ALL',
+    `case "$1/" in (*/../*|*/./*) exit ${String(notNamed)};; (/*) ;; (*) exit ${String(notNamed)};; esac`,
+    `case "$2" in (${rebuilt.map((folder) => `'${folder}'`).join('|')}) ;; (*) exit ${String(notNamed)};; esac`,
     'cd -- "$1" || exit 1',
     'at=$2',
-    `while [ "$at" != "\${at#*/}" ]; do one=\${at%%/*}; at=\${at#*/}; [ ! -L "$one" ] || exit 3; [ -e "$one" ] || exit 0; cd -- "./$one" || exit 1; done`,
+    `while [ "$at" != "\${at#*/}" ]; do one=\${at%%/*}; at=\${at#*/}; [ ! -L "$one" ] || exit 3; [ -e "$one" ] || { echo '${notThere}'; exit 0; }; cd -- "./$one" || exit 1; done`,
     '[ ! -L "$at" ] || exit 3',
-    '[ -e "$at" ] || exit 0',
-    'here=$(pwd -P) || exit 1',
+    `[ -e "$at" ] || { echo '${notThere}'; exit 0; }`,
+    `here=$(pwd -P && echo x) || exit 1; here=\${here%?x}`,
     `here="\${here%/}/$at"`,
-    'if [ -r /proc/self/mountinfo ]; then while read -r a b c d on e; do case "$on" in "$here"|"$here"/*) exit 4;; esac; done < /proc/self/mountinfo; fi',
+    mounts,
 ];
+
+// invariant: it ends well only once the folder is gone, whatever the tool that removed it answered.
 const empty = ['find "$at" -xdev -delete', '[ ! -e "$at" ] && [ ! -L "$at" ]'];
 
 function run(lines: readonly string[], home: string, folder: string): readonly string[] {
@@ -51,15 +84,17 @@ export function within(home: string, folder: string): string {
     return home === '/' ? `/${folder}` : `${home}/${folder}`;
 }
 
+const reasons: ReadonlyMap<number, string> = new Map([
+    [throughLink, 'a link stands there'],
+    [mountedIn, 'something is mounted in it'],
+    [mountsUnread, 'what is mounted there could not be read'],
+    [notNamed, 'no whole path of a cache folder'],
+    [keptAside, 'a program used it meanwhile'],
+]);
+
 // value: why a folder was left, by how its clearing ended.
 export function leftBy(exit: number): string {
-    if (exit === throughLink) {
-        return 'a link stands there';
-    }
-    if (exit === keptAside) {
-        return 'a program used it meanwhile';
-    }
-    return exit === mountedIn ? 'something is mounted in it' : `exit ${String(exit)}`;
+    return reasons.get(exit) ?? `exit ${String(exit)}`;
 }
 
 // value: the folders a machine's Machinefile empties, on This Mac `.cache` alone.

@@ -67,8 +67,15 @@ could not be read after, the answer is `storage.unreadable` and says so.
 
 The [walk to a folder](internal/domain/clearing.ts) starts at the home the
 machine names. A link at the folder or on its way is left, with everything
-it leads to. On Linux a folder with anything mounted in it is left whole. On
-a Mac the mounted disk is left, and the folder counts as one that stayed.
+it leads to. On Linux a folder with anything mounted in it is left whole, and
+so is one whose mounts cannot be read. A disk mounted higher, at `~/.npm` for
+example, does not protect `~/.npm/_cacache`: that folder is emptied. On a Mac
+Spwn asks `find` to stay on the disk of the folder. That was not tried with a
+disk mounted inside a cache, so unmount it first.
+
+Spwn never empties a folder with something mounted in it, however often you
+ask. Empty it by hand, or lower `storage` in the Machinefile that asks for the
+space. An apply says it as `exit 4`.
 
 ## Is a program using the folder?
 
