@@ -4,19 +4,30 @@ import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Image } from '../../../contract/documents.ts';
 import { buildLeft } from '../../../contract/modes.ts';
-import { buildsLeft, settled } from '../../../internal/infrastructure/own/interrupted.ts';
+import {
+    buildsLeft,
+    leftOf,
+    settled,
+    taken,
+} from '../../../internal/infrastructure/own/interrupted.ts';
 import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
+import { answering } from './__setup__/replaced.ts';
 
 const context = background();
 // value: the row of that guest, and the repair of it by what is known: nothing, or that it is another one.
 const repairs = {
-    none: `If nothing of yours is in ${devGuest}, run \`spwn images delete ${devGuest} --confirm ${devGuest} --unproved ${devGuest}\`. It removes that guest alone. Your images and machines stay.`,
+    none: `If nothing of yours is in ${devGuest}, run \`spwn images delete ${devGuest} --confirm ${devGuest}\` at a terminal, and type its name when it asks. It removes that guest alone. Your images and machines stay.`,
     other: `The guest ${devGuest} is not one Spwn made. Rename it, or delete it yourself, with Tart. Your images and machines stay.`,
 };
 
 function rowOf(proof: 'none' | 'other'): Image {
     const row = { name: devGuest, repair: repairs[proof], source: base, state: 'interrupted' };
-    return { ...row, system: '', ...(proof === 'none' ? { unproved: 'unkept' as const } : {}) };
+    const way = { act: 'delete' as const, image: devGuest };
+    return {
+        ...row,
+        system: '',
+        ...(proof === 'none' ? { unproved: 'unkept' as const, way } : {}),
+    };
 }
 
 // value: dev held whole, and the guest its next build was cut in, up, its identity kept as `proof` says; and what
@@ -63,6 +74,7 @@ async function cut(proof: 'none' | 'other' | 'same') {
         ask: async () => await code(images.build(context, { machinefile: devFile })),
         built,
         images,
+        leaving,
         needs: async () => {
             const left = await buildsLeft(context, leaving);
             return left.filter((one) => one.urgent);
@@ -101,6 +113,42 @@ describe('interrupted', () => {
             false,
             [],
             [`${devGuest}, left by an interrupted image build, was removed`],
+        ]);
+    });
+
+    test('of two guests left, only the proved one goes', async () => {
+        // Given - the proved guest of dev, and one under another build name with another identity
+        const { built, settles, standing, technology } = await cut('same');
+        await technology.create(context, 'build-lab', 'neighbor');
+        built.made.set('build-lab', base);
+        built.proved.set('build-lab', 'another');
+
+        // When - an engine that opened settles them
+        await settles();
+
+        // Then - the other stands, still recorded
+        expect([await standing(), [...built.made.keys()]]).toStrictEqual([
+            ['build-lab', 'dev', 'neighbor'],
+            ['build-lab'],
+        ]);
+    });
+
+    test('a guest nothing proves is not taken, even when it is handed to be', async () => {
+        // Given - the guest a build was cut in, with no identity kept
+        const { leaving, standing } = await cut('none');
+        const left = await leftOf(context, leaving);
+
+        // When - it is handed to be removed
+        const refused = await Promise.all(
+            left.map(async (one) => {
+                await taken(context, leaving, one);
+            }),
+        ).then(() => 'taken', String);
+
+        // Then - it is refused by its name, and it stands
+        expect([refused.includes(devGuest), await standing()]).toStrictEqual([
+            true,
+            [devGuest, 'dev', 'neighbor'],
         ]);
     });
 
@@ -149,7 +197,10 @@ describe('interrupted', () => {
             const { ask, images, standing } = await cut(proof);
 
             // When - it is deleted by its own name, then dev is built
-            const deleted = await images.delete(context, { image: devGuest, unproved: devGuest });
+            const deleted = await answering(
+                devGuest,
+                async (asked) => await images.delete(asked, { image: devGuest }),
+            );
             const left = await standing();
             const again = await ask();
 

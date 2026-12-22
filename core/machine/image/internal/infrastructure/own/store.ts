@@ -8,12 +8,12 @@ import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
 import type { Naming } from './found.ts';
-import { remainsOf } from './halves.ts';
-import type { Remains } from './halves.ts';
+import { remainsOf, strangersOf } from './halves.ts';
 import { buildsLeft } from './interrupted.ts';
+import type { Remains } from './interrupted.ts';
 import { benchFree, claimed, cleared, freed, marked } from './naming.ts';
 import { judge } from './reclaim.ts';
-import { heldOf, noneHeld, reserve, stamped, written } from './record.ts';
+import { dropped, heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { adopted, replaces, settle, swap } from './replacing.ts';
 import { attempt, joined, uncancelled } from './undo.ts';
@@ -195,7 +195,11 @@ export class Images {
 
     async left(context: Context): Promise<readonly Remains[]> {
         const at = { ...this.#builds, book: this.#book, open: this.#open };
-        return [...(await buildsLeft(context, at)), ...(await remainsOf(context, at))];
+        return [
+            ...(await buildsLeft(context, at)),
+            ...(await remainsOf(context, at)),
+            ...(await strangersOf(context, at)),
+        ];
     }
 
     // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete
@@ -226,17 +230,18 @@ export class Images {
             const undo = uncancelled(context);
             const left = receipt && (await attempt(opened.delete(undo, at, receipt)));
             const why = left === undefined ? error : review(at, error);
-            throw joined(why, left, await attempt(this.#book.delete(undo, at)));
+            const stands = left === undefined ? undefined : receipt?.identity;
+            throw joined(why, left, await attempt(dropped(undo, this.#book, at, stands)));
         } finally {
             await receipt?.release();
         }
     }
 
-    async delete(context: Context, name: string, typed: boolean): Promise<boolean> {
+    async delete(context: Context, name: string): Promise<boolean> {
         const claims = { book: this.#book, holds: this.#builds.holds };
         return (
             (await claimed(context, claims, name)) &&
-            (await cleared(context, await this.#naming(context), name, typed))
+            (await cleared(context, await this.#naming(context), name))
         );
     }
 }
