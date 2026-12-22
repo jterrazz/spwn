@@ -280,7 +280,8 @@ export function find(known: readonly Known[], name: string): Known {
 // value: an image as this Mac holds it: here at the pinned digest, older at another, absent when it holds none; its
 // fields in the order Go writes them.
 export function shown(image: Known, held: Held, there: boolean): Image {
-    const doubt = held.doubt === undefined ? {} : { doubt: held.doubt, unproved: held.unproved };
+    const { doubt: seen, unproved } = held;
+    const doubt = seen === undefined || unproved === undefined ? {} : { doubt: seen, unproved };
     if (!there) {
         const { name, source, system } = image;
         return { name, system, source, state: absent, ...doubt };

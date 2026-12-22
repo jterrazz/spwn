@@ -2,6 +2,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { anImage, review, verified } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Doubted } from '../../../contract/documents.ts';
 import { buildFailed } from '../../../contract/modes.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
@@ -99,11 +100,7 @@ export class Images {
 
     // invariant: only a sure reading writes the mark: a guest that is another one, or none where no identity was ever
     // kept to know a later one by. The guest Spwn made, back under its name, takes the mark away.
-    async #judged(
-        context: Context,
-        opened: Hypervisor,
-        kept: ImageRecord,
-    ): Promise<Doubted> {
+    async #judged(context: Context, opened: Hypervisor, kept: ImageRecord): Promise<Doubted> {
         const one = await judged(context, opened, kept.name, { record: kept, recorded: true });
         const lost = one.is === 'absent' && kept.guest === undefined;
         const foreign = lost || (one.is === 'strange' && one.other);

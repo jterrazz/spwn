@@ -20,13 +20,16 @@ const repairs = {
     other: `The guest ${devGuest} is not one Spwn made. Rename it, or delete it yourself, with Tart. Your images and machines stay.`,
 };
 
+// value: the mark of the doubt about that guest, by its name, its identity and its disk in this double.
+const doubt = 'doubt:c1f6bffa06729c76';
+
 function rowOf(proof: 'none' | 'other'): Image {
     const row = { name: devGuest, repair: repairs[proof], source: base, state: 'interrupted' };
     const way = { act: 'delete' as const, image: devGuest };
     return {
         ...row,
         system: '',
-        ...(proof === 'none' ? { unproved: 'unkept' as const, way } : {}),
+        ...(proof === 'none' ? { doubt, unproved: 'unkept' as const, way } : {}),
     };
 }
 
