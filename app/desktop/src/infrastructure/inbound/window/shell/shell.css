@@ -489,7 +489,7 @@
     min-height: 0;
     overflow: auto;
     scroll-padding-top: var(--sp4);
-    scroll-padding-bottom: calc(var(--sp4) + var(--noticed, 0px));
+    scroll-padding-bottom: var(--noticed, 0px);
     container: pg/inline-size;
 }
 .in {
