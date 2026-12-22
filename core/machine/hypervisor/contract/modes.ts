@@ -82,7 +82,7 @@ export const tartMissing = new Mode({
     code: 'hypervisor.tart-missing',
     repair: 'install Spwn again, which places its own tart, then open it again',
     type: notFound,
-    when: "the engine's own tart is not in its folder of data, so no machine of its own is run or listed",
+    when: "the engine's own tart is not in its folder of data, so no machine of its own is run or read",
 });
 
 export const tartUntrusted = new Mode({
