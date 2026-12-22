@@ -12,7 +12,7 @@ import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local, waited } from './local.ts';
 import { reached } from './reach.ts';
-import { interrupted, refuse, say } from './refused.ts';
+import { answered, interrupted, refuse, say } from './refused.ts';
 import { signing } from './signing.ts';
 import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
@@ -124,10 +124,10 @@ export class Run {
             out = this.composed.data;
             args = [...flags.filter((word) => word !== asData), ...words];
         }
-        for (const answered of [opened, use, local, reached, signing]) {
-            const exit = await answered(this, context, out, args);
+        for (const step of [opened, use, local, reached, signing]) {
+            const exit = await step(this, context, out, args);
             if (exit !== undefined) {
-                return answered === local && context.signal.aborted ? interrupted : exit;
+                return step === local && context.signal.aborted ? interrupted : exit;
             }
         }
         return await this.asked(context, out, this.judged(this.composed.placed?.(args) ?? args));
@@ -142,7 +142,7 @@ export class Run {
         let sent = args;
         let machine = '';
         const answer = (one: Answer): void => {
-            out.answer(one.call === '' ? one : { ...one, machine });
+            answered(out, one.call === '' ? one : { ...one, machine });
         };
         let error = await attempted(async () => {
             [sent, machine] = await this.used(context, args);

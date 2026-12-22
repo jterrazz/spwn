@@ -53,16 +53,24 @@ describe('extensions', () => {
             widely: { beyond: ['studio'], machines: [first, dev] },
         });
 
-        // When - it is said to a pipe, then as it is once This Mac let go
+        // When - it is said to a pipe, then as it is once This Mac let go, then with its file gone
         const holds = said(answer({ ...mac, held: 'the lid is still held' }), 'extensions.off');
         const free = said(answer(mac), 'extensions.off');
+        const gone = {
+            changes: false,
+            machine: 'This Mac',
+            says: 'the file is gone',
+            state: 'unread',
+        };
+        const unread = said(answer(gone), 'extensions.off');
 
-        // Then - the row says it still holds, the last line asks again; once it let go, neither is said
+        // Then - the row says it still holds, the last line asks again, as for one not read; once it let go, neither is said
         const rest =
             'dev\tstays on\tits own choice is kept\nstudio\tleft out\ta linked Mac keeps its own choices\n';
-        expect([holds, free]).toStrictEqual([
+        expect([holds, free, unread]).toStrictEqual([
             `extension\tawake\nThis Mac\tturned off\tstill holds: the lid is still held\n${rest}ask again: \`spwn extensions off awake --all\`\n`,
             `extension\tawake\nThis Mac\tturned off\t\n${rest}`,
+            `extension\tawake\nThis Mac\tunread\tthe file is gone\n${rest}ask again: \`spwn extensions off awake --all\`\n`,
         ]);
     });
 });
