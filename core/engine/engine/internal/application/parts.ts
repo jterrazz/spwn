@@ -20,6 +20,7 @@ import type { Sections } from './gateway/configuration.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
+import type { Looking } from './looked.ts';
 import { namedOf } from './named.ts';
 import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
@@ -49,6 +50,7 @@ import { turningOf } from './turns.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
+    readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;
@@ -211,7 +213,6 @@ export function composeParts(given: Holding): Parts {
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     return {
-        wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
             ...turningOf(given.peers, settled, {
@@ -258,8 +259,13 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
     return parts;
 }
 
-function ledOf({ settle: act, unled }: Settled['fleet']): Pick<Parts, 'settle' | 'unled'> {
-    return { settle: act, unled };
+function ledOf({
+    looking,
+    settle: act,
+    unled,
+    wake,
+}: Settled['fleet']): Pick<Parts, 'looking' | 'settle' | 'unled' | 'wake'> {
+    return { looking, settle: act, unled, wake };
 }
 
 function targets(

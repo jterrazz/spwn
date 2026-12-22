@@ -4,7 +4,15 @@ import type { Admin, Authorized } from '../../../../../engine/system/contract/ro
 import type { Carried, Prepared } from '../../../../../extension/key.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { archiveRead, bench, parsed, recordOf, requiring, simulates } from '../__setup__/bench.ts';
+import {
+    archiveRead,
+    bench,
+    parsed,
+    recordOf,
+    requiring,
+    simulates,
+    simulating,
+} from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
 const context = background();
@@ -302,7 +310,7 @@ describe('key', () => {
             ],
             [],
             [],
-            [archiveRead.update],
+            [archiveRead.update, simulating('tool=1.0', 'tool-data=1.0', 'git=1.0')],
         ]);
     });
 

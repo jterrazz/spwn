@@ -1,0 +1,43 @@
+description: each command that changes the plugins of a machine says its steps, and changes nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/plans/]
+
+runs:
+    - command: plugins install hello --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          hello: run the install script of hello:
+          inline command from plugin sha256:59cfc5df7d50fecff23dd3c9ad5c74e7bbf43d97e463b2be5d9e4f5b4f876ece:
+          +echo hello (it runs a script, whose writes are not declared)
+          writes
+          none
+    - command: plugins update held --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+    - command: plugins remove held --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          none
+          writes
+          none
+    - command: plugins move held --to apt --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          held: refresh the lists of apt: each version shown below was read from apt's archive when the plan was read, and one that moved since refuses the rest, as root
+          held: install held (1.0) with apt for held, as root
+          writes
+          /var/lib/apt/lists
+          /usr
+          /etc
+          /var/lib/dpkg
+    - command: plugins list --on dev --all --json
+      exit: 0
+      stdout: |
+          {"data":{"machine":"dev","plugins":[{"added":["held"],"names":["held"],"plugin":"held","way":"script"}]},"citation":null,"machine":"dev"}

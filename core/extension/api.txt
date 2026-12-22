@@ -196,6 +196,9 @@ face core/extension/index.ts
     megabytesASec  core/extension/page.ts
     meter  core/kernel/page/cells.ts
     minutes  core/extension/page.ts
+    mountedIn  core/kernel/step/mounts.ts
+    mounts  core/kernel/step/mounts.ts
+    mountsUnread  core/kernel/step/mounts.ts
     nameGrammar  core/extension/command.ts
     named  core/kernel/page/cells.ts
     new  core/extension/page.ts
@@ -2072,6 +2075,13 @@ export type Shape = {
     readonly says: string;
     readonly words: readonly Meaning[];
 };
+
+file core/kernel/step/mounts.ts
+export declare const mountedIn = 4;
+    = 4
+export declare const mounts: string;
+export declare const mountsUnread = 5;
+    = 5
 
 file core/kernel/step/step.ts
 export declare class Step {

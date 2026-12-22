@@ -30,6 +30,7 @@ import type { Handed } from './reading.ts';
 import { broughtBy } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 import { lists } from './refreshed.ts';
+import { repeated } from './repeating.ts';
 import { after, before } from './settling.ts';
 import { claimed, renewed } from './sharing.ts';
 import { inTheWay } from './simulated.ts';
@@ -92,16 +93,20 @@ function unsupervised(error: unknown): boolean {
     return false;
 }
 
-async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran> {
+async function started(context: Context, given: Execution, act: Act): Promise<Ran> {
     if (act.step.root()) {
-        return heard(context, act, await given.root(context, act.step));
+        return await given.root(context, act.step);
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        const words = confine(act.step.run());
-        return heard(context, act, await given.machine.run(context, ...words));
+        return await given.machine.run(context, ...confine(act.step.run()));
     }
-    return heard(context, act, await given.machine.run(context, ...act.step.run()));
+    return await given.machine.run(context, ...act.step.run());
+}
+
+async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran> {
+    const ran = await started(context, given, act);
+    return heard(context, act, repeated(act, ran));
 }
 
 // value: one step as an answer says it, a plan's and a step that ran alike: the words a person approves, whether it

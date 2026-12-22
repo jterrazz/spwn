@@ -59,6 +59,16 @@ export class Table {
         return this.shares.find((one) => one.port === of);
     }
 
+    // value: the private shares served by the other scheme than the one asked, which a switch to it moves.
+    moving(plain: boolean): readonly (Share & { readonly entry: Entry })[] {
+        return this.shares.filter(
+            (one): one is Share & { readonly entry: Entry } =>
+                one.entry !== undefined &&
+                !one.entry.funnel &&
+                (one.entry.plain ?? false) !== plain,
+        );
+    }
+
     // value: the table with no share of that port.
     without(of: number): Table {
         return this.#changed({ shares: this.shares.filter((one) => one.port !== of) });
