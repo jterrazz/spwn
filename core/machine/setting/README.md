@@ -136,15 +136,20 @@ See [admin specs](specs/setting/admin/).
 ### Can a plan detect a hand edit?
 
 The settings key checks each managed block in its scoped home before
-planning. A hand edit, a missing block, a damaged marker, an unreadable
-file or a missing home makes that setting [fail alone](internal/application/alone.ts).
-The plan shows a step that says it cannot and how to get out. The other
-settings and keys run, and the apply ends with the failure. A setting
-that already holds the value asked plans nothing and is only said.
+planning. A hand edit, a missing block, a damaged marker, a missing home
+or a file it [cannot manage](internal/application/ways.ts) makes that
+setting [fail alone](internal/application/alone.ts). The plan shows a
+step that says it cannot and how to get out. The other settings and keys
+run, and the apply ends with the failure. A setting that already holds
+the value asked plans nothing and is only said.
 A wrong value or an unknown name still refuses the whole file.
 
+The way out said for a file keeps every line of it. It never moves the
+file away, since `authorized_keys` may be what lets you sign in.
+
 Taking a setting back leaves an edited or missing block as it is and
-stops managing it. A file saved with CRLF line ends is not an edit.
+stops managing it. A line left there without its markers still works,
+and the step says so. A file saved with CRLF line ends is not an edit.
 
 An apply runs what its plan showed. If the saved value or the block
 changed since, it gives `settings.not-applied` and touches neither.
@@ -167,7 +172,9 @@ Plugin JSON merges belong to the
 The program hands the [composition](composition.ts) the home of a guest,
 read and written by [the guest's own commands](../../engine/engine/internal/application/written.ts)
 as its user. A file there holds at most 64 KiB. Links, second names and
-folders others can write are refused. This Mac's home is not handed.
+folders others can write are refused, by the plan already. The bytes pass
+as words of a command, so the door takes `.ssh/authorized_keys` alone and
+no file that may hold a secret. This Mac's home is not handed.
 
 The [block specs](specs/setting/blocks/) exercise a supplied adapter.
 All blocks are checked before placement.
@@ -177,7 +184,8 @@ hand edit, can prevent placement. A block removed while still recorded
 can give `settings.deleted-block` until `settings unset` forgets it.
 
 The writer preserves surrounding text. A last line without a line end
-gets one before the block, and keeps it once the block is taken back. It uses the block's requested mode. Files
-are written one at a time. [Rollback](internal/application/blocks.ts)
+gets one before the block, and keeps it once the block is taken back. It
+uses the block's requested mode. The next write removes the copy a cut
+one left. Files are written one at a time. [Rollback](internal/application/blocks.ts)
 can fail silently. Taking back leaves edited blocks alone and can
 leave the file, even empty, and its directory behind.

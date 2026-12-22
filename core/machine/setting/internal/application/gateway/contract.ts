@@ -4,8 +4,9 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Declared } from '../../domain/setting.ts';
 
 // value: the door of the files of the home of the user a machine runs as, which a setting that keeps blocks is
-// written through; a machine whose home has no door rejects with why.
+// written through, and the most bytes it takes of one; a machine whose home has no door rejects with why.
 export type HomeFiles = Pick<Files, 'make' | 'remove' | 'write'> & {
+    readonly most?: number;
     readonly read: (
         context: Context,
         name: string,

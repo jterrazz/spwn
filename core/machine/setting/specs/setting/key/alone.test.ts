@@ -3,10 +3,11 @@ import { rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { newMachine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { openFolder } from '../../../../../engine/system/contract/errors.ts';
 import type { Prepared } from '../../../../../extension/key.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { over } from '../../../composition.ts';
-import { doorOf, fails, motd, overwrite, read, seed } from '../__setup__/proofs.ts';
+import { doorOf, fails, key, motd, overwrite, read, seed } from '../__setup__/proofs.ts';
 import { Store } from '../__setup__/shelf.adapter.ts';
 
 const context = background();
@@ -18,18 +19,31 @@ const block = (text: string): string =>
 const refusals = [
     ['edited', `outside\n${block('his')}`, 'settings unset motd --on dev'],
     ['deleted', 'outside\n', 'settings unset motd --on dev'],
-    ['damaged', '# >>> spwn setting motd >>>\n', 'mend or delete the marker lines'],
-    ['no text', 'a\u0000b', 'moving the file aside'],
+    [
+        'damaged',
+        '# >>> spwn setting motd >>>\n',
+        'the line `# <<< spwn setting motd <<<` is missing after it',
+    ],
+    [
+        'a NUL',
+        'a\u0000b',
+        String.raw`test ! -e .motd.new && cp -p .motd .motd.new && tr -d '\000' < .motd > .motd.new && mv -f .motd.new .motd`,
+    ],
 ] as const;
+
+// value: a door that says others may write in the folder of the keys as they are read.
+async function loose() {
+    return await Promise.reject(openFolder.of('dev: .ssh'));
+}
 
 async function fixture() {
     const home = seed({ '.motd': 'outside\n' });
     const store = new Store({ name: 'timezone', values: [] });
     const part = over(store, store, doorOf(home), [motd]);
     const dev = newMachine('dev', part);
-    const key = part.keys?.[0];
+    const settings = part.keys?.[0];
     const plan = async (wanted: object, ...gone: string[]): Promise<Prepared> => {
-        const prepared = await key?.prepare?.(context, dev, JSON.stringify(wanted), gone);
+        const prepared = await settings?.prepare?.(context, dev, JSON.stringify(wanted), gone);
         if (prepared === undefined) {
             throw new Error('missing settings key');
         }
@@ -113,9 +127,51 @@ describe('alone', () => {
         const [, failed] = (await planned.carry?.(context, root)) ?? [];
 
         // Then - it says the way out, and the target is untouched
-        expect(failed?.message).toContain('moving the file aside');
+        expect(failed?.message).toContain(
+            '`test ! -e .motd.new && cp -p .motd .motd.new && mv -f .motd.new .motd`',
+        );
         const [after] = await kept();
         expect([read(home, 'target')[0], after]).toStrictEqual([block('hi'), ['hi', true]]);
+    });
+
+    test('a line left without its markers is said when its setting is taken back', async () => {
+        // Given - the markers deleted by hand, and the line between them left
+        const { home, kept, plan } = await fixture();
+        overwrite(home, '.motd', 'outside\nhi\n');
+        const planned = await plan({}, 'motd');
+        const [, failed] = (await planned.carry?.(context, root)) ?? [];
+
+        // Then - the step says the line still works before Spwn forgets it, and leaves it
+        expect(planned.removes[0]?.steps[0]?.does()).toContain(
+            'still there without its markers and still works: delete that line yourself',
+        );
+        const [after] = await kept();
+        expect([failed, read(home, '.motd')[0], after]).toStrictEqual([
+            undefined,
+            'outside\nhi\n',
+            ['', false],
+        ]);
+    });
+
+    test('a folder others may write fails alone before anything runs', async () => {
+        // Given - a door that refuses the folder as the file is read
+        const store = new Store({ name: 'timezone', values: [] });
+        const door = async () => ({ ...(await doorOf(seed({}))(context, dev)), read: loose });
+        const part = over(store, store, door, [key]);
+        const dev = newMachine('dev', part);
+        const planned = await part.keys?.[0]?.prepare?.(
+            context,
+            dev,
+            '{"key":"a","timezone":"utc"}',
+            [],
+        );
+        const [did, failed] = (await planned?.carry?.(context, root)) ?? [];
+
+        // Then - it says the folder and its command, and the other is set
+        expect(did?.map((one) => one.does)).toStrictEqual(['set timezone to utc']);
+        expect(failed?.message).toBe(
+            'key: .ssh/authorized_keys: Spwn cannot manage the file as it is, and left it untouched (other accounts may write in the folder .ssh); on the machine, from the home folder, run `chmod go-w .ssh`, then ask again',
+        );
     });
 
     test('a machine with no home fails its block alone; a wrong value still refuses the whole file', async () => {

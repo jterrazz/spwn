@@ -31,6 +31,18 @@ export const notApplied = new Mode({
     when: 'a step of the setting did not succeed on the machine, and the value was not kept',
 });
 
+// value: a file of the home Spwn cannot manage as it stands, with the way out of what it is.
+export class Unmanaged extends Mode {
+    constructor(repair: string) {
+        super({
+            code: notApplied.code,
+            repair,
+            type: notApplied.type,
+            when: 'Spwn cannot manage the file as it is, and left it untouched',
+        });
+    }
+}
+
 export const notHere = new Mode({
     code: 'settings.not-here-yet',
     repair: 'set it on a machine of the fleet',
@@ -68,7 +80,7 @@ export const deletedBlock = new Mode({
 
 export const damaged = new Mode({
     code: 'settings.damaged-block',
-    repair: 'open the file on the machine, mend or delete the marker lines said, then ask again',
+    repair: 'open the file on the machine and mend the marker line said, putting back the one that is missing, then ask again. To take the block out instead, delete its lines with its markers, then run `settings unset <name> --on <machine>`: a line left there without markers still works, and a key still signs in',
     type: refused,
     when: "the markers of the setting's block in a file do not pair; nothing was written",
 });

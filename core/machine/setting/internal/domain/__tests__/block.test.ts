@@ -75,12 +75,18 @@ describe('block', () => {
             '# >>> spwn setting path >>>\na\n# >>> spwn setting path >>>\nb\n# <<< spwn setting path <<<\n',
             'its start at line 1 is met again at line 3, before its end',
         ],
-        ['a\n# <<< spwn setting path <<<\n', 'its end at line 2 has no start'],
-        ['a\nb\n# >>> spwn setting path >>>\nc\n', 'its start at line 3 never ends'],
+        [
+            'a\n# <<< spwn setting path <<<\n',
+            'its end at line 2 has no start: the line `# >>> spwn setting path >>>` is missing before it',
+        ],
+        [
+            'a\nb\n# >>> spwn setting path >>>\nc\n',
+            'its start at line 3 never ends: the line `# <<< spwn setting path <<<` is missing after it',
+        ],
         [`${block}x\n${block}`, 'a second block starts at line 5'],
         [
             '# >>> spwn setting path >>>\na\n# >>> spwn setting path',
-            'its start at line 1 never ends',
+            'its start at line 1 never ends: the line `# <<< spwn setting path <<<` is missing after it',
         ],
     ])('testDamageIsSaidByItsLines: %j', (file, want) => {
         // Given - a file whose markers do not pair

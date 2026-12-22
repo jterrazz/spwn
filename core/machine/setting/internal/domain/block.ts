@@ -94,7 +94,10 @@ export function find(text: string, m: Mark): Found {
             from = offset;
         } else if (bare === end(m)) {
             if (opened === 0) {
-                throw new DamagedError(m, `its end at line ${String(number)} has no start`);
+                throw new DamagedError(
+                    m,
+                    `its end at line ${String(number)} has no start: the line \`${start(m)}\` is missing before it`,
+                );
             }
             found = { body: text.slice(open, offset), from, there: true, to: offset + line.length };
             opened = 0;
@@ -102,7 +105,10 @@ export function find(text: string, m: Mark): Found {
         offset += line.length;
     }
     if (opened > 0) {
-        throw new DamagedError(m, `its start at line ${String(opened)} never ends`);
+        throw new DamagedError(
+            m,
+            `its start at line ${String(opened)} never ends: the line \`${end(m)}\` is missing after it`,
+        );
     }
     return found;
 }

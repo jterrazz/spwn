@@ -34,6 +34,7 @@ describe('composition', () => {
                     'over',
                     'rootOnThisMac',
                     'rooted',
+                    'settable',
                     'sheetOf',
                     'sources',
                     'terminalPath',

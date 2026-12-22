@@ -46,6 +46,7 @@ export const system = {
     mkdir: '/bin/mkdir',
     mv: '/bin/mv',
     rm: '/bin/rm',
+    sync: '/bin/sync',
     wc: '/usr/bin/wc',
 } as const;
 

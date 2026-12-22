@@ -2,8 +2,7 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
-import { damaged, deletedBlock, noHome, notApplied, ownersBlock } from '../../contract/errors.ts';
-import { unmanageable } from './text.ts';
+import { damaged, deletedBlock, noHome, ownersBlock, Unmanaged } from '../../contract/errors.ts';
 
 const local = new Set([damaged, deletedBlock, noHome, ownersBlock].map((mode) => mode.code));
 
@@ -17,8 +16,10 @@ function sentence(refused: FailureError, name: string, machine: string): string 
 
 function said(error: unknown, name: string, machine: string): string {
     const refused = held(error);
-    const unread = refused?.mode.code === notApplied.code && unmanageable(refused.unwrap());
-    if (refused === undefined || !(unread || local.has(refused.mode.code))) {
+    if (
+        refused === undefined ||
+        !(refused.mode instanceof Unmanaged || local.has(refused.mode.code))
+    ) {
         throw error;
     }
     return sentence(refused, name, machine);

@@ -1,23 +1,16 @@
 import { isDeepStrictEqual } from 'node:util';
 
-import { noDoor } from '../../../../engine/system/contract/errors.ts';
+import { tooLarge } from '../../../../engine/system/contract/errors.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { FailureError, held } from '../../../../kernel/failure/failure.ts';
 import type { Block } from '../../../../plugin/block.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
-import {
-    badValue,
-    damaged,
-    deletedBlock,
-    noHome,
-    notApplied,
-    ownersBlock,
-} from '../../contract/errors.ts';
+import { badValue, damaged, deletedBlock, notApplied, ownersBlock } from '../../contract/errors.ts';
 import { absent, already, deleted, find, marks, owners, put, take } from '../domain/block.ts';
 import type { Mark, Outcome } from '../domain/block.ts';
 import type { HomeFiles } from './gateway/contract.ts';
-import { encoder, managedText, most, read, unmanageable } from './text.ts';
+import { encoder, managedText, most, read } from './text.ts';
 import type { Change } from './text.ts';
+import { unread } from './ways.ts';
 
 // value: the blocks a value of an effect keeps, a value it does not take refused in its words.
 function blocksOf(
@@ -83,16 +76,6 @@ export async function undo(
 // value: where the blocks of a value are written: the door of the home, and the context of the call.
 export type At = { readonly context: Context; readonly home: HomeFiles };
 
-const aside =
-    'moving the file aside, or replacing it with a plain text file of your user, on the machine';
-
-function unread(subject: string, error: unknown): Error {
-    if (held(error)?.mode.code === noDoor.code) {
-        return noHome.because(subject, error);
-    }
-    return new FailureError(notApplied, subject, error, unmanageable(error) ? aside : undefined);
-}
-
 async function readAll(
     { context, home }: At,
     effect: Effect,
@@ -103,7 +86,7 @@ async function readAll(
         try {
             changes.push(await read(context, home, block));
         } catch (error) {
-            throw unread(`${effect.name}: ${block.file}`, error);
+            throw unread(effect.name, block.file, error);
         }
     }
     return changes;
@@ -164,6 +147,13 @@ export async function land(
     return [await carried(at, effect, changes, 'land'), changes];
 }
 
+// invariant: a file its door would not write is refused as it is planned, never once its plan runs.
+function fits({ home }: At, effect: Effect, c: Change): void {
+    if (encoder.encode(c.is).length > (home.most ?? most)) {
+        throw unread(effect.name, c.block.file, tooLarge.of(c.block.file));
+    }
+}
+
 export async function placement(
     at: At,
     effect: Effect,
@@ -209,6 +199,7 @@ export async function placement(
         if (c.outcome === deleted) {
             throw deletedBlock.of(`${effect.name}: ${c.block.file}`);
         }
+        fits(at, effect, c);
     }
     return changes;
 }
@@ -245,9 +236,15 @@ export function said(c: Change, how: 'land' | 'take'): string | undefined {
             : undefined;
     }
     if (c.outcome === owners) {
-        return `leave the block of ${c.block.file}, which the owner edited`;
+        return `leave the block of ${c.block.file}, which the owner edited, so what it holds still works`;
     }
-    return c.outcome === absent ? `find no block in ${c.block.file}` : undefined;
+    if (c.outcome !== absent) {
+        return undefined;
+    }
+    const there = new Set(c.was.split(/\r?\n/u));
+    return c.block.lines.some((line) => there.has(line))
+        ? `find no block in ${c.block.file}, but a line of it is still there without its markers and still works: delete that line yourself to take it out`
+        : `find no block in ${c.block.file}`;
 }
 
 async function carried(
@@ -267,7 +264,7 @@ async function carried(
             await write(context, home, c);
         } catch (error) {
             await undo(context, home, changes.slice(0, index));
-            throw notApplied.because(`${effect.name}: ${c.block.file}`, error);
+            throw unread(effect.name, c.block.file, error);
         }
         did.push(
             how === 'land'

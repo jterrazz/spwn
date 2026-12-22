@@ -1,12 +1,4 @@
-import {
-    link,
-    noFile,
-    noFolder,
-    notAFile,
-    notOwner,
-    tooLarge,
-    twoNames,
-} from '../../../../engine/system/contract/errors.ts';
+import { noFile, noFolder, tooLarge } from '../../../../engine/system/contract/errors.ts';
 import type { Seen } from '../../../../engine/system/contract/files.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
@@ -34,15 +26,15 @@ function missing(error: unknown): boolean {
     return code === noFile.code || code === noFolder.code;
 }
 
-// value: whether the file is there and is no file Spwn may change, as its door or its text says.
-const unfit = new Set([link, notAFile, notOwner, tooLarge, twoNames].map((mode) => mode.code));
-
-class TextError extends Error {
+// value: a file that is no text Spwn could write back, by a NUL in it or by bytes that are no UTF-8.
+export class TextError extends Error {
     override readonly name = 'TextError';
-}
+    readonly nul: boolean;
 
-export function unmanageable(error: unknown): boolean {
-    return error instanceof TextError || unfit.has(held(error)?.mode.code ?? '');
+    constructor(nul: boolean) {
+        super(`managed text must ${nul ? 'contain no NUL' : 'be valid UTF-8'}`);
+        this.nul = nul;
+    }
 }
 
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -51,13 +43,16 @@ export const encoder = new TextEncoder();
 // invariant: the one rule of the text of a managed file, held by what is read and by what is about to be written, so
 // Spwn never writes a file it could not read back.
 export function managedText(bytes: Uint8Array): string {
-    if (bytes.byteLength > most || bytes.includes(0)) {
-        throw new TextError('managed text must fit in 1 MiB and contain no NUL');
+    if (bytes.byteLength > most) {
+        throw tooLarge.of('managed text must fit in 1 MiB');
+    }
+    if (bytes.includes(0)) {
+        throw new TextError(true);
     }
     try {
         return decoder.decode(bytes);
     } catch {
-        throw new TextError('managed text must be valid UTF-8');
+        throw new TextError(false);
     }
 }
 
