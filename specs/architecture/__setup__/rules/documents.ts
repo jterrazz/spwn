@@ -230,27 +230,29 @@ function prepared(text: string, ground: Ground) {
     return dev;
 }
 
-const machine: Machine = (text, ground = {}) => {
-    const dev = prepared(text, ground);
-    const key = dev.part.keys?.find((one) => one.name === 'plugins');
-    const wanted = JSON.stringify([ground.manager === true ? '@case/tool' : name]);
-    const filed = withDocuments(context, new Map([['plugins', wanted]]), new Map());
+function recording(dev: ReturnType<typeof prepared>, ground: Ground): string[][] {
     const asked: string[][] = [];
     const answer = dev.run.bind(dev);
     const execute: typeof dev.run = async (call, ...argv) => {
         asked.push([...argv]);
         if (ground.home !== undefined && argv[2]?.startsWith('act=file-') === true) {
             deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
-            ok(
-                argv
-                    .slice(4, 6)
-                    .every((part) => !part.startsWith('/') && !part.split('/').includes('..')),
-            );
+            const paths = argv.slice(4, 6);
+            ok(paths.every((part) => !part.startsWith('/') && !part.split('/').includes('..')));
             return { exit: run(ground.home, argv), output: '' };
         }
         return await answer(call, ...argv);
     };
     Object.defineProperty(dev, 'run', { value: execute });
+    return asked;
+}
+
+const machine: Machine = (text, ground = {}) => {
+    const dev = prepared(text, ground);
+    const key = dev.part.keys?.find((one) => one.name === 'plugins');
+    const wanted = JSON.stringify([ground.manager === true ? '@case/tool' : name]);
+    const filed = withDocuments(context, new Map([['plugins', wanted]]), new Map());
+    const asked = recording(dev, ground);
     const prepare = async () => {
         ok(key?.prepare);
         return await key.prepare(filed, dev, wanted, []);
@@ -268,14 +270,11 @@ const machine: Machine = (text, ground = {}) => {
             throw failed;
         }
         const steps = plan.steps.map((step) => step.run());
-        const ran = asked.slice(before);
-        deepStrictEqual(
-            admin,
-            plan.steps.filter((step) => step.root()).map((step) => step.run()),
-        );
+        const privileged = plan.steps.filter((step) => step.root()).map((step) => step.run());
+        deepStrictEqual(admin, privileged);
         equal(done.length, steps.length);
         const record = await recordOf(dev.shelf, context, name);
-        return { admin, ran, record, steps };
+        return { admin, ran: asked.slice(before), record, steps };
     };
     const update = async () => {
         const [exit, , error] = await dev.command(...updating(name));
