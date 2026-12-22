@@ -92,6 +92,38 @@ describe('guest', () => {
         expect(run.ran).toStrictEqual([['sudo', '-n', '--', 'apt-get', 'install', '-y', 'git']]);
     });
 
+    // value: what the guest answers, and whether sudo is the one that refused.
+    test.each([
+        ['sudo: a password is required\n', '', true],
+        ['sudo: unable to resolve host dev\nsudo: a password is required\n', '', true],
+        ['sudo: unable to resolve host dev: Name or service not known\n', '', false],
+        ['E: Unable to locate package git\n', '', false],
+        ['sudo: a password is required\n', 'done', false],
+    ])(
+        'a step that ends with %j and %j is refused by sudo: %s',
+        async (errors, output, refused) => {
+            // Given - a guest whose sudo rule may not cover the step
+            const answers = async (): Promise<Ran> =>
+                await Promise.resolve({ errors, exit: 1, output });
+            const authorized = await guest('dev', true, answers, still).authorize(context, [
+                admin('install git', 'env', 'apt-get', 'install', 'git'),
+            ]);
+
+            // Then - the refusal names the step, sudo's own words and the rule to look at; another failure is an answer
+            const told = held(
+                await authorized.run(context, command('env', 'apt-get', 'install', 'git')).then(
+                    () => undefined,
+                    (error: unknown) => error,
+                ),
+            );
+            expect(told?.message).toBe(
+                refused
+                    ? 'system.root-refused: dev: env apt-get install git: sudo: a password is required. The sudo rule of this machine has to allow every command without a password (NOPASSWD: ALL). One for apt-get alone does not cover this step'
+                    : undefined,
+            );
+        },
+    );
+
     test('testAGuestSpwnDidNotMakeIsRefusedAndNothingRuns', async () => {
         // Given - a guest whose record does not say Spwn made it
         const run = new GuestRun();

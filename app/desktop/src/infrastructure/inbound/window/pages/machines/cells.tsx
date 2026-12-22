@@ -1,9 +1,9 @@
 import { Dot, HealthCount } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
+import { percent } from '../../../../../application/fleet/said.ts';
 import { barStyle } from '../../parts/activity.ts';
 import { StateWord } from '../../parts/state.tsx';
-import { pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
 import type { Checked, Row } from './rows.ts';
 
@@ -11,8 +11,15 @@ const DASH = <span className="none nil">—</span>;
 
 const width = (share: number): string => `${String(Math.min(1, share) * 100)}%`;
 
-// invariant: what is normal is silent (F1 A); a machine just spawned settles green with one ripple.
-export function StateCell({ row }: { readonly row: Row }): ReactElement {
+// invariant: in a fleet what is normal is silent (F1 A), and a machine alone says it: a lone dot answers nothing.
+// invariant: a machine just spawned settles green with one ripple.
+export function StateCell({
+    alone = false,
+    row,
+}: {
+    readonly alone?: boolean;
+    readonly row: Row;
+}): ReactElement {
     const word = row.state.key === 'away' ? 'Unreachable' : row.state.label;
     if (row.spawned) {
         return (
@@ -22,7 +29,17 @@ export function StateCell({ row }: { readonly row: Row }): ReactElement {
             </span>
         );
     }
-    return <StateWord normal={row.state.key === 'running'} tone={row.state.tone} word={word} />;
+    // invariant: an overload is said in the row of the machine it slows, never beside the table.
+    if (row.state.key === 'running' && row.load.cpu?.strain === 'Overloaded') {
+        return <StateWord normal={false} tone="warn" word="Overloaded" />;
+    }
+    return (
+        <StateWord
+            normal={!alone && row.state.key === 'running'}
+            tone={row.state.tone}
+            word={word}
+        />
+    );
 }
 
 export function ChecksCell({ checks }: { readonly checks: Checked }): ReactElement {
@@ -59,9 +76,11 @@ export function ChecksCell({ checks }: { readonly checks: Checked }): ReactEleme
 
 // value: a 3 px meter with no figure: the value is its tooltip and its accessible name.
 function Bare({
+    alone,
     gauge,
     label,
 }: {
+    readonly alone: boolean;
     readonly gauge: Gauge | undefined;
     readonly label: string;
 }): ReactElement {
@@ -71,10 +90,20 @@ function Bare({
         );
     }
     const said = `${label} ${gauge.text}`;
-    return (
+    const meter = (
         <span aria-label={said} className="bm" title={said}>
             <b className={gauge.high ? 'hi' : undefined} style={{ width: width(gauge.share) }} />
         </span>
+    );
+    return alone ? (
+        <span className="bmv">
+            <span aria-hidden="true" className="mono">
+                {percent(gauge.share * 100)}
+            </span>
+            {meter}
+        </span>
+    ) : (
+        meter
     );
 }
 
@@ -88,28 +117,41 @@ function CpuPart({ cpu }: { readonly cpu: Cpu | undefined }): ReactElement {
         );
     }
     return (
-        <span className="cpus" title={`CPU load ${pct(cpu.value)}`}>
+        <span className="cpus" title={`CPU load ${percent(cpu.value)}`}>
             <div aria-hidden="true" className="spark sm">
                 {cpu.bars.map((bar, at) => (
-                    <i
-                        className={bar.high ? 'hi' : undefined}
-                        key={at}
-                        style={barStyle(bar.height)}
-                    />
+                    <i className={bar.tint} key={at} style={barStyle(bar)} />
                 ))}
             </div>
-            <span className="mono">{pct(cpu.value)}</span>
+            <span className="mono">{percent(cpu.value)}</span>
+        </span>
+    );
+}
+
+// value: the head of the load column names each of its three figures over it.
+export function LoadHeads(): ReactElement {
+    return (
+        <span className="load">
+            <span className="cpus">Load</span>
+            <span>Memory</span>
+            <span>Disk</span>
         </span>
     );
 }
 
 // value: the load cell: a CPU spark with its share, then memory and disk as bare meters, their values in tooltips.
-export function LoadCell({ load }: { readonly load: Load }): ReactElement {
+export function LoadCell({
+    alone,
+    load,
+}: {
+    readonly alone: boolean;
+    readonly load: Load;
+}): ReactElement {
     return (
         <span className="load">
             <CpuPart cpu={load.cpu} />
-            <Bare gauge={load.memory} label="Memory" />
-            <Bare gauge={load.disk} label="Disk" />
+            <Bare alone={alone} gauge={load.memory} label="Memory" />
+            <Bare alone={alone} gauge={load.disk} label="Disk" />
         </span>
     );
 }
@@ -134,7 +176,7 @@ function Phone({
     }
     return (
         <span className="pmt" title={`${label}: ${gauge.text}`}>
-            {named} {pct(gauge.share * 100)}
+            {named} {percent(gauge.share * 100)}
             <i>
                 <b
                     className={gauge.high ? 'hi' : undefined}
@@ -148,7 +190,11 @@ function Phone({
 function cpuGauge(cpu: Cpu | undefined): Gauge | undefined {
     return cpu === undefined
         ? undefined
-        : { high: cpu.high, share: cpu.value / 100, text: pct(cpu.value) };
+        : {
+              high: cpu.strain === 'Overloaded',
+              share: cpu.value / 100,
+              text: percent(cpu.value),
+          };
 }
 
 // value: a phone's row: the three meters on one line, under the name.

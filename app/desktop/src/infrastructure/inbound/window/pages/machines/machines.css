@@ -50,13 +50,10 @@
 }
 .spark i {
     flex: 1;
-    background: var(--t4);
+    background: var(--bar);
     background-clip: padding-box;
     border-right: 2px solid transparent;
     min-height: 2px;
-}
-.spark i.hi {
-    background-color: var(--warn);
 }
 .fbar {
     display: flex;
@@ -106,7 +103,7 @@
     box-shadow: inset 0 0 0 1px var(--t2);
 }
 .fsel {
-    max-width: 100%;
+    max-width: min(100%, 220px);
     min-width: 0;
     text-overflow: ellipsis;
 }
@@ -232,13 +229,15 @@
 }
 
 .load {
-    display: inline-flex;
+    display: inline-grid;
+    grid-template-columns: auto 52px 48px;
     align-items: center;
     gap: var(--sp3);
+    vertical-align: middle;
 }
 .cpus {
     display: inline-grid;
-    grid-template-columns: 64px 4ch;
+    grid-template-columns: 64px 40px;
     align-items: center;
     gap: var(--sp2);
     color: var(--t2);
@@ -256,7 +255,7 @@
 }
 .bm {
     display: block;
-    width: 48px;
+    width: 100%;
     height: 3px;
     border-radius: var(--r-pill);
     background: var(--s3);
@@ -279,16 +278,14 @@
 }
 @container pg (max-width: 800px) {
     .load {
+        grid-template-columns: auto 48px 36px;
         gap: var(--sp2);
     }
     .cpus {
-        grid-template-columns: 40px 4ch;
+        grid-template-columns: 40px 36px;
     }
     .spark.sm {
         width: 40px;
-    }
-    .bm {
-        width: 32px;
     }
 }
 .grps {
@@ -310,7 +307,7 @@
         width: 136px;
     }
     .blk.grp .tbl.fleet th.ldh {
-        width: 264px;
+        width: 272px;
     }
     .blk.grp .tbl.fleet td.name,
     .blk.grp .tbl.fleet td.stc {
@@ -326,7 +323,7 @@
 }
 @container pg (min-width: 400px) and (max-width: 800px) {
     .blk.grp .tbl.fleet th.ldh {
-        width: 184px;
+        width: 220px;
     }
     .blk.grp .tbl.fleet th:nth-last-child(3) {
         width: 128px;
@@ -338,10 +335,19 @@
 @media (min-width: 721px) {
     @container pg (max-width: 760px) {
         .blk.grp .tbl.fleet th.ldh {
-            width: 152px;
+            width: 160px;
         }
         .blk.grp .tbl.fleet th:nth-last-child(3) {
             width: 120px;
+        }
+        .tbl.fleet:not([data-alone] *) .cpus {
+            grid-template-columns: 36px;
+        }
+        .tbl.fleet:not([data-alone] *) .cpus > :first-child:not(:last-child) {
+            display: none;
+        }
+        .grps[data-alone] .blk.grp .tbl.fleet th.ldh {
+            width: 204px;
         }
         .blk.grp .tbl.fleet th:nth-last-child(2) {
             width: 88px;
@@ -352,12 +358,8 @@
         .tbl.fleet .hfrac {
             grid-template-columns: 32px 32px;
         }
-        .tbl.fleet .load,
         .tbl.fleet .cpus {
             gap: var(--sp1);
-        }
-        .tbl.fleet .bm {
-            width: 22px;
         }
         .tbl.fleet .nbtn {
             height: auto;
@@ -426,32 +428,50 @@
     top: 75%;
     bottom: auto;
 }
-.in:has(> .load-note) {
-    max-width: 920px;
+.in:has(> .grps[data-alone]) {
+    max-width: 1000px;
 }
-.load-note {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    font-size: 14px;
-}
-.load-note b {
-    font: var(--f-verdict);
-}
-.load-note svg {
-    width: 26px;
-    height: 26px;
-}
-.load-note p {
-    margin-top: 5px;
-}
-.in:has(> .load-note) .tbl.fleet td {
+.grps[data-alone] .tbl.fleet td {
     height: 80px;
     font-size: 14px;
 }
-.in:has(> .load-note) .tbl.fleet .nbtn {
+.grps[data-alone] .tbl.fleet .nbtn {
+    height: auto;
     font: var(--f-title);
 }
-.in:has(> .load-note) .tbl.fleet .spark.sm {
-    height: 32px;
+.grps[data-alone] .tbl.fleet .nbtn .nm {
+    white-space: normal;
+    text-align: left;
+}
+.grps[data-alone] .cpus {
+    align-items: start;
+}
+.grps[data-alone] .spark.sm {
+    width: 100%;
+    height: 26px;
+}
+@container pg (min-width: 801px) {
+    .grps[data-alone] .blk.grp .tbl.fleet th:nth-last-child(3) {
+        width: 136px;
+    }
+    .grps[data-alone] .blk.grp .tbl.fleet th:nth-last-child(2) {
+        width: 104px;
+    }
+    .grps[data-alone] .blk.grp .tbl.fleet th.ldh {
+        width: 392px;
+    }
+    .grps[data-alone] .load {
+        grid-template-columns: auto 80px 80px;
+        gap: var(--sp5);
+    }
+    .grps[data-alone] .cpus {
+        grid-template-columns: 104px 40px;
+    }
+}
+.bmv {
+    display: grid;
+    gap: 6px;
+}
+.bmv .mono {
+    color: var(--t2);
 }

@@ -1,11 +1,11 @@
-import { Section } from '@spwn/components/graphite';
+import { Dot, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Network as Reached } from '../../../../../application/fleet/exposed.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { placed } from '../../../../../application/fleet/viewed.ts';
-import { Icon } from '../../parts/icons.tsx';
+import { CommandLine } from '../../parts/line.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import type { Here } from './here.tsx';
 
@@ -34,7 +34,10 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
                             {names ? <td>{servedOf(one.what) ?? 'Unknown'}</td> : null}
                             <td>
                                 {one.reach === 'needs you' ? (
-                                    <span className="reach-review">Review access</span>
+                                    <span className="st">
+                                        <Dot tone="warn" />
+                                        Other devices
+                                    </span>
                                 ) : (
                                     one.reach
                                 )}
@@ -77,16 +80,13 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
 
 function Reach({
     address,
-    here,
     ip,
     network,
 }: {
     readonly address: string;
-    readonly here: Here;
     readonly ip: string | undefined;
     readonly network: Reached;
 }): ReactElement {
-    const line = `ssh ${address}`;
     return (
         <Section pad title="Reach it">
             <dl className="kv">
@@ -95,21 +95,7 @@ function Reach({
                 <dt>Sign-in</dt>
                 <dd>{servedOf(network.signIn) ?? DASH}</dd>
             </dl>
-            <div className="cmdline">
-                <code>{line}</code>
-                <button
-                    aria-label="Copy the command"
-                    className="btn sm ghost"
-                    onClick={() => {
-                        here.held.begin(async () => {
-                            await globalThis.navigator.clipboard?.writeText(line);
-                        });
-                    }}
-                    type="button"
-                >
-                    <Icon name="copy" /> Copy
-                </button>
-            </div>
+            <CommandLine line={`ssh ${address}`} />
         </Section>
     );
 }
@@ -131,7 +117,7 @@ export function Network({ here }: { readonly here: Here }): ReactElement {
             {(network) => (
                 <>
                     {address === undefined ? null : (
-                        <Reach address={address} here={here} ip={ip} network={network} />
+                        <Reach address={address} ip={ip} network={network} />
                     )}
                     <Section title="What listens">
                         {network.ports.length === 0 ? (

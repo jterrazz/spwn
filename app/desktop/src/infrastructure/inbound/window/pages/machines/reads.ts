@@ -14,6 +14,8 @@ import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import { historyOf, observed } from '../../parts/activity.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
+import { useRefused } from '../../parts/refused.tsx';
+import type { Refused } from '../../parts/refused.tsx';
 import { usePerform } from '../../parts/review.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
@@ -78,6 +80,7 @@ export function useFleetwide(): Fleetwide {
     const devices = useRead(fleet.devices);
     const health = useRead<Served<readonly MachineChecks[]>>(fleet.health);
     const library = useRead<readonly LibraryEntry[]>(fleet.library);
+    const needs = useRead(fleet.needs);
     const operations = useRead<readonly Operation[]>(fleet.operations);
     const known = useMemo(() => valueOf(devices) ?? [], [devices]);
     const ids = useMemo(
@@ -95,6 +98,7 @@ export function useFleetwide(): Fleetwide {
             devices: known,
             health: valueOf(health),
             library: valueOf(library) ?? [],
+            needs: valueOf(needs) ?? [],
             now,
             operations: valueOf(operations) ?? [],
             // invariant: freshness is judged each time the page is drawn, never once at the answer.
@@ -115,14 +119,14 @@ export function useFleetwide(): Fleetwide {
 // value: an act asked of the owner: `confirmed` is told once he said yes, before the act runs.
 export type Acting = {
     readonly act: (call: Call, confirmed?: () => void) => void;
-    readonly refused: string | undefined;
+    readonly refused: Refused | undefined;
 };
 
 // invariant: every act is confirmed through the Ask port first (ADR-023) and runs only when its command line is
 // formed; a finished act is said in the live region, and a refusal stays in place in the engine's sentence. A press
 // begins the act as a work kept until it settles, and a work that throws is said in place as a refusal.
 export function useActing(view: View): Acting {
-    const [refused, setRefused] = useState<string>();
-    const act = usePerform(usePage(), view, setRefused);
+    const { refuse, refused } = useRefused();
+    const act = usePerform(usePage(), view, refuse);
     return { act, refused };
 }

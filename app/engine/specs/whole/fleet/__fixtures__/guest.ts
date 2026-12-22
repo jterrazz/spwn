@@ -54,8 +54,11 @@ const installers = new Map([
 ]);
 
 // value: the program each written script puts on the guest once it ran, by the address of its maker's script it
-// fetches: Bun's, which the store writes so its maker's script edits no startup file of the shell.
-const written = new Map([['https://bun.sh/install', 'bun']]);
+// fetches: Bun's and uv's, which the store writes so their makers' scripts edit no startup file of the shell.
+const written = new Map([
+    ['https://astral.sh/uv/install.sh', 'uv'],
+    ['https://bun.sh/install', 'bun'],
+]);
 
 // value: the program a script puts on the guest, by its served bytes, or by the address a written script fetches.
 function installedBy(body: string): string | undefined {
@@ -168,6 +171,31 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
         return done;
     }
     return undefined;
+}
+
+// value: what uv answers once it is on the guest: its version, a tool it is asked to install, which it holds, and the
+// list of its tools; with no uv, a shell finds no program `uv`.
+function uv(state: State, argv: readonly string[]): Ran | undefined {
+    if (argv[0] !== 'uv') {
+        return undefined;
+    }
+    if (!state.held.includes('uv')) {
+        return { exit: 127, output: 'uv: command not found\n' };
+    }
+    const line = argv.slice(1).join(' ');
+    if (line === '--version') {
+        return { exit: 0, output: 'uv 0.9.0\n' };
+    }
+    if (line === 'tool list') {
+        const listed = state.held.filter((one) => one.startsWith('uv:'));
+        return { exit: 0, output: listed.map((one) => `${one.slice('uv:'.length)}\n`).join('') };
+    }
+    const asked = /^tool install (?<name>[^\s=]+)==(?<version>\S+)$/u.exec(line)?.groups;
+    if (asked === undefined) {
+        return undefined;
+    }
+    state.held.push(`uv:${asked['name'] ?? ''} v${asked['version'] ?? ''}`);
+    return done;
 }
 
 // value: what Spwn's read of mise prints, as mise 2026.12.5 printed it on a bench (2026-12-14): Spwn's own file of
@@ -305,8 +333,8 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
 function script(state: State, argv: readonly string[]): Ran | undefined {
     const [named, ...args] = argv;
     const program = named?.replace(/^\/bin\//u, '');
-    if (program === 'curl' && args.length === 7 && args[3] === '=https' && args[5] === '=https') {
-        return { exit: 0, output: served(args[6] ?? '') };
+    if (program === 'curl' && args.length === 13 && args[3] === '=https' && args[5] === '=https') {
+        return { exit: 0, output: served(args[12] ?? '') };
     }
     if ((program === 'sh' || program === 'bash') && args[0] === '-c' && args.length === 2) {
         if (program === 'sh' && state.system === 'linux' && bashOnly(args[1] ?? '')) {
@@ -335,16 +363,39 @@ function placing(state: State, argv: readonly string[]): Ran | undefined {
     return done;
 }
 
-// value: what a fresh guest answers of a path a script creates, read as the user before the script ever ran: none is
-// there.
-function created(argv: readonly string[]): Ran | undefined {
-    const [program, flag, probe] = argv;
+// value: the paths from the root the files of a plugin ask for that a fresh guest holds: a Mac its zsh and its fonts, as
+// macOS ships them, and Homebrew, as the image of the emulated guest does; a Linux none.
+const shipped: Readonly<Record<State['system'], ReadonlySet<string>>> = {
+    linux: new Set(),
+    macos: new Set(['/bin/zsh', '/System/Library/Fonts', '/opt/homebrew/bin/brew']),
+};
+
+// value: what a fresh guest answers of a path: there when it ships it, and none a script creates before it ever ran.
+function created(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, probe = ''] = argv;
+    if (program === 'test' && (flag === '-e' || flag === '-x')) {
+        return { exit: shipped[state.system].has(probe) ? 0 : 1, output: '' };
+    }
     const reads =
-        (program === 'test' && flag === '-e') ||
-        ((program === 'sh' || program === '/bin/sh') &&
-            flag === '-c' &&
-            probe === 'test -e "$HOME/$1"');
+        (program === 'sh' || program === '/bin/sh') &&
+        flag === '-c' &&
+        probe === 'test -e "$HOME/$1"';
     return reads ? { exit: 1, output: '' } : undefined;
+}
+
+// value: what the shell answers when asked to print a word for a program it does not find: that word, unless the guest
+// holds the program or ships it.
+function sought(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, line, , name = ''] = argv;
+    if (
+        (program !== 'sh' && program !== '/bin/sh') ||
+        flag !== '-c' ||
+        line !== 'command -v "$1" >/dev/null 2>&1 || echo absent'
+    ) {
+        return undefined;
+    }
+    const there = state.held.includes(name) || shipped[state.system].has(`/opt/homebrew/bin/${name}`);
+    return { exit: 0, output: there ? '' : 'absent\n' };
 }
 
 
@@ -430,8 +481,8 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 
 
 // value: the probes a plan asks in one run of the shell, each answered as it is asked alone; one with no answer alone is
-// written down as refused. An absolute path is there: asked alone, `test` is no program this guest emulates, and its
-// hypervisor answers such a program as done; but a Linux guest holds no folder of a Mac's own system.
+// written down as refused. A path from the root is there when the system ships it (`shipped`), so a Linux guest holds no
+// folder of a Mac's own system.
 function together(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const [, flag, line = '', , ...looked] = argv;
     if (flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {
@@ -441,7 +492,7 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
     for (let at = 0; at + 1 < looked.length; at += 2) {
         const [kind, name = ''] = looked.slice(at);
         if (kind === 'path') {
-            exits.push(state.system === 'linux' && name.startsWith('/System/') ? 1 : 0);
+            exits.push(shipped[state.system].has(name) ? 0 : 1);
             continue;
         }
         const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
@@ -456,7 +507,7 @@ function together(state: State, where: Where, argv: readonly string[]): Ran | un
 }
 
 // value: how `env` asks a read, and an install as root, for messages in English.
-const inEnglish = ['env LC_ALL=C ', 'env -u LC_ALL LC_MESSAGES=C '];
+const inEnglish = ['env LC_ALL=C ', 'env LANGUAGE=C '];
 
 // value: the words `env` runs once it has read its own.
 function unlocated(argv: readonly string[]): readonly string[] {
@@ -474,6 +525,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
     const told =
         fixed(state).get(line) ??
         bun(state, argv) ??
+        uv(state, argv) ??
         mise(state, argv) ??
         miseUse(state, argv) ??
         apt(state, argv) ??
@@ -481,7 +533,8 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         git(where, argv) ??
         fileHome(state.held, argv) ??
         agentHome(state.held, argv) ??
-        created(argv);
+        created(state, argv) ??
+        sought(state, argv);
     if (told !== undefined) {
         return told;
     }
