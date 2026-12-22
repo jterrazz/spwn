@@ -17,15 +17,17 @@ import {
 import type { Quit, Restart } from '../../contract/life.ts';
 import { busy } from '../../contract/status.ts';
 import { doctor } from './doctor.ts';
-import type { Left } from './doctor.ts';
+import type { Broken, Left } from './doctor.ts';
 import { asksFirst, written } from './ending.ts';
 import type { Log } from './gateway/log.ts';
 import type { Process } from './gateway/process.ts';
 import { logs } from './logs.ts';
 
 // value: the machines as the calls of the engine's life ask them: their names, the id of the one a word names, and one
-// stopped, its disk kept, answering whether it ran; and what an interrupted build or update of an image left.
+// stopped, its disk kept, answering whether it ran; what an interrupted build or update of an image left; and why what
+// runs them cannot.
 export type Machines = {
+    readonly broken?: Broken;
     readonly left?: Left;
     readonly locate: (context: Context, machine: string) => Promise<string>;
     readonly names: (context: Context) => Promise<readonly string[]>;
