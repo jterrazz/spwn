@@ -130,6 +130,7 @@ function rowsOf(named: Named): Readonly<Record<string, Hold>> {
 export const turned: readonly string[] = [
     'rules.enable',
     'rules.disable',
+    'rules.choose',
     'upkeep.set',
     'accounts.sign-in',
     'accounts.sign-out',

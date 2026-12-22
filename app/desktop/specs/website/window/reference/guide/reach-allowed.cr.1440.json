@@ -60,17 +60,17 @@
         "title01.y": 316,
         "title01.w": 512,
         "title01.h": 88,
-        "said01.x": 518,
+        "said01.x": 592.5,
         "said01.y": 416,
-        "said01.w": 380,
+        "said01.w": 231,
         "said01.h": 24,
         "preview01.x": 556,
         "preview01.y": 464,
         "preview01.w": 304,
         "preview01.h": 173,
-        "asked01.x": 669.19,
+        "asked01.x": 642.3,
         "asked01.y": 480,
-        "asked01.w": 77.61,
+        "asked01.w": 131.41,
         "asked01.h": 12,
         "prompt01.x": 572,
         "prompt01.y": 500,
@@ -113,5 +113,5 @@
         "height": 876,
         "width": 1416
     },
-    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines macOS lets Spwn through. Your machines can answer. macOS asked “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Allowed ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Local Network access is allowed. Local Network check “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Allowed ← Back Skip Continue → Nothing here is forced. Skip any step and Spwn still runs."
 }

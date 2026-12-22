@@ -69,6 +69,8 @@ const SAID: Counted = { inside: OVER, most: 72 };
 function state(id: keyof typeof MOCK, decided: readonly Decided[] = []): State {
     const words = MOCK[id].replace(/^g=a3&?/u, '');
     return {
+        // value: only the four steps with corrected permission wording use the measured desktop.
+        source: id.startsWith('reach') || id === 'ready-missing' ? 'built' : 'demo',
         counted: SAID,
         decided,
         demo: '/overview',
