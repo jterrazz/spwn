@@ -68,6 +68,12 @@ export function keep(shelf: Process, id: string, system: string, name = id): voi
     );
 }
 
+// value: the same record, with the identity its guest was made with.
+export function keepOwn(shelf: Process, id: string, guest: string, name = id): void {
+    const at = made.toISOString().replace('.000Z', 'Z');
+    shelf.plant(store.name, id, written({ guest, id, image, made: at, name, system: 'linux' }));
+}
+
 // value: the code a failure carries, empty when the act answered.
 export async function code(done: Promise<unknown>): Promise<string> {
     try {

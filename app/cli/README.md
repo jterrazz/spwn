@@ -192,7 +192,8 @@ alone, so the window and a linked Mac read it as before. Text shows the same
 answer, says nothing more on stderr and ends 1.
 
 `settings set`, `settings unset`, `settings refresh`, `extensions on`, `extensions off` and
-`extensions unset` keep this rule for every machine.
+`extensions unset` keep this rule for every machine. `machines cleanup` keeps
+it for the throwaways it leaves because it cannot prove Spwn made them.
 
 ## What does a refusal say when a command did part of its work?
 

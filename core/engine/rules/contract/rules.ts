@@ -1,6 +1,6 @@
 import type { Acts, Confirms, Reads } from '../../../kernel/call/call.ts';
 import { program } from '../../../kernel/configuration/place.ts';
-import { refused } from '../../../kernel/failure/failure.ts';
+import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { declare, kept, refillable } from '../../../kernel/record/record.ts';
 import {
@@ -104,6 +104,18 @@ export const badHour = new Mode({
     type: refused,
     when: 'the hour is outside 00:00 through 23:59',
     repair: 'give --at a local time as HH:MM',
+});
+export const unproved = new Mode({
+    code: 'rules.machine-unproved',
+    type: failed,
+    when: 'Spwn cannot prove it made the guest of a throwaway machine, so the nightly clean-up left it there',
+    repair: 'for each one it cannot prove, look at what it holds, then run `machines delete` with its name',
+});
+export const strange = new Mode({
+    code: 'rules.machine-not-ours',
+    type: failed,
+    when: 'a different machine now has the name of a throwaway Spwn made, so the nightly clean-up left it alone',
+    repair: 'keep that other machine, rename it or delete it with Tart: the clean-up never touches it, and Spwn has no command that forgets the throwaway alone',
 });
 export function named(id: string): (typeof catalogue)[number] {
     const found = catalogue.find((one) => one.id === id);
