@@ -1,4 +1,5 @@
 import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
+import { undoneIn } from '../../../kernel/call/undone.ts';
 import { needed } from '../../../kernel/confirmation/confirmation.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import {
@@ -16,7 +17,7 @@ import {
     storeFailed,
     unknownSetting,
 } from './errors.ts';
-import { changes, switches } from './levels.ts';
+import { changes, refreshAgain, switches, undoneBy } from './levels.ts';
 import type { Changes } from './levels.ts';
 
 export type Setting = { readonly machine: string; readonly name: string; readonly value: string };
@@ -134,6 +135,7 @@ export const set: Plans<typeof settingInputs, Applied> = {
     ...singleSet,
     inputs: settingInputs,
     errors: [...singleSet.errors, badLevel, levelUnwatched],
+    undone: undoneIn(applied, refreshAgain, undoneBy),
 };
 export const unset: Plans<typeof takingInputs, Cleared> = {
     ...singleUnset,
@@ -153,4 +155,5 @@ export const unset: Plans<typeof takingInputs, Cleared> = {
         ownersBlock,
         deletedBlock,
     ],
+    undone: undoneIn(cleared, refreshAgain, undoneBy),
 };

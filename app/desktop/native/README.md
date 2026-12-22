@@ -109,6 +109,12 @@ letters, digits or dashes and cannot begin with a dash.
   `0700` and refuses a symlink, another user's directory
   or a directory with any group or other permissions. These files
   can outlive the session.
+- The sign-in adapter takes a machine and the key of a service, never a
+  command. It asks the engine who is signed in, then opens Terminal on a
+  `<machine>.<service>.command` file that runs `accounts sign-in` with `--on`.
+  An unknown name, a stopped machine, a missing tool or an existing sign-in
+  opens nothing and returns the reason. Success means Terminal opened. Read the
+  check again to know whether the sign-in worked.
 - The command adapter passes up to 256 words after `machines exec <machine> --`,
   with the engine's environment, no local shell and no stdin. An empty command
   or a word containing NUL is refused. It tries to end the local process

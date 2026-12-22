@@ -129,4 +129,8 @@ export class Terminal implements Seat {
     async session(context: Context, program: string, args: readonly string[]): Promise<number> {
         return await this.#door.attend(context, { args, env: this.#env, program });
     }
+
+    tell(sentence: string): void {
+        this.#err.write(`${sentence}\n`);
+    }
 }

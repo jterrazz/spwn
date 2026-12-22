@@ -203,6 +203,7 @@ face core/extension/index.ts
     named  core/kernel/page/cells.ts
     new  core/extension/page.ts
     notFound  core/kernel/failure/failure.ts
+    noted  core/extension/bind.ts
     notice  core/kernel/page/blocks.ts
     object  core/extension/page.ts
     ok  core/extension/page.ts
@@ -367,6 +368,7 @@ export declare function defineConfiguration<const F extends Fields>(definition: 
 export declare function defineKind<Document>(definition: KindDefinition<Document>): Kind;
 export declare function entriesOf<Document>(document: Wired<Document>, context: Context, machine: Machine, kind: string): Promise<Document[]>;
 export declare function historyOf<Document>(document: Wired<Document>, context: Context, machine: Machine, history: string): Promise<Document[]>;
+export declare function noted(context: Context, sentence: string): void;
 export declare function remember(context: Context, machine: Machine, history: string, document: unknown): Promise<void>;
 type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
@@ -1316,6 +1318,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly name: string;
     readonly secret?: true;
     readonly summary: string;
+    readonly undone?: Undone;
 };
 type Worded = {
     readonly erases?: string;
@@ -1383,6 +1386,7 @@ export type Meta = {
     readonly reads: Wired<unknown>;
     readonly secret?: true;
     readonly summary: string;
+    readonly undone?: Undone;
     readonly watch: boolean;
     readonly when: string;
     readonly word: string;
@@ -1391,6 +1395,12 @@ export type Meta = {
 export type Plan = {
     readonly steps: readonly string[];
     readonly writes: readonly string[];
+};
+
+file core/kernel/call/undone.ts
+export type Undone = {
+    readonly again: string;
+    readonly machines: (answer: unknown) => readonly string[];
 };
 
 file core/kernel/configuration/configuration.ts
