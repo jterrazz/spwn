@@ -49,6 +49,7 @@ import {
     noImage,
     noMachine,
     notRunning,
+    resizeRunning,
     running,
     smallDisk,
     taken,
@@ -155,7 +156,7 @@ export const create: Acts<typeof createInput, Machine> = {
 
 export const edit: Acts<typeof editInput, Machine> = {
     answers: machine,
-    errors: [badName, thisMacName, noMachine, badSize, smallDisk, taken, running, hostFailed],
+    errors: [badName, thisMacName, noMachine, badSize, smallDisk, taken, resizeRunning, hostFailed],
     example: 'machines edit dev --memory 16G',
     inputs: editInput,
     mark: 'acts',

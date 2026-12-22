@@ -1,0 +1,10 @@
+description: a dependency cycle has no first install
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/cycle/]
+
+runs:
+    - command: plugins plan alpha --on dev --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"plugins.cycle","type":"refused","subject":"alpha requires beta requires alpha","when":"plugins require each other in a ring, so none can be installed first","repair":"take one `requires` of the ring out of its plugin's file"}}
+      stderr: ''
