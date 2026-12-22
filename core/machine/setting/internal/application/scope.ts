@@ -12,8 +12,8 @@ import {
 } from '../../contract/errors.ts';
 import type { Scope } from '../../contract/settings.ts';
 import { accept } from '../domain/setting.ts';
+import { stepsOf } from './judged.ts';
 import { valueOf } from './key.ts';
-import { stepsOf } from './settings.ts';
 import type { Settings } from './settings.ts';
 
 export function watched(context: Context): void {

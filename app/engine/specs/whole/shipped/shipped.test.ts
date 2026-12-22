@@ -100,8 +100,9 @@ describe('shipped', () => {
             // Then - it builds a program, and the check of each, with its metafile, follows its build
             expect(run.exit).toBe(0);
             expect(programs.length).toBeGreaterThan(0);
+            const runtime = target === 'darwin' ? ' .artifacts/bun/darwin-arm64/runtime' : '';
             expect(programs.map(({ next }) => next)).toStrictEqual(
-                programs.map(({ program }) => `bun ${check} ${program} ${program}.json`),
+                programs.map(({ program }) => `bun ${check} ${program} ${program}.json${runtime}`),
             );
         },
     );

@@ -148,7 +148,14 @@ describe('exposed', () => {
                     signins: [
                         { label: 'GitHub', provider: 'gh', state: 'signed-in', who: 'octo' },
                         { label: 'npm', provider: 'npm', state: 'signed-out', who: '' },
-                        { label: 'Claude', provider: 'claude', state: 'expired', who: '' },
+                        {
+                            label: 'Claude',
+                            provider: 'claude',
+                            state: 'expired',
+                            terminal: true,
+                            who: '',
+                        },
+                        { label: 'Codex', provider: 'codex', state: 'unread', who: '' },
                     ],
                 },
             }),
@@ -158,7 +165,20 @@ describe('exposed', () => {
         expect(valueOf(last(reads))).toStrictEqual([
             { id: 'gh', name: 'GitHub', said: 'Signed in as octo', signedIn: true },
             { id: 'npm', name: 'npm', said: 'Signed out', signedIn: false },
-            { id: 'claude', name: 'Claude', said: 'Its sign-in expired', signedIn: false },
+            {
+                id: 'claude',
+                name: 'Claude',
+                said: 'Its sign-in expired',
+                signedIn: false,
+                terminal: true,
+            },
+            {
+                id: 'codex',
+                name: 'Codex',
+                said: 'Could not be read',
+                signedIn: false,
+                unknown: true,
+            },
         ]);
     });
 
