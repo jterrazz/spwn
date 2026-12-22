@@ -89,7 +89,8 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     for act in WINDOW_ACTS {
         let local = Word { confirmed: true, target: None, typed: None };
         let word = if act == "machines.create" { &local } else { &yes };
-        assert_eq!(refusal(act, &json!({ "machine": "dev" }), word), None);
+        let input = if act == "machines.create" { json!({ "name": "dev", "image": "ubuntu" }) } else { json!({ "machine": "dev" }) };
+        assert_eq!(refusal(act, &input, word), None);
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
@@ -282,6 +283,40 @@ fn creation_needs_a_word_and_pairing_never_leaves() {
     assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
     assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
+}
+
+// invariant: a creation leaves with what its sheet showed and nothing more.
+#[test]
+fn a_creation_carries_only_what_its_sheet_showed() {
+    let yes = Word { confirmed: true, target: None, typed: None };
+    let press = "0123456789abcdef0123456789abcdef";
+    let leaves = |input: Value| refusal("machines.create", &input, &yes).is_none();
+    assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "image": "ubuntu", "cpus": "2", "memory": "4G", "disk": "64G" })));
+    assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "memory": "8G", "preview": "sha256:1", "press": press })));
+    for input in [
+        json!({ "name": "dev" }),
+        json!({ "image": "ubuntu" }),
+        json!({ "name": "dev", "from": "/etc/web.yaml" }),
+        json!({ "name": "dev", "image": "ubuntu", "mount": "/Users" }),
+        json!({ "name": "dev", "image": "ubuntu", "network": "host" }),
+        json!({ "name": "dev", "image": "ubuntu", "cpus": 2 }),
+        json!({ "name": "dev", "from": "@spwn/web", "preview": "sha256:1" }),
+        json!({ "name": "dev", "from": "@spwn/web", "press": press }),
+        json!({ "name": "dev", "from": "@spwn/web", "preview": "sha256:1", "press": "again" }),
+        json!({ "name": "dev", "from": "@spwn/web", "image": "ubuntu", "preview": "sha256:1", "press": press }),
+    ] {
+        assert!(!leaves(input.clone()), "{input}");
+    }
+}
+
+// invariant: a comparison names one machine, one preview and the word of one press.
+#[test]
+fn a_comparison_names_one_press_alone() {
+    let ask = |input: Value| refusal("machinefile.covered", &input, &Word::default()).is_none();
+    let press = "0123456789abcdef0123456789abcdef";
+    assert!(ask(json!({ "machine": "dev", "preview": "sha256:1", "press": press })));
+    assert!(!ask(json!({ "machine": "dev", "preview": "sha256:1" })));
+    assert!(!ask(json!({ "machine": "dev", "preview": "sha256:1", "press": press, "device": "mini" })));
 }
 
 // invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.

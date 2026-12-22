@@ -149,6 +149,35 @@ fn in_library(file: &str) -> bool {
     }
 }
 
+// invariant: an input holds every key it must, no key outside those it may, and no value that is empty or not a word.
+fn holds(input: &Value, must: &[&str], may: &[&str]) -> bool {
+    input.as_object().is_some_and(|fields| {
+        must.iter().all(|key| fields.contains_key(*key))
+            && fields.iter().all(|(key, value)| {
+                (must.contains(&key.as_str()) || may.contains(&key.as_str()))
+                    && value.as_str().is_some_and(|word| !word.trim().is_empty())
+            })
+    })
+}
+
+// value: the word of one press, as the window makes it: sixteen random bytes in hexadecimal.
+fn pressed(input: &Value) -> bool {
+    input["press"].as_str().is_some_and(|word| word.len() == 32 && word.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f')))
+}
+
+// invariant: a machine is made of one image or one file of the Library, with the sizes the sheet drew. A preview goes
+// with the word of its press, and never with an image typed over the one it showed.
+fn created(input: &Value) -> bool {
+    let sizes = ["cpus", "memory", "disk"];
+    if input.get("preview").is_some() || input.get("press").is_some() {
+        return holds(input, &["name", "from", "preview", "press"], &sizes) && input["from"].as_str().is_some_and(in_library) && pressed(input);
+    }
+    match input.get("from") {
+        Some(from) => holds(input, &["name", "from"], &["image", "cpus", "memory", "disk"]) && from.as_str().is_some_and(in_library),
+        None => holds(input, &["name", "image"], &sizes),
+    }
+}
+
 // invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS`, or
 // `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
 // invariant: carry no word. Window acts take only the form of approval their contract permits.
@@ -187,8 +216,13 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
             return Some(String::from("Only Library sizes, images and built-in tool lists can be read"));
         }
     }
-    if call == "machinefile.preview" && !input["machinefile"].as_str().is_some_and(in_library) {
+    if call == "machinefile.preview"
+        && !(input["machinefile"].as_str().is_some_and(in_library) && holds(input, &["machinefile", "system"], &["release"]))
+    {
         return Some(String::from("Only a Machinefile of the Library can be previewed"));
+    }
+    if call == "machinefile.covered" && !(holds(input, &["machine", "preview", "press"], &[]) && pressed(input)) {
+        return Some(String::from("Only the preview of one press can be compared"));
     }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
         let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();
@@ -203,6 +237,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
         if word.target.is_some() {
             return Some(String::from("machines.create takes no target"));
+        }
+        if !created(input) {
+            return Some(String::from("machines.create takes only what the sheet showed"));
         }
     }
     let valid = match call {
