@@ -375,3 +375,26 @@
   host: ubuntu
   runner: dfbf8c510a15e4f824e46d2676eaed4e898449c5
   at: '2026-12-21T21:53:15Z'
+- case: programs/du/cases/empty-on-linux.spec.yaml
+  hash: sha256:d323997c6b4204926a6b6830689ce51386a5d6e977a2d7febe79962edf1d0b37
+  fixture: sha256:3c2f10344abcc3bd8222361f1591e7869525ca2ac1f8ba27cbbe9051ddd825a8
+  image: sha256:f80538e5a92259a23d604baede2821f115e69d8621d704a27df0df58c1555ec7
+  release: Ubuntu 24.04.5 LTS
+  host: container
+  runner: e323a4625773c3b9a5124ea41a84defa449ee17b
+  at: '2026-12-22T20:23:07Z'
+- case: programs/du/cases/folder-on-linux.spec.yaml
+  hash: sha256:35e808b9c8d98f4c614336ad885cdd216a68e1def3a89b69a3e18b8ff2925b91
+  fixture: sha256:60292b87dd2b7613e7e879e90a966d2ca2a44a2a4e771896c63f512b1f1e091e
+  image: sha256:f80538e5a92259a23d604baede2821f115e69d8621d704a27df0df58c1555ec7
+  release: Ubuntu 24.04.5 LTS
+  host: container
+  runner: e323a4625773c3b9a5124ea41a84defa449ee17b
+  at: '2026-12-22T20:23:07Z'
+- case: programs/du/cases/missing-on-linux.spec.yaml
+  hash: sha256:b3db8ab0c7a432c3ed4f9a87bd484588e43401909d6fa2789b3b21c226ee82e1
+  image: sha256:f80538e5a92259a23d604baede2821f115e69d8621d704a27df0df58c1555ec7
+  release: Ubuntu 24.04.5 LTS
+  host: container
+  runner: e323a4625773c3b9a5124ea41a84defa449ee17b
+  at: '2026-12-22T20:23:07Z'

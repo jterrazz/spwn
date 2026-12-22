@@ -12,7 +12,7 @@ import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
-import type { Broken, Left } from './doctor.ts';
+import type { Broken, Left, Preparing } from './doctor.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
 import type { Looking } from './looked.ts';
@@ -68,6 +68,8 @@ export type Fleet = Partial<Reached> & {
     readonly left?: Left;
     // value: why what runs the machines cannot run them, by its name, its state and its repair; none knows of none.
     readonly broken?: Broken;
+    // value: what is said while what runs the machines is still being put in place; none knows of no such moment.
+    readonly preparing?: Preparing;
     // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none

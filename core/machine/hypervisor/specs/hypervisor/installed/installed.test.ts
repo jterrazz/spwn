@@ -183,7 +183,7 @@ describe('installed', () => {
             'an empty file',
             'darwin',
             (i: Installed) => ({ ...i, head: new Uint8Array() }),
-            tartUntrusted.code,
+            tartMissing.code,
         ],
         [
             'one its group can write',
