@@ -18,8 +18,7 @@ export function publicKey(byte: number): string {
 }
 
 // value: the emulated guest given a home of its own on this computer, whose shell is the real one: what a setting runs
-// there runs whole, with that home as its HOME and nothing else of this computer named. The line that opens an input is
-// taken first, as the guest's own shell takes it.
+// there runs whole, with that home as its HOME and nothing else of this computer named.
 export function realHome(place: Place): string {
     const home = homed();
     chmodSync(home, 0o755);
@@ -29,7 +28,7 @@ export function realHome(place: Place): string {
     }
     writeFileSync(
         join(programs, 'sh'),
-        `IFS= read -r opening; exec /usr/bin/env -i HOME='${home}' PATH=/usr/bin:/bin /bin/sh "$@"\n`,
+        `exec /usr/bin/env -i HOME='${home}' PATH=/usr/bin:/bin /bin/sh "$@"\n`,
         { mode: 0o700 },
     );
     return home;
