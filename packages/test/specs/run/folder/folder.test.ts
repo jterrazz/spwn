@@ -3,6 +3,7 @@ import {
     chmodSync,
     existsSync,
     mkdirSync,
+    mkdtempSync,
     readdirSync,
     realpathSync,
     rmSync,
@@ -16,6 +17,7 @@ import { heldFolder, lastingFolder, rootOf, sweep } from '../../../run/folder.ts
 const preload = join(import.meta.dir, '../../__setup__/preload.ts');
 const source = join(import.meta.dir, '../../../run/folder.ts');
 const made: string[] = [];
+const shut: string[] = [];
 
 function root(): string {
     const folder = heldFolder('r');
@@ -23,7 +25,23 @@ function root(): string {
     return folder;
 }
 
+// invariant: a folder closed by its mode stands beside the runs, under a name no sweep reads, so a proof killed before
+// it opens the folder again stops no later run.
+function beside(): string {
+    const folder = mkdtempSync(join(rootOf(tmpdir()), 'closed-'));
+    made.push(folder);
+    return folder;
+}
+
+function close(folder: string): void {
+    shut.push(folder);
+    chmodSync(folder, 0);
+}
+
 afterEach(() => {
+    for (const folder of shut.splice(0).filter((one) => existsSync(one))) {
+        chmodSync(folder, 0o700);
+    }
     for (const folder of made.splice(0)) {
         rmSync(folder, { force: true, recursive: true });
     }
@@ -103,7 +121,7 @@ describe('folder', () => {
 
     test('sweeps what a killed run left closed by its mode, and leaves what it cannot read', () => {
         // Given - two folders of runs that ended: one holds a folder of mode 000, the other is of that mode itself
-        const at = root();
+        const at = beside();
         const { pid } = spawnSync('/bin/sh', ['-c', 'exit 0']);
         const inside = `t${String(pid)}.inside`;
         const whole = `t${String(pid)}.closed`;
@@ -112,12 +130,11 @@ describe('folder', () => {
             writeFileSync(join(at, name, 'shut', 'deep', 'file'), '');
             writeFileSync(join(at, name, '.run'), `${String(pid)}\n`);
         }
-        chmodSync(join(at, inside, 'shut'), 0);
-        chmodSync(join(at, whole), 0);
+        close(join(at, inside, 'shut'));
+        close(join(at, whole));
 
         // When - a run opens beside them
         const swept = sweep(at);
-        chmodSync(join(at, whole), 0o700);
 
         // Then - the first is gone, the second is left, and the run goes on
         expect(swept).toStrictEqual([inside]);
