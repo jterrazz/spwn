@@ -9,8 +9,9 @@ import type { Again } from './signins.tsx';
 // value: where a sign-in is, as far as the window can know: Terminal opening, its owner in it, or back from it.
 type Phase = 'away' | 'back' | 'opening' | 'rest';
 
-const plain = (why: string): string =>
-    `${why.charAt(0).toUpperCase()}${why.slice(1)}${/[.!?]$/u.test(why) ? '' : '.'}`;
+// value: why a sign-in did not open, as a sentence, and what is left to do.
+const refusedAs = (why: string): string =>
+    `${why.charAt(0).toUpperCase()}${why.slice(1)}${/[.!?]$/u.test(why) ? '' : '.'} Try again.`;
 
 function saysOf(name: string, phase: Phase, why: string | undefined, unknown: boolean): string {
     if (phase === 'opening') {
@@ -91,7 +92,7 @@ export function Signing({
     const busy = again.busy || phase === 'opening';
     const said = again.busy
         ? `Checking whether you are signed in to ${name}.`
-        : saysOf(name, phase, why === undefined ? undefined : plain(why), unknown);
+        : saysOf(name, phase, why === undefined ? undefined : refusedAs(why), unknown);
     return (
         <>
             <div>

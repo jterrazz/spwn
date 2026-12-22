@@ -110,7 +110,7 @@ describe('signing', () => {
         let said = '';
         await visited(here, async (visitor) => {
             await visitor.click(button('Sign in to Claude'));
-            await visitor.see(content('The engine is not there to ask.'));
+            await visitor.see(content('The engine is not there to ask. Try again.'));
             await visitor.see(button('Sign in to Claude'));
             said = accounts();
         });
