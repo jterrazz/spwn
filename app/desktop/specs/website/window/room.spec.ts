@@ -1,21 +1,12 @@
-import type { Locator } from 'playwright';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
 import { overflows } from './__setup__/checks.ts';
-import { closed, shown, still, windowOn } from './__setup__/drawn.ts';
+import { boxOf, closed, shown, still, whole, windowOn } from './__setup__/drawn.ts';
 
 afterAll(closed);
 
 const LONG = 'tmp-desktop1-build-of-the-whole-design-team';
-
-async function boxOf(item: Locator) {
-    const box = await item.boundingBox();
-    return box ?? { height: 0, width: 0, x: 0, y: 0 };
-}
-
-const whole = async (item: Locator): Promise<boolean> =>
-    await item.evaluate((element) => element.scrollWidth <= element.clientWidth);
 
 describe.each(['cr', 'wk'] as const)('room — what gives way in %s', (engine) => {
     test('the actions of a machine drop below before its name is cut', async () => {

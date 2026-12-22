@@ -106,3 +106,13 @@ export async function diskShown(
         .first()
         .waitFor({ state, timeout: 3000 });
 }
+
+/** Where a part is drawn, empty when it is not. */
+export async function boxOf(item: Locator) {
+    const box = await item.boundingBox();
+    return box ?? { height: 0, width: 0, x: 0, y: 0 };
+}
+
+/** Whether a text is drawn without a cut. */
+export const whole = async (item: Locator): Promise<boolean> =>
+    await item.evaluate((element) => element.scrollWidth <= element.clientWidth);
