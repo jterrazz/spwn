@@ -8,4 +8,4 @@ runs:
       stdout: ''
       stderr: |
           the configuration contains an unknown key or an invalid value: the file has a section `unknown`, which no unit of this build declares
-            repair: correct the named entry in configuration.yaml or its environment override, then open Spwn again
+            repair: correct the named entry in configuration.yaml, then open Spwn again

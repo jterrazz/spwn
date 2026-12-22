@@ -162,7 +162,7 @@ when done.
 
 With a journal attached, [dispatch](guarded.ts) records calls that ask for
 confirmation, plus `images.build`, `images.update`, `machines.create`,
-`needs.fix` and `upkeep.set`. Planning bypasses this recording. Ordinary
+`needs.fix`, `upkeep.set`, `vault.add` and `vault.grant`. Planning bypasses this recording. Ordinary
 reads, panics and the beat itself have no journal entry here. Dispatch
 records `rules.enable` even when that rule needs no confirmation. Only an
 input covered by the call's confirmation can trigger a long-action notice.

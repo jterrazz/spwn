@@ -167,6 +167,8 @@ Authorization covers only the listed programs and arguments.
   working directory nor an environment from the step. The 30-minute
   bound can cancel the request. There is no guest supervisor here and
   descendants can survive.
+  The [survivor check](specs/root/guest/surviving.test.ts) finds such a
+  descendant alive after the bound.
 - On a Mac, [non-admin plugin scripts with unknown writes](../../machine/plugin/internal/application/running.ts)
   need confinement. The `sandbox-exec` profile denies execution by specific
   names, including elevation tools, `launchctl` and `open`. It also

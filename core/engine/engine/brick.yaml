@@ -36,7 +36,6 @@ publishes:
         - engine.restart
         - engine.doctor
         - engine.logs
-        - engine.upgrade
         - engine.uninstall
         - extensions.on
         - extensions.off
@@ -49,7 +48,6 @@ publishes:
         - extensions.unset
         - engine.quit
         - engine.restart
-        - engine.upgrade
         - engine.uninstall
     confirms:
         - engine.quit
@@ -73,9 +71,6 @@ publishes:
         engine.quit:
             - { name: stop-machines, as: switch }
         engine.restart: []
-        engine.upgrade:
-            - { name: check, as: switch }
-            - { name: channel, as: option, takes: text, grammar: name }
         engine.doctor:
             - { name: path, as: option, takes: text, grammar: free }
         engine.logs:
@@ -92,17 +87,14 @@ publishes:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
             - { name: all, as: switch }
-            - { name: with-machines, as: switch }
         extensions.off:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
             - { name: all, as: switch }
-            - { name: with-machines, as: switch }
         extensions.unset:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
             - { name: all, as: switch }
-            - { name: with-machines, as: switch }
         preferences.show: []
     refuses:
         extensions.list: []
@@ -117,20 +109,6 @@ publishes:
                 extension.machine-unreachable,
             ]
         engine.restart: []
-        engine.upgrade:
-            [
-                engine.dev-build,
-                engine.asking-off,
-                engine.bad-channel,
-                engine.releases-unread,
-                engine.ask-cut,
-                engine.not-installed,
-                engine.unfinished,
-                engine.unverified,
-                engine.unsigned,
-                engine.rolled-back,
-                engine.rollback-failed,
-            ]
         engine.doctor: []
         engine.notices: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]

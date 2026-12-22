@@ -223,6 +223,8 @@ const journaledUnasked = new Set([
     'machines.create',
     'needs.fix',
     'upkeep.set',
+    'vault.add',
+    'vault.grant',
 ]);
 
 // invariant: a watch and a follow answer beside the other calls, in a context that ends with the engine; a call marked

@@ -1,12 +1,15 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { held as failureIn } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Book as Stored } from '../../../../kernel/record/record.ts';
 import { hold } from '../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
-import { appeared, duplicate, noKeychain, unknown } from '../../contract/modes.ts';
+import { appeared, duplicate, keychainLocked, noKeychain, unknown } from '../../contract/modes.ts';
+import { remove } from '../../contract/vault.ts';
 import type { BookDocument, Removed } from '../../contract/vault.ts';
 import { Book, held, item, validName } from '../domain/book.ts';
-import { different, taken } from './gateway/gateway.ts';
+import { noted } from './bounds.ts';
+import { different, taken, unread } from './gateway/gateway.ts';
 import type { Added, Keychain } from './gateway/gateway.ts';
 import { bookKey, rowOf, written } from './store.ts';
 
@@ -17,8 +20,17 @@ function removing(name: string): string {
 function incomplete(name: string): FailureError {
     return unknown.of(
         name,
-        `run \`spwn vault remove ${name} --yes\` to finish its removal, then add it again`,
+        `\`spwn vault remove ${name} --yes\` to finish its removal, then add it again`,
     );
+}
+
+function isLock(error: unknown): boolean {
+    return failureIn(error)?.mode === keychainLocked;
+}
+
+// invariant: a lock is said as one only where the keychain changed nothing; any other refusal may be incomplete.
+function refusal(error: unknown, name: string): FailureError {
+    return isLock(error) ? keychainLocked.of(name) : noKeychain.of(name);
 }
 
 export class Items {
@@ -38,8 +50,20 @@ export class Items {
     async #present(context: Context, name: string): Promise<boolean | undefined> {
         try {
             return await this.#keys.has?.(context, item(name));
-        } catch {
-            throw noKeychain.of(name);
+        } catch (error) {
+            throw refusal(error, name);
+        }
+    }
+
+    // invariant: a removal asks a locked keychain for nothing and leaves no mark of itself; past any other refusal it goes
+    // on, since the item may still be deleted.
+    async #unlocked(context: Context, name: string): Promise<void> {
+        try {
+            await this.#present(context, name);
+        } catch (error) {
+            if (isLock(error)) {
+                throw error;
+            }
         }
     }
 
@@ -55,18 +79,20 @@ export class Items {
         let told: Added;
         try {
             told = await this.#keys.add(context, item(name), value);
-        } catch {
-            throw noKeychain.of(name);
+        } catch (error) {
+            throw refusal(error, name);
         } finally {
             value.wipe();
         }
         if (told === taken) {
             throw appeared.of(name);
         }
-        if (told === different) {
+        if (told === different || told === unread) {
             throw noKeychain.of(
-                `${name}: the keychain did not give back what was typed`,
-                `run \`spwn vault remove ${name} --yes\`, then add it again`,
+                told === different
+                    ? `${name}: the keychain did not give back what was typed`
+                    : `${name}: the keychain took the value and could not be read back, so the item ${item(name)} is left in it and no listing names it`,
+                `\`spwn vault remove ${name} --yes\`, then add it again`,
             );
         }
     }
@@ -88,8 +114,8 @@ export class Items {
         let read: Value;
         try {
             read = await this.#keys.open(context, item(name));
-        } catch {
-            throw noKeychain.of(name);
+        } catch (error) {
+            throw refusal(error, name);
         }
         const plain = read.reveal() ?? new Uint8Array();
         read.wipe();
@@ -119,6 +145,8 @@ export class Items {
     // invariant: only a confirmed removal of the same name can clear this marker.
     async remove(context: Context, book: Book, name: string): Promise<Removed> {
         const result = await this.removal(context, book, name);
+        noted(context, remove.name, name);
+        await this.#unlocked(context, name);
         try {
             await this.#book.put(context, removing(name), written(new Book()));
             await this.#keys.drop(context, item(name));
@@ -128,7 +156,10 @@ export class Items {
             }
             await this.#book.delete(context, removing(name));
         } catch {
-            throw noKeychain.of(name, 'retry removal of this name to finish cleanup');
+            throw noKeychain.of(
+                name,
+                `\`spwn vault remove ${name} --yes\` again to finish its removal`,
+            );
         }
         return result;
     }

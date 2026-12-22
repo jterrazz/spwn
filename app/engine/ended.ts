@@ -140,11 +140,11 @@ export function journaled(handler: Handler, kept: Journal): Handler {
             if (isPlanning(parent)) {
                 return await handler.invoke(parent, input, each);
             }
-            const { name } = handler.meta();
+            const { name, secret } = handler.meta();
             const shared =
                 name === 'settings.unset' &&
                 ['all', 'with-machines'].some((key) => fields(input, key).length > 0);
-            const act = recording(parent, shared ? undefined : name);
+            const act = recording(parent, shared ? undefined : name, secret);
             const context = withValue(act, timing, new Timing());
             let out: unknown;
             try {

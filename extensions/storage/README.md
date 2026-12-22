@@ -79,12 +79,39 @@ Spwn never empties a folder with something mounted in it, however often you
 ask. Empty it by hand, or lower `storage` in the Machinefile that asks for the
 space. An apply says it as `exit 4`.
 
-### Is a program using the cache?
+### Is a program using the folder?
 
-**Nothing checks whether a program is using a cache.** A download or a build
-that runs during the cleanup can fail, and some programs keep data in
-`.cache` that they cannot fetch again. Stop them first, and look inside
-`.cache` before you agree.
+Some programs keep data in `.cache` that they cannot fetch again. For each
+folder, Spwn looks at the files the programs of that user hold open there. On
+Linux it also looks at the folder they work in and the files they have mapped.
+
+| Who is there                 | A program is using the folder                          | Spwn cannot tell                       |
+| ---------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| You, with `storage free`     | The question names the program. Your yes still decides | The question says that it is not known |
+| You, with a Machinefile      | The plan says it beside the steps, outside its digest  | The plan says that it is not known     |
+| Nobody, in a scheduled apply | The folder is left whole, and the night says so        | The folder is left whole too           |
+
+A folder left by the night does not fail it. `spwn machinefile list` shows
+what the night left. The next night looks again.
+
+Spwn cannot tell when the look fails, is refused, takes too long or shows only
+part of the programs. On Linux a program can hide its files from its own user.
+Spwn then says that it cannot tell, except for the ones a session runs under,
+such as `systemd`, `sshd` and `ssh-agent`.
+
+**The look comes just before the emptying, and nothing holds the folder in
+between.** A program that opens it after the look can still lose what it keeps
+there.
+
+**A file that is closed is not seen.** A program can use a cache without
+holding it open at that moment, as a browser between two pages. A program of
+another user is not looked for, in a container or not. When you say yes
+yourself, a program that starts after the question is not seen either. If you
+are not sure, look inside `.cache` first.
+
+On Linux, a container that runs under your own user number hides its files.
+Spwn then cannot tell, and a scheduled apply leaves the folder for as long as
+the container runs.
 
 ### What does a Machinefile do?
 
@@ -94,6 +121,31 @@ whole path. A step that fails stops the ones after it and fails the apply.
 On This Mac the one step is the whole `.cache`, without the `--folder` flag
 of the command. **Every later apply repeats the steps while space is short,**
 a [scheduled one](../../docs/guides/approve-a-change.md#check-the-schedule) too.
+
+## What would it do?
+
+Add `--plan` to `storage free`, `storage erase` or `storage move`. Spwn then
+says what goes, how much, on which machine and what stays. It only looks:
+nothing is deleted, moved, stopped or started, and no yes is asked.
+
+```console
+$ spwn storage free --on dev --plan
+steps
+Empty /home/admin/.npm/_cacache on dev: 210 MB
+Empty /home/admin/.cache on dev: 1200 MB; node is using it
+Keep everything else in the home, and stop nothing
+writes
+/home/admin/.npm/_cacache
+/home/admin/.cache
+```
+
+An erase takes the very folder it checked: another one put at its name while it
+works is kept, and the erase is refused.
+
+A size that could not be measured is said so. The command checks everything
+again when you run it: a link, a mount or a taken place found since the plan
+stops it. **Files added to a folder since the plan go with it.** The command
+does not compare the folder with what the plan saw.
 
 ## What do erase and move change?
 

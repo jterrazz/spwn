@@ -1,3 +1,4 @@
+import { listDownloading } from '@spwn/core';
 import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { unknown } from '@spwn/core/kernel/call/call';
 import { needed } from '@spwn/core/kernel/confirmation/confirmation';
@@ -23,6 +24,7 @@ export function emitRefusals(): string {
         badMachinefile: badMachinefile.code,
         doubts,
         interrupted: interrupted.code,
+        listDownloading: listDownloading.code,
         needed: needed.code,
         noRoom: noRoom.code,
         readTimeout: readTimeout.code,

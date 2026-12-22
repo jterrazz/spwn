@@ -5,6 +5,7 @@
         "unread": true
     },
     "interrupted": "machine.interrupted",
+    "listDownloading": "plugins.list-downloading",
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
     "readTimeout": "engine.read-timeout",

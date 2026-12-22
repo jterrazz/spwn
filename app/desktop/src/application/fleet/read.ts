@@ -23,7 +23,9 @@ export function servedOf<T>(value: Served<T>): T | undefined {
 }
 
 // value: a first read or refresh in progress, or why it failed. A slow read offers its own retry.
-export type Attempt = {
+// value: who draws the wait for a list of software itself, in place of the notice every read shares.
+export type Hearing = { readonly coming?: (says: string) => void };
+export type Attempt = Hearing & {
     readonly signal: AbortSignal;
     readonly reopen: () => void;
     readonly report?: (read?: Pending) => void;

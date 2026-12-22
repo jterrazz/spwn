@@ -5,34 +5,39 @@ import { brewed } from '../domain/method.ts';
 import { unsure } from '../domain/record.ts';
 import { needing, simulation, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
+import { byHand } from './identity.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 
-const commands = {
-    apt: {
-        repair: 'sudo apt-get remove',
-        update: { says: 'sudo apt-get install --only-upgrade' },
-    },
-    brew: {
-        repair: 'brew uninstall --formula',
-        update: { says: 'brew upgrade --formula' },
-    },
-    cask: { repair: 'brew uninstall --cask', update: { says: 'brew upgrade --cask' } },
-};
-
-function commandsOf(way: string): (typeof commands)['apt'] | undefined {
-    return way === 'apt' || way === 'brew' || way === 'cask' ? commands[way] : undefined;
-}
-
 // value: why a copy is left, as a sentence of one copy, then of several.
 const whys = {
+    apart: [
+        'the global packages of its manager and the files it keeps of them do not agree, so an update could touch the others',
+        'the global packages of their manager and the files it keeps of them do not agree, so an update could touch the others',
+    ],
     changed: ['the installed copy changed', 'the installed copies changed'],
     confirmed: ['it was confirmed for updates only', 'they were confirmed for updates only'],
+    closed: [
+        'its manager cannot write its folder of commands',
+        'their manager cannot write its folder of commands',
+    ],
+    crowded: [
+        'a command of the new version is already there as something else',
+        'commands of the new versions are already there as something else',
+    ],
     first: [
         'it was there when this plugin was installed, and Spwn does not know who installed it',
         'they were there before their plugins, and Spwn does not know who installed them',
     ],
     needed: ['another plugin needs it', 'other plugins need them'],
+    seen: [
+        'it is on the machine, and Spwn does not know who installed it',
+        'they are on the machine, and Spwn does not know who installed them',
+    ],
+    unclear: [
+        'its manager does not say which commands the new version brings',
+        'their manager does not say which commands the new versions bring',
+    ],
     unfinished: ['an unfinished move left it', 'an unfinished move left them'],
     unknown: [
         'no receipt, so Spwn does not know who installed it',
@@ -93,12 +98,12 @@ async function removing(
     if (wider === undefined) {
         return `Spwn could not read what else goes with ${names.join(', ')}, so it names no command to remove ${names.length > 1 ? 'them' : 'it'}`;
     }
-    const all = [...names, ...wider].join(' ');
+    const all = [...names, ...wider];
     if (wider.length === 0) {
-        return `${purpose}, run \`${commandsOf(way)?.repair ?? ''} ${all}\``;
+        return `${purpose}, run \`${byHand(way, names)?.repair ?? ''}\``;
     }
-    const by = brewed(way) ? 'brew uninstall' : (commandsOf(way)?.repair ?? '');
-    return `${purpose}, run \`${by} ${all}\`, which also removes ${wider.join(', ')}`;
+    const command = brewed(way) ? `brew uninstall ${all.join(' ')}` : byHand(way, all)?.repair;
+    return `${purpose}, run \`${command ?? ''}\`, which also removes ${wider.join(', ')}`;
 }
 
 // value: what a person can do of the copies an update leaves: update them, bring them back, or give them to Spwn.
@@ -112,8 +117,9 @@ async function choice(
     }: { readonly names: readonly string[]; readonly way: string; readonly why: Why },
 ): Promise<string> {
     const it = names.length > 1 ? 'them' : 'it';
+    const update = `To update ${it} yourself, run \`${byHand(way, names)?.update ?? ''}\``;
     if (why === 'first') {
-        return `To update ${it} yourself, run \`${commandsOf(way)?.update.says ?? ''} ${names.join(' ')}\``;
+        return update;
     }
     if (why === 'unreadable') {
         return names.length > 1
@@ -122,7 +128,8 @@ async function choice(
     }
     const purpose = `To give ${it} to Spwn`;
     const said = await removing(context, machine, { names, purpose, way });
-    return said.startsWith(purpose) ? `${said}, then apply` : said;
+    const give = said.startsWith(purpose) ? `${said}, then apply` : said;
+    return why === 'seen' ? `${update}. ${give}` : give;
 }
 
 // value: copies left for one reason by one manager, as one sentence says them.
@@ -149,6 +156,9 @@ function waits(old: readonly LeftCopy[]): string {
     return `Spwn installed ${names} before it kept receipts, so an update leaves what it cannot tell from another copy. Apply the file by day, or install again with the digest of the plan, to confirm that these copies are still its own: it then updates them again`;
 }
 
+// value: the reasons no command of Spwn's settles, which a person looks into.
+const unsettled: ReadonlySet<Why> = new Set(['apart', 'closed', 'crowded', 'unclear']);
+
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export async function saidLeft(
     context: Context,
@@ -162,7 +172,7 @@ export async function saidLeft(
         const names = namesOf(group);
         const all = `${pluginsOf(group)}: left ${names.join(', ')}, ${reasonOf(why, names.length > 1)}`;
         said.push(
-            commandsOf(way) === undefined
+            byHand(way, names) === undefined || unsettled.has(why)
                 ? all
                 : `${all}. ${await choice(context, machine, { names, way, why })}`,
         );
@@ -170,7 +180,7 @@ export async function saidLeft(
     return [...said, ...(old.length === 0 ? [] : [waits(old)])];
 }
 
-const byHand: ReadonlySet<Why> = new Set(['confirmed', 'unfinished', 'unknown', 'unsure']);
+const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);
 
 // invariant: what a removal leaves is said the same way. A package one record takes back in this call is never also
 // said to be left by another.
@@ -198,7 +208,7 @@ export async function saidStays(
         const all = `${pluginsOf(group)}: left ${names.join(', ')}${by}, ${reasonOf(why, names.length > 1)}`;
         const purpose = `To remove ${names.length > 1 ? 'them' : 'it'} yourself`;
         const says =
-            byHand.has(why) && commandsOf(way) !== undefined
+            stays.has(why) && byHand(way, names) !== undefined
                 ? `${all}. ${await removing(context, machine, { names, purpose, way })}`
                 : all;
         notices.push({ plugin, says });
@@ -215,7 +225,7 @@ export function legacy(record: Install | undefined): readonly string[] {
     }
     const it = names.length > 1 ? 'them' : 'it';
     const gives =
-        commandsOf(record.way) === undefined
+        byHand(record.way, names) === undefined
             ? ''
             : `. Removing the plugin gives the command to remove ${it} yourself`;
     return [
