@@ -74,6 +74,15 @@ export type Read = {
     readonly said: readonly Shown[];
 };
 
+// value: the steps of a preview, and for a removal what it would leave and why.
+function stepsAndLeft(
+    read: Pick<Read, 'keys'> & { readonly remove?: boolean },
+    said: readonly Shown[],
+): string {
+    const notices = read.remove === true ? (noticesOf(read.keys).notices ?? []) : [];
+    return [told(said), ...notices.map((one) => one.says)].join('; ');
+}
+
 // invariant: what runs is the plan of the digest given, or nothing: none given shows the plan with its digest, and a
 // digest that is no longer the plan's is refused, before any step and before the rights are asked. An update with
 // nothing to move needs no digest: it runs nothing either way, and answers so.
@@ -98,7 +107,7 @@ export function seenOf(
     );
     if (read.remove === true || (seen === null && (what === 'plan' || every.length > 0))) {
         const preview = unseen.of(
-            `${named}, the ${what} of ${read.file} on ${machine.name()}: ${told(said)}`,
+            `${named}, the ${what} of ${read.file} on ${machine.name()}: ${stepsAndLeft(read, said)}`,
         );
         if (read.remove === true && !fitsEcho(preview.subject)) {
             throw previewTooLarge.of('');

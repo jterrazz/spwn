@@ -1,7 +1,7 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
-const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+const format = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Status}\n`].join('');
 
 // value: the packages a machine of the world holds, as `apt:<name>`, and the version its archive holds a name at where
 // it is not 1.0.
@@ -16,19 +16,40 @@ function archived(state: Apt, argv: readonly string[]): Ran | undefined {
         : undefined;
 }
 
+function installed(state: Apt, args: readonly string[]): Ran {
+    let output = '';
+    for (const one of args.slice(3).filter((word) => !word.startsWith('-'))) {
+        const key = `apt:${one.split('=')[0] ?? one}`;
+        const update = args.includes('--only-upgrade');
+        if (update === state.held.has(key)) {
+            const [name, version] = one.split('=');
+            output += `Unpacking ${name} (${version})${update ? ' over (1.0)' : ''} ...\n`;
+            state.held.add(key);
+        }
+    }
+    return { exit: 0, output };
+}
+
 // value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
-// and dpkg-query answers a version of each package it holds alone.
+// and dpkg-query answers the status of each package it holds.
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     if (program === 'apt-get' && args[0] === 'install') {
-        for (const one of args.slice(3)) {
-            state.held.add(`apt:${one.split('=')[0] ?? one}`);
-        }
-        return { exit: 0, output: '' };
+        return installed(state, args);
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
-        const name = args[2] ?? '';
-        return state.held.has(`apt:${name}`)
+        const output = [...state.held]
+            .filter((one) => one.startsWith('apt:'))
+            .map((one) => `${one.slice(4)}\tinstall ok installed\n`)
+            .join('');
+        return { exit: 0, output };
+    }
+    if (
+        program === 'dpkg-query' &&
+        args[1]?.includes('Version') === true &&
+        args[2] !== undefined
+    ) {
+        return state.held.has(`apt:${args[2]}`)
             ? { exit: 0, output: '1.0\n' }
             : { exit: 1, output: '' };
     }

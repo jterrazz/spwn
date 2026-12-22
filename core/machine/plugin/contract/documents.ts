@@ -30,6 +30,11 @@ const asked = list(name, atLeast(1), unique());
 
 const taken = list(name, unique());
 
+const receipt = object('a package receipt', 'The copy installed by a successful step.', {
+    name: required(name, 'the package the step installed', label),
+    copy: required(name, 'the identity read from the package manager after installation', label),
+});
+
 const versioned = object(
     'a version',
     'One name an install asked of its manager, at the version it installed.',
@@ -59,12 +64,22 @@ const install = object(
         ),
         added: required(
             taken,
-            'the names the machine did not hold before the install, the only ones a removal takes; none for a script, whose writes are not declared',
+            'the names reported as additions, which alone cannot authorize removal',
             label,
         ),
         source: required(
             digest,
             'the digest of the plugin the owner consented to, every byte of its file and of each file it takes from the store, which a later install or update must find again',
+            label,
+        ),
+        before: optional(
+            taken,
+            'the names the machine already held before this plugin, which a removal leaves',
+            label,
+        ),
+        receipts: optional(
+            list(receipt),
+            'the installed copies Spwn can remove while their identities still match',
             label,
         ),
         versions: optional(
@@ -74,16 +89,13 @@ const install = object(
         ),
         begun: optional(
             bool(),
-            'set from before the first step of its install until the machine is read again after its last: a record still begun is not installed, and its next install runs every step again',
+            'set until verification succeeds, a retry checks all current requirements and repairs missing packages',
             label,
         ),
     },
 );
 
-// value: what one install of a plugin's app holds on a machine, as the engine's memory keeps it: the machine, the
-// plugin, the way its method installs by, every name it asked of its manager, and those of them the machine did not
-// hold before, the only ones a removal may take, the digest of the plugin it ran, its source; and, until the machine is read again after its
-// last step, that the install is begun.
+// value: the install of one plugin on one machine. Old rows lack receipts.
 export type Install = typeof install extends Type<infer V> ? V : never;
 
 export const installDocument = new Document({
@@ -178,9 +190,17 @@ const done = wire.document('PluginDone', {
     unknown: wire.sometimes(wire.text()),
 });
 
-export type Changed = { readonly machine: string; readonly steps: readonly Done[] };
+export type Changed = {
+    readonly machine: string;
+    readonly steps: readonly Done[];
+    readonly notices?: readonly string[];
+};
 
-export const changed = wire.document('Changed', { machine: wire.text(), steps: wire.list(done) });
+export const changed = wire.document('Changed', {
+    machine: wire.text(),
+    steps: wire.list(done),
+    notices: wire.sometimes(texts),
+});
 
 // value: the steps an install would carry on a machine, in their order, each as a step that ran says it: the refresh of
 // a manager's lists first when it asks one, and each version as its manager's lists stand; nothing of it ran. Its

@@ -1,0 +1,11 @@
+description: npm must name a cache below the home
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/relative/]
+
+runs:
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved: npm: .npmrc sets cache to no path below the home
+            repair: set the place in the tool's settings as a path below the home, then run it again

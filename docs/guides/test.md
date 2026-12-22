@@ -41,6 +41,12 @@ to keep the host out of the test fleet.
 Check that the intended stories ran. An empty selection proves nothing.
 `make test` runs the CLI project. `make skeleton` omits it.
 
+Use the `-linux.spec.yaml` suffix for stories that need a fleet without
+This Mac. The passing list and full discovery both leave them out on a Mac.
+A story whose fixture holds `replies.json` must carry it. When its guest has
+no matching reply, the call can fall back to the host, and a disposable home
+cannot prevent that.
+
 The [story rule](../../app/cli/specs/runner/stories/stories.test.ts)
 refuses a story's own `env` or `serve` and code beside the runner.
 The [runner](../../app/cli/specs/stories/cli.specification.ts) provides
@@ -95,26 +101,38 @@ and prompt. It cannot establish every process and write on a live Mac.
 
 A [schema case](../../core/plugin/specs/schema/manifest.cases.yaml) gives the reader a
 small document, expected refusals and the claims the example exercises.
-For a manifest, an `effect` claim also needs the [document rule](../../specs/architecture/__setup__/rules/documents.ts)
-to find the expected behavior on [fake systems](../../packages/test/systems/README.md).
-The first applicable runner handles the document. An effect claim without
-a runner fails.
+An `effect` claim of a manifest belongs in the
+[provisioning cases](../../core/plugin/specs/schema/provision.cases.yaml) alone. There the
+[engine's own bricks](../../specs/architecture/__setup__/rules/provisioning.ts) read the file
+against [fake systems](../../packages/test/systems/README.md). A claim anywhere else fails,
+because no run is handed its document.
 
-| Case                                                                        | What the proof checks                                                                                                                                                                                                                       |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Checks](../../core/machine/overview/specs/overview/__setup__/checked.ts)   | A known command and its possible outputs map to the declared values.                                                                                                                                                                        |
-| [Defaults](../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts)   | The plan writes the right keys, types and values and restarts the known readers.                                                                                                                                                            |
-| [Other plugins](../../core/machine/plugin/specs/plugin/__setup__/pinned.ts) | A setting with an effect goes to the [set and undo proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts). A file installer must run the fixture bytes. Other apps must ask for the pinned version on a supported system. |
+| Case                                                                            | What the proof checks                                                                                      |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Apps and files](../../core/plugin/specs/schema/provision/__setup__/install.ts) | The installer plans and runs the exact steps, a plugin's own script by its exact bytes.                    |
+| [Defaults](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)        | The installer writes the key in a disposable home and plans the restart. The restart is recorded, not run. |
+| [Checks](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)          | A read of the machine finds the check in the Library and answers the value of each state of the tool.      |
+| [Settings](../../core/plugin/specs/schema/provision/__setup__/bricks.ts)        | A command and a Machinefile keep each listed value and refuse any other.                                   |
 
-For a setting that accepts arbitrary text, `proves` exercises values supplied
-by its own case. A pack has no effect runner.
+Never read a field in the proof and hand its value on. The product could stop reading
+it and the proof would still pass. The [set and undo proof](../../core/plugin/specs/effecttest/proof/__setup__/effecttest.ts)
+covers the code of a store plugin's setting, which the engine finds by name. For a setting that
+accepts arbitrary text, `proves` exercises values supplied by its own case. A pack has no effect runner.
 A [property proof](../../core/kernel/schema/proof.ts) must pass with the
 property present and fail when removed. It must also fail when a boolean
 or a choice with another allowed value is swapped.
-[Schema coverage](../reference/schema-coverage.md) separates proved claims
-from pending ones. Every obligation needs a case or a pending entry.
-Delete a pending line when a case covers it. Duplicate and obsolete
-claims can fail the checks. Regeneration alone does not establish
+[Schema coverage](../reference/schema-coverage.md) gives each check one state.
+
+- **Proved** requires a case. Alongside the manifest cases, the rule reads
+  [contributions](../../core/plugin/specs/schema/contributions.cases.yaml)
+  and [provisioning cases](../../core/plugin/specs/schema/provision.cases.yaml).
+- **Declared without a consumer** requires a [reason](../../core/plugin/specs/schema/no-consumer.yaml).
+  The reader accepts the field. A [source check](../../specs/architecture/surface/consumers.test.ts)
+  watches for new reads, including a value handed on whole or as another type. The installer
+  proof observes reads during install, update and `settings set`. When a consumer appears, replace the declaration with an effect case.
+- **Pending** records a missing proof. Delete the pending line when a case covers it.
+
+Duplicate and obsolete claims can fail the checks. Regeneration alone does not establish
 agreement between an independent JSON Schema validator and the reader.
 
 The [effect tests](../../core/plugin/specs/effecttest/proof/__setup__/check.ts)

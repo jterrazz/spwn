@@ -1,0 +1,22 @@
+[
+  {
+    "argv": [
+      "gh",
+      "api",
+      "user",
+      "--jq",
+      ".login"
+    ],
+    "exit": 0,
+    "output": "ada\n"
+  },
+  {
+    "argv": [
+      "npm",
+      "whoami",
+      "--logs-max=0"
+    ],
+    "exit": 1,
+    "output": "npm error code ENEEDAUTH\n"
+  }
+]

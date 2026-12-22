@@ -60,6 +60,7 @@ const reading = [
     noSystem,
     silent,
     recordUnreadable,
+    stepFailed,
 ];
 
 const acting = [
@@ -205,7 +206,7 @@ export const move: Acts<typeof moveInput, Changed> = {
     mark: 'acts',
     name: 'plugins.move',
     summary:
-        'Switch an installed plugin to another of its install methods, installing the new copy before removing the old.',
+        'Switch install methods. Spwn removes the old copy first. If installation fails, check both managers.',
 };
 
 // invariant: an import reads a machine and never changes it: it asks each manager the machine holds what it holds, as
@@ -213,7 +214,16 @@ export const move: Acts<typeof moveInput, Changed> = {
 // folder named, on the Mac that answers, and nothing anywhere else (ADR-036).
 export const importOf: Acts<typeof importInput, Imported> = {
     answers: imported,
-    errors: [draftOutside, draftThere, draftUnwritten, dumpUnread, libraryUnread, noSystem, silent],
+    errors: [
+        draftOutside,
+        draftThere,
+        draftUnwritten,
+        dumpUnread,
+        libraryUnread,
+        noSystem,
+        silent,
+        stepFailed,
+    ],
     example: 'plugins import ~/spwn-import',
     here: () => true,
     inputs: importInput,
