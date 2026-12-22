@@ -6,6 +6,7 @@ import { copy, create, edit, list, show, validate } from './contract/library.ts'
 import type { Clone, Filesystem, Folder, Git, Copies as Placed, Record } from './contract/ports.ts';
 import { add, remove, sourcesOf, update } from './contract/sources.ts';
 import { Library } from './internal/application/library.ts';
+import { titlesOf } from './internal/domain/titles.ts';
 import { Doored } from './internal/infrastructure/files/doored.ts';
 import { Yours } from './internal/infrastructure/files/yours.ts';
 import { Clones } from './internal/infrastructure/git/clones.ts';
@@ -52,6 +53,8 @@ export type Given = {
     readonly root: string;
     readonly shipped: Filesystem;
     readonly sources: Record;
+    // value: the human names of what ships, as the store writes them.
+    readonly titles?: string;
 };
 
 function composed(given: Given): Library {
@@ -64,6 +67,7 @@ function composed(given: Given): Library {
         }),
         followed: new Followed(given.sources),
         shipped: given.shipped,
+        titles: given.titles === undefined ? undefined : titlesOf(given.titles),
         yours: new Yours({ files: given.project, open: given.open, root: given.root }),
     });
 }

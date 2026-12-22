@@ -27,6 +27,32 @@ describe('list', () => {
         });
     });
 
+    test('a listing says when its reading began, by the clock of the engine', async () => {
+        // Given - a clock that moves on while the checks are read
+        let now = Date.UTC(2026, 11, 22, 7);
+        const given: Given = {
+            checks: [
+                {
+                    name: 'slow',
+                    read: async () => {
+                        now += 20_000;
+                        return await Promise.resolve([]);
+                    },
+                },
+            ],
+            clock: { now: () => new Date(now) },
+            machines: fleet('dev'),
+        };
+
+        // When - what needs the owner is listed
+        const [got] = await invoke(given, 'needs.list', '');
+
+        // Then - nothing in the answer is older than the moment it says
+        expect(got).toBe(
+            '{"needs":[],"counts":[{"machine":"dev","needs":0}],"at":"2026-12-22T07:00:00.000Z"}',
+        );
+    });
+
     test('a machine stopped needs nothing of its owner: no check is read on it while it is', async () => {
         // Given - the same checks and machines, lab stopped now
         const given: Given = {

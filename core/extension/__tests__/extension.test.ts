@@ -107,13 +107,14 @@ const beyond = new Set([
 // reads as its empty state (divergences.md, "The two APIs", plan amendment 143 (a)); `Extension.adapters`, the parts
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, `Job.acts`, and
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
-// where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); and `Prepared.notices`, what a
-// key's plan says with no step (the setup-architecture college's answers, SETUP-L2).
+// where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
+// engine's clock, which dates a reading; and `Prepared.notices`, what a key's plan says with no step (the
+// setup-architecture college's answers, SETUP-L2).
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['Job', ['acts', 'every']],
-    ['Machine', ['address', 'facts']],
+    ['Machine', ['address', 'facts', 'now']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it

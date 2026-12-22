@@ -89,6 +89,7 @@ export type Manifest = {
     // document writes it.
     readonly servers?: readonly Server[];
     readonly service?: Service;
+    readonly title?: string;
     readonly summary: string;
     readonly internal: boolean;
 };
@@ -102,6 +103,7 @@ const plugin: Type<Manifest> = object(
     'The document of a plugin, its `<name>.yaml`: everything a plugin may hold and declare.',
     {
         summary: required(filled, 'One sentence, which the store shows.', label),
+        title: optional(filled, 'The name a person reads, when the file name is not it.', label),
         internal: defaulted(
             bool(),
             false,

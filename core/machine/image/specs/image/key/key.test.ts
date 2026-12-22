@@ -26,6 +26,7 @@ const nowhere: Machine = {
     home: nothing,
     installed: nothing,
     name: () => '',
+    now: () => new Date(0),
     read: nothing,
     remember: nothing,
     remove: nothing,

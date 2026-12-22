@@ -94,7 +94,9 @@ export async function list(
 ): Promise<{
     machine: string;
     signins: { provider: string; label: string; state: string; who: string; why?: string }[];
+    at: string;
 }> {
+    const at = machine.now().toISOString();
     const readings = await read(context, machine);
     return {
         machine: machine.name(),
@@ -105,6 +107,7 @@ export async function list(
             who: one.who,
             ...(one.state === unread ? { why: one.why } : {}),
         })),
+        at,
     };
 }
 

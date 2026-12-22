@@ -68,11 +68,20 @@ const cleared = wire.document('Cleared', { need: wire.text() });
 // value: how many needs one machine has, in the order the machines are listed.
 export type Count = { readonly machine: string; readonly needs: number };
 
-export type Needs = { readonly counts: readonly Count[]; readonly needs: readonly Need[] };
+// value: every need and how many each machine has, and when the reading began: no fact in it is older than that.
+export type Needs = {
+    readonly at?: string;
+    readonly counts: readonly Count[];
+    readonly needs: readonly Need[];
+};
 
 const count = wire.document('Count', { machine: wire.text(), needs: wire.integer() });
 
-const needs = wire.document('Needs', { needs: wire.list(need), counts: wire.list(count) });
+const needs = wire.document('Needs', {
+    needs: wire.list(need),
+    counts: wire.list(count),
+    at: wire.sometimes(wire.text()),
+});
 
 // value: a need fixed: the call that ran, and what it answered in words.
 export type Fixed = { readonly call: string; readonly need: string; readonly says: string };

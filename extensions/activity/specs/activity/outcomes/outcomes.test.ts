@@ -43,8 +43,11 @@ function refusing(
     return { answered: '', args, call: 'activity.show', exit, on, outcome, refused };
 }
 
+// value: the verdict of a machine no three samples in a row put over the limit, which every answer ends with.
+const calm = '"overloaded":false,"limit":90}';
+
 function shownOfAMac(name: string): string {
-    return `{"machine":"${name}","span":"6m","system":"macos","cores":8,"now":20,"peak":20,"mean":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"samples":[${macSample}],"rates":[]}\n`;
+    return `{"machine":"${name}","span":"6m","system":"macos","cores":8,"now":20,"peak":20,"mean":20,"memory":{"used":15032385536,"total":17179869184},"disk":{"used":12884901888,"total":31025332224},"samples":[${macSample}],"rates":[],${calm}\n`;
 }
 
 // value: four beats on a machine, one of them before a sample was due, a Mac, this Mac, a machine that answers nothing,
@@ -70,12 +73,11 @@ async function prepared(
     const gone = newMachine('gone', e).unplug();
     const torn = newMachine('torn', e);
     await torn.remember(background(), samples, '{"at":"noon","load":3}');
-    const six = `{"machine":"dev","span":"6m","system":"linux","cores":2,"now":20,"peak":20,"mean":20,${ubuntuNow},"samples":[${linux(600, 20)}],"rates":[]}\n`;
+    const six = `{"machine":"dev","span":"6m","system":"linux","cores":2,"now":20,"peak":20,"mean":20,${ubuntuNow},"samples":[${linux(600, 20)}],"rates":[],${calm}\n`;
     const rates =
         '"rates":[{"at":"2026-11-29T12:01:00Z","written":12,"received":2.1},{"at":"2026-11-29T12:10:00Z","written":2,"received":0.5}]';
-    const hour = `{"machine":"dev","span":"1h","system":"linux","cores":2,"now":20,"peak":80,"mean":50,${ubuntuNow},"written":2,"received":0.5,"samples":[${linux(0, 50)},${linux(60, 80)},${linux(600, 20)}],${rates}}\n`;
-    const nothing =
-        '{"machine":"gone","span":"6m","samples":[{"at":"2026-11-29T12:00:00Z","unread":"`uname -s` did not answer: the machine does not answer"}],"rates":[]}\n';
+    const hour = `{"machine":"dev","span":"1h","system":"linux","cores":2,"now":20,"peak":80,"mean":50,${ubuntuNow},"written":2,"received":0.5,"samples":[${linux(0, 50)},${linux(60, 80)},${linux(600, 20)}],${rates},${calm}\n`;
+    const nothing = `{"machine":"gone","span":"6m","samples":[{"at":"2026-11-29T12:00:00Z","unread":"\`uname -s\` did not answer: the machine does not answer"}],"rates":[],${calm}\n`;
     const idle = newMachine('idle', e);
     const show = ['activity', 'show', '--on'];
     return {
@@ -91,7 +93,7 @@ async function prepared(
                 idle,
                 [...show, 'idle'],
                 'done, before any sample',
-                '{"machine":"idle","span":"6m","samples":[],"rates":[]}\n',
+                `{"machine":"idle","span":"6m","samples":[],"rates":[],${calm}\n`,
             ),
             refusing(torn, [...show, 'torn'], 'activity.unreadable', {
                 exit: 1,

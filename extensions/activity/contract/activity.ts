@@ -58,7 +58,8 @@ export type Shown = { readonly span: null | string };
 // value: how hard a machine works over the span: its system, how busy it was at its last sample read, at its peak and
 // on average, its memory and its disk at that sample, and how fast it wrote and received then, when the sample before
 // it was read too; then the samples of the span, the oldest first, gaps included, and the rates between them. With no
-// sample read, there is no figure, never a zero.
+// sample read, there is no figure, never a zero. `overloaded` is the verdict the check of that name gives now, from the
+// last three samples kept whatever the span, and `limit` the percentage it holds them to.
 export type Activity = {
     readonly machine: string;
     readonly span: string;
@@ -73,6 +74,8 @@ export type Activity = {
     readonly received?: number;
     readonly samples: readonly Sample[];
     readonly rates: readonly Rate[];
+    readonly overloaded?: boolean;
+    readonly limit?: number;
 };
 
 export const activity = wire.document('Activity', {
@@ -89,6 +92,8 @@ export const activity = wire.document('Activity', {
     received: wire.sometimes(wire.number()),
     samples: wire.list(sample),
     rates: wire.list(rate),
+    overloaded: wire.sometimes(wire.bool()),
+    limit: wire.sometimes(wire.number()),
 });
 
 // value: how the program runs this extension: its section of the configuration, set by the file of the project or by

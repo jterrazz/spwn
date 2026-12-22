@@ -22,6 +22,7 @@ import type {
     ValidateInput,
 } from '../../contract/inputs.ts';
 import type { Filesystem } from '../../contract/ports.ts';
+import type { Titles } from '../domain/titles.ts';
 import type { Clones, Copies, Followed, Sources, Yours } from './gateway/gateways.ts';
 import { entryOf, listed, shownOf } from './listing.ts';
 import { added, kept, removed, updated } from './sources.ts';
@@ -38,6 +39,7 @@ export class Library {
         readonly copies: Copies;
         readonly followed: Followed;
         readonly shipped: Filesystem;
+        readonly titles?: Titles | undefined;
         readonly yours: Yours;
     }) {
         this.#sources = { ...sources, index: {} };

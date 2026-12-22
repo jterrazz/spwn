@@ -164,6 +164,7 @@ export function signedInMac(): Mac {
         entries: machine.entries,
         facts: machine.facts,
         guest: () => false,
+        now: () => new Date(0),
         history: machine.history,
         home: machine.home,
         installed: machine.installed,

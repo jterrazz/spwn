@@ -25,6 +25,7 @@ export function machineOf(
         home: refused,
         installed: refused,
         name: () => given.name ?? 'dev',
+        now: () => new Date(0),
         read: refused,
         remember: async (_context, history, document) => {
             histories.set(history, [...(histories.get(history) ?? []), document]);

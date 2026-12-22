@@ -132,6 +132,7 @@ function handing(
         histories,
         homed: undefined,
         needs: async () => await Promise.resolve([]),
+        now: () => new Date(0),
         peers: new Router(),
         process: 0,
         reach: {

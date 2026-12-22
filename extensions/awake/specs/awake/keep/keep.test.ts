@@ -92,6 +92,10 @@ describe('keep', () => {
             percent: 85,
         });
         expect(ran).toStrictEqual([batt, clock, 'caffeinate -i -t 14400']);
+        expect([left.at, gone.at]).toStrictEqual([
+            '1970-01-01T00:00:00.000Z',
+            '1970-01-01T00:00:00.000Z',
+        ]);
         expect([left.kept?.left, brief, gone.kept]).toStrictEqual([
             11_520,
             'Awake · 3 h 12 min left',
@@ -215,7 +219,7 @@ describe('keep', () => {
         // Then - it says no battery and nothing kept
         expect(told).toStrictEqual([
             0,
-            '{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null}\n',
+            '{"machine":"mac","battery":false,"percent":0,"on-battery":false,"kept":null,"at":"1970-01-01T00:00:00.000Z"}\n',
             '',
         ]);
     });

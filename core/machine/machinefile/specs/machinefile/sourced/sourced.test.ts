@@ -26,7 +26,7 @@ function studio(): Map<string, string> {
     return new Map([
         [
             '@studio/dev',
-            "kind: machinefile\nsummary: 'Dev.'\nextends: '@studio/base'\ngreeting: hello\n",
+            "kind: machinefile\ntitle: 'The dev box'\nsummary: 'Dev.'\nextends: '@studio/base'\ngreeting: hello\n",
         ],
         ['@studio/base', "kind: machinefile\nsummary: 'Base.'\ngreeting: hi\nwords: [base]\n"],
         ['@studio/sly', "kind: machinefile\nsummary: 'Sly.'\nextends: Machinefile\n"],

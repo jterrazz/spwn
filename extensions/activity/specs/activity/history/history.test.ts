@@ -86,6 +86,7 @@ describe('history', () => {
         const shown = await read(context, dev, { span: null });
         const found = await overloaded(context, dev);
         const lenient = await overloaded(context, dev.configure('overloaded', '96'));
+        const raised = await read(context, dev, { span: '1h' });
         const line = await brief(context, dev);
 
         // Then - five of seven were due and four are kept, the check finds three in a row over the limit, and the line says the peak
@@ -97,6 +98,10 @@ describe('history', () => {
             shown.mean,
         ]).toStrictEqual([[95, 96, 97, 120], 120, 120, 102]);
         expect(shown.samples.map((one) => one.at)).toStrictEqual([10, 20, 30, 40].map(stamp));
+        expect([shown, raised].map((one) => [one.overloaded, one.limit])).toStrictEqual([
+            [true, 90],
+            [false, 96],
+        ]);
         expect([found, lenient, line]).toStrictEqual([
             [
                 {
@@ -126,6 +131,7 @@ describe('history', () => {
         });
         const gapLine = await brief(context, dev);
         const afterGap = await overloaded(context, dev);
+        const gapRead = await read(context, dev, { span: null });
         const flat = newMachine('flat', configured);
         meter.set('flat', reading(40));
         await work.sample(context, flat, at(0));
@@ -138,6 +144,7 @@ describe('history', () => {
             'not read: the machine says nothing of its work',
             [],
         ]);
+        expect(gapRead.overloaded).toBe(false);
         expect(flatLine).toBe('40% busy');
     });
 
