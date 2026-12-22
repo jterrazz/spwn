@@ -81,6 +81,14 @@ jobs:
             - working-directory: app/desktop
               run: pnpm exec playwright install --with-deps --only-shell chromium webkit
             - run: make stories
+            - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+              if: failure()
+              with:
+                  if-no-files-found: ignore
+                  include-hidden-files: true
+                  name: red-stories
+                  path: .artifacts/desktop/stories/
+                  retention-days: 14
 
     build:
         name: Build
