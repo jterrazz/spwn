@@ -80,6 +80,19 @@ The local owner approves the name, fingerprint and channels at each pairing
 through a fresh system prompt. Pairing refuses this Mac's own key and
 duplicate trusted names or fingerprints. It requires no code from the peer.
 
+`devices link`, `pair` and `forget` take `--plan`. It names the host, the key
+and channels, or which of a route and an admission would go. It is refused
+where the act would be. It connects to nothing, asks nobody and writes nothing.
+A plan and a read look for this Mac's key and never make it: a Mac that holds
+none yet says so as a step of the pairing. `devices key` makes it, since its
+owner asks for the key to give it, and so does opening the engine on a Mac,
+which writes its public line for ssh.
+
+A plan and its act say the same for the same state. The act reads again: a list
+or a `device-target` changed since the plan is not compared with what the plan
+said. The sheet of a pairing always says what is let in, and who is let go when
+the list starts again.
+
 ### What can leave the pairing book out of sync?
 
 The `device.book` record holds names, fingerprints, channels, pairing times
