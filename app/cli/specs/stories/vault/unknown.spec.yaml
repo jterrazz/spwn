@@ -21,7 +21,7 @@ runs:
     - command: vault revoke deploy-token --from build
       exit: 2
       stderr: |
-          nothing ran: the call waits for your yes to what it does: the use of deploy-token by build, until it is granted again
+          nothing ran: the call waits for your yes to what it does: your approval for build to use deploy-token, until you grant it again
             repair: read what it does, then run it again with --yes
     - command: vault revoke deploy-token --from build --yes
       exit: 2

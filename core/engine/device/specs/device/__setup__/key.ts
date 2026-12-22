@@ -6,9 +6,10 @@ import { noKey } from '../../../contract/modes.ts';
 import { line } from './lines.ts';
 
 // value: a device key held in the memory of the process, in place of a Secure Enclave: its public line, and a
-// signature of what it is handed. Taken is false for a Mac with no enclave, and breaks makes each signature throw, as
+// signature of what it is handed. It is made the first time its line is asked, as an enclave's, and `made` says so. Taken is false for a Mac with no enclave, and breaks makes each signature throw, as
 // an enclave whose driver fails.
 export class Key {
+    made = false;
     taken = true;
     signed = 0;
     breaks = false;
@@ -21,10 +22,18 @@ export class Key {
         this.#public = pair.publicKey;
     }
 
+    async kept(_context: Context): Promise<string | undefined> {
+        if (!this.taken) {
+            throw noKey.of('this Mac');
+        }
+        return await Promise.resolve(this.made ? line(this.#public) : undefined);
+    }
+
     async public(_context: Context): Promise<string> {
         if (!this.taken) {
             throw noKey.of('this Mac');
         }
+        this.made = true;
         return await Promise.resolve(line(this.#public));
     }
 
@@ -43,7 +52,7 @@ export class Key {
     }
 
     async sign(_context: Context, message: Uint8Array): Promise<Uint8Array> {
-        if (!this.taken) {
+        if (!this.taken || !this.made) {
             throw noKey.of('this Mac');
         }
         if (this.breaks) {

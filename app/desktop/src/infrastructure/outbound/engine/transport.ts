@@ -1,6 +1,6 @@
 import { ENGINE_ACTS } from '../../../application/fleet/commands.ts';
 import type { Pending, Waiting } from '../../../application/fleet/read.ts';
-import type { Word } from './watched.ts';
+import type { Timer, Word } from './watched.ts';
 
 export type Request = {
     readonly call: string;
@@ -9,13 +9,56 @@ export type Request = {
 };
 export type Waits = ReturnType<typeof waitsOf>;
 
+// value: how often a lost engine may wake the polls: a watch that ends after each document loses its stream every second.
+const AT_MOST_EVERY = 10_000;
+
+export const instant = (timer: Timer): number => timer.now?.().getTime() ?? Date.now();
+
+// value: who is told that the engine is gone, and how often.
+function lossesOf() {
+    const breaks = new Set<(lost: number) => void>();
+    let told: number | undefined;
+    let lost = 0;
+    let owed = false;
+    // invariant: any call told the engine is gone tells the polls, which would otherwise rest on their last good answer.
+    // invariant: they are told at most once in a while, and a loss heard in between is told at its end, never dropped.
+    function broke(timer: Timer) {
+        lost = instant(timer);
+        tell(timer);
+    }
+    function tell(timer: Timer) {
+        const now = instant(timer);
+        const left = told === undefined ? 0 : told + AT_MOST_EVERY - now;
+        if (left > 0) {
+            if (!owed) {
+                owed = true;
+                timer.after(left, () => {
+                    owed = false;
+                    tell(timer);
+                });
+            }
+            return;
+        }
+        told = now;
+        for (const then of breaks) {
+            then(lost);
+        }
+    }
+    function onBreak(then: (lost: number) => void) {
+        breaks.add(then);
+        return () => {
+            breaks.delete(then);
+        };
+    }
+    return { broke, onBreak };
+}
+
 // invariant: one notice per request, independent of how many pages, charts or overlays use it.
 // invariant: only dates survive the request, never answers or approval words.
 export function waitsOf() {
     const dates = new Map<string, number>();
     const waits = new Map<symbol, { key: string | symbol; read: Pending }>();
     const listeners = new Set<() => void>();
-    const breaks = new Set<() => void>();
     function current(except: readonly string[] = []) {
         const all = [...waits.values()].filter(({ read }) => !except.includes(read.call ?? ''));
         const first =
@@ -57,19 +100,7 @@ export function waitsOf() {
             listener();
         }
     }
-    // invariant: any call told the engine is gone tells the polls, which would otherwise rest on their last good answer.
-    function broke() {
-        for (const then of breaks) {
-            then();
-        }
-    }
-    function onBreak(then: () => void) {
-        breaks.add(then);
-        return () => {
-            breaks.delete(then);
-        };
-    }
-    return { broke, dates, onBreak, update, waiting };
+    return { ...lossesOf(), dates, update, waiting };
 }
 
 export function acts({ call, input, word }: Request): boolean {

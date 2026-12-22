@@ -12,6 +12,7 @@ import { isPanic } from './panic.ts';
 
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
+export { told } from './inputs.ts';
 export type { Handler, Meta, Plan } from './meta.ts';
 export { isPanic } from './panic.ts';
 export {

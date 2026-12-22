@@ -15,10 +15,12 @@ export type Heard =
 /**
  * What a call that acts carries beside its input, as the engine reads it: the `target` it is made on, named once and
  * placed by the engine in its input; the yes, `confirmed`; or the name `typed` to give the word, which the engine holds
- * against the name of what the call destroys. A read carries none of them.
+ * against the name of what the call destroys. When the owner was shown another name than the target, `shown` is that
+ * name: the process holds the text typed against it and gives the engine the target. A read carries none of them.
  */
 export type Word = {
     readonly confirmed?: true;
+    readonly shown?: string;
     readonly target?: string;
     readonly typed?: string;
 };

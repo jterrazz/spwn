@@ -5,19 +5,23 @@ import { hold } from '../../../../../kernel/secret/value.ts';
 import type { Value } from '../../../../../kernel/secret/value.ts';
 import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 import { keychainLocked, keychainUntrusted } from '../../../contract/modes.ts';
-import type { Keychain } from '../../application/gateway/gateway.ts';
+import { different, taken, kept as whole } from '../../application/gateway/gateway.ts';
+import type { Added, Keychain } from '../../application/gateway/gateway.ts';
 import { unchained } from './screened.ts';
 
 // value: the service every item of the program is kept under, and no other: the door's own, which it matches whole.
 export const service = programService;
 
 // value: the statuses of the Security framework the keychain reads by name: no item answers, no keychain is at the
-// path, and a keychain that would have to ask a person, locked, which the door answers with the framework's user
+// path, an item already stands under the name (errSecDuplicateItem), what was read back is not what was handed
+// (errSecDecode), and a keychain that would have to ask a person, locked, which the door answers with the framework's user
 // interaction off (errSecAuthFailed), or with it on (errSecInteractionNotAllowed); and an item of an unlocked keychain
 // that does not trust this program, which the door answers as errSecNoAccessForItem to a read, and macOS as
 // errSecInvalidOwnerEdit to a delete by any program but the one at the path of its keeper.
 const notFound = -25_300;
 const noKeychain = -25_294;
+const duplicate = -25_299;
+const unlike = -26_275;
 const locked: ReadonlySet<number> = new Set([-25_293, -25_308]);
 const untrusted: ReadonlySet<number> = new Set([-25_243, -25_244]);
 
@@ -71,26 +75,70 @@ export class File implements Keychain {
         }
     }
 
+    // invariant: an item is looked for by reading it, which draws no prompt and also refuses an item this build may not
+    // open; what it read is overwritten at once.
+    async has(_context: Context, item: string): Promise<boolean> {
+        this.#sound(item);
+        const told = await this.#asked(async (door) => await door.read(this.#path, item));
+        if ('status' in told && told.status === notFound) {
+            return false;
+        }
+        this.#answered('check', item, told).fill(0);
+        return true;
+    }
+
+    // invariant: the door adds the item, reads it back and compares it itself, so no byte of the keychain comes back here;
+    // the copy it is handed is overwritten once it answered.
+    async add(_context: Context, item: string, value: Value): Promise<Added> {
+        this.#sound(item);
+        const plain = this.#plain(value);
+        try {
+            const told = await this.#asked(
+                async (door) => await door.add(this.#path, item, plain),
+                plain,
+            );
+            if ('status' in told && (told.status === duplicate || told.status === unlike)) {
+                return told.status === duplicate ? taken : different;
+            }
+            this.#answered('add', item, told);
+            return whole;
+        } finally {
+            plain.fill(0);
+        }
+    }
+
+    #plain(value: Value): Uint8Array {
+        const plain = value.reveal() ?? new Uint8Array();
+        if (plain.length === 0) {
+            throw new Error('the keychain keeps no blank value');
+        }
+        return plain;
+    }
+
     // invariant: macOS lets any program change the value of an item it may not read, so a keep first reads the item:
     // one that does not trust this program is refused as untrusted and left as it was, and the value read is
     // overwritten at once.
     async keep(_context: Context, item: string, value: Value): Promise<void> {
         this.#sound(item);
-        const plain = value.reveal() ?? new Uint8Array();
-        if (plain.length === 0) {
-            throw new Error('the keychain keeps no blank value');
+        const plain = this.#plain(value);
+        try {
+            const held = await this.#asked(
+                async (door) => await door.read(this.#path, item),
+                plain,
+            );
+            if ('value' in held) {
+                held.value.fill(0);
+            } else if (held.status !== notFound) {
+                throw this.#refused('keep', item, held);
+            }
+            const told = await this.#asked(
+                async (door) => await door.keep(this.#path, item, plain),
+                plain,
+            );
+            this.#answered('keep', item, told);
+        } finally {
+            plain.fill(0);
         }
-        const held = await this.#asked(async (door) => await door.read(this.#path, item), plain);
-        if ('value' in held) {
-            held.value.fill(0);
-        } else if (held.status !== notFound) {
-            throw this.#refused('keep', item, held);
-        }
-        const told = await this.#asked(
-            async (door) => await door.keep(this.#path, item, plain),
-            plain,
-        );
-        this.#answered('keep', item, told);
     }
 
     // invariant: an item that holds no bytes was not kept by the vault, which keeps no blank value, and is refused by its
@@ -105,7 +153,9 @@ export class File implements Keychain {
         if (plain.length === 0) {
             throw new Error(`the item ${item} of the keychain was not kept by the vault`);
         }
-        return hold(item, plain);
+        const value = hold(item, plain);
+        plain.fill(0);
+        return value;
     }
 
     // invariant: an item already gone is dropped, from a keychain that is there: the door answers a path at which no

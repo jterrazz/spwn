@@ -17,6 +17,7 @@ import type { Route } from '../../../../../application/routes/route.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
+import { Refusal } from '../../parts/refused.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule, TabModule } from '../../shell/modules.ts';
@@ -177,8 +178,8 @@ function useAround(devices: readonly Device[], machine: string) {
         }),
         [devices, extensions, library, machinefiles, now, operations, fleet],
     );
-    const acting = useActing(view);
-    return { acting, extensions, health, library, needs, operations };
+    const { acting, refused } = useActing(view, machine);
+    return { acting, extensions, health, library, needs, operations, refused };
 }
 
 // value: a listed tab: its own module's, or the generic one of an extension the fleet serves with no module.
@@ -210,7 +211,8 @@ function Placed({
 }): ReactElement {
     const { clock, fleet, tabs } = usePage();
     const { chosen } = usePicks();
-    const { acting, extensions, health, library, needs, operations } = useAround(devices, machine);
+    const around = useAround(devices, machine);
+    const { acting, extensions, health, library, needs, operations } = around;
     const info = useRead(fleet.device);
     const now = useNow();
     const seat = seatOf(
@@ -238,6 +240,7 @@ function Placed({
                 />
                 <Bar items={items} machine={machine} open={listed ? tab : 'overview'} />
             </div>
+            <Refusal refused={around.refused} />
             {operation === undefined ? null : (
                 <OperationCard acting={acting} clock={clock} operation={operation} />
             )}

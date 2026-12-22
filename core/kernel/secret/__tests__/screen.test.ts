@@ -160,6 +160,41 @@ const shapes: readonly (readonly [string, string, string])[] = [
     ],
 ];
 
+// value: a secret said beside its name, each as a tool prints it, and what is left of it.
+const said: readonly (readonly [string, (value: string) => string])[] = [
+    ['an option', (value) => token('login --pass', 'word ', value, ' --host db')],
+    ['an option of a token', (value) => token('gh --with-to', 'ken ', value)],
+    ['a line of settings', (value) => token('user: bob\npass', 'word: ', value, '\nport: 1')],
+    ['a value in a sentence', (value) => token('used to', 'ken: ', value, ' for dev')],
+    ['a value with spaces around', (value) => token('api_', 'key = ', value)],
+    ['JSON', (value) => token('{"pass', 'word": "', value, '", "port": 1}')],
+    ['curl', (value) => token('curl -fsS -', 'u bot:', value, ' https://x.dev')],
+    ['curl in full', (value) => token('curl --us', 'er bot:', value, ' https://x.dev')],
+    ['sshpass', (value) => token('sshpass -', 'p ', value, ' ssh dev')],
+    ['PASS', (value) => token('PA', 'SS=', value, ' run')],
+    ['KEY', (value) => token('K', 'EY=', value, ' run')],
+    ['a short name', (value) => token('DB_PA', 'SS=', value, ' run')],
+];
+
+const sentences: readonly string[] = [
+    '--password is required',
+    'pass --token or set GITHUB_TOKEN',
+    'use --password-file /run/secret',
+    'give it with --password <value>',
+    'invalid token: expired',
+    'the token: it has expired, sign in again',
+    'secret: not found',
+    'password: required',
+    'SyntaxError: Unexpected token: "return"',
+    'credential: /run/token cannot be read',
+    'docker run -u 1000:1000 alpine',
+    'COMPASS=north BYPASS=1 MONKEY=banana',
+    'export PASS=$SECRET KEY=/run/key',
+    '{"password": null, "token": ""}',
+    `a variable is handed under its own name, \`TOKEN: \${TOKEN}\`, never as a value`,
+    'the rule has to allow every command (NOPASSWD: ALL). One for apt-get alone does not',
+];
+
 const hex40 = '0a1b2c3d4e'.repeat(4);
 const hex64 = '0a1b2c3d'.repeat(8);
 
@@ -227,6 +262,10 @@ const hostile: readonly (readonly [string, string])[] = [
     ['queries', '&a.b-c'.repeat(32_000)],
     ['names of secrets with no value', 'password-token.api_key'.repeat(9000)],
     ['headers with no value', 'x-api-key-'.repeat(20_000)],
+    ['secrets said with no value', 'password: '.repeat(20_000)],
+    ['options with no value', '--password '.repeat(18_000)],
+    ['users with no secret', `curl ${'-u bot '.repeat(28_000)}`],
+    ['quotes that never end', 'token: "'.repeat(25_000)],
     ['cookies with no value', 'cookie: '.repeat(25_000)],
     ['URLs with no user', 'https://'.repeat(24_000)],
     ['a run of runs', 'Ab3dE5fG7hIj9kL1mNo3pQ5rSt7uV9wXy1 '.repeat(5600)],
@@ -240,6 +279,30 @@ describe('screen', () => {
         expect(shapes.map(([shape, text]) => [shape, ...screen(text)])).toStrictEqual(
             shapes.map(([shape, , want]) => [shape, want, true]),
         );
+    });
+
+    test.each(said)(
+        'a secret given by %s is withheld, and the words around it kept',
+        (_how, told) => {
+            // Given - a value of letters and digits, and one of letters alone
+            const values = [token('hunt', 'er2'), token('correct', 'horse')];
+
+            // Then - the marker takes the place of each that is sure to be a value
+            expect(screen(told(values[0] ?? ''))).toStrictEqual([
+                told(marker).replace(`"${marker}"`, marker),
+                true,
+            ]);
+            expect(kept(told(values[1] ?? '')).includes(values[1] ?? '')).toBe(
+                _how === 'a value in a sentence',
+            );
+        },
+    );
+
+    test.each(sentences)('a sentence that only names a secret is kept: %s', (text) => {
+        // Given - the words a person needs to read
+
+        // Then - none is cut
+        expect(kept(text)).toBe(text);
     });
 
     test('testTheMachinesOwnDataIsShown', () => {
