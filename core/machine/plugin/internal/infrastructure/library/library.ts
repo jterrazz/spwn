@@ -160,14 +160,12 @@ export function files(
             if (!found) {
                 return [undefined, false, '', ''];
             }
-            const parsed = document.parse(name, raw);
-            const manifest: Manifest | undefined = parsed[0];
-            const refusals = parsed[2];
+            const [manifest, root, refusals] = document.parse(name, raw);
             const said: readonly string[] =
                 refusals.length > 0 || manifest === undefined
                     ? refusals.sentences()
                     : unreached(manifest);
-            if (said.length > 0 || manifest === undefined) {
+            if (said.length > 0 || manifest === undefined || root === null) {
                 throw unfit.of(`${name}: ${said.join('; ')}`);
             }
             const [given, file, refused] = await served(context, kept, name, manifest);
@@ -185,7 +183,7 @@ export function files(
                 withInstallers(name, whole, scripts),
                 true,
                 source(raw, inputs),
-                runs(manifest, inputs),
+                runs(root, inputs),
             ];
         },
         plugins: async (context) => (names === undefined ? [] : await names(context)),

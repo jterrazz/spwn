@@ -79,8 +79,7 @@ async function sorted(context: Context, handed: Handed, machine: Machine): Promi
             continue;
         }
         const gone = record.way === 'script' ? await goneOf(context, machine, one) : undefined;
-        const says =
-            gone ?? stays(record, { changed: !same(record, one), forbidden, night });
+        const says = gone ?? stays(record, { changed: !same(record, one), forbidden, night });
         if (says === undefined) {
             moving.push(record);
         } else {

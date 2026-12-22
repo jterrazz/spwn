@@ -349,8 +349,8 @@ describe('later', () => {
         const mac = inWorld('bare macos', { beside: library, store: false });
         const [, [, installed]] = await keyed(mac, ['@fleet/tool']);
         mac.held.delete('brew');
-        library.set('@fleet/brewer', `${brewer}# one byte more\n`);
-        library.set('@fleet/tool', `${formula}# one byte more\n`);
+        library.set('@fleet/brewer', `${brewer}permissions: [full-disk-access]\n`);
+        library.set('@fleet/tool', `${formula}permissions: [full-disk-access]\n`);
 
         // When - the key is prepared and carried again on the word
         const [prepared, [carried, failed]] = await keyed(mac, ['@fleet/tool']);

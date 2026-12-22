@@ -85,8 +85,7 @@ export function acted(plugin: string, steps: readonly Given[]): Gave {
     };
 }
 
-// value: the sum a plugin's items are marked with: the one of what it does, which its words do not move; but the one of
-// its every byte while the home holds an item marked so, by an engine that knew no other, so it is not placed again.
+// value: the sum of what a plugin does, or the one of its every byte while the home holds an item an engine marked so.
 function sumFor({ runs, source }: Summed, home: Home): string {
     return [...home.at.values()].some((seen) => seen.text.includes(source)) ? source : runs;
 }

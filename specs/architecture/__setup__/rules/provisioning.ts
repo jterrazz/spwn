@@ -10,7 +10,7 @@ import {
     judgedBy,
     onlyOf,
 } from '../../../../core/machine/overview/specs/overview/__setup__/checked.ts';
-import { source } from '../../../../core/machine/plugin/internal/application/source.ts';
+import { runs, source } from '../../../../core/machine/plugin/internal/application/source.ts';
 import { resolve, unruled } from '../../../../core/machine/plugin/internal/domain/resolution.ts';
 import { probesIn } from '../../../../core/machine/plugin/specs/plugin/__setup__/batch.adapter.ts';
 import {
@@ -51,6 +51,13 @@ const bytes = (raw: string): Uint8Array => new TextEncoder().encode(raw);
 
 export function origin(text: string, ...contents: readonly string[]): string {
     return source(bytes(text), contents.map(bytes));
+}
+
+// value: the sum of what a plugin does, which its items are marked with.
+function marked(text: string, ...contents: readonly string[]): string {
+    const [, root] = manifest.parse('clock', text);
+    ok(root);
+    return runs(root, contents.map(bytes));
 }
 
 function prepared(text: string, ground: Ground) {
@@ -186,6 +193,7 @@ const machine: Machine = (text, ground = {}) => {
         prepare,
         refuse,
         elsewhere,
+        marked,
         origin,
         update,
         held: (...at) => held(mac ?? '', ...at),

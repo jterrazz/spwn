@@ -20,6 +20,7 @@ import {
     remote,
     served,
     skilled,
+    sourceOf,
     sumOf,
 } from '../__setup__/agented.ts';
 
@@ -354,7 +355,7 @@ describe('agents', () => {
         for (const one of ['claude', 'codex']) {
             machine.shelf.lay(
                 `@fleet/${one} on dev`,
-                `{"kind":"install","machine":"dev","plugin":"@fleet/${one}","way":"apt","names":["${one}"],"added":["${one}"],"source":"${sumOf(agent(one))}"}`,
+                `{"kind":"install","machine":"dev","plugin":"@fleet/${one}","way":"apt","names":["${one}"],"added":["${one}"],"source":"${sourceOf(agent(one))}"}`,
             );
         }
         const file = {

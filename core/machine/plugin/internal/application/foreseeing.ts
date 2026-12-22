@@ -140,8 +140,7 @@ function foreseeNames(
 }
 
 // invariant: the names of the plugins a plan may install are foreseen by manager; apt's once its lists are read, since
-// its questions say where they are. A plugin whose record is settled as its file stands asks its manager nothing. The
-// lists answered are the ones given.
+// its questions say where they are. A plugin whose record is settled as its file stands asks its manager nothing.
 export function foreseeing(
     reads: Reads,
     lists: Lists,

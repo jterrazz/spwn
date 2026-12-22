@@ -12,7 +12,7 @@ type Sums = { readonly runs: string; readonly source: string };
 
 // value: a plugin of a plan as a record is read against it: its name, the method chosen for the machine, and the sum of
 // what the Library gave of it.
-type Read = { readonly name: string; readonly method: Method } & Sums;
+type Read = Sums & { readonly name: string; readonly method: Method };
 
 // value: what a plan holds a recorded plugin against: the plugins named again, whether it marks a plugin whose file
 // changed instead of refusing it, as a Machinefile's key does, the machine's name, and whether what the record says was

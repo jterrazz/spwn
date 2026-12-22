@@ -503,9 +503,10 @@ The `packs` key waits for `plugins`. Together they plan a union.
 A [build](../image/composition.ts) uses `vm.image.bake` through the plugins
 key. Merely listing a pack for apply does not bake its plugins.
 
-- A plugin's `summary`, its `title` and its comments run nothing, so a change of
-  those alone installs nothing again and keeps no night. A record an
-  earlier engine made takes any byte as a change until the next install.
+- A plugin's `title`, its comments, each `summary` and the `fix` of a check
+  run nothing, so a change of those alone installs nothing again and keeps
+  no night. A record an earlier engine made takes any byte as a change until
+  the next install.
 - A changed source blocks a direct update that names the plugin, and an install
   that reaches it without its name. An update of everything leaves it, says so
   and moves the others. Review it and name it again for a direct
