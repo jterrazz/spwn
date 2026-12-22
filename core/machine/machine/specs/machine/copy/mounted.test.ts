@@ -50,25 +50,30 @@ describe('mounted', () => {
     test('a copy never replaces a folder with something mounted in it, whenever it was mounted', async () => {
         // Given - a mount in the folder before the copy, and one made once the folder is renamed aside
         const before = await over((site) => root + mountedAt(join(site, 'mnt')));
-        const during = await over(() => root, [
-            swapped,
-            `${swapped}; echo "${mountedAt('$t/old/mnt').trim()}" >> 'LIST'`,
-        ]);
+        const during = await over(
+            () => root,
+            [swapped, `${swapped}; echo "${mountedAt('$t/old/mnt').trim()}" >> 'LIST'`],
+        );
 
         // Then - both are refused and say why, with the folder whole at its name and nothing aside
-        for (const { at, exit, said } of [before, during]) {
-            expect([exit, text(join(at, 'site/mnt/theirs')), aside(at)]).toStrictEqual([
-                1,
-                'theirs',
-                [],
-            ]);
-            expect(said).toContain('something is mounted in ');
-        }
+        const kept = [before, during].map(({ at, exit, said }) => [
+            exit,
+            text(join(at, 'site/mnt/theirs')),
+            aside(at),
+            said.startsWith('something is mounted in '),
+        ]);
+        expect(kept).toStrictEqual([
+            [1, 'theirs', [], true],
+            [1, 'theirs', [], true],
+        ]);
     });
 
     test('a folder that could not be put back is kept and said, never taken away', async () => {
         // Given - a rename of what came that fails, and one of the old folder back that fails too
-        const { at, exit, said } = await over(() => root, [swapped, 'chmod 500 "$d"; false || back']);
+        const { at, exit, said } = await over(
+            () => root,
+            [swapped, 'chmod 500 "$d"; false || back'],
+        );
 
         // When - the folder of the machine is read again
         Bun.spawnSync(['/bin/chmod', '700', at]);

@@ -8,7 +8,7 @@ import { claude, local, owner, place, ran, roots, skill, world } from '../__setu
 describe('mounted', () => {
     afterEach(settled);
 
-    afterEach(() => {
+    afterAll(() => {
         for (const root of roots.splice(0)) {
             rmSync(root, { force: true, recursive: true });
         }

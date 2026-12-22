@@ -50,10 +50,7 @@ export function homed(
 
 // value: the same home, where another folder, or a link back to it, takes the name of the one an erase judged right
 // before it is renamed away.
-export function swapped(
-    home: string,
-    other = '/bin/mkdir -- "$f"; echo other > "$f/b"',
-): Home {
+export function swapped(home: string, other = '/bin/mkdir -- "$f"; echo other > "$f/b"'): Home {
     const run = shell(home, []);
     const renamed = '/bin/mv -- "$f" "$d"';
     const swap = `/bin/mv -- "$f" "$f.first"; ${other}`;
@@ -175,15 +172,15 @@ export function listing(
     ...changes: readonly (readonly [string, string])[]
 ): Home {
     const run = shell(home, []);
-    const pairs = [['/proc/self/mountinfo', list] as const, ...changes];
+    const said = (word: string): string => {
+        let changed = word.replaceAll('/proc/self/mountinfo', () => list);
+        for (const [from, to] of changes) {
+            changed = changed.replaceAll(from, () => to);
+        }
+        return changed;
+    };
     return guestHome(
         'dev',
-        async (context, command) =>
-            await run(
-                context,
-                command.map((word) =>
-                    pairs.reduce((said, [from, to]) => said.replaceAll(from, () => to), word),
-                ),
-            ),
+        async (context, command) => await run(context, command.map(said)),
     );
 }

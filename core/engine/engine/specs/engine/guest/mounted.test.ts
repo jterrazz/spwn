@@ -56,7 +56,12 @@ describe('mounted', () => {
         const beside = await refusal(door.erase(background(), '.npm'));
 
         // Then - each is refused with every file there, and the last one goes
-        expect(said).toStrictEqual([inIt, `${inIt.replace('.npm', '.npm moved')}`, inIt, `${inIt.replace('.npm', '.npm moved')}`]);
+        expect(said).toStrictEqual([
+            inIt,
+            `${inIt.replace('.npm', '.npm moved')}`,
+            inIt,
+            `${inIt.replace('.npm', '.npm moved')}`,
+        ]);
         expect(whole).toStrictEqual(['x', 'theirs', []]);
         expect([beside, existsSync(join(at, '.npm'))]).toStrictEqual(['kept', false]);
     });
@@ -84,10 +89,7 @@ describe('mounted', () => {
         const { at, list } = home();
         writeFileSync(list, root);
         const mount = mountedAt('$d/mnt').trim();
-        const door = listing(at, list, [
-            renamed,
-            `{ ${renamed}; echo "${mount}" >> '${list}'; }`,
-        ]);
+        const door = listing(at, list, [renamed, `{ ${renamed}; echo "${mount}" >> '${list}'; }`]);
 
         // When - it is erased
         const said = await refusal(door.erase(background(), '.npm'));

@@ -157,9 +157,9 @@ const acts = {
 
 // value: an erase that could not finish, with the name what is left has now, which the guest says by a number alone, and
 // the way out.
-function asideOf(machine: string, folder: string, said: string): Error {
+function asideOf(machine: string, folder: string, told: string): Error {
     const cut = folder.lastIndexOf('/') + 1;
-    const number = /^\d+$/u.test(said) ? said : '<number>';
+    const number = /^\d+$/u.test(told) ? told : '<number>';
     const now = `${folder.slice(0, cut)}.${folder.slice(cut)}.erased.${number}`;
     return failed.of(
         `${machine}: ${folder}: what is left of it is ~/${now}; unmount what is mounted in it, then remove it by hand`,

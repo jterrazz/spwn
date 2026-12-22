@@ -12,7 +12,8 @@ const notNamed = 6;
 // value: what it answers of a folder that is not there.
 export const notThere = 'not there';
 
-// invariant: a folder with a mount in it, or of which it cannot tell, is left whole.
+// invariant: a folder with a mount in it, or of which it cannot tell, is left whole. A look takes a while, so what is
+// mounted is read again after it.
 const whole = 'mounted "$at" || exit $?';
 
 // value: what clears one folder below a home, as a shell reads it: `$1` the home, `$2` the folder from it.
@@ -48,7 +49,6 @@ export function clearing(home: string, folder: string): readonly string[] {
 }
 
 // value: the same with nobody there: a folder in use, or of which it cannot tell, is left whole, said, and ends well.
-// invariant: a look takes a while, so what is mounted is read again after it.
 export function clearingUnused(home: string, folder: string): readonly string[] {
     return run([...reach, ...look, leaveUsed, whole, ...empty], home, folder);
 }
