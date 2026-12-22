@@ -74,18 +74,20 @@ run the executable in several terminals at once.
 - Help, `--version`, `use` and [completion](application/command/local.ts) need no
   running app. Completion prints a script for `bash`, `fish` or `zsh`. It refuses
   unsupported shells and edits no files. The [offers](infrastructure/outbound/terminal/commands.ts)
-  can include calls hidden from help and omit extension commands.
+  are the commands the help lists, the extensions' among them.
 - [Open](infrastructure/outbound/desktop/desktop.ts) asks macOS to launch the
   channel's bundle. `--background` asks to keep it hidden. Use a trusted directory.
   The project can replace `/usr/bin/open` via `cli.desktop`. A relative program
   path or a failed launch can stop the command. Check `spwn status` for readiness.
-- `preferences edit` requires all three streams to be terminals. Even with a
-  terminal, the executable supplies no preferences path or editor. It returns
-  `engine.no-home` before opening a file. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
-  used in tests requires an absolute program path and plain arguments.
-  It uses no shell and receives at most `HOME`, `TERM` and `LANG`.
-- For `init` supply `--name` when needed. The executable has no retry question
-  configured for a missing name.
+- `preferences edit` requires all three streams to be terminals. It runs the
+  editor `cli.editor` names, `/usr/bin/nano` by default, on your
+  `~/.config/<leaf>/preferences.yaml`. Spwn makes the folder and never the file.
+  `$EDITOR` is not read. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
+  requires an absolute program path and plain arguments. It uses no shell and
+  hands over at most `HOME`, `TERM` and `LANG`. `preferences show` says which
+  lines Spwn cannot read.
+- `init` with no `--name` asks a person for it once. In a pipe it is refused
+  and names the option. Control-C ends the question with exit 130.
 - [Status, doctor, logs, memory dump and uninstall](../engine/alone.ts) have handlers that can
   answer without the engine. A status read can report `open: false` successfully.
   Uninstall requires the engine to be closed and still checks confirmation.
@@ -136,7 +138,7 @@ Expect no Spwn JSON wrapper around the command's output.
 Text refusals normally show a sentence, a subject and a repair when available.
 Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.
 [Presenters](presentation/ui/view.ts) select tones. The [terminal adapter](infrastructure/outbound/terminal/forms.ts)
-chooses the escapes. Except for that header, the executable uses plain output even at a terminal.
+chooses the escapes, for a stream that is a terminal alone: a pipe, a file and `--json` hold none.
 Interactive operations can still require all three streams to be terminals.
 
 ## What should an example test?

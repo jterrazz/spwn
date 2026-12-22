@@ -1,5 +1,6 @@
 import { completionOf, noShell } from '@spwn/core/engine/engine/contract/completion';
 import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
+import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -72,7 +73,7 @@ async function seatedMaking(
     const run = new Run({
         data,
         drawn: out,
-        editor: 'nano -w',
+        editor: async () => await Promise.resolve('nano -w'),
         engine: unnamedMac(asked),
         inputs: (name) =>
             name === initCall
@@ -188,21 +189,25 @@ describe('terminal', () => {
         expect(asked).toStrictEqual([]);
     });
 
-    // invariant: what a shell completes is every command but the hidden ones, and the options `commands.yaml` gives a
-    // command no call answers, then `--json` and `--help`.
-    test('testTheCommandsTypedAreTheDeclaredOnesButTheHidden', () => {
-        // Given - a list of three commands, one of them hidden
-        const declared = Bun.YAML.parse(`commands:
-    - { name: open, group: spwn, inputs: [{ name: background, as: switch }] }
-    - { name: completion, group: spwn, inputs: [{ name: shell, as: argument }] }
-    - { name: internal engine, group: internal }
-`);
+    // invariant: what a shell completes is the calls the program answers but the hidden ones, by the words they are typed
+    // by, with the flags they read, then `--json` and `--help`.
+    test('testTheCommandsTypedAreTheCallsBoundButTheHidden', () => {
+        // Given - a program of two calls the command line binds, then the same with one of them hidden
+        const calls = [completionOf, editOf].map((declared) =>
+            bind(declared, async () => await Promise.resolve({})),
+        );
+        const shown = typed(new Program({ calls, name: 'spwn-next' }));
+        const hidden = typed(
+            new Program({ calls, hidden: new Set([editOf.name]), name: 'spwn-next' }),
+        );
 
-        // Then - the two shown are typed, each with its flags
-        expect(typed(declared, new Program({ calls: [], name: 'spwn-next' }), [])).toStrictEqual([
-            { flags: ['--json', '--help'], words: 'completion' },
-            { flags: ['--background', '--json', '--help'], words: 'open' },
+        // Then - each shown is typed with its flags, sorted by its words
+        const completed = { flags: ['--json', '--help'], words: 'completion' };
+        expect(shown).toStrictEqual([
+            completed,
+            { flags: ['--json', '--help'], words: 'preferences edit' },
         ]);
+        expect(hidden).toStrictEqual([completed]);
     });
 
     // invariant: `preferences edit` opens the owner's file in his editor only with a person at this terminal, and asks

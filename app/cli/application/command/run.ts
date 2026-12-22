@@ -33,7 +33,7 @@ export type Composed = {
     readonly data: Output;
     readonly desktop?: Desktop;
     readonly drawn: Output;
-    readonly editor?: string;
+    readonly editor?: (context: Context) => Promise<string>;
     readonly engine?: Engine;
     readonly header?: Header;
     readonly importing?: () => void;
@@ -123,7 +123,7 @@ export class Run {
         for (const answered of [opened, use, local, reached]) {
             const exit = await answered(this, context, out, args);
             if (exit !== undefined) {
-                return exit;
+                return answered === local && context.signal.aborted ? interrupted : exit;
             }
         }
         return await this.asked(context, out, this.judged(this.composed.placed?.(args) ?? args));
@@ -147,7 +147,7 @@ export class Run {
             }
             await engine?.ask(context, sent, answer);
         });
-        const again = error === undefined ? undefined : await asked(this, error, sent);
+        const again = error === undefined ? undefined : await asked(this, context, error, sent);
         if (again !== undefined && engine !== undefined) {
             error = await attempted(async () => {
                 await engine.ask(context, again, answer);

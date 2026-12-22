@@ -61,7 +61,7 @@ export async function local(
     args: readonly string[],
 ): Promise<number | undefined> {
     const {
-        editor = '',
+        editor,
         name = '',
         needsTerminal,
         preferences = '',
@@ -86,7 +86,7 @@ export async function local(
                     throw homeless.of('');
                 }
                 await prepare?.(asking);
-                const exit = (await seat?.edit(asking, editor, preferences)) ?? 0;
+                const exit = (await seat?.edit(asking, (await editor?.(asking)) ?? '', preferences)) ?? 0;
                 edited = exit === 0 ? 0 : 1;
                 return {};
             }),
@@ -115,7 +115,8 @@ export async function local(
 // asks its name. With no person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
 export async function asked(
     run: Run,
-    error: unknown,
+    context: Context,
+    refusal: unknown,
     args: readonly string[],
 ): Promise<readonly string[] | undefined> {
     const { inputs, named, questions = [], seat } = run.composed;
@@ -126,7 +127,7 @@ export async function asked(
     if (!found) {
         return undefined;
     }
-    const { code } = from(error).mode;
+    const { code } = from(refusal).mode;
     const question = questions.find((one) => one.call === call && one.refused.code === code);
     if (question === undefined || given(args, question.input) || !seat.here()) {
         return undefined;
@@ -137,7 +138,7 @@ export async function asked(
     }
     let typed = '';
     try {
-        typed = await seat.ask(input);
+        typed = await seat.ask(context, input);
     } catch {
         return undefined;
     }

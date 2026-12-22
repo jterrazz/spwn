@@ -26,7 +26,7 @@ export class Person implements Seat {
         return this.present;
     }
 
-    async ask(input: Input): Promise<string> {
+    async ask(_context: Context, input: Input): Promise<string> {
         this.asked.push(`${input.name}: ${input.help}`);
         return await Promise.resolve(this.answer);
     }

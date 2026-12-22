@@ -12,7 +12,8 @@ function asked(words: readonly string[], build: string): readonly [boolean, stri
 }
 
 // invariant: `--version` says the version then the build, the bare version for a run of the sources, and
-// `--version --json` the envelope the Json adapter writes of any document; other words are not answered here.
+// `--version --json` the envelope the Json adapter writes of any document; words of a command,
+// and `--version` after a lone `--`, are not answered here.
 function versionEnvelope(): void {
     const envelope = new Written();
     new Json(envelope).answer({
@@ -27,12 +28,16 @@ function versionEnvelope(): void {
         asked(['--json', '--version'], 'abc1234 2026-12-15'),
         asked(['--version', 'now'], 'abc1234 2026-12-15'),
         asked(['status'], 'abc1234 2026-12-15'),
+        asked(['machines', '--version'], 'abc1234 2026-12-15'),
+        asked(['--', '--version'], 'abc1234 2026-12-15'),
     ];
 
     expect(told).toStrictEqual([
         [true, 'v1.2.3 abc1234 2026-12-15\n'],
         [true, 'v1.2.3\n'],
         [true, envelope.said],
+        [false, ''],
+        [false, ''],
         [false, ''],
         [false, ''],
     ]);

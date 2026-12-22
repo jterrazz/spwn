@@ -46,7 +46,7 @@ function configurationPage(): string {
     text +=
         'The engine reads `configuration.yaml` from its starting directory at composition. A file value overrides the default. The [resolver](../../core/kernel/configuration/configuration.ts) refuses unknown keys and values of the wrong type. The engine does not read overrides from environment variables. Use `spwn configuration show` to see the resolved values.\n\n';
     text +=
-        '**Check the directory before running `spwn open`.** The [launcher](../../app/cli/infrastructure/outbound/desktop/desktop.ts) reads `cli.desktop` from its configuration file and can execute the absolute path specified there with the arguments for macOS open. Use a directory you trust.\n';
+        '**Check the directory before running `spwn open` or `spwn preferences edit`.** The [launcher](../../app/cli/infrastructure/outbound/desktop/desktop.ts) reads `cli.desktop` and `cli.editor` from its configuration file and can execute the absolute path specified there, the first with the arguments for macOS open, the second with your preferences file. Use a directory you trust.\n';
     for (const section of [...sections, ...faces]) {
         const rows = section.keys.map((key) => [
             `\`${key.name}\``,

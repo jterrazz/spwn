@@ -2,11 +2,12 @@ import type { Input } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
-// value: the person at this terminal, when one is there: whether one is, the input they type when asked, the editor
+// value: the person at this terminal, when one is there: whether one is, the input they type when asked, nothing once
+// interrupted, the editor
 // run on a file and the program run with its words, each at this terminal and ending with its status. Every program
 // is run from its words alone, never through a shell.
 export type Seat = {
-    readonly ask: (input: Input) => Promise<string>;
+    readonly ask: (context: Context, input: Input) => Promise<string>;
     readonly edit: (context: Context, editor: string, file: string) => Promise<number>;
     readonly here: () => boolean;
     readonly session: (

@@ -60,12 +60,14 @@ function fileIn(kernel: Kernel, folder: string): Parameters<typeof fileConfigura
     };
 }
 
-// invariant: the program `open` runs is the key `desktop` of the command line's section, read from the file of the
-// project alone, its default when the file sets none: never the environment, the window or the wire.
+// invariant: the program `open` runs is the key `desktop` of the command line's section and the editor of `preferences
+// edit` its key `editor`, each read from the file of the project alone, its default when the file sets none: never the
+// environment, the window or the wire.
 export function configuredIn(
     kernel: Kernel,
     folder: string,
     uid: number,
+    key: 'desktop' | 'editor' = 'desktop',
 ): (context: Context) => Promise<string> {
     return async (context) => {
         const sections = await fileConfiguration(fileIn(kernel, folder), uid).file(context);
@@ -74,7 +76,7 @@ export function configuredIn(
             [cliSection],
             own === undefined ? {} : { file: new Map([[cliSection.name, own]]) },
         );
-        return shaped(cliSection, resolved.get(cliSection.name) ?? new Map()).desktop;
+        return shaped(cliSection, resolved.get(cliSection.name) ?? new Map())[key];
     };
 }
 

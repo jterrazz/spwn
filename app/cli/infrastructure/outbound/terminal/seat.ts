@@ -47,6 +47,30 @@ export function handed(
     ];
 }
 
+type Standard = { readonly read: () => Promise<Uint8Array | undefined> };
+
+// value: one line typed at this terminal, read from the standard input, taken at the first question, up to its end of
+// line, or all of it when the input ends first.
+export function lined(take: () => Standard): () => Promise<string> {
+    let standard: Standard | undefined;
+    return async () => {
+        standard ??= take();
+        const decoder = new TextDecoder();
+        let read = '';
+        for (;;) {
+            const bytes = await standard.read();
+            if (bytes === undefined) {
+                return read;
+            }
+            read += decoder.decode(bytes, { stream: true });
+            const end = read.indexOf('\n');
+            if (end !== -1) {
+                return read.slice(0, end);
+            }
+        }
+    };
+}
+
 // value: the seat of the person at this terminal: whether one is there, read once as the command line starts, its
 // standard input, read as a person types it, its stream of refusals, where a question is asked, and the door a program
 // is run at the terminal through, with the environment it is handed.
@@ -76,11 +100,21 @@ export class Terminal implements Seat {
     }
 
     // invariant: a question is the help of the input, then its name, on the stream of refusals; its answer is the line
-    // typed, its spaces cut.
-    async ask(input: Input): Promise<string> {
+    // typed, its spaces cut. Interrupted, it waits for no line and answers none.
+    async ask(context: Context, input: Input): Promise<string> {
+        const { signal } = context;
+        const { promise, resolve } = Promise.withResolvers<string>();
+        const interrupted = (): void => {
+            resolve('');
+        };
+        signal.addEventListener('abort', interrupted, { once: true });
         this.#err.write(`${input.help}\n${input.name}: `);
-        const typed = await this.#in();
-        return typed.trim();
+        try {
+            const typed = await Promise.race([this.#in(), promise]);
+            return signal.aborted ? '' : typed.trim();
+        } finally {
+            signal.removeEventListener('abort', interrupted);
+        }
     }
 
     // invariant: the editor is run with no shell, as `editorOf` reads it, at this terminal; Spwn writes nothing of it.
