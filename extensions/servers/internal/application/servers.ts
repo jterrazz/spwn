@@ -104,15 +104,15 @@ function asking(name: string, given: string, before: string): string {
 // machine's own when only a choice for every machine made it a server.
 function marking(mark: {
     readonly by: string;
-    readonly kept: boolean;
     readonly name: string;
     readonly on: boolean;
+    readonly own: boolean;
 }): string {
-    const { by, kept, name, on } = mark;
+    const { by, name, on, own } = mark;
     if (!on) {
         return `Mark ${name} as a server`;
     }
-    return kept
+    return own
         ? `Leave ${name} marked as a server${by}`
         : `Mark ${name} as a server by its own switch: it is one today by a choice made for every machine`;
 }
@@ -135,15 +135,15 @@ export async function enabling(
     }
     const before = shown(await checked(context, machine));
     const by = file === '' ? '' : `, by ${file}`;
-    const kept = file !== '' || (await machine.turnedHere(context));
+    const own = file !== '' || (await machine.turnedHere(context));
     return {
         steps: [
-            marking({ by, kept, name, on }),
+            marking({ by, name, on, own }),
             asking(name, input.check === '' ? '' : shown(input.check), before),
             'Start nothing now or with the Mac, and bring nothing back when it stops',
         ],
         writes: [
-            ...(on && kept ? [] : [`the switch of servers on ${name}: on`]),
+            ...(on && own ? [] : [`the switch of servers on ${name}: on`]),
             ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
         ],
     };

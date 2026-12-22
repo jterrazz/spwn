@@ -41,7 +41,7 @@ Usage: `spwn-next automations remove <label> [--on <machine>] [--plan] [--confir
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<label>`: the label of the job, as automations list names it
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<label>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

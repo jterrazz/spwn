@@ -358,7 +358,7 @@ Usage: `spwn-next machines cp <source> <destination> [--overwrite] [--plan] [--j
 - `<source>`: what is copied: a file or a folder of this Mac, by its path, or of a machine, as <machine>:<path>
 - `<destination>`: where it goes: a path of this Mac or <machine>:<path>; a folder there takes it under its own name
 - `--overwrite`: replace what is already at the destination, a file or a folder, whole: a folder is never merged into the one there
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

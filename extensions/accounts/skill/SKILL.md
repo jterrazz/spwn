@@ -64,7 +64,7 @@ Usage: `spwn-next accounts sign-out <service> [--on <machine>] [--plan] [--yes] 
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<service>`: the service, as accounts list names it
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

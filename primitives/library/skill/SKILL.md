@@ -209,7 +209,7 @@ spwn-next sources update studio
 Usage: `spwn-next sources update [<name>] [--plan] [--json]`
 
 - `<name>`: one shared source; every one when absent
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
