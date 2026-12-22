@@ -175,6 +175,7 @@ publishes:
                 machine.no-image,
                 machine.bad-machinefile,
                 machine.preview-unread,
+                machine.preview-uncoverable,
                 machine.press-needed,
                 machine.unfollowed,
                 machine.host-failed,
