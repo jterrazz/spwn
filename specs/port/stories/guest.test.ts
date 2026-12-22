@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { OWN_TART } from '../../../app/cli/specs/__setup__/stories.global-setup.ts';
 import { background } from '../../../core/kernel/confirmation/context.ts';
@@ -82,16 +82,38 @@ function guest(fixture: string) {
 }
 
 describe('guest', () => {
-    test('every guest story is registered for Linux alone', () => {
-        // Given - the stories whose guest may fall back to This Mac
+    test('every story with guest replies runs on Linux alone', () => {
+        // Given - each fixture of the tree that answers for a guest, and the stories that may use it
+        const laid = [
+            ...new Bun.Glob('{app/cli,extensions/*}/specs/stories/**/replies.json').scanSync({
+                cwd: root,
+                dot: true,
+            }),
+        ];
         const listed = readFileSync(join(root, 'specs/port/stories-passing.txt'), 'utf8').split(
             '\n',
         );
+        const owned = laid.map((path) => {
+            const [folder = '', rest = ''] = path.split('/__fixtures__/');
+            return `${folder}/${rest.split('/')[0]}`;
+        });
 
-        // Then - each uses the platform suffix in the runner
-        for (const fixture of fixtures) {
-            const [owner = '', name = ''] = fixture.split('/');
-            expect(listed).toContain(`extensions/${owner}/specs/stories/${name}-linux.spec.yaml`);
+        // Then - each is listed under the platform suffix, and no other story names its fixture
+        expect(owned.toSorted()).toStrictEqual(
+            fixtures.map((one) => `extensions/${one.replace('/', '/specs/stories/')}`).toSorted(),
+        );
+        for (const story of owned) {
+            expect(listed).toContain(`${story}-linux.spec.yaml`);
+        }
+        const told = new Bun.Glob('{app/cli,extensions/*}/specs/stories/**/!(*-linux).spec.yaml');
+        for (const path of told.scanSync({ cwd: root })) {
+            const text = readFileSync(join(root, path), 'utf8');
+            const used = owned.filter(
+                (story) =>
+                    dirname(path) === dirname(story) &&
+                    text.includes(`/__fixtures__/${basename(story)}/`),
+            );
+            expect([path, used]).toStrictEqual([path, []]);
         }
     });
 

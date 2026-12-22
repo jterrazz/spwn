@@ -35,12 +35,14 @@ pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec
 The [CLI project](../../app/cli/studio.config.ts) normally selects the
 [passing stories](../../specs/port/stories-passing.txt). Include a new passing story there.
 The [coverage checks](../../specs/architecture/ceilings/) keep gaps from growing.
-Use the `-linux.spec.yaml` suffix for stories that need a fleet without
-This Mac. Both the passing list and full discovery exclude them on other
-systems. A guest with no matching reply can cause a call to fall back
-to the host. A disposable home alone cannot prevent that.
 Check that the intended stories ran. An empty selection proves nothing.
 `make test` runs the CLI project. `make skeleton` omits it.
+
+Use the `-linux.spec.yaml` suffix for stories that need a fleet without
+This Mac. The passing list and full discovery both leave them out on a Mac.
+A story whose fixture holds `replies.json` must carry it. When its guest has
+no matching reply, the call can fall back to the host, and a disposable home
+cannot prevent that.
 
 The [story rule](../../app/cli/specs/runner/stories/stories.test.ts)
 refuses a story's own `env` or `serve` and code beside the runner.
