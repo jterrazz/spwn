@@ -39,6 +39,20 @@ describe('erased', () => {
         },
     );
 
+    test.each([
+        ['Run `spwn images update macos`, which finishes it.', 'Finish updating macos?', true],
+        ['Run `spwn images delete next-macos --confirm next-macos`.', 'Update macos?', false],
+    ])('an update after a copy whose way out is "%s" asks "%s"', (repair, title, whole) => {
+        // Given - what an interrupted update left beside the image
+        const left = { name: 'next-macos', repair, size: UNSERVED, system: '', usedBy: UNSERVED };
+        const images = [{ ...left, state: 'interrupted' as const }];
+        const act = actOf(call('images.update', { image: 'macos' }), { ...engine, images }, every);
+
+        // Then - the copy is said to be there only when it is whole
+        expect(act.title).toBe(title);
+        expect(act.body.includes('already on this Mac; this puts it in place.')).toBe(whole);
+    });
+
     test('an interrupted image is named as it is, with no article', () => {
         // Given - an image whose own update was interrupted, and what a build left
         const images = ['macos-xcode', 'build-dev'].map((name) => ({

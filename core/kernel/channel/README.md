@@ -26,7 +26,8 @@ An ordinary mismatch disables that channel and its dependents.
 Both sides contribute dependencies. The [comparison tests](__tests__/compare.test.ts)
 show which channels remain available. [Link channels](../../../docs/reference/channels.md)
 lists the marks this build declares. The build label helps identify a peer.
-It never selects a translation. A disabled channel refuses calls in both
+It never selects a translation. The [sentence](sentence.ts) names the older
+of the two [versions](release.ts) as the Mac to update, and never a field. A disabled channel refuses calls in both
 directions. The [engine](../../engine/engine/internal/application/channels.ts)
 names `device`, `grants`, `permissions` and `vault` as guards.
 A [diagnostic read](../../engine/link/README.md) can still explain a guard

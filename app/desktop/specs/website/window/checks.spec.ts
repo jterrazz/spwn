@@ -5,7 +5,7 @@ import { failing } from './__setup__/checks.ts';
 import { browserOf, closed, originOf } from './__setup__/drawn.ts';
 import { builtAt, opened } from './__setup__/measure.ts';
 import { budgetAt } from './__setup__/state.ts';
-import type { Width } from './__setup__/state.ts';
+import type { State, Width } from './__setup__/state.ts';
 import { STATES } from './__setup__/states.ts';
 
 // value: each route a states file lists, once, under the smallest budget any of its states gives it at a width.
@@ -27,6 +27,11 @@ const SOURCES = [
     ['?unserved', ' unserved'],
 ] as const;
 
+// value: a state on a source that serves less: nothing pressed, and no later answer to wait for.
+function unserved({ awaits: _, ...state }: State, asked: string): State {
+    return { ...state, press: [], route: `${asked}${state.route}` };
+}
+
 const CASES = ROUTES.flatMap((state) =>
     SOURCES.filter(([asked]) => asked === '' || state.route.startsWith('#/')).flatMap(
         ([asked, said]) =>
@@ -35,10 +40,7 @@ const CASES = ROUTES.flatMap((state) =>
                     budget: budgetOf(state.route, width),
                     engine,
                     name: `${state.route === '' ? '(home)' : state.route}${said} ${engine} ${String(width)}`,
-                    state:
-                        asked === ''
-                            ? state
-                            : { ...state, press: [], route: `${asked}${state.route}` },
+                    state: asked === '' ? state : unserved(state, asked),
                     width,
                 })),
             ),

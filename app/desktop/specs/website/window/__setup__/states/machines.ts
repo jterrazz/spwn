@@ -1,5 +1,8 @@
 import type { Part, State } from '../state.ts';
 
+// value: the small chart of a row, drawn from the usage, which is answered after the machines.
+const CHART = '.tbl.fleet .spark.sm';
+
 // value: the parts of Machines (F5 C), each drawn by the same selector on both sides, since the page emits the demo's
 // value: class structure: the head, the filter bar, the cards, their heads and rows, and each cell of a row.
 const PARTS: readonly Part[] = [
@@ -19,7 +22,7 @@ const PARTS: readonly Part[] = [
     ['checks', '.tbl.fleet td.hc', '.tbl.fleet td.hc'],
     ['fraction', '.tbl.fleet td.hc .hfrac', '.tbl.fleet td.hc .hfrac'],
     ['load', '.tbl.fleet td.ldc .load', '.tbl.fleet td.ldc .load'],
-    ['spark', '.tbl.fleet .spark.sm', '.tbl.fleet .spark.sm'],
+    ['spark', CHART, CHART],
     ['meter', '.tbl.fleet .bm', '.tbl.fleet .bm'],
     ['phone', '.tbl.fleet td.pm .pmt', '.tbl.fleet td.pm .pmt'],
 ];
@@ -41,6 +44,7 @@ const TAB_PARTS: readonly Part[] = [
 
 export const STATES: readonly State[] = [
     {
+        awaits: CHART,
         budget: BUDGET,
         decided: [],
         demo: '/machines',
@@ -52,6 +56,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
+        awaits: CHART,
         budget: BUDGET,
         decided: [],
         demo: '/machines?checks=fail',
@@ -63,6 +68,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
+        awaits: CHART,
         budget: BUDGET,
         decided: [],
         demo: '/machines?host=mac-mini',
@@ -74,6 +80,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
+        awaits: CHART,
         decided: [],
         demo: '/machine/mac-mini/machines',
         id: 'device-tab',
