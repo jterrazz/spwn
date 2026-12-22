@@ -43,7 +43,7 @@ const goesOn = 75;
 // was lost or apt names an error.
 const answered = [
     '{ how = $1; sub(/:.*/, "", how); what = $0; sub(/^[^ ]* /, "", what) }',
-    'FILENAME == "said" { release = sub(/ (InRelease|Release|Release.gpg)( \\[[^]]*\\])?$/, "", what)',
+    String.raw`FILENAME == "said" { release = sub(/ (InRelease|Release|Release.gpg)( \[[^]]*\])?$/, "", what)`,
     'if (how == "E") broken = 1',
     'if (how == "Err") { if (release) lost[what] = 1; else broken = 1 }',
     'if (release && (how == "Hit" || how == "Get")) came[what] = 1; next }',

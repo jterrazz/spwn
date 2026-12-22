@@ -202,10 +202,10 @@ describe('archive', () => {
         readsTheArchive(dev, `${folder}\n${reached}${output}`, 100);
 
         // When - the install of tool is planned
-        const [, , said] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+        const told = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
 
         // Then - refused in apt's words
-        expect(said).toBe(
+        expect(told[2]).toBe(
             `plugins.step-failed: tool: apt's archive could not be read as the user: ${why}`,
         );
     });
@@ -254,7 +254,7 @@ describe('archive', () => {
             'three days',
             3 * 86_400 + 60,
             [
-                'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: its server did not answer',
+                'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: it could not be refreshed',
             ],
         ],
     ])(
@@ -290,10 +290,10 @@ describe('archive', () => {
         readsTheArchive(dev, `${folder}\n${reached}`, exit);
 
         // When - the install of tool is planned
-        const [, , said] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+        const told = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
 
         // Then - refused by what ended it
-        expect(said).toBe(
+        expect(told[2]).toBe(
             `plugins.step-failed: tool: apt's archive could not be read as the user: ${why}`,
         );
     });

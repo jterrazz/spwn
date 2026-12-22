@@ -238,14 +238,15 @@ fail authorization because its approved words lacked that version.
   update that needs another package removed is refused when its step
   runs. The answer names that package.
 
-  A read ends after 15 seconds of download with `plugins.list-downloading`.
-  The download goes on, 30 minutes at most, and the next plan joins it.
+    A read ends after 15 seconds of download with `plugins.list-downloading`.
+    The download goes on, 30 minutes at most, and the next plan joins it.
 
-  A source that answers and is refused (its signature, its key, its dates,
-  a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
-  others that do is passed over, and a plan says the age of its list once
-  it is over a day. apt ignores a Release older than the one it holds: it
-  keeps the newer list and says nothing, so the plan reads the newer.
+    A source that answers and is refused (its signature, its key, its dates,
+    a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
+    others that do is passed over, and a plan says the age of its list once
+    it is over a day. apt ignores a Release older than the one it holds: it
+    keeps the newer list and says nothing, so the plan reads the newer.
+
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.
   A formula must match the full name and report a stable version.
   An alias, old name or different full name can fail. Installation

@@ -83,7 +83,7 @@ export function agedOf(said: readonly string[], machine: string): string {
     const days = Math.floor(Math.max(...old.map((one) => one.ago)) / day);
     const age = days === 1 ? '1 day' : `${String(days)} days`;
     const names = old.map((one) => one.what).join(', ');
-    return `the package list of ${names} on ${machine} is ${age} old: its server did not answer`;
+    return `the package list of ${names} on ${machine} is ${age} old: it could not be refreshed`;
 }
 
 // value: how far apt says it is, from the last line of its progress (`dlstatus:25:36.5:Retrieving file 25 of 36`),
