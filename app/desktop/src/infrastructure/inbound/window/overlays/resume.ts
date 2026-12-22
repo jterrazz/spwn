@@ -98,8 +98,7 @@ async function advance(
     return call.name === 'machines.start' ? applying(id) : checking(id);
 }
 
-// invariant: a computer the press just made is still in that press until its setup takes it, so no second way forward
-// invariant: is offered between the two.
+// invariant: a computer the press just made stays in that press until its setup takes it.
 const held = (job: Creation | undefined): Setup | undefined =>
     job?.approved === true && job.done !== true ? doing['machines.start'] : undefined;
 

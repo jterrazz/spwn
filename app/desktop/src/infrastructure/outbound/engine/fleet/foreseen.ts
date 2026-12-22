@@ -8,7 +8,8 @@ import { plannedOf, previewOf } from './choices.ts';
 
 type Mine = (id: string) => boolean;
 
-const word = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+const word = (value: unknown): string | undefined =>
+    typeof value === 'string' ? value : undefined;
 
 // value: the system an image is made of, by the name its own file has in the Library. A name that says none is asked
 // value: for Linux, and what it does not say is left out.
@@ -73,11 +74,7 @@ export async function foreseenOf(
     attempt?: Attempt,
 ): Promise<Foreseen | undefined> {
     const input = { machinefile: file, ...targetOf(image) };
-    const told = await once(
-        link,
-        { call: 'machinefile.preview', input, word: {} },
-        attempt,
-    );
+    const told = await once(link, { call: 'machinefile.preview', input, word: {} }, attempt);
     return told.kind === 'answer' ? foreseen(told.answer, file) : undefined;
 }
 
@@ -88,11 +85,7 @@ export function coveredOf(link: Link, mine: Mine): NonNullable<Fleet['covered']>
             throw new Error('Select a change on a local machine.');
         }
         const input = { machine, press, preview: digest };
-        const told = await once(
-            link,
-            { call: 'machinefile.covered', input, word: {} },
-            attempt,
-        );
+        const told = await once(link, { call: 'machinefile.covered', input, word: {} }, attempt);
         const answer = told.kind === 'answer' ? told.answer : undefined;
         const held = isObject(answer) ? answer : {};
         const plan = plannedOf(

@@ -46,10 +46,13 @@ const answers =
     }) ?? [];
 // value: how many times a shelf says preview, by the proof of each of its files.
 async function shelf(proofs: readonly string[]): Promise<number> {
-    const files = proofs.map((proof, at) => ({ name: `job-${String(at)}`, summary: 'A job', proof }));
+    const files = proofs.map((proof, at) => ({
+        name: `job-${String(at)}`,
+        summary: 'A job',
+        proof,
+    }));
     const value =
-        libraryOf({ sources: [{ source: 'spwn', kinds: [{ kind: 'machinefile', files }] }] }) ??
-        [];
+        libraryOf({ sources: [{ source: 'spwn', kinds: [{ kind: 'machinefile', files }] }] }) ?? [];
     const route = { page: 'library', query: {} } as const;
     const result = await component.render(
         drawn(

@@ -249,7 +249,9 @@ async function settled(
         return changed ?? review;
     }
     const stopped = await install(fleet, approval, plan);
-    return stopped ?? (plan.steps.length > 0 ? await objection(fleet, approval, running) : undefined);
+    return (
+        stopped ?? (plan.steps.length > 0 ? await objection(fleet, approval, running) : undefined)
+    );
 }
 
 // invariant: the only path here is a live creation answer paired with its own operation.

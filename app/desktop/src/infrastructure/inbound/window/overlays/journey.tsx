@@ -160,19 +160,22 @@ function Progress({
     const entry = view.library.find((one) => one.id === job.file);
     return (
         <>
-        <Computer
-            actions={actions}
-            life={pending ? 'waking' : 'asleep'}
-            line={
-                pending && job.approved ? (
-                    <SetupLine at={0} part={operation.step / Math.max(1, operation.steps.length)} />
-                ) : null
-            }
-            mark={<Sign entry={entry} />}
-            says={<span role="status">{message || statusOf(job, pending)}</span>}
-            title={nameOf(job, pending)}
-        />
-        {pending ? <Ahead file={job.file} library={view.library} /> : null}
+            <Computer
+                actions={actions}
+                life={pending ? 'waking' : 'asleep'}
+                line={
+                    pending && job.approved ? (
+                        <SetupLine
+                            at={0}
+                            part={operation.step / Math.max(1, operation.steps.length)}
+                        />
+                    ) : null
+                }
+                mark={<Sign entry={entry} />}
+                says={<span role="status">{message || statusOf(job, pending)}</span>}
+                title={nameOf(job, pending)}
+            />
+            {pending ? <Ahead file={job.file} library={view.library} /> : null}
         </>
     );
 }

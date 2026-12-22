@@ -63,9 +63,7 @@ function Waits({
             <div>
                 <b>{one.name}</b>
                 <span>{needed || (again.tried && opened) ? says : 'Signed out'}</span>
-                {opened && one.command !== undefined ? (
-                    <Line command={one.command} />
-                ) : null}
+                {opened && one.command !== undefined ? <Line command={one.command} /> : null}
             </div>
             {opened ? (
                 <Button disabled={again.busy} press={again.run}>

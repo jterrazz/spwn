@@ -1,4 +1,3 @@
-import type { Foreseen } from './foreseen.ts';
 import type { EngineLine } from '../gateway/engine.ts';
 import type {
     Account,
@@ -9,6 +8,7 @@ import type {
     Serving,
     Storage,
 } from './exposed.ts';
+import type { Foreseen } from './foreseen.ts';
 import type {
     Call,
     Device,

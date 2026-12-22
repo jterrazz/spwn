@@ -5,8 +5,17 @@ export const difference =
 
 // value: the steps of a job with a pack and a script run as administrator, which no press covered before a preview.
 const steps = [
-    { key: 'plugins', does: 'install ruff (1.0) with uv for @spwn/ruff', run: 'uv tool install ruff==1.0' },
-    { key: 'plugins', does: 'run the install script of @spwn/setup:\necho set up', run: 'sh setup', root: true },
+    {
+        key: 'plugins',
+        does: 'install ruff (1.0) with uv for @spwn/ruff',
+        run: 'uv tool install ruff==1.0',
+    },
+    {
+        key: 'plugins',
+        does: 'run the install script of @spwn/setup:\necho set up',
+        run: 'sh setup',
+        root: true,
+    },
     { key: 'settings', does: 'set the time zone', run: 'timedatectl set-timezone UTC' },
 ];
 
@@ -33,7 +42,13 @@ function previewed(fault: string) {
         unknown: [
             { kind: 'held', key: '', says: 'what the image already holds' },
             ...(fault === 'foreseen open'
-                ? [{ kind: 'script', key: '', says: 'the script https://tools.example/install.sh serves' }]
+                ? [
+                      {
+                          kind: 'script',
+                          key: '',
+                          says: 'the script https://tools.example/install.sh serves',
+                      },
+                  ]
                 : []),
         ],
         coverable: fault !== 'foreseen open',

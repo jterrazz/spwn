@@ -7,7 +7,7 @@ import { digest } from './oneclick.ts';
 import { spawn } from './pressed.tsx';
 
 // value: the sentence in the sheet itself. The window also speaks it to a screen reader.
-const asked = within(dialog('Developer'), content('Check the steps again', { exact: false }));
+const told = within(dialog('Developer'), content('Check the steps again', { exact: false }));
 
 describe('foretold', () => {
     test('one press covers a job with a pack and a script once the engine foresees them', async () => {
@@ -16,7 +16,9 @@ describe('foretold', () => {
 
         // Then - the sheet holds nothing back, and the plan the engine compared is the one applied
         expect(sheet).toMatch(/Install 2 tools.*ruff · setup.*One click covers this list/u);
-        expect(sheet).toMatch(/administrator rights inside the new computer.*what the image already holds/u);
+        expect(sheet).toMatch(
+            /administrator rights inside the new computer.*what the image already holds/u,
+        );
         expect(header).toContain('Ready');
         expect(engine.of('machinefile.covered')).toHaveLength(1);
         expect(engine.of('machinefile.apply').map((one) => one.input)).toStrictEqual([
@@ -60,7 +62,7 @@ describe('foretold', () => {
         // Given - an engine that no longer holds the preview on screen
         let said = '';
         const { engine } = await spawn('foreseen stale', async (visitor) => {
-            await visitor.see(asked);
+            await visitor.see(told);
             said = document.querySelector('.spw')?.textContent ?? '';
             await visitor.click(button('Spawn it', { exact: false }));
             await visitor.see(button('Open terminal'));

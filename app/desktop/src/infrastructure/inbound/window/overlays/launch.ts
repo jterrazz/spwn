@@ -1,5 +1,5 @@
-import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
 import { pressWord } from '../../../../application/fleet/foreseen.ts';
+import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
 import { finishSetup, imaged, STAGES } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
@@ -109,7 +109,11 @@ function settle(around: Around, active: Creation, retry: ReturnType<typeof refus
     }
 }
 
-type Pressed = { readonly call: Call; readonly job: Job | undefined; readonly presses: readonly string[] };
+type Pressed = {
+    readonly call: Call;
+    readonly job: Job | undefined;
+    readonly presses: readonly string[];
+};
 
 // invariant: the preview on screen is tied to the computer the press makes, one word for each. A part nobody could
 // invariant: read before it ties nothing.
@@ -120,7 +124,11 @@ function tied(call: Call, shown: Job | undefined, count: number): Pressed {
         return { call, job, presses: [] };
     }
     const presses = Array.from({ length: count }, pressWord);
-    return { call: { ...call, inputs: { ...call.inputs, presses, preview: seen.digest } }, job, presses };
+    return {
+        call: { ...call, inputs: { ...call.inputs, presses, preview: seen.digest } },
+        job,
+        presses,
+    };
 }
 
 const moved = 'Spwn or this file changed since you opened it. Check the steps again.';

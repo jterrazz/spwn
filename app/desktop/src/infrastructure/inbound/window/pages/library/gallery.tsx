@@ -44,10 +44,10 @@ function Carded({
             spawn={() => {
                 every.spawn(entry);
             }}
-            told={told}
             tagged={(tag) => {
                 every.filter({ ...every.query, sector: '', tag });
             }}
+            told={told}
         />
     );
 }

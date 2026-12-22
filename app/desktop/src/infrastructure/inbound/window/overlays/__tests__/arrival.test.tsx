@@ -135,7 +135,9 @@ describe('arrival', () => {
 
         // Then - the window holds no secret and claims nothing before the check
         expect(calls).toStrictEqual(['terminal lab-2']);
-        expect(command).toContain('Paste this in the terminal, press Return and follow what it says.claude auth login');
+        expect(command).toContain(
+            'Paste this in the terminal, press Return and follow what it says.claude auth login',
+        );
         expect(still).toContain('Claude');
         expect(after).toContain('Ready.');
     });
