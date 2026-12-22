@@ -1,3 +1,4 @@
+import { shownAddress, userPart } from '../../../../kernel/secret/address.ts';
 import type { Install } from '../../../../plugin/manifest.ts';
 import { fetchedSafely, quoted } from './written.ts';
 
@@ -51,7 +52,7 @@ export function installSaid(from: Install): readonly string[] {
     }
     if (pkg !== undefined && !fetchedSafely(pkg.url)) {
         said.push(
-            `its installer package is fetched from ${quoted(pkg.url)}, which is no plain address of https: a package is fetched over https alone, with no space, no control letter and no user or password before its host`,
+            `its installer package is fetched from ${quoted(shownAddress(pkg.url))}${userPart(pkg.url)}, which is no plain address of https: a package is fetched over https alone, with no space, no control letter and no user or password before its host`,
         );
     }
     return said;
