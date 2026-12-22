@@ -2,7 +2,7 @@ import { packageData } from '@spwn/test/data';
 import { composeMachine, defineSeed, macos } from '@spwn/test/double';
 import type { Machine } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { Installed } from '../../../engine/system/contract/local.ts';
@@ -55,6 +55,16 @@ export function placed(data: string): Installed {
     };
 }
 
+const nonce = new Uint8Array(32).fill(7);
+
+// value: the identity of a guest laid in the engine's folder of guests, as the engine kept it when it made that guest.
+function identityIn(data: string, name: string): string {
+    const folder = join(data, 'vms', name);
+    const [directory, disk] = [statSync(folder), statSync(join(folder, 'disk.img'))];
+    const sum = createHash('sha256').update(nonce).digest('hex');
+    return [sum, directory.dev, directory.ino, disk.dev, disk.ino].join('/');
+}
+
 // value: the double of `tart` on a Mac of the emulator, holding a guest of each machine laid, the running ones held by
 // a run of `tart`; each guest's configuration laid in the engine's folder of guests too, where the engine reads it.
 export function guestsOf(data: string, laid: readonly Laid[]): Machine {
@@ -67,6 +77,8 @@ export function guestsOf(data: string, laid: readonly Laid[]): Machine {
     );
     for (const one of laid) {
         lay(join(data, 'vms', one.name, 'config.json'), '{}\n');
+        lay(join(data, 'vms', one.name, 'disk.img'), '');
+        lay(join(data, 'vms', one.name, '.spwn-guest'), nonce);
     }
     const seed = defineSeed({ files: Object.fromEntries(configs) });
     const double = composeMachine(macos, { data: packageData(), seeds: [seed] });
@@ -79,10 +91,11 @@ export function guestsOf(data: string, laid: readonly Laid[]): Machine {
 const encoder = new TextEncoder();
 
 // value: the record of a machine Spwn made, as the machine brick keeps it.
-function recordOf(one: Laid): Uint8Array {
+function recordOf(one: Laid, guest: string): Uint8Array {
     const image = one.image ?? 'base';
     return encoder.encode(
         JSON.stringify({
+            guest,
             id: one.name,
             image:
                 one.built === true ? `ghcr.io/cirruslabs/ubuntu@sha256:${'2'.repeat(64)}` : image,
@@ -98,6 +111,7 @@ function recordOf(one: Laid): Uint8Array {
 // as Spwn's, unless the proof says it has none, then each row the proof hands.
 export async function plant(
     shelf: Shelf | undefined,
+    data: string,
     laid: readonly Laid[],
     planted: readonly Row[],
 ): Promise<Shelf> {
@@ -106,7 +120,7 @@ export async function plant(
     }
     const context = background();
     for (const one of laid.filter((guest) => guest.recorded !== false)) {
-        await shelf.put(context, 'machine.machines', one.name, recordOf(one));
+        await shelf.put(context, 'machine.machines', one.name, recordOf(one, identityIn(data, one.name)));
     }
     for (const row of planted) {
         await shelf.put(context, row.store, row.key, row.document);

@@ -134,7 +134,7 @@ async function answer(
 
 // invariant: a refusal that carries a mark is a question about the very thing it names: the name typed here goes back
 // with that mark, as no option of the command, so a script has no words for it.
-async function named(
+async function word(
     run: Run,
     context: Context,
     refusal: FailureError,
@@ -145,8 +145,9 @@ async function named(
         return undefined;
     }
     const typed = await answer(seat, itsName, refusal.subject);
-    const word = shownAs(typedAs(context, typed), refusal.seen);
-    return typed === '' ? undefined : { args, context: word };
+    return typed === ''
+        ? undefined
+        : { args, context: shownAs(typedAs(context, typed), refusal.seen) };
 }
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
@@ -184,7 +185,7 @@ export async function asked(
 ): Promise<Again | undefined> {
     const refusal = from(error);
     if (refusal.seen !== '') {
-        return await named(run, context, refusal, args);
+        return await word(run, context, refusal, args);
     }
     const again = await filled(run, refusal, args);
     return again === undefined ? undefined : { args: again, context };

@@ -5,7 +5,8 @@ import { refused } from './modes.ts';
 import { listed, noun, refusal } from './refusal.ts';
 
 export { calls, machine } from './calls.ts';
-export type { Here, Open } from './calls.ts';
+export type { Open } from './calls.ts';
+export type { Here } from './named.ts';
 export { entries } from './entries.ts';
 export { claimed, home, homeless } from './home.ts';
 export type { Held } from './home.ts';

@@ -34,7 +34,7 @@ import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
 import { behindStart, lockedHere, lockedStart, networkFor } from './locked.ts';
-import { document, store, systemOf, verified } from './record.ts';
+import { creationIn, document, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
 import { shares, still } from './shares.ts';
@@ -269,6 +269,11 @@ export class Host {
 
     async rename(context: Context, id: string, name: string): Promise<void> {
         await renamed(context, this.book, id, name);
+    }
+
+    async creation(context: Context, id: string): Promise<string> {
+        const [kept] = await this.book.get(context, id);
+        return kept === undefined ? '' : creationIn(kept);
     }
 
     async made(context: Context, name: string): Promise<boolean> {

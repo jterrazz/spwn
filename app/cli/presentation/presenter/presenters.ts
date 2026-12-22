@@ -13,6 +13,11 @@ import { isDocument } from './read.ts';
 import { listed } from './rules.ts';
 import { freed, stored } from './storage.ts';
 
+function unmarked(document: unknown): unknown {
+    const entries = isDocument(document) ? Object.entries(document) : [];
+    return Object.fromEntries(entries.filter(([key]) => key !== 'seen'));
+}
+
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
 // name of the call; a page is drawn by `blocks.ts`, and any other document by `document.ts`.
 const presenters: Readonly<Record<string, (document: unknown, program: string) => View>> = {
@@ -29,6 +34,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machines.edit': machine,
     'machines.list': fleet,
     'machines.restart': machine,
+    'machines.show': (document) => drawn(unmarked(document)),
     'machines.start': machine,
     'machines.stop': machine,
     'machines.watch': fleet,
@@ -41,7 +47,8 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 
 // value: the keys of a call's document its text says in short, each with why: what a manager ran and wrote is the
 // machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
-// gigabytes to a tenth, as the Storage page says it; why a folder was not sized in words, never its code. `--json`
+// gigabytes to a tenth, as the Storage page says it; why a folder was not sized in words, never its code;
+// the mark of a machine as it was shown, which a window sends back and no person types. `--json`
 // carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.apply': ['output'],
@@ -49,6 +56,7 @@ const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.plan': ['run'],
     'machinefile.preview': ['run'],
     'machinefile.update': ['output'],
+    'machines.show': ['seen'],
     'storage.free': ['free'],
     'storage.show': ['free', 'images', 'size', 'used', 'why'],
 };
