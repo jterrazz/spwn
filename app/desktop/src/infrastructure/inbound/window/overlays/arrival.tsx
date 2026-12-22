@@ -221,6 +221,7 @@ export function Arrival(props: Arrived): ReactElement {
                 }
                 title={machine.name}
             />
+            {setup.other === true ? <Other open={leave} /> : null}
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
                 <div>
@@ -240,7 +241,6 @@ export function Arrival(props: Arrived): ReactElement {
                     )}
                 </div>
             </div>
-            {setup.other === true ? <Other open={leave} /> : null}
             <Rest installed={setup.installed ?? []} leave={leave} />
         </>
     );
