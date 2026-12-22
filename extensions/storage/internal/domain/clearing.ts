@@ -13,8 +13,8 @@ const notNamed = 6;
 export const notThere = 'not there';
 
 // invariant: a folder with a mount in it, or of which it cannot tell, is left whole. A look takes a while, so what is
-// mounted is read again after it.
-const whole = 'mounted "$at" || exit $?';
+// mounted is read again after it. A plain file at the name holds nothing, and goes.
+const whole = '[ ! -d "$at" ] || mounted "$at" || exit $?';
 
 // value: what clears one folder below a home, as a shell reads it: `$1` the home, `$2` the folder from it.
 // invariant: it takes a whole path and a folder of the table alone, walks down from the home one part at a time and

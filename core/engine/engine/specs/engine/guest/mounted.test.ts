@@ -141,6 +141,26 @@ describe('mounted', () => {
         );
     });
 
+    test('another folder that cannot be given its name back is said whole, never a rest to remove', async () => {
+        // Given - another folder put at the name right before the rename, and a third right after it
+        const { at, list } = home();
+        writeFileSync(list, root);
+        const door = listing(at, list, [
+            renamed,
+            `{ /bin/mv -- "$f" "$f.first"; /bin/mkdir -- "$f"; echo b > "$f/b"; ${renamed}; /bin/mkdir -- "$f"; }`,
+        ]);
+
+        // When - the folder is erased
+        const said = await refusal(door.erase(context, '.npm'));
+
+        // Then - each folder is whole, and the other one is named with its way back
+        const [left = ''] = hidden(at);
+        expect([textOf(at, `${left}/b`), textOf(at, '.npm.first/a')]).toStrictEqual(['b\n', 'x']);
+        expect(said).toBe(
+            `system.failed: dev: .npm: another folder took its name meanwhile and is whole at ~/${left}; give it its name back by hand`,
+        );
+    });
+
     test('a folder that moved behind a link back to it is not said erased', async () => {
         // Given - the folder moved aside, and a link back to it at its name, once the erase judged it
         const { at } = home();

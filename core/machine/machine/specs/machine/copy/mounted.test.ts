@@ -84,6 +84,26 @@ describe('mounted', () => {
         expect(said).toContain(`is now ${join(at, left, 'old')}`);
     });
 
+    test('a folder whose name is taken is kept aside and said, never put inside what took it', async () => {
+        // Given - a mount seen once the folder is aside, and what came that cannot be moved out of its name
+        const { at, exit, said } = await over(
+            () => root,
+            [
+                `${swapped}\n  free "$t/old" || { echo "$in" >&2; mv -- "$p" "$t/new"; back; }`,
+                'mkdir "$p"; back',
+            ],
+        );
+
+        // Then - it is whole aside, under the name it says, and what took its name holds nothing of it
+        const [left = ''] = aside(at);
+        expect([exit, names(join(at, 'site')), names(join(at, left, 'old'))]).toStrictEqual([
+            1,
+            [],
+            ['mnt'],
+        ]);
+        expect(said).toContain(`is now ${join(at, left, 'old')}`);
+    });
+
     test('a folder with nothing mounted in it is replaced', async () => {
         // Given - a mount beside the folder alone
         const { at, exit } = await over((site) => root + mountedAt(`${site}s`));

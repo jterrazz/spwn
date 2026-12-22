@@ -14,11 +14,12 @@ const written = [
 ];
 
 // invariant: a Mac lists each mount as `<what> on <where> (<how>)`, its path as it is, so a folder whose own path holds
-// a line break is not told.
+// a line break is not told. The folder is compared with the start of the whole place, never with a part of it.
 const mac = [
     `case "$here" in (*'\n'*) exit ${String(mountsUnread)};; esac`,
     `list=$(/sbin/mount) && [ -n "$list" ] || exit ${String(mountsUnread)}`,
-    `case "$list" in (*"$here ("*|*"$here/"*) exit ${String(mountedIn)};; esac; exit 0`,
+    "set -f; IFS='\n'",
+    `for line in $list; do case "\${line% (*}" in (*" on $here"|*" on $here/"*) exit ${String(mountedIn)};; (*" on /"*) ;; (*) exit ${String(mountsUnread)};; esac; done; exit 0`,
 ];
 
 // value: the function `mounted` of a shell script, `$1` a folder: it ends well when nothing is mounted at it or in it,

@@ -136,7 +136,7 @@ elif there; then
   free() { [ -L "$1" ] || [ ! -d "$1" ] || mounted "$1"; }
   in="something is mounted in $p, or what is mounted there could not be read: unmount it, then copy again"
   free "$p" || { echo "$in" >&2; exit 1; }
-  back() { mv -- "$t/old" "$p" || { trap - EXIT; echo "what was at $p is now $t/old" >&2; }; exit 1; }
+  back() { { ! there && mv -- "$t/old" "$p"; } || { trap - EXIT; echo "what was at $p is now $t/old" >&2; }; exit 1; }
   mv -- "$p" "$t/old" || exit 1
   mv -- "$t/new" "$p" || back
   free "$t/old" || { echo "$in" >&2; mv -- "$p" "$t/new"; back; }

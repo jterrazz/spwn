@@ -83,6 +83,17 @@ describe('mounted', () => {
         );
     });
 
+    test('a plain file at the name of a cache folder goes, whatever is mounted elsewhere', () => {
+        // Given - a home whose .cache is a file
+        const home = laid({ '.cache': 'a' });
+
+        // When - it is freed
+        const { exit } = shellOf(home).boot().run(clearing(home, '.cache'));
+
+        // Then - it is gone
+        expect([exit, existsSync(join(home, '.cache'))]).toStrictEqual([0, false]);
+    });
+
     test('something mounted while a night looks who uses the folder leaves it whole', () => {
         // Given - a home whose .cache gets a mount as the look at the programs begins
         const home = laid({ '.cache/mnt/a': 'a' });
