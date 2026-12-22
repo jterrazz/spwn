@@ -1,16 +1,26 @@
 import { createHash } from 'node:crypto';
 
+import type { Machine } from '../../../../extension/machine.ts';
 import { needed } from '../../../../kernel/confirmation/confirmation.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { Changes } from '../../contract/levels.ts';
 import type { Shared } from '../domain/level.ts';
 
 type Change = Changes[number];
+// value: what becomes of a machine by a choice made above it: left as its own choice has it, settled already, its
+// interrupted note to repair or not, not reached while it is stopped, or changed through its handle.
+export type Way =
+    | { readonly handle: Machine; readonly kind: 'changes' }
+    | { readonly kind: 'left' | 'stopped' }
+    | { readonly kind: 'settled'; readonly repairs: boolean };
+
 export type Step = {
     readonly machine: string;
     readonly snapshot: readonly unknown[];
     readonly changed: boolean | undefined;
     readonly apply: () => Promise<Change>;
+    readonly value: string | undefined;
+    readonly way: () => Promise<Way>;
 };
 
 // invariant: a question leaves no mutable approval behind. The caller echoes the digest of its own snapshot.

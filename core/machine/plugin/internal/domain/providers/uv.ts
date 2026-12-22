@@ -74,7 +74,7 @@ export const uv: Provider = {
     dump: { asks: ['uv', 'tool', 'list'], holds: listed },
     exact: {
         asks: (name) => ['curl', '-fsSL', '--globoff', ...within(index), indexOf(name)],
-        unheard: (name, exit) => unheard(indexOf(name), exit, index),
+        unheard: (name, { exit }) => unheard(indexOf(name), exit, index),
         holds,
     },
     globals: { asks: ['/bin/sh', '-c', holding, 'uv'], broken, names: tools, normal },

@@ -15,6 +15,7 @@ import type { Here } from '../../../host/host.ts';
 import type { Left } from './doctor.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
+import type { Looking } from './looked.ts';
 import type { Briefed } from './pages.ts';
 import type { Declared } from './switches.ts';
 
@@ -39,7 +40,7 @@ export type Fleet = Partial<Reached> & {
     // value: the public machine a word names. Build guests are visible only through the internal lookup.
     readonly resolve?: (context: Context, machine: string) => Promise<Found>;
     readonly calls?: readonly Handler[];
-    readonly looking?: (context: Context) => Context;
+    readonly looking?: Looking;
     readonly wake?: () => void;
     // value: the creation of the machine a word names, its id, an `@`, then when its record was written, which every
     // record the engine keeps about it is keyed by (plan amendment 206); none keys each by the word.
