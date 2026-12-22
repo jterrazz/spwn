@@ -74,7 +74,8 @@ async function listed(
     return !old;
 }
 
-// invariant: the page of a setup says itself what a review waits for, then is as it was.
+// invariant: the page of a setup says itself what a review waits for, then is as it was. Only what an installation left
+// invariant: undone is called the rest.
 async function questioned(
     call: Call,
     attempt: Attempt,
@@ -90,7 +91,7 @@ async function questioned(
     };
     try {
         const act = await reviewed(call, view, fleet, { ...attempt, coming });
-        return act && call.name === 'machinefile.apply'
+        return act && setup.failed?.act === 'machinefile.apply'
             ? { ...act, title: `Install the rest on ${name}?` }
             : act;
     } finally {

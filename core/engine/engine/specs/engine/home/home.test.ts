@@ -106,4 +106,14 @@ describe('home', () => {
             refused.includes('kept/a'),
         ]).toStrictEqual([false, '', false, false]);
     });
+
+    test('a home that is not handed never sends its owner to This Mac', () => {
+        // Given - the refusal of a machine whose home is not handed
+        const { repair } = homeless;
+
+        // Then - it says to look at the machine itself, since the same act on This Mac would change its files
+        expect(repair).toBe(
+            'check that the machine is running, or reach its files by a command run there',
+        );
+    });
 });

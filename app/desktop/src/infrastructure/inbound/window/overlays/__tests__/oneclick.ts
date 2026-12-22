@@ -243,8 +243,16 @@ function pairOf(fault: string) {
 
 // value: the computers whose list of software came.
 export const listed = new Set<string>();
-const unlisted = (fault: string, call: string, id: string): boolean =>
-    fault.endsWith('coming') && call === 'machinefile.plan' && !listed.has(id);
+
+// value: what an engine refuses: a plan whose list has not come, or an installation that stops.
+function refusalOf(fault: string, call: string, id: string): string | undefined {
+    if (fault.endsWith('coming') && call === 'machinefile.plan' && !listed.has(id)) {
+        return refusals.listDownloading;
+    }
+    return fault.endsWith('stopped') && call === 'machinefile.apply'
+        ? refusals.interrupted
+        : undefined;
+}
 
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
@@ -289,6 +297,7 @@ export function workstation(fault = '', seed = 1) {
         const tell: Tell = (data) => {
             heard(line(data));
         };
+        const refusal = refusalOf(fault, call, guest.id);
         if (call === 'machines.watch') {
             if (!silent()) {
                 tell({ each: { machines: machines() } });
@@ -296,8 +305,8 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
-            } else if (unlisted(fault, call, guest.id)) {
-                tell({ failure: { code: refusals.listDownloading, when: 'not yet' } });
+            } else if (refusal !== undefined) {
+                tell({ failure: { code: refusal, when: 'not yet' } });
             } else {
                 tell({ answer: reply(call, String(input.key)) });
             }

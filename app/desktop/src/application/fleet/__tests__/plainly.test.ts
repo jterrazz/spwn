@@ -32,7 +32,7 @@ describe('plainly', () => {
         ]);
     });
 
-    test('a program is called as the Library calls it, and a version nobody chose is the newest', () => {
+    test('a program is called as the Library calls it, and a version nobody chose is said so', () => {
         // Given - a titled plugin, one with no title, and the same install with and without an administrator
         const [entry] = engine.library;
         const git = { plugin: '@spwn/git', says: 'x', version: 'chosen at install' };
@@ -56,10 +56,10 @@ describe('plainly', () => {
         expect(lines).toStrictEqual([
             {
                 note: 'needs administrator rights',
-                text: 'Install Git, newest version',
+                text: 'Install Git, version chosen at install',
                 tone: 'warn',
             },
-            { text: 'Install Git, newest version' },
+            { text: 'Install Git, version chosen at install' },
             { text: 'Install Job workspace' },
         ]);
     });

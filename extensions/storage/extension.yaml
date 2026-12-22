@@ -1,5 +1,5 @@
 extension: storage
-summary: 'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.'
+summary: 'See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.'
 status: living
 space: machine
 grants:
@@ -42,8 +42,8 @@ commands:
           - storage.home-cache
       question:
           title: 'Free this space?'
-          detail: 'What the machine can rebuild is deleted from its disk.'
-          loses: 'Caches and downloads, which are fetched or built again.'
+          detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.'
+          loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache. Close what uses it first.'
     - call: storage.erase
       on: machine
       plans: true
@@ -60,7 +60,7 @@ commands:
           - storage.not-erased
       question:
           title: 'Erase the data of this plugin?'
-          detail: 'What the plugin keeps in the home of This Mac is deleted.'
+          detail: 'What the plugin keeps in the home of the machine is deleted.'
           loses: 'Its data, which nothing rebuilds.'
     - call: storage.move
       on: machine

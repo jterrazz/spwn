@@ -79,7 +79,7 @@ describe('composed', () => {
             state: folder(),
             system: {
                 ...system,
-                sessions: { ...system.sessions, booted: system.sessions.booted, here: unsaid },
+                sessions: { alive: unsaid, booted: unsaid, here: unsaid, numbers: unsaid },
             },
         });
 

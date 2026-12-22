@@ -58,6 +58,27 @@ export async function preview(
     return page;
 }
 
+/** The new window on a query of the proof build, as wide as asked. */
+export async function windowOn(
+    site: Site,
+    engine: Engine,
+    asked: { readonly query: string; readonly route: string; readonly width: number },
+): Promise<Page> {
+    const window = await opened(await browserOf(engine), 1440);
+    const page: Page = window.page;
+    await page.setViewportSize({ height: 900, width: asked.width });
+    await page.goto(`${await originOf(site)}/proof.html?${asked.query}#/${asked.route}`);
+    await page.locator('main h1').waitFor();
+    return page;
+}
+
+/** Every transition of the page ended. */
+export async function still(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        await Promise.all(document.getAnimations().map(async (one) => await one.finished));
+    });
+}
+
 export async function shown(page: Page, selector: string, index = 0): Promise<void> {
     await page.locator(selector).nth(index).waitFor();
 }
@@ -67,7 +88,7 @@ export async function textOn(page: Page, text: RegExp | string): Promise<void> {
 }
 
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {
-    await page.locator('main .waiting').waitFor({ state, timeout: 3000 });
+    await page.locator('main .notices').waitFor({ state, timeout: 3000 });
 }
 
 export async function diskShown(
@@ -85,3 +106,13 @@ export async function diskShown(
         .first()
         .waitFor({ state, timeout: 3000 });
 }
+
+/** Where a part is drawn, empty when it is not. */
+export async function boxOf(item: Locator) {
+    const box = await item.boundingBox();
+    return box ?? { height: 0, width: 0, x: 0, y: 0 };
+}
+
+/** Whether a text is drawn without a cut. */
+export const whole = async (item: Locator): Promise<boolean> =>
+    await item.evaluate((element) => element.scrollWidth <= element.clientWidth);

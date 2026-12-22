@@ -58,6 +58,7 @@ export type Cache = {
 export const caches: readonly Cache[] = [
     { folder: 'Library/Developer/Xcode/DerivedData', goes: 'derived data', plugin: 'xcode' },
     { folder: '.npm/_cacache', goes: 'npm cache', plugin: 'npm' },
+    { folder: '.cache', goes: 'the whole .cache', plugin: 'every program' },
 ];
 
 // value: what one read of a folder's size said: its megabytes, that it is not there, that it could not be read, or
@@ -67,6 +68,14 @@ export type Sized = number;
 export const absent: Sized = -1;
 export const unread: Sized = -2;
 export const slow: Sized = -3;
+
+// value: a size as a person reads it before the folder goes; one that is not known is said so.
+export function sizeSaid(measured: Sized): string {
+    if (measured === slow) {
+        return 'its size took too long to measure';
+    }
+    return measured < 0 ? 'its size could not be measured' : `${String(measured)} MB`;
+}
 
 const sized = /^\d+\t/mu;
 

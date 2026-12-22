@@ -11,7 +11,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 
 ## storage show
 
-Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
+Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.
 
 ```sh
 spwn-next storage show dev
@@ -35,62 +35,65 @@ Free what a machine can rebuild, and answer what is free after.
 spwn-next storage free --on dev --yes
 ```
 
-Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--yes] [--json]`
+Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--plan] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `--folder`: the folder of the home a free empties, `.cache`: typed on This Mac, whose .cache holds every program of the owner
+- `--folder`: the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
-- `storage.not-freed` (failed, exit 1): the machine did not let its caches go. Repair: check what holds them on the machine, then run it again.
-- `storage.home-cache` (refused, exit 2): on This Mac a free empties the home's .cache only when the owner types --folder .cache, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty it whole.
+- `storage.not-freed` (failed, exit 1): a cache folder was not cleared whole, so no space is said freed. Repair: check each folder it names on the machine, then run it again.
+- `storage.home-cache` (refused, exit 2): --folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
 ## storage erase
 
-Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.
+Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.
 
 ```sh
 spwn-next storage erase npm --confirm npm
 ```
 
-Usage: `spwn-next storage erase <plugin> [--on <machine>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next storage erase <plugin> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose data is erased
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `storage.no-data` (not-found, exit 2): the plugin keeps nothing in the home that an erase takes. Repair: name a plugin whose data the Storage page shows.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
-- `storage.no-home` (refused, exit 2): the files of a home are erased and moved on This Mac alone. Repair: run it for This Mac.
+- `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 
 ## storage move
 
-Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.
+Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.
 
 ```sh
 spwn-next storage move npm --confirm npm
 ```
 
-Usage: `spwn-next storage move <plugin> [--on <machine>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next storage move <plugin> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose folder is moved
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `storage.not-misplaced` (not-found, exit 2): Spwn found no folder it can move for this plugin. Repair: only npm supports moving data. Check that .npm exists and that .npmrc sets cache to a separate folder under the home.
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
-- `storage.no-home` (refused, exit 2): the files of a home are erased and moved on This Mac alone. Repair: run it for This Mac.
+- `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.unsaid` (failed, exit 1): the tool's settings do not say where it keeps its folder now as a path below the home, so nothing moved. Repair: set the place in the tool's settings as a path below the home, then run it again.
 - `storage.held` (refused, exit 2): something is already where the tool keeps its folder now, which a move never replaces, so nothing moved. Repair: move or erase what is there yourself, then run it again.
 - `storage.not-moved` (failed, exit 1): the folder could not be moved whole, and what did not land is still where it was. Repair: check the free space and what holds the folder, then run it again.
