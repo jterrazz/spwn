@@ -69,6 +69,11 @@ may have to install a missing manager first. `via` allows no fallback.
 manager covers, as do `--manager` and `--to`. For Homebrew, `brew` includes
 formulae and casks. `cask` covers only casks.
 
+A manager is absent only when the machine's shell [says so](internal/application/held.ts).
+It then holds nothing. A manager that is there and cannot list what it holds
+stops the read. If you delete a manager that Spwn installed by a script, the
+next plan shows the steps that bring it back.
+
 Direct plan, install, move and update read the [followed policy](internal/application/followed.ts)
 and pins if available. A record, even an unfinished one, or a detected
 installation can keep an item with its existing manager. A deny or a
@@ -138,6 +143,8 @@ bytes with the plan digest. An install with `--seen` refuses if the
 address now serves other bytes. Without `--seen` a confirmed install
 runs what the address serves then. A [direct update](internal/application/updating.ts)
 fetches and trusts the script again. Inline scripts and local installer files have no such update step.
+A manager you took off the machine by hand is left out of an update, which says
+so: an apply brings it back.
 
 A confirmed install can [download](internal/application/fetching.ts) the
 body while recomputing the plan, before checking `--seen` or asking for

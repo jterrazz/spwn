@@ -98,6 +98,22 @@ describe('foretold', () => {
         expect(strict(plan[1], foretold).steps).toStrictEqual(said(done[1]));
     });
 
+    test('an update that leaves a manager taken off by hand says so in its plan, as once done', async () => {
+        // Given - a machine whose uv was brought by Spwn, then taken off it by hand
+        const dev = inWorld('linux', { store: true });
+        const [installed] = await dev.command(...installing('@spwn/uv'));
+        dev.held.delete('uv');
+
+        // When - the update is asked for its plan, then runs
+        const plan = await dev.command(...planOf(updating('@spwn/uv')));
+        const done = await dev.command(...updating('@spwn/uv'));
+
+        // Then - both say the manager is left, and nothing else
+        const { notices = [] } = strict(done[1], changed);
+        expect([installed, plan[0], done[0], notices.length]).toStrictEqual([0, 0, 0, 1]);
+        expect(strict(plan[1], foretold).steps).toStrictEqual(notices);
+    });
+
     test('an install asked for its plan with a digest that is another plan refuses as the install does', async () => {
         // Given - the digest of a plan, and an archive that moved since
         const dev = machine();
