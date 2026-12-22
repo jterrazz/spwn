@@ -1,5 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { fleet } from './__setup__/fleet.ts';
+import { fleet } from '../__setup__/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac, dev, stopped, values, memory } = fleet();
