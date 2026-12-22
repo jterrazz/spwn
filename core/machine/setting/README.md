@@ -136,10 +136,15 @@ See [admin specs](specs/setting/admin/).
 ### Can a plan detect a hand edit?
 
 The settings key checks each managed block in its scoped home before
-planning, even when the saved and requested values agree. A hand edit,
-missing recorded block or damaged marker refuses the plan, including
-a removal. A matching block can be taken back. Direct unset leaves
-edited or missing blocks alone.
+planning. A hand edit, a missing block, a damaged marker, an unreadable
+file or a missing home makes that setting [fail alone](internal/application/alone.ts).
+The plan shows a step that says it cannot and how to get out. The other
+settings and keys run, and the apply ends with the failure. A setting
+that already holds the value asked plans nothing and is only said.
+A wrong value or an unknown name still refuses the whole file.
+
+Taking a setting back leaves an edited or missing block as it is and
+stops managing it. A file saved with CRLF line ends is not an edit.
 
 An apply runs what its plan showed. If the saved value or the block
 changed since, it gives `settings.not-applied` and touches neither.
@@ -159,20 +164,20 @@ place. The record of the file keeps only the names of managed settings.
 Plugin JSON merges belong to the
 [plugin installer](../plugin/README.md#where-can-plugin-files-land).
 
-The [composition](composition.ts) accepts a scoped `homes` reader.
-Without it, an effect such as `authorized-key` refuses planning with
-`settings.no-home`. A guest login alone does not enable these writes.
+The program hands the [composition](composition.ts) the home of a guest,
+read and written by [the guest's own commands](../../engine/engine/internal/application/written.ts)
+as its user. A file there holds at most 64 KiB. Links, second names and
+folders others can write are refused. This Mac's home is not handed.
 
 The [block specs](specs/setting/blocks/) exercise a supplied adapter.
-It reads up to 1 MiB per file and checks all blocks before placement.
+All blocks are checked before placement.
 Unpaired or repeated markers can give `settings.damaged-block` with
 line numbers. A conflicting block without matching ownership, or a
 hand edit, can prevent placement. A block removed while still recorded
-can give `settings.deleted-block` until restored or the setting taken
-back.
+can give `settings.deleted-block` until `settings unset` forgets it.
 
-The writer preserves surrounding text but can add a final newline
-before appending a block. It uses the block's requested mode. Files
+The writer preserves surrounding text. A last line without a line end
+gets one before the block, and keeps it once the block is taken back. It uses the block's requested mode. Files
 are written one at a time. [Rollback](internal/application/blocks.ts)
 can fail silently. Taking back leaves edited blocks alone and can
 leave the file, even empty, and its directory behind.

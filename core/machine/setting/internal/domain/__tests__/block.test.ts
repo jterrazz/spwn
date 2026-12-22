@@ -129,4 +129,19 @@ describe('block', () => {
             ],
         ]);
     });
+
+    test('a block whose lines an editor ended with CRLF is still the one Spwn wrote, and never lands twice', () => {
+        // Given - the whole file saved again with CRLF line ends, and one whose word was edited too
+        const saved = wrote.replaceAll('\n', '\r\n');
+        const edited = saved.replace('bin', 'mine');
+
+        // Then - it is found, replaced and taken back once, and an edited word is still the owner's
+        expect(put(saved, path, bin, bin)).toStrictEqual([saved, already]);
+        expect(put(saved, path, 'new', bin)[0].match(/>>> spwn/gu)).toHaveLength(1);
+        expect(take(saved, path, bin)[0]).toBe((before + after).replaceAll('\n', '\r\n'));
+        expect([put(edited, path, 'new', bin)[1], take(edited, path, bin)[1]]).toStrictEqual([
+            owners,
+            owners,
+        ]);
+    });
 });

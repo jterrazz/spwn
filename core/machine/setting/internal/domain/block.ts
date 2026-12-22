@@ -18,7 +18,7 @@ function end(m: Mark): string {
 export function marks(comment: string, line: string): boolean {
     return (
         line.startsWith(`${comment} `) &&
-        /^(?:>>>|<<<) spwn .+ (?:>>>|<<<)$/u.test(line.slice(comment.length + 1))
+        /^(?:>>>|<<<) spwn .+ (?:>>>|<<<)\r?$/u.test(line.slice(comment.length + 1))
     );
 }
 
@@ -66,7 +66,8 @@ function splitAfter(text: string): readonly string[] {
     return pieces.map((piece, at) => (at < pieces.length - 1 ? `${piece}\n` : piece));
 }
 
-// invariant: a block is its start marker, then its end marker, each a whole line of its own; any other pairing is
+// invariant: a block is its start marker, then its end marker, each a whole line of its own, ended by
+// LF or CRLF; any other pairing is
 // damage, said by its lines: a start met again before its end, an end with no start, a start that never ends, and a
 // second whole block of the same marks.
 export function find(text: string, m: Mark): Found {
@@ -77,7 +78,7 @@ export function find(text: string, m: Mark): Found {
     let from = 0;
     for (const [at, line] of splitAfter(text).entries()) {
         const number = at + 1;
-        const bare = line.endsWith('\n') ? line.slice(0, -1) : line;
+        const bare = line.replace(/\r?\n$/u, '');
         if (bare === start(m)) {
             if (opened > 0) {
                 throw new DamagedError(
@@ -110,6 +111,11 @@ function ended(body: string): string {
     return body !== '' && !body.endsWith('\n') ? `${body}\n` : body;
 }
 
+// invariant: an editor that writes every line end as CRLF edited no word: the block stays the one Spwn wrote.
+function same(body: string, given: string): boolean {
+    return body.replaceAll('\r\n', '\n') === ended(given).replaceAll('\r\n', '\n');
+}
+
 function marked(m: Mark, body: string): string {
     return `${start(m)}\n${body}${end(m)}\n`;
 }
@@ -129,10 +135,10 @@ export function put(
     const body = ended(given);
     const found = find(text, m);
     if (found.there) {
-        if (found.body === body) {
+        if (same(found.body, body)) {
             return [text, already];
         }
-        if (wrote === undefined || found.body !== ended(wrote)) {
+        if (wrote === undefined || !same(found.body, wrote)) {
             return [text, owners];
         }
         return [text.slice(0, found.from) + marked(m, body) + text.slice(found.to), written];
@@ -151,7 +157,7 @@ export function lead(text: string, m: Mark, given: string): readonly [string, Ou
     const body = ended(given);
     const found = find(text, m);
     if (found.there) {
-        return [text, found.body === body ? already : owners];
+        return [text, same(found.body, body) ? already : owners];
     }
     return [marked(m, body) + text, written];
 }
@@ -163,7 +169,7 @@ export function take(text: string, m: Mark, wrote: string): readonly [string, Ou
     if (!found.there) {
         return [text, absent];
     }
-    if (found.body !== ended(wrote)) {
+    if (!same(found.body, wrote)) {
         return [text, owners];
     }
     return [text.slice(0, found.from) + text.slice(found.to), taken];

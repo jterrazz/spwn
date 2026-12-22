@@ -1,13 +1,22 @@
 import { isDeepStrictEqual } from 'node:util';
 
-import type { Files } from '../../../../engine/system/contract/files.ts';
+import { noDoor } from '../../../../engine/system/contract/errors.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { FailureError, held } from '../../../../kernel/failure/failure.ts';
 import type { Block } from '../../../../plugin/block.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
-import { badValue, damaged, deletedBlock, notApplied, ownersBlock } from '../../contract/errors.ts';
+import {
+    badValue,
+    damaged,
+    deletedBlock,
+    noHome,
+    notApplied,
+    ownersBlock,
+} from '../../contract/errors.ts';
 import { absent, already, deleted, find, marks, owners, put, take } from '../domain/block.ts';
 import type { Mark, Outcome } from '../domain/block.ts';
-import { encoder, managedText, most, read } from './text.ts';
+import type { HomeFiles } from './gateway/contract.ts';
+import { encoder, managedText, most, read, unmanageable } from './text.ts';
 import type { Change } from './text.ts';
 
 // value: the blocks a value of an effect keeps, a value it does not take refused in its words.
@@ -32,7 +41,7 @@ function lines(given: readonly string[]): string {
     return given.length === 0 ? '' : `${given.join('\n')}\n`;
 }
 
-async function write(context: Context, home: Files, c: Change): Promise<void> {
+async function write(context: Context, home: HomeFiles, c: Change): Promise<void> {
     const slash = c.block.file.lastIndexOf('/');
     if (slash !== -1 && !c.there) {
         await home.make(context, c.block.file.slice(0, slash));
@@ -47,7 +56,11 @@ async function write(context: Context, home: Files, c: Change): Promise<void> {
 
 // invariant: a file written before a failure is put back as it was read, held against what is there now; a file the
 // write made is removed. What cannot be put back is left, and the failure that stopped the value is the one said.
-export async function undo(context: Context, home: Files, done: readonly Change[]): Promise<void> {
+export async function undo(
+    context: Context,
+    home: HomeFiles,
+    done: readonly Change[],
+): Promise<void> {
     for (const c of done.filter((one) => one.wrote)) {
         try {
             const now = await home.read(context, c.block.file, most);
@@ -68,7 +81,17 @@ export async function undo(context: Context, home: Files, done: readonly Change[
 }
 
 // value: where the blocks of a value are written: the door of the home, and the context of the call.
-export type At = { readonly context: Context; readonly home: Files };
+export type At = { readonly context: Context; readonly home: HomeFiles };
+
+const aside =
+    'moving the file aside, or replacing it with a plain text file of your user, on the machine';
+
+function unread(subject: string, error: unknown): Error {
+    if (held(error)?.mode.code === noDoor.code) {
+        return noHome.because(subject, error);
+    }
+    return new FailureError(notApplied, subject, error, unmanageable(error) ? aside : undefined);
+}
 
 async function readAll(
     { context, home }: At,
@@ -80,7 +103,7 @@ async function readAll(
         try {
             changes.push(await read(context, home, block));
         } catch (error) {
-            throw notApplied.because(`${effect.name}: ${block.file}`, error);
+            throw unread(`${effect.name}: ${block.file}`, error);
         }
     }
     return changes;
@@ -215,7 +238,7 @@ export async function withdrawal(
     return changes;
 }
 
-function said(c: Change, how: 'land' | 'take'): string | undefined {
+export function said(c: Change, how: 'land' | 'take'): string | undefined {
     if (how === 'land') {
         return c.outcome === already
             ? `the block of ${c.block.file} is already as Spwn writes it`

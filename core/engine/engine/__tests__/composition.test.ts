@@ -25,6 +25,7 @@ describe('composition', () => {
                     'followed',
                     'forgetRoot',
                     'guards',
+                    'guestHomes',
                     'hereAlone',
                     'home',
                     'keptIn',

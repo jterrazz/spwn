@@ -65,6 +65,7 @@ export type { Mac, Standing, Wrapped } from './internal/infrastructure/devices/d
 // value: the declaration of the call a face asks the engine this Mac's device key by (plan amendment 135, N8).
 export { keyAsked } from '../device/composition.ts';
 export type { Port } from './internal/application/handle.ts';
+export { guestHomes } from './internal/application/written.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
 export { loginOf, sheetOf } from './internal/application/installed.ts';
 export type {
