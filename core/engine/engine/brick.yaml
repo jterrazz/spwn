@@ -39,11 +39,13 @@ publishes:
         - engine.uninstall
         - extensions.on
         - extensions.off
+        - extensions.unset
         - engine.notices
         - preferences.show
     plans:
         - extensions.on
         - extensions.off
+        - extensions.unset
         - engine.quit
         - engine.restart
         - engine.uninstall
@@ -84,9 +86,18 @@ publishes:
         extensions.on:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
+            - { name: all, as: switch }
+            - { name: with-machines, as: switch }
         extensions.off:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
+            - { name: all, as: switch }
+            - { name: with-machines, as: switch }
+        extensions.unset:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+            - { name: machine, as: option, of: machines, short: m }
+            - { name: all, as: switch }
+            - { name: with-machines, as: switch }
         preferences.show: []
     refuses:
         extensions.list: []
@@ -112,6 +123,7 @@ publishes:
             [
                 engine.no-extension,
                 engine.no-machine-named,
+                engine.bad-scope,
                 engine.declared,
                 engine.bad-switches,
                 engine.not-let-go,
@@ -122,8 +134,19 @@ publishes:
             [
                 engine.no-extension,
                 engine.no-machine-named,
+                engine.bad-scope,
                 engine.declared,
                 engine.bad-switches,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        extensions.unset:
+            [
+                engine.no-extension,
+                engine.no-machine-named,
+                engine.bad-scope,
+                engine.bad-switches,
+                engine.not-let-go,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

@@ -7,6 +7,7 @@ use crate::verbs::Answer;
 // answered by the status negated, so the program reads the framework's own number, below zero.
 pub const PARAM: c_int = 50;
 const DECODE: c_int = 26275;
+const UNREAD: c_int = 25316;
 
 // invariant: a keychain is named by a whole path, with no `.` or `..` in it and no link at its end, and an item by a
 // name of its own: no act reaches the keychains a search list names, or a file another name points to, and no item is
@@ -36,25 +37,14 @@ mod acts {
     // value: errSecUnimplemented negated: a system with no keychain answers it to every act that is sound.
     pub const UNIMPLEMENTED: c_int = 4;
 
-    pub fn find(path: &str, item: &str) -> Answer<Vec<u8>> {
-        sound(path, Some(item))?;
-        Err(UNIMPLEMENTED)
+    fn none<T>(path: &str, item: Option<&str>) -> Answer<T> {
+        sound(path, item).and(Err(UNIMPLEMENTED))
     }
-
-    pub fn keep(path: &str, item: &str, _value: &[u8], _fresh: bool) -> Answer<()> {
-        sound(path, Some(item))?;
-        Err(UNIMPLEMENTED)
-    }
-
-    pub fn delete(path: &str, item: &str) -> Answer<()> {
-        sound(path, Some(item))?;
-        Err(UNIMPLEMENTED)
-    }
-
-    pub fn forget(path: &str) -> Answer<u32> {
-        sound(path, None)?;
-        Err(UNIMPLEMENTED)
-    }
+    pub fn find(path: &str, item: &str) -> Answer<Vec<u8>> { none(path, Some(item)) }
+    pub fn holds(path: &str, item: &str) -> Answer<()> { none(path, Some(item)) }
+    pub fn keep(path: &str, item: &str, _value: &[u8], _fresh: bool) -> Answer<()> { none(path, Some(item)) }
+    pub fn delete(path: &str, item: &str) -> Answer<()> { none(path, Some(item)) }
+    pub fn forget(path: &str) -> Answer<u32> { none(path, None) }
 }
 
 #[cfg(target_os = "macos")]
@@ -200,6 +190,15 @@ mod acts {
         })
     }
 
+    // invariant: whether an item is there is asked with no data to return and no place to return it, so its value never
+    // enters the process; a locked keychain is a refusal, though the framework would answer it.
+    pub fn holds(path: &str, item: &str) -> Answer<()> {
+        asked(path, Some(item), &[], |query, _| match opened(path)? {
+            (_, true) => status(unsafe { SecItemCopyMatching(query, null_mut()) }),
+            _ => Err(AUTH_FAILED),
+        })
+    }
+
     // invariant: a value is kept by changing the item of its account when there is one, never when it is `fresh`, else
     // by adding it, labelled by its account, to the one keychain named.
     pub fn keep(path: &str, item: &str, value: &[u8], fresh: bool) -> Answer<()> {
@@ -257,17 +256,17 @@ mod acts {
 }
 
 // invariant: an item already there is never changed (errSecDuplicateItem), and one added is read back and compared here:
-// what the keychain does not hold as it was handed answers errSecDecode, and the bytes read never leave the door.
+// one not read back answers errSecDataNotAvailable, one unlike what was handed errSecDecode; no byte leaves the door.
 pub fn add(path: &str, item: &str, value: &[u8]) -> Answer<()> {
     keep(path, item, value, true)?;
-    let mut read = find(path, item).map_err(|_| DECODE)?;
+    let mut read = find(path, item).map_err(|_| UNREAD)?;
     let unlike = read.iter().zip(value).fold(0, |all, (one, other)| all | (one ^ other));
     let same = read.len() == value.len() && unlike == 0;
     read.iter_mut().for_each(|byte| unsafe { core::ptr::write_volatile(byte, 0) });
     if same { Ok(()) } else { Err(DECODE) }
 }
 
-pub use acts::{delete, find, forget, keep};
+pub use acts::{delete, find, forget, holds, keep};
 #[cfg(all(test, not(target_os = "macos")))]
 pub use acts::UNIMPLEMENTED;
 #[cfg(all(test, target_os = "macos"))]
