@@ -79,6 +79,7 @@ export class Host {
     readonly changes = observing(this);
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
+    readonly recorded = async (context: Context) => await recorded(this, context);
     readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
 
     constructor(given: {
@@ -151,10 +152,6 @@ export class Host {
     // invariant: only recorded guests and incomplete makes are visible, in id order.
     async machines(context: Context): Promise<readonly Machine[]> {
         return await sampled(this, context);
-    }
-
-    async recorded(context: Context): Promise<readonly Machine[]> {
-        return await recorded(this, context);
     }
 
     async bootOf(context: Context, name: string) {

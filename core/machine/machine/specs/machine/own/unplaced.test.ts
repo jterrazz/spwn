@@ -17,8 +17,7 @@ function fleet(shelf: Process, refused: Error) {
         clock: () => made,
         open: async () => await Promise.reject(refused),
         shelf,
-        unplaced: (error) =>
-            held(held(error)?.unwrap())?.mode === tartMissing ? note : undefined,
+        unplaced: (error) => (held(held(error)?.unwrap())?.mode === tartMissing ? note : undefined),
     });
     const router = new Router();
     router.list(...owned.calls);

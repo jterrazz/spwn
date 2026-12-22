@@ -246,12 +246,8 @@ export function own(given: Owned): OwnFleet {
         wake: host.changes.wake,
         pinnedKey: async (context, line) => await host.pinnedKey(context, line),
         seal: host.seal.bind(host),
-        spell: async (context) => {
-            await host.spell(context);
-        },
-        unled: async (context) => {
-            await host.unled(context);
-        },
+        spell: host.spell.bind(host),
+        unled: host.unled.bind(host),
         unmark: host.unmark.bind(host),
     };
 }
