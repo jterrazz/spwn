@@ -38,10 +38,11 @@ describe('booted', () => {
             // Given - a Mac that says no start
             const { programs } = macSaying(output);
 
+            // When - its start is asked
+            const told = await booted(realKernel(ending), programs, true).catch(String);
+
             // Then - it is refused, never read as one
-            await expect(booted(realKernel(ending), programs, true)).rejects.toThrow(
-                'did not say which start',
-            );
+            expect(told).toContain('did not say which start');
         },
     );
 });

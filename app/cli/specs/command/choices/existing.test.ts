@@ -66,21 +66,26 @@ describe('existing', () => {
 
         // Then - it is refused with the names there are, and uses the one it used
         expect(exit).not.toBe(0);
-        expect(said).toContain('this host has no machine of that name: biuld; there is This Mac, Build');
+        expect(said).toContain(
+            'this host has no machine of that name: biuld; there is This Mac, Build',
+        );
         expect(kept.choice).toStrictEqual({ machine: 'Build' });
     });
 
-    test.each(['Build', 'build', 'm1', 'studio'])('%s names a machine that exists', async (word) => {
-        // Given - a terminal that chose nothing
-        const { kept, uses } = held();
+    test.each(['Build', 'build', 'm1', 'studio'])(
+        '%s names a machine that exists',
+        async (word) => {
+            // Given - a terminal that chose nothing
+            const { kept, uses } = held();
 
-        // When - it chooses the machine by that word
-        const { exit, said } = await using(listing, uses, word);
+            // When - it chooses the machine by that word
+            const { exit, said } = await using(listing, uses, word);
 
-        // Then - the word is kept as it was typed, and nothing says it was unchecked
-        expect([exit, kept.choice?.machine]).toStrictEqual([0, word]);
-        expect(said).not.toContain('without checking');
-    });
+            // Then - the word is kept as it was typed, and nothing says it was unchecked
+            expect([exit, kept.choice?.machine]).toStrictEqual([0, word]);
+            expect(said).not.toContain('without checking');
+        },
+    );
 
     test.each([
         { engine: refusing(closed), of: 'Spwn closed' },
@@ -102,7 +107,10 @@ describe('existing', () => {
 
     test('the machine used before comes back by its new name', async () => {
         // Given - a terminal that used `old`, since renamed `Build`
-        const { kept, uses } = held({ before: 'old', machine: 'studio' }, new Map([['old', 'Build']]));
+        const { kept, uses } = held(
+            { before: 'old', machine: 'studio' },
+            new Map([['old', 'Build']]),
+        );
 
         // When - it comes back to it
         const { exit } = await using(listing, uses, '-');

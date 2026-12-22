@@ -1,5 +1,11 @@
 import { openOf } from '@spwn/core/engine/engine/contract/open';
-import { here, noMachine, noneBefore, noTerminal, useOf } from '@spwn/core/engine/engine/contract/use';
+import {
+    here,
+    noMachine,
+    noneBefore,
+    noTerminal,
+    useOf,
+} from '@spwn/core/engine/engine/contract/use';
 import type { Choice, Used } from '@spwn/core/engine/engine/contract/use';
 import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';

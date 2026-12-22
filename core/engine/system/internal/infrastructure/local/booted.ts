@@ -26,6 +26,11 @@ async function onLinux(kernel: Kernel): Promise<string> {
     }
 }
 
+async function onMac(programs: Runner): Promise<string> {
+    const { output } = await programs.run(background(), macStart);
+    return output;
+}
+
 // value: the start of the computer this process runs in, as one word of 32 digits that no other start has.
 // invariant: a start that cannot be read is refused, never taken for another one.
 export async function booted(
@@ -33,7 +38,7 @@ export async function booted(
     programs: Runner,
     mac = process.platform === 'darwin',
 ): Promise<string> {
-    const said = mac ? (await programs.run(background(), macStart)).output : await onLinux(kernel);
+    const said = mac ? await onMac(programs) : await onLinux(kernel);
     const start = said.trim().toLowerCase();
     if (!written.test(start)) {
         throw new Error('the system did not say which start of the computer this is');

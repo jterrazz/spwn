@@ -195,7 +195,10 @@ describe('choices', () => {
 
         // Then - it acted on This Mac, and only its own choice and the configuration's are left
         expect([before, after]).toStrictEqual(['plugins list --on build', 'plugins list']);
-        expect(readdirSync(uses).toSorted()).toStrictEqual(['bf0e1d2c3b4a59687-s4101-t34816', 'work']);
+        expect(readdirSync(uses).toSorted()).toStrictEqual([
+            'bf0e1d2c3b4a59687-s4101-t34816',
+            'work',
+        ]);
     });
 
     // invariant: a terminal whose choice the engine could not rewrite at a rename finds the rename kept beside it, says
