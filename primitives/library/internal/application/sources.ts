@@ -1,5 +1,8 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failureOf } from '@spwn/core/kernel/failure/failure';
+import type { FailureError } from '@spwn/core/kernel/failure/failure';
+import { from } from '@spwn/core/kernel/failure/mode';
+import { became, several } from '@spwn/core/kernel/failure/several';
 
 import type {
     Followed,
@@ -197,20 +200,27 @@ async function moved(sources: Sources, context: Context, one: Source): Promise<M
     return { name: one.name, from: one.commit, to: commit, changed };
 }
 
-// invariant: a failure says which sources were updated before it, since each one stands at its new commit.
-function partly(moves: readonly Moved[], name: string, error: unknown): unknown {
-    const mode = failureOf(error)?.mode;
-    return mode === undefined || moves.length === 0
-        ? error
-        : mode.because(
-              `${moves.map((one) => one.name).join(', ')} updated, ${name} not updated`,
-              error,
-          );
+// invariant: a failure says which sources were updated, since each one stands at its new commit, and every one that was
+// not, with why, and the ones an ended call never tried. A source that failed alone is its own failure.
+function partly(
+    moves: readonly Moved[],
+    missed: ReadonlyMap<string, FailureError>,
+    untried: readonly Source[],
+): FailureError {
+    const [first, ...more] = missed.values();
+    if (first !== undefined && more.length === 0 && moves.length + untried.length === 0) {
+        return first;
+    }
+    const subject = became(
+        [moves.map((one) => one.name), 'updated'],
+        [[...missed.keys()], 'not updated'],
+        [untried.map((one) => one.name), 'not tried'],
+    );
+    return several([...missed.values()], subject);
 }
 
-// invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
-// copy and its commit stay as they were.
-export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
+// value: the sources an update is asked for, each with a record that reads: the one of that name, or every one for none.
+async function asked(sources: Sources, context: Context, name: string): Promise<readonly Source[]> {
     let followed: readonly Source[];
     try {
         followed = await sources.followed.list(context);
@@ -230,18 +240,37 @@ export async function updated(sources: Sources, context: Context, name: string):
             throw unkept.because(one.name, error);
         }
     }
+    return followed;
+}
+
+// invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
+// copy and its commit stay as they were. The others are updated all the same, unless the caller ended the call.
+export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
+    const followed = await asked(sources, context, name);
     const moves: Moved[] = [];
-    for (const one of followed) {
+    const missed = new Map<string, FailureError>();
+    let untried: readonly Source[] = [];
+    for (const [at, one] of followed.entries()) {
         const clone = clonedOf(one);
         const moving =
             clone === undefined
                 ? moved(sources, context, one)
                 : movedClone(sources, context, clone);
-        moves.push(
-            await moving.catch((error: unknown) => {
-                throw partly(moves, one.name, error);
-            }),
-        );
+        try {
+            moves.push(await moving);
+        } catch (error) {
+            if (failureOf(error) === undefined && !context.signal.aborted) {
+                throw error;
+            }
+            missed.set(one.name, from(error));
+            if (context.signal.aborted) {
+                untried = followed.slice(at + 1);
+                break;
+            }
+        }
+    }
+    if (missed.size > 0) {
+        throw partly(moves, missed, untried);
     }
     return { sources: moves };
 }

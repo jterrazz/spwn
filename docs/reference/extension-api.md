@@ -242,6 +242,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `named`               | [core/kernel/page/cells.ts](../../core/kernel/page/cells.ts)                                   |
 | `new`                 | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `notFound`            | [core/kernel/failure/failure.ts](../../core/kernel/failure/failure.ts)                         |
+| `noted`               | [core/extension/bind.ts](../../core/extension/bind.ts)                                         |
 | `notice`              | [core/kernel/page/blocks.ts](../../core/kernel/page/blocks.ts)                                 |
 | `object`              | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `ok`                  | [core/extension/page.ts](../../core/extension/page.ts)                                         |

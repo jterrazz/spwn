@@ -5,11 +5,17 @@ import { Host } from '../__setup__/host.adapter.ts';
 
 const context = background();
 
-function cleanup(after: number | undefined, fail: boolean, device = '/dev/test') {
+function cleanup(
+    after: number | undefined,
+    fail: boolean,
+    device = '/dev/test',
+    ...more: readonly string[]
+) {
     const host = new Host(
         { name: 'first', ephemeral: true, disk: 256, state: 'stopped' },
         { name: 'second', ephemeral: true, disk: 256, state: 'stopped' },
         { name: 'neighbor', state: 'stopped' },
+        ...more.map((name) => ({ name, ephemeral: true, disk: 256, state: 'stopped' as const })),
     );
     const calls: string[] = [];
     const remove = host.delete.bind(host);
@@ -99,5 +105,19 @@ describe('space', () => {
             true,
             ['neighbor', 'second'],
         ]);
+    });
+
+    test('a throwaway the host refuses holds back none after it, and the failure names both', async () => {
+        // Given - three throwaways, the second of which cannot be removed
+        const { calls, run } = cleanup(4096, true, '/dev/test', 'third');
+
+        // When - they are cleaned up
+        const failure = await run().then(() => '', String);
+
+        // Then - the third is removed too, and the failure says what went and what stays
+        expect(calls).toStrictEqual(['sample', 'first', 'second', 'third', 'sample']);
+        expect(failure).toContain(
+            'removed first, third, /dev/test free bytes changed by 3072, not removed second',
+        );
     });
 });
