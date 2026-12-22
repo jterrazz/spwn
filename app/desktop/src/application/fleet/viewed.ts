@@ -49,14 +49,15 @@ export type Diagram = {
 };
 
 // value: what a confirmation says (ADR-023): its verb and title, what it is made on, whether it is dangerous, the name
-// value: to type, whether something blocks it, its short sentence and its body, what it changes, its drawing, and how
-// value: long it usually takes.
+// value: to type, whether something blocks it, its short sentence and its body, what it changes, the exact steps behind
+// value: it when those are said plainly, its drawing, and how long it usually takes.
 export type Said = {
     readonly blocked: boolean;
     readonly body: string;
     readonly consequences: readonly Consequence[];
     readonly danger: boolean;
     readonly diagram?: Diagram;
+    readonly exact?: readonly string[];
     readonly sentence: string;
     readonly target: string;
     readonly title: string;

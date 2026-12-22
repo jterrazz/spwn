@@ -7,8 +7,7 @@ import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 import { plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
-import { identity } from '../pages/library/title.ts';
-import { Icon } from '../parts/icons.tsx';
+import { Sign } from '../pages/library/sign.tsx';
 import { CommandLine } from './command.tsx';
 import { Cancel, Refused, Sheet } from './sheet.tsx';
 import { spawnable, targetOf } from './spawning.ts';
@@ -92,7 +91,7 @@ function Choices({
                                 width: 16,
                             }}
                         >
-                            <Icon name={identity(one).icon} />
+                            <Sign entry={one} />
                         </span>
                         <span className="tx">
                             <b>{targetOf(one)}</b>

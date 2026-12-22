@@ -130,3 +130,36 @@ export function byLeaf(key: Key): Key {
 export function leafed(key: Key): boolean {
     return Reflect.get(key, leavesKey) === true;
 }
+
+// value: a context in which a line of a file this build cannot read is left unread, as a listing reads a file whose
+// plan a person would be refused.
+const leftUnread = Symbol('a line that cannot be read is left');
+
+export function leavingUnread(context: Context): Context {
+    return withValue(context, leftUnread, true);
+}
+
+export function leavesUnread(context: Context): boolean {
+    return value(context, leftUnread) === true;
+}
+
+// value: the name a key is marked under with what the rest of its file says of it, off its declared fields.
+const stopsKey = Symbol('why the rest of the file stops a key');
+
+// value: why the documents of a file stop a key the file holds, in the words its plan says; none when they do not. A
+// stopped key runs no step, and nothing of it is taken back.
+type Stops = (documents: ReadonlyMap<string, string>) => string | undefined;
+
+function isStops(held: unknown): held is Stops {
+    return typeof held === 'function';
+}
+
+// invariant: a key stopped by its file is asked nothing and moves nothing, and its record stays as it was.
+export function stoppable(key: Key, stops: Stops): Key {
+    return Object.assign(new Key(key), { [stopsKey]: stops });
+}
+
+export function stopOf(key: Key, documents: ReadonlyMap<string, string>): string | undefined {
+    const held: unknown = Reflect.get(key, stopsKey);
+    return isStops(held) ? held(documents) : undefined;
+}

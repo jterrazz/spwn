@@ -9,6 +9,12 @@ runs:
       stderr: |
           no device key seals the book here, since this build reaches no Secure Enclave: this Mac
             repair: pair the device from a build of Spwn that holds this Mac's device key
+    - command: devices key --plan
+      exit: 1
+      stdout: ''
+      stderr: |
+          no device key seals the book here, since this build reaches no Secure Enclave: this Mac
+            repair: pair the device from a build of Spwn that holds this Mac's device key
     - command: machines wake absent --tell --no-packet
       exit: 2
       stdout: ''

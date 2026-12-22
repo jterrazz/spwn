@@ -17,10 +17,10 @@ describe('layered', () => {
         );
     });
 
-    test('one Continue asks for the plan a pack job waits on', async () => {
+    test('one press asks for the plan a pack job waits on', async () => {
         // Given - a started job with a pack
         const { engine } = await spawn('packs', async (visitor) => {
-            await visitor.click(button('Continue'));
+            await visitor.click(button('Review the plan…'));
             await visitor.see(button('Apply 2 steps', { exact: false }));
         });
 

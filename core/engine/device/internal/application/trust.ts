@@ -95,7 +95,8 @@ export class Trust {
         return line;
     }
 
-    // invariant: this Mac's key, made when it holds none yet: asked by an act alone, never by a read nor a plan, since
+    // invariant: this Mac's key, made when it holds none yet: asked by an act, or by the engine as it opens to write its
+    // line for ssh, never by a read nor a plan, since
     // a key is this Mac to every device that pairs it.
     async own(context: Context): Promise<string> {
         const line = await this.#lineOf(async () => await this.given.key.public(context));
@@ -103,6 +104,16 @@ export class Trust {
             throw noKey.of('this Mac');
         }
         return line;
+    }
+
+    // value: this Mac's key, and whether this asking made it.
+    async made(context: Context): Promise<readonly [line: string, made: boolean]> {
+        let made = false;
+        const line = await this.#lineOf(async () => {
+            made = await this.given.key.make(context);
+            return await this.given.key.public(context);
+        });
+        return [line ?? '', made];
     }
 
     // value: the key this Mac holds, none when it holds none yet, and none is made.

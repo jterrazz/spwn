@@ -4,16 +4,17 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import type { Anchor, Head, Key } from '../../../../device/composition.ts';
 import { noKey, unchecked } from '../../../../device/contract/modes.ts';
-import { noFile } from '../../../../system/contract/errors.ts';
+import { changed, noFile } from '../../../../system/contract/errors.ts';
 import type { Files, Read } from '../../../../system/contract/files.ts';
 import type { EnclaveDoor, KeychainDoor, Stat } from '../../../../system/contract/local.ts';
 import type { Doors } from '../../application/doors.ts';
 
 // value: where the program keeps the enclave's wrapping of this Mac's device key: one file of its folder of state,
-// read whole or not there, and written whole, closed to everyone but the owner.
+// read whole or not there, and laid whole, closed to everyone but the owner. `lay` answers whether it laid it: it lays
+// none where a file stands.
 export type Wrapped = {
     readonly read: (context: Context) => Promise<Uint8Array | undefined>;
-    readonly write: (context: Context, bytes: Uint8Array) => Promise<void>;
+    readonly lay: (context: Context, bytes: Uint8Array) => Promise<boolean>;
 };
 
 // value: the file of the folder of state that keeps the enclave's wrapping of this Mac's device key, the most bytes
@@ -27,7 +28,7 @@ const unseen = { sum: '', there: false };
 export type Standing = { readonly owner: number; readonly stat: Stat | undefined };
 
 // invariant: the wrapping is kept in one file of the folder of state, made at 0600, read through the door's files,
-// which follow no link, and written whole over what was read, never over a file that changed since. A file that is
+// which follow no link, and laid whole where no file stands, never over one, another process's laid since among them. A file that is
 // not there is no wrapping; every other refusal of the files is an error, never no wrapping; and a file read that is
 // not its owner's alone at 0600, one others may have read or written, is no key.
 export function keptIn(
@@ -56,11 +57,20 @@ export function keptIn(
             const read = await found(context);
             return read?.bytes;
         },
-        write: async (context, bytes) => {
-            const read = await found(context);
-            const seen = read?.seen ?? unseen;
+        lay: async (context, bytes) => {
+            if ((await found(context)) !== undefined) {
+                return false;
+            }
             const below = await files();
-            await below.write(context, wrappedFile, { data: bytes, mode, seen });
+            try {
+                await below.write(context, wrappedFile, { data: bytes, mode, seen: unseen });
+            } catch (error) {
+                if (failure(error)?.mode.code === changed.code) {
+                    return false;
+                }
+                throw error;
+            }
+            return true;
         },
     };
 }
@@ -106,7 +116,7 @@ function sum(bytes: Uint8Array): Uint8Array {
     return Uint8Array.from(createHash('sha256').update(bytes).digest());
 }
 
-type Held = { readonly line: string; readonly wrapping: Uint8Array };
+type Held = { readonly line: string; readonly made: boolean; readonly wrapping: Uint8Array };
 
 // value: the wrapping a file holds after its sum and its length, exactly that many bytes; none when the file holds
 // fewer or more.
@@ -122,7 +132,8 @@ function whole(file: Uint8Array): Uint8Array | undefined {
     return file.subarray(start, start + length);
 }
 
-// value: the key a file of this Mac wraps, none when no file stands, and a key made and its wrapping kept.
+// value: the key a file of this Mac wraps, none when no file stands, and a key made and its wrapping kept: of two
+// processes that make one at once, the first to lay its file keeps its key, and the other answers that one.
 function wrappingsOf(
     enclave: EnclaveDoor,
     kept: Wrapped,
@@ -137,15 +148,6 @@ function wrappingsOf(
         }
         return told.value;
     };
-    const made = async (context: Context): Promise<Held> => {
-        const told = await enclave.create();
-        if ('status' in told) {
-            throw noKey.of('this Mac');
-        }
-        const point = await proved(told.value, 'its Secure Enclave refuses the key it made');
-        await kept.write(context, Buffer.concat([sum(point), field(told.value)]));
-        return { line: lined(point), wrapping: told.value };
-    };
     const found = async (context: Context): Promise<Held | undefined> => {
         const file = await kept.read(context);
         if (file === undefined) {
@@ -159,7 +161,22 @@ function wrappingsOf(
         if (!timingSafeEqual(sum(point), file.subarray(0, summed))) {
             throw noKey.of('this Mac: the device key it kept is not the key its file names');
         }
-        return { line: lined(point), wrapping };
+        return { line: lined(point), made: false, wrapping };
+    };
+    const made = async (context: Context): Promise<Held> => {
+        const told = await enclave.create();
+        if ('status' in told) {
+            throw noKey.of('this Mac');
+        }
+        const point = await proved(told.value, 'its Secure Enclave refuses the key it made');
+        if (await kept.lay(context, Buffer.concat([sum(point), field(told.value)]))) {
+            return { line: lined(point), made: true, wrapping: told.value };
+        }
+        const one = await found(context);
+        if (one === undefined) {
+            throw noKey.of('this Mac: the device key it kept is gone');
+        }
+        return one;
     };
     return { found, made };
 }
@@ -201,6 +218,11 @@ function keyOf(enclave: EnclaveDoor, kept: Wrapped): Key {
         kept: async (context) => {
             const one = await standing(context);
             return one?.line;
+        },
+        make: async (context) => {
+            const first = held === undefined;
+            const { made: laid } = await own(context);
+            return first && laid;
         },
         public: async (context) => {
             const { line } = await own(context);
