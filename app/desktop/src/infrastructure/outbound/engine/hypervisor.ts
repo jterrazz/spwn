@@ -1,7 +1,8 @@
 import type { Hypervisor, HypervisorRead } from '../../../application/gateway/engine.ts';
 import { request } from './deadline.ts';
+import type { Line } from './deadline.ts';
 import { windowTimer } from './tauri.ts';
-import type { Line, Timer, Told } from './watched.ts';
+import type { Timer, Told } from './watched.ts';
 
 // value: the words a hypervisor's trust is said in, as the engine says them.
 const TRUSTS = ['not-placed', 'not-read', 'trusted', 'untrusted'] as const;

@@ -1,6 +1,7 @@
 import {
     clock,
     line,
+    lined,
     heard as read,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
@@ -23,7 +24,7 @@ export function seats(remove: boolean) {
     const steps = remove ? [] : [{ key: 'apps', does: 'install app' }];
     const fleet = engineFleet({
         timer: clock(),
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             if (call === 'machines.watch') {
                 tell(line({ each: { machines } }));
             }
@@ -58,7 +59,7 @@ export function seats(remove: boolean) {
                 }
             }
             return () => undefined;
-        },
+        }),
     });
     read(fleet.devices);
     const seen = heard();

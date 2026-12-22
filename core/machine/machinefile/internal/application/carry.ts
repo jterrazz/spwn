@@ -6,7 +6,7 @@ import type { Admin, Authorized } from '../../../../engine/system/contract/root.
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { Applied, Done } from '../../contract/documents.ts';
+import type { Applied, Done, Notice } from '../../contract/documents.ts';
 import { rootKept, rootRefused, rootUnsupervised, stepFailed } from '../../contract/modes.ts';
 import type { Root } from './gateway/root.ts';
 import { errorOf, flat, noticesOf } from './planning.ts';
@@ -58,13 +58,14 @@ function unsupervised(error: unknown): boolean {
 }
 
 // value: what a carry did so far: the steps that ran, the failures said, the keys stopped and on what, the steps of a
-// key that did not run, and the failure that stopped the whole plan, if one did.
+// key that did not run, what a key left since its plan, and the failure that stopped the whole plan, if one did.
 class Carrying {
     readonly done: Done[] = [];
     readonly failed: string[] = [];
     readonly stopped = new Set<string>();
     readonly on = new Map<string, string>();
     readonly waited = new Map<string, number>();
+    readonly left: Notice[] = [];
     halted: unknown;
 
     waiting(key: string, waits: readonly string[]): string | undefined {
@@ -78,6 +79,11 @@ class Carrying {
         for (const k of keys) {
             this.stopped.add(k.key);
         }
+    }
+
+    notices(keys: readonly Keyed[]): Pick<Applied, 'notices'> {
+        const notices = [...(noticesOf(keys).notices ?? []), ...this.left];
+        return notices.length === 0 ? {} : { notices };
     }
 
     told(planned: readonly Planned[]): string {
@@ -95,6 +101,7 @@ class Carrying {
                     : `; ${key}: ${String(count)} step(s) not run, waiting on ${on}`;
             waited.delete(key);
         }
+        said += this.left.map((one) => `; ${one.says}`).join('');
         return this.done.length > 0
             ? `${said}; ${String(this.done.length)} other step(s) ran`
             : said;
@@ -140,10 +147,11 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         carrying.waited.set(k.key, count);
         return;
     }
-    const [did, error] = await own(context, rights(authorized, k));
+    const [did, error, left = []] = await own(context, rights(authorized, k));
     carrying.done.push(
         ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
     );
+    carrying.left.push(...left.map((says) => ({ key: k.key, says })));
     if (error === undefined) {
         return;
     }
@@ -237,7 +245,7 @@ async function ranAll(
         file: head.file,
         steps: carrying.done,
         digest: head.digest,
-        ...noticesOf(keys),
+        ...carrying.notices(keys),
     };
 }
 
