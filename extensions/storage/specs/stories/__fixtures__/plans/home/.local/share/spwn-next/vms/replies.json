@@ -36,15 +36,15 @@
       "HOME"
     ],
     "exit": 0,
-    "output": "/home/dev\n"
+    "output": "/srv/dev\n"
   },
   {
     "argv": [
       "du",
       "-skPx",
-      "/home/dev/.npm"
+      "/srv/dev/.npm"
     ],
     "exit": 0,
-    "output": "2048\t/home/dev/.npm\n"
+    "output": "2048\t/srv/dev/.npm\n"
   }
 ]

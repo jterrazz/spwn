@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 import { filesOf, filesOnDisk } from '../../__setup__/files.ts';
-import { unlisted } from '../readiness/__setup__/readiness.ts';
+import { unlisted } from '../__setup__/unselected.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const passing = 'specs/port/stories-passing.txt';
@@ -51,11 +51,12 @@ describe('listed', () => {
 
         // Then - the counted tree is green, and each added story is named with the list and the floor to change
         expect(sound).toStrictEqual([]);
-        expect(grown.map((line) => line.split(' ')[0])).toStrictEqual([nested, forgotten]);
-        for (const line of grown) {
-            expect(line).toContain(`is in neither ${passing} nor ${dropped}, so no run tells it`);
-            expect(line).toContain(`add its path to ${passing} and raise the floor`);
-        }
+        expect(grown).toStrictEqual(
+            [nested, forgotten].map(
+                (file) =>
+                    `${file} is in neither ${passing} nor ${dropped}, so no run tells it: run it alone on Linux as docs/guides/test.md says, repair what is red, add its path to ${passing} and raise the floor of that list in specs/architecture/ceilings.txt`,
+            ),
+        );
     });
 
     test('a story whose every run says Spwn is not open, and a file of a fixture, are no gap', () => {
