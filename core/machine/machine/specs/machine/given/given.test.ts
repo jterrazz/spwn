@@ -91,9 +91,7 @@ describe('given', () => {
         const { reached, words } = laid('drops');
 
         // When - it is run with one
-        const told = await refusal(
-            async () => await reached.run(context, 'dev', saying, input),
-        );
+        const told = await refusal(async () => await reached.run(context, 'dev', saying, input));
         const without = await reached.run(context, 'dev', saying);
 
         // Then - refused, asked once, never again with the input in a word; a command of no input still runs

@@ -129,9 +129,10 @@ describe('value', () => {
         expect(
             [known(said), hold('', said), hold('', undefined)].map((one) => one.lasting()),
         ).toStrictEqual([true, false, true]);
-        expect([ending([known(said), undefined]), ending([known(said), hold('', said)])]).toStrictEqual(
-            [false, true],
-        );
+        expect([
+            ending([known(said), undefined]),
+            ending([known(said), hold('', said)]),
+        ]).toStrictEqual([false, true]);
     });
 
     test('a command handed an input says so and never what it holds', () => {

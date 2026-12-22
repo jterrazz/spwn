@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
-import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { Witness, witnessed } from '../../../../../engine/host/told.ts';
+import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import {

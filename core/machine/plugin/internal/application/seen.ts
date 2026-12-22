@@ -34,11 +34,7 @@ export function digestOf(
 ): string {
     const steps = acts.map((act) => {
         const input = act.step.input();
-        return [
-            doneOf(act),
-            act.step.run(),
-            ...(input === undefined ? [] : [machine.mark(input)]),
-        ];
+        return [doneOf(act), act.step.run(), ...(input === undefined ? [] : [machine.mark(input)])];
     });
     return createHash('sha256')
         .update(JSON.stringify([machine.name(), steps]))
