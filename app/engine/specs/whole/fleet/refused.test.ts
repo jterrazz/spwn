@@ -8,8 +8,7 @@ afterAll(async () => {
     await unmade();
 });
 
-// value: the line a guest's `sh` opens with so the store's installer of Oh My Zsh runs for real, in a home of the proof's
-// own and with the programs of its `bin`; every other run stays the emulated guest's.
+// value: the line a guest's `sh` opens with, so the installer of Oh My Zsh alone runs for real, in the home given.
 function installerIn(home: string): string {
     return `case "$2" in *'/.oh-my-zsh"'*) HOME='${home}' PATH='${home}/bin:/usr/bin:/bin' exec /bin/sh "$@" ;; esac\n`;
 }
@@ -17,7 +16,7 @@ function installerIn(home: string): string {
 // value: what each action of the journal keeps of what a manager or a script wrote, in their order.
 function outputsOf(stdout: string): readonly unknown[] {
     const lines = dataOf(stdout, 'lines');
-    return (Array.isArray(lines) ? lines : []).map((line: unknown) =>
+    return (Array.isArray(lines) ? lines : []).map((line: unknown): unknown =>
         typeof line === 'object' && line !== null ? Reflect.get(line, 'output') : undefined,
     );
 }

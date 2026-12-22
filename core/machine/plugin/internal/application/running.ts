@@ -105,8 +105,8 @@ async function ranOf(
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        const run = confine(act.step.run());
-        return heard(context, act, await given.machine.run(context, ...run));
+        const words = confine(act.step.run());
+        return heard(context, act, await given.machine.run(context, ...words));
     }
     return heard(context, act, await given.machine.run(context, ...act.step.run()));
 }
