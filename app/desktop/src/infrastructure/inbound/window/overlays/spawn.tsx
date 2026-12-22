@@ -227,7 +227,11 @@ function Ready(props: ReadyProps): ReactElement {
                     <div className="spawn-refusal warnline">{spawn.refusal}</div>
                 ) : null}
                 {waiting === undefined ? null : (
-                    <div className="spawn-refusal warnline" id="spawn-reason" role="status">
+                    <div
+                        className={`spawn-refusal ${going || job === undefined ? 'spawn-wait' : 'warnline'}`}
+                        id="spawn-reason"
+                        role="status"
+                    >
                         {waiting}
                     </div>
                 )}

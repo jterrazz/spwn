@@ -166,6 +166,10 @@
     overflow-wrap: anywhere;
     padding: var(--sp3) var(--sp5);
 }
+.spawn-wait {
+    color: var(--t3);
+    font: var(--f-label);
+}
 .spw {
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);

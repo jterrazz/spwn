@@ -189,12 +189,10 @@ function Guest({ id, rulesFor, act }: GuestProps): ReactElement {
         return <p>{read.kind === 'unread' ? read.said : `Waiting for the rules on ${id}.`}</p>;
     }
     return (
-        <Section title={`Rules for ${id}`}>
-            <p>
-                Inherited rules follow All machines. Disk space and automatic deletion are
-                controlled on the Mac. Check All machines for any automatic deletion that can affect
-                this guest.
-            </p>
+        <Section
+            description="Inherited rules follow All machines. Disk space and automatic deletion are controlled on the Mac. Check All machines for any automatic deletion that can affect this guest."
+            title={`Rules for ${id}`}
+        >
             {rules.rules.map((rule) => {
                 const choice = rule.inherited === true ? 'inherit' : rule.on ? 'on' : 'off';
                 const ruleId = rule.id;
