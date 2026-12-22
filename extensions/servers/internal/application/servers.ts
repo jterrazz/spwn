@@ -125,7 +125,7 @@ export async function enabling(
             'Start nothing now or with the Mac, and bring nothing back when it stops',
         ],
         writes: [
-            ...(file === '' ? [`the switch of servers on ${name}: on`] : []),
+            ...(on ? [] : [`the switch of servers on ${name}: on`]),
             ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
         ],
     };

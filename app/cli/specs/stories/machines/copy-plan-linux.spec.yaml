@@ -1,0 +1,23 @@
+description: a copy planned says what it carries, where it lands and what it replaces, and copies nothing
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/copied/]
+
+runs:
+    - command: machines cp .home/report.txt dev:/tmp/report.txt --plan
+      exit: 0
+      stdout: |
+          steps
+          Copy the file {{workdir}}/.home/report.txt, 15 bytes, to dev:/tmp/report.txt
+          Replace nothing: nothing has that name there
+          writes
+          dev:/tmp/report.txt
+      stderr: ''
+    - command: machines cp .home/report.txt dev:/tmp/taken.txt --overwrite --plan
+      exit: 0
+      stdout: |
+          steps
+          Copy the file {{workdir}}/.home/report.txt, 15 bytes, to dev:/tmp/taken.txt
+          Replace whole the file there, which is not kept
+          writes
+          dev:/tmp/taken.txt
+      stderr: ''

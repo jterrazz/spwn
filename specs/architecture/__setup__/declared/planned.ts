@@ -51,9 +51,6 @@ export const unplanned: Readonly<Record<string, string>> = {
     'rules.disable': 'one switch, and its sentence says what the rule no longer does',
     'rules.enable': 'one switch, and its sentence says what the rule will do',
     'servers.disable': 'one switch: the machine keeps running, and nothing is deleted',
-    'settings.refresh': 'owed: the level it applies and the one there',
-    'settings.set': 'owed: the value there, the value written and what restarts',
-    'settings.unset': 'owed: the value it gives back',
     'sources.add':
         'the command writes the name and the address it follows, and `sources remove` takes it back',
     'sources.remove':

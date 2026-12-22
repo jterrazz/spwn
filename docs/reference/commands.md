@@ -243,13 +243,13 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## settings
 
-| Command                 | Call               | Link eligibility | Takes            | Options                                                            |
-| ----------------------- | ------------------ | ---------------- | ---------------- | ------------------------------------------------------------------ |
-| `spwn settings levels`  | `settings.levels`  | Yes              | `[<name>]`       | `--on <machine>`                                                   |
-| `spwn settings refresh` | `settings.refresh` | Yes              | `<name>`         | `--on <machine>`                                                   |
-| `spwn settings set`     | `settings.set`     | Yes              | `<name> <value>` | `--on <machine>` `--all` `--with-machines`                         |
-| `spwn settings show`    | `settings.show`    | Yes              | `<name>`         | `--on <machine>`                                                   |
-| `spwn settings unset`   | `settings.unset`   | Yes              | `<name>`         | `--on <machine>` `--all` `--with-machines` `--seen <seen>` `--yes` |
+| Command                 | Call               | Link eligibility | Takes            | Options                                                                     |
+| ----------------------- | ------------------ | ---------------- | ---------------- | --------------------------------------------------------------------------- |
+| `spwn settings levels`  | `settings.levels`  | Yes              | `[<name>]`       | `--on <machine>`                                                            |
+| `spwn settings refresh` | `settings.refresh` | Yes              | `<name>`         | `--on <machine>` `--plan`                                                   |
+| `spwn settings set`     | `settings.set`     | Yes              | `<name> <value>` | `--on <machine>` `--all` `--with-machines` `--plan`                         |
+| `spwn settings show`    | `settings.show`    | Yes              | `<name>`         | `--on <machine>`                                                            |
+| `spwn settings unset`   | `settings.unset`   | Yes              | `<name>`         | `--on <machine>` `--all` `--with-machines` `--seen <seen>` `--plan` `--yes` |
 
 ## sources
 
@@ -462,7 +462,7 @@ An exit number is the [status](../../core/kernel/failure/failure.ts) the type of
 | [`link.refused`](../../core/engine/link/contract/link.ts)                              | 2    | the two Macs do not say hello the same way, or a channel of security differs between them, so nothing passes                                                                                                                                                                                                        |
 | [`link.replayed`](../../core/engine/link/contract/link.ts)                             | 2    | the frame was already received, or follows an earlier hello, so it is not answered again                                                                                                                                                                                                                            |
 | [`link.stopped`](../../core/engine/link/contract/link.ts)                              | 2    | the far Mac was told to stop the call, and the call ended there without finishing                                                                                                                                                                                                                                   |
-| [`link.unanswered`](../../core/engine/link/contract/link.ts)                           | 1    | the far Mac was sent the call, and the link ended before its answer came                                                                                                                                                                                                                                            |
+| [`link.unanswered`](../../core/engine/link/contract/link.ts)                           | 1    | the far Mac was sent the call, and did not say for sure what became of it                                                                                                                                                                                                                                           |
 | [`link.unbegun`](../../core/engine/link/contract/link.ts)                              | 2    | the call was stopped before it left this Mac, so the far Mac was asked nothing                                                                                                                                                                                                                                      |
 | [`link.undescribed`](../../core/engine/link/contract/link.ts)                          | 2    | the channel asked is not one this build describes, so there is no description of it to give                                                                                                                                                                                                                         |
 | [`link.unopened`](../../core/engine/link/contract/link.ts)                             | 2    | the device asked a call before it said hello, so nothing is answered                                                                                                                                                                                                                                                |

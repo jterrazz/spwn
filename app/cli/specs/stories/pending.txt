@@ -39,10 +39,8 @@ refusal settings list not-open
 refusal settings list one-machine-or-all
 command settings diff
 refusal settings diff not-open
-option settings set --plan
 option settings set --all-machines
 refusal settings set needs-terminal
-option settings unset --plan
 option images update --plan
 option images build --plan
 option images delete --plan

@@ -1,4 +1,4 @@
-import type { Acts, Confirms, InputOf, Reads } from '../../../kernel/call/call.ts';
+import type { InputOf, Plans, Reads } from '../../../kernel/call/call.ts';
 import { needed } from '../../../kernel/confirmation/confirmation.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import {
@@ -67,7 +67,7 @@ const nameInput = { name: { help: 'the setting', how: 'argument' } } as const;
 export type SetInput = InputOf<typeof setInput>;
 export type NameInput = InputOf<typeof nameInput>;
 
-export const singleSet: Acts<typeof setInput, Applied> = {
+export const singleSet: Plans<typeof setInput, Applied> = {
     answers: applied,
     errors: [
         unknownSetting,
@@ -84,7 +84,7 @@ export const singleSet: Acts<typeof setInput, Applied> = {
     example: 'settings set timezone utc --on dev',
     far: true,
     inputs: setInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'settings.set',
     summary: 'Set a setting on a machine, and say what it did.',
 };
@@ -100,16 +100,20 @@ export const get: Reads<typeof nameInput, Setting> = {
     summary: 'Read the value a setting has on a machine.',
 };
 
-export const singleUnset: Confirms<typeof nameInput, Cleared> = {
-    answers: cleared,
-    confirm: (input) => ({
+function takenBack(input: NameInput): { readonly consequence: string } {
+    return {
         consequence: `the setting ${input.name} on the machine, taken back as far as it is still exactly Spwn's`,
-    }),
+    };
+}
+
+export const singleUnset: Plans<typeof nameInput, Cleared> = {
+    answers: cleared,
+    confirm: takenBack,
     errors: [unknownSetting, notSet, notApplied, notHere, adminStep, noHome, damaged, storeFailed],
     example: 'settings unset timezone --on dev --yes',
     far: true,
     inputs: nameInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'settings.unset',
     summary: 'Take a setting back from a machine, and say what was undone.',
 };
@@ -126,12 +130,12 @@ const takingInputs = {
 } as const;
 export type Scope = Omit<InputOf<typeof takingInputs>, 'seen'>;
 export type Removal = InputOf<typeof takingInputs>;
-export const set: Acts<typeof settingInputs, Applied> = {
+export const set: Plans<typeof settingInputs, Applied> = {
     ...singleSet,
     inputs: settingInputs,
     errors: [...singleSet.errors, badLevel, levelUnwatched],
 };
-export const unset: Confirms<typeof takingInputs, Cleared> = {
+export const unset: Plans<typeof takingInputs, Cleared> = {
     ...singleUnset,
     inputs: takingInputs,
     confirm: (input) =>
@@ -139,7 +143,7 @@ export const unset: Confirms<typeof takingInputs, Cleared> = {
             ? {
                   consequence: `remove the level for ${input.name}. Each machine below falls back to the level above, or loses the value`,
               }
-            : singleUnset.confirm(input),
+            : takenBack(input),
     errors: [
         ...singleUnset.errors,
         needed,

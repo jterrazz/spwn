@@ -49,13 +49,14 @@ describe('plans', () => {
         // When - another check is foretold
         const plan = await planned(machine, '--check', 'web:80');
 
-        // Then - both are said
+        // Then - both are said, and the switch, on already, is no write
         expect(plan).toMatchObject({
             steps: [
                 'Leave web marked as a server',
                 'Ask web:80 from web each time its servers are listed, in place of web:5432',
                 nothing,
             ],
+            writes: ['servers.check/web'],
         });
     });
 
