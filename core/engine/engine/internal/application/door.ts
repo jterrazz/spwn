@@ -181,6 +181,14 @@ function asideOf(machine: string, folder: string, { exit, output: told }: Ran): 
     );
 }
 
+// invariant: a guest that tells a folder by anything but its three words tells none, and that is an error.
+function identityIn(where: string, { output }: Ran): string {
+    if (!/^\d+:\d+:\S+$/u.test(output)) {
+        throw failed.of(`${where} answered no identity`);
+    }
+    return output;
+}
+
 // invariant: a guest's home is its own commands, run as its user, each path a word handed to its shell and never
 // written in its words, the one door of its files beside `guestDoor`: a path that is no clean path below the home is
 // refused before anything runs; a link at a path or on its way is refused and never followed; a folder another program
@@ -219,14 +227,8 @@ export function guestHome(machine: string, run: Run, creation = ''): Home {
             return ran.exit === 0;
         },
         identity: async (context, folder) => {
-            const { exit, output } = await act(context, 'identity', [folder]);
-            if (exit !== 0) {
-                return '';
-            }
-            if (!/^\d+:\d+:\S+$/u.test(output)) {
-                throw failed.of(`${machine}: ${folder} answered no identity`);
-            }
-            return `${made}${output}`;
+            const ran = await act(context, 'identity', [folder]);
+            return ran.exit === 0 ? `${made}${identityIn(`${machine}: ${folder}`, ran)}` : '';
         },
         make: async (context, folder) => {
             await act(context, 'make', [folder]);
