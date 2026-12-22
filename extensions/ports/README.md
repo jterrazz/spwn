@@ -42,7 +42,7 @@ only for a guest reachable behind it. The answer, the list and the page then say
 `through This Mac`. A share with no such name is served by the machine itself.
 A public share says it when it asks for `--confirm public`, before anything
 changes. A private share asks nothing, so its answer is the first to say it.
-Nothing says it when `--confirm public` is given at once.
+With `--confirm public` given at once, only the answer says it.
 
 Unsharing takes back the entry recorded for that guest from the Mac, even when
 the guest is stopped. The Mac's own beat takes back the entries of a deleted one.
