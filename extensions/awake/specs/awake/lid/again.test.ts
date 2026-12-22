@@ -2,7 +2,7 @@ import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Context, Rooted } from '@spwn/core/extension';
 
 import { awake } from '../../../extension.ts';
-import { Awake, holdLid, lid } from '../../../internal/application/awake.ts';
+import { Awake, freeLid, holdLid, lid, lidOwed } from '../../../internal/application/awake.ts';
 import {
     answering,
     batt,
@@ -85,7 +85,59 @@ function refusing(base: Watched, refuses: () => boolean, plan: string): Watched 
     };
 }
 
+// value: a laptop kept with its lid closed, whose port refuses to let it sleep, let go twice with no rights and once
+// with them, by one of the two asks that let it go: what each refusal said, and what its record owed before and after.
+async function refusedThenGiven(ask: 'leaves' | 'off'): Promise<{
+    readonly owed: readonly (string | undefined)[];
+    readonly refused: readonly string[];
+}> {
+    const hold = starts();
+    let refuses = true;
+    const mac = refusing(lasting(hold.started), () => refuses, freeLid);
+    const a = new Awake();
+    const asked = async (): Promise<string> => {
+        try {
+            await (ask === 'off' ? a.off(background(), mac, {}) : a.leaves(background(), mac));
+            return 'let go';
+        } catch (error) {
+            return error instanceof Error ? (error.message.split(':')[0] ?? '') : String(error);
+        }
+    };
+    const owes = async (): Promise<string | undefined> => {
+        const record = await mac.history(background(), lid);
+        return lidOwed(record.at(-1) ?? '');
+    };
+    await a.keep(background(), mac, term('4h', { lid: true }));
+    await hold.next();
+    const refused = [await asked(), await asked()];
+    const before = await owes();
+    refuses = false;
+    refused.push(await asked());
+    return { owed: [before, await owes()], refused };
+}
+
 describe('again', () => {
+    test.each(['off', 'leaves'] as const)(
+        'a lid the owner did not let sleep is said by %s, and the same ask lets it sleep once the rights are given',
+        async (ask) => {
+            // Given - a laptop kept with its lid closed, whose port refuses to let it sleep
+
+            // When - it is let go twice with no rights, then once with them
+            const { owed, refused } = await refusedThenGiven(ask);
+
+            // Then - each refusal is said and the record kept, and the last ask freed the lid
+            expect(refused).toStrictEqual([
+                'awake.lid-still-held',
+                'awake.lid-still-held',
+                'let go',
+            ]);
+            expect(owed).toStrictEqual([
+                'the Mac may still not sleep when its lid closes (`awake off` lets it)',
+                undefined,
+            ]);
+        },
+    );
+
     test('testASecondLidHeldClosedLetsTheFirstGoBeforeItAsks: the first lid sleeps again before the second is asked', async () => {
         // Given - a laptop whose holds last until let go, and whose port of root gives its rights
         const hold = starts();

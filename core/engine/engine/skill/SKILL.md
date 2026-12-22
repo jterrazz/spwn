@@ -185,10 +185,11 @@ Turn an extension on for one machine: its pages come back in that machine's navi
 spwn-next extensions on example --machine linux-dev
 ```
 
-Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--json]`
+Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--plan] [--json]`
 
 - `<extension>`: the name of an extension of this build, as extensions list says it
 - `--machine`, `-m`: the machine to turn it for
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -207,10 +208,11 @@ Turn an extension off for one machine: it leaves that machine's navigation, and 
 spwn-next extensions off example --machine linux-dev
 ```
 
-Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--json]`
+Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--plan] [--json]`
 
 - `<extension>`: the name of an extension of this build, as extensions list says it
 - `--machine`, `-m`: the machine to turn it for
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -220,6 +222,7 @@ When it fails:
 - `engine.bad-switches` (refused, exit 2): what the key `extensions` holds is not each extension of this build by its name, `on` or `off`. Repair: write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+- `engine.not-let-go` (failed, exit 1): the extension is off for this machine, but something it kept there may still be held. Repair: read the cause above, then run the same `extensions off` again: it stays off, and lets go of what is left.
 
 ## engine notices
 

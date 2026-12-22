@@ -186,6 +186,32 @@ describe('ended', () => {
         ]);
     });
 
+    test('an act whose line the journal refuses is told once, by its name and how it ended, and answers as it ended', async () => {
+        // Given - an act that ends well and one that fails, before a journal that refuses every line
+        const told: unknown[] = [];
+        const [works, throws] = guarded(new One(), background(), {
+            ...logged,
+            calls: [
+                act('works', async () => await Promise.resolve({ works: true })),
+                failing('throws', () => stalled.of(''), [stalled]),
+            ],
+            keep: async () => {
+                await Promise.reject(new Error('the journal is full'));
+            },
+            unwritten: (name, done) => {
+                told.push(`${name}: ${String(done)}`);
+            },
+        });
+
+        // When - both are asked
+        const answered = await works?.invoke(yes, '{}');
+        const failed = await settled(throws?.invoke(yes, '{}'));
+
+        // Then - neither answer changed, and each lost line was told once
+        expect([answered, from(failed).mode.code]).toStrictEqual([{ works: true }, stalled.code]);
+        expect(told).toStrictEqual(['specimen.works: true', 'specimen.throws: false']);
+    });
+
     test('an act whose asker goes is journaled in a context its asker going never ends', async () => {
         // Given - an act whose asker goes while it runs
         const [asking, gone] = withCancel(yes);

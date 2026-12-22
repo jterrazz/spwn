@@ -1,4 +1,4 @@
-import { compose as composeEngine } from '@spwn/core/engine/engine';
+import { compose as composeEngine, dumpOf } from '@spwn/core/engine/engine';
 import type { Installed, Line, Log as Logged } from '@spwn/core/engine/engine';
 import { doctorOf, logsOf } from '@spwn/core/engine/engine/contract/life';
 import { statusOf } from '@spwn/core/engine/engine/contract/status';
@@ -11,25 +11,28 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { join } from 'node:path';
 
-import { declaredLogSources } from './declared.ts';
+import { declaredCore, declaredLogSources } from './declared.ts';
 import { Life } from './life.ts';
 import { Log, logFile, logFolder } from './log.ts';
 import { foreign } from './modes.ts';
+import { recall } from './recall.ts';
 import { anew, commandLine, installOf, placesOf } from './shipped.ts';
 
 // value: the calls the command line answers by itself with no engine, as the oracle's `Unheld` names them
 // (Go `core/engine/engine/composition.go:948`): the doctor, the log and the uninstall; and the status, which says Spwn
-// is not open as its answer and exits 0, never as a refusal (E2E-FIX-A #6).
+// is not open as its answer and exits 0, never as a refusal (E2E-FIX-A #6); and the dump of the memory, read under the
+// engine's own lock.
 export const unheld: readonly string[] = [
     doctorOf.name,
     logsOf.name,
+    dumpOf.name,
     statusOf.name,
     uninstallOf.name,
 ];
 
-// value: whether the engine's own call of that name is handed back as it is: an unheld call but the status.
+// value: whether the engine's own call of that name is handed back as it is: an unheld call but the status and the dump.
 function owned(name: string): boolean {
-    return unheld.includes(name) && name !== statusOf.name;
+    return unheld.includes(name) && name !== statusOf.name && name !== dumpOf.name;
 }
 
 // value: what a process of the command line is given to answer the calls it answers alone.
@@ -104,6 +107,33 @@ async function bundled(
     return { app: folder, apps: made.homed.files, at: given.home, program: commandLine };
 }
 
+// invariant: the dump of a closed memory answers what the open one would, over every store the whole program declares.
+// It holds the engine's lock shared while it reads and lets it go once answered, so no engine opens the memory
+// meanwhile and an engine that holds it refuses the read. Where nothing was ever made it answers no row and makes
+// nothing. The program is composed only once the dump is asked.
+function closedDump(
+    given: Given,
+    made: ReturnType<typeof anew>,
+    at: { readonly open: Handler; readonly state: string },
+): Handler {
+    return {
+        invoke: async (context, input, each) => {
+            const { recall: read } = declaredCore(given.kernel);
+            const [[dump], done] = await recall(
+                context,
+                { home: given.home, state: at.state, system: made.system },
+                async (_context, place) => await read(place?.folder, place?.uid ?? 0),
+            );
+            try {
+                return await (dump ?? at.open).invoke(context, input, each);
+            } finally {
+                await done();
+            }
+        },
+        meta: () => at.open.meta(),
+    };
+}
+
 // invariant: the calls the command line answers alone are the engine's own, composed in the process of the command
 // line over the real system of this computer, as the oracle's command line composed the whole program (Go
 // `app/cli/main.go:63`): the process is no engine held open, so it answers no socket, holds no end and reads the log
@@ -152,5 +182,11 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
                 socket: state === '' ? '' : join(state, socket),
             }),
     );
-    return [...core.calls.filter((call) => owned(call.meta().name)), closed];
+    return [
+        ...core.calls.filter((call) => owned(call.meta().name)),
+        ...core.calls
+            .filter((call) => call.meta().name === dumpOf.name)
+            .map((open) => closedDump(given, made, { open, state })),
+        closed,
+    ];
 }

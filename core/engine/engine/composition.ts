@@ -16,9 +16,8 @@ import {
 } from '../findings/composition.ts';
 import type { Need } from '../findings/contract/findings.ts';
 import type { Link } from '../link/composition.ts';
-import { compose as composeMemory, disk } from '../memory/composition.ts';
-import type { Memory, Place } from '../memory/composition.ts';
-import type { Held, Runner } from '../system/contract/local.ts';
+import type { Memory } from '../memory/composition.ts';
+import type { Runner } from '../system/contract/local.ts';
 import { compose as composeVault, store as vaultStore } from '../vault/composition.ts';
 import type { Keychain, Presence } from '../vault/composition.ts';
 import type { Status } from './contract/status.ts';
@@ -46,7 +45,9 @@ import { readOn, reporting } from './internal/application/reporting.ts';
 import { followed } from './internal/application/sources.ts';
 import type { Deliver, Reach, Spaces } from './internal/application/spaces.ts';
 import { extensionStores } from './internal/application/switches.ts';
+import { telling } from './internal/application/telling.ts';
 import { historyStores, openHistories } from './internal/infrastructure/books/histories.ts';
+import { keeping, remembering } from './internal/infrastructure/books/remembering.ts';
 import { hardwareOf } from './internal/infrastructure/devices/hardware.ts';
 import { linked, outbound } from './internal/infrastructure/link/linked.ts';
 import { clock as processClock } from './internal/infrastructure/process/clock.ts';
@@ -64,6 +65,8 @@ export type { Mac, Standing, Wrapped } from './internal/infrastructure/devices/d
 
 // value: the declaration of the call a face asks the engine this Mac's device key by (plan amendment 135, N8).
 export { keyAsked } from '../device/composition.ts';
+// value: the declaration of the one call of the memory the command line answers with no engine.
+export { print as dumpOf } from '../memory/contract/memory.ts';
 export type { Port } from './internal/application/handle.ts';
 export { guestHomes, settable } from './internal/application/written.ts';
 export type { Answering, Installed } from './internal/application/installed.ts';
@@ -129,25 +132,24 @@ export type World = {
 // engine took: this Mac's device key alone, for a session bound to a host key the machines pin, and nothing else; it
 // answers nothing before the link is joined. `open` is what the parts set right on This Mac as the engine opens, before
 // it takes a call; `beats`, the engine's own beat of its jobs, which the process that holds the engine ticks.
-export type Core = Pick<ReturnType<typeof beaten>, 'beats'> & {
-    // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
-    // each once and in the order of their names: the acts a face may let through to the engine.
-    readonly acts: readonly string[];
-    readonly agent: (context: Context, connection: Connection) => Promise<void>;
-    readonly calls: readonly Handler[];
-    readonly logSources: readonly string[];
-    // value: each ended act, timed in milliseconds, handed to the engine to judge which notices to send.
-    readonly ended: (name: string, took: number, error: unknown) => void;
-    // value: what every part lets go once the engine takes no more calls.
-    readonly end: (context: Context) => Promise<void>;
-    readonly link: (
-        build: Build,
-        channels: readonly Description[],
-        program: readonly Handler[],
-    ) => Link;
-    readonly open: (context: Context) => Promise<void>;
-    readonly remember: (folder: Held, uid: number) => Promise<() => Promise<void>>;
-};
+export type Core = Pick<ReturnType<typeof beaten>, 'beats'> &
+    ReturnType<typeof remembering> &
+    ReturnType<typeof telling> & {
+        // value: the calls the pages of every part the engine holds declare as acts, the core's own and the extensions',
+        // each once and in the order of their names: the acts a face may let through to the engine.
+        readonly acts: readonly string[];
+        readonly agent: (context: Context, connection: Connection) => Promise<void>;
+        readonly calls: readonly Handler[];
+        readonly logSources: readonly string[];
+        // value: what every part lets go once the engine takes no more calls.
+        readonly end: (context: Context) => Promise<void>;
+        readonly link: (
+            build: Build,
+            channels: readonly Description[],
+            program: readonly Handler[],
+        ) => Link;
+        readonly open: (context: Context) => Promise<void>;
+    };
 
 // value: the stores of the memory the engine's own bricks keep, and the record of the shared sources it keeps for the
 // Library a program lists beside it.
@@ -222,9 +224,9 @@ export function over(
         acts: actsOf(held.parts, spaces?.lists),
         ...program,
         end: held.ends,
-        ended: bricks.notices.ended,
         open: held.opens,
-        remember: async (folder, uid) => await remembered.open(placeOf(folder, uid)),
+        ...remembering(remembered),
+        ...telling(bricks.notices, needs),
     };
 }
 
@@ -268,7 +270,7 @@ function holding(
     const owned = [...deviceStores, ...stores, ...(spaces?.stores ?? [])];
     const kept = historyStores(held.parts, owned);
     memory.stores = [...owned, ...kept];
-    const remembered = composeMemory({ driver: disk, stores: memory.stores, ...given.forgetting });
+    const remembered = keeping(held.parts, memory.stores, given.forgetting);
     memory.remembered = remembered;
     memory.histories = openHistories(kept, remembered.shelf);
     return { held, remembered };
@@ -290,9 +292,4 @@ function listing(world: World, spaces: Spaces | undefined): Listing {
         names: namesOf(world.home),
         spaced: spaces !== undefined,
     };
-}
-
-// value: the place the memory opens in: the folder the engine holds, and the user it runs as.
-function placeOf({ here, made, path, renamed, stat }: Held, uid: number): Place {
-    return { at: stat, here, made, path, renamed, uid };
 }

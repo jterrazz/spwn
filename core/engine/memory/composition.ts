@@ -11,6 +11,7 @@ import { print as dumped, empty } from './contract/memory.ts';
 import type { Place } from './contract/memory.ts';
 import { Held } from './internal/application/held.ts';
 import { Memory as Answers, nothing } from './internal/application/memory.ts';
+import type { Lasting } from './internal/application/memory.ts';
 import { releases } from './internal/domain/releases.ts';
 import type { Release } from './internal/domain/releases.ts';
 import { owed, shapes } from './internal/domain/shape.ts';
@@ -19,6 +20,7 @@ import { read } from './internal/infrastructure/sqlite/read.ts';
 import { open } from './internal/infrastructure/sqlite/sqlite.ts';
 
 export { disk } from './internal/infrastructure/sqlite/driver.ts';
+export type { Lasting } from './internal/application/memory.ts';
 export type { Driver } from './internal/infrastructure/sqlite/driver.ts';
 export type { Place } from './contract/memory.ts';
 export { released, releases } from './internal/domain/releases.ts';
@@ -54,6 +56,9 @@ export type Given = {
     // value: the vault's forgetting of the program's items in the keychain, which a fresh start asks first; none on a
     // computer with no keychain, where a fresh start empties the memory alone.
     readonly forget?: (context: Context) => Promise<number>;
+    // value: the stores an ordinary reset leaves though the program declares them filled again, and what each still
+    // owes outside the memory, which a fresh start waits for.
+    readonly lasting?: readonly Lasting[];
     // value: the releases a memory is brought forward through, the program's unless a proof hands its own.
     readonly releases?: readonly Release[];
     readonly shapes?: ReadonlyMap<string, string>;
@@ -81,7 +86,7 @@ export function compose(given: Given): Memory {
     const table = given.shapes ?? shapes;
     check(given.stores, table);
     const held = new Held();
-    const memory = new Answers(given.stores, held, given.forget);
+    const memory = new Answers(given.stores, held, given.forget, given.lasting);
     const stamped = stamp(table);
     const ledger = given.releases ?? releases;
     return {

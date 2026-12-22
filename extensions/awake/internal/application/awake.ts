@@ -1,13 +1,20 @@
 import type { Context, Machine } from '@spwn/core/extension';
 
-import { followsItsMac, notAMac, notKept, outOfBounds, say } from '../../contract/awake.ts';
+import {
+    followsItsMac,
+    lidStillHeld,
+    notAMac,
+    notKept,
+    outOfBounds,
+    say,
+} from '../../contract/awake.ts';
 import type { Awake as Shown } from '../../contract/awake.ts';
 import { ask, holds, judge } from '../domain/awake.ts';
 import type { Asked, Power } from '../domain/awake.ts';
 import { attempt, holdTheLid, letLid, lid, lidHeld } from './lid.ts';
 import { hold, now, power, refuse, termOf } from './power.ts';
 
-export { freeLid, holdLid, lid } from './lid.ts';
+export { freeLid, holdLid, lid, lidOwed } from './lid.ts';
 
 // value: the history of why each keep-awake of a machine ended, the newest last.
 export const ends = 'ends';
@@ -123,10 +130,10 @@ export class Awake {
     async off(context: Context, machine: Machine, _input: unknown): Promise<Shown> {
         const read = await power(context, machine);
         const at = await now(context, machine);
-        if ((await this.#holding(machine.name(), at)) === undefined) {
+        await this.#holding(machine.name(), at);
+        if (!(await this.#freed(context, machine))) {
             throw notKept.of(machine.name());
         }
-        await this.#end(machine.name());
         return await this.#answer(machine.name(), read, at);
     }
 
@@ -143,15 +150,13 @@ export class Awake {
         }
     }
 
-    // invariant: as the engine ends, every keep-awake ends whole before it returns: each hold is let go and, when it
-    // held the lid, the lid sleeps again through the port of root, which the engine waits for before it exits.
-    // invariant: as its switch turns off on a machine, the keep-awake held there is let go, and nothing else.
-    readonly leaves = async (_context: Context, machine: Machine): Promise<void> => {
-        if (this.#held.has(machine.name())) {
-            await this.#end(machine.name());
-        }
+    // invariant: as its switch turns off, only that machine's hold is let go.
+    readonly leaves = async (context: Context, machine: Machine): Promise<void> => {
+        await this.#freed(context, machine);
     };
 
+    // invariant: as the engine ends, every keep-awake ends whole before it returns: each hold is let go and, when it
+    // held the lid, the lid sleeps again through the port of root, which the engine waits for before it exits.
     async ends(_context: Context): Promise<void> {
         for (const name of this.#held.keys()) {
             await this.#end(name);
@@ -230,6 +235,28 @@ export class Awake {
             return undefined;
         }
         return held;
+    }
+
+    // invariant: what holds the Mac is let go, and its lid's record is read after: one that still says held is said,
+    // never passed over. Asked again with nothing left to end, it asks the lid's own plan once more, so a release the
+    // owner refused is tried again by the same command. It answers whether there was anything to let go.
+    async #freed(context: Context, machine: Machine): Promise<boolean> {
+        const name = machine.name();
+        const held = this.#held.has(name);
+        await this.#end(name);
+        const said = await machine.history(context, lid);
+        if (said.at(-1) !== lidHeld) {
+            return held;
+        }
+        if (held) {
+            throw lidStillHeld.of(name);
+        }
+        try {
+            await letLid(context, machine);
+        } catch (error) {
+            throw lidStillHeld.because(name, error);
+        }
+        return true;
     }
 
     // invariant: a keep-awake ends whole before anything follows it: its hold is let go and, when it held the lid, the

@@ -23,8 +23,8 @@ describe('engine', () => {
         const reset = await on.run('memory', 'reset', '--confirm', 'reset');
         const empty = await on.run('checks', 'list');
 
-        // invariant: a reset forgets observations.
-        // Then - only the stopped guest answered a row, until reset
+        // invariant: a reset forgets observations, and never which file a machine follows.
+        // Then - only the stopped guest answered a row, until reset, and it follows its file still
 
         expect(missing[2]).toContain('extension.no-machine');
         expect([followed[0], ran[0], listed[0], reset[0], empty[0]]).toStrictEqual([0, 0, 0, 0, 0]);
@@ -34,6 +34,6 @@ describe('engine', () => {
             listed[1].includes('"unread":1'),
             empty[1].includes('"rows":[]'),
             empty[1].includes('"machinefile":"dev.yaml"'),
-        ]).toStrictEqual([true, true, false]);
+        ]).toStrictEqual([true, true, true]);
     });
 });
