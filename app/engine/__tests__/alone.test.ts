@@ -75,7 +75,14 @@ describe('alone', () => {
         if (started) {
             mkdirSync(state, { mode: 0o700, recursive: true });
         }
-        const calls = await alone({ cwd: home, executable: link, home, kernel, mac: true });
+        const calls = await alone({
+            cwd: home,
+            executable: link,
+            home,
+            kernel,
+            mac: true,
+            signatures: { identifier: async () => await Promise.resolve('sh.spwn.next') },
+        });
         const program = new Program({ calls, name: 'spwn-next' });
         const words = ['engine', 'uninstall'];
 

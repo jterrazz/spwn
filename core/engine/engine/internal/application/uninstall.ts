@@ -10,6 +10,8 @@ import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts'
 import type { Files } from '../../../system/contract/files.ts';
 import { stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
+import { owned } from './owned.ts';
+import type { Whose } from './owned.ts';
 import { discarding, is, plain, there } from './places.ts';
 
 // value: where the program keeps its parts in the home, by their path from it: the command on PATH, the state, which
@@ -48,6 +50,8 @@ export type Install = {
     readonly path: string;
     readonly program: string;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
+    // value: whose the app is, read when it is asked; none takes it as it was found.
+    readonly whose: ((context: Context) => Promise<Whose>) | undefined;
 };
 
 // value: a part of the program in the home as it is said: its path from the home, the root of the machine said once.
@@ -216,12 +220,14 @@ async function sound(context: Context, install: Install): Promise<void> {
 // is skipped, and a part a killed run left half discarded is finished, so a run again finishes what a run cut short
 // began. No link is followed out of the home or the folder of the apps; the disks of the machines and the owner's
 // preferences are never touched, and are said where they are.
-export async function uninstall(context: Context, install: Install): Promise<Uninstall> {
-    if (install.answers()) {
-        throw stillOpen.of(`${inHome(install, state)}/${socket}`);
+export async function uninstall(context: Context, found: Install): Promise<Uninstall> {
+    if (found.answers()) {
+        throw stillOpen.of(`${inHome(found, state)}/${socket}`);
     }
-    await sound(context, install);
+    await sound(context, found);
+    const { left, own: install } = await owned(context, found);
     const taken = new Taken();
+    taken.left.push(...left);
     await local(context, install, taken);
     if (install.apps !== undefined) {
         const said = `${install.at}/${install.app}`;
@@ -233,9 +239,10 @@ export async function uninstall(context: Context, install: Install): Promise<Uni
     return { removed: taken.removed, left: taken.left };
 }
 
-// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away; nothing is read
-// to say it.
-export function uninstallPlan(install: Install): Plan {
+// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away; whose the app is
+// is all it reads.
+export async function uninstallPlan(context: Context, found: Install): Promise<Plan> {
+    const { own: install } = await owned(context, found);
     const writes: string[] = [];
     if (install.home !== undefined) {
         if (install.apps !== undefined) {

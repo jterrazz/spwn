@@ -52,6 +52,31 @@ describe('signatures', () => {
         expect(runner.asked().map((asked) => asked.env)).toStrictEqual([[], []]);
     });
 
+    test('signed code answers the identifier it was signed as, with a team or none, and code not signed none', async () => {
+        // Given - code signed by a team, code signed ad hoc, and code not signed
+        const team = '/Applications/Team.app';
+        const adhoc = '/Applications/Adhoc.app';
+        const plain = '/Applications/Plain.app';
+        const runner = new Recorded({ [at]: signed({ [adhoc]: '', [team]: 'ABCDE12345' }) });
+        const signatures = codesign(runner);
+
+        // When - the identifier of each is read
+        const read = [
+            await signatures.identifier(context, team),
+            await signatures.identifier(context, adhoc),
+            await code(async () => await signatures.identifier(context, plain)),
+            await code(async () => await signatures.identifier(context, 'Adhoc.app')),
+        ];
+
+        // Then - it is the identifier alone, read once the signature is verified strictly
+        const named = 'com.jterrazz.spwn.next';
+        expect(read).toStrictEqual([named, named, unsigned.code, unsigned.code]);
+        expect(words(runner.asked()).slice(0, 2)).toStrictEqual([
+            [at, '--verify', '--strict', team],
+            [at, '--display', '--verbose=2', team],
+        ]);
+    });
+
     test('testCodeWithNoTeamIsUnsigned', async () => {
         // Given - code not signed, code signed with no team, and paths that are not from the root and clean
         const runner = new Recorded({ [at]: signed({ '/Applications/Adhoc.app': '' }) });

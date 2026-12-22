@@ -17,6 +17,13 @@ export const stillOpen = new Mode({
     when: 'Spwn is open, so nothing was taken away',
 });
 
+export const twoCopies = new Mode({
+    code: 'engine.two-copies',
+    repair: 'move the copy you do not use to the Trash, then run it again',
+    type: refused,
+    when: 'two copies of the app are on this Mac, so nothing was taken away',
+});
+
 export const unremoved = new Mode({
     code: 'engine.unremoved',
     repair: 'run it again: what is already gone is skipped',
@@ -36,7 +43,7 @@ export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     confirm: () => ({
         consequence: `the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`,
     }),
-    errors: [stillOpen, unremoved],
+    errors: [stillOpen, twoCopies, unremoved],
     example: 'uninstall --confirm uninstall',
     inputs: {},
     mark: 'plans',
