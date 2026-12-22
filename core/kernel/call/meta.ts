@@ -30,6 +30,8 @@ export type Meta = {
     // call's document is said to. Undefined for a call that never names one.
     readonly here: ((raw: string) => boolean) | undefined;
     readonly inputs: readonly Input[];
+    // value: the input that holds an id whose thing a person knows by a name (declaration.ts, `Worded`).
+    readonly knows?: string;
     // value: `operation` for an act that lasts (declaration.ts, `Lasting`); absent for every other call.
     readonly lasts?: 'operation';
     readonly name: string;
@@ -139,6 +141,7 @@ export type Shape = {
     readonly far?: boolean;
     readonly here: boolean;
     readonly inputs: Inputs;
+    readonly knows?: string;
     readonly lasts?: 'operation' | undefined;
     readonly mark?: string;
     readonly name: string;
@@ -296,5 +299,6 @@ export function metaOf(
         word: d.word ?? '',
         ...(d.yesFor === undefined ? {} : { yesFor: d.yesFor }),
         ...(d.lasts === undefined ? {} : { lasts: d.lasts }),
+        ...(d.knows === undefined ? {} : { knows: d.knows }),
     };
 }

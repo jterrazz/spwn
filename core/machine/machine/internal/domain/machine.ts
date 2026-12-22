@@ -31,6 +31,8 @@ export type Machine = {
     readonly disk?: number;
     readonly ephemeral?: boolean;
     readonly id: string;
+    // value: when it was made, as its record says; left out when none does.
+    readonly made?: string;
     readonly name: string;
     readonly state: State;
     readonly system?: string;

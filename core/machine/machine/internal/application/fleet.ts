@@ -1,6 +1,7 @@
 import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Known } from '../../../../kernel/confirmation/known.ts';
 import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
     cleanup,
@@ -28,6 +29,7 @@ import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
 import type { Host, Machinefiles } from './gateway/host.ts';
 import { instance, resolved } from './instance.ts';
+import { knowing } from './known.ts';
 import { Machines } from './machines.ts';
 import { creation, starting } from './plans.ts';
 import { Keeper } from './program.ts';
@@ -67,7 +69,7 @@ const notMade = 'not-made';
 // read a path of this Mac that is not absolute from the folder of a project.
 export type Fleet = {
     // value: one public guest, excluding build guests, with its id and display name from the same record.
-    readonly resolve: (context: Context, name: string) => Promise<{ id: string; name: string }>;
+    readonly resolve: (context: Context, name: string) => Promise<Known>;
     readonly calls: readonly Handler[];
     readonly watching: (
         compose?: (context: Context, guests: Snapshot) => Promise<Snapshot>,
@@ -222,8 +224,7 @@ function fleetOf(
     return {
         watching,
         resolve: async (context, name) => {
-            const found = await machines.machine(context, name);
-            return { id: found.id, name: found.name };
+            return await machines.known(context, name);
         },
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
@@ -232,7 +233,10 @@ function fleetOf(
             ...retention(machines),
             booting(machines),
             bind(stop, async (context, input) => await machines.halt(context, input)),
-            bind(remove, async (context, input) => await machines.delete(context, input)),
+            knowing(
+                bind(remove, async (context, input) => await machines.delete(context, input)),
+                machines,
+            ),
             editing(machines, given.thisMac),
             bind(restart, async (context, input) => await machines.restart(context, input)),
             bind(cleanup, async (context, input) => await machines.cleanup(context, input)),

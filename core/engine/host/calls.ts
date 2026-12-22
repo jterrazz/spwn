@@ -15,12 +15,14 @@ import {
 } from '../../kernel/confirmation/confirmation.ts';
 import { recordTarget, targeting } from '../../kernel/confirmation/context.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
+import { recognised } from '../../kernel/confirmation/known.ts';
+import type { Known } from '../../kernel/confirmation/known.ts';
 import { held as failureOf } from '../../kernel/failure/failure.ts';
 import { noMachine, unreachable } from './modes.ts';
 import { scoped } from './scoped.ts';
 
 // value: how the core opens the machine a call names, before the extension hears of it.
-type Opened = Machine & { readonly display?: string };
+type Opened = Machine & { readonly display?: string; readonly known?: Known };
 export type Open = (context: Context, machine: string) => Promise<Opened>;
 
 // value: the name This Mac has, as its first run gave it; found false when none was given.
@@ -124,6 +126,7 @@ function metaOf(e: Extension, own: Meta): Meta {
             },
             ...own.inputs,
         ],
+        knows: machine,
         names: namesMachine(e, own) ? machine : own.names,
     };
 }
@@ -197,6 +200,11 @@ async function thisMacNamed(
     return found && given === written;
 }
 
+// value: a machine a fleet knows by one word alone.
+function itself(word: string): Known {
+    return { id: word, name: word, others: [], seen: '' };
+}
+
 // invariant: This Mac also answers to its first-run name (plan amendment 157, LA-L8 F7).
 // If a guest shares that name, refuse the call before acting on either (LA-L9B read 4).
 async function reaching(
@@ -234,7 +242,7 @@ async function reaching(
             `${asked.call}: ${written} names a machine and This Mac alike; rename the machine with machines edit`,
         );
     }
-    return [context, ofFleet];
+    return [recognised(context, ofFleet.known ?? itself(written)), ofFleet];
 }
 
 function onTarget(context: Context, own: Meta, opened: Opened, raw: string): Context {

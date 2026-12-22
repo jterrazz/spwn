@@ -223,6 +223,7 @@ export const remove: Confirms<typeof nameInput, Deleted> = {
     example: 'machines delete dev --confirm dev',
     far: true,
     inputs: nameInput,
+    knows: 'name',
     mark: 'confirm',
     name: 'machines.delete',
     names: 'name',

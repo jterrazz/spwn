@@ -104,6 +104,9 @@ export type Detail = {
     readonly memory?: number;
     readonly name: string;
     readonly pages: readonly Page[];
+    // value: the mark of this very machine under this name: sent back with a word typed, it refuses one renamed or made
+    // again since. Left out for a machine whose make no record dates.
+    readonly seen?: string;
     readonly state: string;
 };
 
@@ -114,6 +117,7 @@ export const detail = wire.document('Detail', {
     state: wire.text(),
     cpus: wire.sometimes(wire.integer()),
     memory: wire.sometimes(wire.integer()),
+    seen: wire.sometimes(wire.text()),
     pages: wire.list(page),
 });
 

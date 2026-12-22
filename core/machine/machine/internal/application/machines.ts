@@ -1,5 +1,6 @@
 import { readingWithin, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Known } from '../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { from, silent } from '../../../../kernel/failure/mode.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
@@ -29,6 +30,7 @@ import { clean, disk, find, lines, room, runs, start } from '../domain/machine.t
 import type { Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
+import { knownIn } from './known.ts';
 import { leftoverOf } from './leftover.ts';
 import { measured } from './measured.ts';
 import { Names } from './names.ts';
@@ -67,6 +69,7 @@ export class Machines {
     async read(context: Context, input: NameInput): Promise<Detail> {
         const machine = await this.machine(context, input.name);
         const { id, name, state } = machine;
+        const { seen } = knownIn([], machine);
         const leftover = await leftoverOf(this.host, context, machine);
         const { cpus, memory } = await this.host.sized(context, id).catch((): Sized => ({}));
         return {
@@ -76,6 +79,7 @@ export class Machines {
             ...(cpus === undefined ? {} : { cpus }),
             ...(memory === undefined ? {} : { memory }),
             ...leftover,
+            ...(seen === '' ? {} : { seen }),
             pages: this.pages.map(ordered),
         };
     }
@@ -258,6 +262,12 @@ export class Machines {
         }
         const fleet = await this.fleet(context, wanted);
         return guests ? find(fleet, wanted) : acted(fleet, wanted);
+    }
+
+    // value: a machine as a person and a program each know it, for the name typed to act on it.
+    async known(context: Context, raw: string): Promise<Known> {
+        const machine = await this.machine(context, raw);
+        return knownIn(await this.fleet(context, raw), machine);
     }
 
     private async target(context: Context, call: string, name: string): Promise<Machine> {

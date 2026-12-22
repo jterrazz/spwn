@@ -4,6 +4,7 @@ import { marshal } from '../call/json.ts';
 import { isGiven, isNamed, namedOf, typedOf } from '../confirmation/confirmation.ts';
 import { withCancel } from '../confirmation/context.ts';
 import type { Context } from '../confirmation/context.ts';
+import { shownOf } from '../confirmation/known.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { from } from '../failure/mode.ts';
 import { askedLine, askedOf, targeted, writtenTwice } from './asked.ts';
@@ -94,7 +95,12 @@ async function answered(
     try {
         writtenOnce(meta.name, asked.input);
         const input = targeted(meta, asked.input, asked.target);
-        const word = { named: asked.typed !== '', typed: asked.typed, yes: asked.confirmed };
+        const word = {
+            named: asked.typed !== '',
+            seen: asked.seen ?? '',
+            typed: asked.typed,
+            yes: asked.confirmed,
+        };
         const confirmed = worded(context, meta, input, word);
         const asking = asked.planned ? planning(confirmed) : confirmed;
         return { answer: await invoked(asking, handler, input, each), kind: 'answer' };
@@ -252,6 +258,7 @@ async function remotely(
         confirmed: isGiven(context),
         input: asking.input,
         planned: isPlanning(context),
+        seen: shownOf(context),
         target: '',
         typed: isNamed(context) ? namedOf(context) : typedOf(context),
     });
