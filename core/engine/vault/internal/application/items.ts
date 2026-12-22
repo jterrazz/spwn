@@ -16,7 +16,7 @@ import { remove } from '../../contract/vault.ts';
 import type { BookDocument, Removed } from '../../contract/vault.ts';
 import { Book, held, item, validName } from '../domain/book.ts';
 import { noted } from './bounds.ts';
-import { different, taken, StatusError, unread } from './gateway/gateway.ts';
+import { different, StatusError, taken, unread } from './gateway/gateway.ts';
 import type { Added, Keychain } from './gateway/gateway.ts';
 import { bookKey, rowOf, written } from './store.ts';
 

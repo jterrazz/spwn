@@ -7,8 +7,8 @@ import type { Kept, KeychainDoor } from '../../../../system/contract/local.ts';
 import { keychainLocked, keychainUntrusted } from '../../../contract/modes.ts';
 import {
     different,
-    taken,
     StatusError,
+    taken,
     unread,
     kept as whole,
 } from '../../application/gateway/gateway.ts';
