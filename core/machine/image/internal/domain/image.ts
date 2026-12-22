@@ -1,5 +1,6 @@
 import { fold } from '../../../../kernel/call/json.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
+import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Image } from '../../contract/documents.ts';
 import { absent, here, older } from '../../contract/images.ts';
 import { buildFailed, noImage, noRecipe } from '../../contract/modes.ts';
@@ -221,29 +222,30 @@ export function imageOf(file: string): string {
 // the name of an image this build fetches, makes none. A file that says no `vm.image.from` makes none either; the base
 // it names is pinned by the hypervisor's own rule, never here.
 export function recipeOf(file: string, vm: string | undefined, digest: string): Recipe {
+    const path = imagePath(file);
     if (file.includes('\u0000')) {
-        throw noRecipe.of(`${file.replaceAll('\u0000', '')}: its path holds a NUL`);
+        throw noRecipe.of(`${path.replaceAll('\u0000', '')}: its path holds a NUL`);
     }
     const name = imageOf(file);
     if (!recipeName.test(name)) {
         throw noRecipe.of(
-            `${file}: ${name} is no image's name, small letters, digits, dots and dashes, at most 57`,
+            `${path}: ${name} is no image's name, small letters, digits, dots and dashes, at most 57`,
         );
     }
     if (fetched.some((one) => one.name === name)) {
-        throw noRecipe.of(`${file}: ${name} is an image this build fetches`);
+        throw noRecipe.of(`${path}: ${name} is an image this build fetches`);
     }
     if (vm === undefined) {
-        throw noRecipe.of(`${file}: it says no vm.image.from`);
+        throw noRecipe.of(`${path}: it says no vm.image.from`);
     }
     let machine: Machine;
     try {
         machine = read(vm);
     } catch (error) {
-        throw noRecipe.because(file, error);
+        throw noRecipe.because(path, error);
     }
     if (machine.image.from === '') {
-        throw noRecipe.of(`${file}: it says no vm.image.from`);
+        throw noRecipe.of(`${path}: it says no vm.image.from`);
     }
     return new Recipe({
         system: machine.image.system,

@@ -1,12 +1,11 @@
 import { carried } from '@spwn/store';
-import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // value: the folder of the store the engine carries, and the module written from it beside the engine, which
 // `engine.bin.ts` hands the program.
 export const folder = fileURLToPath(new URL('../../../../store/', import.meta.url));
-export const generated = fileURLToPath(new URL('../../stored.generated.ts', import.meta.url));
 
 function kept(path: string): boolean {
     try {
@@ -63,19 +62,65 @@ function entry(path: string, base64: string): string {
     return line.length <= width ? line : `    '${path}':\n        '${base64}',`;
 }
 
-// invariant: the module of the store as one constant, written as the tree's formatter writes it, so `make generate`
-// leaves a module `make fix` changes nothing of.
-export function emit(): string {
-    const entries = Object.entries(walked(folder)).map(([path, base64]) => entry(path, base64));
-    return [
-        '// value: the store the engine carries, each file by its path in base64, written by `make generate` from store/.',
-        entries.length === 0
-            ? 'export const embedded: Readonly<Record<string, string>> = {};'
-            : [
-                  'export const embedded: Readonly<Record<string, string>> = {',
-                  ...entries,
-                  '};',
-              ].join('\n'),
+// invariant: split at directory and plugin initial boundaries so additions stay local.
+// Each entry takes at most two lines. Even a single large plugin can span pages.
+const boundaries = ['plugins/', 'plugins/g', 'plugins/n', 'plugins/t', 'teams/'];
+const capacity = 100;
+
+export function emit(root = folder): Readonly<Record<string, string>> {
+    const pages = new Map<string, string[]>();
+    let group = 0;
+    let count = 0;
+    for (const [path, base64] of Object.entries(walked(root))) {
+        while (group < boundaries.length && path >= (boundaries[group] ?? '')) {
+            group++;
+            count = 0;
+        }
+        const page = String(Math.floor(count / capacity)).padStart(3, '0');
+        const name = `part${String(group)}_${page}`;
+        const entries = pages.get(name) ?? [];
+        entries.push(entry(path, base64));
+        pages.set(name, entries);
+        count++;
+    }
+    const header =
+        '// value: the store the engine carries, each file by its path in base64, written by `make generate` from store/.';
+    const modules: Record<string, string> = {};
+    const imports: string[] = [];
+    const spreads: string[] = [];
+    for (const [name, entries] of pages) {
+        const file = `stored-${name.replace('_', '-')}.generated.ts`;
+        modules[file] = [
+            header,
+            `export const ${name}: Readonly<Record<string, string>> = {`,
+            ...entries,
+            '};',
+            '',
+        ].join('\n');
+        imports.push(`import { ${name} } from './${file}';`);
+        spreads.push(`    ...${name},`);
+    }
+    modules['stored.generated.ts'] = [
+        ...imports,
+        '',
+        header,
+        'export const embedded: Readonly<Record<string, string>> = {',
+        ...spreads,
+        '};',
         '',
     ].join('\n');
+    return modules;
+}
+
+export function writeStore(): void {
+    const engine = fileURLToPath(new URL('../../', import.meta.url));
+    const modules = emit();
+    for (const [file, source] of Object.entries(modules)) {
+        writeFileSync(join(engine, file), source);
+    }
+    for (const file of readdirSync(engine)) {
+        if (/^stored-part\d+-\d+\.generated\.ts$/u.test(file) && !Object.hasOwn(modules, file)) {
+            unlinkSync(join(engine, file));
+        }
+    }
 }
