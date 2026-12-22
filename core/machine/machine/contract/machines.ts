@@ -1,4 +1,5 @@
 import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
+import { undoneIn } from '../../../kernel/call/undone.ts';
 import { changed } from '../../../kernel/confirmation/known.ts';
 import {
     cleaned,
@@ -193,6 +194,11 @@ export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
     name: 'machines.cleanup',
     summary:
         'Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.',
+    undone: undoneIn(
+        cleaned,
+        '`machines delete` with the name of each one left, which says why it was left and what removes it',
+        ({ left = [] }) => left,
+    ),
 };
 
 export const stop: Plans<typeof machineInput, Machine> = {

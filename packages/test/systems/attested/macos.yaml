@@ -36,6 +36,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/du/cases/one-block.spec.yaml
   hash: sha256:d1416116a2afa510c4877ae72efcb8d7a4b98509ca075258b92bf6b195d2d7df
+  fixture: sha256:9b22477ec8d50ed8bb3b5544b9afd121e27698b846e0ca8edf737f0c729163a6
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   host: Manageds-Virtual-Machine.local
@@ -43,6 +44,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/git/cases/add-into-its-section.spec.yaml
   hash: sha256:8b1994e91b4e8cd1564b55169766cbb12ce7d340ab706ec0d0c3cdf101cc9a09
+  fixture: sha256:9ac57279a9f2faa23cd9e16a8bbd14e1ef3acb7a0e14b58a7931f547cabb1df3
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   version: git version 2.50.1 (Apple Git-155)
@@ -107,6 +109,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/git/cases/include-from-home.spec.yaml
   hash: sha256:105948a70215791e6e88e7a8f688f35a582b7948bdbb66ad2c4f8ca7f6232a8d
+  fixture: sha256:c83266b026e58625c079e6da50682fb79966c96a8ae7981049be9e8003fb6f67
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   version: git version 2.50.1 (Apple Git-155)
@@ -115,6 +118,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/git/cases/include-if.spec.yaml
   hash: sha256:feb2a7bdab40b85d48e584bfa6e0b2ea2fe2cb806f452893ce4c966582c88806
+  fixture: sha256:9ac57279a9f2faa23cd9e16a8bbd14e1ef3acb7a0e14b58a7931f547cabb1df3
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   version: git version 2.50.1 (Apple Git-155)
@@ -123,6 +127,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/git/cases/include.spec.yaml
   hash: sha256:cff5064f0bc6f1e671314d179e4022ea40cabf2726e467999af9e34056f0ef42
+  fixture: sha256:c83266b026e58625c079e6da50682fb79966c96a8ae7981049be9e8003fb6f67
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   version: git version 2.50.1 (Apple Git-155)
@@ -131,6 +136,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/git/cases/set-replaces.spec.yaml
   hash: sha256:725e9160c6cfe51762975f8bf42883018babd5aa474136e194fe870cb716587f
+  fixture: sha256:c83266b026e58625c079e6da50682fb79966c96a8ae7981049be9e8003fb6f67
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   version: git version 2.50.1 (Apple Git-155)
@@ -155,6 +161,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/git/cases/unset-all.spec.yaml
   hash: sha256:8b939d926043cd1ed6e3b2c942246ba2a91c59473932c8188eb59815b8d99470
+  fixture: sha256:c83266b026e58625c079e6da50682fb79966c96a8ae7981049be9e8003fb6f67
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   version: git version 2.50.1 (Apple Git-155)
@@ -184,6 +191,7 @@
   at: '2026-12-02T10:31:09Z'
 - case: programs/rm/cases/force.spec.yaml
   hash: sha256:345b0bb4d039c76bd7ac3d40003dfb9aac582528dbbec4f86e14d6d0e0dd253f
+  fixture: sha256:c174dd9405e570f8e3fd81762157a6a0d732df41f2f338dba7881fdc3bc30353
   image: base-macos tmp-desktop1-build
   release: macOS 26.6.2
   host: Manageds-Virtual-Machine.local

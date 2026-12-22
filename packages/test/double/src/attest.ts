@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto';
-
-import { caseFiles, fixture, programOf, read, treeOf } from './case.ts';
+import { fixtureSum, hash } from './attested.ts';
+import { caseFiles, programOf, read, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
 import type { Folder } from './data.ts';
 import { quote } from './program.ts';
@@ -36,10 +35,6 @@ export interface Attested {
     readonly row: string;
 }
 
-function hash(bytes: string): string {
-    return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
-}
-
 // invariant: a real run attests a case when each of its runs exits as the case says and prints, stream by stream, what
 // the case says: byte for byte outside its placeholders, each placeholder one value of its shape. A case a real run
 // disagreed with has a finding for each run and no row, and the case file is never rewritten.
@@ -50,7 +45,8 @@ export function attest(folder: Folder, path: string, ask: Ask, marks: Marks): At
     if (found === undefined || !caseFiles(tree).includes(path)) {
         return { findings: [`${path}: is no case of the emulator`], row: '' };
     }
-    fixture(tree, path.slice(0, path.lastIndexOf('/')), found.fixture);
+    const sum = fixtureSum(tree, path, found.fixture);
+    const started = sum === '' ? '' : `  fixture: ${sum}\n`;
     const findings = found.runs.flatMap((run, at) => {
         const where = `${path}, run ${at + 1} \`${run.command}\``;
         const printed = ask(
@@ -73,6 +69,6 @@ export function attest(folder: Folder, path: string, ask: Ask, marks: Marks): At
     const row =
         findings.length > 0
             ? ''
-            : `- case: ${path}\n  hash: ${hash(folder.files[path] ?? '')}\n  image: ${marks.image}\n  release: ${marks.release}\n  host: ${marks.host}\n  runner: ${marks.runner}\n  at: '${marks.at}'\n`;
+            : `- case: ${path}\n  hash: ${hash(folder.files[path] ?? '')}\n${started}  image: ${marks.image}\n  release: ${marks.release}\n  host: ${marks.host}\n  runner: ${marks.runner}\n  at: '${marks.at}'\n`;
     return { findings, row };
 }

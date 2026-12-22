@@ -1,0 +1,116 @@
+import { login } from '@spwn/core';
+import type { Context } from '@spwn/core/kernel/confirmation/context';
+
+import type { Answer } from '../gateway/engine.ts';
+import type { Output } from '../gateway/output.ts';
+import { asksHelp } from './local.ts';
+import { field, reachedOf, words } from './reach.ts';
+import { say } from './refused.ts';
+import type { Run } from './run.ts';
+
+// value: the call a person answers at their terminal, and the switch that says one is there.
+const signInCall = 'accounts.sign-in';
+const there = '--attended';
+
+function signsIn(run: Run, args: readonly string[]): boolean {
+    const [call, found] = run.composed.named?.(args) ?? ['', false];
+    return found && call === signInCall && !asksHelp(args);
+}
+
+// invariant: `--json` is a program's reader, so no session opens under it, whoever sits there.
+function sitting(run: Run, out: Output): boolean {
+    const { drawn, seat, ssh = '' } = run.composed;
+    return out === drawn && ssh !== '' && seat?.here() === true;
+}
+
+// value: a sign-in to open at this terminal, as the engine answered it: the machine, the service by its key and its
+// name, and the words of the entry that declares it.
+type Held = {
+    readonly key: string;
+    readonly machine: string;
+    readonly service: string;
+    readonly words: readonly string[];
+};
+
+// value: the sign-in an answer asks this terminal to open; none for any other answer.
+function heldBy(answer: Answer): Held | undefined {
+    const { call, document } = answer;
+    const session = words(document, 'session');
+    return call !== signInCall || session.length === 0
+        ? undefined
+        : {
+              key: field(document, 'provider'),
+              machine: field(document, 'machine'),
+              service: field(document, 'label'),
+              words: session,
+          };
+}
+
+// invariant: the words come from the entry the engine read, never from what was typed. They run through the system's
+// own ssh as `machines exec` does, so a machine that stopped, was deleted or is not pinned is refused by the engine
+// before ssh runs, and what the service says and is told passes between the machine and this terminal alone. The exit
+// is the service's, and the last sentence never says it signed in.
+async function signed(run: Run, context: Context, opening: Held): Promise<number> {
+    const { name = '', seat } = run.composed;
+    const got = await reachedOf(run, context, [
+        'machines',
+        'exec',
+        opening.machine,
+        '--',
+        ...opening.words,
+    ]);
+    const [program = '', ...rest] = login(got, opening.words, true);
+    const { key, machine, service } = opening;
+    seat?.tell(
+        `Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`,
+    );
+    const exit = (await seat?.session(context, program, rest)) ?? 1;
+    seat?.tell(
+        `The sign-in to ${service} is over. To know how it ended, go back to the window or run: ${name} accounts list --service ${key} --on ${machine}`,
+    );
+    return exit;
+}
+
+// invariant: a sign-in is asked as any other command, and one that needs a person is refused by the engine and asked
+// again once a person is found here (`asked`), as every question of the command line is; with nobody here, or read by a
+// program, that refusal stands. This step opens at the terminal what the engine then answers, and no more. Words that say
+// by themselves that a person is here, where none is, are refused before the engine is asked.
+export async function signing(
+    run: Run,
+    context: Context,
+    out: Output,
+    args: readonly string[],
+): Promise<number | undefined> {
+    if (!signsIn(run, args)) {
+        return undefined;
+    }
+    if (!sitting(run, out)) {
+        return args.some((word) => word === there || word.startsWith(`${there}=`))
+            ? say(out, run.composed.needsTerminal, 'refused')
+            : undefined;
+    }
+    const openings: Held[] = [];
+    const holding: Output = {
+        answer: (one, undone) => {
+            const found = heldBy(one);
+            if (found === undefined) {
+                out.answer(one, undone);
+                return;
+            }
+            openings.push(found);
+        },
+        refuse: (refusal) => {
+            out.refuse(refusal);
+        },
+    };
+    const exit = await run.drawing(holding).asked(context, holding, args);
+    const [opening] = openings;
+    if (opening === undefined || exit !== 0) {
+        return exit;
+    }
+    try {
+        return await signed(run, context, opening);
+    } catch (error) {
+        return run.ended(context, out, error);
+    }
+}

@@ -23,11 +23,16 @@ export function resolve(choices: Choices): {
     return { resolved: undefined, from: 'none' };
 }
 
-export type Shared = Pick<Choices, 'all' | 'withMachines'>;
+// value: the choices made above a machine, with the level a change asks for, when one does.
+export type Shared = Pick<Choices, 'all' | 'withMachines'> & {
+    readonly asked?: 'all' | 'device-with';
+};
 type Local = Omit<Choices, keyof Shared>;
 
 export function replacing(before: Shared, scope: string, value?: string): Shared {
-    return scope === 'all' ? { ...before, all: value } : { ...before, withMachines: value };
+    return scope === 'all'
+        ? { ...before, all: value, asked: 'all' }
+        : { ...before, withMachines: value, asked: 'device-with' };
 }
 
 // invariant: only the choice being changed differs between resolutions. A pending machine write belongs to refresh.

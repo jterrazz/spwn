@@ -1,4 +1,5 @@
 import { planning } from '../../../../../kernel/call/call.ts';
+import { undoneOf } from '../../../../../kernel/call/undone.ts';
 import { given, named, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -229,6 +230,20 @@ describe('guests', () => {
 
         // Then - it stays, and is said to be left
         expect([done, await stands()]).toMatchObject([{ deleted: [], left: ['dev'] }, true]);
+    });
+
+    test.each([
+        ['a doubtful throwaway', undefined, 'call.some-not-done: dev'],
+        ['a proved throwaway', spwns, undefined],
+    ])('a clean-up of %s ends by what it left', async (_what, held, says) => {
+        // Given - a throwaway whose guest is that one
+        const { ask } = ground(spwns, held, true);
+
+        // When - the throwaways are cleaned up
+        const done = await ask(cleanup, given(context), {});
+
+        // Then - what is left is named as not done, and a clean-up that left nothing is done
+        expect(undoneOf(cleanup.undone, done)?.message).toBe(says);
     });
 
     test('a disk whose size was not read has no size in the question', async () => {

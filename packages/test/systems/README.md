@@ -19,7 +19,8 @@ These cases describe how the emulator should answer and record which answers a r
 - Supplies product code. Tests load the data through
   [packageData](../case/own.ts) and the [kernel loader](../case/kernel.ts).
 - Treats a result on one system as an attestation on another.
-- Carries an attestation forward after the case bytes change.
+- Carries an attestation forward after the bytes of the case or of its
+  fixture change.
 
 ## How do I write a case?
 
@@ -79,9 +80,10 @@ answered or that an account could publish the port.
 Use the result of the designated guest. If a double disagrees,
 investigate the mismatch. Never copy a model's own answer into evidence.
 The [attestation test](../specs/emulator/system/home.test.ts)
-checks the hash of the case file. It does not cover every fixture or
-independently authenticate the runner. A case stays pending until every
-applicable system has a matching row. If any case for a scenario on a
+checks the hash of the case file. The reader also compares the hash of the
+files the case starts from and the release with the system. It cannot
+authenticate the runner. A case stays pending until every applicable system
+has a matching row. If any case for a scenario on a
 system lacks a matching row, that scenario remains unattested there.
 
 The following runs cover `programs/git/cases/replace-all.spec.yaml`.
@@ -90,20 +92,29 @@ The following runs cover `programs/git/cases/replace-all.spec.yaml`.
   with a fresh home and a real SSH server in a disposable Ubuntu 24.04
   container. Read `.artifacts/attest/ubuntu-24.04.yaml` after a successful
   run. See the [guest restrictions](../../../docs/guides/test.md#what-can-reach-a-real-system).
-- In a clean checkout on the designated marked macOS VM, put that case
-  path alone in `.artifacts/attest/ask.txt` and run
-  `bun test packages/test/specs/oracle/attest/guest.test.ts`.
-  Inspect `.artifacts/attest/rows.yaml` and `transcript.txt` there.
-  Without both marker and request the [test](../specs/oracle/attest/guest.test.ts)
-  can pass without running a case. Keep the request file out of other
-  runs. The test can execute real commands whenever it finds a request.
+- On the designated marked guest, `make attest` runs the cases that
+  `.artifacts/attest/ask.txt` names, one path a line. It writes `rows.yaml`
+  for the cases that agree and `findings.txt` for the others.
 
-Use only fresh output for the requested case and system. A mismatch fails
-the check and produces no matching row for that case. Replace any previous
-row for the case in `attested/<system>.yaml`. The Mac runner uses one
-temporary home across the request and a limited PATH. It does not set
-up general fixtures, special program environments or `serve` processes
-for the guest. The runner does not create the Mac VM.
+### When does a real run refuse to start?
+
+[Everything missing](../double/src/asked.ts) is named at once, before any
+program starts, and the command fails. An empty run never passes.
+
+- The marker is absent, does not name a throwaway guest, or names a guest of
+  another system.
+- The request is absent, names no case, names one twice or an unknown one.
+- A case belongs to another system, needs the administrator, needs a program
+  that is not installed, or starts from a `serve` entry.
+- The caller is the administrator, or `packages/test` has a change that no
+  commit holds.
+- An earlier run left its answers. Remove them first.
+
+Each case gets a new home that holds its fixture, its own variables and a
+limited PATH. The home is removed when the case ends. An interrupted run can
+leave one. A mismatch fails the command, prints what the program said and
+leaves no row for that case. Replace any previous row for the case in
+`attested/<system>.yaml`. The runner does not create the guest.
 
 ### What did the Ubuntu bench confirm?
 
