@@ -26,11 +26,12 @@ build compatibility. It does not forward Spwn requests to manage the other Mac.
 
 ## Concepts
 
-| Question                                          | Page                                            |
-| ------------------------------------------------- | ----------------------------------------------- |
-| Where does a call go and what can each unit know? | [Architecture](concepts/architecture.md)        |
-| What does the engine trust on this Mac?           | [Trust boundaries](concepts/trust.md)           |
-| How would an agent keep what it learns?           | [The Mind](concepts/mind.md), a design in draft |
+| Question                                          | Page                                                      |
+| ------------------------------------------------- | --------------------------------------------------------- |
+| Where does a call go and what can each unit know? | [Architecture](concepts/architecture.md)                  |
+| What does the engine trust on this Mac?           | [Trust boundaries](concepts/trust.md)                     |
+| How would an agent keep what it learns?           | [The Mind](concepts/mind.md), a design in draft           |
+| How would an agent find what a machine offers?    | [One MCP server per machine](concepts/mcp.md), a proposal |
 
 ## Reference
 
