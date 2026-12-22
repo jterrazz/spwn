@@ -1,4 +1,6 @@
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
+
+import { packageData } from '../../../../case/own.ts';
 
 export const root = resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 
@@ -16,7 +18,7 @@ export function git(words: readonly string[], at = root, env = process.env): str
 // file would be laid in a home, and no commit would say so.
 export function committed(at = root, env = process.env): boolean {
     const changed = git(['status', '--porcelain', '--', 'packages/test'], at, env);
-    const systems = join('packages', 'test', 'systems');
-    const ignored = git(['status', '--porcelain', '--ignored', '--', systems], at, env);
+    const { path } = packageData();
+    const ignored = git(['status', '--porcelain', '--ignored', '--', path], at, env);
     return changed === '' && ignored === '';
 }

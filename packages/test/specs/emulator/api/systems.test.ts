@@ -42,7 +42,9 @@ describe('systems', () => {
 
         // Then - each is named as `program/folder`, in the order of its names, and holds its files by their path under the home
         expect(Object.keys(laid)).toStrictEqual([
+            'du/empty',
             'du/one-block',
+            'du/tree',
             'gh/refused',
             'git/identified',
             'git/included',

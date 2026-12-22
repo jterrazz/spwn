@@ -62,9 +62,9 @@ describe('linux.guest', () => {
         expect(done.missing).toStrictEqual([]);
         expect(done.findings).toStrictEqual([]);
         expect(done.rows.match(/^- case: /gmu)?.length).toBe(listed.trim().split('\n').length);
-        expect(
-            here().inside(['sh', '-c', 'ls -d /home/guest/tmp.* | wc -l']).stdout.trim(),
-        ).toBe('0');
+        expect(here().inside(['sh', '-c', 'ls -d /home/guest/tmp.* | wc -l']).stdout.trim()).toBe(
+            '0',
+        );
     }, 300_000);
 
     test('the memory and the load of a real kernel are written as the model writes them', () => {
@@ -151,7 +151,10 @@ describe('linux.guest', () => {
         });
 
         // When - each command, and the name a person knows it by, is looked for as the ordinary user
-        const found = [['bash', '-lc'], ['sh', '-c']].map((shell) =>
+        const found = [
+            ['bash', '-lc'],
+            ['sh', '-c'],
+        ].map((shell) =>
             [...provided, 'bat', 'fd'].map((name) => {
                 const { stdout } = here().inside([...shell, `command -v ${name}`]);
                 return stdout.trim();

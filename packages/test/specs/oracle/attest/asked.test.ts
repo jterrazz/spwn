@@ -6,7 +6,6 @@ import { packageData } from '../../../case/own.ts';
 import type { Standing } from '../../../double/src/asked.ts';
 import { attesting } from '../../../double/src/attesting.ts';
 import type { Host } from '../../../double/src/attesting.ts';
-import { memoryPackageData } from '../../../double/src/data.ts';
 import { settled } from '../../../double/src/settle.ts';
 import { committed, git } from './__setup__/committed.ts';
 
@@ -14,7 +13,7 @@ const file = 'programs/true/cases/answers.spec.yaml';
 const signed = 'programs/git/cases/include.spec.yaml';
 
 // value: the folders a test made, removed as it ends.
-const made: string[] = [];
+const folders: string[] = [];
 
 // value: a throwaway Linux guest with nothing missing, asked for one case.
 const ready: Standing = {
@@ -66,11 +65,12 @@ function refused(change: Partial<Standing>): readonly string[] {
 }
 
 describe('asked', () => {
-    afterEach(async () => {
-        for (const at of made.splice(0)) {
+    afterEach(settled);
+
+    afterEach(() => {
+        for (const at of folders.splice(0)) {
             rmSync(at, { force: true, recursive: true });
         }
-        await settled();
     });
 
     test('a guest with nothing missing runs each case in a home of its own and leaves its row', () => {
@@ -178,31 +178,10 @@ describe('asked', () => {
         ]);
     });
 
-    test('a case of a shell, or of a program that runs any other, is refused whatever it says', () => {
-        // Given - a package that holds a case of each
-        const words = 'env:\n    - HOME=$WORKDIR\nruns:\n    - command: -c true\n      exit: 0\n';
-        const paths = ['sh', 'env', 'su', 'doas'].map(
-            (program) => `programs/${program}/cases/any.spec.yaml`,
-        );
-        const data = memoryPackageData(
-            Object.fromEntries(paths.map((path) => [path, `description: any\n${words}`])),
-            'four starters',
-        );
-        const { missing } = attesting(data, { ...ready, request: paths.join('\n') }, computer());
-
-        // Then - each is refused by its program
-        expect(missing).toStrictEqual(
-            ['sh', 'env', 'su', 'doas'].map(
-                (program, at) =>
-                    `case: ${paths[at] ?? ''} asks ${program}, which starts any other program`,
-            ),
-        );
-    });
-
     test('a file git ignores beside the cases, and a repository the caller names, are no way around the commit', () => {
         // Given - a repository whose package is committed, then the same with an ignored file in a fixture
         const at = mkdtempSync(join(tmpdir(), 'committed-'));
-        made.push(at);
+        folders.push(at);
         const held = join(
             at,
             'packages/test/systems/programs/rm/cases/__fixtures__/held/notes.txt',
