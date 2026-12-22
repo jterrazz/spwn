@@ -52,6 +52,7 @@ sync
 tail
 tar
 tee
+test
 timeout
 touch
 tr

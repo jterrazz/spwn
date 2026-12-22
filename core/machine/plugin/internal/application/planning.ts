@@ -12,6 +12,7 @@ import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
+import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, inventoryOf } from './held.ts';
 import { fetchable, judged } from './judged.ts';
@@ -203,24 +204,26 @@ export async function installs(
         readonly beside?: Beside | undefined;
     },
 ): Promise<Planned> {
-    return await reading(context, machine, async (lists) => {
+    const reads = readsOf(context, machine);
+    return await reading(context, machine, async (archive) => {
         const acts: Act[] = [];
         const records: Install[] = [];
         const needed: string[] = [];
         const notices: Notice[] = [];
         const brought = new Set<string>();
-        const chosen = await read(context, handed, machine, {
+        const chosen = await read(context, handed, reads.machine, {
             requiring: true,
             wanted: given.wanted,
             policies: given.policies,
         });
+        const lists = foreseeing(reads, archive, { chosen, records: given.records });
         for (const one of chosen) {
             needed.push(one.name);
             const { app } = one.manifest;
             if (one.method !== undefined && app !== undefined) {
                 const [steps, record, said] = await plannedOne(
                     context,
-                    machine,
+                    reads.machine,
                     { ...one, app, method: one.method },
                     { ...given, brought, lists, earlier: records },
                 );
@@ -232,11 +235,11 @@ export async function installs(
                 }
             }
         }
-        const agented = await agentActs(context, handed, machine, {
+        const agented = await agentActs(context, handed, reads.machine, {
             accounts: given.policies?.accounts ?? [],
             read: chosen,
             records: given.records,
-            whole: await wholeOf(context, handed, machine, { ...given, chosen }),
+            whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
