@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Step } from '../../../../../kernel/step/step.ts';
+import { ownPath } from '../../../internal/domain/pathed.ts';
 import { mise } from '../../../internal/domain/providers/mise.ts';
 
 const homes: string[] = [];
@@ -141,6 +142,24 @@ describe('links', () => {
             { exit: 0, output: 'taken new\n' },
         ]);
         expect([exit, at('one'), at('two')]).toStrictEqual([0, '~/shims/one', '~/shims/two']);
+    });
+
+    // invariant: a tool a person has by mise, a Bun or a Git, is theirs and the managers' to run, never a step of Spwn's
+    // own, whose path holds no folder of the home.
+    test('a linked command is found by the path of the machine, and by no script of Spwn', () => {
+        // Given - a tool installed by mise
+        const { carry, home, run } = ground();
+        carry(installs);
+        const finding = 'command -v one || echo nothing';
+
+        // When - its command is looked for with the machine's folders, then after the first line of Spwn's own scripts
+        const machine = `PATH="$HOME/.local/bin:$PATH"; ${finding}`;
+        const found = [machine, `PATH="$HOME/.local/bin:$PATH"; ${ownPath}; ${finding}`].map(
+            (line) => run(['/bin/sh', '-c', line]).output,
+        );
+
+        // Then - the machine has it, and Spwn's script does not
+        expect(found).toStrictEqual([`${join(home, '.local/bin/one')}\n`, 'nothing\n']);
     });
 
     test('a mise too old to name its commands installs the tool all the same', () => {
