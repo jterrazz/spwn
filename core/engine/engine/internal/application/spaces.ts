@@ -4,6 +4,7 @@ import type { Home, Machine } from '../../../../extension/machine.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Found } from '../../../../kernel/confirmation/known.ts';
 import type { Button } from '../../../../kernel/page/button.ts';
 import type { Document } from '../../../../kernel/page/page.ts';
 import type { Carry, Shelf, Store } from '../../../../kernel/record/record.ts';
@@ -38,7 +39,7 @@ export type Settle = (context: Context, tell: (said: string) => void) => Promise
 // does not give, no machine answers, and no machine is one Spwn made.
 export type Fleet = Partial<Reached> & {
     // value: the public machine a word names. Build guests are visible only through the internal lookup.
-    readonly resolve?: (context: Context, machine: string) => Promise<{ id: string; name: string }>;
+    readonly resolve?: (context: Context, machine: string) => Promise<Found>;
     readonly calls?: readonly Handler[];
     readonly looking?: Looking;
     readonly wake?: () => void;

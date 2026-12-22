@@ -330,6 +330,27 @@ A guest that cannot be removed holds back no other. The failure names the
 guests removed and each one that was not, with why, and gives the observed
 change when available. No capacity is inferred from a guest's logical disk size.
 
+A cleanup asks nobody a name. A throwaway whose guest is not proved to be
+the one Spwn made stays and is named in `left`. The answer is whole, and the
+command ends 1 with [`call.some-not-done`](../../kernel/call/undone.ts), since
+something it was asked to remove is still there.
+
+`machines show --json` says beforehand what a delete will do, in `proof`:
+
+| `proof`    | What it means                                  | What the delete does          |
+| ---------- | ---------------------------------------------- | ----------------------------- |
+| `proved`   | The guest is the one Spwn made                 | Goes on its usual word        |
+| `unproved` | Nothing kept can tell, as for an older machine | Asks a person its name        |
+| `unread`   | An identity is kept but could not be read now  | Asks a person its name        |
+| `other`    | The guest is known to be another               | Is refused, whatever is typed |
+
+For `unproved` and `unread`, `doubt` holds the mark of that very guest. Sent
+back as `seen` with the name typed, it deletes that guest alone.
+
+It is a hint: the delete proves again. It takes one read of the record, two
+looks at the guest's files and one read of its mark, and no command of
+Tart. `machines list` leaves it out.
+
 If deletion reports “some of its records kept”, the guest may be gone while
 grants or dismissals remain. [Check grants before reusing the id](../../engine/vault/README.md#before-reusing-a-machine-id).
 Read [bench specs](specs/machine/benches/) and [the rules](../../engine/rules/README.md)

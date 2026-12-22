@@ -31,6 +31,10 @@ switch. Disabling **any** rule requires confirmation.
 | `security`                 | Upkeep uses DNF security updates or explicitly security-only unattended APT with the rights already available.                                      |
 | `old-benches` and `images` | Host cleanup needs a complete inventory and a second check immediately before deletion.                                                             |
 
+A throwaway that `old-benches` cannot prove Spwn made stays. The run then
+fails as `rules.machine-unproved`. Its line in the journal names the first
+such machine and says how many more there are.
+
 ### Setting a rule for one machine
 
 Use Rules in the desktop to select a local guest. Its difference reports,

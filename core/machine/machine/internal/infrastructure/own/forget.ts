@@ -48,6 +48,16 @@ export async function forgettable(
     };
 }
 
+// value: the creation of a machine as its record says; empty when no record does.
+export async function creationHeld(
+    host: { readonly book: Book<Record> },
+    context: Context,
+    id: string,
+): Promise<string> {
+    const [kept] = await host.book.get(context, id);
+    return kept === undefined ? '' : creationIn(kept);
+}
+
 // invariant: a retained guest loses only the marker that allowed cleanup to select it.
 export async function retain(context: Context, book: Book<Record>, id: string): Promise<void> {
     await book.amend(context, id, (kept) => {

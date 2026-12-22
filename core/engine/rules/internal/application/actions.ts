@@ -1,9 +1,10 @@
 import { marshal } from '../../../../kernel/call/json.ts';
 import { withheld } from '../../../../kernel/confirmation/confirmation.ts';
+import { recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { day, nights } from '../../contract/rules.ts';
+import { day, nights, unproved } from '../../contract/rules.ts';
 import type { Id } from '../../contract/rules.ts';
 import { expired, pressure } from '../domain/policy.ts';
 import type { Bench, Candidate } from '../domain/policy.ts';
@@ -172,10 +173,11 @@ export class Actions {
                 (await this.#rules.on(context, id, guest))
             ) {
                 const start = this.#now();
-                const ended: unknown = await run(context, target, id).catch(
-                    (error: unknown) => error,
-                );
-                await this.#write(context, id, start, ended);
+                const line = recording(context, calls[id]);
+                const ended: unknown = await run(context, target, id, (name) => {
+                    recordTarget(line, calls[id], name);
+                }).catch((error: unknown) => error);
+                await this.#write(line, id, start, ended);
                 return exclusive && ended !== undefined;
             }
             return false;
@@ -189,7 +191,26 @@ async function guestOf(context: Context, target: Target): Promise<string> {
     return target.host ? '' : await target.creation(context);
 }
 
-async function run(context: Context, target: Target, id: Id): Promise<void> {
+// value: the longest name the journal keeps, in letters.
+const longest = 64;
+
+// value: the first of several machines and how many more there are, so it never passes for the only one; its name is cut
+// before the count is.
+function amongst(first: string, others: number): string {
+    const more = others === 0 ? '' : ` and ${others} other${others === 1 ? '' : 's'}`;
+    const letters = Array.from(first);
+    const room = longest - more.length;
+    return `${letters.length > room ? `${letters.slice(0, room - 1).join('')}…` : first}${more}`;
+}
+
+// invariant: every machine a clean-up could not prove is named in its failure, and its line in the journal names the
+// first and says how many more.
+async function run(
+    context: Context,
+    target: Target,
+    id: Id,
+    about: (name: string) => void,
+): Promise<void> {
     if (id === 'difference') {
         await target.differs();
     } else if (id === 'security') {
@@ -202,8 +223,12 @@ async function run(context: Context, target: Target, id: Id): Promise<void> {
                     await target.remove(one);
                 }
             }
-            if (machines.some((one) => one.manual === true)) {
-                throw new Error('Review bench ownership manually.');
+            const doubted = machines
+                .filter((one) => one.manual === true)
+                .map((one) => one.name ?? one.id);
+            if (doubted[0] !== undefined) {
+                about(amongst(doubted[0], doubted.length - 1));
+                throw unproved.of(doubted.join(', '));
             }
         } else if (id === 'images') {
             await reclaim(context, target, machines);

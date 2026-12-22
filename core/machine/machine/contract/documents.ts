@@ -43,14 +43,20 @@ const space = wire.document('Space', {
 });
 
 export type Cleaned = {
+    // value: the throwaways that stay, by their ids, because their guest is not proved to be the one Spwn made. A delete
+    // of one asks its name when nothing can tell, and refuses when the guest is known to be another.
+    readonly left?: readonly string[];
     readonly space?: readonly Space[];
     readonly deleted: readonly string[];
     readonly running: readonly string[];
 };
 
+const ids = wire.list(wire.text());
+
 export const cleaned = wire.document('Cleaned', {
-    deleted: wire.list(wire.text()),
-    running: wire.list(wire.text()),
+    deleted: ids,
+    running: ids,
+    left: wire.sometimes(ids),
     space: wire.sometimes(wire.list(space)),
 });
 
@@ -97,6 +103,11 @@ const leftover = wire.document('LeftoverDisk', {
     disk: wire.integer(),
     creation: wire.text(),
 });
+// value: whose the guest of a machine is, as its delete judges it: proved to be the one Spwn made; not proved, as one
+// made before identities were kept; not read this time, though an identity is kept; or known to be another. A hint for
+// a face that opens a question: the delete proves again.
+const standings = ['proved', 'unproved', 'unread', 'other'] as const;
+export type Standing = (typeof standings)[number];
 export type Detail = {
     readonly leftover?: Leftover;
     readonly cpus?: number;
@@ -104,6 +115,14 @@ export type Detail = {
     readonly memory?: number;
     readonly name: string;
     readonly pages: readonly Page[];
+    // value: left out for a machine with no guest to prove, and by a host that proves none.
+    readonly proof?: Standing;
+    // value: the mark of the doubt about its guest, unproved or unread, the one a delete's refusal carries: sent back as
+    // `seen` with its name typed, it deletes that very guest alone.
+    readonly doubt?: string;
+    // value: the mark of this very machine under this name: sent back with a word typed, it refuses one renamed or made
+    // again since. Left out for a machine whose make no record dates.
+    readonly seen?: string;
     readonly state: string;
 };
 
@@ -114,6 +133,9 @@ export const detail = wire.document('Detail', {
     state: wire.text(),
     cpus: wire.sometimes(wire.integer()),
     memory: wire.sometimes(wire.integer()),
+    seen: wire.sometimes(wire.text()),
+    proof: wire.sometimes(wire.words(...standings)),
+    doubt: wire.sometimes(wire.text()),
     pages: wire.list(page),
 });
 

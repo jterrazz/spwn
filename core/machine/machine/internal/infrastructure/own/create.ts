@@ -243,17 +243,15 @@ async function guestMade(
             memory: order.size.memory,
         });
         const policy = await policyOf(context, host, image);
-        const identity = order.ephemeral ? await identityOf(opened, context, id, true) : '';
+        const identity = await identityOf(opened, context, id, true);
         let finished: Record | undefined;
         await host.book.amend(context, id, (found) => {
             if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
-            const made = { ...found, operation: '', system, ...policy };
+            const made = { ...found, guest: identity, operation: '', system, ...policy };
             finished =
-                found.ephemeral === true
-                    ? { ...made, completed: host.clock().toJSON(), guest: identity }
-                    : made;
+                found.ephemeral === true ? { ...made, completed: host.clock().toJSON() } : made;
             return written(finished);
         });
         if (finished !== undefined) {

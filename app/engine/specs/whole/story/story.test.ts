@@ -84,7 +84,7 @@ const story: readonly Step[] = [
         exit: 0,
         stderr: '',
         stdout:
-            '{"data":{"id":"dev","name":"dev","state":"running","pages":[' +
+            '{"data":{"id":"dev","name":"dev","state":"running","seen":"<mark>","proof":"proved","pages":[' +
             '{"id":"overview","title":"Overview","icon":"grid","order":1,"pattern":"dashboard","call":"overview.read"},' +
             '{"id":"machinefile","title":"Machinefile","icon":"checklist","order":2,"pattern":"object","call":"machinefile.plan"},' +
             '{"id":"plugins","title":"Plugins","icon":"plug","order":3,"pattern":"table","call":"plugins.list"},' +
@@ -134,9 +134,14 @@ const story: readonly Step[] = [
     },
 ];
 
-// value: what a step said, as it is compared: its words, then what the command line ended with and printed.
+// value: the mark of a machine as it is shown, which holds the moment it was made.
+const mark = /"seen":"[0-9a-f]{16}"/u;
+
+// value: what a step said, as it is compared: its words, then what the command line ended with and printed, the mark of
+// a machine by its place alone.
 function said(step: Step, ran: { exit: number; stderr: string; stdout: string }): string {
-    return `${step.does}: exit ${String(ran.exit)}\nstdout ${ran.stdout}\nstderr ${ran.stderr}`;
+    const printed = ran.stdout.replace(mark, '"seen":"<mark>"');
+    return `${step.does}: exit ${String(ran.exit)}\nstdout ${printed}\nstderr ${ran.stderr}`;
 }
 
 describe('story', () => {
