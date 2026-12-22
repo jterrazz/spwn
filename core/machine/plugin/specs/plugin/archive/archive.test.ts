@@ -7,6 +7,7 @@ import {
     archiveRead,
     bench,
     folder,
+    inArchive,
     inLists,
     installing,
     pointed,
@@ -39,6 +40,17 @@ const reachedNot =
 const reached = 'Hit:2 http://archive.ubuntu.com/ubuntu noble InRelease\n';
 const lostList =
     'Err:3 http://archive.ubuntu.com/ubuntu noble/main Packages\n  Error writing to file - write (28: No space left on device)\n';
+
+// value: what apt 2.8 of Ubuntu 24.04 prints of a source whose key is gone, over lists it read before: the source
+// answers, is refused, and apt ends well with the old lists.
+const unsigned = [
+    'Hit:1 http://ports.ubuntu.com/ubuntu-ports noble InRelease',
+    'Err:1 http://ports.ubuntu.com/ubuntu-ports noble InRelease',
+    "  The following signatures couldn't be verified because the public key is not available: NO_PUBKEY 871920D1991BC93C",
+    'Reading package lists...',
+    'W: An error occurred during the signature verification. The repository is not updated and the previous index files will be used.',
+    '',
+].join('\n');
 
 async function failed(asked: Promise<unknown>): Promise<string> {
     return await asked.then(
@@ -138,6 +150,16 @@ describe('archive', () => {
             'http://ppa.example/ubuntu noble InRelease: Could not connect',
         ],
         [
+            'does not know the key of a source that answered, beside one it took',
+            `${reached}${unsigned}`,
+            "http://ports.ubuntu.com/ubuntu-ports noble InRelease: The following signatures couldn't be verified because the public key is not available: NO_PUBKEY 871920D1991BC93C",
+        ],
+        [
+            'finds the signature of a source bad',
+            `${reached}Get:1 http://ppa.example/ubuntu noble InRelease [957 B]\nErr:1 http://ppa.example/ubuntu noble InRelease\n  The following signatures were invalid: BADSIG 86F6632F9EF156D3 key@x.example\n`,
+            'http://ppa.example/ubuntu noble InRelease: The following signatures were invalid: BADSIG 86F6632F9EF156D3 key@x.example',
+        ],
+        [
             'loses a list on a full disk',
             `${reached}${lostList}`,
             'http://archive.ubuntu.com/ubuntu noble/main Packages: Error writing to file - write (28: No space left on device)',
@@ -157,10 +179,47 @@ describe('archive', () => {
         ]);
     });
 
-    test('a source of the owner that no longer answers leaves the plan to the ones that do', async () => {
-        // Given - dev, one of whose two sources does not answer
+    // value: what apt ends 100 on, beside a source it took: each stops the plan with apt's own line.
+    test.each([
+        [
+            'refused with a 4xx',
+            'Err:1 http://ppa.example/ubuntu noble InRelease\n  403  Forbidden [IP: 192.0.2.1 80]\nE: Failed to fetch http://ppa.example/ubuntu/dists/noble/InRelease  403  Forbidden [IP: 192.0.2.1 80]\n',
+            'http://ppa.example/ubuntu noble InRelease: 403  Forbidden [IP: 192.0.2.1 80]',
+        ],
+        [
+            'whose Release expired, beside one in trouble',
+            'Err:3 http://other.example/ubuntu noble InRelease\n  503  Service Unavailable\nGet:1 http://ppa.example/ubuntu noble InRelease [1000 B]\nE: Release file for http://ppa.example/ubuntu/dists/noble/InRelease is expired (invalid since 15min 38s). Updates for this repository will not be applied.\n',
+            'Release file for http://ppa.example/ubuntu/dists/noble/InRelease is expired (invalid since 15min 38s). Updates for this repository will not be applied.',
+        ],
+        [
+            'whose Release is dated in the future',
+            'Get:1 http://ppa.example/ubuntu noble InRelease [957 B]\nE: Release file for http://ppa.example/ubuntu/dists/noble/InRelease is not valid yet (invalid for another 1d 0h 59min 10s). Updates for this repository will not be applied.\n',
+            'Release file for http://ppa.example/ubuntu/dists/noble/InRelease is not valid yet (invalid for another 1d 0h 59min 10s). Updates for this repository will not be applied.',
+        ],
+    ])('a source %s stops the plan', async (_, output, why) => {
+        // Given - dev, one of whose sources is so
         const { dev } = bench();
-        readsTheArchive(dev, `${folder}\n${reachedNot}${reached}`);
+        readsTheArchive(dev, `${folder}\n${reached}${output}`, 100);
+
+        // When - the install of tool is planned
+        const [, , said] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+
+        // Then - refused in apt's words
+        expect(said).toBe(
+            `plugins.step-failed: tool: apt's archive could not be read as the user: ${why}`,
+        );
+    });
+
+    test.each([
+        ['no longer answers', reachedNot],
+        [
+            'is in trouble',
+            'Err:1 http://ppa.example/ubuntu noble InRelease\n  503  Service Unavailable [IP: 192.0.2.1 80]\n',
+        ],
+    ])('a source of the owner that %s leaves the plan to the ones that do', async (_, output) => {
+        // Given - dev, one of whose two sources is so
+        const { dev } = bench();
+        readsTheArchive(dev, `${folder}\n${output}${reached}`);
 
         // When - the install of tool is planned
         const [exit] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
@@ -169,9 +228,79 @@ describe('archive', () => {
         expect(exit).toBe(0);
     });
 
+    // value: recorded of apt on Ubuntu 24.04, whose source answered 2.0, then a signed Release two weeks older that holds
+    // 1.0: apt says nothing of it, ends well and keeps the newer list.
+    test('a source that answers a Release older than the one held leaves the plan on the newer list', async () => {
+        // Given - dev, and what apt and apt-cache answered then
+        const { dev } = bench();
+        const older = 'Get:1 http://ppa.example/ubuntu noble InRelease [957 B]\n';
+        readsTheArchive(dev, `${folder}\n${older}${reached}`);
+        inArchive(dev, 'Package: tool\nVersion: 2.0\n', 0, 'tool');
+
+        // When - the install of tool is planned
+        const [exit, answer] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+
+        // Then - it is planned at the newer version, and nothing is said of the source
+        expect([
+            exit,
+            answer.includes('install tool (2.0)'),
+            answer.includes('notices'),
+        ]).toStrictEqual([0, true, false]);
+    });
+
+    test.each([
+        ['an hour', 3600, []],
+        [
+            'three days',
+            3 * 86_400 + 60,
+            [
+                'the package list of http://ppa.example/ubuntu noble on dev is 3 days old: its server did not answer',
+            ],
+        ],
+    ])(
+        'a source that did not answer, read %s ago, is dated by the plan once its list is over a day old',
+        async (_, ago, notices) => {
+            // Given - dev, whose silent source last answered then, and whose other answers now
+            const { dev } = bench();
+            const seen = `Seen:${String(ago)} http://me:secret@ppa.example/ubuntu noble\nSeen:0 http://archive.ubuntu.com/ubuntu noble\n`;
+            readsTheArchive(dev, `${folder}\n${reachedNot}${reached}${seen}`);
+
+            // When - the install of two plugins of apt is planned
+            const [exit, answer] = await dev.command(
+                'plugins',
+                'plan',
+                '--on',
+                'dev',
+                'tool',
+                'plain',
+            );
+
+            // Then - planned, and said in one line at most, with no word of the address's user
+            const said = /"notices":(?<notices>\[[^\]]*\])/u.exec(answer)?.groups?.notices ?? '[]';
+            expect([exit, JSON.parse(said)]).toStrictEqual([0, notices]);
+        },
+    );
+
+    test.each([
+        [137, 'apt was killed before it ended'],
+        [124, 'it had not ended after 30 minutes, and was stopped'],
+    ])('a refresh that ends %d says how it was ended', async (exit, why) => {
+        // Given - dev, whose refresh was ended by another
+        const { dev } = bench();
+        readsTheArchive(dev, `${folder}\n${reached}`, exit);
+
+        // When - the install of tool is planned
+        const [, , said] = await dev.command('plugins', 'plan', '--on', 'dev', 'tool');
+
+        // Then - refused by what ended it
+        expect(said).toBe(
+            `plugins.step-failed: tool: apt's archive could not be read as the user: ${why}`,
+        );
+    });
+
     test.each([
         ['dlstatus:25:36.5000:Retrieving file 25 of 36 (21s remaining)', 'dev, 36 % so far'],
-        ['', 'dev'],
+        ['', 'dev, waiting for the package server to answer'],
     ])(
         'a read that must answer in time says the lists are still coming, and how far',
         async (progress, subject) => {

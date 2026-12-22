@@ -26,7 +26,6 @@
         "./machine/machine": "./machine/machine/composition.ts",
         "./machine/machine/contract/*": "./machine/machine/contract/*.ts",
         "./machine/machinefile/contract/*": "./machine/machinefile/contract/*.ts",
-        "./machine/plugin/contract/*": "./machine/plugin/contract/*.ts",
         "./extension/display": "./extension/display.ts",
         "./plugin": "./plugin/plugin.ts",
         "./plugin/block": "./plugin/block.ts",

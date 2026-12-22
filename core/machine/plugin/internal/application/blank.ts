@@ -4,6 +4,7 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
+import { refreshing } from './archive.ts';
 import { probing } from './foreseeing.ts';
 
 // value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
@@ -41,17 +42,10 @@ const listings = new Set([
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
-    const [program, ...args] = command;
-    if (command.join(' ') === 'mktemp -d') {
+    if (spelt(command) === spelt(['/bin/sh', '-c', refreshing])) {
         return { exit: 0, output: `${folder}\n` };
     }
-    const own = args.some((word) => word.includes(folder));
-    if (own && (program === 'mkdir' || program === 'rm')) {
-        return done;
-    }
-    if (own && program === 'apt-get' && args.at(-1) === 'update') {
-        return done;
-    }
+    const [program, ...args] = command;
     const at = args.indexOf('--no-all-versions');
     if (program === 'apt-cache' && at !== -1) {
         const stanzas = args

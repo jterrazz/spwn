@@ -67,6 +67,7 @@ import { initOf, unnamed } from './machine/setup/contract/setup.ts';
 export { type Guest, identified, idOf, login, reaches } from './machine/machine/composition.ts';
 export { buildGuestOf, nextGuestOf, pinned } from './machine/image/composition.ts';
 export { imageFiles, libraryName } from './machine/machinefile/contract/machinefile.ts';
+export { listDownloading } from './machine/plugin/contract/modes.ts';
 
 export type Besides = Pick<Plugged, 'file' | 'pack' | 'plugin' | 'plugins'> & {
     readonly calls?: readonly Handler[];
@@ -154,8 +155,7 @@ function besideOf({ beside, mac, settings: data }: Grounds, part: Extension) {
     let held: (Besides & Parameters<typeof judging>[0] & Parameters<typeof setting>[2]) | undefined;
     return (given: Given) => {
         const reached = { data, homes: guestHomes, host: backing(mac, given, part) };
-        held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) };
-        return held;
+        return (held ??= { ...beside?.(given), ...reached, born: creationOf(given.shelf) });
     };
 }
 

@@ -49,6 +49,7 @@ export type Planned = {
     readonly notices: readonly Notice[];
 };
 
+// value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
 export type Notice = { readonly plugin: string; readonly says: string };
 
 type Apped = {
@@ -244,6 +245,8 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
+        const aged = await archive.aged();
+        notices.push(...(aged === '' ? [] : [{ plugin: '', says: aged }]));
         noted(context, chosen, acts);
         return { acts, needed, notices, records };
     });
