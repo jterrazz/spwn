@@ -1,5 +1,5 @@
 import { Button } from '@spwn/components/graphite';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { SignIn } from '../../../../application/fleet/gateway.ts';
@@ -16,10 +16,13 @@ export type Again = {
 function Line({ command }: { readonly command: string }): ReactElement {
     const { begin } = usePage();
     const [copied, setCopied] = useState(false);
+    const seen = useCallback((line: HTMLSpanElement | null): void => {
+        line?.scrollIntoView({ block: 'nearest' });
+    }, []);
     return (
         <>
             <span>Paste this in the terminal, press Return and follow what it says.</span>
-            <span className="line">
+            <span className="line" ref={seen}>
                 <code>{command}</code>
                 <Button
                     label="Copy the command"

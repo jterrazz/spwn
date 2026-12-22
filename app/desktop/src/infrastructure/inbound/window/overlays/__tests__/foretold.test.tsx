@@ -45,16 +45,20 @@ describe('foretold', () => {
 
     test('a plan that is not the one shown installs nothing and says what differs', async () => {
         // Given - a real plan with another command
-        let page = '';
+        let [page, tree] = ['', ''];
         const { engine } = await spawn('foreseen moved', async (visitor) => {
-            await visitor.see(content(difference));
+            await visitor.see(button('Review the change…'));
             page = document.querySelector('main')?.textContent ?? '';
-            await visitor.click(button('Continue'));
+            tree = document.querySelector('.ni.child')?.textContent ?? '';
+            await visitor.click(button('Review the change…'));
             await visitor.see(button('Apply 3 steps', { exact: false }));
         });
 
         // Then - the owner is asked, with the engine's own sentence
         expect(page).toContain('Paused · The plan is not the one you saw');
+        expect(page).toContain('1 thing is not as you were shown.');
+        expect(page).toContain(difference);
+        expect(tree).toContain('Waits for you');
         expect(engine.of('machinefile.apply')).toHaveLength(0);
     });
 

@@ -91,7 +91,7 @@ function Actions({
         <>
             {status.active === true || status.held === true ? null : (
                 <Button press={state.resume} weight="primary">
-                    Continue
+                    {state.setup?.differs === undefined ? 'Continue' : 'Review the change…'}
                 </Button>
             )}
             {status.active !== true && retry ? (
@@ -144,16 +144,23 @@ function Going({
     );
 }
 
-// invariant: what parts the real plan from the one shown is said in the engine's own sentences.
+// invariant: how many things changed is said in plain words. The engine's own sentences stay whole, one press away.
 function Differs({ lines }: { readonly lines: readonly string[] }): ReactNode {
     return (
         <section className="differs">
-            <h2>What is not as you saw it</h2>
-            <ul>
+            <h2>Something changed</h2>
+            <p>
+                {lines.length === 1 ? '1 thing is' : `${String(lines.length)} things are`} not as
+                you were shown. Nothing was installed.
+            </p>
+            <details className="exact">
+                <summary className="lnk">What changed, word for word</summary>
+                <ul>
                 {lines.map((line) => (
                     <li key={line}>{line}</li>
                 ))}
-            </ul>
+                </ul>
+            </details>
         </section>
     );
 }

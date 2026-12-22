@@ -60,16 +60,17 @@ const HEADS = {
     soon: ['What it will be able to do', 'What it will come with'],
 } as const;
 
+// invariant: a check mark says done, so only a ready computer bears one.
 // invariant: what a computer can do comes from its skills. Without them it is what the file names, each with its title
 // invariant: and its sentence in the Library, and nothing when neither is read.
 export function Can({
     about,
     library,
-    soon = false,
+    stage = 'now',
 }: {
     readonly about: About | undefined;
     readonly library: readonly LibraryEntry[];
-    readonly soon?: boolean;
+    readonly stage?: 'now' | 'ready' | 'soon';
 }): null | ReactElement {
     const skills = about?.skills ?? [];
     const named = (about?.names ?? []).flatMap(
@@ -81,11 +82,11 @@ export function Can({
     }
     return (
         <section>
-            <h2>{HEADS[soon ? 'soon' : 'now'][skills.length > 0 ? 0 : 1]}</h2>
+            <h2>{HEADS[stage === 'soon' ? 'soon' : 'now'][skills.length > 0 ? 0 : 1]}</h2>
             <ul className="can">
                 {skills.map(({ name, summary }) => (
                     <li key={name}>
-                        <Icon name="check" />
+                        {stage === 'ready' ? <Icon name="check" /> : <i className="pip" />}
                         <span>{summary}</span>
                     </li>
                 ))}
@@ -114,7 +115,7 @@ export function Ahead({
     return (
         <div className="two-up ahead">
             <div>
-                <Can about={useAbout(file)} library={library} soon />
+                <Can about={useAbout(file)} library={library} stage="soon" />
             </div>
         </div>
     );

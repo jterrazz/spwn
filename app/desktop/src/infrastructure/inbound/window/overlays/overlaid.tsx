@@ -25,7 +25,7 @@ import type { Layering, MenuAt, Overlays } from './held.ts';
 import { useActing, useLayering, useOpener } from './held.ts';
 import type { Doing } from './items.ts';
 import { menuOf } from './items.ts';
-import { creatingIn, JourneyGiven, useJourneys } from './journey.tsx';
+import { JourneyGiven, makingIn, useJourneys } from './journey.tsx';
 import { Layered } from './layered.tsx';
 import { Menu } from './menu.tsx';
 import { Palette } from './palette.tsx';
@@ -268,7 +268,7 @@ export function Overlaid(props: Drawn): ReactElement {
                         {...app}
                         ask={acting.ask}
                         clock={clock}
-                        creating={creatingIn(journey)}
+                        making={makingIn(journey)}
                         find={palette}
                         fleet={fleet}
                         pages={pages}

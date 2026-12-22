@@ -173,7 +173,7 @@ export function Arrival(props: Arrived): ReactElement {
             {trial.ran === undefined ? null : <Sampled ran={trial.ran} />}
             <div className="two-up">
                 <div>
-                    <Can about={about} library={library} />
+                    <Can about={about} library={library} stage="ready" />
                 </div>
                 <div>
                     {waits.length === 0 ? null : (

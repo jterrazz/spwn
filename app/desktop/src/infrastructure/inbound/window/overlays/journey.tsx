@@ -5,6 +5,7 @@ import type { Machine, Operation } from '../../../../application/fleet/model.ts'
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
+import type { Making } from '../shell/view.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Ahead } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
@@ -251,11 +252,18 @@ function GuestPage({
     );
 }
 
-// value: the name of each computer still being made, by the address its page already has.
-export function creatingIn(journey: Journey): Readonly<Record<string, string>> {
-    return Object.fromEntries(
-        journey.jobs
-            .filter((job) => job.name !== undefined || job.operation.ended === undefined)
-            .map((job) => [job.operation.target, nameOf(job, true)]),
+// value: what the frame says of the computers of this window: the name of each one still being made, by the address its
+// value: page already has, and those whose setup stopped until their owner looks at it.
+export function makingIn({ jobs }: Journey): Making {
+    const named = jobs.filter(
+        ({ name, operation }) => name !== undefined || operation.ended === undefined,
     );
+    return {
+        creating: Object.fromEntries(
+            named.map((job) => [job.operation.target, nameOf(job, true)]),
+        ),
+        waiting: jobs
+            .filter(({ setup }) => setup && !(setup.busy || setup.ready || setup.left))
+            .map(({ operation }) => operation.target),
+    };
 }
