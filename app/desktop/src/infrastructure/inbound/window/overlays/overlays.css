@@ -809,8 +809,8 @@
 }
 .signins li {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
     gap: var(--sp3);
 }
 .signins svg {
@@ -833,10 +833,7 @@
     gap: var(--sp3);
     margin-top: var(--sp1);
 }
-.signins li:has(.line) {
-    align-items: start;
-}
-.signins li:has(.line) > .btn {
+.signins li > .btn {
     grid-column: 2;
     justify-self: start;
 }
