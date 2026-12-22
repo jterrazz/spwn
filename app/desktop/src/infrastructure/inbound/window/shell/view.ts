@@ -17,6 +17,8 @@ export type TreeMachine = {
     readonly spawned?: true;
     readonly spawning?: Spawning;
     readonly tone: Tone;
+    // value: its setup stopped until its owner looks at it.
+    readonly waits?: true;
     readonly word: string;
 };
 
@@ -31,7 +33,14 @@ export type TreeDevice = {
 
 export type Running = { readonly label: string; readonly target: string };
 
+// value: the computers this window makes: the name of each by the id its page already has, and those that wait.
+export type Making = {
+    readonly creating: Readonly<Record<string, string>>;
+    readonly waiting: readonly string[];
+};
+
 export type ShellView = {
+    readonly creating?: Making['creating'];
     // value: the devices kept while their list is read again or keeps failing, or a list never read that failed.
     readonly refreshing?: Read<unknown>;
     readonly devices: readonly TreeDevice[];
@@ -44,6 +53,22 @@ export type ShellView = {
     readonly now: null | number;
     readonly running: readonly Running[];
 };
+
+// invariant: a computer that runs and waits for its owner is never drawn as one where all is well.
+export function madeIn(view: ShellView, making: Making | undefined): ShellView {
+    if (making === undefined) {
+        return view;
+    }
+    const devices = view.devices.map((device) => ({
+        ...device,
+        machines: device.machines.map((one) =>
+            device.local && making.waiting.includes(one.id)
+                ? { ...one, tone: 'warn' as const, waits: true as const }
+                : one,
+        ),
+    }));
+    return { ...view, creating: making.creating, devices };
+}
 
 export function plural(n: number, word: string): string {
     return `${n} ${n === 1 ? word : `${word}s`}`;

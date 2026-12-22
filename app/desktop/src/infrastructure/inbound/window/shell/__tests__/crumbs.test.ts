@@ -88,4 +88,16 @@ describe('crumbs', () => {
         expect(engineName({ ...SHOWN, now: 1 })).toBe('Engine ready · 1.0.0-beta.5 · 1 need you');
         expect(engineName({ ...SHOWN, now: 0 })).toBe('Engine ready · 1.0.0-beta.5');
     });
+
+    test('a computer still being made is named under this device', () => {
+        // Given - a page opened at the press, before the fleet lists its computer
+        const making = { ...SHOWN, creating: { 'lab-2': 'Support' } };
+        const labels = crumbs(parsed('#/machine/lab-2/overview').route, making).map(
+            (one) => one.label,
+        );
+
+        // Then - the name its owner gave it, never an empty path
+        expect(labels.slice(-2)).toStrictEqual(['Support', 'Overview']);
+        expect(labels).toHaveLength(3);
+    });
 });

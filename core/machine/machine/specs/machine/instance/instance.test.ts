@@ -201,6 +201,7 @@ describe('instance', () => {
     // that file as it stands, when its word is not its own, and when it names no file at all.
     test.each([
         ['a preview nobody read', 'base', 'unread', 'machine.preview-unread'],
+        ['a preview that covers no plan', 'base', 'uncoverable', 'machine.preview-uncoverable'],
         ['a word already used', 'base', 'spent', 'machine.press-needed'],
         ['a preview and no file', '', undefined, 'machine.preview-unread'],
     ] as const)('%s makes nothing', async (_said, from, why, code) => {

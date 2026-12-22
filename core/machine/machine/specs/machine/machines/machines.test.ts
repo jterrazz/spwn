@@ -109,7 +109,7 @@ function hosts() {
         promised: async () => await Promise.resolve<'unread' | undefined>(undefined),
         resolved: async () => await Promise.resolve(new Map<string, string>()),
     };
-    const untied = (why: 'spent' | 'unread') => ({
+    const untied = (why: 'spent' | 'uncoverable' | 'unread') => ({
         ...machinefiles,
         promised: async () => await Promise.resolve(why),
         resolved: async () => await Promise.resolve(new Map([['image', '"base"']])),
@@ -131,6 +131,7 @@ function hosts() {
             },
         }).calls,
         onUnshown: over(unfollowing, pages, { machinefiles: untied('unread') }).calls,
+        onUncoverable: over(unfollowing, pages, { machinefiles: untied('uncoverable') }).calls,
         onSpent: over(unfollowing, pages, { machinefiles: untied('spent') }).calls,
         onUnlocked: over(locked, pages).calls,
     };
@@ -180,7 +181,7 @@ const lines = [
     'machines.create | machine.no-key | onKeyless | machines create box --image base | 2 |  | machine.no-key: base',
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
-    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--confirm <name>] [--json]',
+    'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: spwn machines delete <name> [--plan] [--confirm <name>] [--json]',
     'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev',
     'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | machine.running | onHost | machines delete lab --confirm lab | 2 |  | machine.running: lab',
@@ -202,6 +203,7 @@ const lines = [
     'machines.create | machine.host-failed | offHost | machines create box --image base | 1 |  | machine.host-failed: box: the host is unplugged',
     'machines.create | machine.bad-machinefile | onUnread | machines create box --image base --from keep.yaml | 2 |  | machine.bad-machinefile: keep.yaml: a key nothing owns: tags',
     'machines.create | machine.preview-unread | onUnshown | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-unread: box',
+    'machines.create | machine.preview-uncoverable | onUncoverable | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.preview-uncoverable: box',
     'machines.create | machine.press-needed | onSpent | machines create box --from keep.yaml --preview 5e1f --press one | 2 |  | machine.press-needed: box',
     'machines.create | machine.unfollowed | onUnfollowed | machines create box --image base --from keep.yaml | 1 |  | machine.unfollowed: box was made, and follows no keep.yaml: box could not be opened',
     'machines.list | the fleet after the makes | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"new","name":"new","state":"stopped","disk":50}]} | ',
@@ -216,6 +218,7 @@ const lines = [
     'machines.edit | machine.taken | onHost | machines edit dev --name NEW | 2 |  | machine.taken: NEW',
     'machines.edit | machine.this-mac | onHost | machines edit dev --name this-mac | 2 |  | machine.this-mac: this-mac',
     'machines.edit | machine.bad-size | onHost | machines edit dev --cpus zero | 2 |  | machine.bad-size: zero',
+    'machines.edit | machine.unasked | onHost | machines edit dev | 2 |  | machine.unasked: dev',
     'machines.edit | machine.no-machine | onHost | machines edit ghost --memory 8G | 2 |  | machine.no-machine: ghost',
     `machines.edit | machine.bad-name | onHost | machines edit ${long} --memory 8G | 2 |  | machine.bad-name: ${long}`,
     'machines.edit | machine.running | onMacs | machines edit one --memory 8G | 2 |  | machine.running: one',

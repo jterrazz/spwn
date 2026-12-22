@@ -78,7 +78,8 @@ When it fails:
 - `machine.no-key` (refused, exit 2): this Mac has no device key, and the image's own login is locked, so nothing could ever open a session on the machine; nothing was made or started. Repair: open the Spwn app, whose signed build holds this Mac's device key, then ask again; `spwn devices key` prints the key once it is there.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `machine.bad-machinefile` (refused, exit 2): the Machinefile a machine is made from cannot be read, or holds what a machine could not follow, so nothing is made. Repair: read what it says with `machinefile validate <file>`, change the file, then make the machine again.
-- `machine.preview-unread` (refused, exit 2): this engine showed no such preview of that file as it stands now, so nothing was made. Repair: read it again with `machinefile preview <file>`, then create with the digest it answers.
+- `machine.preview-unread` (refused, exit 2): this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made. Repair: read it again with `machinefile preview <file>`, then create with the digest it answers.
+- `machine.preview-uncoverable` (refused, exit 2): that preview left a step unread, which only the machine can say (`coverable` is false), so no plan is ever covered by it and nothing was made. Repair: create it without `--preview`, then read its own plan with `machinefile plan --on <machine>` before you apply it.
 - `machine.press-needed` (refused, exit 2): a create with --preview was given no word of its own, or one already used, so nothing was made. Repair: give `--press` a word no other create was given: one word ties one machine to its preview.
 - `machine.unfollowed` (failed, exit 1): the machine was made from a Machinefile, then could not follow it, so it follows none. Repair: the machine is kept: make it follow the file with `machinefile follow <file> --on <machine>` once it can, or delete it.
 - `machine.host-failed` (failed, exit 1): what runs the machines on this host did not answer as expected. Repair: run `doctor` to check the program that runs your machines, then try again.
@@ -119,9 +120,10 @@ Stop a machine that runs, its disk kept.
 spwn-next machines stop dev --yes
 ```
 
-Usage: `spwn-next machines stop <machine> [--yes] [--json]`
+Usage: `spwn-next machines stop <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -173,9 +175,10 @@ Delete a machine and its disk, for good.
 spwn-next machines delete dev --confirm dev
 ```
 
-Usage: `spwn-next machines delete <name> [--confirm <name>] [--json]`
+Usage: `spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]`
 
 - `<name>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--confirm`: type `<name>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -193,19 +196,21 @@ Rename a machine, its id kept, or resize a stopped one: its processors, its memo
 spwn-next machines edit dev --memory 16G
 ```
 
-Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--json]`
+Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--memory <memory>] [--disk <disk>] [--plan] [--json]`
 
 - `<machine>`: the machine, by its id or its name
 - `--name`: its new name, which no other machine holds; its id stays; unchanged when left out
 - `--cpus`: processors; unchanged when left out
 - `--memory`: memory, like 16G; unchanged when left out
 - `--disk`: disk, like 300G; it only grows
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
 - `machine.bad-name` (refused, exit 2): a machine's name is 1 to 64 characters, with no control character and no invisible mark. Repair: name it in 1 to 64 characters, like `Dev Linux`.
 - `machine.this-mac` (refused, exit 2): This Mac is the computer itself, so no machine takes its name. Repair: name the machine another way.
 - `machine.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `machine.unasked` (refused, exit 2): the edit gives the machine no name and no size, so it would change nothing. Repair: give at least one of `--name`, `--cpus`, `--memory` and `--disk`.
 - `machine.bad-size` (refused, exit 2): a size is not a whole number followed by M, G or T, or a disk is not a whole number of gigabytes. Repair: write it like `8G` or `256G`.
 - `machine.small-disk` (refused, exit 2): the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows. Repair: ask for a disk at least as large as the one named.
 - `machine.taken` (refused, exit 2): another machine is already known by that name or that id, case aside. Repair: run `machines list` and choose a different name.
@@ -220,9 +225,10 @@ Stop a machine by its own shutdown, then start it again.
 spwn-next machines restart dev --yes
 ```
 
-Usage: `spwn-next machines restart <machine> [--yes] [--json]`
+Usage: `spwn-next machines restart <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -240,9 +246,10 @@ Delete every throwaway machine that is stopped, or only those named, and name th
 spwn-next machines cleanup --yes
 ```
 
-Usage: `spwn-next machines cleanup [<machine>] [--yes] [--json]`
+Usage: `spwn-next machines cleanup [<machine>] [--plan] [--yes] [--json]`
 
 - `<machine>`: only this throwaway
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

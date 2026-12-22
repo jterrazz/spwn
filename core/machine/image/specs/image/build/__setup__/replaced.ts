@@ -42,6 +42,13 @@ export function engine(technology: Technology, shelf: ReturnType<typeof inProces
         built,
         images,
         left: async () => await disks.left(context),
+        night: async () => {
+            const taken = await disks.candidates(context);
+            for (const one of taken) {
+                await disks.free(context, one).catch(() => undefined);
+            }
+            return taken.filter((one) => one.guest !== '').map((one) => one.name);
+        },
         opens: async () =>
             await disks.settle(
                 withMaintenance(context, () => () => undefined),

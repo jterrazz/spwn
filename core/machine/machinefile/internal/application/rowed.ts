@@ -1,12 +1,32 @@
+import { leavingUnread } from '../../../../extension/filed.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { changed, check, item, verdictOf } from '../../../overview/contract/rows.ts';
 import type { Row } from '../../../overview/contract/rows.ts';
 import type { Listing } from '../../contract/documents.ts';
 import type { Judges } from './gateway/judges.ts';
+import { errorOf, flat } from './planning.ts';
+import type { Keyed } from './planning.ts';
 
 // value: the kind of a row that is a key of the file, one whose plan would change the machine.
 const keyRow = 'key';
+
+// invariant: the keys whose plan would change the machine, and why a person would be refused that plan: a line that
+// cannot be read is said, and the keys beside it are read as a night reads them.
+export async function changingOf(
+    context: Context,
+    planned: (context: Context) => Promise<readonly Keyed[]>,
+): Promise<{ readonly changing: readonly string[]; readonly refused?: string }> {
+    const read = async (asked: Context): Promise<readonly string[]> => [
+        ...new Set(flat(await planned(asked)).map((one) => one.key)),
+    ];
+    try {
+        return { changing: await read(context) };
+    } catch (error) {
+        const changing = await read(leavingUnread(context)).catch(() => []);
+        return { changing, refused: errorOf(error).message };
+    }
+}
 
 // invariant: a differing overview item already accounts for plugin drift and a differing check for checks.
 // Only the keys absent from those differences need their own rows. Unread rows remain counted separately.

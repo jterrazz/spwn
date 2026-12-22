@@ -9,7 +9,7 @@ import { uncovered } from '../../../machine/machinefile/internal/domain/covering
 import type { Held } from '../../../machine/machinefile/internal/domain/covering.ts';
 import { lay } from '../__setup__/laid.ts';
 import { released } from '../__setup__/machines.ts';
-import { covered, create, file, pressing, preview, written } from './__setup__/pressing.ts';
+import { covered, create, file, pressing, preview, tried, written } from './__setup__/pressing.ts';
 import type { Pressing } from './__setup__/pressing.ts';
 
 afterEach(settled);
@@ -132,28 +132,23 @@ describe('attacks', () => {
 
     // invariant: a script fetched from its address is not known before the machine reads it: the preview says so, and
     // its plan is never covered, so the person reads the script the machine read.
-    test('a script fetched from its address is said unknown, and never covered', async () => {
+    test('a script fetched from its address is said unknown, and no machine is made with that preview', async () => {
         // Given - a file whose plugin is a script its maker serves
         const { on } = await pressing();
         lay(join(on.project, file), written.replace('[setup]', '[asked]'));
         const seen = await preview(on);
-        await create(on, seen.digest);
 
-        // Then - the preview names it, and the plan differs by its command
+        // Then - the preview names it, and no machine is made with it
         expect(seen.unknown.map((one) => one.says)).toContain(
             'the script https://tools.example/install.sh serves',
         );
-        const said = await covered(on, seen.digest);
-        expect(said.covered).toBe(false);
-        expect(said.differences).toStrictEqual([
-            expect.stringMatching(/asked.*with a difference in its command$/u),
-            'the preview could not show it: the script https://tools.example/install.sh serves',
-        ]);
         expect(seen.coverable).toBe(false);
+        const refused = await tried(on, '--preview', seen.digest, '--press', 'one');
+        expect(refused).toStrictEqual([2, 'machine.preview-uncoverable', false]);
     });
 
-    // invariant: a key that plans on the machine alone is named by the preview, and a step it then plans is outside it.
-    test('a step of a key the preview could not plan is outside it', async () => {
+    // invariant: a key that plans on the machine alone is named by the preview, which then covers no plan.
+    test('a key the preview could not plan leaves it covering nothing', async () => {
         // Given - an extension whose key plans a step on the machine
         const greeting = defineKey({
             name: 'greeting',
@@ -172,22 +167,15 @@ describe('attacks', () => {
         ]);
         lay(join(on.project, file), `${written}greeting: hello\n`);
         const seen = await preview(on);
-        await create(on, seen.digest);
 
-        // Then - it is unknown before, and named after
+        // Then - it is unknown, and no machine is made with that preview
         expect(seen.unknown).toContainEqual({
             key: 'greeting',
             kind: 'key',
             says: 'what this key does is planned on the machine itself, once it exists',
         });
-        const held = await covered(on, seen.digest);
-        expect(held).toMatchObject({
-            covered: false,
-            differences: [
-                'greeting: say hello: the preview showed no such step',
-                'the preview could not show it: greeting: what this key does is planned on the machine itself, once it exists',
-            ],
-        });
+        const refused = await tried(on, '--preview', seen.digest, '--press', 'one');
+        expect(refused).toStrictEqual([2, 'machine.preview-uncoverable', false]);
     });
 
     // invariant: a preview is held to the one machine its create made: not to another of the same file, one made with

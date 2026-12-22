@@ -77,7 +77,7 @@ describe('previewed', () => {
             unsaid(seen('held'), [
                 { key: 'words', says: 'said before' },
                 { key: 'words', says: 'said since' },
-            ]),
+            ]).map((one) => one.says),
         ).toStrictEqual(['words: said since: the preview did not say it']);
     });
 });

@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Plans, Reads } from '../../../kernel/call/call.ts';
+import type { Acts, Plans, Reads } from '../../../kernel/call/call.ts';
 import {
     cleaned,
     copied,
@@ -19,6 +19,7 @@ import type {
     Machine,
     Reached,
 } from './documents.ts';
+import { ofThisMac } from './ends.ts';
 import {
     cleanupInput,
     copyInput,
@@ -52,6 +53,7 @@ import {
     noMachine,
     notRunning,
     pressNeeded,
+    previewUncoverable,
     previewUnread,
     resizeRunning,
     running,
@@ -59,35 +61,12 @@ import {
     taken,
     thisMacName,
     twoMacs,
+    unasked,
     unfollowed,
     unlocked,
     unpinned,
     unreached,
 } from './modes.ts';
-
-// value: a name a machine of this Mac may hold, as an end of a copy writes it before its colon.
-const machineName = /^[a-z0-9][a-z0-9-]{0,62}$/u;
-
-// invariant: this is the far refusal alone, the `here` of `machines.cp`, never the parser of an end: an end is read as
-// a machine's only when it is plainly `<machine>:<path>`, a machine's name, a colon, then a path that holds no NUL,
-// climbs by no `..` and is no address of a URL (`//`); every other spelling counts as a path of this Mac, so a far copy
-// that writes one is refused before it runs: `file:///etc/passwd`, `:/etc/passwd`, `This Mac:/etc/passwd`, a path with
-// a slash before its first colon. What a copy asked here then makes of `Dev:.` or `build:../x` is the parser's, which
-// answers `machine.bad-name` or `machine.bad-path` as the oracle's does (`copy.go:97`, T2-MACHINE-2).
-export function ofThisMac(end: string): boolean {
-    const colon = end.indexOf(':');
-    if (colon === -1) {
-        return true;
-    }
-    const path = end.slice(colon + 1);
-    return (
-        !machineName.test(end.slice(0, colon)) ||
-        path === '' ||
-        path.startsWith('//') ||
-        path.includes('\0') ||
-        path.split('/').includes('..')
-    );
-}
 
 export const read: Reads<typeof nameInput, Detail> = {
     answers: detail,
@@ -152,6 +131,7 @@ export const create: Plans<typeof createInput, Machine> = {
         noMachine,
         badMachinefile,
         previewUnread,
+        previewUncoverable,
         pressNeeded,
         unfollowed,
         hostFailed,
@@ -164,18 +144,28 @@ export const create: Plans<typeof createInput, Machine> = {
     summary: 'Make a machine from an image of this Mac, stopped, kept unless it is a throwaway.',
 };
 
-export const edit: Acts<typeof editInput, Machine> = {
+export const edit: Plans<typeof editInput, Machine> = {
     answers: machine,
-    errors: [badName, thisMacName, noMachine, badSize, smallDisk, taken, resizeRunning, hostFailed],
+    errors: [
+        badName,
+        thisMacName,
+        noMachine,
+        unasked,
+        badSize,
+        smallDisk,
+        taken,
+        resizeRunning,
+        hostFailed,
+    ],
     example: 'machines edit dev --memory 16G',
     inputs: editInput,
-    mark: 'acts',
+    mark: 'plans',
     name: 'machines.edit',
     summary:
         'Rename a machine, its id kept, or resize a stopped one: its processors, its memory, its disk, which only grows.',
 };
 
-export const restart: Confirms<typeof machineInput, Machine> = {
+export const restart: Plans<typeof machineInput, Machine> = {
     answers: machine,
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
@@ -184,12 +174,12 @@ export const restart: Confirms<typeof machineInput, Machine> = {
     example: 'machines restart dev --yes',
     inputs: machineInput,
     lasts: 'operation',
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.restart',
     summary: 'Stop a machine by its own shutdown, then start it again.',
 };
 
-export const cleanup: Confirms<typeof cleanupInput, Cleaned> = {
+export const cleanup: Plans<typeof cleanupInput, Cleaned> = {
     answers: cleaned,
     confirm: () => ({
         consequence: 'every throwaway machine that is stopped, its disk and everything on it',
@@ -197,13 +187,13 @@ export const cleanup: Confirms<typeof cleanupInput, Cleaned> = {
     errors: [badName, noMachine, kept, hostFailed],
     example: 'machines cleanup --yes',
     inputs: cleanupInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.cleanup',
     summary:
         'Delete every throwaway machine that is stopped, or only those named, and name the ones that run, which stay.',
 };
 
-export const stop: Confirms<typeof machineInput, Machine> = {
+export const stop: Plans<typeof machineInput, Machine> = {
     answers: machine,
     confirm: (input) => ({
         consequence: `what runs on the machine ${input.machine} and was not saved`,
@@ -212,13 +202,13 @@ export const stop: Confirms<typeof machineInput, Machine> = {
     example: 'machines stop dev --yes',
     inputs: machineInput,
     lasts: 'operation',
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.stop',
     summary: 'Stop a machine that runs, its disk kept.',
 };
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.
-export const remove: Confirms<typeof nameInput, Deleted> = {
+export const remove: Plans<typeof nameInput, Deleted> = {
     answers: deleted,
     confirm: (input) => ({
         consequence: `the machine ${input.name}, its disk and everything on it`,
@@ -227,7 +217,7 @@ export const remove: Confirms<typeof nameInput, Deleted> = {
     example: 'machines delete dev --confirm dev',
     far: true,
     inputs: nameInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'machines.delete',
     names: 'name',
     summary: 'Delete a machine and its disk, for good.',

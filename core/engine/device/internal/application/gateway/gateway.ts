@@ -3,9 +3,11 @@ import type { Head } from '../../domain/book.ts';
 
 // value: this Mac's device key, as its Secure Enclave holds it: the public line, and a signature of the SHA-256 of a
 // message, in ASN.1. The private half never leaves it. `kept` answers the key this Mac holds, none when it holds none
-// yet, and never makes one; `public` makes it the first time. A Mac that can hold no key answers `device.no-key`.
+// yet, and never makes one; `public` makes it the first time, and `make` too, answering
+// whether this asking made it: of several at once, in one process or two, one alone did. A Mac that can hold no key answers `device.no-key`.
 export type Key = {
     readonly kept: (context: Context) => Promise<string | undefined>;
+    readonly make: (context: Context) => Promise<boolean>;
     readonly public: (context: Context) => Promise<string>;
     readonly sign: (context: Context, message: Uint8Array) => Promise<Uint8Array>;
 };

@@ -1,9 +1,9 @@
 # servers
 
-Make a machine a server: one that is kept, reached from outside and brought back when it stops.
+Mark a machine as a server, and check that it answers each time its servers are listed.
 
 In this build, server mode records a switch and an optional check run from the machine.
-It does not start or restart the machine, expose it to others or keep it from deletion.
+It does not start the machine, bring it back when it stops, expose it to others or keep it from deletion.
 
 A stopped throwaway can still qualify for [automatic deletion](../../docs/guides/approve-a-change.md#when-can-spwn-delete-a-disk-on-its-own).
 To keep `dev`, run `spwn machines keep dev` and check its status.

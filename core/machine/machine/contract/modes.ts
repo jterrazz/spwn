@@ -110,6 +110,13 @@ export const smallDisk = new Mode({
     when: 'the disk asked is under the one the machine or its image has, or under 256G for a machine running macOS: a disk only grows',
 });
 
+export const unasked = new Mode({
+    code: 'machine.unasked',
+    repair: 'give at least one of `--name`, `--cpus`, `--memory` and `--disk`',
+    type: refused,
+    when: 'the edit gives the machine no name and no size, so it would change nothing',
+});
+
 export const kept = new Mode({
     code: 'machine.kept',
     repair: 'leave kept machines in place. For cleanup, name a stopped throwaway from `machines list`',
@@ -275,7 +282,14 @@ export const previewUnread = new Mode({
     code: 'machine.preview-unread',
     repair: 'read it again with `machinefile preview <file>`, then create with the digest it answers',
     type: refused,
-    when: 'this engine showed no such preview of that file as it stands now, so nothing was made',
+    when: 'this engine showed no such preview of that file as it stands now, or has shown 32 others since, the most it keeps, so nothing was made',
+});
+
+export const previewUncoverable = new Mode({
+    code: 'machine.preview-uncoverable',
+    repair: 'create it without `--preview`, then read its own plan with `machinefile plan --on <machine>` before you apply it',
+    type: refused,
+    when: 'that preview left a step unread, which only the machine can say (`coverable` is false), so no plan is ever covered by it and nothing was made',
 });
 
 export const pressNeeded = new Mode({
