@@ -10,7 +10,6 @@ import { filesOnDisk } from '../../__setup__/files.ts';
 import { lineOf, nodesOf, productFiles } from '../__setup__/syntax.ts';
 import { load } from '../__setup__/tree.ts';
 import { programOf, root } from './__setup__/emit.ts';
-import type { Overlay } from './__setup__/emit.ts';
 
 const owners = new Map([
     ['Manifest', ''],
@@ -181,11 +180,10 @@ function claimsOf(
 }
 
 function consumers(
+    program: ts.Program,
     paths: readonly string[],
-    overlay: Overlay,
     declared: ReadonlyMap<string, string>,
 ): readonly Read[] {
-    const program = programOf(paths, overlay);
     const checker = program.getTypeChecker();
     const keys = new Set(
         [...declared.keys()].map((claim) => claim.split(' ')[0]?.split('.').at(-1)),
@@ -227,11 +225,28 @@ export const listed = (one: Setting) => Object.entries(one).filter(([key]) => ke
 export const told = (manifest: Manifest) => JSON.stringify(manifest.service);
 `;
 
+type Tree = { readonly files: readonly string[]; readonly program: ts.Program };
+
+const built: { tree?: Tree } = {};
+
+// value: every production file and both samples in one program, built once for the proofs of this file.
+function production(): Tree {
+    if (built.tree === undefined) {
+        const files = productFiles(load(filesOnDisk(root)));
+        const program = programOf([...files, aside, sample], {
+            [aside]: hidden,
+            [sample]: example,
+        });
+        built.tree = { files, program };
+    }
+    return built.tree;
+}
+
 describe('consumers', () => {
     test('a field read through every key of a value, or through a type of its own, is still a read', () => {
         // Given - a manifest held as another type, and two values handed on whole
         const declared = declarations(readFileSync(join(root, declaredFile), 'utf8'));
-        const found = consumers([aside], { [aside]: hidden }, declared);
+        const found = consumers(production().program, [aside], declared);
 
         // Then - each line that takes the field out of sight is named
         expect(found.map(({ claim, line }) => `${String(line)} ${claim}`).toSorted()).toStrictEqual(
@@ -247,9 +262,9 @@ describe('consumers', () => {
 
     test('a new production read needs an effect case before its declaration can stand', () => {
         // Given - all production files and a reader outside the install and update paths
-        const files = productFiles(load(filesOnDisk(root)));
+        const { files, program } = production();
         const declared = declarations(readFileSync(join(root, declaredFile), 'utf8'));
-        const found = consumers([...files, sample], { [sample]: example }, declared);
+        const found = consumers(program, [...files, sample], declared);
 
         // Then - every declared field is caught on the sample and only validation reads it in production
         expect(

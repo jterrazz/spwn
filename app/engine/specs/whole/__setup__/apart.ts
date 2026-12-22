@@ -1,11 +1,11 @@
 import type { Channel } from '@spwn/core/kernel/configuration/channels';
 import { lstatSync, realpathSync } from 'node:fs';
-import { homedir, userInfo } from 'node:os';
+import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 
-// value: `/tmp` resolved, where macOS links it to `/private/tmp`: short enough for a socket's 104 bytes.
+// value: the folder of the run, resolved: short enough for a socket's 104 bytes (`packages/test/run/folder.ts`).
 export function shortRoot(): string {
-    return realpathSync('/tmp');
+    return realpathSync(tmpdir());
 }
 
 // value: a path with every link followed, a part not there kept as written under its parent resolved.

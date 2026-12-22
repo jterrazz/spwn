@@ -1,11 +1,5 @@
-import {
-    chmodSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    realpathSync,
-    writeFileSync,
-} from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 // value: the programs found inside the machines of the recording, as the oracle's `app/specs/story_test.go` lays them
@@ -73,7 +67,7 @@ export type Recorded = { readonly home: string; readonly project: string };
 // stand-in built and placed with its sum, an image `base` of Linux beside it and the programs found inside its
 // machines; and the project `site` beside the home, each file of it as recorded. The machines are made by the engine.
 export function recordedWorld(): Recorded {
-    const root = realpathSync(mkdtempSync('/tmp/w'));
+    const root = heldFolder('w');
     chmodSync(root, 0o700);
     const home = join(root, 'h');
     const project = join(root, 'p');

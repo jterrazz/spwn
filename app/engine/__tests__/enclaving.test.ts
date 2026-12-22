@@ -1,13 +1,12 @@
 import type { Local } from '@spwn/core/engine/system/contract';
 import { background } from '@spwn/core/kernel/confirmation/context';
+import { heldFolder } from '@spwn/test/run';
 import {
     chmodSync,
     existsSync,
     lstatSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
-    realpathSync,
     renameSync,
     rmSync,
     statSync,
@@ -30,9 +29,9 @@ afterAll(() => {
     }
 });
 
-// invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
+// invariant: a home of the proof's own under the short folder of the run, so the engine's socket path stays under 104 bytes.
 function homed(): string {
-    const home = realpathSync(mkdtempSync('/tmp/c'));
+    const home = heldFolder('c');
     homes.push(home);
     return home;
 }
