@@ -78,6 +78,7 @@ function mac(): ReturnType<typeof compose> {
         clock: { now: () => new Date() },
         families: () => ['machines'],
         key: {
+            kept: async () => await Promise.resolve(line),
             public: async () => await Promise.resolve(line),
             sign: async (_context, message) =>
                 await Promise.resolve(

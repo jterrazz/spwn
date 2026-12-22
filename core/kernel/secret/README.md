@@ -10,7 +10,7 @@ need separate protection. Screening cannot recognize all private text.
 - A [held value](value.ts) that prints its name or a marker. Code that needs the value
   has to ask for it explicitly.
 - [Screening](screen.ts) for the [shapes](shapes.ts) and [issued values](issued.ts)
-  that should stay out of output.
+  that should stay out of output, and for a value [said beside its name](given.ts).
 
 ## Never
 
@@ -32,7 +32,9 @@ does not give a handler custody of a vault value.
 The screen replaces recognized private keys, authorization headers,
 URL credentials, selected query values, issuer-specific tokens and
 some long mixed strings. It also hides the [value given to a name](assigned.ts)
-such as `PASSWORD=`, `API_KEY=`, `Cookie:` or `X-Api-Key:` and keeps the name. It deliberately leaves many paths, identifiers,
+such as `PASSWORD=`, `API_KEY=`, `Cookie:` or `X-Api-Key:` and keeps the name. The same goes for `--password VALUE`,
+`password: VALUE`, a quoted value in JSON, `curl -u user:VALUE`, `sshpass -p`, `PASS=` and `KEY=`.
+In a sentence, a plain word of small letters after a colon stays. It deliberately leaves many paths, identifiers,
 digest strings and public key bodies visible. Short or unfamiliar secrets
 can pass through. Do not rely on screening to make private text safe.
 

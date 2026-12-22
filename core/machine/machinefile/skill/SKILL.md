@@ -9,6 +9,59 @@ The file that declares a machine, read key by key, planned, compared, followed a
 
 Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
+## machinefile preview
+
+Say everything a Machinefile would do on a new machine, before any machine exists.
+
+```sh
+spwn-next machinefile preview @spwn/developer --system ubuntu --release 24.04 --arch arm64
+```
+
+Usage: `spwn-next machinefile preview <machinefile> [--system <system>] [--release <release>] [--arch <arch>] [--json]`
+
+- `<machinefile>`: the Machinefile, by its Library name or a path of the project, as `machines create --from` names it
+- `--system`: the system of the machine it would make: ubuntu, debian, linux or macos; linux when left out
+- `--release`: the version of that system, like 24.04; not checked when left out
+- `--arch`: the architecture, like arm64; not checked when left out
+
+When it fails:
+
+- `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
+- `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
+- `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
+- `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
+- `machinefile.no-target` (refused, exit 2): the preview names a system this build plans for no machine. Repair: name a system Spwn makes machines of: `--system ubuntu`, `debian`, `linux` or `macos`.
+
+## machinefile covered
+
+Say whether the plan of a machine just created does only what its preview showed, or name each difference.
+
+```sh
+spwn-next machinefile covered 5e1f0c3a --on dev
+```
+
+Usage: `spwn-next machinefile covered <preview> [--on <machine>] [--press <press>] [--json]`
+
+- `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
+- `<preview>`: the digest of the preview the machine was created with
+- `--press`: the word the create was given beside it, which tells this create from any other
+
+When it fails:
+
+- `machinefile.no-file` (not-found, exit 2): the project holds no file of that name. Repair: write the file, or name another.
+- `machinefile.bad-file` (refused, exit 2): the file is not a document of keys. Repair: write it as YAML, one top-level key per thing the machine should have.
+- `machinefile.unreadable` (refused, exit 2): the folder of the project does not give the file. Repair: name a plain file of the project by its path below the project's folder, like `machines/lab.yaml`.
+- `machinefile.unknown-key` (refused, exit 2): nothing in this build owns that key, so the whole file is refused and nothing was planned. Repair: run `machinefile validate <file> --on <machine>` to check the spelling. `extensions list` shows only extension keys and omits core keys such as `settings` and `plugins`.
+- `machinefile.key-refused` (refused, exit 2): the owner of the key did not accept what the file declares under it. Repair: correct the value using the reported reason, then run `machinefile validate <file> --on <machine>`.
+- `machinefile.follows-none` (refused, exit 2): no file was named, and the machine follows none. Repair: make it follow one with `spwn machinefile follow <file>`, or name the file.
+- `machinefile.waits-on-itself` (failed, exit 1): keys of the file wait on each other in a loop, so none of them can be planned first, and nothing was planned. Repair: this build gives keys that wait on each other: report it, and leave one of the keys of the loop out of the file meanwhile.
+- `machinefile.bad-extends` (refused, exit 2): the Machinefile inheritance chain has a cycle, exceeds its limits or contains conflicting values. Repair: break any loop and stay within 8 levels and 32 files. For conflicting parents, make the named files agree or remove a conflicting definition or parent.
+- `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
+- `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
+
 ## machinefile plan
 
 Say what would bring a machine to what its file declares, and change nothing.

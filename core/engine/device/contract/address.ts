@@ -1,4 +1,4 @@
-import type { Acts, Reads } from '../../../kernel/call/call.ts';
+import type { Plans, Reads } from '../../../kernel/call/call.ts';
 import {
     Document,
     label,
@@ -42,13 +42,13 @@ const linkInput = {
     name: { how: 'argument', help: 'the name this Mac gives the other Mac' },
 } as const;
 const reachInput = { device: { how: 'argument', help: 'the name of a linked Mac' } } as const;
-export const link: Acts<typeof linkInput, Address> = {
+export const link: Plans<typeof linkInput, Address> = {
     answers: address,
     errors: [badName, duplicate, doorClosed, badTarget, unattended, unreached, rolledBack],
     example: 'devices link mini',
     inputs: linkInput,
     lasts: 'operation',
-    mark: 'acts',
+    mark: 'plans',
     name: 'devices.link',
     summary: 'Reach the Mac named by device-target over SSH and remember it here.',
 };

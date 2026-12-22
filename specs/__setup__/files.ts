@@ -55,3 +55,22 @@ export function filesOnDisk(root: string): Files {
         },
     };
 }
+
+// value: a tree nobody changes while it is judged: each file and each folder of it is read once.
+export function readOnce(files: Files): Files {
+    const lists = new Map<string, readonly Entry[]>();
+    const texts = new Map<string, string | undefined>();
+    return {
+        list(folder) {
+            const found = lists.get(folder) ?? files.list(folder);
+            lists.set(folder, found);
+            return found;
+        },
+        read(path) {
+            if (!texts.has(path)) {
+                texts.set(path, files.read(path));
+            }
+            return texts.get(path);
+        },
+    };
+}

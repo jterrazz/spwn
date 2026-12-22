@@ -193,6 +193,7 @@ describe('exposed', () => {
         );
         expect(real.content.text).toMatch(/deploy-token\s*token/u);
         expect(real.html.text).not.toContain('hunter2');
+        expect(real.content.text).toContain('No build of Spwn hands the value to a machine yet.');
     });
 
     test('the Servers tab says its three figures; on the engine the unmeasured two are a dash', async () => {
@@ -236,7 +237,7 @@ describe('exposed', () => {
     test('on the engine, Keep awake says until when from its read, how the device is powered, and never "Awake now" unread', async () => {
         // Given - an engine that keeps the device awake until 18:00, then one that serves nothing of it
         const { Tab } = awake;
-        const kept = { kept: { at: '18:00', kind: 'until' as const }, power: 'Plugged in, 80 %' };
+        const kept = { kept: { at: '18:00', kind: 'until' as const }, power: 'Plugged in, 80%' };
 
         // When - each is drawn
         const real = await component.render(
@@ -253,7 +254,7 @@ describe('exposed', () => {
         );
 
         // Then - the figure and the power; then a dash
-        expect(real.content.text).toMatch(/Until 18:00\s*Plugged in, 80 %/u);
+        expect(real.content.text).toMatch(/Until 18:00\s*Plugged in, 80%/u);
         expect(none.content.text).not.toContain('Awake now');
         expect(none.content.text).not.toContain('Now');
         expect(none.html.text).toContain('class="fig none"');

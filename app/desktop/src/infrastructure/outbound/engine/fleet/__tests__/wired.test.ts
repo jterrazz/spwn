@@ -1,8 +1,86 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
+import { CALLS, engine as fleetView } from '../../../../../application/fleet/__tests__/engine.ts';
+import { TERMS } from '../../../../../application/fleet/held.ts';
+import type { Call } from '../../../../../application/fleet/model.ts';
+import { wiredOf } from '../wired.ts';
 import { told } from './told.ts';
 
+const NATIVE = readFileSync(
+    new URL('../../../../../../native/src/next.rs', import.meta.url),
+    'utf8',
+);
+
+// value: the forms the words of every act do not show, each input the window may add given.
+const MORE: readonly Call[] = [
+    { inputs: { for: 'development-linux', name: 'timezone', value: 'off' }, name: 'settings.set' },
+    {
+        inputs: { for: 'development-linux', name: 'timezone', seen: '6f5f' },
+        name: 'settings.unset',
+    },
+    {
+        inputs: { machines: ['development-linux'], only: 'htop', seen: ['6f5f'] },
+        name: 'machinefile.apply',
+    },
+    {
+        inputs: { machines: ['development-linux'], remove: 'true', seen: ['6f5f'] },
+        name: 'machinefile.apply',
+    },
+];
+
+const quoted = (source = ''): string[] =>
+    Array.from(source.matchAll(/"(?<name>[^"]+)"/gu), (found) => found.groups?.name ?? '');
+
+// value: the keys the native door lets each act carry, as the `HOLDS` of next.rs lists them.
+const HOLDS = new Map(
+    Array.from(NATIVE.matchAll(/^ {4}\("(?<act>[^"]+)", &\[(?<keys>[^\]]*)\]\),$/gmu), (found) => [
+        found.groups?.act ?? '',
+        quoted(found.groups?.keys),
+    ]),
+);
+
 describe('wired', () => {
+    test('the native door names the arguments the window sends, and the terms of its question', () => {
+        // Given - every act the window words, sent as its engine takes it
+        const known = { devices: fleetView.devices };
+        const sent = [...CALLS, ...MORE].flatMap((call) => wiredOf(call, known) ?? []);
+        const acts = new Set(sent.map((one) => one.call));
+        const asked = [
+            'awake.keep',
+            'awake.off',
+            'machinefile.apply',
+            'servers.enable',
+            'settings.set',
+        ];
+        const terms = /const TERMS[^=]*= \[(?<terms>[^\]]*)\]/u.exec(NATIVE)?.groups?.terms;
+
+        // Then - the door knows each key of each, and offers the terms of the question and no other
+        expect(asked.filter((act) => !acts.has(act))).toStrictEqual([]);
+        expect(
+            sent.flatMap((one) =>
+                Object.keys(one.input)
+                    .filter((key) => HOLDS.get(one.call)?.includes(key) !== true)
+                    .map((key) => `${one.call} ${key}`),
+            ),
+        ).toStrictEqual([]);
+        expect(quoted(terms)).toStrictEqual(TERMS.map(([term]) => term));
+    });
+
+    test('every act the native door lets through has its arguments named there', () => {
+        // Given - the lists of acts of next.rs
+        const lists = ['LIFE', 'OWN', 'FLEET_ACTS', 'WINDOW_ACTS'].flatMap((name) => {
+            const list = NATIVE.split(`const ${name}:`)[1]?.split(';')[1]?.split('=')[1];
+            return quoted(list);
+        });
+        const narrow = ['awake.keep', 'awake.off', 'servers.enable'].map((act) => HOLDS.get(act));
+
+        // Then - each has a row, and a keep-awake or a server takes nothing its question does not say
+        expect(lists).toContain('machines.start');
+        expect(lists.filter((act) => !HOLDS.has(act))).toStrictEqual([]);
+        expect(narrow).toStrictEqual([['for'], [], ['machine']]);
+    });
+
     test('keep never sends typed text to a yes-only act', async () => {
         // Given - the approval supplies text for a keep
         const { engine, fleet } = told();

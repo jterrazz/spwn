@@ -29,7 +29,7 @@ function on(document: unknown): string {
 
 // value: what a step does, as a person approves it: an admin step, which runs as root, says so, and so does a step
 // that takes back what Spwn installed under a key the file no longer lists.
-function does(step: unknown): string {
+export function does(step: unknown): string {
     const marks = [yes(step, 'root') ? '(admin)' : '', yes(step, 'removes') ? '(takes back)' : ''];
     return [text(step, 'does'), ...marks].filter((word) => word !== '').join(' ');
 }
