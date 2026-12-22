@@ -116,15 +116,16 @@ async function manager({ machine, text }: Input): Promise<void> {
     const formula = [...brew, '--formula', 'clock'];
     deepStrictEqual(steps, [script, formula]);
     deepStrictEqual(admin, []);
-    const receipt = ran.at(-2)?.[2] ?? '';
-    match(receipt, /INSTALL_RECEIPT\.json/u);
-    deepStrictEqual(ran, [
+    // invariant: the installer reads what Homebrew holds before the formula, then the receipt of the copy it installed.
+    const receipt = ran.findIndex((argv) => argv[1] === '-ec');
+    match(ran[receipt]?.[2] ?? '', /INSTALL_RECEIPT\.json/u);
+    deepStrictEqual(ran.with(receipt, ran[receipt]?.toSpliced(2, 1) ?? []), [
         ['uname', '-s'],
         ['/usr/bin/sandbox-exec', '-p', 'profile', ...script],
         ['brew', 'info', '--formula', '--json=v2', 'clock'],
         ['brew', 'list', '--formula'],
         formula,
-        ['/bin/sh', '-ec', receipt, 'sh', 'brew', 'clock'],
+        ['/bin/sh', '-ec', 'sh', 'brew', 'clock'],
         ['brew', 'list', '--formula'],
     ]);
     deepStrictEqual([...dev.held], ['brew', 'formula:clock']);
