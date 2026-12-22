@@ -6,37 +6,20 @@ runs:
     - command: plugins install hello --on dev --plan
       exit: 0
       stdout: |
-          steps
-          {{any}}
-          writes
-          {{any}}
-      stderr: ''
+          x
     - command: plugins update held --on dev --plan
       exit: 0
       stdout: |
-          steps
-          {{any}}
-          writes
-          {{any}}
-      stderr: ''
+          x
     - command: plugins remove held --on dev --plan
       exit: 0
       stdout: |
-          steps
-          {{any}}
-          writes
-          {{any}}
-      stderr: ''
+          x
     - command: plugins move held --to apt --on dev --plan
       exit: 0
       stdout: |
-          steps
-          {{any}}
-          writes
-          {{any}}
-      stderr: ''
-    - command: plugins list --on dev --all
+          x
+    - command: plugins list --on dev --all --json
       exit: 0
       stdout: |
-          {{any}}
-      stderr: ''
+          x

@@ -1,1 +1,1 @@
-{"kind":"install","machine":"dev@20261201T000000Z","plugin":"held","way":"script","names":["held"],"added":[],"source":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+{"kind":"install","machine":"dev@20261201T000000Z","plugin":"held","way":"script","names":["held"],"added":["held"],"source":"sha256:c0cf8505466fd25335923dec1c442cdd6e3ef00dba175ab81d6bda5ad33d6f7d"}

@@ -49,7 +49,7 @@ if (args[0] === 'list') {
     const wrapper = ${JSON.stringify(wrapper)};
     const request = args.slice(2);
     const words = wrapper.every((word, i) => request[i] === word) ? request.slice(wrapper.length) : request;
-    const door = words[0] === '/bin/sh' && words[1] === '-c' && ['sh', 'spwn-door'].includes(words[3]);
+    const door = words[0] === '/bin/sh' && words[1] === '-c' && [undefined, 'sh', 'spwn-door'].includes(words[3]);
     const reply = replies.find(({ argv, after, until }) =>
         (!after || after === state) && until !== state && argv.length === words.length &&
         argv.every((word, i) => door && i === 2 ? words[i].split(nl).includes(word) : word === words[i]));
