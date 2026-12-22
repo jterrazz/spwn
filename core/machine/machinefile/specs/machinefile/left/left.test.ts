@@ -27,6 +27,12 @@ function leaving(now: { asked: number; says: string }): Key {
     });
 }
 
+// value: what an answer written as JSON gives by that name.
+function field(answer: string, name: string): unknown {
+    const read: unknown = JSON.parse(answer);
+    return typeof read === 'object' && read !== null ? Reflect.get(read, name) : undefined;
+}
+
 describe('left', () => {
     afterEach(settled);
 
@@ -44,22 +50,24 @@ describe('left', () => {
 
         // Then - both steps ran, nothing failed, and the listing says what was left
         expect([ran, journal, asked]).toStrictEqual([[['say hello', 'say left'], ''], [], 0]);
-        expect(await left()).toStrictEqual([{ key: 'words', says: 'the folder was left whole' }]);
+        await expect(left()).resolves.toStrictEqual([
+            { key: 'words', says: 'the folder was left whole' },
+        ]);
     });
 
     test('a plan says the notice beside its steps, and one that changes leaves the digest as it was', async () => {
         // Given - a plan read while a program is at work
         const now = { asked: 0, says: 'a program is using it' };
         const { ask } = await sleeping({ keys: [leaving(now)], shelf });
-        const planned: unknown = JSON.parse(await ask('plan', file));
+        const planned = await ask('plan', file);
 
         // When - the program ends, and the plan read is applied
         now.says = 'nothing is using it';
-        const digest = String(Reflect.get(Object(planned), 'digest'));
-        const applied: unknown = JSON.parse(await ask('apply', file, '--seen', digest, '--yes'));
+        const digest = String(field(planned, 'digest'));
+        const applied = await ask('apply', file, '--seen', digest, '--yes');
 
         // Then - the plan named the program, and the apply ran, with what it saw then and what it left
-        const notices = [planned, applied].map((one) => Reflect.get(Object(one), 'notices'));
+        const notices = [planned, applied].map((one) => field(one, 'notices'));
         expect(notices).toStrictEqual([
             [{ key: 'words', says: 'a program is using it' }],
             [

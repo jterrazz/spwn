@@ -198,6 +198,10 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
     }
 }
 
+function beside(notices: readonly Notice[]): Pick<Applied, 'notices'> {
+    return notices.length === 0 ? {} : { notices };
+}
+
 // invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
 // authorization asked before the first; a step that does not succeed stops the steps of its key after it and of every
 // key that waits on it, and the rest run; a step whose guard was killed stops them all. Asked to keep, the record of
@@ -239,13 +243,12 @@ async function ranAll(
     if (carrying.failed.length > 0) {
         throw stepFailed.of(carrying.told(flat(keys)));
     }
-    const notices = [...(noticesOf(keys).notices ?? []), ...carrying.left];
     return {
         machine: machine.name(),
         file: head.file,
         steps: carrying.done,
         digest: head.digest,
-        ...(notices.length === 0 ? {} : { notices }),
+        ...beside([...(noticesOf(keys).notices ?? []), ...carrying.left]),
     };
 }
 

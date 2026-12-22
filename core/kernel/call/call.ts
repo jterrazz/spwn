@@ -6,7 +6,7 @@ import type { Declaration, Plans, Unplanned } from './declaration.ts';
 import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
 import { marshal } from './json.ts';
-import { badInput, field, isPlanning, metaOf, undeclared, unknown, worded } from './meta.ts';
+import { badInput, isPlanning, metaOf, undeclared, unknown } from './meta.ts';
 import type { Handler, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
 
