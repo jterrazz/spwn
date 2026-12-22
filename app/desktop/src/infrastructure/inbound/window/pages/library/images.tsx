@@ -147,6 +147,12 @@ function useDeletion(
     ];
 }
 
+// value: the machines made from an image, or none when there is none to name.
+function usedOf({ usedBy }: Image): string | undefined {
+    const used = servedOf(usedBy) ?? [];
+    return used.length === 0 ? undefined : used.join(', ');
+}
+
 function ImageRow({
     acting,
     image,
@@ -159,7 +165,7 @@ function ImageRow({
     const [checking, press] = useDeletion(acting, image);
     const [tone, word] = stateOf(image);
     const size = servedOf(image.size);
-    const used = servedOf(image.usedBy);
+    const used = usedOf(image);
     const system = systemOf(image, images);
     const way = wayOutOf(image);
     return (
@@ -182,9 +188,7 @@ function ImageRow({
                 <td className="num" data-none={size === undefined || undefined}>
                     {size === undefined ? <span className="nil t3">—</span> : gb(size)}
                 </td>
-                <td data-none={used === undefined || used.length === 0 || undefined}>
-                    {used === undefined || used.length === 0 ? '—' : used.join(', ')}
-                </td>
+                <td data-none={used === undefined || undefined}>{used ?? '—'}</td>
                 <td className="n1 act">
                     {way === undefined ? null : (
                         <button
