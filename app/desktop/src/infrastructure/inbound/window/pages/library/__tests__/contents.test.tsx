@@ -1,0 +1,186 @@
+import { component, heading } from '@jterrazz/test';
+import { describe, expect, test } from 'vitest';
+
+import { libraryOf } from '../../../../../outbound/engine/fleet/documents.ts';
+import { Overlaying } from '../../../overlays/__tests__/given.tsx';
+import { fixture } from '../../../tabs/extensions/__tests__/demo.ts';
+import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
+import { Start } from '../../overview/start.tsx';
+import { module } from '../page.tsx';
+import { filterOf, matching, ordered } from '../shelved.ts';
+
+const { Page } = module;
+const answers =
+    libraryOf({
+        sources: [
+            {
+                source: 'spwn',
+                kinds: [
+                    { kind: 'image', files: [{ name: 'ubuntu', summary: 'Image' }] },
+                    { kind: 'plugin', files: [{ name: 'age', summary: 'Install age' }] },
+                    {
+                        kind: 'machinefile',
+                        files: [
+                            {
+                                name: '@spwn/customer-support',
+                                summary: 'The help desk.',
+                                icon: 'headset',
+                                system: 'linux',
+                                accounts: { mail: 'vault:reference' },
+                                sector: 'Support',
+                                tags: ['Support', 'browser'],
+                                proof: 'preview',
+                            },
+                            {
+                                name: 'another',
+                                summary: 'No details',
+                                system: 'other',
+                                proof: 'unknown',
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    }) ?? [];
+describe('contents', () => {
+    test.each(['Command post', 'Library'])(
+        '%s keeps titles and proof with their sources',
+        async (page) => {
+            // Given - three same-named files including a shared source named proven
+            const files =
+                libraryOf({
+                    sources: ['spwn', 'project', 'proven'].map((source) => ({
+                        source,
+                        kinds: [
+                            {
+                                kind: 'machinefile',
+                                files: [
+                                    {
+                                        name: source === 'project' ? 'books' : `@${source}/books`,
+                                        summary:
+                                            source === 'project'
+                                                ? 'Compile novels into EPUB'
+                                                : 'Read books',
+                                        proof: 'proven',
+                                        ...(source === 'proven' ? { title: 'Reading room' } : {}),
+                                    },
+                                ],
+                            },
+                        ],
+                    })),
+                }) ?? [];
+            const route = { page: 'library', query: {} } as const;
+            const result = await component.render(
+                drawn(
+                    <Overlaying seen={[]}>
+                        {page === 'Library' ? <Page route={route} /> : <Start library={files} />}
+                    </Overlaying>,
+                    {
+                        ...fixture('real'),
+                        library: (receive) => {
+                            receive({ kind: 'read', at: 10, kept: false, value: files });
+                            return () => undefined;
+                        },
+                    },
+                    heard(),
+                    route,
+                ),
+            );
+            // Then - only the original earns the badge, and each action identifies its source
+            expect(result.content.text).not.toContain('Bookkeeper');
+            expect(result.content.text).toContain('Compile novels into EPUB');
+            expect(result.html.text.match(/>Proven</gu)).toHaveLength(1);
+            expect(result.content.text).toContain(
+                page === 'Command post' ? 'From @proven' : 'Machinefiles from proven',
+            );
+            expect(
+                Array.from(
+                    result.html.text.matchAll(/aria-label="Spawn (?<target>[^"]+)"/gu),
+                    (match) => match.groups?.target,
+                ),
+            ).toStrictEqual([
+                'Books from @spwn',
+                'Books from project',
+                'Reading room from @proven',
+            ]);
+        },
+    );
+
+    test('search finds a job by its displayed name', () => {
+        // Given - the words from the customer support card
+        const hits = answers.filter(matching(filterOf({ q: 'customer support' })));
+        // Then - the exact Machinefile is the one offered
+        expect(hits.map((one) => one.id)).toStrictEqual(['@spwn/customer-support']);
+    });
+
+    test('a project Machinefile leads with its job name and keeps the file name', async () => {
+        // Given - the webdev file from the project
+        const route = { page: 'machinefile', id: 'webdev' } as const;
+        const result = await component.render(
+            drawn(
+                <Overlaying seen={[]}>
+                    <Page route={route} />
+                </Overlaying>,
+                fixture('real'),
+                heard(),
+                route,
+            ),
+        );
+        // Then - one prominent job title with its exact file alongside
+        expect(result.html.text).toMatch(/<h1[^>]*>Webdev<\/h1>/u);
+        expect(result.content.text).toContain('webdev');
+    });
+
+    test('reads optional service names and proof independently', () => {
+        // Given - a job with a service and a legacy file
+        const files = ordered(answers);
+        // Then - safe metadata, no reference or inferred proof
+        expect(files[0]).toMatchObject({
+            accounts: [['mail', 'mail']],
+            icon: 'headset',
+            system: 'linux',
+            proof: 'preview',
+            tags: ['Support', 'browser'],
+        });
+        expect(JSON.stringify(files)).not.toContain('vault:');
+        expect(files[1]?.proof).toHaveProperty('unserved');
+        expect(files.map((one) => one.kind)).toStrictEqual([
+            'machinefile',
+            'machinefile',
+            'plugin',
+            'image',
+        ]);
+    });
+
+    test('shows what the job declares alongside its exact file', async () => {
+        // Given - a named entry in the Library
+        const route = { page: 'machinefile', id: '@spwn/customer-support' } as const;
+        const fleet = fixture('real');
+        const result = await component.render(
+            drawn(
+                <Overlaying seen={[]}>
+                    <Page route={route} />
+                </Overlaying>,
+                {
+                    ...fleet,
+                    library: (receive) => {
+                        receive({ kind: 'read', at: 1, kept: false, value: answers });
+                        return () => undefined;
+                    },
+                },
+                heard(),
+                route,
+            ),
+            async (visitor) => {
+                await visitor.see(heading('Customer support'));
+            },
+        );
+        // Then - title, requirements and explicit evidence
+        expect(result.content.text).toContain('@spwn/customer-support');
+        expect(result.content.text).toMatch(
+            /Customer support[\s\S]*Linux[\s\S]*Connect mail[\s\S]*browser[\s\S]*Preview/u,
+        );
+        expect(result.content.text).not.toContain('vault:');
+    });
+});

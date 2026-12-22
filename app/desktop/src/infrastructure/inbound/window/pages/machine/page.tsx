@@ -14,6 +14,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
 import { Bones } from '../../parts/wait.tsx';
@@ -77,7 +78,6 @@ function OverviewOf({
     extensions,
     fleet,
     needs,
-    now,
     operations,
     seat,
 }: {
@@ -85,7 +85,6 @@ function OverviewOf({
     readonly extensions: readonly Extension[];
     readonly fleet: Fleet;
     readonly needs: readonly Need[];
-    readonly now: number;
     readonly operations: readonly Operation[];
     readonly seat: Seat;
 }): ReactElement {
@@ -101,7 +100,14 @@ function OverviewOf({
     );
     const journal = useRead(fleet.journal);
     const state = stateOf(seat, runningOn(operations, id));
+    const now = useNow();
+    const aged = {
+        accounts: agedOf(accounts, now),
+        awake: agedOf(awake, now),
+        ports: agedOf(network, now),
+    };
     const widgets = widgetsOf({
+        aged,
         cpu,
         accounts: seriesOf(accounts),
         network: seriesOf(network),
@@ -172,7 +178,7 @@ function useAround(devices: readonly Device[], machine: string) {
         [devices, extensions, library, machinefiles, now, operations, fleet],
     );
     const acting = useActing(view);
-    return { acting, extensions, health, library, needs, now, operations };
+    return { acting, extensions, health, library, needs, operations };
 }
 
 // value: a listed tab: its own module's, or the generic one of an extension the fleet serves with no module.
@@ -204,13 +210,11 @@ function Placed({
 }): ReactElement {
     const { clock, fleet, tabs } = usePage();
     const { chosen } = usePicks();
-    const { acting, extensions, health, library, needs, now, operations } = useAround(
-        devices,
-        machine,
-    );
+    const { acting, extensions, health, library, needs, operations } = useAround(devices, machine);
     const info = useRead(fleet.device);
+    const now = useNow();
     const seat = seatOf(
-        devices.map((one) => identified(one, info.kind === 'read' ? info.value : undefined)),
+        devices.map((one) => identified(one, info, now)),
         machine,
     );
     if (seat === undefined) {
@@ -245,7 +249,6 @@ function Placed({
                     extensions={extensions}
                     fleet={fleet}
                     needs={needs}
-                    now={now}
                     operations={operations}
                     seat={seat}
                 />

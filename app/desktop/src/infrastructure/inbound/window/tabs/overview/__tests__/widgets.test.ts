@@ -82,6 +82,22 @@ describe('widgets', () => {
         ]);
     });
 
+    test('a setting alone proves neither a device awake nor an account signed in', () => {
+        // Given - every device of the demo, with its settings and no reading of its power or its sign-ins
+        const drawn = once(fleetOf().devices).flatMap((device) => widgets(device.id));
+
+        // Then - no present state is said, and no account carries the dot of a working sign-in
+        expect(
+            drawn.filter((one) => one.body.kind === 'figure' && one.body.figure === 'Awake now'),
+        ).toStrictEqual([]);
+        expect(
+            drawn.filter(
+                (one) =>
+                    one.title === 'Accounts' && one.body.kind === 'said' && one.body.tone === 'ok',
+            ),
+        ).toStrictEqual([]);
+    });
+
     test('show none when the source serves neither readings nor levels, never the fixture', () => {
         // Given - the engine-shaped fixture
         const id = 'development-linux';

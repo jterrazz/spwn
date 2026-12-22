@@ -12,6 +12,8 @@ import type {
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { historyOf, observed } from '../../parts/activity.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { usePerform } from '../../parts/review.ts';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
@@ -25,7 +27,7 @@ function valueOf<T>(read: Read<T>): T | undefined {
 // value: the usage series of every machine shown, followed while the page shows, by `id:metric`; a series the source
 // value: does not serve is left out, and its meter draws unmeasured.
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
-    const { fleet } = usePage();
+    const { clock, fleet } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
     const key = ids.map((id) => encodeURIComponent(id)).join('/');
     useEffect(() => {
@@ -34,13 +36,8 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
             .filter((id) => id !== '')
             .flatMap((id) =>
                 METRICS.map((metric) =>
-                    fleet.usage(
-                        id,
-                        metric,
-                        '1h',
-                    )((read) => {
-                        const value =
-                            read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
+                    historyOf(fleet, { id, metric })((read) => {
+                        const value = observed(read, clock());
                         setSeries((before) => {
                             const next = new Map(before);
                             if (value === undefined) {
@@ -58,11 +55,24 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
                 stop();
             }
         };
-    }, [fleet, key]);
+    }, [clock, fleet, key]);
     return series;
 }
 
+// value: when the Checks column was read, once it is old enough to need its date and has a result to date.
+function checkedOf(
+    health: Read<Served<readonly MachineChecks[]>>,
+    now: number,
+): string | undefined {
+    const listed = health.kind === 'read' ? (servedOf(health.value) ?? []) : [];
+    const date = agedOf(health, now);
+    return date === undefined || listed.every((one) => one.checks.length === 0)
+        ? undefined
+        : `Checks ${date}`;
+}
+
 export type Fleetwide = {
+    readonly checked: string | undefined;
     readonly devices: Read<readonly Device[]>;
     readonly seen: Seen;
     readonly view: View;
@@ -71,7 +81,7 @@ export type Fleetwide = {
 // value: what the Machines page and a device's Machines tab read: the devices with their machines, the checks, the
 // value: Library's names, the operations running and each machine's usage.
 export function useFleetwide(): Fleetwide {
-    const { clock, fleet } = usePage();
+    const { fleet } = usePage();
     const devices = useRead(fleet.devices);
     const health = useRead<Served<readonly MachineChecks[]>>(fleet.health);
     const library = useRead<readonly LibraryEntry[]>(fleet.library);
@@ -86,7 +96,7 @@ export function useFleetwide(): Fleetwide {
         [known],
     );
     const usage = useUsage(ids);
-    const now = clock();
+    const now = useNow();
     return useMemo(() => {
         const seen: Seen = {
             devices: known,
@@ -103,7 +113,7 @@ export function useFleetwide(): Fleetwide {
             operations: seen.operations,
             usual: fleet.usual,
         };
-        return { devices, seen, view };
+        return { checked: checkedOf(health, now), devices, seen, view };
     }, [devices, known, health, library, operations, usage, now, fleet]);
 }
 

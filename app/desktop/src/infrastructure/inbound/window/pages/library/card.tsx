@@ -6,10 +6,11 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { creationSource } from '../../../../../application/fleet/rules.ts';
 import { plural } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { iconNamed } from './acted.ts';
+import { Requirements } from './contents.tsx';
 import { systemName } from './declared.ts';
 import type { Fit } from './placed.ts';
 import { freeTags, jobName } from './shelved.ts';
+import { identity, shortName } from './title.ts';
 
 export type Carded = {
     readonly entry: LibraryEntry;
@@ -18,6 +19,7 @@ export type Carded = {
     readonly job?: boolean;
     readonly open: () => void;
     readonly spawn: () => void;
+    readonly single: boolean;
     readonly tagged: (tag: string) => void;
 };
 
@@ -25,7 +27,7 @@ const held = (event: MouseEvent): void => {
     event.stopPropagation();
 };
 
-const titleOf = (entry: LibraryEntry): string => entry.name.replace(/^@spwn\//u, '');
+const titleOf = shortName;
 function labelOf(entry: LibraryEntry, preview: boolean): string {
     const system = servedOf(entry.system);
     return `${titleOf(entry)}${system === undefined ? '' : `, ${systemName(system)}`}${preview ? ', preview' : ''}`;
@@ -34,7 +36,7 @@ function labelOf(entry: LibraryEntry, preview: boolean): string {
 export function Tile({ entry }: { readonly entry: LibraryEntry }): ReactElement {
     return (
         <span className="htile">
-            <Icon name={iconNamed(servedOf(entry.icon), entry.kind)} />
+            <Icon name={identity(entry).icon} />
         </span>
     );
 }
@@ -51,6 +53,11 @@ function Marks({
         <div className="ah">
             <Tile entry={entry} />
             <span className="sp" />
+            {servedOf(entry.shipped) === undefined &&
+            servedOf(entry.proof) === undefined &&
+            titleOf(entry) !== identity(entry).title ? (
+                <span className="pn">{titleOf(entry)}</span>
+            ) : null}
             {servedOf(entry.proof) === 'preview' ? (
                 <span
                     className="chip pv"
@@ -69,13 +76,20 @@ function Marks({
     );
 }
 
-function Foot({ fit, spawn }: { readonly fit: Fit; readonly spawn: () => void }): ReactElement {
+function Foot({
+    entry,
+    fit,
+    single,
+    spawn,
+}: Pick<Carded, 'entry' | 'fit' | 'single' | 'spawn'>): ReactElement {
     return (
         <div className="pf">
             {fit.kind === 'needs' ? <span className="no">{fit.said}</span> : null}
             <span className="sp" />
             {fit.kind === 'device' ? null : (
                 <button
+                    aria-description={single ? identity(entry).target : undefined}
+                    aria-label={single ? undefined : `Spawn ${identity(entry).target}`}
                     className="btn sm"
                     onClick={(event) => {
                         event.stopPropagation();
@@ -99,10 +113,12 @@ export function Card({
     followers,
     job = false,
     open,
+    single,
     spawn,
     tagged,
 }: Carded): ReactElement {
     const tags = freeTags(entry);
+    const plain = servedOf(entry.shipped) === undefined;
     const keyed = (event: KeyboardEvent<HTMLDivElement>): void => {
         if (event.key === 'Enter' && event.target === event.currentTarget) {
             event.preventDefault();
@@ -119,8 +135,16 @@ export function Card({
             tabIndex={0}
         >
             <Marks entry={entry} followers={followers} />
-            <div className="pn">{job ? jobName(titleOf(entry)) : titleOf(entry)}</div>
+            {plain ? (
+                <div className="job-title">{identity(entry).title}</div>
+            ) : (
+                <div className="pn">{job ? jobName(titleOf(entry)) : titleOf(entry)}</div>
+            )}
             <div className="pd">{entry.sentence}</div>
+            {plain ? <Requirements entry={entry} /> : null}
+            {plain && servedOf(entry.proof) === 'proven' ? (
+                <span className="job-info">Proven</span>
+            ) : null}
             {tags.length > 0 ? (
                 <span className="tags" onClick={held}>
                     {tags.map((tag) => (
@@ -134,7 +158,9 @@ export function Card({
                     ))}
                 </span>
             ) : null}
-            {creationSource(entry) ? <Foot fit={fit} spawn={spawn} /> : null}
+            {creationSource(entry) ? (
+                <Foot entry={entry} fit={fit} single={single} spawn={spawn} />
+            ) : null}
         </div>
     );
 }

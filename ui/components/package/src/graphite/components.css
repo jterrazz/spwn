@@ -990,3 +990,22 @@ pre.code ins {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .meter i b,
+    .share i,
+    .sbar b {
+        transition: width 0.28s var(--ease);
+    }
+    .spark i,
+    .bars i:not(.gap) {
+        transition:
+            height 0.28s var(--ease),
+            background-color 0.16s;
+    }
+    .bars i.gap,
+    .spark i.gap {
+        transition: none;
+        min-height: 0;
+    }
+}

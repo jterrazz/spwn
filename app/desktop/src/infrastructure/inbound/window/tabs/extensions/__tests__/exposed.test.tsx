@@ -148,7 +148,7 @@ describe('exposed', () => {
         const result = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), got),
             async (visitor) => {
-                await visitor.see(heading('Signed in here'));
+                await visitor.see(heading('Sign-ins'));
                 await visitor.click(button('Sign in…'));
             },
         );
@@ -173,7 +173,7 @@ describe('exposed', () => {
         const demo = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), heard()),
             async (visitor) => {
-                await visitor.see(heading('What it can read'));
+                await visitor.see(heading('Vault entries'));
             },
         );
         const real = await component.render(
@@ -183,7 +183,7 @@ describe('exposed', () => {
                 heard(),
             ),
             async (visitor) => {
-                await visitor.see(heading('What it can read'));
+                await visitor.see(heading('Vault entries'));
             },
         );
 
@@ -242,19 +242,20 @@ describe('exposed', () => {
         const real = await component.render(
             drawn(<Tab machine="mac-mini" />, engine({ awake: () => answered(kept) }), heard()),
             async (visitor) => {
-                await visitor.see(heading('Now'));
+                await visitor.see(heading('Keep awake'));
             },
         );
         const none = await component.render(
             drawn(<Tab machine="mac-mini" />, engine({}), heard()),
             async (visitor) => {
-                await visitor.see(heading('Now'));
+                await visitor.see(heading('Keep awake'));
             },
         );
 
         // Then - the figure and the power; then a dash
         expect(real.content.text).toMatch(/Until 18:00\s*Plugged in, 80 %/u);
         expect(none.content.text).not.toContain('Awake now');
+        expect(none.content.text).not.toContain('Now');
         expect(none.html.text).toContain('class="fig none"');
     });
 
