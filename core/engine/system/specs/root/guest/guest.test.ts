@@ -3,6 +3,7 @@ import { guest } from '../../../composition.ts';
 import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
 import type { KernelClock } from '../../../contract/kernel.ts';
 import type { Ran } from '../../../contract/local.ts';
+import { unasked, unwatched } from '../../../internal/application/root/steps.ts';
 import { admin, command, context, GuestRun } from '../../__setup__/plan.ts';
 import { code, thrown } from '../../__setup__/runner.adapter.ts';
 
@@ -31,6 +32,10 @@ function elapsed(set: number[]): Clock {
         },
     };
 }
+
+// value: a guest whose sudo refuses every step.
+const refusing = async (): Promise<Ran> =>
+    await Promise.resolve({ errors: 'sudo: a password is required\n', exit: 1, output: '' });
 
 describe('guest', () => {
     test('a root step in a guest that runs past its bound is ended at the bound and refused in the words of its bound', async () => {
@@ -62,6 +67,25 @@ describe('guest', () => {
             [1_800_000],
             ['ended'],
         ]);
+    });
+
+    test('a refusal names the address a step is handed without what the address hides', async () => {
+        // Given - a step handed an address with a query, in a guest whose sudo refuses it
+        const secret = ['orchid', 'lantern', 'velvet'].join('-');
+        const words = ['fetch', `https://get.example/app.pkg?k=${secret}`] as const;
+        const authorized = await guest('dev', true, refusing, still).authorize(context, [
+            admin('fetch it', ...words),
+        ]);
+
+        // When - it runs, and a host with no face to ask is handed the same plan
+        const told = held(
+            await thrown(async () => await authorized.run(context, command(...words))),
+        );
+        const said = `${told?.message ?? ''} ${unasked([admin('fetch it', ...words)])} ${unwatched([admin('fetch it', ...words)])}`;
+
+        // Then - each names its place alone
+        expect(said.split('https://get.example/app.pkg?withheld')).toHaveLength(4);
+        expect(said).not.toContain(secret);
     });
 
     test('testAGuestSpwnMadeRunsAsRootBySudoNAskingNothing', async () => {

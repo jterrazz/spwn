@@ -1,3 +1,4 @@
+import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { sourceOf } from '../../../../plugin/contents.ts';
 import type { Manifest, Scripted } from '../../../../plugin/manifest.ts';
 import { filesSaid, insideStore } from './landed.ts';
@@ -148,7 +149,7 @@ function scriptSaid(script: Scripted): readonly string[] {
         url === undefined || fetchedSafely(url)
             ? []
             : [
-                  `its script is fetched from ${quoted(url)}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`,
+                  `its script is fetched from ${quoted(shownAddress(url))}, which is no plain address of https: a script is fetched over https alone, with no space, no control letter and no user or password before its host`,
               ];
     return run !== undefined && shell !== undefined
         ? [

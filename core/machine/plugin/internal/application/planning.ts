@@ -7,6 +7,7 @@ import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
+import { fetchedFrom } from '../domain/steps.ts';
 import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -35,6 +36,8 @@ export type Act = {
     readonly plugin: string;
     readonly step: Step;
     readonly fetched: boolean;
+    // value: the whole address its step fetches from, which no answer repeats.
+    readonly from?: string | undefined;
     readonly exact?: Exact;
     readonly fresh?: boolean;
     readonly taking?: {
@@ -81,8 +84,6 @@ type Against = {
     readonly marks?: boolean;
 };
 
-}
-
 // invariant: retry the missing requirements of the current method, even if an old row looks settled.
 // A deferred manager can first report inventory after its bootstrap.
 async function plannedOne(
@@ -128,6 +129,7 @@ async function plannedOne(
         acts.map((act) => ({
             ...act,
             ...marked,
+            from: fetchedFrom(method),
             ...(act.exact
                 ? standing(act.step, act.exact, { already, fresh, plugin: one.name })
                 : {}),

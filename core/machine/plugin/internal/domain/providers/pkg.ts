@@ -1,3 +1,4 @@
+import { shownAddress } from '../../../../../kernel/secret/address.ts';
 import { writesUnknown } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
 import type { Pkg } from '../../../../../plugin/manifest.ts';
@@ -51,7 +52,7 @@ export const accountName = /^[A-Za-z_][\w.-]{0,31}$/u;
 // package that installs for one account, that account, so the owner consents to both before the one authorization of
 // the plan.
 export function packaged(plugin: string, pkg: Pkg, user?: string): Step {
-    const sentence = `install the package ${pkg.url} with macOS's installer for ${plugin}`;
+    const sentence = `install the package ${shownAddress(pkg.url)} with macOS's installer for ${plugin}`;
     const why = 'it runs an installer package of macOS, whose writes are its own';
     if (pkg.homebrew === true) {
         return writesUnknown(

@@ -29,7 +29,7 @@ import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { present } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
-import { typedOf } from './typed.ts';
+import { sightedHere, typedOf } from './typed.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {

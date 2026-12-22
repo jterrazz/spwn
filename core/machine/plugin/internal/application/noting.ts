@@ -1,6 +1,7 @@
 import { witnessOf } from '../../../../engine/host/told.ts';
 import type { Asked } from '../../../../engine/host/told.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { shownAddress } from '../../../../kernel/secret/address.ts';
 import { way } from '../domain/method.ts';
 import { managerOf } from './exact.ts';
 import type { Act } from './planning.ts';
@@ -34,7 +35,9 @@ export function noted(context: Context, chosen: readonly Chosen[], acts: readonl
         witness.source({ digest: source, kind: 'plugin', name });
         witness.plugin({
             admin: own.some((act) => act.step.root()),
-            fetches: [...new Set(words.flatMap((word) => word.match(address) ?? []))],
+            fetches: [
+                ...new Set(words.flatMap((word) => word.match(address) ?? []).map(shownAddress)),
+            ],
             manager: method === undefined ? '' : managerOf(way(method)),
             name,
             packages: own.flatMap((act) => askedBy(act) ?? []),
