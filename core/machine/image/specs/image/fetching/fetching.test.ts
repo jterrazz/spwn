@@ -24,18 +24,23 @@ function held(own: Own): Gated {
             gate.resolve(undefined);
         },
         store: {
-            build: async (asked, recipe) => {
-                await own.build(asked, recipe);
+            build: async (asked, recipe, beside) => {
+                await own.build(asked, recipe, beside);
             },
             built: async (asked) => await own.built(asked),
             delete: async (asked, name) => await own.delete(asked, name),
-            fetch: async (asked, image) => {
+            fetch: async (asked, image, beside) => {
                 begun.resolve(undefined);
                 await gate.promise;
-                await own.fetch(asked, image);
+                await own.fetch(asked, image, beside);
             },
             held: async (asked, name) => await own.held(asked, name),
             recorded: async (asked, name) => await own.recorded(asked, name),
+            replaces: async (asked, name, disk) => await own.replaces(asked, name, disk),
+            settle: async (asked, name) => await own.settle(asked, name),
+            swap: async (asked, name) => {
+                await own.swap(asked, name);
+            },
         },
     };
 }

@@ -42,7 +42,7 @@ When it fails:
 
 ## images update
 
-Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.
+Fetch the image named, or each one this Mac holds, at the digest this build pins, or build it from its Library file. One already current is left alone. A new copy is made beside the old one, which goes only once the new one is whole.
 
 ```sh
 spwn-next images update macos
@@ -57,15 +57,16 @@ When it fails:
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; if the name is then said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
-- `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
-- `image.occupied` (refused, exit 2): this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; an image held before is as it was. If the name is said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
+- `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
+- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.no-room` (refused, exit 2): the new image is made beside the old one, and this Mac has no room for both, so nothing was fetched and the old one is as it was. Repair: free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left.
 - `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 
 ## images build
 
-Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is never replaced.
+Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.
 
 ```sh
 spwn-next images build @spwn/ubuntu-24.04
@@ -79,9 +80,10 @@ When it fails:
 
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
-- `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; if the name is then said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
-- `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
-- `image.occupied` (refused, exit 2): this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; an image held before is as it was. If the name is said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
+- `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
+- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.no-room` (refused, exit 2): the new image is made beside the old one, and this Mac has no room for both, so nothing was fetched and the old one is as it was. Repair: free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left.
 - `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 
@@ -101,5 +103,5 @@ Usage: `spwn-next images delete <image> [--confirm <image>] [--json]`
 When it fails:
 
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
-- `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor fetched again. Repair: stop what runs it, then ask again.
+- `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.

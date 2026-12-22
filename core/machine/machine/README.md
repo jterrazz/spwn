@@ -153,6 +153,10 @@ uses **bridged**. Check before starting it. See [the two boots](../hypervisor/RE
 for shares, Wi-Fi limits and interrupted starts. A start answered
 `machine.interrupted` is freed by `spwn machines stop <machine> --yes`.
 
+Whether a machine is locked down is kept on its own record when it is
+made, so replacing or deleting its image later changes nothing for it. An
+older machine gets it at its next locked start.
+
 [Lockdown](internal/infrastructure/own/lockdown.ts) runs through Tart
 as root in a recorded guest. The first run pins the guest's host key
 from that channel. The login uses [this Mac's device key](../../engine/device/README.md).

@@ -11,7 +11,7 @@ import { build, list, remove, show, update } from './contract/images.ts';
 import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
-import { fetched, key, read } from './internal/domain/image.ts';
+import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -28,6 +28,9 @@ export const pinned: readonly string[] = fetched.map((one) => one.name);
 
 // value: the guest an image of the Library is built in, which the engine's lock table holds while it is built.
 export { buildGuestOf } from './internal/domain/image.ts';
+
+// value: the guest a new copy of an image is made in beside the one it replaces, which the lock table holds meanwhile.
+export { nextGuestOf } from './internal/domain/image.ts';
 
 export function over(
     images: Store,
@@ -154,7 +157,10 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         // invariant: even a fetch or build without a completion time already owns its guest name.
         claims: async (context: Context): Promise<ReadonlySet<string>> => {
             const [entries, damaged] = await book.list(context);
-            if (damaged.length > 0 || entries.some((entry) => entry.key !== entry.document.name)) {
+            const misnamed = entries.some(
+                ({ document: { name }, key: at }) => at !== name && at !== nextGuestOf(name),
+            );
+            if (damaged.length > 0 || misnamed) {
                 throw new Error('The image inventory is damaged.');
             }
             return new Set(entries.map((entry) => entry.key));

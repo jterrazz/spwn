@@ -6,9 +6,24 @@ export type Store = {
     // invariant: an image is held when its guest is there and its record says it was fetched; a guest with no record,
     // or a record with no guest, is no image held.
     readonly held: (context: Context, name: string) => Promise<readonly [Held, boolean]>;
-    // invariant: it returns once the image is held at that source, fetched by its digest; one held at another source
-    // is `occupied` until it is deleted, and one whose guest runs is `running`. A record without a guest holds nothing.
-    readonly fetch: (context: Context, image: Known) => Promise<void>;
+    // invariant: it returns once the image is held at that source, fetched by its digest, under its own name or beside
+    // the one it replaces. A name something else holds is refused with nothing fetched. A record without a guest holds
+    // nothing.
+    readonly fetch: (context: Context, image: Known, beside: boolean) => Promise<void>;
+    // invariant: whether the name holds a whole image Spwn made, stopped, that a new copy may replace. It is `running`
+    // when it runs, and `noRoom` when this Mac cannot hold a second disk of that many gigabytes, before anything is
+    // fetched. False says the name is free, or held by what no copy ever replaces, which the fetch or the build refuses.
+    readonly replaces: (
+        context: Context,
+        name: string,
+        disk: number | undefined,
+    ) => Promise<boolean>;
+    // invariant: it returns once the new copy made beside an image has its name, the one it replaces deleted only then.
+    // The copy's record says what is left to do, so a crash at any point is finished by `settle`.
+    readonly swap: (context: Context, name: string) => Promise<void>;
+    // invariant: it finishes a swap an earlier engine left halfway and says so, and clears a copy that was never whole.
+    // The image held is left as it is by the second.
+    readonly settle: (context: Context, name: string) => Promise<boolean>;
     // invariant: it returns once the image's guest and its record are gone, the guest first, so a delete that fails
     // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
     // build left goes too. It answers whether there was anything under the name.
@@ -19,9 +34,8 @@ export type Store = {
     // ended or not.
     readonly recorded: (context: Context, name: string) => Promise<readonly [Held, boolean]>;
     // invariant: it returns once the image is held as its recipe builds it, or else leaves no guest and no record of
-    // the build: neither the image nor its build guest. An image held before is `occupied`, and
-    // one whose guest runs is `running`.
-    readonly build: (context: Context, recipe: Recipe) => Promise<void>;
+    // the build: neither the image nor its build guest. It is built under its own name or beside the one it replaces.
+    readonly build: (context: Context, recipe: Recipe, beside: boolean) => Promise<void>;
 };
 
 // value: the Machinefiles of the project, read as the Machinefile's own brick reads them: each key a file declares,

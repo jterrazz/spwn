@@ -11,6 +11,7 @@ import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
+import { renewed } from './renewed.ts';
 import { Bare, saying } from './said.ts';
 
 // value: what an image holds when nothing is held.
@@ -137,7 +138,7 @@ export class Images {
     }
 
     // invariant: bare updates consider only held images. A named update reads just its target.
-    // A current pin or recipe is reused. A changed one is refused until its owner deletes it.
+    // A current pin or recipe is reused. A changed one is replaced once its new copy is whole.
     async update(context: Context, input: UpdateInput): Promise<Updated> {
         if (input.image !== '' && !this.known.some((one) => one.name === input.image)) {
             return await this.#shelf(context, input.image);
@@ -149,30 +150,37 @@ export class Images {
             if (input.image !== '' && input.image !== image.name) {
                 continue;
             }
-            const [held, there] = await saying(image.name, this.store.held(context, image.name));
-            if (input.image === '' && !there) {
-                continue;
-            }
-            if (there && held.source === image.source) {
-                current.push(image.name);
-                continue;
-            }
             await bare.tried(async () => {
-                progressOf(context).step(`fetch ${image.name}`);
-                await this.#fetching.during(image.name, async () => {
-                    await saying(image.name, this.store.fetch(context, image));
-                });
-                fetched.push(image.name);
+                const { disk, name, source } = image;
+                if (input.image === '' && !(await saying(name, this.#kept(context, name)))) {
+                    return;
+                }
+                const make = async (beside: boolean): Promise<void> => {
+                    progressOf(context).step(`fetch ${name}`);
+                    await this.#fetching.during(name, async () => {
+                        await this.store.fetch(context, image, beside);
+                    });
+                };
+                const same = (held: Held): boolean => held.source === source;
+                const wanted = { disk, make, name, same };
+                const made = await saying(name, renewed(context, this.store, wanted));
+                (made ? fetched : current).push(name);
             });
         }
         bare.ended();
         return { current, fetched };
     }
 
+    // invariant: an image deleted between the two halves of its swap is still held, by the copy that takes its name.
+    async #kept(context: Context, name: string): Promise<boolean> {
+        const [, there] = await this.store.held(context, name);
+        return there || (await this.store.settle(context, name));
+    }
+
     // invariant: every Machinefile named is read, and its recipe made, before anything is built, so a file that makes
     // no image refuses the whole call with nothing built. Bare, the images built here are read again from the
-    // Machinefile each was built from, and one whose guest is gone is built again, and a changed one is
-    // refused until its owner deletes it.
+    // Machinefile each was built from, and one whose guest is gone or whose file changed is built again. A build of
+    // an image held replaces it once the new one is whole.
     async build(context: Context, input: BuildInput): Promise<Built> {
         const done: string[] = [];
         const current: string[] = [];
@@ -204,7 +212,7 @@ export class Images {
         const bare = new Bare(context, input.machinefile.trim() === '');
         for (const recipe of recipes) {
             await bare.tried(async () => {
-                await saying(recipe.name, this.store.build(context, recipe));
+                await saying(recipe.name, this.#built(context, recipe, true));
                 done.push(recipe.name);
             });
         }
@@ -226,14 +234,22 @@ export class Images {
             throw noImage.of(name);
         }
         const recipe = await this.#recipe(context, file);
-        const [held, there] = await saying(name, this.store.held(context, name));
-        if (there && held.recipe === recipe.digest) {
-            return { current: [name], fetched: [] };
-        }
-        await this.#fetching.during(name, async () => {
-            await saying(name, this.store.build(context, recipe));
-        });
-        return { current: [], fetched: [name] };
+        const made = await saying(name, this.#built(context, recipe, false));
+        return made ? { current: [], fetched: [name] } : { current: [name], fetched: [] };
+    }
+
+    // invariant: only an update says an image is being fetched (plan amendment 146), so a build asked by its file does
+    // not.
+    async #built(context: Context, recipe: Recipe, again: boolean): Promise<boolean> {
+        const { digest: read, name } = recipe;
+        const make = async (beside: boolean): Promise<void> => {
+            const build = async (): Promise<void> => {
+                await this.store.build(context, recipe, beside);
+            };
+            await (again ? build() : this.#fetching.during(name, build));
+        };
+        const same = (held: Held): boolean => held.recipe === read;
+        return await renewed(context, this.store, { again, make, name, same });
     }
 
     async #recipe(context: Context, file: string): Promise<Recipe> {

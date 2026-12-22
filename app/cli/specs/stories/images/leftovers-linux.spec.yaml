@@ -13,13 +13,13 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          this Mac already holds something under that image name, and Spwn never replaces a disk before its replacement is ready: macos
+          something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own: macos
             repair: run `spwn-next images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks
     - command: images delete macos
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image macos, until it is fetched again
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the image macos, until it is fetched or built again. A guest named macos that Spwn did not make goes too, with its disk
             repair: read what it does, then run it again with --confirm and that name
     - command: images delete macos --confirm macos
       exit: 0

@@ -84,25 +84,28 @@ describe('recovery', () => {
         ]);
     });
 
-    test.each(names)('the refusal of a held %s names a delete that frees it', async (name) => {
-        // Given - the image held at another digest than the one asked for
-        const { ask, images, shelf, technology } = ground();
-        await fake(technology).fetch(context, name, older);
-        plant(shelf, { fetched, name, source: older });
+    test.each(names)(
+        'the refusal of an unfinished %s names a delete that frees it',
+        async (name) => {
+            // Given - a guest under the name, and the record of a fetch that never ended
+            const { ask, images, shelf, technology } = ground();
+            await fake(technology).fetch(context, name, older);
+            plant(shelf, { fetched: '', name, source: older });
 
-        // When - it is asked for, deleted as the refusal says, then asked for again
-        const refused = await code(ask(name));
-        const deleted = await images.delete(context, { image: name });
-        const again = await code(ask(name));
+            // When - it is asked for, deleted as the refusal says, then asked for again
+            const refused = await code(ask(name));
+            const deleted = await images.delete(context, { image: name });
+            const again = await code(ask(name));
 
-        // Then - the way out the refusal gives works
-        expect([
-            refused,
-            occupied.repair.includes('spwn images delete'),
-            deleted,
-            again,
-        ]).toStrictEqual([occupied.code, true, { name }, '']);
-    });
+            // Then - the way out the refusal gives works
+            expect([
+                refused,
+                occupied.repair.includes('spwn images delete'),
+                deleted,
+                again,
+            ]).toStrictEqual([occupied.code, true, { name }, '']);
+        },
+    );
 
     test.each([
         { name: 'macos', left: 'a record without a guest', at: fetched, guest: false },
@@ -243,7 +246,7 @@ describe('recovery', () => {
     });
 
     test('a bare build builds every other image before it names the one it could not', async () => {
-        // Given - dev held as another recipe built it, and extra whose guest was removed with Tart
+        // Given - dev held as another recipe built it and running, and extra whose guest was removed with Tart
         const technology = new Technology();
         const shelf = inProcess();
         const extra = 'machines/extra.yaml';
@@ -260,13 +263,14 @@ describe('recovery', () => {
             const recipe = `sha256:${'b'.repeat(64)}`;
             plant(shelf, { fetched, machinefile, name, recipe, source: base, system: 'linux' });
         }
+        await technology.boot(context, 'dev', []);
 
         // When - every image built here is built again
         const refused = await code(images.build(context, { machinefile: '' }));
 
         // Then - extra was built although dev, before it, was refused
         expect([refused, await listedIn(technology)]).toStrictEqual([
-            occupied.code,
+            running.code,
             ['dev', 'extra'],
         ]);
     });

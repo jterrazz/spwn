@@ -8,6 +8,7 @@ import {
     nameHeld,
     noImage,
     noRecipe,
+    noRoom,
     occupied,
     running,
     unpinned,
@@ -20,6 +21,7 @@ const own: readonly Mode[] = [
     nameHeld,
     noImage,
     noRecipe,
+    noRoom,
     unpinned,
     buildFailed,
 ];

@@ -9,6 +9,7 @@ import {
     nameHeld,
     noImage,
     noRecipe,
+    noRoom,
     occupied,
     running,
     unpinned,
@@ -46,7 +47,17 @@ export const show: Reads<typeof imageInput, Image> = {
 
 export const update: Acts<typeof updateInput, Updated> = {
     answers: updated,
-    errors: [noImage, noRecipe, unpinned, buildFailed, running, occupied, nameHeld, hostFailed],
+    errors: [
+        noImage,
+        noRecipe,
+        unpinned,
+        buildFailed,
+        running,
+        occupied,
+        noRoom,
+        nameHeld,
+        hostFailed,
+    ],
     example: 'images update macos',
     far: true,
     inputs: updateInput,
@@ -54,14 +65,14 @@ export const update: Acts<typeof updateInput, Updated> = {
     mark: 'acts',
     name: 'images.update',
     summary:
-        'Fetch the image named, or each one this Mac holds, by the digest this build pins, unless held at it already; an image of the Library is built from its file instead, unless built from it as it reads now.',
+        'Fetch the image named, or each one this Mac holds, at the digest this build pins, or build it from its Library file. One already current is left alone. A new copy is made beside the old one, which goes only once the new one is whole.',
 };
 
 // invariant: a build names a path of the Mac that answers when one of its words names no file of the Library, so a far
 // build of a file of the project is refused before it runs.
 export const build: Acts<typeof buildInput, Built> = {
     answers: built,
-    errors: [noRecipe, unpinned, buildFailed, running, occupied, nameHeld, hostFailed],
+    errors: [noRecipe, unpinned, buildFailed, running, occupied, noRoom, nameHeld, hostFailed],
     example: 'images build @spwn/ubuntu-24.04',
     far: true,
     here: (input) =>
@@ -73,15 +84,24 @@ export const build: Acts<typeof buildInput, Built> = {
     mark: 'acts',
     name: 'images.build',
     summary:
-        'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is never replaced.',
+        'Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.',
 };
+
+// value: the names this build fetches, which no Machinefile may take.
+export const fixedNames: readonly string[] = ['macos', 'macos-xcode'];
+
+// value: what a delete of that image takes, said before it: under a name this build fetches, a guest made by hand too.
+function lost(name: string): string {
+    const byHand = fixedNames.includes(name)
+        ? `. A guest named ${name} that Spwn did not make goes too, with its disk`
+        : '';
+    return `the image ${name}, until it is fetched or built again${byHand}`;
+}
 
 // value: Go's `Delete`, named `remove` here since `delete` is a word of the language.
 export const remove: Confirms<typeof imageInput, Deleted> = {
     answers: deleted,
-    confirm: (input) => ({
-        consequence: `the image ${input.image}, until it is fetched again`,
-    }),
+    confirm: (input) => ({ consequence: lost(input.image) }),
     errors: [noImage, running, hostFailed],
     example: 'images delete macos --confirm macos',
     far: true,

@@ -22,9 +22,10 @@ export type Handed = {
     readonly unmark: (context: Context, guest: string) => Promise<void>;
 };
 
-// value: one build under way: the recipe, the hypervisor it runs on and the guest of that name it finds, the book of
-// the records, the clock, what it is handed, and the context it runs in.
+// value: one build under way: the guest its image is made in, under its own name or beside the one it replaces, the
+// recipe, the hypervisor it runs on, the book of the records, the clock, what it is handed, and the context it runs in.
 export type Building = {
+    readonly at: string;
     readonly book: Book<ImageRecord>;
     readonly clock: () => Date;
     readonly context: Context;
@@ -43,10 +44,10 @@ type Active = Building & {
 };
 
 async function unmade(building: Active, undo: Context, why: unknown): Promise<unknown> {
-    const { book, image, opened, recipe } = building;
+    const { at, book, image, opened, recipe } = building;
     let said = why;
     if (image) {
-        const left = await attempt(opened.delete(undo, recipe.name, image));
+        const left = await attempt(opened.delete(undo, at, image));
         if (left !== undefined) {
             said = buildFailed.because(
                 `${recipe.name}: check the image guest manually`,
@@ -54,7 +55,7 @@ async function unmade(building: Active, undo: Context, why: unknown): Promise<un
             );
         }
     }
-    return joined(said, await attempt(book.delete(undo, recipe.name)));
+    return joined(said, await attempt(book.delete(undo, at)));
 }
 
 async function dropped(building: Active, undo: Context): Promise<void> {
@@ -71,7 +72,8 @@ async function dropped(building: Active, undo: Context): Promise<void> {
 }
 
 // invariant: the provisional record alone authorizes no guest removal here. A build guest that could not be removed
-// keeps its record, which lets the image's own delete remove it. A guest already removed is never sought again during rollback.
+// keeps its record, which lets the image's own delete remove it. A guest already removed is never sought again during
+// rollback.
 async function undone(
     building: Active,
     failed: { readonly cause: unknown; readonly step: string },
@@ -149,13 +151,13 @@ async function baked(building: Active): Promise<System> {
     return system;
 }
 
-// invariant: a build can reserve a new name only. The previous disk and its record must survive even a crash.
+// invariant: a build can reserve a new name only, so the previous disk and its record survive even a crash.
 async function complete(building: Active): Promise<void> {
-    const { book, clock, context, handed, opened, recipe } = building;
+    const { at, book, clock, context, handed, opened, recipe } = building;
     const guest = recipe.guest();
     const system = await baked(building);
     await stepped(building, 'writing the record of the image', async () => {
-        await reserve(context, book, {
+        await reserve(context, book, at, {
             fetched: '',
             machinefile: recipe.machinefile,
             name: recipe.name,
@@ -166,9 +168,9 @@ async function complete(building: Active): Promise<void> {
     building.recorded = true;
     let made: System = system;
     await stepped(building, 'making the image from the build guest', async () => {
-        const created = await opened.create(context, recipe.name, guest, 'image');
+        const created = await opened.create(context, at, guest, 'image');
         if (!created.receipt) {
-            throw review(recipe.name);
+            throw review(at);
         }
         building.image = created.receipt;
         made = created.system;
@@ -183,10 +185,11 @@ async function complete(building: Active): Promise<void> {
         building.unmarked = true;
     });
     await stepped(building, 'completing the image record', async () => {
-        await confirmed(building);
-        await book.amend(context, recipe.name, (was) =>
+        const { identity } = await confirmed(building);
+        await book.amend(context, at, (was) =>
             written({
                 ...(was ?? { name: recipe.name, source: recipe.base }),
+                guest: identity,
                 fetched: stamped(clock()),
                 system: made,
             }),
@@ -194,11 +197,12 @@ async function complete(building: Active): Promise<void> {
     });
 }
 
-async function confirmed({ opened, context, recipe, image }: Active): Promise<void> {
+async function confirmed({ at, opened, context, image }: Active): Promise<Receipt> {
     if (!image) {
-        throw review(recipe.name);
+        throw review(at);
     }
-    await verified(opened, context, recipe.name, { receipt: image, running: false });
+    await verified(opened, context, at, { receipt: image, running: false });
+    return image;
 }
 
 export async function build(given: Building): Promise<void> {

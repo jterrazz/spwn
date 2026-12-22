@@ -27,6 +27,7 @@ function upgradeJournal(): void {
         { release: '0.9', stamp: 74_867_634 },
         { release: '0.10', stamp: 1_154_421_698 },
         { release: '0.11', stamp: 1_490_653_364 },
+        { release: '0.12', stamp: 1_187_370_051 },
     ]);
     expect(verdict(formed(458_718_312), 200_704_365, releases.slice(0, 2))).toBe('migrated');
     expect([
@@ -63,7 +64,19 @@ function integrated() {
             )
         );
     });
-    expect(migrations).toStrictEqual([true, true, true, true, true, true, true, true, true, true]);
+    expect(migrations).toStrictEqual([
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+    ]);
 }
 
 function upgradeAddresses(): void {
