@@ -4,6 +4,7 @@ import type { Asked, EnclaveDoor } from './enclave.ts';
 import type { FieldDoor } from './field.ts';
 import type { Files } from './files.ts';
 import type { Connection, Hold, Kept, KeychainDoor, Listener, Stat } from './kernel.ts';
+import type { Sessions } from './terminal.ts';
 
 export type { Asked, Connection, EnclaveDoor, FieldDoor, Hold, Kept, KeychainDoor, Listener, Stat };
 
@@ -214,5 +215,6 @@ export type System = {
     readonly looked: (where: Housed) => Promise<string | undefined>;
     readonly opened: (state: string, home: string) => Promise<Opened>;
     readonly programs: Runner;
+    readonly sessions: Sessions;
     readonly standing: (state: string, home: string) => Promise<Opened | undefined>;
 };
