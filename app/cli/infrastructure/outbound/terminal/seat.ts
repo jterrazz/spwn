@@ -1,4 +1,3 @@
-import { noEditor } from '@spwn/core/engine/engine/contract/preferences';
 import type { terminal } from '@spwn/core/engine/system';
 import type { Input } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -18,15 +17,18 @@ export function editorOf(
     file: string,
 ): { readonly args: readonly string[]; readonly program: string } {
     const split = typeof editor !== 'string';
-    const typed = split ? editor.join(' ') : editor;
     if (shellish.test(split ? editor.slice(1).join(' ') : editor)) {
-        throw noEditor.of(`${typed} holds words a shell reads, and Spwn runs it with no shell`);
+        throw new Error(
+            `the editor ${JSON.stringify(editor)} holds words a shell reads, and Spwn runs it with no shell: name it by its path and plain words`,
+        );
     }
     const [program, ...words] = split
         ? editor
         : editor.split(/[ \t]+/u).filter((word) => word !== '');
     if (program?.startsWith('/') !== true) {
-        throw noEditor.of(`${typed} is neither a plain name nor a path from the root`);
+        throw new Error(
+            `the editor ${JSON.stringify(editor)} is not named by its path from the root, and Spwn searches no PATH for it here: only a plain name in your preferences is looked for`,
+        );
     }
     return { args: [...words, file], program };
 }

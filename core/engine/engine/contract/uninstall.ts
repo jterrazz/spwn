@@ -1,6 +1,5 @@
 import type { Plans } from '../../../kernel/call/call.ts';
 import { keychain } from '../../../kernel/configuration/place.ts';
-import type { Action } from '../../../kernel/confirmation/confirmation.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
@@ -18,13 +17,6 @@ export const stillOpen = new Mode({
     when: 'Spwn is open, so nothing was taken away',
 });
 
-export const twoCopies = new Mode({
-    code: 'engine.two-copies',
-    repair: 'move the copy you do not use to the Trash, then run it again',
-    type: refused,
-    when: 'two copies of the app are on this Mac, so nothing was taken away',
-});
-
 export const unremoved = new Mode({
     code: 'engine.unremoved',
     repair: 'run it again: what is already gone is skipped',
@@ -39,17 +31,12 @@ const uninstall = wire.document('Uninstall', {
     left: wire.list(left),
 });
 
-// value: what an uninstall that keeps the app is about to do, said in place of what it declares.
-export const keepingApp: Action = {
-    consequence: `what Spwn keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the app of Spwn and its command on PATH stay, and so do the disks of your machines and your preferences`,
-};
-
 export const uninstallOf: Plans<Readonly<Record<never, never>>, Uninstall> = {
     answers: uninstall,
     confirm: () => ({
         consequence: `the app of Spwn, its command on PATH, and what it keeps on this Mac: its memory, its log, its caches, its block in your ssh configuration and its items in the keychain under ${keychain}; the disks of your machines and your preferences stay`,
     }),
-    errors: [stillOpen, twoCopies, unremoved],
+    errors: [stillOpen, unremoved],
     example: 'uninstall --confirm uninstall',
     inputs: {},
     mark: 'plans',

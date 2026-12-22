@@ -44,8 +44,6 @@ export function shut(name: string, base: Handle): Handle {
         root: async () => await Promise.resolve(unheld(name)),
         run: base.run,
         turn: base.turn,
-        fileNaming: base.fileNaming,
-        turnedHere: base.turnedHere,
         turnedOn: base.turnedOn,
     };
 }

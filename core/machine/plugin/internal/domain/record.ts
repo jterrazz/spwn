@@ -1,5 +1,4 @@
 import type { Install } from '../../contract/documents.ts';
-import { sameName } from './providers/registry.ts';
 
 export type Requirement = Pick<Install, 'names' | 'plugin' | 'way'>;
 export type Receipt = NonNullable<Install['receipts']>[number];
@@ -14,7 +13,7 @@ export function shared(
             (other) =>
                 other.way === record.way &&
                 other.plugin !== record.plugin &&
-                other.names.some((one) => sameName(record.way, one, name)),
+                other.names.includes(name),
         );
 }
 

@@ -100,8 +100,6 @@ export function watching(
             return await ran(context, command);
         },
         turn: held.turn,
-        fileNaming: held.fileNaming,
-        turnedHere: held.turnedHere,
         turnedOn: held.turnedOn,
     };
 }

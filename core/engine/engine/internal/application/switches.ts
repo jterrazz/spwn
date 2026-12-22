@@ -120,12 +120,6 @@ export class Switches {
         return file;
     }
 
-    // value: the file the machine follows when it names the extension, which then decides; none otherwise.
-    async fileNaming(context: Context, machine: string, name: string): Promise<string> {
-        const [file, line] = await this.#line(context, machine, name);
-        return line === undefined ? '' : file;
-    }
-
     // invariant: a switch writes one row of the memory and nothing else: what the extension holds on the machine, its
     // histories and its files, is never reached. The row is keyed by the machine's id, whatever word named it. A switch
     // of an extension the file the machine follows names is refused with the line to write there, since the file wins,
@@ -206,7 +200,7 @@ export class Switches {
             on: undefined,
         });
         const next: Decided = line === undefined ? beneath : { from: 'file', on: line };
-        const own = await this.turnedHere(context, machine, extension);
+        const own = await this.#own(context, machine, extension);
         return {
             steps: removalOf(line === undefined ? turning : { ...turning, now: line }, next, own),
             writes: own ? [`the choice of ${extension} made for ${machine}: removed`] : [],
@@ -214,7 +208,7 @@ export class Switches {
     }
 
     // value: whether a choice was made for that one machine; one that cannot be read was.
-    async turnedHere(context: Context, machine: string, name: string): Promise<boolean> {
+    async #own(context: Context, machine: string, name: string): Promise<boolean> {
         try {
             return (await this.chosen.at(context, 'switch', machine, name)) !== undefined;
         } catch (error) {

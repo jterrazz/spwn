@@ -171,9 +171,7 @@ describe('seat', () => {
                 if (said.includes('holds words a shell reads')) {
                     return 'shell';
                 }
-                return said.includes('neither a plain name nor a path from the root')
-                    ? 'path'
-                    : said;
+                return said.includes('Spwn searches no PATH for it') ? 'path' : said;
             }
         });
 

@@ -1,7 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import { providerOf, sameName } from '../domain/providers/registry.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { renewedBeside } from './alongside.ts';
 import type { Beside } from './alongside.ts';
 import { besideOf, whyBeside } from './beside.ts';
@@ -20,8 +20,7 @@ export async function holderAmong(
     records: readonly Install[],
     { name, plugin, way }: { readonly name: string; readonly plugin: string; readonly way: string },
 ): Promise<Install | undefined> {
-    const holds = (one: Install) =>
-        one.receipts?.find((receipt) => sameName(way, receipt.name, name))?.copy;
+    const holds = (one: Install) => one.receipts?.find((receipt) => receipt.name === name)?.copy;
     const rows = records.filter(
         (one) => one.plugin !== plugin && one.way === way && holds(one) !== undefined,
     );
@@ -37,7 +36,7 @@ async function holderOf(
     record: Install,
     { name, way }: Pick<Exact, 'name' | 'way'>,
 ): Promise<Install | undefined> {
-    if (record.receipts?.some((receipt) => sameName(way, receipt.name, name)) === true) {
+    if (record.receipts?.some((receipt) => receipt.name === name) === true) {
         return undefined;
     }
     const all = await recordsOf(context, at.handed, at.machine);

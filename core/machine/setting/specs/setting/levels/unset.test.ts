@@ -63,39 +63,9 @@ async function shadowed(): Promise<void> {
         ['utc', true],
         ['paris', true],
     ]);
-    const waits = '"machine":"dev","status":"failed","code":"setting.still-waits"';
-    expect([answer[0], answer[1].includes(waits), answer[2]]).toStrictEqual([
-        1,
-        true,
-        'call.some-not-done: dev',
-    ]);
-    expect([pending[1].includes('"pending":true'), pending[1].includes('"all":')]).toStrictEqual([
-        true,
-        false,
-    ]);
-}
-
-// value: `--with-machines` removed twice while dev is stopped and waits for the choice it falls back to.
-async function twice(): Promise<void> {
-    const { mac, dev, stopped, values } = fleet();
-    stopped.add('dev');
-    await mac.command('settings', 'set', 'timezone', 'paris', '--all');
-    await mac.command('settings', 'set', 'timezone', 'paris', '--with-machines');
-    const first = await confirmed(mac, 'timezone', '--with-machines');
-    const again = await confirmed(mac, 'timezone', '--with-machines');
-    const waiting = await values.get('dev', 'timezone');
-    stopped.clear();
-    const refreshed = await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
-    const taken = await values.get('dev', 'timezone');
-    expect(first[1]).toContain('"machine":"dev","status":"stopped"');
-    expect([first[0], first[2], again[0], waiting]).toStrictEqual([
-        1,
-        'call.some-not-done: dev',
-        2,
-        ['', false],
-    ]);
-    expect(again[2]).toContain('settings.not-set');
-    expect([refreshed[0], taken]).toStrictEqual([0, ['paris', true]]);
+    expect(answer[1]).toContain('"machine":"dev","status":"unchanged"');
+    expect(pending[1]).toContain('"pending":true');
+    expect(pending[1]).not.toContain('"all":');
 }
 
 async function equal(): Promise<void> {
@@ -240,15 +210,7 @@ describe('unset', () => {
 
     test('a newly affected machine requires a new question before anything changes', expanded);
 
-    test(
-        'removing a shadowed choice names a restarted guest that still waits, and ends 1',
-        shadowed,
-    );
-
-    test(
-        'a removal never ends 0, asked once or twice, while a machine waits for the choice left',
-        twice,
-    );
+    test('removing a shadowed choice leaves a restarted guest pending until refresh', shadowed);
 
     test('an equal fallback changes no resolved value', equal);
 

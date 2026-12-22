@@ -15,7 +15,7 @@ export const shapes: ReadonlyMap<string, string> = new Map([
     ['journal.lines', '4c247bfe8463b58a'],
     ['machine.images', '00d27ecd0c512aa9'],
     ['machine.machines', 'cd800f2111676a33'],
-    ['plugins.installs', '29a644a0a655bbe9'],
+    ['plugins.installs', 'bd3344c40364b206'],
     ['rules.switches', '10695ad0d0f76eb6'],
     ['rules.upkeep', '370e65c96d2d170c'],
     ['setting.levels', '187b2f975b5bede1'],

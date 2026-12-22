@@ -15,17 +15,6 @@ runs:
       stderr: |
           the check is neither an http or https URL with a host, nor a host and a port from 1 to 65535, so nothing changed: dev
             repair: give `--check` a URL such as `https://web.example/health`, or a host and a port such as `web:5432`
-    - command: servers enable --on dev --check web:5432 --plan
-      exit: 0
-      stdout: |
-          steps
-          Mark dev as a server
-          Ask web:5432 from dev each time its servers are listed
-          Start nothing now or with the Mac, and bring nothing back when it stops
-          writes
-          the switch of servers on dev: on
-          servers.check/dev
-      stderr: ''
     - command: servers disable --on dev
       exit: 2
       stdout: ''

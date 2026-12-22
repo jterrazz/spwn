@@ -1,12 +1,61 @@
+option overview --all
 option reset --plan
 option needs fix --plan
+option library show --text
+option library new --plan
+option library copy --plan
+refusal library edit needs-terminal
+option sources add --plan
+option sources remove --plan
+option sources update --plan
+option machines list --watch
+option machines list --local
 option machines create --ephemeral
+option machines create --for
+option machines create --no-start
+option machines stop --confirm
+option machines restart --confirm
+refusal machines ssh not-open
 option machines cp --plan
 option machines cp --overwrite
+option machines logs --follow
+refusal machines unlock not-open
+option machinefile unfollow --plan
+option plugins list --all-machines
 option plugins list --all
+refusal plugins list one-machine-or-all
+option plugins update --all-machines
+refusal plugins update one-machine-or-all
+option plugins remove --yes
+command settings list
+option settings list --all-machines
+option settings list --all
+refusal settings list not-open
+refusal settings list one-machine-or-all
+command settings diff
+refusal settings diff not-open
+option settings set --all-machines
+refusal settings set needs-terminal
 option images update --plan
 option images build --plan
+option images delete --plan
 option vault add --plan
+command schema
+command call
+option call --input
+refusal call not-open
+command replay
+option replay --until
+refusal replay not-open
+command internal pipe
+command internal root-plan
+command internal shell
+message declined
+message working-on
+message working-on-plain
+message use-renamed
+exit 130
+option --quiet
 failure call.bad-input
 failure call.undeclared-failure
 failure call.unknown

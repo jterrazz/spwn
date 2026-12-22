@@ -58,8 +58,6 @@ function flaky(machine: Machine): Flaky {
             return await machine.run(context, ...command);
         },
         turn: machine.turn,
-        fileNaming: machine.fileNaming,
-        turnedHere: machine.turnedHere,
         turnedOn: machine.turnedOn,
     };
     return { down, handle, machine };

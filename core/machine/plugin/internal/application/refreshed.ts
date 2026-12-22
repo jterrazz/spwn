@@ -1,5 +1,3 @@
-import { witnessOf } from '../../../../engine/host/told.ts';
-import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refreshes } from '../domain/steps.ts';
 import type { Act } from './planning.ts';
 
@@ -22,12 +20,4 @@ export function lists(acts: readonly Act[]): readonly [readonly Act[], readonly 
         acts.filter((act) => act.refreshes === true),
         acts.filter((act) => act.refreshes !== true),
     ];
-}
-
-// invariant: whoever carries the plan is told of each step before it runs, since one stopped in the middle may already
-// have replaced a copy; a refresh of a manager's lists replaces none, and is not told.
-export function beginning(context: Context, act: Act): void {
-    if (act.refreshes !== true) {
-        witnessOf(context)?.begins();
-    }
 }

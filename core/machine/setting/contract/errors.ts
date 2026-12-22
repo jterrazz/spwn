@@ -98,13 +98,6 @@ export const badLevel = new Mode({
     when: 'the setting or target cannot take this level',
     repair: 'choose a public setting and use --all alone or --with-machines on a device',
 });
-// value: why a machine is `failed` in the answer of a shared change that found it still waiting; no call is refused by it.
-export const stillWaits = new Mode({
-    code: 'setting.still-waits',
-    type: failed,
-    when: 'the machine does not have the shared choice yet, since an earlier change did not reach it, and asking again applies nothing',
-    repair: 'run `settings refresh <name> --on <machine>` while watching its result',
-});
 export const levelUnwatched = new Watched(
     {
         code: 'setting.level-unwatched',

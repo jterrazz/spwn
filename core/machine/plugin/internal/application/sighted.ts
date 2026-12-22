@@ -2,10 +2,9 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
-import { providerOf, sameName } from '../domain/providers/registry.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { names } from '../domain/steps.ts';
 import { heldUnlessAbsent, inventoryOf } from './held.ts';
-import { outranked } from './later.ts';
 import { read } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
 import { whyLeft } from './receipts.ts';
@@ -25,9 +24,8 @@ async function strange(
     { name, plugin, way: by }: Omit<LeftCopy, 'why'>,
 ): Promise<LeftCopy['why'] | undefined> {
     const at = records.find((one) => one.plugin === plugin && one.way === by);
-    const own = at?.names.find((one) => sameName(by, one, name));
-    const why =
-        at === undefined || own === undefined ? 'seen' : await whyLeft(context, machine, at, own);
+    const own = at?.names.includes(name) === true;
+    const why = own ? await whyLeft(context, machine, at, name) : 'seen';
     if (why === undefined || why === 'unsure') {
         return undefined;
     }
@@ -53,8 +51,7 @@ async function sightedOne(
     }
     const holds = await heldUnlessAbsent(context, machine, by, async () => {
         const { installed } = await inventoryOf(context, machine, by);
-        const his = method === undefined ? [] : await outranked(context, machine, { method, name });
-        return his.length === 0 && asked.every(installed);
+        return asked.every(installed);
     });
     const seen: LeftCopy[] = [];
     for (const tool of holds ? asked : []) {

@@ -229,10 +229,10 @@ describe('attended', () => {
             refused.push(exit);
         }
 
-        // Then - each is refused, the editor as the person's mistake, and no file is written
+        // Then - each is refused, and no file is written
         expect([asked.exit, asked.out]).toStrictEqual([2, '']);
         expect(asked.err).toContain('needs a person');
-        expect(refused).toStrictEqual([2, 1]);
+        expect(refused).toStrictEqual([1, 1]);
         expect([piped, shelled].map(preferencesOf)).toStrictEqual([pipedOwn, shelledOwn]);
         expect([pwned, join(elsewhere, 'preferences.yaml')].filter(existsSync)).toStrictEqual([]);
     });

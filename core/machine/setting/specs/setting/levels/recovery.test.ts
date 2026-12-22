@@ -90,7 +90,7 @@ async function askedAgain(): Promise<void> {
         machines: [
             { machine: 'This Mac', status: 'unchanged' },
             { machine: 'dev', status: 'stopped' },
-            { machine: 'lab', status: 'failed', code: 'setting.still-waits' },
+            { machine: 'lab', status: 'failed' },
         ],
     });
     expect(plan).toContain('Leave dev, which is stopped, until');

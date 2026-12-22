@@ -50,13 +50,13 @@ const chosenEnable = {
     errors: [],
     example: 'chosen enable --on dev',
     inputs: {},
-    mark: 'plans',
+    mark: 'confirm',
     name: 'chosen.enable',
     summary: 'Turn the chosen probe on for a machine.',
 } as const;
 
 // value: a probe off on every machine until its owner turns it on there, which turns its own switch once the name of
-// the machine is typed again, and answers the file that decides in its place; its plan reads that file's name alone.
+// the machine is typed again, and answers the file that decides in its place.
 export function chosen(): Extension {
     return {
         calls: [
@@ -69,10 +69,6 @@ export function chosen(): Extension {
             }),
             defineCall({
                 declaration: chosenEnable,
-                plan: async (context, machine) => ({
-                    steps: [`decided by ${await machine.fileNaming(context)}`],
-                    writes: [],
-                }),
                 run: async (context, machine) => ({
                     file: await machine.turn(context, true),
                 }),

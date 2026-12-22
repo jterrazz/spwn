@@ -1,4 +1,3 @@
-import type { Seen } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import {
     leaf,
@@ -9,10 +8,8 @@ import {
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { elsewhere, noFile, noFolder } from '../../../system/contract/errors.ts';
 import type { Files } from '../../../system/contract/files.ts';
-import { keepingApp, stillOpen, unremoved } from '../../contract/uninstall.ts';
+import { stillOpen, unremoved } from '../../contract/uninstall.ts';
 import type { Left, Uninstall } from '../../contract/uninstall.ts';
-import { owned } from './owned.ts';
-import type { Whose } from './owned.ts';
 import { discarding, is, plain, there } from './places.ts';
 
 // value: where the program keeps its parts in the home, by their path from it: the command on PATH, the state, which
@@ -51,8 +48,6 @@ export type Install = {
     readonly path: string;
     readonly program: string;
     readonly unled: ((context: Context) => Promise<void>) | undefined;
-    // value: whose the app is, read when it is asked; none takes it as it was found.
-    readonly whose: ((context: Context) => Promise<Whose>) | undefined;
 };
 
 // value: a part of the program in the home as it is said: its path from the home, the root of the machine said once.
@@ -219,14 +214,13 @@ async function sound(context: Context, install: Install): Promise<void> {
 // the program's alone, by an exact list: the link of its command when it points into the app, its state, its caches,
 // its app, its block in the owner's ssh configuration and the items of its service in the keychain. A part already gone
 // is skipped, and a part a killed run left half discarded is finished, so a run again finishes what a run cut short
-// began. An app kept is said last, so what its owner still has to do is what they read last. No link is followed out of the home or the folder of the apps; the disks of the machines and the owner's
+// began. No link is followed out of the home or the folder of the apps; the disks of the machines and the owner's
 // preferences are never touched, and are said where they are.
-export async function uninstall(context: Context, found: Install): Promise<Uninstall> {
-    if (found.answers()) {
-        throw stillOpen.of(`${inHome(found, state)}/${socket}`);
+export async function uninstall(context: Context, install: Install): Promise<Uninstall> {
+    if (install.answers()) {
+        throw stillOpen.of(`${inHome(install, state)}/${socket}`);
     }
-    await sound(context, found);
-    const { left, own: install } = await owned(context, found);
+    await sound(context, install);
     const taken = new Taken();
     await local(context, install, taken);
     if (install.apps !== undefined) {
@@ -236,20 +230,12 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
     }
     await unled(context, install, taken);
     await forgotten(context, install, taken);
-    return { removed: taken.removed, left: [...taken.left, ...left] };
+    return { removed: taken.removed, left: taken.left };
 }
 
-// invariant: the word of an uninstall is asked for what will go: an app that will be kept is said to stay, and two copies
-// refuse here as they refuse the run.
-export async function uninstallSeen(context: Context, found: Install): Promise<Seen> {
-    const { left } = await owned(context, found);
-    return left.length === 0 ? '' : keepingApp;
-}
-
-// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away: a step takes the
-// app or its command only where the writes name them, and an app kept is said. Whose the app is is all it reads.
-export async function uninstallPlan(context: Context, found: Install): Promise<Plan> {
-    const { left, own: install } = await owned(context, found);
+// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away; nothing is read
+// to say it.
+export function uninstallPlan(install: Install): Plan {
     const writes: string[] = [];
     if (install.home !== undefined) {
         if (install.apps !== undefined) {
@@ -267,16 +253,13 @@ export async function uninstallPlan(context: Context, found: Install): Promise<P
     return {
         steps: [
             'refuse while Spwn is open',
-            ...(install.apps === undefined
-                ? []
-                : ['take away the link of the command on PATH, only when it points into the app']),
+            'take away the link of the command on PATH, only when it points into the app',
             'take away the folder of what Spwn keeps for itself: its memory, its log and its socket',
             "take away Spwn's caches",
-            ...(install.apps === undefined ? [] : ['take away the app']),
+            'take away the app',
             "take Spwn's block back from your ssh configuration, when it holds what Spwn wrote; say when it is left",
             `take away the items Spwn keeps in this Mac's keychain, under ${service}; say when they are left`,
             'leave the disks of your machines and your preferences, and say where they are',
-            ...left.map(({ path, why }) => `leave ${path}: ${why}`),
         ],
         writes,
     };

@@ -203,8 +203,6 @@ export function blank(facts: Traits): Blank {
             return await Promise.resolve(answered ?? standIn(command) ?? missing);
         },
         turn: nowhere,
-        fileNaming: async () => await Promise.resolve(''),
-        turnedHere: async () => await Promise.resolve(false),
         turnedOn: async () => await Promise.resolve(false),
     };
     return { machine, unanswered: () => [...unanswered].map(([says, kind]) => ({ kind, says })) };

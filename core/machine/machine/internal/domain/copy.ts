@@ -94,27 +94,6 @@ t=$(mktemp) || exit 1
 (cd "$p" && tar -cf - .) >"$t" || { rm -f "$t"; exit 1; }
 printf %s "$t"`;
 
-// value: what a source of a machine is, read and never archived: a file, as its bytes; a folder, as the bytes and the
-// number of what it holds, and how many of them are neither a file nor a folder. A folder past the number a copy may
-// carry is not measured, its bytes said 0, and no file is read whole for its size. Nothing there ends 20.
-export const looker = `${placed}if [ -f "$p" ]; then n=$(wc -c <"$p") || exit 1; printf 'file %s 1 0' $n; exit 0; fi
-[ -d "$p" ] || exit 20
-cd "$p" || exit 1
-n=$(find . ! -name . -print | wc -l | tr -d ' ')
-o=$(find . ! -type f ! -type d -print | wc -l | tr -d ' ')
-[ "$n" -gt "$2" ] && { printf 'folder 0 %s %s' "$n" "$o"; exit 0; }
-s=$(find . -type f -exec sh -c 'for f do wc -c <"$f" || exit 1; done' sh {} +) || exit 1
-printf 'folder %s %s %s' "$(printf '%s\\n' "$s" | awk '{ t += $1 } END { printf "%.0f", t }')" "$n" "$o"`;
-
-// value: where a write would land and what is there, as `writer` reads them, and nothing written: `free`, `file` or
-// `folder`, then the path. A file whose folder is not there ends 1, as its write would.
-export const placer = `${placed}[ -d "$p" ] && p=\${p%/}/$2
-k=free
-if [ -L "$p" ] || [ -f "$p" ]; then k=file; elif [ -d "$p" ]; then k=folder; elif [ -e "$p" ]; then k=file; fi
-if [ "$3" = file ] && [ ! -d "$(dirname -- "$p")" ]; then echo "no folder $(dirname -- "$p")" >&2; exit 1; fi
-case $p in "$HOME"/*) p=\${p#"$HOME"/} ;; esac
-printf '%s %s' "$k" "$p"`;
-
 // value: one read of a machine's file, its part of 512 KiB by its number; a path that is no file ends 20.
 export const reader = `${placed}[ -f "$p" ] || exit 20
 exec dd if="$p" bs=524288 skip="$2" count=1 2>/dev/null`;

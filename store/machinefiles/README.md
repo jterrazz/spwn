@@ -196,7 +196,7 @@ fetched too.
 
 Once a release has shipped a file of the store, its sentences stay as they are
 until what it does changes too. So do the comments of a script it ships, such as
-a plugin's `scripts/install.sh`, and the spaces at the ends of its lines. A machine records the sum of each whole file,
+a plugin's `scripts/install.sh`. A machine records the sum of each whole file,
 so a new word alone would install the plugin again. The
 [sums of the last release](../specs/plugins/worded/shipped.json) hold this. They
 are recorded again [at each release](../../docs/guides/release.md#how-do-i-prepare-the-commit).

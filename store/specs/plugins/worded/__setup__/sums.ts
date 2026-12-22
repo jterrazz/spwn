@@ -1,5 +1,3 @@
-import { ran } from './scripted.ts';
-
 function sum(text: string): string {
     return new Bun.CryptoHasher('sha256').update(text).digest('hex');
 }
@@ -18,6 +16,27 @@ function deed(value: unknown): unknown {
         .map(([key, held]) => [key, deed(held)]);
 }
 
+// value: where a script starts a text it hands on as it is, by the word that ends it.
+const handed = /(?<!<)<<-?\s*(?<quote>['"]?)(?<end>[A-Za-z_]\w*)\k<quote>/u;
+
+// value: the lines of a script that run: none that is blank or a comment, but the first when it names its shell, and
+// each line of a text it hands on, which may be a script of its own.
+function lines(text: string): readonly string[] {
+    let end = '';
+    return text.split('\n').filter((line, at) => {
+        if (end !== '') {
+            end = line.trim() === end ? '' : end;
+            return true;
+        }
+        const read = line.trim();
+        if (read === '' || (read.startsWith('#') && !(at === 0 && read.startsWith('#!')))) {
+            return false;
+        }
+        end = handed.exec(line)?.groups?.end ?? '';
+        return true;
+    });
+}
+
 // value: whether a file of the store holds words that change nothing it does: a document, or a script of a shell.
 export function isWorded(path: string): boolean {
     return /\.(?:sh|yaml|zsh)$/u.test(path);
@@ -25,7 +44,7 @@ export function isWorded(path: string): boolean {
 
 // value: the sum of a file of the store, then the sum of what it does.
 export function sumsOf(path: string, text: string): string {
-    const does = path.endsWith('.yaml') ? deed(Bun.YAML.parse(text)) : ran(text);
+    const does = path.endsWith('.yaml') ? deed(Bun.YAML.parse(text)) : lines(text);
     return `${sum(text)} ${sum(JSON.stringify(does))}`;
 }
 

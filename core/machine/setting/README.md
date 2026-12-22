@@ -86,9 +86,7 @@ when the failure is a declared one. Solve it, then run the same refresh.
 The command [ends 1](../../../app/cli/README.md#what-does-a-command-for-several-machines-end-with)
 when a machine is `stopped` or `failed`, and its error names both. The same choice
 asked again applies nothing that is pending. It names each machine that still
-waits for that choice, `stopped`, or `failed` with the code `setting.still-waits`,
-and ends 1 until the refresh is done. A removal names in the same way each machine
-that still waits for the shared choice it is left with.
+waits for that choice, `stopped` or `failed`, and ends 1 until the refresh is done.
 
 Review the result of a watched refresh separately.
 A fallback to the same value can change ownership without rerunning the

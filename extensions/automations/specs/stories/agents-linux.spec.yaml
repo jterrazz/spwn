@@ -25,15 +25,6 @@ runs:
       stderr: |
           the job's file is no plain file of one name right in the user's `~/Library/LaunchAgents`: a job of every user, from `/Library/LaunchAgents`, a file that is a link or in a linked folder, a file that gives another label or none Spwn can read, or no file at all; nothing was stopped or deleted: dev: shared: no file has that name: dev: Library/LaunchAgents/shared.plist
             repair: for a job of every user, run it yourself in a terminal: `sudo launchctl bootout gui/$(id -u)/<label>`, then `sudo rm /Library/LaunchAgents/<label>.plist`; a link, or a file that is not there, is yours to look at; on a guest, the job lives outside the user's folder, and its admin removes it on that machine, never by `sudo rm` from here
-    - command: automations remove local --on dev --plan
-      exit: 0
-      stdout: |
-          steps
-          Stop local on dev, by `launchctl bootout gui/501/local`
-          Delete its file ~/Library/LaunchAgents/local.plist, so it no longer starts by itself
-          writes
-          dev:~/Library/LaunchAgents/local.plist
-      stderr: ''
     - command: automations remove local --on dev --confirm local
       exit: 1
       stdout: ''

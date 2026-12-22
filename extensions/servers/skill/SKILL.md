@@ -34,11 +34,10 @@ Mark a machine as a server, with the check asked each time its servers are liste
 spwn-next servers enable --on mini-web --check https://web.example/health --confirm mini-web
 ```
 
-Usage: `spwn-next servers enable [--on <machine>] [--check <check>] [--plan] [--confirm <machine>] [--json]`
+Usage: `spwn-next servers enable [--on <machine>] [--check <check>] [--confirm <machine>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--check`: what Spwn asks to know the server is healthy: an http or https URL, or host:port; given again, it replaces the check
-- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<machine>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

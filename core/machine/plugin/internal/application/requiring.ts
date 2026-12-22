@@ -4,7 +4,7 @@ import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
-import { providerOf, sameName } from '../domain/providers/registry.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { shared } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
 import { inventoryOf } from './held.ts';
@@ -25,8 +25,6 @@ type Requirements = {
     readonly method?: Method;
     readonly fresh?: (name: string) => boolean;
     readonly there?: (name: string) => boolean;
-    // value: whether a version the plugin's manager does not hold for Spwn or its owner's files is there all the same.
-    readonly loose?: (name: string, version: string) => boolean;
     readonly left: readonly string[];
 };
 
@@ -47,8 +45,7 @@ function nameless(
 // value: whether a tool there, of a manager that lists its own globals, has no receipt on the plugin's own record: it is
 // another plugin's, so the plugin asks nothing of the manager and shares it.
 function sharing(by: string, at: Install | undefined, required: readonly string[]): boolean {
-    const own =
-        at?.receipts?.some((one) => required.some((name) => sameName(by, one.name, name))) === true;
+    const own = at?.receipts?.some((one) => required.includes(one.name)) === true;
     return providerOf(by)?.globals !== undefined && !own;
 }
 
@@ -92,11 +89,6 @@ export async function requirements(
             ? {
                   fresh: (name: string) => !planned(name) && !inventory.known(name),
                   there: inventory.installed,
-                  loose: (name: string, version: string) =>
-                      providerOf(by)?.globals?.there !== undefined &&
-                      !inventory.installed(name) &&
-                      !planned(name) &&
-                      inventory.known(name, version),
               }
             : {}),
         left,

@@ -22,29 +22,11 @@ export class Codesign implements Signatures {
         this.#runner = runner;
     }
 
-    // invariant: the team is the one line `TeamIdentifier=` of the display, which must be ten letters or digits; `not
-    // set`, no line or two lines are no team.
+    // invariant: the code is verified with `--verify --strict` before anything of it is read, and its team is the one
+    // line `TeamIdentifier=` its display writes, which must be a team of ten letters or digits; `not set`, no line or
+    // two lines are no team. A path that is not from the root and clean is refused before anything runs, so no path is
+    // ever read as an option.
     async team(context: Context, path: string): Promise<string> {
-        const only = await this.#shown(context, path, 'TeamIdentifier=');
-        if (only === undefined || !team.test(only)) {
-            throw unsigned.of(`${path}: it names no team`);
-        }
-        return only;
-    }
-
-    // invariant: the identifier is the one line `Identifier=` of the display; none, an empty one or two are none.
-    async identifier(context: Context, path: string): Promise<string> {
-        const only = await this.#shown(context, path, 'Identifier=');
-        if (only === undefined || only === '') {
-            throw unsigned.of(`${path}: it names no identifier`);
-        }
-        return only;
-    }
-
-    // invariant: the code is verified with `--verify --strict` before anything of it is read. A path that is not from
-    // the root and clean is refused before anything runs, so no path is ever read as an option. What is answered is
-    // what the one line of the display that starts with `name` holds after it, nothing with no such line or two.
-    async #shown(context: Context, path: string, name: string): Promise<string | undefined> {
         if (!path.startsWith('/') || cleaned(path) !== path) {
             throw unsigned.of(`${path}: not an absolute and clean path`);
         }
@@ -59,9 +41,13 @@ export class Codesign implements Signatures {
         const named = `${shown.errors}\n${shown.output}`
             .split('\n')
             .map((line) => trimmed(line))
-            .filter((line) => line.startsWith(name))
-            .map((line) => line.slice(name.length));
-        return named.length === 1 ? named[0] : undefined;
+            .filter((line) => line.startsWith('TeamIdentifier='))
+            .map((line) => line.slice('TeamIdentifier='.length));
+        const [only] = named;
+        if (named.length !== 1 || only === undefined || !team.test(only)) {
+            throw unsigned.of(`${path}: it names no team`);
+        }
+        return only;
     }
 
     async #read(context: Context, args: readonly string[]): Promise<Ran> {

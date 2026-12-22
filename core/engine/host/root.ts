@@ -3,7 +3,6 @@ import { homeFiles, runAsRoot } from '../../extension/extension.ts';
 import type { AdminPlan, Rooted } from '../../extension/machine.ts';
 import type { Step } from '../../extension/vocabulary.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { shownWords } from '../../kernel/secret/address.ts';
 import { escalates } from '../system/composition.ts';
 import type { Command } from '../system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../system/contract/root.ts';
@@ -115,8 +114,7 @@ function command(step: Step): Command {
     return { args, program };
 }
 
-// invariant: the steps run in order, and the first that could not run, or answered a status other than 0, stops them. Its
-// words are said without what an address among them hides.
+// invariant: the steps run in order, and the first that could not run, or answered a status other than 0, stops them.
 async function stepped(
     context: Context,
     authorized: Authorized,
@@ -125,7 +123,7 @@ async function stepped(
     for (const { command: asked } of steps) {
         const ran = await authorized.run(context, asked);
         if (ran.exit !== 0) {
-            const words = shownWords([asked.program, ...(asked.args ?? [])]).join(' ');
+            const words = [asked.program, ...(asked.args ?? [])].join(' ');
             throw new Error(`\`${words}\` answered exit ${String(ran.exit)}`);
         }
     }

@@ -1,1 +1,2 @@
+option servers enable --plan
 option servers disable --plan

@@ -1,4 +1,4 @@
-import type { Acts, Confirms, Plans, Reads } from '@spwn/core/kernel/call/call';
+import type { Acts, Confirms, Reads } from '@spwn/core/kernel/call/call';
 
 import { followed, removed, sources, updated } from './documents.ts';
 import type { Followed, Removed, Sources, Updated } from './documents.ts';
@@ -62,7 +62,7 @@ export const remove: Confirms<typeof removeInput, Removed> = {
         'Stop following a shared source; nothing is deleted, and every file of yours that names it is said.',
 };
 
-export const update: Plans<typeof updateInput, Updated> = {
+export const update: Acts<typeof updateInput, Updated> = {
     answers: updated,
     errors: [
         notFollowed,
@@ -76,7 +76,7 @@ export const update: Plans<typeof updateInput, Updated> = {
     ],
     example: 'sources update studio',
     inputs: updateInput,
-    mark: 'plans',
+    mark: 'acts',
     name: 'sources.update',
     summary:
         'Take what changed in a shared source since your copy, and say it file by file; no machine is touched.',

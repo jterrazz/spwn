@@ -1,4 +1,4 @@
-import { bindPlan } from '../../../../../kernel/call/call.ts';
+import { bind } from '../../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -16,7 +16,6 @@ import {
     unpinned,
     unreached,
 } from '../../../contract/modes.ts';
-import { copying as foretelling } from '../../../internal/application/copying.ts';
 import type { Host as Port, Ran } from '../../../internal/application/gateway/host.ts';
 import { macOS } from '../../../internal/domain/machine.ts';
 import { cleaned, copying } from '../__setup__/copying.ts';
@@ -302,13 +301,7 @@ describe('machines', () => {
         const c = await copying();
         const calls = {
             ...hosts(),
-            onCopy: [
-                bindPlan(
-                    copy,
-                    async (context, input) => await c.copier.copy(context, input),
-                    async (context, input) => await foretelling(c.copier, context, input),
-                ),
-            ],
+            onCopy: [bind(copy, async (context, input) => await c.copier.copy(context, input))],
             onReach: reachable(
                 async (_context, name) =>
                     await Promise.resolve(name === 'loose' ? '' : `SHA256:${name}`),

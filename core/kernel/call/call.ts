@@ -33,7 +33,7 @@ type Bound = {
         input: Document,
         each: (document: unknown) => void,
     ) => Promise<unknown>;
-    readonly sees?: ((context: Context, input: Document) => Promise<Seen>) | undefined;
+    readonly sees?: ((context: Context, input: Document) => Promise<string>) | undefined;
 };
 
 // invariant: decode fills every declared input and nothing else, each with its declared kind.
@@ -64,23 +64,16 @@ function declared(meta: Meta, thrown: unknown): unknown {
     return undeclared.because(meta.name, thrown);
 }
 
-// value: what a call sees as it asks its word: words said after what it is about to do, or the action itself where what
-// it is about to do is other than its declaration says.
-export type Seen = Action | string;
-
 // invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
 // only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came.
 async function unanswered(
     bound: Bound,
-    { context, document, raw }: { context: Context; document: Document; raw: string },
+    context: Context,
+    document: Document,
     [mode, consequence]: NonNullable<ReturnType<typeof awaited>>,
 ): Promise<unknown> {
     const now = (await bound.sees?.(context, document)) ?? '';
-    if (typeof now === 'string') {
-        return mode.of(now === '' ? consequence : `${consequence}; ${now}`);
-    }
-    const [, instead] = awaited({ ...bound, confirm: () => now }, context, raw, document) ?? [];
-    return mode.of(instead ?? consequence);
+    return mode.of(now === '' ? consequence : `${consequence}; ${now}`);
 }
 
 async function invoked(
@@ -101,7 +94,7 @@ async function invoked(
     }
     const waits = awaited(bound, context, raw, document);
     if (waits !== undefined) {
-        throw await unanswered(bound, { context, document, raw }, waits);
+        throw await unanswered(bound, context, document, waits);
     }
     return await bound.run(context, document, each ?? (() => undefined)).catch((error: unknown) => {
         throw declared(meta, error);
@@ -169,7 +162,7 @@ function composed<I extends Inputs>(
 
 function seeing<I extends Inputs>(
     d: Declaration<I, unknown>,
-    sees: ((context: Context, input: InputOf<I>) => Promise<Seen>) | undefined,
+    sees: ((context: Context, input: InputOf<I>) => Promise<string>) | undefined,
 ): Bound['sees'] {
     return sees === undefined
         ? undefined
@@ -181,7 +174,7 @@ const once: How = { follows: false, plans: false, watch: false };
 export function bind<const I extends Inputs, Out>(
     d: Unplanned<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
-    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
+    sees?: (context: Context, input: InputOf<I>) => Promise<string>,
 ): Handler {
     return composed(
         d,
@@ -196,7 +189,7 @@ export function bindPlan<const I extends Inputs, Out>(
     d: Plans<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
     plan: (context: Context, input: InputOf<I>) => Promise<Plan>,
-    sees?: (context: Context, input: InputOf<I>) => Promise<Seen>,
+    sees?: (context: Context, input: InputOf<I>) => Promise<string>,
 ): Handler {
     return composed(
         d,

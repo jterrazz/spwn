@@ -17,16 +17,12 @@ import {
 import type { Command, Extension } from '@spwn/core/extension';
 
 import { list, noJobManager, remove } from './contract/automations.ts';
-import {
-    list as listJobs,
-    removal,
-    remove as removeJob,
-} from './internal/application/automations.ts';
+import { list as listJobs, remove as removeJob } from './internal/application/automations.ts';
 import { automations as drawn } from './internal/application/page.ts';
 import { folder } from './internal/domain/automations.ts';
 
 // value: how the command line offers a removal: on its label, typed again, with the question it asks first.
-const removing: Omit<Command, 'call'> = {
+const removal: Omit<Command, 'call'> = {
     far: true,
     inputs: [
         { as: asArgument, grammar: freeGrammar, name: 'label', required: true, takes: takesText },
@@ -73,7 +69,7 @@ export function automations(): Extension {
                     refuses: ['automations.no-job-manager', 'automations.unreadable'],
                 },
             }),
-            defineCall({ command: removing, declaration: remove, plan: removal, run: removeJob }),
+            defineCall({ declaration: remove, run: removeJob, command: removal }),
         ],
         pages: [
             {

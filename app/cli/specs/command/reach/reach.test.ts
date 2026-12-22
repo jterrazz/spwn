@@ -154,7 +154,6 @@ describe('reach', () => {
             [['machines', 'ssh', 'build'], false, false, 'needs a person'],
             [['machines', 'unlock', 'mini'], false, false, 'needs a person'],
             [['machines', 'ssh', 'build'], true, true, 'Spwn Next is not open'],
-            [['machines', 'unlock', 'mini'], true, true, 'Spwn Next is not open'],
             [['machines', 'exec', 'build', '--', 'true'], false, true, 'Spwn Next is not open'],
             [['machines', 'exec', 'loose', '--', 'true'], false, false, 'loose'],
         ] as const) {
@@ -168,7 +167,6 @@ describe('reach', () => {
         expect(ended).toStrictEqual([
             [2, '', 0, [], true],
             [2, '', 0, [], true],
-            [3, '', 1, [], true],
             [3, '', 1, [], true],
             [3, '', 1, [], true],
             [2, '', 1, [], true],

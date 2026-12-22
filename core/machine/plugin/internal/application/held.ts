@@ -6,7 +6,11 @@ import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { listedAsGlobal, listing } from './listed.ts';
-import type { Inventory } from './listed.ts';
+
+type Inventory = {
+    readonly installed: (name: string) => boolean;
+    readonly known: (name: string) => boolean;
+};
 
 // invariant: a named lookup exits nonzero for both missing packages and errors. Only a
 // successful listing can prove absence. A version can survive an interrupted installation.
@@ -91,9 +95,6 @@ export async function inventoryOf(
     if (given === 'apt') {
         return packages(await listing(context, machine, 'dpkg-query', '--show', format));
     }
-    if (providerOf(given)?.globals !== undefined) {
-        return await listedAsGlobal(context, machine, given);
-    }
     const installed = await listedBy(context, machine, given);
     return { installed, known: installed };
 }
@@ -132,7 +133,7 @@ async function listedBy(
         const ids = new Set(listed.split('\n').map((line) => line.trim().split(/\s+/u)[0]));
         return (name) => ids.has(name);
     }
-    return () => false;
+    return await listedAsGlobal(context, machine, given);
 }
 
 // value: a plugin of a plan as what holds it is read: its name, the method chosen for the machine, and, for an item

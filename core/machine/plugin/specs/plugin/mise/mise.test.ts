@@ -14,7 +14,7 @@ const node =
     "kind: plugin\nsummary: 'Node.'\napp:\n    install:\n        apt: [nodejs]\n        mise: node\n";
 
 // value: the words of the step that asks mise to install a tool at one version, into Spwn's own file of mise.
-const using = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }; w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}'); [ -z "$w" ] || w=": $w"; echo "mise could not read its configuration$w" >&2; exit 1; }; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;
+const using = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { echo "mise names no folder of its configuration" >&2; exit 1; }; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;
 
 // value: a pin of Node to mise, at the version given.
 function pinned(version: string): string {
@@ -158,7 +158,7 @@ describe('mise', () => {
     // holds plans nothing again, and where the owner's own file pins the same tool, his wins, so the plan installs
     // nothing and says so, whether Spwn installed its version before or not, every time it is read (R1).
     test.each([
-        ["Spwn's own file alone", ['mise:node@22.24.0'], [expect.stringContaining('left node@22')]],
+        ["Spwn's own file alone", ['mise:node@22.24.0'], []],
         [
             "the owner's own file alone",
             ['mise-his:node@24.22.2'],
