@@ -74,15 +74,17 @@ async function asked(on: Fleet, line: object): Promise<string> {
     return told;
 }
 
+// value: the mark a line of the engine carries.
+function markIn(told: string): string {
+    return /"seen":"(?<mark>[^"]+)"/u.exec(told)?.groups?.mark ?? 'none';
+}
+
 // value: the same line, sent again with the mark of the question the engine answered it by, as a window does: these
 // guests are of before identities were kept.
 async function answered(on: Fleet, line: object): Promise<string> {
     const told = await asked(on, line);
-    const { failure } = JSON.parse(told) as {
-        readonly failure?: { readonly code: string; readonly seen?: string };
-    };
-    return failure?.code === 'machine.unproved'
-        ? await asked(on, { ...line, seen: failure.seen })
+    return told.includes('"machine.unproved"')
+        ? await asked(on, { ...line, seen: markIn(told) })
         : told;
 }
 
@@ -92,8 +94,7 @@ async function ground(): Promise<readonly [Fleet, string]> {
     const on = await fleet(laid, { extensions: [aimed()] });
     await recorded(on, box);
     const [, shown] = await on.run('machines', 'show', 'dev');
-    const { seen } = JSON.parse(shown) as { readonly seen?: string };
-    return [on, seen ?? 'none'];
+    return [on, markIn(shown)];
 }
 
 const struck = { answer: { id: 'dev' } };
@@ -207,10 +208,11 @@ describe('typed', () => {
         const [on] = await ground();
 
         // When - it is struck and deleted from a terminal, once its old name typed, then the one it has
+        const [exit, out] = await on.run('machines', 'delete', 'dev', '--confirm', 'Build Box');
         const lines = [
             await on.run('aimed', 'strike', '--on', 'dev', '--confirm', 'Build Box'),
             await on.run('machines', 'delete', 'dev', '--confirm', 'Old Box'),
-            (await on.run('machines', 'delete', 'dev', '--confirm', 'Build Box')).slice(0, 2),
+            [exit, out],
         ];
 
         // Then - the name it has is the word, and the delete then waits for a person

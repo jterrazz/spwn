@@ -5,6 +5,7 @@ import { Program } from '@spwn/core/kernel/command/command';
 import { typed as typedAs } from '@spwn/core/kernel/confirmation/confirmation';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { shownAs } from '@spwn/core/kernel/confirmation/known';
+import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 import { closed } from '../gateway/engine.ts';
@@ -133,39 +134,58 @@ async function answer(
 
 // invariant: a refusal that carries a mark is a question about the very thing it names: the name typed here goes back
 // with that mark, as no option of the command, so a script has no words for it.
+async function named(
+    run: Run,
+    context: Context,
+    refusal: FailureError,
+    args: readonly string[],
+): Promise<Again | undefined> {
+    const { seat } = run.composed;
+    if (seat?.here() !== true) {
+        return undefined;
+    }
+    const typed = await answer(seat, itsName, refusal.subject);
+    const word = shownAs(typedAs(context, typed), refusal.seen);
+    return typed === '' ? undefined : { args, context: word };
+}
+
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
-// `init` on a Mac with no name asks its name. With no person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
+// `init` on a Mac with no name asks its name. With no person here, nothing typed, or any other refusal, the refusal
+// stands, and it names the option.
+async function filled(
+    run: Run,
+    refusal: FailureError,
+    args: readonly string[],
+): Promise<readonly string[] | undefined> {
+    const { inputs, named: calling, questions = [], seat } = run.composed;
+    if (calling === undefined || seat === undefined || inputs === undefined) {
+        return undefined;
+    }
+    const [call, found] = calling(args);
+    const question = questions.find(
+        (one) => found && one.call === call && one.refused.code === refusal.mode.code,
+    );
+    if (question === undefined || given(args, question.input) || !seat.here()) {
+        return undefined;
+    }
+    const input = inputs(call).find((one) => one.name === question.input);
+    const typed = input === undefined ? '' : await answer(seat, input, refusal.subject);
+    return typed === '' ? undefined : [...args, `--${question.input}`, typed];
+}
+
+// value: the command as the person at this terminal answered the question its refusal asks; nothing when it asks none,
+// or nobody answered.
 export async function asked(
     run: Run,
     context: Context,
     error: unknown,
     args: readonly string[],
 ): Promise<Again | undefined> {
-    const { inputs, named, questions = [], seat } = run.composed;
-    const { seen, subject } = from(error);
-    if (seen !== '' && seat?.here() === true) {
-        const typed = await answer(seat, itsName, subject);
-        return typed === ''
-            ? undefined
-            : { args, context: shownAs(typedAs(context, typed), seen) };
+    const refusal = from(error);
+    if (refusal.seen !== '') {
+        return await named(run, context, refusal, args);
     }
-    if (named === undefined || seat === undefined || inputs === undefined) {
-        return undefined;
-    }
-    const [call, found] = named(args);
-    if (!found) {
-        return undefined;
-    }
-    const { code } = from(error).mode;
-    const question = questions.find((one) => one.call === call && one.refused.code === code);
-    if (question === undefined || given(args, question.input) || !seat.here()) {
-        return undefined;
-    }
-    const input = inputs(call).find((one) => one.name === question.input);
-    if (input === undefined) {
-        return undefined;
-    }
-    const typed = await answer(seat, input, from(error).subject);
-    return typed === '' ? undefined : { args: [...args, `--${input.name}`, typed], context };
+    const again = await filled(run, refusal, args);
+    return again === undefined ? undefined : { args: again, context };
 }

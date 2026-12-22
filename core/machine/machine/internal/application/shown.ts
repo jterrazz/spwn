@@ -16,12 +16,12 @@ import {
     resizeRunning,
     running,
     smallDisk,
+    strange,
     taken,
     unlocked,
     unpinned,
-    unreached,
-    strange,
     unproved,
+    unreached,
 } from '../../contract/modes.ts';
 import { sized } from '../domain/defaults.ts';
 import { mounts } from '../domain/machine.ts';

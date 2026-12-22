@@ -1,5 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/known.ts';
+import type { FailureError } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
@@ -42,11 +43,17 @@ async function owned(
     }
     const guest = now === '' ? await stamped(context, opened, id) : now;
     const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
-    const word = answered(context);
-    if (proof === 'same' ? word !== '' && word !== mark : word !== mark) {
-        throw proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
-    }
+    worded(context, proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark));
     return now === '' ? undefined : now;
+}
+
+// invariant: the word given for a doubt is for the guest it was asked about alone. A proved guest needs none.
+function worded(context: Context, question: FailureError): void {
+    const word = answered(context);
+    const needed = word !== '' || question.mode.code === unproved.code;
+    if (needed && word !== question.seen) {
+        throw question;
+    }
 }
 
 // value: what tells one guest from the next where its identity cannot be read.

@@ -29,6 +29,9 @@ export type Known = {
     readonly seen: string;
 };
 
+// value: a thing found by its id, and what more its fleet says of it.
+export type Found = Partial<Known> & Pick<Known, 'id'>;
+
 const seenKey = Symbol('confirmation.seen');
 
 // value: the mark a face was served when it opened its question, which goes back with the word.
@@ -51,8 +54,7 @@ export function markOf(id: string, name: string, made: string): string {
 
 const doubting = 'doubt:';
 
-// value: the mark of a guest nothing proves, as a refusal shows it to a person: what it is of, then the guest as it is
-// read now, so one swapped since has another.
+// value: the mark of a guest nothing proves, as it is read now.
 export function doubtOf(...parts: readonly string[]): string {
     return `${doubting}${digest(parts)}`;
 }

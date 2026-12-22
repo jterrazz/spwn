@@ -223,9 +223,7 @@ function fleetOf(
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
         watching,
-        resolve: async (context, name) => {
-            return await machines.known(context, name);
-        },
+        resolve: async (context, name) => await machines.known(context, name),
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),

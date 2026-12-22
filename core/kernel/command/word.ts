@@ -1,6 +1,6 @@
 import { worded as asksItsWord, field } from '../call/call.ts';
 import type { Meta } from '../call/call.ts';
-import { given, mismatch, named, typedOf, typed as typedAs } from '../confirmation/confirmation.ts';
+import { given, mismatch, named, typed as typedAs, typedOf } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { shownAs } from '../confirmation/known.ts';
 import type { Asked } from './asked.ts';
@@ -42,6 +42,17 @@ function carried(context: Context, said: Word, matched: string): Context {
     return typed === matched && matched !== '' ? named(carrying, typed) : carrying;
 }
 
+// value: the word of a call that asks no name: the yes, and a name typed with it as it was typed.
+function nameless(context: Context, said: Word): Context {
+    const yes = said.yes ? given(context) : context;
+    return said.named ? typedAs(shownAs(yes, said.seen ?? ''), said.typed) : yes;
+}
+
+// value: whether the call itself judges the name typed: it knows its thing by a name, or no face knows the machine.
+function judgedLater(meta: Meta, asks: boolean, matched: string, machine: boolean): boolean {
+    return (!asks && confirmedBy(meta, machine) === meta.knows) || (machine && matched === '');
+}
+
 // invariant: the one place a name typed is matched, for the command line in this process and for every line the
 // engine serves: no face's say-so that it matched one is taken. A call whose word is a name takes no yes: the name
 // typed is held against the word the call declares, or else the name it destroys, read from its input as the call
@@ -54,15 +65,13 @@ export function worded(context: Context, meta: Meta, input: string, said: Word):
     const erases = meta.erases !== '' && field(input, meta.erases) === 'true';
     const asks = asksItsWord(meta, input);
     if (meta.names === '' && !asks && !erases) {
-        const yes = said.yes ? given(context) : context;
-        return said.named ? typedAs(shownAs(yes, said.seen ?? ''), said.typed) : yes;
+        return nameless(context, said);
     }
     const [matched, machine] = heldAgainst(meta, input, asks, erases);
     if (!said.named) {
         return context;
     }
-    const known = !asks && confirmedBy(meta, machine) === meta.knows;
-    if (known || (machine && matched === '')) {
+    if (judgedLater(meta, asks, matched, machine)) {
         return carried(context, said, matched);
     }
     if (said.typed !== matched) {

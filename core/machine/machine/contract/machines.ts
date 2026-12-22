@@ -64,8 +64,8 @@ import {
     unfollowed,
     unlocked,
     unpinned,
-    unreached,
     unproved,
+    unreached,
 } from './modes.ts';
 
 // value: a name a machine of this Mac may hold, as an end of a copy writes it before its colon.
