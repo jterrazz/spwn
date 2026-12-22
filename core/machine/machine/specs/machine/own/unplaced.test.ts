@@ -6,7 +6,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Process } from '../../../../../kernel/record/process.ts';
 import { tartMissing, tartUntrusted } from '../../../../hypervisor/contract/modes.ts';
 import { own } from '../../../composition.ts';
-import { list, remove, show } from '../../../contract/machines.ts';
+import { list, read, remove } from '../../../contract/machines.ts';
 import { hostFailed } from '../../../contract/modes.ts';
 import { code, keep, made } from '../__setup__/owned.ts';
 
@@ -27,7 +27,7 @@ function fleet(shelf: Process, refused: Error) {
         names: owned.names,
         remove: async (name: string) =>
             await ask(typed(given(context), name), router, remove, { name: 'dev' }),
-        show: async () => await ask(context, router, show, { name: 'dev' }),
+        show: async () => await ask(context, router, read, { name: 'dev' }),
     };
 }
 
@@ -90,6 +90,6 @@ describe('unplaced', () => {
         // Then - no mark was served, each act is refused on the host, and dev is still kept
         expect([listed.includes('"unread"'), listed.includes('seen')]).toStrictEqual([true, false]);
         expect(said).toStrictEqual(said.map(() => hostFailed.code));
-        expect(await gone.list()).toMatchObject({ machines: [{ id: 'dev' }] });
+        await expect(gone.list()).resolves.toMatchObject({ machines: [{ id: 'dev' }] });
     });
 });

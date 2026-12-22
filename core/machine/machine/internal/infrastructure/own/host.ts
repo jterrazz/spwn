@@ -221,6 +221,8 @@ export class Host {
 
     readonly previewStart = previewStart.bind(undefined, this);
     readonly previewCreate = previewCreate.bind(undefined, this);
+    readonly creation = creationHeld.bind(undefined, this);
+    readonly proof = proofOf.bind(undefined, this);
 
     async space(context: Context) {
         const opened = await this.open(context);
@@ -275,9 +277,6 @@ export class Host {
         const before = await renamed(context, this.book, id, name);
         await this.follow?.(context, before, name).catch(() => undefined);
     }
-
-    readonly creation = creationHeld.bind(undefined, this);
-    readonly proof = proofOf.bind(undefined, this);
 
     async made(context: Context, name: string): Promise<boolean> {
         return (await this.creation(context, name)) !== '';
