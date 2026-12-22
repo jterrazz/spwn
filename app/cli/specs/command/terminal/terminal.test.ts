@@ -75,10 +75,10 @@ async function seatedMaking(
     const run = new Run({
         data,
         drawn: out,
-        editor: async () => await Promise.resolve('nano -w'),
+        editor: async () =>
+            await Promise.resolve({ editor: 'nano -w', ...(unset === '' ? {} : { unset }) }),
         engine: unnamedMac(asked),
         header: new Header({ err: errors, hour, reader: pipe, said }),
-        unset: async () => await Promise.resolve(unset),
         inputs: (name) =>
             name === initCall
                 ? [
@@ -169,7 +169,7 @@ describe('terminal', () => {
         // Then - the editor is named with the file, and it opened
         expect([exit, out, person.ran]).toStrictEqual([0, '', ['nano -w /home/p.yaml']]);
         expect(err).toBe(
-            'opening /home/p.yaml in nano -w; to use another editor, write its path in that file as `editor`\n',
+            'opening /home/p.yaml in nano -w; to use another editor, write its name or its path in that file as `editor`\n',
         );
     });
 

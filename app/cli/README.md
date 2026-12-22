@@ -92,8 +92,13 @@ run the executable in several terminals at once.
   `/usr/bin/nano`, on your
   `~/.config/<leaf>/preferences.yaml`. Spwn makes the folder and never the file.
   `$EDITOR` is not read: while the default stands, the command says which editor
-  opens and the file that names another. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
-  requires an absolute program path and plain arguments. It uses no shell and
+  opens and the file that names another.
+- `editor: code --wait` in your preferences is enough. The name is looked for
+  [once](infrastructure/outbound/desktop/editors.ts) on your `PATH`. The path found
+  is said and kept in Spwn's state, so another `code` never takes its place. When
+  that path is gone the command says so and opens the next editor. A name found
+  nowhere is refused. `cli.editor` takes a path from the root alone.
+- The [editor adapter](infrastructure/outbound/terminal/seat.ts) uses no shell and
   hands over at most `HOME`, `TERM` and `LANG`. `preferences show` says which
   lines Spwn cannot read.
 - `init` with no `--name` asks a person for it once. In a pipe it is refused

@@ -2,13 +2,25 @@ import type { Input } from '@spwn/core/kernel/call/call';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import type { Mode } from '@spwn/core/kernel/failure/mode';
 
+// value: an editor as a file names it, one text of plain words, or its path and its words, each apart.
+export type Editor = string | readonly string[];
+
+// value: the editor that opens, and what is said of it first: the path a name was just found at, the one named that is
+// no longer there, or the file to name one in while none is.
+export type Opening = {
+    readonly editor: Editor;
+    readonly found?: string;
+    readonly gone?: string;
+    readonly unset?: string;
+};
+
 // value: the person at this terminal, when one is there: whether one is, the input they type when asked, nothing once
 // interrupted, the editor
-// run on a file and the program run with its words, each at this terminal and ending with its status. Every program
+// run on a file, its words split or not, and the program run with its words, each at this terminal and ending with its status. Every program
 // is run from its words alone, never through a shell.
 export type Seat = {
     readonly ask: (context: Context, input: Input) => Promise<string>;
-    readonly edit: (context: Context, editor: string, file: string) => Promise<number>;
+    readonly edit: (context: Context, editor: Editor, file: string) => Promise<number>;
     readonly here: () => boolean;
     readonly session: (
         context: Context,
@@ -27,10 +39,10 @@ export type Shells = { readonly script: (shell: string) => string | undefined };
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
 // value: what is said before the answer of a command `use` redirected: the machine it runs on, and the hour it was
-// chosen; that the machine it chose was renamed; that the one it chooses could not be checked; or the editor that opens
-// when none was chosen, and the file to name one in.
+// chosen; that the machine it chose was renamed; that the one it chooses could not be checked; or what there is to
+// say of the editor that opens.
 export type Header = {
-    readonly editing: (editor: string, file: string) => void;
+    readonly editing: (opening: Opening) => void;
     readonly renamed: (before: string, machine: string) => void;
     readonly unchecked: (machine: string) => void;
     readonly working: (machine: string, since: Date) => void;

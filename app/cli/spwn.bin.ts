@@ -40,7 +40,7 @@ import { handed, lined, seated, Terminal } from './infrastructure/outbound/termi
 import { Drawn, person, pipe } from './infrastructure/outbound/terminal/terminal.ts';
 import type { Reader } from './infrastructure/outbound/terminal/terminal.ts';
 import { versioned } from './infrastructure/outbound/terminal/version.ts';
-import { choicesOf } from './infrastructure/outbound/uses/composed.ts';
+import { choicesOf, doorOn } from './infrastructure/outbound/uses/composed.ts';
 import { present } from './presentation/presenter/presenters.ts';
 
 // invariant: the one timer of the command line, the bound of the dial that asks whether the engine is open: the
@@ -225,15 +225,15 @@ async function runOf(): Promise<Run> {
     const [answers = pipe, reader = pipe] = streams
         .slice(1)
         .map((told) => ('value' in told && told.value ? person : pipe));
-    const editors = editorsOf({ folder: here, home: home() ?? '', kernel, uid: kernel.self.uid });
+    const at = { home: home() ?? '', state: place, system };
+    const own = { ...at, files: doorOn(at), kernel };
+    const { uid } = kernel.self;
     return new Run({
-        ...choicesOf({ home: home() ?? '', kernel, state: place, system }),
+        ...choicesOf(own),
         ...attended({
-            editor: editors.editor,
-            home: home() ?? '',
+            ...own,
+            editor: editorsOf({ ...own, folder: here, path: searched ?? '', uid }),
             program,
-            state: place,
-            system,
         }),
         alone: {
             ask: async (context, words, each) => {
@@ -252,7 +252,6 @@ async function runOf(): Promise<Run> {
         header: new Header({ err, hour, reader, said, screen }),
         name: named,
         named: (asked) => program.named(asked),
-        unset: editors.unset,
         ...(sitting ? { importing: announceImport } : {}),
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],

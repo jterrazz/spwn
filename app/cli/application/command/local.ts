@@ -7,6 +7,7 @@ import { from } from '@spwn/core/kernel/failure/mode';
 
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
+import type { Editor } from '../gateway/terminal.ts';
 import { refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
 
@@ -48,15 +49,12 @@ export async function answeredHere(
     return helped ? 'helped' : undefined;
 }
 
-// invariant: the editor that opens is said before it does while the person named none, with the file to name one in.
-async function opens(run: Run, context: Context): Promise<string> {
-    const { editor, header, unset } = run.composed;
-    const opening = (await editor?.(context)) ?? '';
-    const file = (await unset?.(context)) ?? '';
-    if (file !== '') {
-        header?.editing(opening, file);
-    }
-    return opening;
+// invariant: what there is to say of the editor is said before it opens.
+async function opens(run: Run, context: Context): Promise<Editor> {
+    const { editor, header } = run.composed;
+    const opening = (await editor?.(context)) ?? { editor: '' };
+    header?.editing(opening);
+    return opening.editor;
 }
 
 // invariant: `completion` and `preferences edit` are read by the words, flags and help of every command and ask no
@@ -64,7 +62,7 @@ async function opens(run: Run, context: Context): Promise<string> {
 // shell with no script is refused. `preferences edit` opens the owner's file in his editor, only with a person at this
 // terminal, and is refused otherwise before anything runs; Spwn makes the folder of the file, closed to others, when it
 // is missing, so the editor can save, and never the file, and an editor that ended in a failure has said why itself. An
-// editor the person never chose is named before it opens, with the file that names another.
+// editor the person never chose, one just found by its name, or one that is no longer there is said before one opens.
 // Words that name neither are not asked here.
 export async function local(
     run: Run,

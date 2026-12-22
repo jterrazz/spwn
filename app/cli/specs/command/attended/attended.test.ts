@@ -16,6 +16,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 import { editorsOf } from '../../../infrastructure/outbound/desktop/editors.ts';
 import { answering, homeOf, left, seatIn } from '../__setup__/device.ts';
+import { opened } from '../__setup__/files.ts';
 
 afterEach(left);
 
@@ -99,16 +100,18 @@ describe('attended', () => {
             mkdirSync(dirname(join(home, place)), { recursive: true });
             writeFileSync(join(home, place), own);
             writeFileSync(join(home, 'configuration.yaml'), configured);
-            const of = editorsOf({ folder: home, home, kernel, uid: kernel.self.uid });
-            const [editor, unset] = [await of.editor(background()), await of.unset(background())];
+            const { uid } = kernel.self;
+            const files = async () => await opened(home);
+            const at = { files, folder: home, home, kernel, path: '', state: home, uid };
+            const { editor, unset = '' } = await editorsOf(at)(background());
             return [editor, unset.replace(home, '~')];
         };
         const configured = 'cli:\n    editor: /usr/bin/ed\n';
 
         // When - each is asked for its editor, and for the file to name one in
         const told = [
-            await asked('editor: /usr/bin/vim -n\n', configured),
-            await asked('editor: /usr/bin/vim\n', ''),
+            await asked('editor: /bin/ls -n\n', configured),
+            await asked('editor: /bin/ls\n', ''),
             await asked('tint: you\n', configured),
             await asked('tint: you\n', ''),
             await asked('editor: [vim]\n', ''),
@@ -117,8 +120,8 @@ describe('attended', () => {
 
         // Then - the preferences win, what cannot be read in them names none, and only a default has a file to name
         expect(told).toStrictEqual([
-            ['/usr/bin/vim -n', ''],
-            ['/usr/bin/vim', ''],
+            ['/bin/ls -n', ''],
+            ['/bin/ls', ''],
             ['/usr/bin/ed', ''],
             ['/usr/bin/nano', `~/${place}`],
             ['/usr/bin/nano', `~/${place}`],

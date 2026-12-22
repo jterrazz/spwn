@@ -8,13 +8,27 @@ import { Folder } from './uses.ts';
 import type { Files } from './uses.ts';
 
 // value: what the choices of the terminals are composed on: the home and the folder of this channel's state, empty
-// with no home, the kernel that looks at a path, and the system that opens the door.
+// with no home, the door on that home, the kernel that looks at a path, and the system that says the session.
 type Given = {
+    readonly files?: () => Promise<Files>;
     readonly home: string;
     readonly kernel: Pick<ReturnType<typeof realKernel>, 'boot' | 'named'>;
     readonly state: string;
     readonly system: ReturnType<typeof createSystem>;
 };
+
+// invariant: the door on the home is opened once, when a command first needs it, through the engine's when it stands.
+export function doorOn({ home, state, system }: Omit<Given, 'files' | 'kernel'>): () => Promise<Files> {
+    let held: Promise<Files> | undefined;
+    const opened = async (): Promise<Files> => {
+        const told = (await system.standing(state, home)) ?? (await system.opened(state, home));
+        if ('refused' in told) {
+            throw new Error(told.refused);
+        }
+        return await told.local.files(home);
+    };
+    return async () => await (held ??= opened());
+}
 
 // invariant: the terminal this process runs in is named once, when a command first needs its choice, by the session
 // the system says; a session that cannot be read is a choice that cannot be, never This Mac.
@@ -37,15 +51,7 @@ export function choicesOf(given: Given): {
     readonly terminal: () => Promise<string>;
     readonly uses: Uses;
 } {
-    const { home, kernel, state, system } = given;
-    const files = async (root: string): Promise<Files> => {
-        const told = (await system.standing(state, home)) ?? (await system.opened(state, home));
-        if ('refused' in told) {
-            throw new Error(told.refused);
-        }
-        return await told.local.files(root);
-    };
-    let held: Promise<Files> | undefined;
+    const { files = doorOn(given), home, kernel, state, system } = given;
     return {
         terminal: terminalOf(given),
         uses: new Folder({
@@ -62,7 +68,7 @@ export function choicesOf(given: Given): {
             },
             gone: gone(system.sessions),
             home,
-            open: async (root) => await (held ??= files(root)),
+            open: files,
             state,
         }),
     };

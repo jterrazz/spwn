@@ -37,7 +37,13 @@ messages:
     - {
           id: editor-default,
           exit: 0,
-          says: 'opening {file} in {editor}; to use another editor, write its path in that file as `editor`',
+          says: 'opening {file} in {editor}; to use another editor, write its name or its path in that file as `editor`',
+      }
+    - { id: editor-found, exit: 0, says: 'Editor: {found}' }
+    - {
+          id: editor-gone,
+          exit: 0,
+          says: 'the editor {gone} is not there any more; opening with {editor} instead',
       }
     - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
     - {
