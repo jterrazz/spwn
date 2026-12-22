@@ -237,16 +237,24 @@ export const followed = wire.document('Followed', {
     nightly: wire.sometimes(wire.text()),
 });
 
-// value: the word that lets the night apply a file: the file, and the shared sources its chain read when the machine was
-// made to follow it. It is a history of its own, which an older engine never reads.
+// value: the word that lets the night apply a file: the file, and the shared sources its chain read when the word was
+// given, each with where it came from. It is a history of its own, which an older engine never reads.
 export const shares = 'shares';
 
-export type Share = { readonly file: string; readonly sources: readonly string[] };
+export type Share = { readonly file: string; readonly sources: Readonly<Record<string, string>> };
 
 export const share = wire.document('Share', {
     file: wire.text(),
-    sources: wire.list(wire.text()),
+    sources: wire.map(wire.text()),
 });
+
+// value: the file a machine was last made to follow by an engine that keeps the word. An association of another file, or
+// one with no such mark, was written by an engine from before it.
+export const marks = 'marks';
+
+export type Mark = { readonly file: string };
+
+export const mark = wire.document('Mark', { file: wire.text() });
 
 // value: the history of the nightly update, the last night it took: the hour it was set to then, the night, the time
 // that hour last came, how many times it was begun while it has not ended (`begun`, none once it ended), and what that

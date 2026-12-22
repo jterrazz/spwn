@@ -25,7 +25,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for your yes to what it does: the machine is no longer brought to what its file says; nothing installed is removed
+          nothing ran: the call waits for your yes to what it does: the machine is no longer brought to what its file says; nothing installed is removed, and a plan already running its steps finishes them
             repair: read what it does, then run it again with --yes
     - command: machinefile unfollow --on dev --yes
       exit: 0

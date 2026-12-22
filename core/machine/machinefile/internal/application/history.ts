@@ -60,7 +60,7 @@ export async function unfollowed(context: Context, machine: Machine): Promise<Fo
     const { file: was } = await lastFollowed(context, machine);
     if (was !== '') {
         await remember(context, machine, follows, { file: '' });
-        await allow(context, machine, '', []);
+        await allow(context, machine, '', {});
     }
     return { machine: machine.name(), file: '', was };
 }

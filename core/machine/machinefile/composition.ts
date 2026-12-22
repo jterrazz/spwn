@@ -1,7 +1,6 @@
 import type { Files as Door } from '../../engine/system/contract/files.ts';
 import { defineCall } from '../../extension/bind.ts';
 import type { Call } from '../../extension/command.ts';
-import type { History } from '../../extension/concepts.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { runOnMachine } from '../../extension/extension.ts';
 import type { Key } from '../../extension/key.ts';
@@ -10,7 +9,6 @@ import { checklistIcon, object } from '../../extension/page.ts';
 import { bindPlan } from '../../kernel/call/call.ts';
 import { withheld } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
-import { applies, follows, nights, shares } from './contract/documents.ts';
 import {
     apply,
     diffOf,
@@ -27,6 +25,7 @@ import { followable } from './internal/application/followable.ts';
 import type { Journal } from './internal/application/gateway/journal.ts';
 import type { Judges } from './internal/application/gateway/judges.ts';
 import type { Root } from './internal/application/gateway/root.ts';
+import { histories } from './internal/application/histories.ts';
 import { unfollowed } from './internal/application/history.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
 import { ownersOf } from './internal/application/planning.ts';
@@ -47,33 +46,6 @@ type Open = (context: Context, machine: string) => Promise<Machine>;
 // value: the longest a night may run, in seconds: it acts on its machine (an archive read, an update, an apply), each
 // step as long as it takes, and is cut only past three hours.
 const nightBound = 3 * 60 * 60;
-
-const histories: readonly History[] = [
-    {
-        name: follows,
-        description:
-            'The Machinefile a machine follows, by its path, the last one it was made to follow.',
-        keeps: 1,
-    },
-    {
-        name: applies,
-        description:
-            'What an apply of a Machinefile last brought under each key, the bound of a removal.',
-        keeps: 1,
-    },
-    {
-        name: shares,
-        description:
-            'The shared sources a machine was allowed to apply at night, by the file it was made to follow.',
-        keeps: 1,
-    },
-    {
-        name: nights,
-        description:
-            'The last night the nightly update of a followed Machinefile took, and the hour it was set to then.',
-        keeps: 1,
-    },
-];
 
 function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readonly Call[] {
     return [
