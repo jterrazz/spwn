@@ -16,6 +16,20 @@ export type Route = {
     readonly connect?: (context: Context, target: string) => Promise<string>;
 };
 
+// value: the host a new route would be made to, or the refusal of a name taken and of a host no route takes.
+async function aimed(
+    route: Route,
+    context: Context,
+    name: string,
+    listed: Listing,
+): Promise<string> {
+    const reserved = [...listed.devices, ...listed.broken, ...(listed.linked ?? [])];
+    if (reserved.some((row) => row.name === name)) {
+        throw duplicate.of(name);
+    }
+    return destination(await route.target?.(context));
+}
+
 export function routes(shelf: Shelf, clock: Clock, route: Route) {
     const book = open<Address>(addresses, addressOf, shelf);
     const probe = async (context: Context, name: string, target: string): Promise<Reached> => {
@@ -31,6 +45,8 @@ export function routes(shelf: Shelf, clock: Clock, route: Route) {
               };
     };
     return {
+        aimed: async (context: Context, name: string, listed: Listing) =>
+            await aimed(route, context, name, listed),
         book,
         async has(context: Context, name: string) {
             const [, found] = await book.get(context, name);
@@ -53,11 +69,7 @@ export function routes(shelf: Shelf, clock: Clock, route: Route) {
             return await probe(context, name, target);
         },
         add: async (context: Context, name: string, listed: Listing): Promise<Address> => {
-            const reserved = [...listed.devices, ...listed.broken, ...(listed.linked ?? [])];
-            if (reserved.some((row) => row.name === name)) {
-                throw duplicate.of(name);
-            }
-            const target = destination(await route.target?.(context));
+            const target = await aimed(route, context, name, listed);
             const result = await probe(context, name, target);
             if (!result.answers) {
                 throw unreached.of(name);

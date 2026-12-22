@@ -2,6 +2,7 @@ import type { Kept, KeychainDoor } from '../../../contract/kernel.ts';
 
 // value: the keychain's verbs of the addon, as it answers them: a value, or the framework's status below zero.
 export type KeychainVerbs = {
+    readonly keychainAdd: (path: string, item: string, value: Uint8Array) => unknown;
     readonly keychainDelete: (path: string, item: string) => unknown;
     readonly keychainFind: (path: string, item: string) => unknown;
     readonly keychainForget: (path: string) => unknown;
@@ -10,6 +11,7 @@ export type KeychainVerbs = {
 
 // value: the keychain's acts of the door loaded, each answering at once.
 export type KeychainActs = {
+    readonly add: (path: string, item: string, value: Uint8Array) => Kept<undefined>;
     readonly delete: (path: string, item: string) => Kept<undefined>;
     readonly forget: (path: string) => Kept<number>;
     readonly keep: (path: string, item: string, value: Uint8Array) => Kept<undefined>;
@@ -43,6 +45,7 @@ function counted(told: unknown): Kept<number> {
 // value: the keychain's acts handed as promises, each run at once.
 export function promisedKeychain(acts: KeychainActs): KeychainDoor {
     return {
+        add: async (path, item, value) => await Promise.resolve(acts.add(path, item, value)),
         delete: async (path, item) => await Promise.resolve(acts.delete(path, item)),
         forget: async (path) => await Promise.resolve(acts.forget(path)),
         keep: async (path, item, value) => await Promise.resolve(acts.keep(path, item, value)),
@@ -52,6 +55,7 @@ export function promisedKeychain(acts: KeychainActs): KeychainDoor {
 
 export function keychainOf(native: KeychainVerbs): KeychainActs {
     return {
+        add: (path, item, value) => acted(native.keychainAdd(path, item, value)),
         delete: (path, item) => acted(native.keychainDelete(path, item)),
         forget: (path) => counted(native.keychainForget(path)),
         keep: (path, item, value) => acted(native.keychainKeep(path, item, value)),

@@ -53,6 +53,7 @@ runs:
             rules choose: Set a local guest rule to on, off or inherit.
             upkeep show: Show the default local hour for upkeep.
             upkeep set: Set the default local hour for upkeep.
+            machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
             checks list: Show the last checks of each machine and when each was read, without running any.
             hypervisor show: Show the hypervisor that runs the machines of this Mac: its version, and whether Spwn trusts its copy.
             init: Make this computer known to Spwn, safe to run again: it names it and prepares Spwn's folders.
@@ -82,9 +83,10 @@ runs:
             machinefile validate: Check each file and its plan for the machine, without running any steps.
             machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
             machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
+            machinefile covered: Say whether the plan of a machine just created does only what its preview showed, or name each difference.
             plugins list: List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.
             plugins show: Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.
-            plugins plan: Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, and fetches no script, runs no step, touches none of the machine's lists and asks no root.
+            plugins plan: Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, fetches a script to name what it reads and never runs it, runs no step, touches none of the machine's lists and asks no root.
             plugins install: Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
             plugins update: Update the plugins that have a newer version; bare, all of them, on the machine named again.
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
@@ -125,11 +127,11 @@ runs:
             devices key: Print this Mac's device key, the public line another Mac pairs it by, and its fingerprint; never its private half.
             devices pair: Let a device in by its public key, asking you at this Mac each time; nothing reaches this Mac before you accept.
             devices forget: Remove a linked Mac’s outbound route or revoke a paired device’s access to this Mac through Spwn. SSH access is unchanged.
-            vault list: List the secrets this Mac keeps, by name and kind, and the machines each is granted to; never a value.
-            vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows, or taken from its own sign-in.
+            vault list: List the secrets this Mac keeps, by name and kind, and the machines you approved for each; never a value. An approval is a record: no build of Spwn hands the value to a machine yet.
+            vault add: Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.
             vault remove: Remove a secret from the vault, with every grant made from it.
-            vault grant: Give one of this Mac's machines the use of a secret, until revoked; you are asked at this Mac every time.
-            vault revoke: End a machine's use of a secret; the secret stays in the vault.
+            vault grant: Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and no build of Spwn hands the value to a machine yet.
+            vault revoke: Take back your approval for a machine to use a secret; the secret stays in the vault.
             completion: Print the script that makes Tab complete Spwn's commands and their options in your shell; add it to your shell yourself, since Spwn edits no file of yours.
             open: Open Spwn: the app starts, and with it everything the command line needs.
             use: Make every later command of this terminal run on another machine, as --on would; bare, say which machine this terminal uses.
@@ -140,6 +142,7 @@ runs:
       stdout: |
           spwn-next machinefile <verb> <inputs> [--json] [--help]
 
+            machinefile preview: Say everything a Machinefile would do on a new machine, before any machine exists.
             machinefile plan: Say what would bring a machine to what its file declares, and change nothing.
             machinefile apply: Run the plan of a file on a machine, step by step: a step that fails stops the steps of its key, and the other keys go on.
             machinefile update: Move every item a file lists as far as the file allows, and say what moved; the file itself is never written.
@@ -149,6 +152,7 @@ runs:
             machinefile validate: Check each file and its plan for the machine, without running any steps.
             machinefile explain: Say each value a Machinefile ends up with, and the file it comes from, and change nothing.
             machinefile list: List the Machinefile a machine follows, by its source, and whether the machine matches it; change nothing.
+            machinefile covered: Say whether the plan of a machine just created does only what its preview showed, or name each difference.
       stderr: ''
     - command: hypervisor --help
       exit: 0

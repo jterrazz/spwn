@@ -187,9 +187,7 @@ impl Call {
         };
         let mut made = ptr::null_mut();
         let told = napi_create_buffer_copy(self.env, held.len(), held.as_ptr().cast(), ptr::null_mut(), &mut made);
-        for byte in &mut held {
-            ptr::write_volatile(byte, 0);
-        }
+        held.iter_mut().for_each(|byte| ptr::write_volatile(byte, 0));
         if told == 0 { made } else { ptr::null_mut() }
     }
 
@@ -327,7 +325,8 @@ unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
 verb!(linkat, call, call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
 verb!(getpwuid, call, call.account(verbs::getpwuid()));
 verb!(keychain_find, call, call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))()));
-verb!(keychain_keep, call, call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?))()));
+verb!(keychain_keep, call, call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?, false))()));
+verb!(keychain_add, call, call.nothing((|| keychain::add(&call.word(0)?, &call.word(1)?, call.bytes(2)?))()));
 verb!(keychain_delete, call, call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))()));
 verb!(keychain_forget, call, call.number(call.word(0).and_then(|path| keychain::forget(&path)).map(f64::from)));
 verb!(enclave_create, call, call.buffer(enclave::create()));
@@ -430,7 +429,7 @@ unsafe fn prompt(call: Call, field: bool) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 26] = [
+const VERBS: [(&CStr, Verb); 27] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -451,6 +450,7 @@ const VERBS: [(&CStr, Verb); 26] = [
     (c"getpwuid", getpwuid),
     (c"keychainFind", keychain_find),
     (c"keychainKeep", keychain_keep),
+    (c"keychainAdd", keychain_add),
     (c"keychainDelete", keychain_delete),
     (c"keychainForget", keychain_forget),
     (c"enclaveCreate", enclave_create),

@@ -1,4 +1,5 @@
 import { bind } from '../../call/call.ts';
+import { marshal } from '../../call/json.ts';
 import { given } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
 import { failed } from '../../failure/failure.ts';
@@ -286,4 +287,32 @@ describe('usage', () => {
     test('testTheHelpNamesEachCommandAsItIsTyped', typedHelp);
 
     test('a call the exceptions name by its own noun is typed by that word alone', singleWord);
+
+    test('an input left unsaid is in no help nor usage, and the call still reads it', async () => {
+        // Given - a call one of whose flags no build can serve
+        const meta = {
+            answers: wire.text(),
+            errors: [],
+            example: 'specimen keep',
+            inputs: {
+                kind: { help: 'what it is', how: 'flag' },
+                service: { help: 'whose it is', how: 'flag', unsaid: true },
+            },
+            mark: 'reads',
+            name: 'specimen.keep',
+            summary: 'Keep a thing.',
+        } as const;
+        const keep = bind(meta, async (_context, input) => await Promise.resolve(input.service));
+
+        // When - its help is read, and the flag is sent
+        const read = help('demo', keep.meta());
+        const sent = await keep.invoke(background(), marshal({ service: 'forge' }));
+
+        // Then - the other flag alone is said, and the call heard this one
+        expect([read.includes('--kind'), read.includes('service'), sent]).toStrictEqual([
+            true,
+            false,
+            'forge',
+        ]);
+    });
 });

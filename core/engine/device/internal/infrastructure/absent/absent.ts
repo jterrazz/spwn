@@ -14,6 +14,8 @@ import type { Head } from '../../domain/book.ts';
 // socket, and never reaches the owner's own keys or his agent. The real adapters are the acceptance cases of
 // `specs/acceptance/device/`, each waiting in `specs/acceptance/pending.txt`.
 export const key: KeyDoor = {
+    kept: async (_context: Context): Promise<string | undefined> =>
+        await Promise.reject(noKey.of('this Mac')),
     public: async (_context: Context): Promise<string> =>
         await Promise.reject(noKey.of('this Mac')),
     sign: async (_context: Context, _message: Uint8Array): Promise<Uint8Array> =>

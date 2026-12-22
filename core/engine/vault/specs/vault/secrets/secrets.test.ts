@@ -45,6 +45,7 @@ function failing(said: (value: string) => string): KeychainDoor {
     const fail = async (value = ''): Promise<Kept<never>> =>
         await Promise.reject(new Error(said(value)));
     return {
+        add: async (_path, _item, value) => await fail(decoder.decode(value)),
         delete: async () => await fail(),
         forget: async () => await fail(),
         keep: async (_path, _item, value) => await fail(decoder.decode(value)),
@@ -65,13 +66,14 @@ describe('secrets', () => {
     test('no failure of the keychain carries the value, in its text, its cause or its print', async () => {
         // Given - a door that refuses every act with a status, and a door that fails saying the value
         const refusing = new Keys();
-        refusing.refuses = { delete: -34, forget: -34, keep: -34, read: -34 };
+        refusing.refuses = { add: -34, delete: -34, forget: -34, keep: -34, read: -34 };
         const value = hold('deploy-token', typed);
 
         // When - every act of the keychain fails, through each
         const errors: unknown[] = [];
         for (const keys of [keychainFile(refusing, file), keychainFile(saying(), file)]) {
             const acts: readonly (() => Promise<unknown>)[] = [
+                async () => await keys.add(context, 'vault.deploy-token', value),
                 async () => {
                     await keys.keep(context, 'vault.deploy-token', value);
                 },
@@ -90,9 +92,9 @@ describe('secrets', () => {
         expect(errors.map((one) => one instanceof Error)).toStrictEqual(errors.map(() => true));
         expect(errors.flatMap((one) => leaks(printed(one)))).toStrictEqual([]);
         expect(printed(errors[0])).toContain(
-            'the keychain refused to keep vault.deploy-token (status -34)',
+            'the keychain refused to add vault.deploy-token (status -34)',
         );
-        expect(printed(errors[4])).toContain('could not run');
+        expect(printed(errors[5])).toContain('could not run');
     });
 
     test('a value of words too short to be withheld alone is withheld whole when it is said back in clear', async () => {
@@ -139,6 +141,7 @@ describe('secrets', () => {
         // Given - a vault that keeps a secret granted to build, through the fake door
         const vault = compose({
             clock,
+            creation: async () => await Promise.resolve('build@20261130T000000Z'),
             field: new Field(typed),
             keychain: keychainFile(new Keys(), file),
             machines: async () => await Promise.resolve(['build']),

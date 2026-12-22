@@ -1,4 +1,4 @@
-import { brick, verb } from '../call/call.ts';
+import { brick, told, verb } from '../call/call.ts';
 import type { Handler, Input, Meta } from '../call/call.ts';
 import { exit } from '../failure/failure.ts';
 
@@ -79,10 +79,9 @@ export function typedOf(meta: Meta): string {
 }
 
 export function usage(program: string, meta: Meta, typed = typedOf(meta)): string {
-    const positional = meta.inputs.map((one) => argued(one)).join('');
-    const flags = meta.inputs
-        .map((one) => flagged(one) + (one.many && !one.rest ? '...' : ''))
-        .join('');
+    const inputs = told(meta.inputs);
+    const positional = inputs.map((one) => argued(one)).join('');
+    const flags = inputs.map((one) => flagged(one) + (one.many && !one.rest ? '...' : '')).join('');
     const plan = meta.plans ? ' [--plan]' : '';
     return `${program} ${typed}${positional}${flags}${plan}${confirming(meta)} [--json]`;
 }
@@ -137,7 +136,9 @@ const shared = 'extension.';
 // invariant: the help of a command says its usage, what it does, its inputs, an example typed as its usage types it,
 // and the errors a person meets running it; a heading with nothing under it is left out.
 export function help(program: string, meta: Meta, typed = typedOf(meta)): string {
-    const inputs = meta.inputs.map((one) => inputHelp(one)).join('');
+    const inputs = told(meta.inputs)
+        .map((one) => inputHelp(one))
+        .join('');
     const plan = meta.plans
         ? '  --plan: say the steps it would take and the files it would write, and change nothing\n'
         : '';
