@@ -67,7 +67,7 @@ KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential systems-real port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential attest systems-real port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -390,6 +390,11 @@ port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the po
 # and on every change of `ssh2` or of Bun (the record 028's condition 2): `run.sh` asks first whether the guest is
 # marked, makes the throwaway keys, the sshd and the world file the tests read, and removes them however the run ends.
 # Its tests are `*.guest.test.ts`, which no other target runs.
+# invariant: a real run asked for by name never passes empty: it names what is missing and ends in failure before any
+# program starts, and `make test` never makes one.
+attest: bun ## In a marked throwaway guest alone: run the cases .artifacts/attest/ask.txt names on the real programs, and leave a row for each that agrees
+	@bun packages/test/specs/oracle/attest/__setup__/run.ts
+
 systems-real: bun ## Attest the git identity case over ssh to an Ubuntu container on a marked Linux bench
 	test "$$(uname -s)" = Linux
 	mkdir -p .artifacts/attest

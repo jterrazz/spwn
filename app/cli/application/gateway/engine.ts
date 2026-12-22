@@ -1,12 +1,15 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import type { FailureError } from '@spwn/core/kernel/failure/failure';
 
 // value: one answer the engine gave a command: the document a call answered, under the name of that call; or the
 // words of the machinery, the help of a command or the list of every command, which no call answers. `machine` is the
-// machine the command line named for it, by `--on` or by `use`, none for This Mac.
+// machine the command line named for it, by `--on` or by `use`, none for This Mac. `undone` is the failure the call ends
+// with, once it is answered whole, for the machines of a call for several that were not done.
 export type Answer = {
     readonly call: string;
     readonly document: unknown;
     readonly machine?: string;
+    readonly undone?: FailureError;
     readonly words: string;
 };
 

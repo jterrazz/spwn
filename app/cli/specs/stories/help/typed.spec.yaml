@@ -40,8 +40,8 @@ runs:
             images update: Fetch the image named, or each one this Mac holds, at the digest this build pins, or build it from its Library file. One already current is left alone. A new copy is made beside the old one, which goes only once the new one is whole.
             images build: Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An image already held under that name is replaced only once the new one is whole.
             images delete: Delete an image from this Mac; the machines made from it keep their own disks.
-            machines unlock: Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
-            machines wake: Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
+            machines unlock: Not available yet: reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
+            machines wake: Not available yet: wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
             extensions on: Turn an extension on for one machine, or for several: its pages come back in each one's navigation.
             extensions off: Turn an extension off for one machine, or for several: it leaves each one's navigation, and nothing it holds is deleted.
             extensions unset: Remove the choice made for one machine, or for several: the extension goes back to what is chosen more widely, or to its default.
@@ -91,11 +91,11 @@ runs:
             plugins install: Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
             plugins update: Update the plugins that have a newer version; bare, all of them, on the machine named again.
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
-            plugins move: Switch install methods. Spwn removes the old copy first. If installation fails, check both managers.
+            plugins move: Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.
             plugins import: Read what the managers of a machine hold, and write it as a draft Machinefile and a list to sort in a folder you name; the machine is never changed.
             checks run: Read every check the machine expects, or just one by name. Nothing on it changes.
             accounts list: List the sign-ins a machine is offered, and who is signed in to each.
-            accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
+            accounts sign-in: Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.
             accounts sign-out: Sign a machine out of a provider.
             activity show: Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
             activity cause: Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.
