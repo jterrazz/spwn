@@ -98,7 +98,8 @@ function recorder(real: Runner, runs: string[]): Runner {
 // invariant: the shipped composition of the engine built as a Mac, in a home of the proof's own, every program it runs
 // handed to the recorder in place of the system's door, the world's and the grounds' alike; no keychain, device nor
 // sheet of the real Mac is composed, since the world is made as off a Mac. Each looking call is told as the command
-// line tells it; what is answered is every run the engine made, in order.
+// line tells it, over a memory of its own, where the switches are read; what is answered is every run the engine made,
+// in order.
 async function lookedAtByARecorder(home: string): Promise<readonly string[]> {
     const project = join(home, 'project');
     mkdirSync(project, { mode: 0o700 });
@@ -115,10 +116,21 @@ async function lookedAtByARecorder(home: string): Promise<readonly string[]> {
     if (core instanceof FailureError) {
         throw core;
     }
+    const state = join(home, '.local', 'state', 'recorded');
+    const place = await made.system.opened(state, home);
+    if ('refused' in place) {
+        throw new Error(place.refused);
+    }
+    const folder = await place.local.held(state);
+    if (typeof folder === 'string') {
+        throw new TypeError(folder);
+    }
+    const forget = await core.remember(folder, place.local.uid);
     const program = new Program({ calls: core.calls, name: 'spwn' });
     for (const words of lookedAtAsAMac) {
         await program.told(background(), words);
     }
+    await forget();
     return runs;
 }
 

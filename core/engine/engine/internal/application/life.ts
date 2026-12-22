@@ -162,10 +162,10 @@ async function beat(
     const jobs: string[] = [];
     let failed: FailureError | undefined;
     for (const job of life.jobs) {
-        if (job.applies !== undefined && !(await job.applies(context, machine))) {
-            continue;
-        }
         try {
+            if (job.applies !== undefined && !(await job.applies(context, machine))) {
+                continue;
+            }
             await job.run(context, machine, at);
         } catch (error) {
             failed ??= jobFailed.because(job.name, error);

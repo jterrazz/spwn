@@ -17,7 +17,7 @@ import { noMachine, notGranted } from '../../../../../host/host.ts';
 import { createSystem, realKernel } from '../../../../../system/composition.ts';
 import { over } from '../../../../composition.ts';
 import type { Core, Spaces } from '../../../../composition.ts';
-import { watched, watcher } from './watcher.ts';
+import { holds, watched, watcher } from './watcher.ts';
 
 // value: whether a probe is on for the machine it is asked of, as its handle says.
 const turned = wire.document('', { on: wire.bool() });
@@ -222,6 +222,7 @@ export async function composed(on: Ground): Promise<{
         watcher(),
     );
     watched.splice(0);
+    holds(false);
     const temporary = realpathSync(tmpdir());
     const scratch = mkdtempSync(join(temporary, 'switches-'));
     made.push(scratch);

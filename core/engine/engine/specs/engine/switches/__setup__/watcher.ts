@@ -5,6 +5,13 @@ import type { Extension } from '../../../../../../extension/extension.ts';
 // `leaves <machine>` for what it let go.
 export const watched: string[] = [];
 
+let holding = false;
+
+// value: from now on, whether what the watcher holds refuses to be let go.
+export function holds(refused: boolean): void {
+    holding = refused;
+}
+
 // value: a part that holds something alive on a machine: its check and its job each write down that they ran, and it
 // lets go what it holds as its switch turns off there.
 export function watcher(): Extension {
@@ -32,7 +39,9 @@ export function watcher(): Extension {
         ],
         leaves: async (_context, machine) => {
             watched.push(`leaves ${machine.name()}`);
-            await Promise.resolve();
+            await (holding
+                ? Promise.reject(new Error('the hold did not answer'))
+                : Promise.resolve());
         },
         name: 'watcher',
         space: machineSpace,

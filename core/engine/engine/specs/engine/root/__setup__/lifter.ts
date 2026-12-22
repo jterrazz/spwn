@@ -11,6 +11,7 @@ import { wire } from '../../../../../../kernel/schema/schema.ts';
 import type { Authorized, RootPort } from '../../../../../system/contract/root.ts';
 import { over } from '../../../../composition.ts';
 import type { Core, Spaces } from '../../../../composition.ts';
+import { awake } from '../../__setup__/opened.ts';
 
 // value: what a port of root of the proofs heard: each plan's steps, each command run, each end, and how many times it
 // was asked to authorize.
@@ -162,7 +163,8 @@ export async function refusedIn(
     core: Core,
     ...args: readonly string[]
 ): Promise<string> {
-    const told = await new Program({ calls: core.calls, name: 'spwn' }).told(context, args);
+    const { calls } = await awake(core);
+    const told = await new Program({ calls, name: 'spwn' }).told(context, args);
     return told[2];
 }
 

@@ -169,5 +169,7 @@ Those entries name `upkeep`, the rule and its duration. An act can
 record a resolved machine name and the declared reason for a failure. Older rows can
 lack these fields. The measured duration excludes time waiting for the turn. [Recording](ended.ts)
 runs after the turn is released. The engine normally waits up to five seconds
-for it. A failure or timeout leaves the action's result unchanged. Check the
-machine before repeating work missing from the [journal](../../primitives/journal/README.md).
+for it. A failure or timeout leaves the action's result unchanged. The log
+says so, and [`needs list`](../../core/engine/findings/README.md) shows the
+action as finished or failed with its [journal](../../primitives/journal/README.md)
+line in doubt. That warning lasts until it is cleared or the engine stops.
