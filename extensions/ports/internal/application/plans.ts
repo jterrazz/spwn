@@ -69,8 +69,11 @@ function opening(machine: Machine, at: Machine, entry: Entry): string {
 }
 
 function closing(machine: Machine, one: Share, standing: Standing): string {
-    return standing.found === 'served'
-        ? `Close ${linkOf(one)}, by which ${reachers(one.to, standing.at)} reached port ${String(one.port)} of ${machine.name()}`
+    if (standing.found === 'served') {
+        return `Close ${linkOf(one)}, by which ${reachers(one.to, standing.at)} reached port ${String(one.port)} of ${machine.name()}`;
+    }
+    return standing.found === 'other'
+        ? `Forget ${linkOf(one)}, whose place another program now holds on ${standing.at.name()}`
         : `Forget ${linkOf(one)}, which ${standing.at.name()} no longer serves`;
 }
 
