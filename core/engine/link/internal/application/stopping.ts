@@ -14,7 +14,7 @@ export const own = 'link';
 export const stopping = 'link.stop';
 
 const stop = wire.document('Stop', { count: wire.number() });
-const standing = wire.document('Standing', { running: wire.bool() });
+const standing = wire.document('Standing', { running: wire.bool(), stopping: wire.bool() });
 
 // invariant: whether the other build knows how to stop is read from this channel's mark, as any channel's: a build that
 // has no such channel, or describes it otherwise, is never sent the word, and every other call of it passes. The mark
@@ -50,13 +50,12 @@ export function running(context: Context, session: Session, count: number): Runn
 }
 
 // invariant: a stop reaches the calls of the session it came on and no other, so no other device's and none of an
-// earlier hello. It answers whether the call was running when it came: one that ended, one never asked and one asked
-// after are not, and a second stop of one that still runs changes nothing.
+// earlier hello. It answers whether the call was running when it came, and whether it ends by the stop: one that ended,
+// one never asked and one asked after are not running, and a second stop of one that still runs changes nothing.
 export function stoppedOn(session: Session, input: string): Uint8Array {
     const count = whole(fieldsOf(parsed(input), ['count'], 'stop').get('count'), 'count', false);
     const halt = session.running.get(count);
-    halt?.();
-    const document = marshal({ running: halt !== undefined });
+    const document = marshal({ running: halt !== undefined, stopping: halt?.() === true });
     return encoder.encode(new Answer({ document }).written());
 }
 
@@ -72,12 +71,16 @@ export function stopFrame(holding: Held, count: number): Uint8Array {
     return encoder.encode(frame.written());
 }
 
-// value: whether the far Mac said the call was running when the stop came: an answer that says neither is no.
-export function wasRunning(raw: Uint8Array): boolean {
+// value: whether the far Mac said the call was running when the stop came and ends by it: an answer that says less is no.
+export function endsBy(raw: Uint8Array): boolean {
     try {
         const { document, failure } = readAnswer(decoder.decode(raw));
-        const said = fieldsOf(parsed(document), ['running'], 'standing').get('running');
-        return failure === undefined && said?.raw === 'true';
+        const said = fieldsOf(parsed(document), ['running', 'stopping'], 'standing');
+        return (
+            failure === undefined &&
+            said.get('running')?.raw === 'true' &&
+            said.get('stopping')?.raw === 'true'
+        );
     } catch {
         return false;
     }
