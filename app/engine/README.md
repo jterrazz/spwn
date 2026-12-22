@@ -115,6 +115,8 @@ set, watches, follows and actions have no such deadline. On expiry the
 engine signals cancellation and returns `engine.read-timeout` with a
 repair. It names the machine whose command had not answered yet, that
 command's program and how many commands the machine had answered.
+A read whose needed work goes on without it, as a download of apt's
+lists, ends sooner with that work's own code.
 This timer needs the event loop to run. A handler that ignores
 cancellation can keep working.
 

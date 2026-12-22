@@ -31,9 +31,10 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## activity
 
-| Command                               | Call            | Link eligibility | Takes | Options                          |
-| ------------------------------------- | --------------- | ---------------- | ----- | -------------------------------- |
-| `spwn activity show`, `spwn activity` | `activity.show` | Yes              |       | `--on <machine>` `--span <span>` |
+| Command                               | Call             | Link eligibility | Takes | Options                          |
+| ------------------------------------- | ---------------- | ---------------- | ----- | -------------------------------- |
+| `spwn activity cause`                 | `activity.cause` | No               |       | `--on <machine>`                 |
+| `spwn activity show`, `spwn activity` | `activity.show`  | Yes              |       | `--on <machine>` `--span <span>` |
 
 ## automations
 
@@ -560,6 +561,7 @@ An exit number is the [default status](../../core/kernel/failure/failure.ts) for
 | [`plugins.escalates`](../../core/machine/plugin/contract/modes.ts)                     | 2    | A proposed user step can elevate privileges. Check the program and the other steps in the plan.                                                                                                                                                                                                                     |
 | [`plugins.held-forbidden`](../../core/machine/plugin/contract/modes.ts)                | 2    | the manager that installed the app is one a Machinefile now denies or pins away from, and the plan would run a step of it                                                                                                                                                                                           |
 | [`plugins.library-unread`](../../core/machine/plugin/contract/modes.ts)                | 1    | the plugins of the Library could not be listed, so what the machine holds could not be sorted against them and no draft was written                                                                                                                                                                                 |
+| [`plugins.list-downloading`](../../core/machine/plugin/contract/modes.ts)              | 1    | Ubuntu's package list is not there yet                                                                                                                                                                                                                                                                              |
 | [`plugins.manager-forbidden`](../../core/machine/plugin/contract/modes.ts)             | 2    | the manager a move names is one the Machinefile the machine follows denies, or the file pins the plugin to another                                                                                                                                                                                                  |
 | [`plugins.no-manager`](../../core/machine/plugin/contract/modes.ts)                    | 2    | every manager that could install the app on this system is denied, absent, or one the plan may not install                                                                                                                                                                                                          |
 | [`plugins.no-method`](../../core/machine/plugin/contract/modes.ts)                     | 2    | the app of the plugin names no manager that installs it on the system of the machine                                                                                                                                                                                                                                |
