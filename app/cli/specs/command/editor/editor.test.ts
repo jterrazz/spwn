@@ -53,11 +53,7 @@ async function opens(home: string, ...folders: readonly string[]): Promise<unkno
 }
 
 // value: the same, for a user who may be another than the one whose files they are.
-async function opensAs(
-    uid: number,
-    home: string,
-    ...folders: readonly string[]
-): Promise<unknown> {
+async function opensAs(uid: number, home: string, ...folders: readonly string[]): Promise<unknown> {
     const state = join(home, '.local', 'state', 'spwn-next');
     const files = async () => await opened(home);
     const path = folders.map((one) => (one.startsWith('.') ? one : join(home, one))).join(':');
