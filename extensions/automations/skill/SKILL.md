@@ -31,10 +31,10 @@ When it fails:
 
 ## automations remove
 
-Remove a job of the machine's user: stop it, then delete its file.
+Remove a job of a guest Mac's user: stop it, then delete its file.
 
 ```sh
-spwn-next automations remove this-mac com.example.sync --confirm com.example.sync
+spwn-next automations remove com.example.sync --on build --confirm com.example.sync
 ```
 
 Usage: `spwn-next automations remove <label> [--on <machine>] [--confirm <label>] [--json]`

@@ -57,7 +57,7 @@ const erasingData: Commanded = {
     on: onMachine,
     plans: true,
     question: {
-        detail: 'What the plugin keeps in the home of This Mac is deleted.',
+        detail: 'What the plugin keeps in the home of the machine is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
@@ -103,7 +103,7 @@ function calls(disk: Disk, use: InUse): readonly Call[] {
 }
 
 // value: the extension that reads what a machine's disk keeps, frees what it can rebuild, and erases or moves what
-// the home of This Mac keeps, ported from `extensions/storage/extension.go`.
+// the home of the machine keeps, ported from `extensions/storage/extension.go`.
 export function storage(): Extension {
     const disk = new Disk({ bound: within(sizing), images: new Host() });
     const use = new InUse(within(sizing));
@@ -128,6 +128,6 @@ export function storage(): Extension {
         ],
         space: machineSpace,
         summary:
-            'See what a machine keeps, free what it can rebuild, and erase or move what the home of This Mac keeps.',
+            'See what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps.',
     });
 }

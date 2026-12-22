@@ -1,11 +1,11 @@
 ---
 name: servers
-description: Make a machine a server: one that is kept, reached from outside and brought back when it stops.
+description: Mark a machine as a server, and check that it answers each time its servers are listed.
 ---
 
 # servers
 
-Make a machine a server: one that is kept, reached from outside and brought back when it stops.
+Mark a machine as a server, and check that it answers each time its servers are listed.
 
 Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 
@@ -28,7 +28,7 @@ When it fails:
 
 ## servers enable
 
-Mark a machine as a server and keep the check asked when it is read. It is not started, restarted or kept from deletion.
+Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.
 
 ```sh
 spwn-next servers enable --on mini-web --check https://web.example/health --confirm mini-web

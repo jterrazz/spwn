@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine is marked as a server, and its check is asked from it each time it is read. Spwn does not start it, bring it back when it stops, open it to the network or keep its disk: a throwaway stays one, which an upkeep rule can delete once stopped, until `machines keep` keeps it
+          nothing ran: the call waits for its name typed again after --confirm, to do what follows: the machine is marked as a server: Spwn asks its check each time its servers are listed, and neither starts it, brings it back nor protects it from a stop
             repair: read what it does, then run it again with --confirm and that name
     - command: servers enable --on dev --check broken --confirm dev
       exit: 2
@@ -19,7 +19,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for your yes to what it does: the machine is no longer marked as a server, so its check is no longer asked; it keeps running, nothing is deleted, and its check is kept for the next enable
+          nothing ran: the call waits for your yes to what it does: the machine is no longer marked as a server; it keeps running, and its check and its data are kept
             repair: read what it does, then run it again with --yes
     - command: servers disable --on dev --yes
       exit: 2

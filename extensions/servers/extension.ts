@@ -36,8 +36,8 @@ function calls(): readonly Call[] {
                 on: onMachine,
                 plans: true,
                 question: {
-                    detail: 'Its check is asked each time it is read. Spwn does not start it, bring it back or keep its disk.',
-                    loses: 'Nothing: `servers disable` takes it back. A throwaway stays one until `machines keep` keeps it.',
+                    detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+                    loses: 'Nothing: `servers disable` takes the mark back.',
                     title: 'Make this machine a server?',
                 },
                 refuses: ['servers.bad-check', 'servers.declared'],
@@ -89,6 +89,7 @@ export function servers(): Extension {
             },
         ],
         space: machineSpace,
-        summary: 'Mark a machine as a server, and read whether it and its check answer.',
+        summary:
+            'Mark a machine as a server, and check that it answers each time its servers are listed.',
     });
 }

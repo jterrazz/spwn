@@ -52,7 +52,7 @@ const removal: Omit<Command, 'call'> = {
 export function automations(): Extension {
     return defineExtension({
         name: 'automations',
-        summary: 'See what a machine runs with no window, and remove what should not.',
+        summary: 'See what runs on a Mac with no window, and remove it from a guest Mac.',
         space: machineSpace,
         adapters: [adapted('jobs', [on('macos')])],
         grants: [runOnMachine, homeFiles],
