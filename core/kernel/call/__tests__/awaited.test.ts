@@ -1,9 +1,9 @@
 import { given } from '../../confirmation/confirmation.ts';
 import { background } from '../../confirmation/context.ts';
+import { from } from '../../failure/mode.ts';
 import { wire } from '../../schema/schema.ts';
 import { bind } from '../call.ts';
 import type { Confirms, Handler, Sight } from '../call.ts';
-import { from } from '../../failure/mode.ts';
 
 type Emptied = { readonly text: string };
 

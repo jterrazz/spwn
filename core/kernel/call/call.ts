@@ -66,10 +66,8 @@ function declared(meta: Meta, thrown: unknown): unknown {
     return undeclared.because(meta.name, thrown);
 }
 
-// invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
-// only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came. A
-// call that gives a mark judges it itself.
-async function asking(
+// invariant: what a call sees is read only to ask: a word given runs it at once, and it judges its own mark.
+async function asked(
     bound: Bound,
     context: Context,
     document: Document,
@@ -96,7 +94,7 @@ async function invoked(
     }
     const waits = awaited(bound, context, raw, document);
     if (waits !== undefined) {
-        throw await asking(bound, context, document, waits);
+        throw await asked(bound, context, document, waits);
     }
     return await bound.run(context, document, each ?? (() => undefined)).catch((error: unknown) => {
         throw declared(meta, error);

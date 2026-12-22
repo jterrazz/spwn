@@ -16,7 +16,7 @@ import type { Call, Command, Extension } from '@spwn/core/extension';
 
 import { rebuilt } from './contract/acts.ts';
 import { configuration, erase, free, move, usageOf, wanted } from './contract/storage.ts';
-import { erase as erasing, move as moving, shown as marking } from './internal/application/acts.ts';
+import { erase as erasing, shown as marking, move as moving } from './internal/application/acts.ts';
 import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
 import { Foretold } from './internal/application/foretold.ts';
 import { storage as drawn } from './internal/application/page.ts';

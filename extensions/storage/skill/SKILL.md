@@ -71,6 +71,7 @@ When it fails:
 - `storage.linked` (refused, exit 2): Spwn could not verify that the folder and its parents are free of links, so nothing changed. Repair: check that the machine is reachable and the path is readable and contains no links before retrying.
 - `storage.no-home` (refused, exit 2): the home of the machine could not be opened, so nothing changed. Repair: check that the machine is running, then run it again.
 - `storage.not-erased` (failed, exit 1): the folder could not be erased whole. Repair: check what holds it, then run it again.
+- `confirmation.changed` (needs-confirmation, exit 2): nothing ran: what the question was about was renamed or made again since, so it is asked again. Repair: look at it as it is now, then type the name it has now.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.
 

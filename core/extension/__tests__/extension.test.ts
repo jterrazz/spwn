@@ -114,19 +114,22 @@ const beyond = new Set([
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
 // engine's clock, which dates a reading; `Prepared.notices`, what a key's plan says with no step (the
 // setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
-// says beside them, and what a step says it left; and `History.owes`, what a fresh start must not forget.
+// says beside them, and what a step says it left; `History.owes`, what a fresh start must not
+// forget; and `Home.identity`, what tells a folder from another put at its name.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['History', ['owes']],
     ['Job', ['acts', 'every']],
+    ['Home', ['identity']],
     ['Key', ['left', 'notices']],
     ['Machine', ['address', 'facts', 'now']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it
-// is and its role, and an adapted part, its adapters and where each is placed.
-const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Traits']);
+// is and its role, and an adapted part, its adapters and where each is placed; and `Sight`, what a call says of what it
+// is about when it asks for its word, its mark among it.
+const typesBeyond = new Set(['Adapted', 'Adapter', 'Adapting', 'On', 'Role', 'Sight', 'Traits']);
 const sources = files
     .filter((file) => !beside.has(file))
     .map((file) => readFileSync(join(zone, file), 'utf8'));

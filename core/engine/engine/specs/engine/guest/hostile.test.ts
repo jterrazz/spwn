@@ -1,5 +1,12 @@
 import { settled } from '@spwn/test/double';
-import { existsSync, mkdirSync, readdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    renameSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
@@ -147,7 +154,9 @@ describe('hostile', () => {
         // Given - a folder of two guests of one image, whose creation alone tells them apart
         const home = madeHome();
         laid(home, { '.npm/a': 'x' });
-        const [first, again] = ['first', 'again'].map((made) => guestHome('dev', shell(home, []), made));
+        const [first, again] = ['first', 'again'].map((made) =>
+            guestHome('dev', shell(home, []), made),
+        );
         const shown = (await first?.identity(background(), '.npm')) ?? '';
         const remade = (await again?.identity(background(), '.npm')) ?? '';
 

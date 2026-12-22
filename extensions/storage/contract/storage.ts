@@ -1,4 +1,12 @@
-import { changed, defineConfiguration, failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
+import {
+    changed,
+    defineConfiguration,
+    failed,
+    Mode,
+    notFound,
+    refused,
+    wire,
+} from '@spwn/core/extension';
 
 import { cacheFolder, emptied, listed, moving } from './acts.ts';
 

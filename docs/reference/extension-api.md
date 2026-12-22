@@ -132,6 +132,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `Setting`             | [core/kernel/page/form.ts](../../core/kernel/page/form.ts)                                     |
 | `Share`               | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
 | `Shares`              | [core/kernel/page/facts.ts](../../core/kernel/page/facts.ts)                                   |
+| `Sight`               | [core/kernel/call/awaited.ts](../../core/kernel/call/awaited.ts)                               |
 | `Sketch`              | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `Sought`              | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
 | `Space`               | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
@@ -182,6 +183,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `card`                | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `cards`               | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `chainOf`             | [core/extension/adapter.ts](../../core/extension/adapter.ts)                                   |
+| `changed`             | [core/kernel/confirmation/known.ts](../../core/kernel/confirmation/known.ts)                   |
 | `checklistIcon`       | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `chip`                | [core/kernel/page/files.ts](../../core/kernel/page/files.ts)                                   |
 | `choice`              | [core/kernel/page/form.ts](../../core/kernel/page/form.ts)                                     |
@@ -230,6 +232,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `listing`             | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `machinePlace`        | [core/kernel/page/navigation.ts](../../core/kernel/page/navigation.ts)                         |
 | `machineSpace`        | [core/extension/extension.ts](../../core/extension/extension.ts)                               |
+| `marked`              | [core/kernel/confirmation/known.ts](../../core/kernel/confirmation/known.ts)                   |
 | `measured`            | [core/kernel/page/tile.ts](../../core/kernel/page/tile.ts)                                     |
 | `megabytes`           | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `megabytesASec`       | [core/extension/page.ts](../../core/extension/page.ts)                                         |
@@ -302,6 +305,7 @@ Pass the value to `defineExtension`. The export tables below link each name to i
 | `tiles`               | [core/kernel/page/blocks.ts](../../core/kernel/page/blocks.ts)                                 |
 | `trend`               | [core/kernel/page/cards.ts](../../core/kernel/page/cards.ts)                                   |
 | `twig`                | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
+| `unchanged`           | [core/kernel/confirmation/known.ts](../../core/kernel/confirmation/known.ts)                   |
 | `waits`               | [core/kernel/page/tree.ts](../../core/kernel/page/tree.ts)                                     |
 | `warn`                | [core/extension/page.ts](../../core/extension/page.ts)                                         |
 | `wire`                | [core/kernel/schema/described.ts](../../core/kernel/schema/described.ts)                       |

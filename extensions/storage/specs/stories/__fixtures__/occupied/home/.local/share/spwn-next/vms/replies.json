@@ -34,9 +34,21 @@
     "argv": [
       "/bin/sh",
       "-c",
-      "cd / && /bin/rm -rf -- \"$d\"",
+      "cd -P -- \"$p\" || exit 82; printf %s \"$(/usr/bin/stat -c %d:%i:%W . 2> /dev/null || /usr/bin/stat -f %d:%i:%B .)\"",
       "spwn-door",
       ".npm"
+    ],
+    "exit": 0,
+    "output": "1:2:3"
+  },
+  {
+    "argv": [
+      "/bin/sh",
+      "-c",
+      "cd / && /bin/rm -rf -- \"$d\"",
+      "spwn-door",
+      ".npm",
+      "1:2:3"
     ],
     "exit": 79
   }

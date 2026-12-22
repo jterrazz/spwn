@@ -9,13 +9,17 @@ import { cleared, laid, mac, npmHome } from '../__setup__/homes.ts';
 
 // value: the erase of npm's folder as a face asks it on the wire, with what it was given back.
 async function erased(here: Machine, word: Readonly<Record<string, unknown>>): Promise<string> {
-    return await here.served({ call: 'storage.erase', input: { machine: mac, plugin: 'npm' }, ...word });
+    return await here.served({
+        call: 'storage.erase',
+        input: { machine: mac, plugin: 'npm' },
+        ...word,
+    });
 }
 
 // value: the code a line answered, none when it did what it was asked, and the mark it carried.
 function said(line: string): readonly [code: string, seen: string] {
-    const [, code = ''] = /"code":"([^"]*)"/u.exec(line) ?? [];
-    const [, seen = ''] = /"seen":"([^"]*)"/u.exec(line) ?? [];
+    const code = /"code":"(?<code>[^"]*)"/u.exec(line)?.groups?.code ?? '';
+    const seen = /"seen":"(?<seen>[^"]*)"/u.exec(line)?.groups?.seen ?? '';
     return [code, seen];
 }
 
@@ -28,10 +32,8 @@ async function asked(): Promise<{
     const root = laid(npmHome);
     const here = newMachine(mac, storage()).homed(root);
     const [code, seen] = said(await erased(here, {}));
-    expect([code, seen]).toStrictEqual([
-        'confirmation.name-needed',
-        expect.stringMatching(/^[0-9a-f]{16}$/u),
-    ]);
+    expect(code).toBe('confirmation.name-needed');
+    expect(seen).toMatch(/^[0-9a-f]{16}$/u);
     return { here, root, seen };
 }
 
@@ -98,7 +100,10 @@ describe('shown', () => {
         const [code] = said(await erased(here, { seen, typed: 'npm' }));
 
         // Then - it is asked again, and the folder is kept
-        expect([code, existsSync(join(root, '.npm'))]).toStrictEqual(['confirmation.changed', true]);
+        expect([code, existsSync(join(root, '.npm'))]).toStrictEqual([
+            'confirmation.changed',
+            true,
+        ]);
     });
 
     test('a home whose folder is a link asks with no mark, and the erase says why it refuses', async () => {
