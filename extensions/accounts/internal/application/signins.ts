@@ -139,6 +139,7 @@ export async function list(
         state: string;
         who: string;
         why?: string;
+        terminal?: boolean;
     }[];
     at: string;
 }> {
@@ -156,6 +157,7 @@ export async function list(
             state: one.state,
             who: one.who,
             ...(one.state === unread ? { why: one.why } : {}),
+            ...(one.provider.terminal === true ? { terminal: true } : {}),
         })),
         at,
     };
