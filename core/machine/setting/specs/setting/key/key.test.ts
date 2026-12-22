@@ -130,11 +130,8 @@ describe('key', () => {
         const [last] = await store.get('dev', 'motd');
 
         // Then - it is refused, the file stays his, and the kept value stays the last
-        expect([failed, read(home, '.motd')[0], last]).toStrictEqual([
-            'settings.deleted-block: motd: .motd',
-            his,
-            'hi',
-        ]);
+        expect(failed).toContain('motd: .motd: a file no longer holds the block Spwn wrote there');
+        expect([read(home, '.motd')[0], last]).toStrictEqual([his, 'hi']);
     });
 
     test('testThisMacsHomeIsUntouchedByTheKey: a file that sets by steps or blocks for This Mac refuses its plan, and its home stays', async () => {

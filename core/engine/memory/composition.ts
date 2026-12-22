@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { bind } from '../../kernel/call/call.ts';
+import { bind, bindPlan } from '../../kernel/call/call.ts';
 import type { Handler } from '../../kernel/call/call.ts';
 import { marshal } from '../../kernel/call/json.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
@@ -92,7 +92,11 @@ export function compose(given: Given): Memory {
     return {
         calls: [
             bind(dumped, async (context, input) => await memory.dump(context, input)),
-            bind(empty, async (context, input) => await memory.reset(context, input)),
+            bindPlan(
+                empty,
+                async (context, input) => await memory.reset(context, input),
+                async (context, input) => await memory.plan(context, input),
+            ),
         ],
         open: async (place) => {
             const shelf = await open(place, stamped, given.driver, ledger);

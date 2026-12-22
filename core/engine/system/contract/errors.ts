@@ -45,9 +45,9 @@ export const notOwner = new Mode({
 
 export const openFolder = new Mode({
     code: 'system.open-folder',
-    repair: 'take the right to write away from others with `chmod o-w <folder>`, then run it again',
+    repair: 'take the right to write away from others with `chmod go-w <folder>`, then run it again',
     type: refused,
-    when: 'others can write the folder of the file, so what is written there could be swapped',
+    when: 'its group or others can write the folder of the file, so what is written there could be swapped',
 });
 
 export const tooLarge = new Mode({

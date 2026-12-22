@@ -6,7 +6,6 @@ import { byLeaf } from '../../extension/filed.ts';
 import { defineKey } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { thisMac } from '../../extension/machine.ts';
-import type { Page } from '../../extension/page.ts';
 import { dashboard, gridIcon } from '../../extension/page.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { brief, read } from './contract/overview.ts';
@@ -15,7 +14,7 @@ import type { Judged } from './contract/rows.ts';
 import { checksKey, expectedDocument, Judging } from './internal/application/checks.ts';
 import type { Declared, Items } from './internal/application/gateway/checks.ts';
 import { Overviews } from './internal/application/overview.ts';
-import type { Needs, Reads } from './internal/application/overview.ts';
+import type { Brief, Needs, Reads } from './internal/application/overview.ts';
 import { Library } from './internal/infrastructure/library/library.ts';
 import type { Plugins } from './internal/infrastructure/library/library.ts';
 import { create, every, fix, overview, pair } from './internal/infrastructure/page/overview.ts';
@@ -35,12 +34,31 @@ const notRead: Need = {
     unread: true,
 };
 
+// value: the Mac that runs a machine, whose own answers a check of its disk reads; none when this engine did not make it.
+export type Backing = (context: Context, machine: string) => Promise<Machine | undefined>;
+
+// invariant: only the engine of the Mac that made a machine answers for that Mac, through its own handle: never what the
+// machine says of it, and nothing on a computer that is no Mac.
+export function backing(
+    mac: boolean | undefined,
+    given: {
+        readonly made: (context: Context, machine: string) => Promise<boolean>;
+        readonly open: (part: Extension) => (context: Context, name: string) => Promise<Machine>;
+    },
+    part: Extension,
+): Backing {
+    return async (context, machine) =>
+        mac === true && (await given.made(context, machine))
+            ? await given.open(part)(context, thisMac)
+            : undefined;
+}
+
 // value: what the brick reads the rows of a machine through, each handed by the program: what the file a machine
 // follows declares under a key, the plugins of the Library, whose checks it finds by name, what the plugin brick
 // knows of the machine's apps, and the time, the computer's when none is handed. One left out reads nothing of its
 // kind: with no reader of a file no check is expected, and with no reader of the apps no item is listed.
 export type Checked = {
-    readonly host?: ((context: Context, machine: string) => Promise<Machine>) | undefined;
+    readonly host?: Backing | undefined;
     readonly plugin?: Plugins['plugin'] | undefined;
     readonly plugins?: Plugins['plugins'] | undefined;
     readonly declared?: Declared | undefined;
@@ -110,7 +128,7 @@ function expecting(expected: Judging): Pick<Extension, 'checks' | 'keys'> {
 // carries its call only as whether `needs fix` runs one: the overview runs nothing.
 export function compose(
     needs: Read | undefined,
-    briefs: readonly Page[],
+    briefs: readonly Brief[],
     stopped?: (context: Context, machine: string) => Promise<boolean>,
     reads?: Beside,
 ): Extension {
