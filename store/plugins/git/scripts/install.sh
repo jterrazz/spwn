@@ -1,0 +1,1 @@
+xcode-select -p >/dev/null 2>&1 || xcode-select --install

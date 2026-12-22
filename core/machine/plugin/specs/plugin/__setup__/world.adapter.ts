@@ -83,24 +83,8 @@ export const miseInstaller = 'https://mise.run';
 // value: the folder of the store's plugins.
 const storeFolder = join(import.meta.dir, '../../../../../../store/plugins');
 
-// value: the value at a key of a document of keys, none for anything else.
-function field(value: unknown, key: string): unknown {
-    return typeof value === 'object' && value !== null
-        ? new Map<string, unknown>(Object.entries(value)).get(key)
-        : undefined;
-}
-
-// value: the store's written script of Bun, which fetches the script its maker serves and runs it with its switch that
-// leaves the shell's startup files alone.
-function bunWritten(): string {
-    const parsed: unknown = Bun.YAML.parse(readFileSync(join(storeFolder, 'bun.yaml'), 'utf8'));
-    const scripts = field(field(field(parsed, 'app'), 'install'), 'script');
-    const run = field(Array.isArray(scripts) ? scripts.at(0) : undefined, 'run');
-    return typeof run === 'string' ? run : '';
-}
-
 // value: the line a machine of the world ran once the store's written script of Bun was handed to `sh`.
-export const bunPlaced = `/bin/sh -c ${bunWritten()}`;
+export const bunPlaced = `/bin/sh -c ${readFileSync(join(storeFolder, 'bun/scripts/install.sh'), 'utf8')}`;
 
 // value: the program each installer of the world puts on the machine once it ran, by the script it served.
 const installers = new Map([
@@ -126,6 +110,7 @@ export type System = 'bare macos' | 'linux' | 'macos';
 // Homebrew no longer hold, which fail a read of several names whole, the exit Bun reads its
 // global packages with, and whether it is a Mac that had no Homebrew.
 type Held = {
+    readonly scripts: Map<string, () => Ran>;
     readonly held: Set<string>;
     readonly registry: Map<string, string>;
     readonly archive: Map<string, string>;
@@ -136,6 +121,18 @@ type Held = {
     readonly homeFiles: Home;
     readonly packages: ReadonlySet<string>;
 };
+
+function runInstaller(state: Held, body: string): Ran {
+    const run = state.scripts.get(body);
+    if (run !== undefined) {
+        return run();
+    }
+    const installer = installedBy(body);
+    if (installer !== undefined) {
+        state.held.add(installer);
+    }
+    return { exit: 0, output: '' };
+}
 
 // value: what a script answers: fetched from an address, the installer it serves; run by `/bin/sh` or `/bin/bash`, it
 // ends well, and the store's written script of Bun puts Bun on the machine.
@@ -149,11 +146,7 @@ function scriptAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         args[0] === '-c' &&
         args.length === 2
     ) {
-        const installer = installedBy(args[1] ?? '');
-        if (installer !== undefined) {
-            state.held.add(installer);
-        }
-        return { exit: 0, output: '' };
+        return runInstaller(state, args[1] ?? '');
     }
     return undefined;
 }
@@ -269,6 +262,7 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
 // its network serves are `packages`, each by its address. Every command no plan asks answers as a
 // program the machine lacks.
 export class World extends Machine {
+    readonly scripts = new Map<string, () => Ran>();
     readonly registry = new Map<string, string>();
     readonly archive = new Map<string, string>();
     readonly fails = new Set<string>();

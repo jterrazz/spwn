@@ -241,6 +241,7 @@
       - 'app.install.script.sudo accepted'
       - 'app.install.script.run accepted'
       - 'app.install.script.url absent'
+      - 'app.install.script.from absent'
       - 'app.install.script.installed-if accepted'
       - 'app.install.script.installed-if.path accepted'
       - 'app.install.script.installed-if.command absent'
@@ -658,6 +659,28 @@
           '6:41: `app.install.script[0].installed-if` is text, where a map of keys is expected',
           '7:70: `app.install.script[1].installed-if.colour` is no key of a sign',
       ]
+- does: 'the plugin installs from its own file'
+  proves: ['app.install.script.from accepted', 'app.install.script.from effect']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {from: scripts/install.sh, installed-if: { command: tool }}
+- does: 'a script outside the plugin or a list of paths'
+  proves: ['app.install.script.from does-not-fit', 'app.install.script.from wrong-type']
+  given: |
+      kind: plugin
+      summary: 'A tool.'
+      app:
+          install:
+              script:
+                  - {from: ../scripts/install.sh, installed-if: { command: tool }}
+                  - {from: [x], installed-if: { command: tool }}
+  says:
+      - '6:22: `app.install.script[0].from` is not an install script such as `scripts/install.sh` or `scripts/install-linux.sh`'
+      - '7:22: `app.install.script[1].from` is a list, where text is expected'
 - does: 'a script both fetched and written'
   proves: ['app.install.script two.source']
   given: |
@@ -669,7 +692,7 @@
                   - {url: 'https://tool.example/install', run: make, installed-if: { path: /usr/local/bin/tool }}
   says:
       [
-          '6:53: `app.install.script[0]` is fetched from a `url` or written as a `run`, and it has `url` and `run`',
+          '6:53: `app.install.script[0]` uses a `url`, a file `from` the plugin or an inline `run`, and it has `url` and `run`',
       ]
 - does: 'a script neither fetched nor written'
   proves: ['app.install.script none.source']
@@ -682,7 +705,7 @@
                   - {installed-if: { path: /usr/local/bin/tool }}
   says:
       [
-          '6:15: `app.install.script[0]` is fetched from a `url` or written as a `run`, and it has none',
+          '6:15: `app.install.script[0]` uses a `url`, a file `from` the plugin or an inline `run`, and it has none',
       ]
 - does: 'a script whose probe and source are empty or lists'
   proves:

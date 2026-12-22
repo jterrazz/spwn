@@ -96,6 +96,9 @@
                                                 "required": ["url"]
                                             },
                                             {
+                                                "required": ["from"]
+                                            },
+                                            {
                                                 "required": ["run"]
                                             }
                                         ]
@@ -106,6 +109,12 @@
                                     "family": {
                                         "description": "The family of systems the script is for.",
                                         "enum": ["debian", "linux"],
+                                        "type": "string",
+                                        "x-spwn-role": "effect"
+                                    },
+                                    "from": {
+                                        "description": "A file in the plugin, read into the plan and run by `/bin/sh -c`. Use `scripts/install.sh` or add the system suffix `-linux`, `-debian` or `-macos` before `.sh`.",
+                                        "pattern": "^scripts/install(-(macos|linux|debian))?[.]sh$",
                                         "type": "string",
                                         "x-spwn-role": "effect"
                                     },
@@ -164,7 +173,7 @@
                                         "x-spwn-role": "effect"
                                     },
                                     "shell": {
-                                        "description": "The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.",
+                                        "description": "The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; omit this for `run` and `from`.",
                                         "enum": ["sh", "bash"],
                                         "type": "string",
                                         "x-spwn-role": "effect"
