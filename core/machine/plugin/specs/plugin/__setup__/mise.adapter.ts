@@ -88,9 +88,18 @@ export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | u
     if (program !== 'mise' && ![used, moved, read, looked].includes(true)) {
         return undefined;
     }
-    if (looked) {
-        return linksOf(held, argv.slice(4));
-    }
+    return looked
+        ? linksOf(held, argv.slice(4))
+        : miseHeld(held, argv, { moved, read, used });
+}
+
+// value: what mise answers of its own words and of Spwn's steps, by what the machine holds of it.
+function miseHeld(
+    held: Set<string>,
+    argv: readonly string[],
+    { moved, read, used }: { moved: boolean; read: boolean; used: boolean },
+): Ran {
+    const [program] = argv;
     if (!held.has('mise')) {
         return program === 'mise'
             ? { exit: 127, output: 'mise: command not found\n' }
@@ -146,7 +155,15 @@ function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     if (removes) {
         prunedWhole(held, tool, body);
     }
-    const next = removes ? undefined : `mise:${tool}@${version ?? ''}`;
+    repinned(held, { body, next: removes ? undefined : `mise:${tool}@${version ?? ''}`, old });
+    return { exit: 0, output: '' };
+}
+
+// value: the version of a tool a step moves to takes the place of the old one.
+function repinned(
+    held: Set<string>,
+    { body, next, old }: { body: string; next: string | undefined; old: string | undefined },
+): void {
     if (old !== undefined && old !== next) {
         const spec = old.slice('mise:'.length);
         held.delete(old);
@@ -157,7 +174,6 @@ function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
     if (next !== undefined) {
         held.add(next);
     }
-    return { exit: 0, output: '' };
 }
 
 // value: whether the version a step moves away from stays: another file asks for it, or the step never tidies it. A tool

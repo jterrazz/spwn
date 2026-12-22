@@ -14,7 +14,7 @@ import { homeAnswers } from './home.adapter.ts';
 import type { Home } from './home.adapter.ts';
 import { masAnswers } from './mas.adapter.ts';
 import { miseAnswers, pkgAnswers } from './mise.adapter.ts';
-import { pathAnswers, shellAnswers } from './sh.adapter.ts';
+import { pathAnswers, shellAnswers, terminalAnswers } from './sh.adapter.ts';
 import { indexAnswers, uvAnswers, versionOf } from './uv.adapter.ts';
 
 // value: what a manager of the world answers of a name it is asked for: the one package of that very name, at a
@@ -212,15 +212,6 @@ function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
         masAnswers(state.held, argv) ??
         pkgAnswers(state.held, state.packages, argv)
     );
-}
-
-// value: what the account's own shell says of its path: a zsh that does not look in `~/.local/bin` (`zsh-elsewhere`), or
-// nothing.
-function terminalAnswers(held: ReadonlySet<string>, argv: readonly string[]): Ran | undefined {
-    if (argv[2]?.startsWith('u=$(/usr/bin/id -un)\ns=$(/usr/bin/dscl ') !== true) {
-        return undefined;
-    }
-    return { exit: 0, output: held.has('zsh-elsewhere') ? '\n%% not looked in .local/bin\n\n%% not looked in .bun/bin\n' : '' };
 }
 
 // value: what a manager, a program or a script of the world answers of the words given, none for words no one owns.

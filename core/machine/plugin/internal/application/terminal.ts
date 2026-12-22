@@ -42,8 +42,7 @@ const watching = [
 // value: how long the shell is given, in seconds, under the time of a probe.
 const limit = 5;
 
-// invariant: the shell `$s` is asked as a terminal opens it, login and interactive, since a person can set the path in
-// any of the files it reads then. It is given none of the folders Spwn looks in itself, which macOS would keep on its path.
+// invariant: `$s` is asked as a terminal opens it, login and interactive, and is given none of the folders Spwn adds.
 export function opening(seconds: number): string {
     return `exec /usr/bin/env -i HOME="$HOME" USER="$u" LOGNAME="$u" SHELL="$s" TERM=dumb PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/perl -e '${watching}' ${String(seconds)} "$s" -lic '${asked}' </dev/null 2>/dev/null`;
 }
@@ -52,7 +51,7 @@ export function opening(seconds: number): string {
 export const looking = [
     'u=$(/usr/bin/id -un)',
     's=$(/usr/bin/dscl . -read "/Users/$u" UserShell 2>/dev/null) || s=$(/usr/bin/getent passwd "$u" 2>/dev/null)',
-    's=${s##*[: ]}',
+    `s=\${s##*[: ]}`,
     'case "$s" in */zsh) ;; *) exit 0 ;; esac',
     opening(limit),
 ].join('\n');
@@ -76,14 +75,8 @@ function wayOut(machine: string, folder: string, command: string): string {
     return `Your terminal does not look in ~/${folder} yet. Add ${zsh}, or ${run}.`;
 }
 
-// invariant: a command that installs and that a terminal does not find is said with its way out, in the plan and in its
-// answer. The shell is asked once, by day, within the time of a probe; one that does not answer says nothing.
-export async function unlooked(
-    context: Context,
-    machine: Machine,
-    given: Given,
-): Promise<readonly string[]> {
-    const { acts, provides, records } = given.planned;
+// value: the first command each folder a terminal may not look in gets from a plan.
+function firstIn({ acts, provides, records }: Given['planned']): ReadonlyMap<string, string> {
     const commands = new Map<string, string>();
     for (const { plugin } of acts) {
         const folder = folders.get(wayOf(records, plugin));
@@ -92,6 +85,17 @@ export async function unlooked(
             commands.set(folder, command);
         }
     }
+    return commands;
+}
+
+// invariant: a command that installs and that a terminal does not find is said with its way out, in the plan and in its
+// answer. The shell is asked once, by day, within the time of a probe; one that does not answer says nothing.
+export async function unlooked(
+    context: Context,
+    machine: Machine,
+    given: Given,
+): Promise<readonly string[]> {
+    const commands = firstIn(given.planned);
     const quiet = compares(context) || isWithheld(context) || given.names.includes(zsh);
     if (commands.size === 0 || quiet) {
         return [];

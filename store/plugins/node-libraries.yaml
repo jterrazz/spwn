@@ -1,0 +1,7 @@
+kind: plugin
+summary: 'The library Node.js 26 needs on a fresh Ubuntu, which does not ship it. A Mac has its own.'
+internal: true
+app:
+    installed-if: { path: /System/Library/Fonts }
+    install:
+        apt: libatomic1

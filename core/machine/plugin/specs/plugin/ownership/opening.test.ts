@@ -17,7 +17,8 @@ const homes: string[] = [];
 // value: a shell that first does what a person's own zsh file does, then the words Spwn hands it, run as Spwn opens it
 // with one second to answer.
 function opened(file: string) {
-    const home = realpathSync(mkdtempSync(join(tmpdir(), 'spwn-opening-')));
+    const made = mkdtempSync(join(tmpdir(), 'spwn-opening-'));
+    const home = realpathSync(made);
     homes.push(home);
     const shell = join(home, 'zsh');
     writeFileSync(shell, `#!/bin/sh\n${file}\neval "$2"\n`);

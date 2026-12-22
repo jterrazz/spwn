@@ -160,6 +160,27 @@ async function noticesOf(
     ];
 }
 
+// value: what the plugins a key asks for would do, nothing when it asks for none.
+async function plannedFor(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    keyed: Keyed & { readonly records: readonly Install[] },
+): Promise<Planned> {
+    const { beside, policies, records, wanted } = keyed;
+    return wanted !== undefined && wanted.length > 0
+        ? await installs(context, handed, machine, {
+              fetches: true,
+              marks: true,
+              named: [],
+              policies,
+              beside,
+              records,
+              wanted,
+          })
+        : { acts: [], needed: [], notices: [], records: [], seen: [] };
+}
+
 // invariant: both keys protect incoming requirements. The plugins key runs first, so a pack
 // cannot claim something that an earlier plugin on the same machine installs.
 export async function prepare(
@@ -168,21 +189,10 @@ export async function prepare(
     machine: Machine,
     keyed: Keyed,
 ): Promise<Answered> {
-    const { gone, policies, wanted } = keyed;
+    const { gone, policies } = keyed;
     const before = keyed.before ?? [];
     const records = await recordsOf(context, handed, machine);
-    const planned =
-        wanted !== undefined && wanted.length > 0
-            ? await installs(context, handed, machine, {
-                  fetches: true,
-                  marks: true,
-                  named: [],
-                  policies,
-                  beside: keyed.beside,
-                  records,
-                  wanted,
-              })
-            : { acts: [], needed: [], notices: [], records: [], seen: [] };
+    const planned = await plannedFor(context, handed, machine, { ...keyed, records });
     const beside = [...before, ...(keyed.after ?? [])];
     const other = beside.length
         ? await read(context, handed, machine, { policies, requiring: true, wanted: beside })

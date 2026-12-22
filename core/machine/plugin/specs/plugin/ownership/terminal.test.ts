@@ -7,6 +7,7 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import { changed, planned } from '../../../contract/documents.ts';
 import { unlooked } from '../../../internal/application/terminal.ts';
 import { installing } from '../__setup__/asked.ts';
+import { elsewhere } from '../__setup__/sh.adapter.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
 
 const plugin = '@fleet/tool';
@@ -34,6 +35,10 @@ async function onThisMac(run: () => Promise<{ exit: number; output: string }>, w
     return await unlooked(background(), dev, given);
 }
 
+// value: a zsh that looks in neither folder, and one that fails.
+const looksElsewhere = async () => await Promise.resolve({ exit: 0, output: elsewhere });
+const fails = async () => await Promise.reject(new Error('no answer'));
+
 describe('terminal', () => {
     afterEach(settled);
 
@@ -54,27 +59,25 @@ describe('terminal', () => {
 
     test('a shell that looks there, and a plan that brings @spwn/zsh, say nothing', async () => {
         // Given - an account whose terminal finds the tool, and one whose zsh does not yet
-        const [found, elsewhere] = [ubuntu(), ubuntu('zsh-elsewhere')];
+        const [found, unfound] = [ubuntu(), ubuntu('zsh-elsewhere')];
 
         // When - the tool is planned on the one, and with @spwn/zsh on the other
-        const plans = [await planOf(found, plugin), await planOf(elsewhere, plugin, '@spwn/zsh')];
+        const plans = [await planOf(found, plugin), await planOf(unfound, plugin, '@spwn/zsh')];
 
         // Then - neither says it
         expect(plans.map(([exit]) => exit)).toStrictEqual([0, 0]);
         expect(plans.map(([, said]) => said.includes('Your terminal'))).toStrictEqual([false, false]);
     });
 
-    test('This Mac names the file to run, and a shell that does not answer says nothing', async () => {
+    test('on This Mac the line names the file to run, and a shell that does not answer says nothing', async () => {
         // Given - a zsh that does not look there, and one that fails
-        const elsewhere = async () =>
-            await Promise.resolve({ exit: 0, output: '\n%% not looked in .local/bin\n\n%% not looked in .bun/bin\n' });
-        const failing = async () => await Promise.reject(new Error('no answer'));
+        const shells = { elsewhere: looksElsewhere, failing: fails };
 
         // When - each is asked
         const said = [
-            await onThisMac(elsewhere),
-            await onThisMac(elsewhere, 'bun'),
-            await onThisMac(failing),
+            await onThisMac(shells.elsewhere),
+            await onThisMac(shells.elsewhere, 'bun'),
+            await onThisMac(shells.failing),
         ];
 
         // Then - a tool of mise and one of Bun each name their file, which `machines exec` does not reach on This Mac

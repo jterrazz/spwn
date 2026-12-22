@@ -42,8 +42,7 @@ const unfound = 127;
 const guestFolders =
     '$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin';
 
-// value: the words a guest's own shell runs a command under: the fixed folders as its PATH, then the program and its
-// words run in its place, or 127 with nothing said when no folder holds it, as a login's shell ends it.
+// value: the words a guest's shell runs a command under: the fixed folders as its PATH, and how an absent one ends.
 function inFolders(unfoundEnds: string): string {
     return `PATH="${guestFolders}"; export PATH; command -v "$0" >/dev/null 2>&1 || ${unfoundEnds};`;
 }

@@ -161,6 +161,31 @@ async function plannedOne(
     return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
 }
 
+// value: what follows the plugins' own steps: the coding agents', then the links of the commands their managers hold.
+async function followed(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    given: Parameters<typeof installs>[3] & {
+        readonly acts: readonly Act[];
+        readonly chosen: Awaited<ReturnType<typeof read>>;
+    },
+) {
+    const { acts, chosen, policies, records } = given;
+    const agented = await agentActs(context, handed, machine, {
+        accounts: policies?.accounts ?? [],
+        read: chosen,
+        records,
+        whole: await wholeOf(context, handed, machine, given),
+    });
+    return { agented, linking: await linked(context, machine, { acts, chosen, records }) };
+}
+
+// value: the commands each plugin of a plan promises, by its name.
+function promised(chosen: Awaited<ReturnType<typeof read>>): Planned['provides'] {
+    return new Map(chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const));
+}
+
 export async function installs(
     context: Context,
     handed: Handed,
@@ -203,13 +228,8 @@ export async function installs(
                 }
             }
         }
-        const agented = await agentActs(context, handed, reads.machine, {
-            accounts: given.policies?.accounts ?? [],
-            read: chosen,
-            records: given.records,
-            whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
-        });
-        const linking = await linked(context, reads.machine, { acts, chosen, records: given.records });
+        const after = { ...given, acts, chosen };
+        const { agented, linking } = await followed(context, handed, reads.machine, after);
         acts.push(...linking.acts);
         notices.push(...linking.notices);
         const at = { handed, lists: archive, machine: reads.machine, update: false };
@@ -220,10 +240,7 @@ export async function installs(
         notices.push(...silences(context, await archive.stale()));
         noted(context, chosen, acts);
         const needed = chosen.map(({ name }) => name);
-        const provides = new Map(
-            chosen.map(({ manifest, name }) => [name, manifest.provides ?? []] as const),
-        );
-        return { acts, besides, needed, notices, provides, records, seen };
+        return { acts, besides, needed, notices, provides: promised(chosen), records, seen };
     });
 }
 
