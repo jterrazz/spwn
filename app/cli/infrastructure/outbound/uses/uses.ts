@@ -42,7 +42,10 @@ function choiceOf(name: string, bytes: Uint8Array): Choice {
     for (const key of ['machine', 'before', 'since']) {
         const value: unknown = Reflect.get(held, key) ?? (Object.hasOwn(held, key) ? null : '');
         if (typeof value !== 'string') {
-            throw unkept.because(name, new BrokenError(`the file holds a \`${key}\` that is no text`));
+            throw unkept.because(
+                name,
+                new BrokenError(`the file holds a \`${key}\` that is no text`),
+            );
         }
         if (value !== '') {
             choice[key] = value;

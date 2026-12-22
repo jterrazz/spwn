@@ -153,10 +153,10 @@ describe('uses', () => {
         // Then - only the second takes its name out of the renames, once t4 follows the machine it chose
         expect(before).toStrictEqual(['{"machine":"build"}\n', '{"build":"forge"}\n']);
         expect(other).toBe('{"build":"forge"}\n');
-        expect([held(held4.kept, 't4'), held(held4.kept, 't3'), held(held4.kept, renames)]).toStrictEqual([
-            '{"machine":"forge"}\n',
-            '{"machine":"lab"}\n',
-            '{}\n',
-        ]);
+        expect([
+            held(held4.kept, 't4'),
+            held(held4.kept, 't3'),
+            held(held4.kept, renames),
+        ]).toStrictEqual(['{"machine":"forge"}\n', '{"machine":"lab"}\n', '{}\n']);
     });
 });

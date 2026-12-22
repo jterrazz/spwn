@@ -234,9 +234,8 @@ export function over(
     };
 }
 
-// invariant: the parts are held before the memory is composed, since the memory keeps a store for each history a part
-// declares; until then the shelf, and every history read through it, refuses. The memory is handed the vault's
-// forgetting of the keychain's items, which a fresh start asks first.
+// invariant: the parts are held before the memory, which keeps a store for each history a part declares; until then its
+// shelf refuses. The memory is handed the vault's forgetting of the keychain's items, which a fresh start asks first.
 function holding(
     world: World,
     spaces: Spaces | undefined,
