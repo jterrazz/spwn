@@ -118,6 +118,17 @@ function homeFile(command: readonly string[]): string | undefined {
         : undefined;
 }
 
+// value: what the closed table answers of a read, and nothing for one outside it.
+function tabled(command: readonly string[]): Ran | undefined {
+    return (
+        archive(command) ??
+        presence(command) ??
+        emptyHome(command) ??
+        (detected.has(spelt(command)) ? missing : undefined) ??
+        (listings.has(spelt(command)) ? done : undefined)
+    );
+}
+
 async function nowhere(): Promise<never> {
     return await Promise.reject(noMachine.of('a new guest'));
 }
@@ -158,12 +169,7 @@ export function blank(facts: Traits): Blank {
                 );
                 return await Promise.resolve(noSuchFile);
             }
-            const answered =
-                archive(command) ??
-                presence(command) ??
-                emptyHome(command) ??
-                (detected.has(spelt(command)) ? missing : undefined) ??
-                (listings.has(spelt(command)) ? done : undefined);
+            const answered = tabled(command);
             if (answered === undefined) {
                 unanswered.set(
                     `what the command ${command.join(' ').slice(0, 120)} answers`,

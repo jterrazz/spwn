@@ -20,7 +20,7 @@ describe('preview', () => {
             shelf,
             open: async () => await Promise.resolve(fake(technology)),
             machinefiles: {
-                promised: async () => await Promise.resolve<undefined>(undefined),
+                promised: async () => await Promise.resolve<'unread' | undefined>(undefined),
                 resolved: async () =>
                     await Promise.resolve(
                         new Map([

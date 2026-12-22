@@ -54,7 +54,7 @@ function files(
             await Promise.resolve();
         },
         followed,
-        promised: async () => await Promise.resolve<undefined>(undefined),
+        promised: async () => await Promise.resolve<'unread' | undefined>(undefined),
         resolved: async (_context, file) => {
             const found = declared[file];
             if (found === undefined) {

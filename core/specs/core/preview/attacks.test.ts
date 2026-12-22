@@ -251,10 +251,7 @@ describe('attacks', () => {
             covered: false,
             differences: ['dev was created by another press'],
         });
-        const twice = await create(on, digest, { press: 'mine' }).then(
-            () => 'made',
-            (error: unknown) => String(error),
-        );
+        const twice = await create(on, digest, { press: 'mine' }).then(() => 'made', String);
         expect(twice).toContain('machine.press-needed');
     });
 
