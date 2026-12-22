@@ -1,4 +1,4 @@
-import { libraryName, listDownloading, reaches } from '@spwn/core';
+import { libraryName, reaches } from '@spwn/core';
 import { atTheTerminal, home, terminalPath } from '@spwn/core/engine/engine';
 import { completionOf } from '@spwn/core/engine/engine/contract/completion';
 import { openOf } from '@spwn/core/engine/engine/contract/open';
@@ -17,6 +17,7 @@ import {
     version,
 } from '@spwn/core/kernel/configuration/place';
 import { background, withCancel } from '@spwn/core/kernel/confirmation/context';
+import { listDownloading } from '@spwn/core/machine/plugin/contract/modes';
 import { alone, unheld } from '@spwn/engine/alone';
 import { declared as composed } from '@spwn/engine/declared';
 import { extensions } from '@spwn/engine/extensions';
