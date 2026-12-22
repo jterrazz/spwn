@@ -102,13 +102,20 @@ function validation(file: string, node: ts.Node): boolean {
 
 type Read = { readonly claim: string; readonly file: string; readonly line: number };
 
-function claimsOf(checker: ts.TypeChecker, node: ts.Node): readonly string[] {
+function claimsOf(
+    checker: ts.TypeChecker,
+    keys: ReadonlySet<string | undefined>,
+    node: ts.Node,
+): readonly string[] {
     const pair = access(node);
     if (!pair) {
         return [];
     }
     const [target, key] = pair;
     const name = keyOf(checker, key);
+    if (name !== undefined && !keys.has(name)) {
+        return [];
+    }
     return checker
         .getTypeAtLocation(target)
         .getNonNullableType()
@@ -124,13 +131,16 @@ function consumers(
 ): readonly Read[] {
     const program = programOf(paths, overlay);
     const checker = program.getTypeChecker();
+    const keys = new Set(
+        [...declared.keys()].map((claim) => claim.split(' ')[0]?.split('.').at(-1)),
+    );
     return paths.flatMap((file) => {
         const source = program.getSourceFile(join(root, file));
         if (!source) {
             throw new Error(`unread production file ${file}`);
         }
         return nodesOf(source).flatMap((node) =>
-            claimsOf(checker, node)
+            claimsOf(checker, keys, node)
                 .filter((claim) => declared.has(claim) && !validation(file, node))
                 .map((claim) => ({ claim, file, line: lineOf(node) })),
         );
