@@ -35,7 +35,8 @@ const keywords: Readonly<Record<string, Judge>> = {
     enum: (said, value) => listed(said).some((one) => Bun.deepEquals(one, value, true)),
     items: (said, value) => every(said, listed(value)),
     minItems: (said, value) => !Array.isArray(value) || value.length >= Number(said),
-    minLength: (said, value) => typeof value !== 'string' || Array.from(value).length >= Number(said),
+    minLength: (said, value) =>
+        typeof value !== 'string' || Array.from(value).length >= Number(said),
     oneOf: (said, value) => listed(said).filter((one) => accepts(one, value)).length === 1,
     pattern: (said, value) =>
         typeof value !== 'string' || new RegExp(String(said), 'u').test(value),
