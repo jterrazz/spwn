@@ -174,8 +174,8 @@ use of these values.
   loopback listener on a canonical decimal port from 49152 to 65535
   except 57000, 60177 and 60179. An absent listener is outside both
   models. The `.invalid` failures and `true` have separate evidence.
-  The Ubuntu TCP listener has a real loopback row. HTTP listener cases
-  remain pending. The Mac's `nc` is outside this model.
+  The Ubuntu TCP listener has a real loopback row. Separate loopback HTTP servers
+  returned 200 and 503 for the Ubuntu cases. Both still need Mac runs. The Mac's `nc` is outside this model.
 
 ### Mac jobs, power and guests
 

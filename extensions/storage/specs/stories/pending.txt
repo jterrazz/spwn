@@ -2,10 +2,6 @@ option storage show --all
 option storage free --plan
 option storage erase --plan
 option storage move --plan
-failure storage.held
 failure storage.no-home
-failure storage.not-erased
-failure storage.not-moved
-failure storage.unsaid
 finding the disk of … could not be read
 finding … is nearly full: … MB free of …

@@ -45,3 +45,9 @@ A full run replaces the saved set. For a partial run, Spwn reads the
 declarations again after the guest answers and checks both the saved
 rows and the new result against them. Restoring a declaration later
 cannot bring a discarded observation back.
+
+A saved verdict requires a current observation of every expected check.
+An observation is stale after 24 hours, when its time is missing or
+invalid, or when it is dated in the future. A partial run dates only
+the checks it read. Counts still refer to the rows shown. An empty
+list, a missing file and an unreadable declaration supply no pass.

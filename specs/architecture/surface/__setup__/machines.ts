@@ -75,8 +75,14 @@ export const machineGuidance = {
         'Use `HH:MM`. Never combine `--nightly` and `--no-nightly` or pass either when the file chain declares `update-at`.',
     'machinefile.invalid':
         'Validation found an unknown key or refused value. A successful validation can still miss a planning failure.',
+    'machinefile.night-cut':
+        'A scheduled run was interrupted. Spwn tries that night once more. `machinefile list` says when the second attempt also stopped.',
     'machinefile.night-refused':
         'Unattended work refuses plans with admin steps. A completed refusal ends that night.',
+    'machinefile.night-unpinned':
+        'Updates of installed items can still run. Following the same file again keeps the saved hour and allows its current shared sources.',
+    'machinefile.night-waits':
+        'Updates of installed items can still run. New work of a project file always waits for an apply by day.',
     'machinefile.plan-changed':
         'The approved plan no longer matches the file or machine. Read the new plan.',
     'machinefile.root-kept': 'The plan ran but releasing administrator rights failed.',

@@ -1,0 +1,11 @@
+description: a changed copy prevents the guest cache move
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/changed/]
+
+runs:
+    - command: storage move npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be moved whole, and what did not land is still where it was: .npm: the file changed since it was read, and the change is kept: dev: .npm new-cache
+            repair: check the free space and what holds the folder, then run it again

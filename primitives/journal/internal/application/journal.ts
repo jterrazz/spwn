@@ -187,7 +187,8 @@ export class Journal {
             call: line.call,
             outcome: line.outcome,
             ...(line.failure === undefined ? {} : { failure: line.failure }),
-            ...(detail === undefined ? {} : { actor: detail.actor, took: String(detail.took) }),
+            ...(detail === undefined ? {} : { actor: detail.actor }),
+            ...(detail?.took === undefined ? {} : { took: String(detail.took) }),
             ...description(recordedTarget(context), line.sentence),
             ...(detail?.rule === undefined ? {} : { rule: detail.rule }),
         };
