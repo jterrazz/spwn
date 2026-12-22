@@ -43,9 +43,9 @@ the script and include it in the command arguments. Keep plans private.
 Read [what you trust on install and update](../../core/machine/plugin/README.md#what-does-a-direct-plugin-plan-cover)
 before approving a plugin that downloads a script.
 
-**`plugins move` can remove the old copy before installing the new one.**
-It needs no typed confirmation. A failed install can leave you without
-either copy. Check [the manager policy](../../core/machine/plugin/README.md#which-manager-wins)
+**`plugins move` asks for no typed confirmation.** It installs and checks the new
+copy before removing the old one. A failure can leave both copies, and the
+answer names what is left. Check [the manager policy](../../core/machine/plugin/README.md#which-manager-wins)
 before switching.
 
 ## Which steps have I read?

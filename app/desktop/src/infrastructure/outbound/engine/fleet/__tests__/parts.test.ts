@@ -33,6 +33,18 @@ describe('parts', () => {
         expect(part).toStrictEqual({ says: does.split('\n')[0]?.replace(/:$/u, '') });
     });
 
+    test('a step that runs as root and one that runs a script say so', () => {
+        // Given - both kinds of step
+        const root = of('install jq with apt for @spwn/jq', { root: true });
+        const script = of('run the install script of @spwn/ruff from install.sh, of the plugin');
+
+        // Then - each carries its own mark
+        expect(root).toMatchObject({ plugin: '@spwn/jq', root: true });
+        expect(root).not.toHaveProperty('script');
+        expect(script).toMatchObject({ plugin: '@spwn/ruff', script: true });
+        expect(script).not.toHaveProperty('root');
+    });
+
     test('a notice is part of what the plan holds', () => {
         // Given - a plan with a sentence and no step
         const parts = partsOf({

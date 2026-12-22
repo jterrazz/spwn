@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
 
 import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
-import type { Image } from '../../../../application/fleet/model.ts';
+import type { Image, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../application/fleet/said.ts';
-import { unlisted } from '../../../../application/fleet/setup.ts';
+import { asksAgain, unlisted } from '../../../../application/fleet/setup.ts';
+import { shortName } from '../pages/library/title.ts';
 
 type Step = {
     readonly does: string;
@@ -24,14 +25,15 @@ function sized(value: string | undefined, of: string): readonly string[] {
 
 function download(name: string | undefined, image: Image | undefined): readonly Step[] {
     const known = image && servedOf(image.size);
-    const detail = known === undefined ? 'size unknown' : gb(known);
+    // invariant: a size nobody read is left out, never said unknown.
+    const detail = known === undefined ? {} : { detail: gb(known) };
     if (image === undefined) {
-        return [{ does: `Download ${name ?? 'the system'} if it is missing`, detail }];
+        return [{ does: `Download ${name ?? 'the system'} if it is missing` }];
     }
     if (image.state === 'fetching') {
         return [{ does: `Finish downloading ${image.name}` }];
     }
-    return image.state === 'absent' ? [{ does: `Download ${image.name}`, detail }] : [];
+    return image.state === 'absent' ? [{ does: `Download ${image.name}`, ...detail }] : [];
 }
 
 type Told = {
@@ -39,24 +41,44 @@ type Told = {
     readonly device: string;
     readonly images: readonly Image[] | undefined;
     readonly job: Job | null | undefined;
+    readonly library: readonly LibraryEntry[];
     readonly values: CreationDefaults;
 };
 
-const tool = ({ name, version }: Job['tools'][number]): string =>
-    [name.replace('@spwn/', ''), version].filter(Boolean).join(' ');
+// value: a tool by the title the Library gives it, by its own name when there is none.
+const tool = (
+    { name, version }: Job['tools'][number],
+    library: readonly LibraryEntry[],
+): string => {
+    const short = name.replace('@spwn/', '');
+    const title = library.find((one) => one.kind === 'plugin' && shortName(one) === short)?.title;
+    return [title ?? short, version].filter(Boolean).join(' ');
+};
 
-function after(job: Job | null | undefined, one: boolean): readonly Step[] {
+const MOST = 4;
+
+// value: the tools of a job by name, the first few when it installs many. The rest are one press away, word for word.
+function toolsOf(job: Job, library: readonly LibraryEntry[]): Step {
+    const all = (job.foreseen?.plugins.map(({ name }) => ({ name })) ?? job.tools).map((each) =>
+        tool(each, library),
+    );
+    const names = all.length > MOST ? all.slice(0, MOST - 1) : all;
+    const more = all.length - names.length;
+    return {
+        does: `Install ${plural(all.length, 'tool')}`,
+        detail: names.join(' · ') + (more > 0 ? ` and ${String(more)} more` : ''),
+        named: true,
+    };
+}
+
+function after({ count, job, library }: Told): readonly Step[] {
+    const one = count === 1;
     if (!job) {
         return job === null ? [{ does: `Leave ${one ? 'it' : 'them'} stopped` }] : [];
     }
-    const bundles = unlisted(job);
     const rest: readonly Step[] = [
-        {
-            does: `Install ${plural(job.tools.length, 'tool')}`,
-            detail: job.tools.map((each) => tool(each)).join(' · '),
-            named: true,
-        },
-        ...bundles.map((name) => ({
+        toolsOf(job, library),
+        ...unlisted(job).map((name) => ({
             does: `Install ${name.replace('@spwn/', '')}`,
             detail: 'Spwn can’t list what’s inside yet',
         })),
@@ -64,11 +86,12 @@ function after(job: Job | null | undefined, one: boolean): readonly Step[] {
     ];
     return [
         { does: one ? 'Start it' : 'Start them' },
-        ...(bundles.length > 0 ? rest.map((step) => ({ ...step, later: true as const })) : rest),
+        ...(asksAgain(job) ? rest.map((step) => ({ ...step, later: true as const })) : rest),
     ];
 }
 
-export function stepsOf({ count, device, images, job, values }: Told): readonly Step[] {
+export function stepsOf(told: Told): readonly Step[] {
+    const { count, device, images, values } = told;
     const image = images?.find((one) => one.name === values.image);
     const fetched = download(values.image, image);
     const cpus = values.cpus === undefined ? [] : [plural(Number(values.cpus), 'CPU')];
@@ -80,7 +103,7 @@ export function stepsOf({ count, device, images, job, values }: Told): readonly 
             does: `Create ${count === 1 ? 'this computer' : `these ${String(count)} computers`} on ${device}`,
             detail: [...from, ...(size.length > 0 ? size : ['default size'])].join(' · '),
         },
-        ...after(job, count === 1),
+        ...after(told),
     ];
 }
 
