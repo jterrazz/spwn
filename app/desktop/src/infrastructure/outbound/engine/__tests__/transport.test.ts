@@ -7,7 +7,7 @@ import type { Attempt, Follow, Pending } from '../../../../application/fleet/rea
 import { working } from '../../../../application/gateway/work.ts';
 import { request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
-import { clock, FLEET, holding, line } from '../fleet/__tests__/bench.ts';
+import { clock, FLEET, holding, line, lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
 import { tauriTransport } from '../tauri.ts';
 import { acts } from '../transport.ts';
@@ -147,14 +147,14 @@ function gesture(fleet: Fleet, call: string, see: (value: unknown) => void) {
 function exercise(call: string) {
     const timer = clock();
     const engine = holding();
-    const transport: typeof engine.transport = (name, input, tell, word) => {
+    const transport = lined((name, input, tell, word) => {
         const [key, value] = one[call] ?? [];
         if (name === call && (key === undefined || input[key] === value)) {
             return engine.transport(name, input, tell, word);
         }
         tell(answer(name));
         return () => undefined;
-    };
+    });
     const fleet = engineFleet({ timer, transport });
     const guide = nextEngine(transport, timer, 'Spwn');
     let pending: Pending | undefined;
@@ -278,7 +278,7 @@ describe('transport', () => {
     });
 
     test('no module can call the line it holds, or build one, or silence a read', () => {
-        // Given - the four ways round the reader, each refused by the compiler
+        // Given - the ways round the reader, each refused by the compiler
         const link: Link = { timer: clock(), transport: holding().transport };
         const { transport: send } = link;
         const ways = [
@@ -300,10 +300,17 @@ describe('transport', () => {
                 // @ts-expect-error -- and only the watch of operations may stay silent
                 request(link, asked, nothing, { quiet: true });
             },
+            () => {
+                if (typeof send === 'function') {
+                    // @ts-expect-error -- nor once it is asked whether it is a function
+                    send('journal.show', {}, nothing);
+                }
+            },
         ];
 
-        // Then - each is a compile error, which the lint reads
-        expect(ways).toHaveLength(4);
+        // Then - each is a compile error, which the lint reads, and what a module holds is no function
+        expect(ways).toHaveLength(5);
+        expect(tauriTransport(working(nothing))).toBeTypeOf('object');
     });
 
     test('every native action stays outside the retry policy', () => {

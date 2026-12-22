@@ -1,4 +1,5 @@
 import type { Fleet } from '../../../application/fleet/gateway.ts';
+import { sealed } from '../engine/deadline.ts';
 import { engineFleet } from '../engine/fleet/fleet.ts';
 import refusals from '../engine/fleet/refusals.generated.json' with { type: 'json' };
 import type { Timer, Transport } from '../engine/watched.ts';
@@ -277,7 +278,7 @@ export function realFleet(
         }
         return () => undefined;
     };
-    const fleet = engineFleet({ timer, transport: wrap?.(transport) ?? transport });
+    const fleet = engineFleet({ timer, transport: sealed(wrap?.(transport) ?? transport) });
     return {
         ...fleet,
         run: async () => ({ kind: 'refused', said: 'This preview is read-only.' }),

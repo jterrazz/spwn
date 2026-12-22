@@ -29,6 +29,11 @@ function notice(read: Pending | undefined, now: number): null | ReactElement {
             {read.acting === undefined ? null : (
                 <div className="row waiting" role="status">
                     {read.acting}
+                    {read.leave === undefined ? null : (
+                        <button className="btn sm" onClick={read.leave} type="button">
+                            Stop waiting
+                        </button>
+                    )}
                 </div>
             )}
             {read.retry ? (
@@ -44,13 +49,16 @@ function notice(read: Pending | undefined, now: number): null | ReactElement {
     );
 }
 
+// invariant: a part that got no answer says it had no response itself, so the notice never says it twice.
 function wordsOf(read: Pending): string {
-    if (read.acting === undefined) {
-        return read.kind === 'waiting' ? 'This is taking longer than usual.' : read.said;
+    if (read.kind === 'unread') {
+        return read.said === 'No response.'
+            ? 'The engine did not answer for all of this page.'
+            : `This page could not be read in full. ${read.said}`;
     }
-    return read.kind === 'waiting'
-        ? 'This page is taking longer than usual to read.'
-        : `This page could not be read in full. ${read.said}`;
+    return read.acting === undefined
+        ? 'This is taking longer than usual.'
+        : 'This page is taking longer than usual to read.';
 }
 
 // value: the reads the devices are drawn from, whose one notice is the list's while it is stale.
@@ -66,7 +74,7 @@ function Refreshing({ read }: { readonly read: Read<unknown> }): ReactElement {
     const state = read.kind === 'read' ? read.refresh : read;
     const acting = other?.acting;
     const only: Pending | undefined =
-        acting === undefined ? undefined : { acting, kind: 'waiting' };
+        acting === undefined ? undefined : { acting, kind: 'waiting', leave: other?.leave };
     return (
         <>
             <Stale again={againOf(acting)} also={other?.retry} now={now} read={read} />

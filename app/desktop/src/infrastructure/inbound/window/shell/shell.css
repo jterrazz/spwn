@@ -595,6 +595,9 @@
 .waiting {
     gap: 16px;
 }
+.row.waiting {
+    padding-inline: var(--gutter);
+}
 
 .in:has(.setrow),
 .in:has(> .unchecked),

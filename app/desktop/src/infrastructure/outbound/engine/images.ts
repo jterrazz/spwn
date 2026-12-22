@@ -23,6 +23,7 @@ function imageIn(value: unknown): Image | undefined {
     const repair = textOf(value, 'repair');
     return {
         ...(repair === undefined ? {} : { repair }),
+        ...(textOf(value, 'unproved') === undefined ? {} : { unproved: true }),
         name,
         state,
         system,

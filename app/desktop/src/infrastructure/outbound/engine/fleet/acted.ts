@@ -3,8 +3,10 @@ import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { serviceName } from '../../../../application/fleet/said.ts';
+import { text } from '../../../../application/fleet/viewed.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
+import type { Request } from '../transport.ts';
 import type { Failure, Link, Told, Word } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import create from './create.generated.json' with { type: 'json' };
@@ -43,6 +45,32 @@ function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | u
         ? operationOf(operation)
         : undefined;
 }
+
+const serviceOf = (call: Call): string => serviceName(text(call, 'account'), call.windowService);
+
+// invariant: a service that waits for an answer typed in a terminal never ends here: the owner is told where to go, and
+// invariant: may stop waiting, which is never said to stop the sign-in.
+function stuckOf(call: Call, { said }: Asking): Pick<Request, 'stuck'> {
+    return call.name === 'accounts.sign-in'
+        ? {
+              stuck: {
+                  left: `Spwn no longer waits for the sign-in to ${serviceOf(call)} on ${said}. It may still be running there.`,
+                  said: `${serviceOf(call)} may be waiting for an answer. Sign in from a terminal on ${said}, or stop waiting.`,
+              },
+          }
+        : {};
+}
+
+// invariant: `unproved` is the name typed under the sentence of the doubt, and is sent for no other question.
+const provenOf = (call: Call, answer: Answer): Asking['input'] =>
+    call.unproved && answer.kind === 'typed' ? { unproved: answer.name } : {};
+
+const requestOf = (call: Call, asking: Asking, answer: Answer): Request => ({
+    call: asking.call,
+    input: { ...asking.input, ...provenOf(call, answer) },
+    word: wordOf(answer, asking),
+    ...stuckOf(call, asking),
+});
 
 type Unanswered = Exclude<Told, { kind: 'answer' }>;
 
@@ -101,13 +129,13 @@ export async function run(
             if (why !== undefined) {
                 return refused(why);
             }
-            const asked = { call: asking.call, input: asking.input, word: wordOf(answer, asking) };
+            const asked = requestOf(call, asking, answer);
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return refusedOf(call, asking, told, done.length);
             }
             proof = evidence(asking.call, told.answer, guests, progress);
-            const result = answerOf(asking, told.answer);
+            const result = answerOf(call, asking, told.answer);
             if (result !== undefined) {
                 return result.kind === 'done' ? { ...result, ...proof } : result;
             }
@@ -233,13 +261,13 @@ function settingResult(asking: Asking, answer: unknown): Ran {
 
 // invariant: a sign-in that ran proves no session (extensions/accounts/README.md): what the service printed is shown,
 // invariant: for it can hold the code the owner is asked for.
-function signInOf(asking: Asking, answer: unknown): string {
+function signInOf(service: string, said: string, answer: unknown): string {
     const printed = textOf(answer, 'code')?.replaceAll(/\s+/gu, ' ').trim() ?? '';
-    const ran = `The sign-in to ${serviceName(asking.input.service ?? '')} ran on ${asking.said}`;
+    const ran = `The sign-in to ${service} ran on ${said}`;
     return printed === '' ? `${ran}. Check Accounts for the result.` : `${ran}: ${printed}`;
 }
 
-function answerOf(asking: Asking, answer: unknown): Ran | undefined {
+function answerOf(call: Call, asking: Asking, answer: unknown): Ran | undefined {
     if (asking.call === 'checks.run' && isObject(answer)) {
         const verdict = textOf(answer.verdict, 'says');
         if (verdict !== undefined) {
@@ -250,7 +278,7 @@ function answerOf(asking: Asking, answer: unknown): Ran | undefined {
         return { kind: 'refused', said: textOf(answer, 'says') ?? 'No answer' };
     }
     if (asking.call === 'accounts.sign-in') {
-        return { kind: 'done', said: signInOf(asking, answer) };
+        return { kind: 'done', said: signInOf(serviceOf(call), asking.said, answer) };
     }
     return asking.call.startsWith('settings.') ? settingResult(asking, answer) : undefined;
 }

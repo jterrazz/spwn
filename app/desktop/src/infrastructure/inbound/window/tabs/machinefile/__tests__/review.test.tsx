@@ -56,7 +56,7 @@ describe('review', () => {
                     timer.pass(4000);
                     await visitor.see(button('Try again'));
                     timer.pass(28_000);
-                    await visitor.see(content('No response.', { exact: false }));
+                    await visitor.see(content('The engine did not answer', { exact: false }));
                     await visitor.click(button('Try again'));
                     requests()[0]?.tell(remove ? removed : planned);
                     requests()[1]?.tell(remove ? removed : planned);

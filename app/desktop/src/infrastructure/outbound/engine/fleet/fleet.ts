@@ -1,6 +1,6 @@
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
-import type { Follow, Served } from '../../../../application/fleet/read.ts';
+import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
 import { engineLine } from '../engine.ts';
 import { imagesIn } from '../images.ts';
@@ -26,10 +26,34 @@ import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
 
-function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
+// value: the acts that can change who is signed in on a machine, or whether it can be asked.
+const SIGNS: ReadonlySet<string> = new Set([
+    'accounts.sign-in',
+    'machinefile.apply',
+    'machines.restart',
+    'machines.start',
+    'machines.stop',
+    'needs.fix',
+]);
+
+// invariant: while a value is read again its last answer stays, as old as it is. A failure replaces it.
+function keeping<T>(follow: Follow<T>): Follow<T> {
+    let last: Read<T> | undefined;
+    return (heard) =>
+        follow((read) => {
+            const kept = read.kind === 'waiting' ? last : undefined;
+            last = kept ?? read;
+            heard(kept?.kind === 'read' ? { ...kept, kept: true } : read);
+        });
+}
+
+function renewed<T>(link: Link, follow: Follow<T>, by?: ReadonlySet<string>): Follow<T> {
     return (heard) => {
         let stop = follow(heard);
-        const off = link.acts?.heard(() => {
+        const off = link.acts?.heard((name) => {
+            if (by !== undefined && name !== undefined && !by.has(name)) {
+                return;
+            }
             stop();
             stop = follow(heard);
         });
@@ -117,7 +141,7 @@ function exposed(
             exposedOf(link, known, place, asked);
     const accounts = of({ call: 'accounts.list', read: accountsOf, what: 'accounts' });
     return {
-        accounts: (place) => renewed(link, accounts(place)),
+        accounts: (place) => renewed(link, keeping(accounts(place)), SIGNS),
         automations: of({ call: 'automations.list', read: jobsOf, what: 'background jobs' }),
         awake: of({
             call: 'awake.show',
@@ -203,7 +227,7 @@ export function engineFleet(source: Link): Fleet {
             const sent = gate.built(call.name, call);
             const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
             if (sent) {
-                link.acts?.answered();
+                link.acts?.answered(call.name);
             }
             return ran;
         },
@@ -224,7 +248,7 @@ function reports(link: Link): Pick<Fleet, 'health' | 'images' | 'rules' | 'rules
         ),
         images: renewed(
             link,
-            askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
+            keeping(askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' })),
         ),
         rulesFor: (machine) =>
             renewed(

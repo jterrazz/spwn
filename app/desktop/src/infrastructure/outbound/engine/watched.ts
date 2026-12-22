@@ -1,3 +1,4 @@
+import type { Line } from './deadline.ts';
 import type { Waits } from './transport.ts';
 import type { Visibility } from './visible.ts';
 
@@ -33,12 +34,6 @@ export type Transport = (
     heard: (heard: Heard) => void,
     word?: Word,
 ) => () => void;
-
-/**
- * A transport as everything but the bounded reader holds it: a value to hand on, never one to call, so no module asks
- * the engine without a deadline (`deadline.ts`).
- */
-export type Line = Transport | { readonly closed: never };
 
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
 export type Failure = {
@@ -99,25 +94,25 @@ const SAID = 'the engine wrote a line this desktop cannot read';
 
 /**
  * The acts one window runs, through its engine and its fleet alike: `answered` once the engine answered one, done or
- * refused, and `heard` for what waits on such an answer, with what stops it hearing.
+ * refused, by its name, and `heard` for what waits on such an answer, with what stops it hearing.
  */
 export type Acts = {
-    readonly answered: () => void;
-    readonly heard: (then: () => void) => () => void;
+    readonly answered: (name?: string) => void;
+    readonly heard: (then: (name?: string) => void) => () => void;
 };
 
 // invariant: every hearer is told each answer, in the order it began hearing, and one that stopped is told nothing.
 export function actsOf(): Acts {
-    let hearing: (() => void)[] = [];
+    let hearing: ((name?: string) => void)[] = [];
     return {
-        answered: () => {
+        answered: (name) => {
             for (const then of hearing) {
-                then();
+                then(name);
             }
         },
         heard: (then) => {
-            const one = (): void => {
-                then();
+            const one = (name?: string): void => {
+                then(name);
             };
             hearing.push(one);
             return () => {

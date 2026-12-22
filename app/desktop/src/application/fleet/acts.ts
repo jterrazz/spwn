@@ -1,7 +1,7 @@
 import { applied, followersOf, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
-import { deleted, imageDeleted, rebuilding, unlinked } from './erased.ts';
+import { deleted, imageDeleted, imageUpdated, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
@@ -177,9 +177,9 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call) =>
         simple(text(call, 'on'), [
-            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'))}?`,
+            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
             'Sign in',
-            `${serviceName(text(call, 'account'))}'s own sign-in starts on ${text(call, 'on')}, which keeps the session. Spwn shows what it prints.`,
+            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${text(call, 'on')}, for that machine only. Spwn shows what it prints.`,
         ]),
     'checks.run': checked,
     'devices.forget': (call, view) => unlinked(view, text(call, 'device'), call.windowDevice),
@@ -195,13 +195,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Try now',
             'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),
-    'images.delete': (call, view) => imageDeleted(text(call, 'image'), view),
-    'images.update': (call) =>
-        simple(text(call, 'image'), [
-            `Update ${text(call, 'image')}?`,
-            'Update',
-            'New machines will start from its latest version. No existing machine changes.',
-        ]),
+    'images.delete': (call, view) => imageDeleted(text(call, 'image'), view, call.unproved),
+    'images.update': (call) => imageUpdated(text(call, 'image'), call.unproved),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
     'machines.keep': (call) =>

@@ -88,7 +88,10 @@ export function stampOf<T>(read: Read<T>, now: number, scale: Scale = 'block'): 
     return read.kind === 'read' && read.kept ? asOf(read.at, now, scale) : undefined;
 }
 
-// value: a service one signs in to, by its name: the store's id says it, but for GitHub.
-export function serviceName(id: string): string {
+// value: a service one signs in to, by the name the engine gives it, or else by the store's id, but for GitHub.
+export function serviceName(id: string, label?: string): string {
+    if (label !== undefined) {
+        return label;
+    }
     return id === 'gh' || id === 'github' ? 'GitHub' : id;
 }

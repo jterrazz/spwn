@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { actOf } from '../acts.ts';
-import { servedOf } from '../read.ts';
+import { servedOf, UNSERVED } from '../read.ts';
 import type { View } from '../viewed.ts';
 import { call, engine } from './engine.ts';
 
@@ -20,12 +20,44 @@ describe('erased', () => {
         );
     });
 
-    test('under a name Spwn fetches, a guest made by hand is said to go too', () => {
-        // Given - a name this build fetches
-        const { body } = deleting('macos');
+    test.each(['images.delete', 'images.update'])(
+        '%s says a doubt of who made the guest only when the engine has it',
+        (name) => {
+            // Given - a name this build fetches, with no doubt and with one
+            const plainly = actOf(call(name, { image: 'macos' }), engine, every);
+            const doubted = actOf(
+                { ...call(name, { image: 'macos' }), unproved: true },
+                engine,
+                every,
+            );
 
-        // Then - both are said
-        expect(body).toContain('A guest named macos that Spwn did not make');
+            // Then - the sentence, and the name typed under it
+            expect(plainly.body).not.toContain('cannot tell');
+            expect(doubted.body).toContain('Spwn cannot tell whether it made this one');
+            expect(doubted.typed).toBe('macos');
+            expect(JSON.stringify(doubted.command)).toContain(' --unproved macos"');
+        },
+    );
+
+    test('an interrupted image is named as it is, with no article', () => {
+        // Given - an image whose own update was interrupted, and what a build left
+        const images = ['macos-xcode', 'build-dev'].map((name) => ({
+            name,
+            size: UNSERVED,
+            state: 'interrupted' as const,
+            system: '',
+            usedBy: UNSERVED,
+        }));
+        const titles = images.map(
+            ({ name }) =>
+                actOf(call('images.delete', { image: name }), { ...engine, images }, every).title,
+        );
+
+        // Then - only what was left has one
+        expect(titles).toStrictEqual([
+            'Delete macos-xcode?',
+            'Delete the unfinished build of dev?',
+        ]);
     });
 
     test.each(['build-dev', 'next-macos'])(

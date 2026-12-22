@@ -158,7 +158,11 @@ describe('exposed', () => {
             /GitHub\s*Signed out since yesterday[\s\S]*npm\s*Signed in, from the vault/u,
         );
         expect(got.asked.map((one) => one.call)).toStrictEqual([
-            { inputs: { account: 'github', on: 'development-linux' }, name: 'accounts.sign-in' },
+            {
+                inputs: { account: 'github', on: 'development-linux' },
+                name: 'accounts.sign-in',
+                windowService: 'GitHub',
+            },
         ]);
     });
 

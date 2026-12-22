@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Fleet } from '../../../../../application/fleet/gateway.ts';
@@ -27,6 +27,8 @@ type Acts = {
 type Acting = Acts & {
     readonly filter: (query: Query) => void;
     readonly heard: Heard;
+    readonly images: Fleet['images'];
+    readonly renew: () => void;
     readonly now: number;
     readonly open: (route: Route) => void;
     readonly route: Route;
@@ -93,7 +95,16 @@ function Opened(opened: Acting): ReactElement {
 function Drawn(drawn: Acting): ReactElement {
     const { act, docs, filter, heard, now, open, route, spawn } = drawn;
     if (route.page === 'images') {
-        return <Images act={act} images={heard.images} now={now} open={open} />;
+        return (
+            <Images
+                act={act}
+                follow={drawn.images}
+                images={heard.images}
+                now={now}
+                open={open}
+                renew={drawn.renew}
+            />
+        );
     }
     if (route.page === 'machinefile') {
         return <Opened {...drawn} />;
@@ -119,24 +130,25 @@ function Drawn(drawn: Acting): ReactElement {
 // press says nothing it did not do.
 function Library(): ReactElement {
     const { begin, clock, filter, fleet, open, route } = usePage();
-    const heard = useHeard(fleet);
+    const [asked, ask] = useState(0);
+    const heard = useHeard(fleet, asked);
     const view = useCallback(() => viewOf(heard, fleet, clock()), [heard, fleet, clock]);
-    const asked = useAct(view);
+    const act = useAct(view);
     const overlays = useOverlays();
-    const acts = useMemo<Acts>(() => {
-        const act = (call: Call): void => {
-            begin(async () => {
-                await asked(call);
-            });
-        };
-        return {
-            act,
+    const acts = useMemo<Acts>(
+        () => ({
+            act: (call: Call): void => {
+                begin(async () => {
+                    await act(call);
+                });
+            },
             docs: () => undefined,
             spawn: (entry: LibraryEntry) => {
                 overlays.spawn({ machinefile: entry.id });
             },
-        };
-    }, [asked, begin, overlays]);
+        }),
+        [act, begin, overlays],
+    );
     return (
         <>
             <style href="window-library" precedence="default">
@@ -148,8 +160,12 @@ function Library(): ReactElement {
                     filter({ page: 'library', query });
                 }}
                 heard={heard}
+                images={fleet.images}
                 now={clock()}
                 open={open}
+                renew={() => {
+                    ask((times) => times + 1);
+                }}
                 route={route}
                 source={fleet.source}
             />

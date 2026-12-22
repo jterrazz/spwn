@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
 import type { Image } from '../../../../application/fleet/model.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
-import type { Heard, Transport, Word } from '../watched.ts';
+import type { Heard, Word } from '../watched.ts';
 
 type Held = {
     readonly call: string;
@@ -11,14 +13,14 @@ type Held = {
     readonly word: undefined | Word;
 };
 
-function holding(): { readonly asked: Held[]; readonly transport: Transport } {
+function holding(): { readonly asked: Held[]; readonly transport: Lined } {
     const asked: Held[] = [];
     return {
         asked,
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             asked.push({ call, input, tell, word });
             return () => undefined;
-        },
+        }),
     };
 }
 
@@ -27,7 +29,7 @@ function line(value: unknown): Heard {
 }
 
 function heardBy(
-    transport: Transport,
+    transport: Lined,
 ): (readonly Pick<Image, 'name' | 'state' | 'system'>[] | undefined)[] {
     const heard: (readonly Pick<Image, 'name' | 'state' | 'system'>[] | undefined)[] = [];
     const fleet = engineFleet({ transport, timer: { after: () => () => undefined } });

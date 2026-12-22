@@ -2,6 +2,7 @@ import { button, component, content, heading } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import type { Ran } from '../../../../../application/fleet/gateway.ts';
 import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { working } from '../../../../../application/gateway/work.ts';
 import type { Work } from '../../../../../application/gateway/work.ts';
@@ -181,7 +182,7 @@ describe('context', () => {
                 await visitor.see(button('Read again'));
                 drawn.push(rows());
                 timer.pass(28_000);
-                await visitor.see(content('No response.', { exact: false }));
+                await visitor.see(content('The engine did not answer', { exact: false }));
                 drawn.push(rows());
             },
         );
@@ -194,9 +195,41 @@ describe('context', () => {
             ],
             [
                 'Still waiting. The action may be running. Do not repeat it.',
-                'This page could not be read in full. No response.Read again',
+                'The engine did not answer for all of this page.Read again',
             ],
         ]);
+    });
+
+    test('a sign-in that never ends can be left from its notice', async () => {
+        // Given - the devices read, and a sign-in whose service waits for an answer
+        globalThis.history.replaceState(null, '', '#/machines');
+        const timer = fakeClock();
+        const engine = holding();
+        const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
+        const inputs = { account: 'npm', on: 'm1' };
+        const left: Ran[] = [];
+        await component.render(
+            <Composed
+                clock={() => 7}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[{ Page: Reading, routes: ['machines'] }]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                await visitor.see(heading('1 devices at 7 on machines in no app'));
+                const run = fleet.run({ inputs, name: 'accounts.sign-in' }, { kind: 'yes' });
+                timer.pass(32_000);
+                await visitor.click(button('Stop waiting'));
+                left.push(await run);
+                await visitor.gone(button('Stop waiting'));
+            },
+        );
+
+        // Then - it is over for the window, and said to be running still
+        expect(left[0]?.said).toContain('It may still be running there.');
+        expect(engine.of('accounts.sign-in')[0]?.hung()).toBe(true);
     });
 
     test('a list of the other devices that fails says so, and never that the machines did', async () => {

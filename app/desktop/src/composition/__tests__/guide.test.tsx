@@ -6,7 +6,8 @@ import type { Granted, Reached, Shell } from '../../application/gateway/shell.ts
 import { working } from '../../application/gateway/work.ts';
 import { Guide } from '../../infrastructure/inbound/window/pages/guide/guide.tsx';
 import type { Walked } from '../../infrastructure/inbound/window/pages/guide/guiding.ts';
-import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
+import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
+import type { Lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import { networkOf } from '../../infrastructure/outbound/shell/macos.ts';
 import { ANSWERED_EVERY } from '../answered.ts';
 import { guiding } from '../guide.ts';
@@ -29,7 +30,7 @@ type Stood = {
     readonly asked: (readonly [call: string, input: unknown, word: unknown])[];
     readonly pressed: string[];
     readonly shell: Shell;
-    readonly transport: Transport;
+    readonly transport: Lined;
 };
 
 // value: a macOS and an engine that stand in: the shell remembers each press that reaches it and what it keeps, an ask
@@ -78,7 +79,7 @@ function stood(found: Reached | readonly Reached[]): Stood {
             permissions: async () => await Promise.resolve(granted),
             system: 'macos',
         },
-        transport: (call, input, heard, word) => {
+        transport: lined((call, input, heard, word) => {
             if (call === 'setup.init') {
                 asked.push([call, input, word]);
             }
@@ -89,7 +90,7 @@ function stood(found: Reached | readonly Reached[]): Stood {
                 heard({ kind: 'line', line: TREE });
             }
             return () => undefined;
-        },
+        }),
     };
 }
 
@@ -124,10 +125,10 @@ describe('guide', () => {
         const calls: string[] = [];
         const { stop } = launchedOn({
             ...on,
-            transport: (call, ...args) => {
+            transport: lined((call, ...args) => {
                 calls.push(call);
                 return on.transport(call, ...args);
-            },
+            }),
         });
         stop();
 

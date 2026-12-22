@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import type { Pending } from '../../../../../application/fleet/read.ts';
 import { actsOf } from '../../watched.ts';
 import { engineFleet } from '../fleet.ts';
 import { clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
@@ -7,6 +8,18 @@ import { told } from './told.ts';
 
 const signins = (state: string) =>
     line({ answer: { signins: [{ label: 'npm', provider: 'npm', state, who: '' }] } });
+
+const SIGN_IN = { name: 'accounts.sign-in', inputs: { account: 'npm', on: 'm1' } };
+
+// value: a window whose acts are wired, over its devices read.
+function signed() {
+    const engine = holding();
+    const timer = clock();
+    const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
+    heard(fleet.devices);
+    engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+    return { engine, fleet, timer };
+}
 
 async function stopped() {
     const { engine, fleet } = told();
@@ -153,8 +166,65 @@ describe('acted', () => {
         await run;
         lists()[1]?.tell(signins('signed-in'));
 
-        // Then - the page says what became of it
+        // Then - the page says what became of it, and kept the last list, as old as it is, meanwhile
         expect(lists()).toHaveLength(2);
+        expect(reads.map((read) => read.kind)).toStrictEqual(['waiting', 'read', 'read', 'read']);
+        expect(reads[2]).toMatchObject({ kept: true, value: [{ signedIn: false }] });
         expect(valueOf(last(reads))).toMatchObject([{ id: 'npm', signedIn: true }]);
+    });
+
+    test('an act that changes no account asks for none again', async () => {
+        // Given - the accounts of a machine, read
+        const { engine, fleet } = signed();
+        const reads = heard(fleet.accounts('m1'));
+        engine.of('accounts.list')[0]?.tell(signins('signed-in'));
+        const run = fleet.run({ name: 'upkeep.set', inputs: { at: '03:00' } }, { kind: 'yes' });
+        engine.of('upkeep.set')[0]?.tell(line({ answer: {} }));
+        await run;
+
+        // Then - one question to the guest, and the list never withdrawn
+        expect(engine.of('accounts.list')).toHaveLength(1);
+        expect(last(reads)).toMatchObject({ kind: 'read', kept: false });
+    });
+
+    test('a list that cannot be read again says so, and never passes for the last one', async () => {
+        // Given - npm signed out, then a sign-in after which the guest does not answer
+        const { engine, fleet, timer } = signed();
+        const reads = heard(fleet.accounts('m1'));
+        engine.of('accounts.list')[0]?.tell(signins('signed-out'));
+        const run = fleet.run(SIGN_IN, { kind: 'yes' });
+        engine.of('accounts.sign-in')[0]?.tell(line({ answer: { code: '' } }));
+        await run;
+        timer.pass(32_000);
+
+        // Then - unread, with a way to ask again
+        expect(last(reads)).toMatchObject({ kind: 'unread', said: 'No response.' });
+    });
+
+    test('a sign-in that waits for a person says where to go, and can be left', async () => {
+        // Given - a sign-in the engine names, whose service waits for an answer for good
+        const { engine, fleet, timer } = signed();
+        const waits: (Pending | undefined)[] = [];
+        fleet.waiting?.((read) => {
+            waits.push(read);
+        });
+        const run = fleet.run({ ...SIGN_IN, windowService: 'npm registry' }, { kind: 'yes' });
+        timer.pass(600_000);
+        const long = waits.at(-1);
+        const held = engine.of('accounts.sign-in')[0];
+        const open = held?.hung() === false;
+        long?.leave?.();
+
+        // Then - nothing left it before the owner did, and leaving never says it stopped
+        expect(open).toBe(true);
+        expect(long?.acting).toBe(
+            'npm registry may be waiting for an answer. Sign in from a terminal on development-linux, or stop waiting.',
+        );
+        await expect(run).resolves.toStrictEqual({
+            kind: 'refused',
+            said: 'Spwn no longer waits for the sign-in to npm registry on development-linux. It may still be running there.',
+        });
+        expect(held?.hung()).toBe(true);
+        expect(waits.at(-1)?.acting).toBeUndefined();
     });
 });

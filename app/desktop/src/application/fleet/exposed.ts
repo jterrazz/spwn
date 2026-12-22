@@ -69,3 +69,16 @@ export type Leftover = {
     readonly machine: string;
     readonly size: Served<number>;
 };
+
+// value: an image of this Mac: `unproved` when the engine cannot tell whether Spwn made the guest under its name.
+export type ImageState = 'absent' | 'fetching' | 'here' | 'interrupted' | 'older';
+
+export type Image = {
+    readonly name: string;
+    readonly repair?: string;
+    readonly size: Served<number>;
+    readonly state: ImageState;
+    readonly unproved?: true;
+    readonly system: string;
+    readonly usedBy: Served<readonly string[]>;
+};

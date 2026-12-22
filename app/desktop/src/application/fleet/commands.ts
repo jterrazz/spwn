@@ -53,6 +53,10 @@ function shell(value: string): string {
     return /^[\w@./:,+…-]+$/u.test(value) ? value : quoted(value);
 }
 
+// value: the name typed again for a guest whose maker the engine cannot tell.
+const doubted = (call: Call): string =>
+    call.unproved ? ` --unproved ${shell(one(call, 'image'))}` : '';
+
 // invariant: inside double quotes the shell still reads a quote, a dollar, a backtick and a backslash: each is escaped.
 function quoted(value: string): string {
     return `"${value.replaceAll(/["$`\\]/gu, String.raw`\$&`)}"`;
@@ -122,8 +126,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'devices.link': (call) => `devices link ${shell(one(call, 'name'))}`,
     'devices.reach': (call) => `devices reach ${shell(one(call, 'device'))}`,
     'images.delete': (call) =>
-        `images delete ${shell(one(call, 'image'))} --confirm ${shell(one(call, 'image'))}`,
-    'images.update': (call) => `images update ${one(call, 'image')}`,
+        `images delete ${shell(one(call, 'image'))} --confirm ${shell(one(call, 'image'))}${doubted(call)}`,
+    'images.update': (call) => `images update ${one(call, 'image')}${doubted(call)}`,
     'machinefile.apply': applying,
     'machinefile.follow': (call) => followWords(one(call, 'machinefile'), one(call, 'machine')),
     'machines.create': creating,

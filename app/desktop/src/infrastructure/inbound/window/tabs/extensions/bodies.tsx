@@ -95,6 +95,7 @@ function SignedIn({
                                 here.held.run({
                                     inputs: { account: one.id, on: here.spot.id },
                                     name: 'accounts.sign-in',
+                                    windowService: one.name,
                                 });
                             }}
                             type="button"
