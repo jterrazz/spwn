@@ -31,11 +31,11 @@ establish who can reach it.
 
 ## When does a Mac share for its guest?
 
-| `tailscale status` on the guest                                        | Who serves the share                                        |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------- |
-| It is signed in                                                        | The guest                                                   |
-| There is no Tailscale, or it says `Logged out.`                        | [Its Mac](internal/application/networks.ts), if signed in   |
-| Anything else, such as stopped, waiting for approval or out of reach   | Nobody. The share is refused and the Mac is asked nothing   |
+| `tailscale status` on the guest                                      | Who serves the share                                      |
+| -------------------------------------------------------------------- | --------------------------------------------------------- |
+| It is signed in                                                      | The guest                                                 |
+| There is no Tailscale, or it says `Logged out.`                      | [Its Mac](internal/application/networks.ts), if signed in |
+| Anything else, such as stopped, waiting for approval or out of reach | Nobody. The share is refused and the Mac is asked nothing |
 
 The Mac serves the guest's port from its own Tailscale, at its own link, and
 only for a guest reachable behind it. The answer, the list and the page then say

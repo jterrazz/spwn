@@ -67,7 +67,10 @@ export function ports(answer: string): Document {
         ...answered.owed.map((one) => [
             text({ text: String(one.port) }),
             badge({ text: `${said(audiences, one.to).text} · still served`, tone: warn }),
-            text({ quiet: true, text: `taken back at the next beat, on ${String(one.served)}${by(one.through)}` }),
+            text({
+                quiet: true,
+                text: `taken back at the next beat, on ${String(one.served)}${by(one.through)}`,
+            }),
             text(),
         ]),
         ...answered.listening.map((one) => [

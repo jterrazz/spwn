@@ -1,8 +1,8 @@
 import { remember, strict, wire } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
-import { audience, needsYou, unreadable } from '../../contract/ports.ts';
 import type { Ports as Answered } from '../../contract/answered.ts';
+import { audience, needsYou, unreadable } from '../../contract/ports.ts';
 import { onMachine } from '../domain/address.ts';
 import type { Listener } from '../domain/listeners.ts';
 import type { Entry } from '../domain/ports.ts';

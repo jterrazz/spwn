@@ -4,14 +4,7 @@ import type { Machine } from '@spwn/core/engine/extensiontest';
 import { audience } from '../../../contract/ports.ts';
 import { declared } from '../../../internal/application/declaration.ts';
 import { ports as drawn } from '../../../internal/infrastructure/page/ports.ts';
-import {
-    address,
-    guestOf,
-    neighbour,
-    openedOn,
-    servedBy,
-    signedInMac,
-} from '../__setup__/mac.ts';
+import { address, guestOf, neighbour, openedOn, servedBy, signedInMac } from '../__setup__/mac.ts';
 import type { Mac } from '../__setup__/mac.ts';
 import { failure, share, unbounded } from '../__setup__/machines.ts';
 
@@ -87,9 +80,7 @@ describe('through', () => {
             'ports.still-shared: dev: 9000, still reached by private through This Mac',
         );
         expect(listed.owed.map((one) => one.through)).toStrictEqual(['This Mac']);
-        expect(page).toContain(
-            '"taken back at the next beat, on 40000 · through This Mac"',
-        );
+        expect(page).toContain('"taken back at the next beat, on 40000 · through This Mac"');
     });
 
     test.each(none)('a guest signed out by its own words is shared by its Mac: %j', async (own) => {
@@ -129,9 +120,7 @@ describe('through', () => {
         const p = await openedOn(mac);
 
         // When - its port is shared
-        const refused = await failure(
-            share(p, guestOf('dev').unplug(), '9000', audience.private),
-        );
+        const refused = await failure(share(p, guestOf('dev').unplug(), '9000', audience.private));
 
         // Then - it is refused in the guest's name, and the Mac ran nothing
         expect(refused).toBe('ports.unreadable: dev: the machine does not answer');
@@ -142,7 +131,10 @@ describe('through', () => {
         // Given - a guest with no Tailscale of its own, and one signed in to its own
         const mac = signedInMac();
         const guest = await commanded(mac);
-        const own = await commanded(mac, { exit: 0, output: '100.64.0.9  dev  admin@  linux  -\n' });
+        const own = await commanded(mac, {
+            exit: 0,
+            output: '100.64.0.9  dev  admin@  linux  -\n',
+        });
         const words = ['ports', 'share', '9000', '--on', 'dev', '--to', 'public'];
 
         // When - each is shared to the internet with no word given
@@ -151,7 +143,8 @@ describe('through', () => {
         const before = [...mac.ran];
 
         // Then - the first names the Mac beside what opens, the second names none, and the Mac ran nothing
-        const opens = 'public: port 9000 of the machine, reached by anyone on the internet once shared';
+        const opens =
+            'public: port 9000 of the machine, reached by anyone on the internet once shared';
         expect([exit, answered]).toStrictEqual([2, '']);
         expect(asked).toBe(
             `confirmation.word-needed: ${opens}, through This Mac, as dev has no Tailscale signed in`,
@@ -167,7 +160,15 @@ describe('through', () => {
 
         // When - it is shared to the internet with its word
         const [exit, answered] = await guest.command(
-            ...['ports', 'share', '9000', '--on', 'dev', '--to', 'public', '--confirm', 'public'],
+            'ports',
+            'share',
+            '9000',
+            '--on',
+            'dev',
+            '--to',
+            'public',
+            '--confirm',
+            'public',
         );
 
         // Then - the Mac funnels it, and the answer names the Mac
@@ -182,7 +183,13 @@ describe('through', () => {
 
         // When - it is shared to the internet with no word given
         const [exit, , refused] = await guest.command(
-            ...['ports', 'share', '9000', '--on', 'dev', '--to', 'public'],
+            'ports',
+            'share',
+            '9000',
+            '--on',
+            'dev',
+            '--to',
+            'public',
         );
 
         // Then - it is refused, and no word is asked for what would not run

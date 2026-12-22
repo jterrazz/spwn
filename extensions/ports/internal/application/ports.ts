@@ -1,5 +1,6 @@
 import type { Context, Machine } from '@spwn/core/extension';
 
+import type { Ports as Answered } from '../../contract/answered.ts';
 import {
     audience,
     audiences,
@@ -15,7 +16,6 @@ import {
     unknownScheme,
     unnamed,
 } from '../../contract/ports.ts';
-import type { Ports as Answered } from '../../contract/answered.ts';
 import { onNetwork, onTailnet } from '../domain/address.ts';
 import { port, shareable } from '../domain/ports.ts';
 import type { Entry, Share } from '../domain/ports.ts';
