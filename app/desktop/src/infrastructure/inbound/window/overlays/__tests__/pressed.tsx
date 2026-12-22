@@ -12,7 +12,15 @@ export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>
 
 const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in']);
 
-const REVIEWED = new Set(['command', 'foreseen open', 'packs', 'packs met', 'root', 'script']);
+const REVIEWED = new Set([
+    'command',
+    'foreseen image',
+    'foreseen open',
+    'packs',
+    'packs met',
+    'root',
+    'script',
+]);
 
 function next(fault: string): string {
     if (READY.has(fault)) {
@@ -62,6 +70,10 @@ export async function spawn(
             await visitor.gone(content('Reading the tools in this file…'));
             sheet = document.querySelector('.spw')?.textContent ?? '';
             list = Boolean(document.querySelector('.spw .lst'));
+            if (fault === 'foreseen image') {
+                await visitor.click(content('Details'));
+                await visitor.fill(field('Image'), 'debian');
+            }
             if (fault.startsWith('batch')) {
                 await visitor.click(button('2'));
                 await visitor.click(button('Spawn 2 machines'));

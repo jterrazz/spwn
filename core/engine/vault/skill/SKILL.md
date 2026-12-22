@@ -45,9 +45,11 @@ When it fails:
 - `vault.duplicate` (refused, exit 2): the vault already keeps a secret of that name. Repair: remove the secret of that name first, or keep this one under another name.
 - `vault.appeared` (refused, exit 2): an item of that name appeared in the keychain while you typed, so it was left as it is and your value was not kept. Repair: read that item in Keychain Access, then add the secret under another name, or remove this name with `spwn vault remove <name> --yes` first.
 - `vault.blank` (refused, exit 2): nothing was typed, so nothing was kept. Repair: add it again and type its value in the field this Mac shows.
-- `vault.no-field` (failed, exit 1): this Mac could not show the field a value is typed in, so nothing was kept. Repair: add it from a build of Spwn that shows the field at this Mac.
+- `vault.no-field` (failed, exit 1): the field a value is typed in closed, or this Mac could not show it, so nothing was kept. Repair: add it again at this Mac, or from a build of Spwn that shows the field.
 - `vault.no-sign-in` (failed, exit 1): no build of Spwn reads a sign-in yet, so nothing was kept. Repair: add the secret by typing it.
-- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
+- `keychain.locked` (failed, exit 1): this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed. Repair: unlock it in Keychain Access, then run again.
+- `keychain.untrusted` (failed, exit 1): this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change. Repair: remove the item in Keychain Access, then run again.
+- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: run `spwn vault list` to see what the vault holds, then run again. If it is refused again, check in Keychain Access that your login keychain opens.
 
 ## vault remove
 
@@ -67,7 +69,9 @@ When it fails:
 
 - `vault.far` (refused, exit 2): the vault of this Mac answers this Mac alone, and was asked from another device. Repair: ask it at this Mac.
 - `vault.unknown` (not-found, exit 2): the vault keeps no secret of that name. Repair: run `spwn vault list` to read the name of each secret.
-- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
+- `keychain.locked` (failed, exit 1): this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed. Repair: unlock it in Keychain Access, then run again.
+- `keychain.untrusted` (failed, exit 1): this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change. Repair: remove the item in Keychain Access, then run again.
+- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: run `spwn vault list` to see what the vault holds, then run again. If it is refused again, check in Keychain Access that your login keychain opens.
 
 ## vault grant
 
@@ -90,7 +94,9 @@ When it fails:
 - `vault.unknown-machine` (not-found, exit 2): this Mac runs no machine of that name, and only a machine of this Mac can be approved for its secrets. Repair: run `spwn machines list` to read the name of each machine of this Mac.
 - `vault.bench-denied` (refused, exit 2): the rule for benches keeps this machine from every secret, so nothing was recorded. Repair: choose a kept machine for this account.
 - `vault.already-granted` (refused, exit 2): your approval of that machine for that secret is already recorded; no build of Spwn hands the value to a machine yet. Repair: nothing to do: run `spwn vault list` to read every grant.
-- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: use a build that can access the unlocked keychain and review `spwn vault list` before retrying.
+- `keychain.locked` (failed, exit 1): this Mac's keychain is locked, so Spwn asked it nothing more and nothing changed. Repair: unlock it in Keychain Access, then run again.
+- `keychain.untrusted` (failed, exit 1): this build of Spwn is not signed as the one that kept the item, so the keychain refused it the item, which did not change. Repair: remove the item in Keychain Access, then run again.
+- `vault.no-keychain` (failed, exit 1): the vault operation failed and may be incomplete, check the affected name. Repair: run `spwn vault list` to see what the vault holds, then run again. If it is refused again, check in Keychain Access that your login keychain opens.
 - `vault.presence-refused` (refused, exit 2): you declined at this Mac, so no approval was recorded. Repair: grant it again and accept at this Mac.
 - `vault.no-presence` (failed, exit 1): this Mac could not ask you to accept, so no approval was recorded. Repair: grant it again at this Mac, where it can ask you.
 

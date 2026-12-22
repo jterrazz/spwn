@@ -2,6 +2,7 @@ import type { Home, Ran } from '../../../../extension/machine.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { mountedIn, mounts } from '../../../../kernel/step/mounts.ts';
 import {
     failed,
     link,
@@ -112,43 +113,70 @@ export function guestDoor(machine: string, run: Run): Door {
 
 // value: each act of a guest's home, after the words it opens with. A folder not there is 72, a name not there 73, no
 // plain file 74, a file of a second name 75, a file past 64 KiB 76, a file of another account 78, a folder of another
-// disk 79, a place that holds something 80, a folder that changed while it was copied 81, a change that failed 82.
+// disk 79, or one mounted in it, a place that holds something 80, a folder that changed while it was copied 81, a
+// change that failed 82, another folder left under the name an erase gave it 87, the one erased 88, mounts that could not be read 89.
 const { basename, cp, diff, dirname, find, head, id, mkdir, mv, rm, wc } = system;
+
+// value: `n` ends well when nothing is mounted at a folder or in it, and else with the status it is refused as.
+const unmounted = `${mounts}\nn() { mounted "$1"; case $? in (0) return 0;; (${String(mountedIn)}) return 79;; (*) return 89;; esac; }`;
+
 const acts = {
     erase: [
+        unmounted,
         'w "$1" || exit 72; [ -d "$p" ] || exit 72; f=$p; c "$1"',
         'cd -P -- "$f" || exit 82; [ . -ef "$f" ] && [ ! -L "$f" ] || exit 81',
         `u=$(${id} -u); [ -z "$(${find} . ! -user "$u" -print | ${head} -n 1)" ] || exit 78`,
         `[ "$(${find} . | ${wc} -l)" -eq "$(${find} . -xdev | ${wc} -l)" ] || exit 79`,
         `d="$(${dirname} -- "$f")/.$(${basename} -- "$f").erased.$$"`,
+        `b() { if [ ! -e "$f" ] && [ ! -L "$f" ] && ${mv} -- "$d" "$f"; then exit "$1"; fi; printf %s "$$"; [ "$1" -ne 81 ] || exit 87; exit 88; }`,
+        'n "$f" || exit $?; if [ -e "$d" ] || [ -L "$d" ]; then exit 82; fi',
         `${mv} -- "$f" "$d" || exit 82`,
-        `if [ ! . -ef "$d" ]; then [ -e "$f" ] || [ -L "$f" ] || ${mv} -- "$d" "$f"; exit 81; fi`,
-        `cd / && ${rm} -rf -- "$d"`,
+        'if [ -L "$d" ] || [ ! . -ef "$d" ]; then b 81; fi; n "$d" || b $?',
+        `cd / && ${rm} -rf -- "$d" && exit 0; if [ -e "$d" ] || [ -L "$d" ]; then printf %s "$$"; exit 88; fi; exit 82`,
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],
     home: ['printf %s "$h"'],
     claims: ['c "$1"'],
     make: [`w "$1"; c "$1"; ${mkdir} -p -- "$h/$1" || exit 82`],
     move: [
+        unmounted,
         'w "$1" || exit 72; [ -d "$p" ] || exit 72; f=$p; c "$1"; c "$2"',
-        'if w "$2"; then exit 80; fi; t=$h/$2',
+        'if w "$2"; then exit 80; fi; t=$h/$2; n "$f" || exit $?',
         `[ -z "$(${find} "$f" -type l -print | ${head} -n 1)" ] || exit 71`,
         `[ -z "$(${find} "$f" ! -type d -links +1 -print | ${head} -n 1)" ] || exit 75`,
         `g=$(${dirname} -- "$t"); [ -d "$g" ] || exit 72; n="$g/.$(${basename} -- "$t").moving.$$"`,
         `${cp} -Rp -- "$f" "$n" && ${diff} -r -- "$f" "$n" > /dev/null || { ${rm} -rf -- "$n"; exit 81; }`,
+        `n "$f" || { s=$?; ${rm} -rf -- "$n"; exit "$s"; }`,
         `if [ -e "$t" ] || [ -L "$t" ]; then ${rm} -rf -- "$n"; exit 80; fi`,
         `${mv} -- "$n" "$t" || { ${rm} -rf -- "$n"; exit 82; }`,
         `${diff} -r -- "$f" "$t" > /dev/null || exit 81`,
-        `${rm} -rf -- "$f"`,
+        `n "$f" || exit 81; ${rm} -rf -- "$f"`,
     ],
     read: reading,
 } as const;
+
+// value: an erase that could not finish, with the name what is left has now, which the guest says by a number alone, and
+// the way out. Another folder that took the name meanwhile is whole there, and is never said to be a rest.
+function asideOf(machine: string, folder: string, { exit, output: told }: Ran): Error {
+    const cut = folder.lastIndexOf('/') + 1;
+    const number = /^\d+$/u.test(told) ? told : '<number>';
+    const now = `${folder.slice(0, cut)}.${folder.slice(cut)}.erased.${number}`;
+    if (exit === 87) {
+        return failed.of(
+            `${machine}: ${folder}: another folder took its name meanwhile and is whole at ~/${now}; give it its name back by hand`,
+        );
+    }
+    return failed.of(
+        `${machine}: ${folder}: what is left of it is ~/${now}; unmount what is mounted in it, then remove it by hand`,
+    );
+}
 
 // invariant: a guest's home is its own commands, run as its user, each path a word handed to its shell and never
 // written in its words, the one door of its files beside `guestDoor`: a path that is no clean path below the home is
 // refused before anything runs; a link at a path or on its way is refused and never followed; a folder another program
 // keeps is never changed; an erase is judged whole (a file of another account, a folder of another disk) before
-// anything goes, and takes the very folder it judged, so one put at its name meanwhile is given its name back and kept;
+// anything goes, and takes the very folder it judged, so one put at its name meanwhile is given its name back and kept,
+// as is one something was mounted in; what an erase could not finish is said by the name it has now;
 // a move refuses a place that holds something, and a source holding a link or a file of a second name, before anything
 // is copied, and lands the copy in one rename before the source goes; it holds to what `Home` says.
 export function guestHome(machine: string, run: Run): Home {
@@ -162,7 +190,9 @@ export function guestHome(machine: string, run: Run): Home {
         if (ran.exit === 0 || ran.exit === answered) {
             return ran;
         }
-        throw refusedAs(`${machine}: ${paths.join(' ')}`, ran.exit);
+        throw ran.exit === 87 || ran.exit === 88
+            ? asideOf(machine, paths[0] ?? '', ran)
+            : refusedAs(`${machine}: ${paths.join(' ')}`, ran.exit);
     };
     return {
         erase: async (context, folder) => {

@@ -36,11 +36,17 @@ Vault calls are local. Each refuses a caller of the link with `vault.far`,
 planned or run. The value is never an argument, an answer, a row of the
 memory or a line of the log. It goes from the field to the keychain.
 
+### What does the journal say?
+
 Adding, granting, revoking and removing each leave a line in the
 [journal](../../../primitives/journal/README.md) with the name of the secret and of
 the machine. A name the vault does not know is left out of it. A paired Mac
 that reads the journal sees the line, its time and how it ended. In place of
-both names it reads “a secret, named only on its own Mac”.
+both names it reads “a secret, named only on its own Mac”. An act of another
+brick that reaches the vault and does not declare it leaves that sentence in its line
+for every reader.
+
+### What can refuse a value?
 
 The [field](internal/infrastructure/entry/entry.ts) is shown by the
 [native door](../../../native/door/README.md#how-does-local-entry-work) to the person at the
@@ -51,8 +57,9 @@ A field closed or saved empty gives `vault.blank` and keeps nothing.
 A plan checks that a field and a keychain are
 there and asks for nothing. Without a field, as on Linux or away from the
 console, plan and use refuse with `vault.no-field`. Without a keychain they
-refuse with `vault.no-keychain`. No build reads a sign-in yet. The call still
-accepts `--from-sign-in`, refuses it with `vault.no-sign-in`, and no help offers it.
+refuse with `vault.no-keychain`. A locked keychain is said as `keychain.locked`
+before anything changes: unlock it, then run again. No build reads a sign-in
+yet. The call still accepts `--from-sign-in`, refuses it with `vault.no-sign-in`, and no help offers it.
 
 The [door](../../../native/door/README.md#what-does-the-keychain-keep) reads the item back
 and compares it with what you typed before `vault add` reports success. The
@@ -159,12 +166,15 @@ The field, the keychain and presence require macOS. To learn whether an
 item exists, the adapter asks for a status and no data. No value is read
 for a plan, an approval or a removal.
 
-- Reads and writes can fail with `keychain.locked`. A lock need not
-  prevent deletion. A missing item can count as removed. A missing
-  keychain is a failure and can leave an uninstall warning.
+- Reads and writes can fail with `keychain.locked`. A removal looks first
+  and stops there too, before it changes anything. A missing item can
+  count as removed. A missing keychain is a failure and can leave an
+  uninstall warning.
 - A build's signing identity and identifier can affect read access.
   Ad hoc builds may lose it. The program's path can affect deletion.
-  Access failures can appear as `keychain.untrusted`. Before replacing
+  Access failures appear as `keychain.untrusted`, which names the item to
+  remove in Keychain Access. Any other number macOS answers is said as it
+  is, with `vault.no-keychain`. Before replacing
   an item, the adapter tries to read it and stops on a refusal other
   than item absence.
 - The [error screen](internal/infrastructure/keychain/screened.ts)

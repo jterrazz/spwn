@@ -19,7 +19,7 @@ const steps = [
     { key: 'settings', does: 'set the time zone', run: 'timedatectl set-timezone UTC' },
 ];
 
-export const stepsOf = (fault: string) => (fault.startsWith('foreseen') ? { steps } : {});
+export const stepsOf = (fault: string) => (fault.includes('foreseen') ? { steps } : {});
 
 const plugin = (name: string, version: string, admin: boolean) => ({
     name,
@@ -31,7 +31,7 @@ const plugin = (name: string, version: string, admin: boolean) => ({
     requires: [],
 });
 
-function previewed(fault: string) {
+function previewed(fault: string, reads: number) {
     return {
         file,
         target: { system: 'ubuntu' },
@@ -52,23 +52,33 @@ function previewed(fault: string) {
                 : []),
         ],
         coverable: fault !== 'foreseen open',
-        digest: seenDigest,
+        digest: fault === 'foreseen later' && reads > 1 ? 'sha256:later' : seenDigest,
     };
 }
 
 // value: what an engine with a preview answers of it. An older one answers neither call.
 export function foresees(fault: string, plan: () => object, machine: string) {
-    if (!fault.startsWith('foreseen')) {
+    if (!fault.includes('foreseen')) {
         return {};
     }
-    const differences = fault === 'foreseen moved' ? [difference] : [];
+    let reads = 0;
+    const differences = fault.startsWith('foreseen moved') ? [difference] : [];
     return {
-        'machinefile.preview': () => previewed(fault),
+        'machinefile.preview': () => {
+            reads += 1;
+            return previewed(fault, reads);
+        },
         'machinefile.covered': () => ({
             machine,
             preview: seenDigest,
             covered: differences.length === 0,
             differences,
+            changes: differences.map((says) => ({
+                about: '@spwn/setup',
+                key: 'plugins',
+                kind: 'command',
+                says,
+            })),
             absent: [],
             plan: plan(),
         }),

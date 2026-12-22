@@ -71,8 +71,8 @@ export const unbegun = new Mode({
     when: 'the call was stopped before it left this Mac, so the far Mac was asked nothing',
 });
 
-// invariant: a call is said stopped only once the far Mac said it was running when the stop came, and that it ended
-// without its answer: what it had begun is not said undone.
+// invariant: a call is said stopped only once the far Mac said it was running when the stop came and ends by it, and that
+// it ended without its answer: what it had begun is not said undone.
 export const stopped = new Mode({
     code: 'link.stopped',
     repair: 'read why it ended after the colon, and look on the far Mac at what it had begun before asking it again',
@@ -85,5 +85,5 @@ export const unanswered = new Mode({
     code: 'link.unanswered',
     repair: 'look on the far Mac at what the call changes before asking it again: it may still be running there, or be done',
     type: failed,
-    when: 'the far Mac was sent the call, and the link ended before its answer came',
+    when: 'the far Mac was sent the call, and did not say for sure what became of it',
 });

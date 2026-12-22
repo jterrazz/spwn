@@ -91,7 +91,7 @@ function changed(source: string, line: string, into: string): string {
     if (!source.includes(line)) {
         throw new Error(`the emulated tart holds no such line: ${line}`);
     }
-    return source.replace(line, into);
+    return source.replace(line, () => into);
 }
 
 // value: the emulated `tart` of a proof, whose clone of a base from the registry makes its guest at once.
@@ -116,6 +116,17 @@ export function heldInside(source: string, release: string): string {
         source,
         "case 'exec': {",
         `case 'exec': { while (running(args[1] ?? '') && !existsSync(${JSON.stringify(release)})) { Bun.sleepSync(20); }`,
+    );
+}
+
+// value: an emulated `tart` whose first program asked inside a guest begins a command there that is no child of it, its
+// pid written in the file given, and that ends with its guest alone; the program itself holds until the guest is stopped.
+export function working(source: string, pid: string): string {
+    const command = `'echo $$ > "$1"; while [ -e "$2" ]; do sleep 0.05; done'`;
+    return changed(
+        source,
+        "case 'exec': {",
+        `case 'exec': { if (running(args[1] ?? '')) { const file = ${JSON.stringify(pid)}; if (!existsSync(file)) { Bun.spawn(['/bin/sh', '-c', ${command}, 'guest', file, join(at(args[1] ?? ''), 'running')], { detached: true, stdio: ['ignore', 'ignore', 'ignore'] }).unref(); } while (running(args[1] ?? '')) { Bun.sleepSync(20); } }`,
     );
 }
 
