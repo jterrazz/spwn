@@ -1,5 +1,6 @@
 import { withCancel } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { shownWords } from '../../../../../kernel/secret/address.ts';
 import { notMade, rootRefused, tooLong } from '../../../contract/errors.ts';
 import type { KernelClock } from '../../../contract/kernel.ts';
 import type { Command, Ran } from '../../../contract/local.ts';
@@ -37,7 +38,7 @@ async function bounded(
             return await ran;
         }
         end();
-        const words = [command.program, ...(command.args ?? [])].join(' ');
+        const words = shownWords([command.program, ...(command.args ?? [])]).join(' ');
         throw tooLong.of(`${step.name}: ${words}, past 30 minutes`);
     } finally {
         end();
@@ -52,7 +53,7 @@ function refusedBySudo(name: string, command: Command, ran: Ran): void {
     const sudo =
         ran.exit === 1 && ran.output === '' && lines.every((one) => one.startsWith('sudo: '));
     if (sudo && !/resolve host/iu.test(last)) {
-        const words = [command.program, ...(command.args ?? [])].join(' ');
+        const words = shownWords([command.program, ...(command.args ?? [])]).join(' ');
         throw rootRefused.of(
             `${name}: ${words}: ${last}. The sudo rule of this machine has to allow every command without a password (NOPASSWD: ALL). One for apt-get alone does not cover this step`,
         );

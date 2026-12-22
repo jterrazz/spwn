@@ -1,6 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
+import { shownWords } from '../../../../kernel/secret/address.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { recordUnreadable, unknown } from '../../contract/modes.ts';
@@ -75,7 +76,10 @@ export async function recordsOf(
             );
         }
     }
-    return records;
+    // value: a record an older engine wrote holds the whole address of its script.
+    return records.map((record) =>
+        record.way === 'script' ? { ...record, names: shownWords(record.names) } : record,
+    );
 }
 
 // value: the failures of a reading, said as one: the first, or every one of them joined, the first its cause.
