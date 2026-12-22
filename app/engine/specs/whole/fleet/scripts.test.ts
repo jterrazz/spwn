@@ -115,7 +115,9 @@ describe('scripts', () => {
 
         // Then - the address came on its input alone, and nothing the engine says or keeps holds what it hides
         expect([refusal(plan), refusal(installed), ended]).toStrictEqual([done, done, 0]);
-        expect(readFileSync(fed, 'utf8')).toContain(`url = "https://example.com/asked.sh?k=${planted}"`);
+        expect(readFileSync(fed, 'utf8')).toContain(
+            `url = "https://example.com/asked.sh?k=${planted}"`,
+        );
         const told = JSON.stringify([plan, installed]).includes(planted);
         const kept = [place.state, place.data].flatMap((one) => holding(one, planted));
         expect([told, kept]).toStrictEqual([false, []]);

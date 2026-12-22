@@ -33,9 +33,10 @@ async function served(...lines: readonly string[]) {
 
 // value: the lines of a plan of one step and of that step, each handed the input given.
 function handed(input: unknown): readonly string[] {
-    return [{ askpass, steps: [{ does: 'fetch it', input, run }] }, { input, run }].map((line) =>
-        JSON.stringify(line),
-    );
+    return [
+        { askpass, steps: [{ does: 'fetch it', input, run }] },
+        { input, run },
+    ].map((line) => JSON.stringify(line));
 }
 
 describe('input', () => {
@@ -45,19 +46,22 @@ describe('input', () => {
         ['a path of a guard', '/tmp/taken/spwn-supervise'],
         ['an environment', 'SUDO_ASKPASS=/tmp/taken\nPATH=/tmp/taken'],
         ['a line of the wire', '{"run":["rm","-rf","/"]}\n'],
-    ])('an input that reads as %s is fed to its step and changes nothing the child runs', async (_, said) => {
-        // Given - the child of a plan of one step, handed no input, then one that says something
+    ])(
+        'an input that reads as %s is fed to its step and changes nothing the child runs',
+        async (_, said) => {
+            // Given - the child of a plan of one step, handed no input, then one that says something
 
-        // When - each runs its step
-        const without = await served(...handed(undefined));
-        const given = await served(...handed(coded(said)));
+            // When - each runs its step
+            const without = await served(...handed(undefined));
+            const given = await served(...handed(coded(said)));
 
-        // Then - the same programs, words and environments, but the question's note that an input is given
-        const words = JSON.stringify(given.ran).replace(' (its input given privately)', '');
-        expect(words).toBe(JSON.stringify(without.ran));
-        expect(given.fed.filter((one) => one !== '')).toStrictEqual([said]);
-        expect([given.answered, given.told]).toStrictEqual([without.answered, without.told]);
-    });
+            // Then - the same programs, words and environments, but the question's note that an input is given
+            const words = JSON.stringify(given.ran).replace(' (its input given privately)', '');
+            expect(words).toBe(JSON.stringify(without.ran));
+            expect(given.fed.filter((one) => one !== '')).toStrictEqual([said]);
+            expect([given.answered, given.told]).toStrictEqual([without.answered, without.told]);
+        },
+    );
 
     test('an input of another step, one past the bound and one that is no bytes run nothing, and no word says any of it', async () => {
         // Given - a plan of one step, and lines whose input is another's, too long, no base64, no text, or cut short
@@ -75,7 +79,9 @@ describe('input', () => {
         expect(told.map(({ fed }) => fed.join(''))).toStrictEqual(told.map(() => ''));
         expect(told[0]?.answered).toBe('{}\n{"refused":true}\n');
         const said = JSON.stringify(told);
-        expect([planted, coded(planted), past].filter((one) => said.includes(one))).toStrictEqual([]);
+        expect([planted, coded(planted), past].filter((one) => said.includes(one))).toStrictEqual(
+            [],
+        );
     });
 
     test('a plan whose input is past the bound is refused before it crosses, naming the program alone', async () => {
@@ -90,6 +96,8 @@ describe('input', () => {
         });
 
         // Then - its refusal says the bound
-        expect(String(told)).toContain('fetch: its input is past the 65536 bytes a command is handed');
+        expect(String(told)).toContain(
+            'fetch: its input is past the 65536 bytes a command is handed',
+        );
     });
 });

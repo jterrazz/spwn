@@ -18,7 +18,7 @@ describe('managers', () => {
 
     // invariant: a preview asks nothing of a manager that a blank guest has no answer for: one question outside its
     // table, and no plan could be covered, so no machine could be made in one press.
-    test.each(['bun', 'uv'])(
+    test.each(['bun', 'mise', 'uv'])(
         'a file whose plugin installs by %s is previewed whole, and its plan can be covered',
         async (manager) => {
             // Given - a file that names a tool of that manager, and the plugin that brings the manager

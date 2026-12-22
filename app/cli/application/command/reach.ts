@@ -23,13 +23,13 @@ type Reached = Parameters<typeof login>[0];
 // the known hosts its pre-boot host key is kept in, as `machines.unlock` declares it.
 type Unlocking = { readonly address: string; readonly known: string };
 
-function field(document: unknown, key: string): string {
+export function field(document: unknown, key: string): string {
     const held: unknown =
         typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
     return typeof held === 'string' ? held : '';
 }
 
-function words(document: unknown, key: string): readonly string[] {
+export function words(document: unknown, key: string): readonly string[] {
     const held: unknown =
         typeof document === 'object' && document !== null ? Reflect.get(document, key) : undefined;
     return Array.isArray(held) ? held.filter((one): one is string => typeof one === 'string') : [];
@@ -71,7 +71,11 @@ async function read(run: Run, context: Context, asked: readonly string[]): Promi
     return document;
 }
 
-async function reachedOf(run: Run, context: Context, asked: readonly string[]): Promise<Reached> {
+export async function reachedOf(
+    run: Run,
+    context: Context,
+    asked: readonly string[],
+): Promise<Reached> {
     const document = await read(run, context, asked);
     return {
         address: field(document, 'address'),

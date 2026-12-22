@@ -1,6 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { sameName } from '../domain/providers/registry.ts';
 import { withReceipts } from '../domain/record.ts';
 import type { Receipt } from '../domain/record.ts';
 import { recordsOf } from './reading.ts';
@@ -18,21 +19,24 @@ type Heirs = Map<string, Install>;
 
 // value: a record with the version another holds a package at, which its receipt does not say.
 function versioned(heir: Install, leaving: Install, name: string): Install {
-    const version = leaving.versions?.find((one) => one.name === name);
-    const others = (heir.versions ?? []).filter((one) => one.name !== name);
-    return version === undefined ? heir : { ...heir, versions: [...others, version] };
+    const same = (one: { readonly name: string }) => sameName(heir.way, one.name, name);
+    const held = leaving.versions?.find(same);
+    const others = (heir.versions ?? []).filter((one) => !same(one));
+    return held === undefined ? heir : { ...heir, versions: [...others, { ...held, name }] };
 }
 
-// value: a receipt on the record of the first plugin that needs its package; whether there was one.
+// value: a receipt on the record of the first plugin that needs its package, under the name that plugin gives it; whether
+// there was one.
 function handed(
     heirs: Heirs,
     rows: readonly Install[],
     leaving: Install,
     receipt: Receipt,
 ): boolean {
-    const { name } = receipt;
-    const row = rows.find((one) => one.names.includes(name));
-    if (row === undefined) {
+    const same = (one: string) => sameName(leaving.way, one, receipt.name);
+    const row = rows.find((one) => one.names.some(same));
+    const name = row?.names.find(same);
+    if (row === undefined || name === undefined) {
         return false;
     }
     const heir = heirs.get(row.plugin) ?? row;
@@ -40,7 +44,7 @@ function handed(
     if (!receipts.some((one) => one.name === name)) {
         const before = heldBy(heir).filter((one) => one !== name);
         const next = { ...versioned(heir, leaving, name), before };
-        heirs.set(heir.plugin, withReceipts(next, [...receipts, receipt]));
+        heirs.set(heir.plugin, withReceipts(next, [...receipts, { ...receipt, name }]));
     }
     return true;
 }

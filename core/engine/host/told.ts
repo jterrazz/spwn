@@ -50,6 +50,7 @@ export class Witness {
     readonly #owners = new Map<Step, string>();
     readonly #copies = new Set<string>();
     readonly #plugins = new Map<string, Brought>();
+    readonly #silences = new Set<string>();
     readonly #sources = new Map<string, Source>();
 
     source(one: Source): void {
@@ -76,8 +77,14 @@ export class Witness {
         this.#copies.add(says);
     }
 
-    copies(): ReadonlySet<string> {
-        return this.#copies;
+    // value: a sentence of the plan about a source of packages that was not asked or did not answer, and nothing else.
+    silent(says: string): void {
+        this.#silences.add(says);
+    }
+
+    // value: the sentences that are no difference on a machine nobody used yet, its steps the `same` or not.
+    usual(same: boolean): ReadonlySet<string> {
+        return new Set([...this.#copies, ...(same ? this.#silences : [])]);
     }
 
     owner(step: Step): string | undefined {
