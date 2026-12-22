@@ -1,5 +1,5 @@
 import { bind as bindCall, bindPlan } from '../kernel/call/call.ts';
-import type { InputOf, Inputs, Plan } from '../kernel/call/call.ts';
+import type { InputOf, Inputs, Plan, Sight } from '../kernel/call/call.ts';
 import type { Plans, Unplanned } from '../kernel/call/declaration.ts';
 import { marshal } from '../kernel/call/json.ts';
 import { declare, read as readSection } from '../kernel/configuration/configuration.ts';
@@ -17,8 +17,9 @@ type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
     // value: what the call sees of the machine as it asks for the word it waits for, said after what it is about to
-    // do; it changes nothing, and nothing is said for an empty sentence.
-    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<string>;
+    // do, or the mark of the very thing it would destroy, which `run` holds against that thing by `unchanged`; it
+    // changes nothing, and nothing is said for an empty sentence.
+    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Sight>;
 };
 
 type Foretold<I extends Inputs, Out> = Answers<I, Out> & {

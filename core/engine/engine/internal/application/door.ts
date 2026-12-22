@@ -3,6 +3,7 @@ import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
+    changed,
     failed,
     link,
     noDoor,
@@ -113,11 +114,17 @@ export function guestDoor(machine: string, run: Run): Door {
 // value: each act of a guest's home, after the words it opens with. A folder not there is 72, a name not there 73, no
 // plain file 74, a file of a second name 75, a file past 64 KiB 76, a file of another account 78, a folder of another
 // disk 79, a place that holds something 80, a folder that changed while it was copied 81, a change that failed 82.
-const { basename, cp, diff, dirname, find, head, id, mkdir, mv, rm, wc } = system;
+const { basename, cp, diff, dirname, find, head, id, mkdir, mv, rm, stat, wc } = system;
+
+// value: what the folder stood in is, in the words of a Linux guest or else of a Mac's: its device, its number and when
+// it was made, for a number is given again once its folder went.
+const identity = `$(${stat} -c %d:%i:%W . 2> /dev/null || ${stat} -f %d:%i:%B .)`;
+
 const acts = {
     erase: [
         'w "$1" || exit 72; [ -d "$p" ] || exit 72; f=$p; c "$1"',
         'cd -P -- "$f" || exit 82; [ . -ef "$f" ] && [ ! -L "$f" ] || exit 81',
+        `[ -z "$2" ] || [ "${identity}" = "$2" ] || exit 81`,
         `u=$(${id} -u); [ -z "$(${find} . ! -user "$u" -print | ${head} -n 1)" ] || exit 78`,
         `[ "$(${find} . | ${wc} -l)" -eq "$(${find} . -xdev | ${wc} -l)" ] || exit 79`,
         `d="$(${dirname} -- "$f")/.$(${basename} -- "$f").erased.$$"`,
@@ -127,6 +134,10 @@ const acts = {
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],
     home: ['printf %s "$h"'],
+    identity: [
+        'w "$1" || exit 1; [ -d "$p" ] || exit 1',
+        `cd -P -- "$p" || exit 82; printf %s "${identity}"`,
+    ],
     claims: ['c "$1"'],
     make: [`w "$1"; c "$1"; ${mkdir} -p -- "$h/$1" || exit 82`],
     move: [
@@ -150,36 +161,52 @@ const acts = {
 // keeps is never changed; an erase is judged whole (a file of another account, a folder of another disk) before
 // anything goes, and takes the very folder it judged, so one put at its name meanwhile is given its name back and kept;
 // a move refuses a place that holds something, and a source holding a link or a file of a second name, before anything
-// is copied, and lands the copy in one rename before the source goes; it holds to what `Home` says.
-export function guestHome(machine: string, run: Run): Home {
+// is copied, and lands the copy in one rename before the source goes; it holds to what `Home` says. The identity of a
+// folder begins with the creation of its machine, for two guests of one image number their folders alike.
+export function guestHome(machine: string, run: Run, creation = ''): Home {
+    const made = `${creation}/`;
     const act = async (
         context: Context,
         name: keyof typeof acts,
-        ...paths: readonly string[]
+        paths: readonly string[] = [],
+        words: readonly string[] = [],
     ): Promise<Ran> => {
-        const ran = await inHome(machine, run, context, { lines: acts[name], paths });
-        const answered = { holds: 1, read: 73 }[name as string];
+        const ran = await inHome(machine, run, context, { lines: acts[name], paths, words });
+        const answered = { holds: 1, identity: 1, read: 73 }[name as string];
         if (ran.exit === 0 || ran.exit === answered) {
             return ran;
         }
         throw refusedAs(`${machine}: ${paths.join(' ')}`, ran.exit);
     };
     return {
-        erase: async (context, folder) => {
-            await act(context, 'erase', folder);
+        erase: async (context, folder, is) => {
+            if (is !== undefined && (is === made || !is.startsWith(made))) {
+                throw changed.of(`${machine}: ${folder}`);
+            }
+            await act(context, 'erase', [folder], is === undefined ? [] : [is.slice(made.length)]);
         },
         holds: async (context, folder) => {
-            const ran = await act(context, 'holds', folder);
+            const ran = await act(context, 'holds', [folder]);
             return ran.exit === 0;
         },
+        identity: async (context, folder) => {
+            const { exit, output } = await act(context, 'identity', [folder]);
+            if (exit !== 0) {
+                return '';
+            }
+            if (!/^\d+:\d+:\S+$/u.test(output)) {
+                throw failed.of(`${machine}: ${folder} answered no identity`);
+            }
+            return `${made}${output}`;
+        },
         make: async (context, folder) => {
-            await act(context, 'make', folder);
+            await act(context, 'make', [folder]);
         },
         move: async (context, from, to) => {
-            await act(context, 'move', from, to);
+            await act(context, 'move', [from, to]);
         },
         read: async (context, file) => {
-            const ran = await act(context, 'read', file);
+            const ran = await act(context, 'read', [file]);
             return ran.exit === 0
                 ? [decoded(`${machine}: ${file}`, ran.output), true]
                 : [new Uint8Array(), false];
@@ -191,7 +218,7 @@ export function guestHome(machine: string, run: Run): Home {
                 return ['', false];
             }
             const name = path.slice(prefix.length);
-            await act(context, 'claims', name);
+            await act(context, 'claims', [name]);
             return [name, true];
         },
     };

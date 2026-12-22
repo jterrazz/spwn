@@ -64,6 +64,7 @@ async function homeOf(given: Handed): Promise<Home> {
         return guestHome(
             given.machine,
             async (context, command) => await given.fleet.run(context, given.machine, command),
+            given.creation,
         );
     }
     if (given.homed === undefined) {

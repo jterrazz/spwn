@@ -1,12 +1,26 @@
 import { isGiven, isNamed, nameNeeded, needed, wordNeeded } from '../confirmation/confirmation.ts';
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
+import type { FailureError } from '../failure/failure.ts';
 import type { Mode } from '../failure/mode.ts';
 import { decode } from './inputs.ts';
 import { badInput, field, worded } from './meta.ts';
 import type { Meta } from './meta.ts';
 
 type Document = Readonly<Record<string, unknown>>;
+
+// value: what a call sees as it asks for its word: a sentence said after what it is about to do, or the mark of the
+// very thing it is about, which goes back with the word.
+export type Sight = string | { readonly seen: string };
+
+// value: the question of a call that waits for its word, with what it sees; an empty sentence and an empty mark add
+// nothing.
+export function question(mode: Mode, consequence: string, now: Sight): FailureError {
+    if (typeof now !== 'string') {
+        return now.seen === '' ? mode.of(consequence) : mode.asking(consequence, now.seen);
+    }
+    return mode.of(now === '' ? consequence : `${consequence}; ${now}`);
+}
 
 export function decoded(meta: Meta, raw: string): Document {
     try {

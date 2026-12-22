@@ -1,7 +1,8 @@
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { held as heldFailure } from '../failure/failure.ts';
-import { awaited, decoded } from './awaited.ts';
+import { awaited, decoded, question } from './awaited.ts';
+import type { Sight } from './awaited.ts';
 import type { Declaration, Plans, Unplanned } from './declaration.ts';
 import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
@@ -12,6 +13,7 @@ import { isPanic } from './panic.ts';
 import { isPlanning } from './planning.ts';
 
 export { asksFor } from './awaited.ts';
+export type { Sight } from './awaited.ts';
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export { told } from './inputs.ts';
@@ -33,7 +35,7 @@ type Bound = {
         input: Document,
         each: (document: unknown) => void,
     ) => Promise<unknown>;
-    readonly sees?: ((context: Context, input: Document) => Promise<string>) | undefined;
+    readonly sees?: ((context: Context, input: Document) => Promise<Sight>) | undefined;
 };
 
 // invariant: decode fills every declared input and nothing else, each with its declared kind.
@@ -65,7 +67,7 @@ function declared(meta: Meta, thrown: unknown): unknown {
 }
 
 // invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
-// only to ask: a word given runs the call whatever it would have seen.
+// only to ask: a word given runs the call whatever it would have seen, and a call that gives a mark judges it itself.
 async function asked(
     bound: Bound,
     context: Context,
@@ -78,7 +80,7 @@ async function asked(
     }
     const [mode, consequence] = waits;
     const now = (await bound.sees?.(context, document)) ?? '';
-    throw mode.of(now === '' ? consequence : `${consequence}; ${now}`);
+    throw question(mode, consequence, now);
 }
 
 async function invoked(
@@ -164,7 +166,7 @@ function composed<I extends Inputs>(
 
 function seeing<I extends Inputs>(
     d: Declaration<I, unknown>,
-    sees: ((context: Context, input: InputOf<I>) => Promise<string>) | undefined,
+    sees: ((context: Context, input: InputOf<I>) => Promise<Sight>) | undefined,
 ): Bound['sees'] {
     return sees === undefined
         ? undefined
@@ -176,7 +178,7 @@ const once: How = { follows: false, plans: false, watch: false };
 export function bind<const I extends Inputs, Out>(
     d: Unplanned<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
-    sees?: (context: Context, input: InputOf<I>) => Promise<string>,
+    sees?: (context: Context, input: InputOf<I>) => Promise<Sight>,
 ): Handler {
     return composed(
         d,
@@ -191,7 +193,7 @@ export function bindPlan<const I extends Inputs, Out>(
     d: Plans<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
     plan: (context: Context, input: InputOf<I>) => Promise<Plan>,
-    sees?: (context: Context, input: InputOf<I>) => Promise<string>,
+    sees?: (context: Context, input: InputOf<I>) => Promise<Sight>,
 ): Handler {
     return composed(
         d,

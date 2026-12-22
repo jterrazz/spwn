@@ -43,7 +43,8 @@ export type HeldFile = {
 // - `make`, `private`: the folder is made with every folder on its way that is not there, each made or opened with no
 //   link followed, closed to others (`private`: to everyone but the owner, mode 0700); one there is kept as it is.
 // - `unpack`: the archive lands whole at `into`, a name nothing holds, or nothing lands.
-// - `erase`: a discard, so a folder goes by one path under one rule.
+// - `erase`: a discard, so a folder goes by one path under one rule; with an identity, a folder of another one is
+//   `changed` and nothing goes.
 // - `move`: no file is lost: every file is copied beside `to`, read back and held to its sum, landed in one rename
 //   that never replaces, and only then taken from `from`, each file only while its bytes still sum to what landed;
 //   `from` is reached only by the name it has, never by another case or form of it.
@@ -64,7 +65,7 @@ export type Files = {
     // invariant: the same path and size checks as read, without retaining the contents.
     readonly digest?: (context: Context, name: string, most: number) => Promise<string>;
     readonly discard: (context: Context, folder: string) => Promise<void>;
-    readonly erase: (context: Context, folder: string) => Promise<void>;
+    readonly erase: (context: Context, folder: string, identity?: Identity) => Promise<void>;
     readonly exchange: (context: Context, one: string, other: string) => Promise<void>;
     readonly nonce?: () => Uint8Array;
     readonly holdFile?: (context: Context, root: string, name: string) => Promise<HeldFile>;

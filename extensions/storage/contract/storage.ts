@@ -1,4 +1,4 @@
-import { defineConfiguration, failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
+import { changed, defineConfiguration, failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
 import { cacheFolder, emptied, listed, moving } from './acts.ts';
 
@@ -230,7 +230,7 @@ export const erase = {
     confirm: (input: PluginInput) => ({
         consequence: `what ${input.plugin} keeps in the home, which nothing rebuilds: ${listed(input.plugin)}`,
     }),
-    errors: [noData, linked, homeless, notErased],
+    errors: [noData, linked, homeless, notErased, changed],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
     mark: 'plans',
