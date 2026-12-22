@@ -52,7 +52,7 @@ describe('vault', () => {
         expect(JSON.stringify([machine, device])).not.toContain('hunter2');
     });
 
-    test("the vault's row declares a name, a kind, who it is granted to and when it was kept, and no value", () => {
+    test("the vault's row declares a name, a kind, who it is granted to, where a program reads it and when it was kept, and no value", () => {
         // Given - the contract of vault.list, as the engine of this tree declares it
         const contract = readFileSync(
             new URL('../../../../../../../../core/engine/vault/contract/vault.ts', import.meta.url),
@@ -67,8 +67,8 @@ describe('vault', () => {
             (found) => found.groups?.name ?? '',
         );
 
-        // Then - four fields, none a value; and the call is a read
-        expect(fields.toSorted()).toStrictEqual(['added', 'granted', 'kind', 'name']);
+        // Then - five fields, none a value; and the call is a read
+        expect(fields.toSorted()).toStrictEqual(['added', 'file', 'granted', 'kind', 'name']);
         expect(contract).toMatch(/mark: 'reads',\s+name: 'vault\.list'/u);
     });
 });

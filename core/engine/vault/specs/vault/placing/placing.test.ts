@@ -16,6 +16,7 @@ import { join } from 'node:path';
 
 import { ending, giving, looking, taking } from '../../../internal/domain/placing.ts';
 
+const temporary = realpathSync(tmpdir());
 const encoder = new TextEncoder();
 const value = Uint8Array.from([0, 10, 255, ...encoder.encode('made up, never real\n\n'), 0]);
 const made: string[] = [];
@@ -28,7 +29,7 @@ afterEach(() => {
 
 // value: a folder of this computer that stands for the memory of a Linux machine, its list of mounts, and its list of swaps with none on.
 function machine(system = 'Linux') {
-    const at = mkdtempSync(join(realpathSync(tmpdir()), 'placing-'));
+    const at = mkdtempSync(join(temporary, 'placing-'));
     made.push(at);
     const swaps = join(at, 'swaps');
     writeFileSync(swaps, 'Filename Type Size Used Priority\n');
