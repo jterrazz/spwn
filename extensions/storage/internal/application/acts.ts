@@ -36,11 +36,11 @@ async function holds(context: Context, home: Home, folder: string): Promise<bool
 // invariant: an erase takes a plugin's folders of the table through the home of the door alone. Every folder is
 // judged before any goes: one that is a link, or behind one, refuses the whole erase, and a folder not there is no
 // folder to erase.
-export async function erase(
+export async function erasable(
     context: Context,
     machine: Machine,
     input: PluginInput,
-): Promise<Erased> {
+): Promise<{ readonly folders: readonly string[]; readonly home: Home }> {
     const kept = keeps.find((one) => one.plugin === input.plugin);
     if (kept === undefined) {
         throw noData.of(input.plugin);
@@ -52,8 +52,17 @@ export async function erase(
             there.push(folder);
         }
     }
+    return { folders: there, home };
+}
+
+export async function erase(
+    context: Context,
+    machine: Machine,
+    input: PluginInput,
+): Promise<Erased> {
+    const { folders, home } = await erasable(context, machine, input);
     const erased: string[] = [];
-    for (const folder of there) {
+    for (const folder of folders) {
         try {
             await home.erase(context, folder);
         } catch (error) {
@@ -114,7 +123,11 @@ function parentOf(at: string): string {
 // or the place the tool still keeps it, or one inside the other, is nothing to move; a link at either place or on
 // their way refuses it, and so does anything already at the place, which a move never replaces. Every refusal comes
 // before the first file is copied, and the door keeps the source whole until every file landed with its bytes.
-export async function move(context: Context, machine: Machine, input: PluginInput): Promise<Moved> {
+export async function movable(
+    context: Context,
+    machine: Machine,
+    input: PluginInput,
+): Promise<{ readonly from: string; readonly home: Home; readonly to: string }> {
     const left = leaves.find((one) => one.plugin === input.plugin);
     if (left === undefined) {
         throw notLeft.of(input.plugin);
@@ -127,14 +140,19 @@ export async function move(context: Context, machine: Machine, input: PluginInpu
     if (await holds(context, home, to)) {
         throw held.of(to);
     }
+    return { from: left.folder, home, to };
+}
+
+export async function move(context: Context, machine: Machine, input: PluginInput): Promise<Moved> {
+    const { from, home, to } = await movable(context, machine, input);
     try {
         const parent = parentOf(to);
         if (parent !== '.') {
             await home.make(context, parent);
         }
-        await home.move(context, left.folder, to);
+        await home.move(context, from, to);
     } catch (error) {
-        throw notMoved.because(left.folder, error);
+        throw notMoved.because(from, error);
     }
-    return { machine: machine.name(), plugin: input.plugin, from: left.folder, to };
+    return { machine: machine.name(), plugin: input.plugin, from, to };
 }
