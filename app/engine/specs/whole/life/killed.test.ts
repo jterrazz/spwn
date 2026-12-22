@@ -88,6 +88,7 @@ describe('killed', () => {
         await Bun.sleep(3000);
         const kept = [existsSync(join(bench, 'running')), ends(runs)];
         const listed = await call(place, '{"call":"images.list","input":{}}');
+        const doctor = await call(place, '{"call":"engine.doctor","input":{"path":""}}');
         const refused = await call(
             place,
             '{"call":"images.update","input":{"image":"ubuntu-24.04"}}',
@@ -102,6 +103,7 @@ describe('killed', () => {
             up,
             kept,
             listed.includes(`"name":"${name}"`) && listed.includes('"state":"interrupted"'),
+            [listed, doctor].every((said) => said.includes(`spwn images delete ${name} --confirm`)),
             codeOf(refused),
             deleted,
             ends(runs),
@@ -109,6 +111,7 @@ describe('killed', () => {
         ]).toStrictEqual([
             true,
             [true, []],
+            true,
             true,
             'image.build-left',
             `{"answer":{"name":"${name}"}}`,

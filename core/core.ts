@@ -287,7 +287,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
         run: async (context, name, command) => await said(name, ranOn(context, name, command)),
-        settle: disks.settle,
+        ...disks.opening,
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),

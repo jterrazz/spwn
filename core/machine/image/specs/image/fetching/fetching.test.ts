@@ -34,6 +34,7 @@ function held(own: Own): Gated {
                 await gate.promise;
                 await own.fetch(asked, image, beside);
             },
+            copying: async (name, act) => await own.copying(name, act),
             held: async (asked, name) => await own.held(asked, name),
             left: async (asked) => await own.left(asked),
             recorded: async (asked, name) => await own.recorded(asked, name),

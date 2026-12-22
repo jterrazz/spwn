@@ -3,11 +3,17 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { buildLeft } from '../../../contract/modes.ts';
-import { needsOf, settled } from '../../../internal/infrastructure/own/interrupted.ts';
+import { buildsLeft, settled } from '../../../internal/infrastructure/own/interrupted.ts';
 import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
 
 const context = background();
-const row = { name: devGuest, source: base, state: 'interrupted', system: '' };
+const row = {
+    name: devGuest,
+    repair: `If nothing of yours is in ${devGuest}, run \`spwn images delete ${devGuest} --confirm ${devGuest}\`. It removes that guest alone. Your images and machines stay.`,
+    source: base,
+    state: 'interrupted',
+    system: '',
+};
 
 // value: dev held whole, and the guest its next build was cut in, up, its identity kept as `proof` says; and what
 // settles it as an engine that opens does, `free` saying whether nothing else holds the turn and the images.
@@ -53,7 +59,10 @@ async function cut(proof: 'none' | 'other' | 'same') {
         ask: async () => await code(images.build(context, { machinefile: devFile })),
         built,
         images,
-        needs: async () => await needsOf(context, leaving),
+        needs: async () => {
+            const left = await buildsLeft(context, leaving);
+            return left.filter((one) => one.urgent);
+        },
         settles,
         standing,
         technology,

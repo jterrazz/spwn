@@ -1,27 +1,16 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held, refused as refusal } from '../../../../../kernel/failure/failure.ts';
-import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { buildLeft, nameHeld, occupied, running } from '../../../contract/modes.ts';
-import { buildGuestOf, fetched, nextGuestOf } from '../../domain/image.ts';
-import type { Handed } from './build.ts';
+import { buildGuestOf } from '../../domain/image.ts';
+import { copies, copyRemoved, nextOf, nextRemoved } from './copy.ts';
+import { fixed, folded, foundAt, removed, sight } from './found.ts';
+import type { Claims, Naming } from './found.ts';
 import { leftOf, taken } from './interrupted.ts';
 import type { Leaving } from './interrupted.ts';
 import { withdraw } from './reclaim.ts';
-import type { ImageRecord } from './record.ts';
-import { attempt, refused } from './undo.ts';
-
-// value: what is read to say who holds an image's name: the records, the guests, and whose a guest is by the records
-// of the machines, `build` for one an image was being built in.
-export type Naming = {
-    readonly book: Book<ImageRecord>;
-    readonly holds: Handed['holds'];
-    readonly opened: Hypervisor;
-    readonly underway?: Handed['underway'];
-    readonly unfinished?: Handed['unfinished'];
-    readonly unmark: Handed['unmark'] | undefined;
-};
+import { attempt } from './undo.ts';
 
 function leavingOf(at: Naming): Leaving {
     const { opened, underway, unfinished, unmark } = at;
@@ -41,41 +30,26 @@ async function others(context: Context, at: Naming, bench: string): Promise<bool
     return kept !== '' && there !== '' && kept !== there;
 }
 
-type Claims = Pick<Naming, 'book' | 'holds'>;
-
-type Found = {
-    readonly guests: readonly Guest[];
-    readonly record: ImageRecord | undefined;
-    readonly recorded: boolean;
-};
-
-function folded(name: string): string {
-    return name.trim().toLowerCase().normalize('NFC');
-}
-
-// invariant: a record no program can read still claims the name it is kept under.
-export async function foundAt(context: Context, at: Naming, name: string): Promise<Found> {
-    const all = await at.opened.guests(context);
-    const guests = all.filter((one) => folded(one.name) === name);
-    let recorded = true;
-    let record: ImageRecord | undefined;
-    await attempt(
-        (async () => {
-            [record, recorded] = await at.book.get(context, name);
-        })(),
-    );
-    return { guests, record, recorded };
-}
-
-function fixed(name: string): boolean {
-    return fetched.some((one) => one.name === name);
+// value: a name held already, with what is known of the guest that has it.
+async function whose(context: Context, at: Naming, name: string): Promise<string> {
+    const { record, recorded } = await foundAt(context, at, name);
+    if (!recorded) {
+        return `${name}: no record says Spwn made the guest of that name, and deleting it removes its disk`;
+    }
+    const { proof } = await sight(context, at.opened, name, record?.guest ?? '');
+    if (proof === 'other' || (record?.guest === undefined && record?.foreign === true)) {
+        return `${name}: the guest of that name is not the one Spwn made, and deleting it removes its disk`;
+    }
+    return proof === 'same' || record?.guest === undefined
+        ? name
+        : `${name}: Spwn could not prove that the guest of that name is the one it made. Ask again before deleting it, which removes its disk`;
 }
 
 // invariant: a record alone never holds a name: once the hypervisor lists no guest under it, nothing is left to
 // protect. A list that cannot be read clears nothing. Any guest there is left whole, and the refusal names the
 // command that frees the name.
 export async function freed(context: Context, at: Naming, name: string): Promise<void> {
-    const { guests, record, recorded } = await foundAt(context, at, name);
+    const { guests, recorded } = await foundAt(context, at, name);
     if (guests.some((guest) => guest.running)) {
         throw running.of(name);
     }
@@ -91,16 +65,7 @@ export async function freed(context: Context, at: Naming, name: string): Promise
     if (!recorded && !fixed(name)) {
         throw nameHeld.of(`${name} is a guest Spwn did not make`);
     }
-    if (record?.foreign === true) {
-        throw occupied.of(
-            `${name}: the guest of that name is not the one Spwn made, and deleting it removes its disk`,
-        );
-    }
-    throw occupied.of(
-        recorded
-            ? name
-            : `${name}: no record says Spwn made the guest of that name, and deleting it removes its disk`,
-    );
+    throw occupied.of(await whose(context, at, name));
 }
 
 // invariant: the guest an interrupted build left is taken away when its identity proves it, so an update asked before
@@ -132,41 +97,6 @@ export async function marked(asked: Promise<void>, name: string): Promise<void> 
             ? nameHeld.because(`${name} is built in ${buildGuestOf(name)}`, error)
             : error;
     }
-}
-
-async function removed(context: Context, at: Naming, name: string): Promise<void> {
-    const thrown = await attempt(at.opened.delete(context, name));
-    if (thrown !== undefined) {
-        throw refused(name, thrown);
-    }
-}
-
-// value: the record of the copy made beside an image, kept under the copy's own guest; none when that name is another's.
-export async function nextOf(
-    context: Context,
-    book: Naming['book'],
-    name: string,
-): Promise<ImageRecord | undefined> {
-    const [kept, found] = await book.get(context, nextGuestOf(name));
-    return found && kept?.name === name ? kept : undefined;
-}
-
-// invariant: a copy goes with its image. One whose guest is no longer the one Spwn made leaves that guest whole.
-export async function nextRemoved(context: Context, at: Naming, name: string): Promise<boolean> {
-    const next = await nextOf(context, at.book, name);
-    if (next === undefined) {
-        return false;
-    }
-    const guest = nextGuestOf(name);
-    const all = await at.opened.guests(context);
-    const ours =
-        next.fetched === '' || (await identityOf(at.opened, context, guest)) === next.guest;
-    const machine = (await at.holds?.(context, guest)) === 'machine';
-    if (ours && !machine && all.some((one) => one.name === guest)) {
-        await removed(context, at, guest);
-    }
-    await at.book.delete(context, guest);
-    return true;
 }
 
 // value: the guest an interrupted build left, stopped and removed with the record that says Spwn made it.
@@ -209,6 +139,7 @@ export async function claimed(context: Context, at: Claims, name: string): Promi
         (async () => {
             [, recorded] = await at.book.get(context, name);
             recorded ||= (await nextOf(context, at.book, name)) !== undefined;
+            recorded ||= await copies(context, at, name);
         })(),
     );
     return recorded;
@@ -233,10 +164,10 @@ async function imageCleared(context: Context, at: Naming, name: string): Promise
     const machine = (await at.holds?.(context, name)) === 'machine';
     const ours = machine ? [] : guests.filter((guest) => its(guest.name, name, recorded));
     still(ours, name);
-    const next = await nextRemoved(context, at, name);
-    const known = record?.name === name && record.guest !== undefined;
-    if (known && ours.length > 0) {
-        await withdraw(context, at.book, name);
+    const next = await nextOf(context, at.book, name);
+    await nextRemoved(context, at, name);
+    if (record?.name === name && record.fetched !== '' && ours.length > 0) {
+        await withdraw(context, at.book, name, record);
     }
     for (const guest of ours) {
         await removed(context, at, guest.name);
@@ -245,13 +176,14 @@ async function imageCleared(context: Context, at: Naming, name: string): Promise
         await at.book.delete(context, name);
     }
     const bench = await benchRemoved(context, at, { bench: buildGuestOf(name), named: false });
-    return recorded || ours.length > 0 || bench || next;
+    return recorded || ours.length > 0 || bench || next !== undefined;
 }
 
-// invariant: the guest an interrupted build left goes with its image, or alone when it is named itself.
+// invariant: the guest an interrupted build or update left goes with its image, or alone when it is named itself.
 export async function cleared(context: Context, at: Naming, name: string): Promise<boolean> {
     return (
         (await benchRemoved(context, at, { bench: name, named: true })) ||
+        (await copyRemoved(context, at, name)) ||
         (await imageCleared(context, at, name))
     );
 }

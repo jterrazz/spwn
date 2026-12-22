@@ -41,14 +41,33 @@ fails or is cancelled removes its copy and changes nothing else.
 Before anything is fetched, the call says the room the copy may take and
 what this Mac has free. The size is the whole disk of the image, so the
 copy often takes less. Too little gives `image.no-room` with the old image
-as it was. Free some space, or choose to delete the image first. Then no
-image is left if the fetch fails. Space that cannot be read is said as
+as it was, and says that the copy might have fitted. Free some space, or
+choose to delete the image first. Then no image is left if the fetch fails. Space that cannot be read is said as
 unread and blocks nothing.
 
 A running image is never replaced (`image.running`). Neither is a guest
 Spwn did not make, nor what an interrupted first fetch left
 (`image.occupied`). To keep both images, save the recipe under another
 project filename such as `machines/new-name.yaml` and build that.
+
+### How does Spwn know a guest is its own?
+
+**By an identity kept with the image's record.** It holds a random mark
+Spwn writes in the guest's folder, then the device and the number the disk
+gives that folder and the guest's disk file. [Three answers](../hypervisor/contract/hypervisor.ts)
+follow, and only the first lets Spwn delete a guest on its own.
+
+| What is read                               | Answer               | What Spwn does                   |
+| ------------------------------------------ | -------------------- | -------------------------------- |
+| The same mark, folder and disk             | It is the same guest | Replaces it when asked           |
+| Another mark                               | It is another guest  | Leaves it, and says so           |
+| No mark, or the same mark in another place | Nothing is proved    | Leaves it, and says to ask again |
+
+A restart or a macOS update can number the disk's device again. That alone
+changes nothing. A guest moved to another disk or restored from a backup
+keeps its mark in another place, so it is no longer proved. `images delete`
+by its name is then the way to a fresh image. An image recorded before
+identities were kept is trusted until a read finds its guest gone.
 
 ### Who can hold the name already?
 
@@ -145,9 +164,17 @@ catalog. `here` alone cannot prove that the local recipe is unchanged.
 
 **An engine that dies during a replacement needs no repair by hand.** The
 next update or build of that image looks at what is there. A copy that was
-never whole is removed. A copy that was whole takes the image's name, even
-if the old image was already gone. Until then the listings never show the
-copy, and `images delete` removes it with the image.
+whole takes the image's name. If the old image was already gone, the next
+engine [finishes the swap](internal/infrastructure/own/halves.ts) as it
+opens. Until then `images list` says the image is `interrupted`, and its
+`repair` says what to run.
+
+A guest under `next-<image>` that is not proved to be the copy stops the
+update with `image.build-left`, and nothing is removed. Ask again first,
+since a read can fail once. If nothing of yours is in it, run
+`spwn images delete next-<image> --confirm next-<image>`. It removes that
+guest alone. This also covers an engine that died in the moment between the
+end of a copy and the keeping of its identity.
 
 A crash, a full disk or a guest removed with Tart can leave a record, a
 guest or both. **A record alone never holds a name.** Once Tart lists no
@@ -167,8 +194,8 @@ touched, and an update asked first removes the leftover itself. See
 A guest with another identity, or a build cut before its identity was
 kept, proves nothing. Spwn never touches it, since another channel or a
 person may have made it. `images list` says it as `interrupted` under its
-own name, `needs list` names it on a Mac, and a build of that image is
-refused with `image.build-left`. If nothing of yours is in it, run
+own name with its `repair`, `doctor` and `needs list` name it too, and a
+build of that image is refused with `image.build-left`. If nothing of yours is in it, run
 `spwn images delete build-<image> --confirm build-<image>`. It removes that
 guest alone.
 
@@ -177,8 +204,8 @@ guest alone.
 A guest that is there keeps the name. `images delete` removes it with its
 record, finished or not, and the guest `build-<image>` an interrupted build
 left, which it stops first, unless that guest is known to be another one
-now. The image's own guest is never stopped for a
-delete. A guest no record holds is left alone, except under a pinned name.
+now. A copy beside the image goes too when it is proved. The image's own
+guest is never stopped for a delete. A guest no record holds is left alone, except under a pinned name.
 See [who holds a name](internal/infrastructure/own/naming.ts).
 
 [Rollback](internal/infrastructure/own/build.ts) checks the build guest
@@ -187,12 +214,15 @@ A failed observation can be retried once without cancellation. The check
 does not repeat a dispatched stop or deletion. A mismatch or continued
 uncertainty blocks cleanup with that receipt. Failure to remove a verified
 build guest can leave it running with its record retained. Failure to
-clean up a fetch can leave a guest behind. Its record then stays with it,
-so `images delete` can remove both.
+clean up a fetch can leave a guest behind. No record stays with it, so
+nothing takes it for an image. `images delete` still frees a pinned name
+or `next-<image>`. Under another name, remove the guest with Tart.
 
 **A completed record can outlive the guest it described.** A missing
-or different fetched guest can cause a read to withdraw its saved
-identity. A replacement at that name can still count as present.
+or different guest marks the record, and the identity stays in it, so no
+later guest under that name is taken for the image. Finding the same guest
+again takes the mark away. A replacement at that name can still count as
+present in the listing.
 Manual deletion can ask Tart to delete by name without
 a live receipt. A running guest can cause Tart to refuse that request.
 Check for a reused name even when the listing looks current.

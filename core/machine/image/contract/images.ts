@@ -17,7 +17,7 @@ import {
 } from './modes.ts';
 
 // value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, being
-// fetched by this engine now (plan amendment 146), or no image but the guest an interrupted build left.
+// fetched by this engine now (plan amendment 146), or left unfinished by an interrupted build or update.
 export const here = 'here';
 export const absent = 'absent';
 export const older = 'older';
@@ -104,10 +104,13 @@ export const build: Acts<typeof buildInput, Built> = {
 export const fixedNames: readonly string[] = ['macos', 'macos-xcode'];
 
 // value: what a delete of that image takes, said before it: under a name this build fetches, a guest made by hand too;
-// under the name of a build guest, the guest an interrupted build left.
+// under the name of a build guest or of a copy, the guest an interrupted build or update left.
 function lost(name: string): string {
     if (name.startsWith('build-')) {
         return `what has the name ${name}, with its disk: the guest an interrupted build left, or the image of that name`;
+    }
+    if (name.startsWith('next-')) {
+        return `what has the name ${name}, with its disk: the new copy an interrupted update left, a guest Spwn did not make, or the image of that name`;
     }
     const byHand = fixedNames.includes(name)
         ? `. A guest named ${name} that Spwn did not make goes too, with its disk`

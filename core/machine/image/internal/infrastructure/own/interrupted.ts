@@ -102,18 +102,21 @@ export async function settled(
     return true;
 }
 
-// invariant: a guest that is about to be removed is no need. One Spwn cannot prove, or could not remove, is.
-export async function needsOf(
-    context: Context,
-    at: Leaving,
-): Promise<readonly { readonly repair: string; readonly says: string }[]> {
+// value: a guest a build left, as it is said to the owner, with its way out.
+function said({ base, guest, ours }: Left, stuck: boolean) {
+    return {
+        name: guest,
+        repair: `If nothing of yours is in ${guest}, run \`spwn images delete ${guest} --confirm ${guest}\`. It removes that guest alone. Your images and machines stay.`,
+        says: ours
+            ? `An interrupted image build left the guest ${guest}, and Spwn could not remove it.`
+            : `An interrupted image build may have left the guest ${guest}. Spwn cannot prove it made it, so it left it alone.`,
+        source: base,
+        urgent: !ours || stuck,
+    };
+}
+
+// invariant: a guest that is about to be removed is no need. One Spwn cannot prove, or could not remove, is urgent.
+export async function buildsLeft(context: Context, at: Leaving) {
     const left = await leftOf(context, at);
-    return left
-        .filter(({ guest, ours }) => !ours || at.underway?.stuck.has(guest) === true)
-        .map(({ guest, ours }) => ({
-            says: ours
-                ? `An interrupted image build left the guest ${guest}, and Spwn could not remove it.`
-                : `An interrupted image build may have left the guest ${guest}. Spwn cannot prove it made it, so it left it alone.`,
-            repair: `If nothing of yours is in ${guest}, run \`spwn images delete ${guest} --confirm ${guest}\`. It removes that guest alone. Your images and machines stay.`,
-        }));
+    return left.map((one) => said(one, at.underway?.stuck.has(one.guest) === true));
 }

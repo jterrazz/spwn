@@ -11,9 +11,9 @@ import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
-import { left } from './left.ts';
+import { joined, left, marked } from './left.ts';
 import { renewed } from './renewed.ts';
-import { Bare, saying } from './said.ts';
+import { Bare, fieldsOf, saying } from './said.ts';
 
 // value: what an image holds when nothing is held.
 const empty: Held = { fetched: '', machinefile: '', recipe: '', source: '', system: '' };
@@ -34,11 +34,6 @@ export function digest(resolved: ReadonlyMap<string, string>): string {
         sum.update(new Uint8Array([0]));
     }
     return `sha256:${sum.digest('hex')}`;
-}
-
-// value: the words of a build, as Go's `strings.Fields` splits them.
-function fieldsOf(words: string): readonly string[] {
-    return words.split(/\s+/u).filter((word) => word !== '');
 }
 
 // value: an image of the Library: its Library name, and the image it makes, as no build has made it yet.
@@ -131,13 +126,16 @@ export class Images {
         for (const image of await this.#listed(context)) {
             listed.push(await this.#shown(context, image));
         }
-        return { images: [...listed, ...(await left(context, this.store))] };
+        return { images: joined(listed, await left(context, this.store)) };
     }
 
     async show(context: Context, input: ImageInput): Promise<Image> {
         const cut = await left(context, this.store);
+        const listed = await this.#listed(context);
         const one = cut.find(({ name }) => name === input.image);
-        return one ?? (await this.#shown(context, find(await this.#listed(context), input.image)));
+        return one !== undefined && !listed.some(({ name }) => name === input.image)
+            ? one
+            : marked(await this.#shown(context, find(listed, input.image)), cut);
     }
 
     // invariant: bare updates consider only held images. A named update reads just its target.

@@ -26,6 +26,6 @@ describe('images', () => {
         };
 
         // Then - its own words
-        expect(stateOf(left)).toStrictEqual(['warn', 'Left by an interrupted build']);
+        expect(stateOf(left)).toStrictEqual(['warn', 'Interrupted']);
     });
 });

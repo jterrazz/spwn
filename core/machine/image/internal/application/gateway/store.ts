@@ -21,17 +21,22 @@ export type Store = {
     // invariant: it returns once the new copy made beside an image has its name, the one it replaces deleted only then.
     // The copy's record says what is left to do, so a crash at any point is finished by `settle`.
     readonly swap: (context: Context, name: string) => Promise<void>;
-    // invariant: it finishes a swap an earlier engine left halfway and says so, and clears a copy that was never whole.
-    // The image held is left as it is by the second.
+    // invariant: it finishes a swap an earlier engine left halfway and says so, and forgets a copy that was never made.
+    // A guest under the copy's name that is not proved to be it is refused, with nothing removed.
     readonly settle: (context: Context, name: string) => Promise<boolean>;
     // invariant: it returns once the image's guest and its record are gone, the guest first, so a delete that fails
     // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
     // build left goes too. It answers whether there was anything under the name.
     readonly delete: (context: Context, name: string) => Promise<boolean>;
-    // value: the guests interrupted builds left, each with the base it was made from; none for a build that runs.
+    // value: what interrupted builds and updates left, each under the name its way out takes, with the source it was made
+    // from; none for one that runs.
     readonly left: (
         context: Context,
-    ) => Promise<readonly { readonly base: string; readonly guest: string }[]>;
+    ) => Promise<
+        readonly { readonly name: string; readonly repair: string; readonly source: string }[]
+    >;
+    // invariant: while it runs, the copy made beside an image is one underway, never one left.
+    readonly copying: <T>(name: string, act: () => Promise<T>) => Promise<T>;
     // value: the images built here that the memory keeps a record of, by name, whether their guest is there or not.
     readonly built: (context: Context) => Promise<ReadonlyMap<string, Held>>;
     // value: the record the memory keeps of an image, whether its guest is there or not and its fetch or its build

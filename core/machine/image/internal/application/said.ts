@@ -15,6 +15,11 @@ import {
     unpinned,
 } from '../../contract/modes.ts';
 
+// value: the words of a build, as Go's `strings.Fields` splits them.
+export function fieldsOf(words: string): readonly string[] {
+    return words.split(/\s+/u).filter((word) => word !== '');
+}
+
 // value: the refusals of this brick, said as they are.
 const own: readonly Mode[] = [
     running,

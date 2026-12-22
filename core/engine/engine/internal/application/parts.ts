@@ -66,7 +66,7 @@ export type Parts = {
     // value: the remedy of a refusal of the machines, as the fleet knows it (`Fleet.remedy`).
     readonly remedy: (error: unknown) => Button | undefined;
     // value: one machine the space gives found, and stopped, its disk kept.
-    readonly reached: Pick<Machines, 'locate' | 'stop'>;
+    readonly reached: Pick<Machines, 'left' | 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
     // value: what an engine that died left, settled by the beat (`Fleet.settle`).
@@ -246,9 +246,12 @@ export function composeParts(given: Holding): Parts {
         place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
         reached: lifecycle(() => settled.fleet),
         ...readsOf(() => settled, known),
-        settle: settled.fleet.settle,
-        unled: settled.fleet.unled,
+        ...ledOf(settled.fleet),
     };
+}
+
+function ledOf({ settle: act, unled }: Settled['fleet']): Pick<Parts, 'settle' | 'unled'> {
+    return { settle: act, unled };
 }
 
 function targets(
@@ -266,6 +269,7 @@ function targets(
 
 function lifecycle(fleet: () => Settled['fleet']): Parts['reached'] {
     return {
+        left: async (context) => (await fleet().left?.(context)) ?? [],
         locate: reachedOf(fleet).locate,
         stop: async (context, machine) => {
             const { stop } = fleet();

@@ -194,6 +194,28 @@ export async function identityOf(
     }
 }
 
+// value: what the identity of the guest under a name says beside the one kept of the guest Spwn made there.
+export type Proof = 'other' | 'same' | 'unproved';
+
+// value: the parts of an identity, by the place each has in it: the mark of the guest, then the device and the number
+// of its folder, then of its disk.
+const parts = { disk: 4, folder: 2, mark: 0 } as const;
+
+// invariant: another mark is another guest, for certain. The same mark, folder and disk is the same guest, whatever
+// device number the system gave its volume, which a restart may change. An identity that cannot be read, or the same
+// mark over another folder or disk, as a copy or a restored backup has, proves nothing either way.
+export function provedBy(kept: string, now: string): Proof {
+    if (kept === '' || now === '') {
+        return 'unproved';
+    }
+    const [was, is] = [kept.split('/'), now.split('/')];
+    if (was[parts.mark] !== is[parts.mark]) {
+        return 'other';
+    }
+    const same = was[parts.folder] === is[parts.folder] && was[parts.disk] === is[parts.disk];
+    return same && was.length === is.length ? 'same' : 'unproved';
+}
+
 type Inventory = Pick<Hypervisor, 'guests' | 'identity'>;
 
 async function occupant(opened: Inventory, context: Context, name: string) {
@@ -212,7 +234,7 @@ export async function current(
     expected: string,
 ): Promise<Guest | undefined> {
     const guest = await occupant(opened, context, name);
-    return guest && expected && (await identityOf(opened, context, name)) === expected
+    return guest && provedBy(expected, await identityOf(opened, context, name)) === 'same'
         ? guest
         : undefined;
 }

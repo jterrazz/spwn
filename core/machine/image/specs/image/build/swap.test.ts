@@ -1,65 +1,12 @@
 import { progressingOn } from '../../../../../kernel/call/progress.ts';
 import { background, withCancel } from '../../../../../kernel/confirmation/context.ts';
-import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { nameHeld, noRoom, occupied, running } from '../../../contract/modes.ts';
-import {
-    base,
-    bookOn,
-    builder,
-    code,
-    devFile,
-    devGuest,
-    from,
-    older,
-    pinned,
-    plant,
-} from '../__setup__/images.ts';
+import { buildLeft, nameHeld, noRoom, occupied, running } from '../../../contract/modes.ts';
+import { base, bookOn, code, devFile, devGuest, older, plant } from '../__setup__/images.ts';
+import { engine, fetchedAt as fetched, held, listed, names } from './__setup__/replaced.ts';
 
 const context = background();
-const fetched = '2026-10-01T09:00:00Z';
-const names = ['macos', 'dev'] as const;
-const gigabyte = 1_000_000_000;
-
-// value: an engine over the same guests and the same memory as the one before it.
-function engine(technology: Technology, shelf: ReturnType<typeof inProcess>) {
-    const [images, built] = builder(technology, shelf, new Map([[devFile, from(base)]]));
-    return {
-        ask: async (name: string, asked: Context = context) =>
-            await (name === 'macos'
-                ? images.update(asked, { image: name })
-                : images.build(asked, { machinefile: devFile })),
-        built,
-        images,
-    };
-}
-
-// value: an image Spwn made at another digest, whole and stopped, beside a neighbor, on a Mac with that much space.
-async function held(name: string, free: number | undefined = 500) {
-    const technology = new Technology({ disk: 12, identity: 'other', name: 'neighbor' })
-        .registry(older, 'macos')
-        .registry(pinned, 'macos');
-    Object.assign(technology, {
-        space: async () =>
-            await Promise.resolve(
-                free === undefined ? undefined : { device: '/dev/disk3s5', free: free * gigabyte },
-            ),
-    });
-    const shelf = inProcess();
-    await technology.fetch(context, name, older);
-    const guest = await technology.identity(context, name);
-    const recipe = name === 'dev' ? { machinefile: devFile, system: 'macos' as const } : {};
-    plant(shelf, { fetched, guest, name, source: older, ...recipe });
-    const before = await shelf.all(context);
-    return { ...engine(technology, shelf), before, guest, shelf, technology };
-}
-
-async function listed(technology: Technology): Promise<readonly string[]> {
-    const guests = await technology.guests();
-    return guests.map((one: Guest) => one.name);
-}
 
 describe('swap', () => {
     test.each(names)('%s is replaced only once its new copy is whole', async (name) => {
@@ -152,7 +99,7 @@ describe('swap', () => {
             const untouched = technology.asked().length === asked;
             expect([
                 message.includes(noRoom.code),
-                message.includes('50 GB') && message.includes('49 GB'),
+                ['50 GB', '49 GB', 'might have fitted'].every((said) => message.includes(said)),
                 untouched,
                 kept?.source === older,
                 noRoom.repair.includes('spwn images delete'),
@@ -246,7 +193,12 @@ describe('swap', () => {
                 await technology.identity(context, 'next-dev'),
                 technology.asked().length === asked,
                 rows.some((row) => row.key === before[0]?.key),
-            ]).toStrictEqual([nameHeld.code, identity, true, true]);
+            ]).toStrictEqual([
+                who === 'a guest made by hand' ? buildLeft.code : nameHeld.code,
+                identity,
+                true,
+                true,
+            ]);
         },
     );
 

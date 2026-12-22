@@ -78,6 +78,7 @@ describe('crashed', () => {
         // Given - every act of an update, before it and after it
         const ends: unknown[] = [];
         const fetches: number[] = [];
+        let unproved = 0;
         for (let at = 0; ; at += 1) {
             const { shelf, technology } = await held();
             const { died, revive } = mortal(technology, shelf, at);
@@ -89,7 +90,14 @@ describe('crashed', () => {
             revive();
 
             // When - the next engine is asked for the same image
-            const again = await code(images(technology, shelf).update(context, { image: 'macos' }));
+            const next = images(technology, shelf);
+            let again = await code(next.update(context, { image: 'macos' }));
+            if (again === 'image.build-left') {
+                // Then - only a copy cut before its identity was kept needs its name typed
+                unproved += 1;
+                await next.delete(context, { image: 'next-macos' });
+                again = await code(next.update(context, { image: 'macos' }));
+            }
 
             const [kept] = await bookOn(shelf).get(context, 'macos');
             const rows = await shelf.all(context);
@@ -109,6 +117,7 @@ describe('crashed', () => {
         expect(new Set(ends.map((end) => JSON.stringify(end)))).toStrictEqual(
             new Set([JSON.stringify([true, '', ['macos'], 1, pinned, true])]),
         );
+        expect(unproved).toBeLessThanOrEqual(2);
         expect(Math.max(...fetches)).toBe(2);
         expect(fetches.slice(-8)).toStrictEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     });
@@ -134,26 +143,32 @@ describe('crashed', () => {
     });
 
     test('a copy is no image, and goes with the image it replaces', async () => {
-        // Given - macos, and a new copy an engine was still making
+        // Given - macos, and a new copy an engine died before it swapped
         const { shelf, technology } = await held();
         await technology.fetch(context, 'next-macos', pinned);
-        plantAt(shelf, 'next-macos', { fetched: '', name: 'macos', source: pinned });
+        const guest = await technology.identity(context, 'next-macos');
+        plantAt(shelf, 'next-macos', { fetched, guest, name: 'macos', source: pinned });
         const brick = images(technology, shelf);
 
         // When - the images are listed, then macos is deleted
         const { images: listed } = await brick.list(context, {});
         const deleted = await brick.delete(context, { image: 'macos' });
 
-        // Then - the copy was never listed, and nothing is left
+        // Then - the copy was listed as what is left of an update, and nothing is left
         expect([
-            listed.map((one) => one.name),
+            listed.map((one) => `${one.name} ${one.state}`),
             deleted,
             await standing(technology),
             await shelf.all(context),
-        ]).toStrictEqual([['macos', 'macos-xcode'], { name: 'macos' }, [], []]);
+        ]).toStrictEqual([
+            ['macos older', 'macos-xcode absent', 'next-macos interrupted'],
+            { name: 'macos' },
+            [],
+            [],
+        ]);
     });
 
-    test('a copy whose guest was changed by hand is dropped, and that guest left whole', async () => {
+    test('a copy whose guest was changed by hand is refused, and that guest left whole', async () => {
         // Given - a record of a whole copy, and another guest under its name
         const { shelf, technology } = await held();
         await technology.create(context, 'next-macos', 'macos');
@@ -168,7 +183,7 @@ describe('crashed', () => {
             refused,
             await technology.identity(context, 'next-macos'),
             await standing(technology),
-        ]).toStrictEqual(['image.name-held', byHand, ['macos', 'next-macos']]);
+        ]).toStrictEqual(['image.build-left', byHand, ['macos', 'next-macos']]);
     });
 
     test('a list of guests that cannot be read clears no record of a build either', async () => {

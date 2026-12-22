@@ -1,22 +1,19 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
-import {
-    anImage,
-    identityOf,
-    review,
-    verified,
-} from '../../../../hypervisor/contract/hypervisor.ts';
+import { anImage, review, verified } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor, Receipt } from '../../../../hypervisor/contract/hypervisor.ts';
 import { buildFailed } from '../../../contract/modes.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
-import { leftOf } from './interrupted.ts';
-import type { Left } from './interrupted.ts';
+import { sight } from './found.ts';
+import type { Naming } from './found.ts';
+import { remainsOf } from './halves.ts';
+import type { Remains } from './halves.ts';
+import { buildsLeft } from './interrupted.ts';
 import { benchFree, claimed, cleared, freed, marked } from './naming.ts';
-import type { Naming } from './naming.ts';
-import { withdraw } from './reclaim.ts';
+import { judge } from './reclaim.ts';
 import { heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { replaces, settle, swap } from './replacing.ts';
@@ -96,17 +93,33 @@ export class Images {
         return await settle(context, await this.#naming(context), name);
     }
 
+    // invariant: only a sure reading writes the mark: a guest that is another one, or none where no identity was ever
+    // kept to know a later one by. The guest Spwn made, back under its name, takes the mark away.
+    async #judged(context: Context, opened: Hypervisor, kept: ImageRecord): Promise<void> {
+        const { proof } = await sight(context, opened, kept.name, kept.guest ?? '');
+        const lost = proof === 'absent' && kept.guest === undefined;
+        const foreign = proof === 'other' || lost;
+        if (foreign !== (kept.foreign === true) && (foreign || proof === 'same')) {
+            await judge(context, this.#book, kept.name, { foreign, kept });
+        }
+    }
+
+    // invariant: a copy made beside an image is named as one underway until its swap ended, so nothing says it left.
+    async copying<T>(name: string, act: () => Promise<T>): Promise<T> {
+        const building = this.#builds.underway?.building;
+        building?.add(nextGuestOf(name));
+        try {
+            return await act();
+        } finally {
+            building?.delete(nextGuestOf(name));
+        }
+    }
+
     async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
         const kept = await this.#record(context, name);
         const [opened, guest] = await this.#guest(context, name);
-        if (
-            kept?.guest !== undefined &&
-            (!guest || (await identityOf(opened, context, name)) !== kept.guest)
-        ) {
-            await withdraw(context, this.#book, name, {
-                foreign: guest !== undefined,
-                guest: kept.guest,
-            });
+        if (kept !== undefined && kept.fetched !== '') {
+            await this.#judged(context, opened, kept);
         }
         if (kept === undefined || guest === undefined || kept.fetched === '') {
             return [noneHeld, false];
@@ -169,8 +182,9 @@ export class Images {
         }
     }
 
-    async left(context: Context): Promise<readonly Left[]> {
-        return await leftOf(context, { ...this.#builds, open: this.#open });
+    async left(context: Context): Promise<readonly Remains[]> {
+        const at = { ...this.#builds, book: this.#book, open: this.#open };
+        return [...(await buildsLeft(context, at)), ...(await remainsOf(context, at))];
     }
 
     // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete

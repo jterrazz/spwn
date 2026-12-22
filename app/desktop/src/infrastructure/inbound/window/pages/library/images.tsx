@@ -22,7 +22,7 @@ export function stateOf(image: Image): readonly [Tone, string] {
             return ['busy', 'Fetching…'];
         }
         case 'interrupted': {
-            return ['warn', 'Left by an interrupted build'];
+            return ['warn', 'Interrupted'];
         }
         case 'absent': {
             return ['off', 'Not on this device'];

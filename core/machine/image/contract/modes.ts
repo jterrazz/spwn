@@ -26,12 +26,12 @@ export const noRoom = new Mode({
     code: 'image.no-room',
     repair: 'free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left',
     type: refused,
-    when: 'the new image is made beside the old one, and this Mac has no room for both, so nothing was fetched and the old one is as it was',
+    when: 'the new image is made beside the old one, and this Mac has no room for both at the most the new one may take, so nothing was fetched and the old one is as it was',
 });
 
 export const nameHeld = new Mode({
     code: 'image.name-held',
-    repair: 'give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it',
+    repair: 'give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn images delete <image> --confirm <image>` does',
     type: refused,
     when: 'a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed',
 });
@@ -61,7 +61,7 @@ export const buildLeft = new Mode({
     code: 'image.build-left',
     repair: 'if nothing of yours is in that guest, run `spwn images delete <guest> --confirm <guest>`, which removes it alone, then ask again; the images and the machines stay',
     type: refused,
-    when: 'an earlier build was interrupted, and Spwn cannot prove that the guest left under its name is the one it made',
+    when: 'a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed',
 });
 
 export const hostFailed = new Mode({

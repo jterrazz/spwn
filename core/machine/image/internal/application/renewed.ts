@@ -16,7 +16,7 @@ export type Wanted = {
 // invariant: an image held is replaced only by a whole new copy, made beside it and swapped once it is ready. A swap an
 // earlier engine left halfway is finished first, and when that gives what is asked, nothing is made. It answers
 // whether anything changed.
-export async function renewed(context: Context, store: Store, wanted: Wanted): Promise<boolean> {
+async function made(context: Context, store: Store, wanted: Wanted): Promise<boolean> {
     const { again = false, disk, make, name, same } = wanted;
     const finished = await store.settle(context, name);
     const [held, there] = await store.held(context, name);
@@ -32,4 +32,9 @@ export async function renewed(context: Context, store: Store, wanted: Wanted): P
     });
     await store.swap(context, name);
     return true;
+}
+
+// value: whether anything changed, its copy said as one underway meanwhile.
+export async function renewed(context: Context, store: Store, wanted: Wanted): Promise<boolean> {
+    return await store.copying(wanted.name, async () => await made(context, store, wanted));
 }

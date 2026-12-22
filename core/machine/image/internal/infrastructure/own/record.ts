@@ -19,7 +19,8 @@ import type { Held } from '../../domain/image.ts';
 
 // value: what the engine keeps of an image it fetched or built, in its own memory: its name, the source it was fetched
 // from, or the base it was built from, pinned by digest, and when; for an image built here, the Machinefile it was
-// built from, the digest of that file as it was read, and the system its guest runs. Go names it `Record`, which here
+// built from, the digest of that file as it was read, and the system its guest runs. The mark `foreign` stands until a
+// sure reading finds the guest of the kept identity again. Go names it `Record`, which here
 // would hide the language's own.
 export type ImageRecord = {
     readonly foreign?: boolean;

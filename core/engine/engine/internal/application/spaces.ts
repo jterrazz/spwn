@@ -11,6 +11,7 @@ import type { Value } from '../../../../kernel/secret/value.ts';
 import type { Effect } from '../../../../plugin/plugin.ts';
 import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
+import type { Left } from './doctor.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
 import type { Briefed } from './pages.ts';
@@ -61,6 +62,8 @@ export type Fleet = Partial<Reached> & {
     // value: what an engine that died left halfway, settled once this one answers; false when it cannot be tried now, so
     // it is asked again. None has nothing to settle.
     readonly settle?: Settle;
+    // value: what of it Spwn could not settle by itself, each with its way out; none says nothing is left.
+    readonly left?: Left;
     // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none

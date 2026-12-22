@@ -17,7 +17,7 @@ The hello is format 3, and its link mark is `sha256:f3f4df35262a05b879631284bf02
 | `automations` | Channel |       | 2     | `sha256:7c7404345c024dcea6bfe1d1762b8fcd533a845738f285f792a5846dc3c2df2b` |
 | `awake`       | Channel |       | 3     | `sha256:93605baa2f448e0e8a6829610d3a46a21f1ba523c179cddd951dbab776e65ece` |
 | `checks`      | Channel |       | 2     | `sha256:0676c4bd3fef6e92c090e2fc997770d96428b58536ee2360203d8a465beb494c` |
-| `images`      | Channel |       | 5     | `sha256:f1dfd459eb760d4b6c0794a47de990d857419b690342c5f1a0b84c3ac2214718` |
+| `images`      | Channel |       | 5     | `sha256:9008593c1d50f178cf69a99cfd9b053ae345b439db6284583e0f0124cbc8491d` |
 | `journal`     | Channel |       | 1     | `sha256:e497f85fe86b8ff8e67ca6d6eec66db61c2cc4ffda6189bcf3310430088873be` |
 | `machinefile` | Channel |       | 7     | `sha256:f2fcb826e972b7d1d8573cc0f686e8bad69e30f3af8dd85f222ea8bf9c1228be` |
 | `machines`    | Channel |       | 8     | `sha256:8d9f4575fff98ca98ef9c096ccc99f94f1b6640f296529087fa63279a4fc945f` |

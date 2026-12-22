@@ -12,7 +12,8 @@ import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
-import { needsOf, settled } from './internal/infrastructure/own/interrupted.ts';
+import { finished, remainsOf } from './internal/infrastructure/own/halves.ts';
+import { buildsLeft, settled } from './internal/infrastructure/own/interrupted.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -157,7 +158,18 @@ export function knows(shelf: Shelf): (context: Context, name: string) => Promise
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
-    const leaving = { ...given.builds, open: given.open };
+    const leaving = { ...given.builds, book, open: given.open };
+    const left = async (context: Context) => {
+        const all = [
+            ...(await buildsLeft(context, leaving)),
+            ...(await remainsOf(context, leaving)),
+        ];
+        return all.filter(({ urgent }) => urgent).map(({ repair, says }) => ({ repair, says }));
+    };
+    const settle = async (context: Context, tell: (said: string) => void) => {
+        const halves = await finished(context, leaving, tell);
+        return (await settled(context, leaving, tell)) && halves;
+    };
     return {
         // invariant: even a fetch or build without a completion time already owns its guest name.
         claims: async (context: Context): Promise<ReadonlySet<string>> => {
@@ -172,9 +184,10 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         },
         candidates: async (context: Context) =>
             await candidates(context, book, await given.open(context), pinned),
-        left: async (context: Context) => await needsOf(context, leaving),
-        settle: async (context: Context, tell: (said: string) => void) =>
-            await settled(context, leaving, tell),
+        left,
+        // value: what the engine asks of the images as it opens, and as its doctor is asked.
+        opening: { left, settle },
+        settle,
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
             await reclaim(context, book, await given.open(context), image);
         },
