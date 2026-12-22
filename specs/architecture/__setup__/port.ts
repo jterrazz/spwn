@@ -1,4 +1,4 @@
-import type { Files } from '../../../__setup__/files.ts';
+import type { Files } from '../../__setup__/files.ts';
 
 // value: the files of the port, deleted with the Go: the oracle's tests with no twin yet, the calls the differential
 // compares, and the story files that pass on the TypeScript program.

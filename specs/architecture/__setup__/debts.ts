@@ -1,8 +1,8 @@
-import type { Files } from '../../../__setup__/files.ts';
-import { owedFile } from '../../__setup__/channels.ts';
-import { listFile } from '../../__setup__/rules/oldprogram.ts';
-import { patchedFile } from '../../__setup__/rules/patched.ts';
+import type { Files } from '../../__setup__/files.ts';
+import { owedFile } from './channels.ts';
 import { lines, untranslated } from './port.ts';
+import { listFile } from './rules/oldprogram.ts';
+import { patchedFile } from './rules/patched.ts';
 
 const divergences = 'specs/port/divergences.md';
 

@@ -4,7 +4,8 @@ import { mark } from '@spwn/core/extension/display';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { connected } from '../connected.ts';
@@ -23,9 +24,9 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
-// invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
+// invariant: a home of the proof's own under the short folder of the run, so the engine's socket path stays under 104 bytes.
 function homed(): string {
-    const home = realpathSync(mkdtempSync('/tmp/c'));
+    const home = heldFolder('c');
     homes.push(home);
     return home;
 }

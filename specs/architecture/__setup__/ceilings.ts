@@ -1,12 +1,6 @@
-import type { Files } from '../../../__setup__/files.ts';
-import {
-    commandsOf,
-    notOpenSentence,
-    ownList,
-    runsOf,
-    standsFor,
-} from '../../../__setup__/told.ts';
-import { debtsOf } from '../../__setup__/bites.ts';
+import type { Files } from '../../__setup__/files.ts';
+import { commandsOf, notOpenSentence, ownList, runsOf, standsFor } from '../../__setup__/told.ts';
+import { debtsOf } from './bites.ts';
 import {
     channelsCeilings,
     channelsList,

@@ -1,15 +1,7 @@
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { heldFolder } from '../../run/folder.ts';
 import { doubled } from './doubled.ts';
 import { hostNames } from './hosts.ts';
 import type { Double } from './program.ts';
@@ -33,11 +25,6 @@ const marked =
 export function guest(marker: string): boolean {
     return existsSync(marker) && marked.test(readFileSync(marker, 'utf8'));
 }
-
-// value: where a bin's folder is made: a short folder, since a Mac's own temporary folder is so long that the socket
-// an engine opens under a home there passes the 104 bytes a Unix socket's path may hold.
-
-const shortTemporary = '/tmp';
 
 // value: the programs the Go oracle runs by a path of its own, which never meet a bin's PATH, read from its code:
 // `/usr/bin/ssh` (core/machine/machine/internal/infrastructure/replaced, app/cli reach), `/usr/bin/security` (vault's
@@ -166,7 +153,7 @@ export async function bin(
     }
     const declared = options.declared === undefined ? [] : await declaredBy(options.declared);
     const machine = system.with(...declared).boot(options.ground ?? {});
-    const folder = realpathSync(mkdtempSync(join(shortTemporary, 'spwn-bin-')));
+    const folder = heldFolder('spwn-bin-');
     open.add(folder);
     const executables = join(folder, 'bin');
     const home = join(folder, 'home');
