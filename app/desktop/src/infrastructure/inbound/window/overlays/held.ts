@@ -4,9 +4,9 @@ import type { RefObject } from 'react';
 import type { Act, Ask } from '../../../../application/fleet/acts.ts';
 import type { Answer, Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Call, LibraryEntry } from '../../../../application/fleet/model.ts';
-import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import type { Begin } from '../../../../application/gateway/work.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { usePerform } from '../parts/review.ts';
 import type { Changing } from './change.tsx';
 import { opened, openerNow, returned } from './focus.ts';
 import type { Doing } from './items.ts';
@@ -143,23 +143,7 @@ export function useActing(
             }),
         [announce],
     );
-    const perform = useCallback(
-        (call: Call): void => {
-            begin(async () => {
-                const act = await reviewed(call, around.current.view, fleet);
-                if (act === undefined) {
-                    announce('Nothing to apply');
-                    return;
-                }
-                const answer = await ask(act);
-                if (answer !== undefined) {
-                    const ran = await fleet.run(act.call, answer);
-                    announce(ran.said);
-                }
-            });
-        },
-        [ask, begin, fleet, announce, around],
-    );
+    const perform = usePerform({ announce, ask, begin, fleet }, around);
     return { ask, begin, perform };
 }
 

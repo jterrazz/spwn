@@ -1,5 +1,6 @@
 import type { Choice, Fleet } from '../../../../application/fleet/gateway.ts';
-import { once } from '../watched.ts';
+import { once } from '../deadline.ts';
+import { refusedOf } from '../refused.ts';
 import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import { planOf } from './documents.ts';
@@ -47,20 +48,28 @@ export function choicesOf(answer: unknown): readonly Choice[] | undefined {
     });
 }
 
+function sentence(text: string): string {
+    const { why } = refusedOf({ when: text.trim().replaceAll('--only', 'Keep') });
+    return why.charAt(0).toUpperCase() + why.slice(1) + (/[.!?]$/u.test(why) ? '' : '.');
+}
+
 export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']> {
-    return async (machine, only, remove) => {
+    return async (machine, only, remove, attempt) => {
         if (!mine(machine) || only === '') {
             throw new Error('Select a change on a local machine.');
         }
         const told = await once(
-            link.transport,
-            remove ? 'machinefile.apply' : 'machinefile.plan',
+            link,
             {
-                machine,
-                ...(only === undefined ? {} : { only }),
-                ...(remove ? { remove: 'true' } : {}),
+                call: remove ? 'machinefile.apply' : 'machinefile.plan',
+                input: {
+                    machine,
+                    ...(only === undefined ? {} : { only }),
+                    ...(remove ? { remove: 'true' } : {}),
+                },
+                word: {},
             },
-            {},
+            attempt,
         );
         const plan = remove
             ? removal(told)
@@ -68,6 +77,10 @@ export function previewOf(link: Link, mine: Mine): NonNullable<Fleet['preview']>
               ? planOf(told.answer)
               : undefined;
         if (plan === undefined) {
+            if (told.kind === 'failure' && told.failure.repair !== undefined) {
+                const { repair, when } = told.failure;
+                throw new Error(`${sentence(when)} ${sentence(repair)}`);
+            }
             throw new Error(unreadOf(told, 'a plan'));
         }
         return plan;

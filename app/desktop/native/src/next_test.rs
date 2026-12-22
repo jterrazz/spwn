@@ -76,7 +76,7 @@ fn a_line_cut_in_its_middle_is_the_call_lost() {
     assert!(matches!(&heard[..], [Heard::Lost { .. }]), "{heard:?}");
 }
 
-// invariant: only the twenty-nine reads of the gateway, the gestures of a machine and the acts the pages of the program
+// invariant: only the thirty reads of the gateway, the gestures of a machine and the acts the pages of the program
 // declare are asked, each with an object for its input; a read carries no word, and a call no page offers never leaves.
 #[test]
 fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
@@ -98,7 +98,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("engine.status", &json!("all"), &none), Some(String::from("the input of engine.status is not an object")));
 }
 
-// invariant: what the process lets through is this list and nothing else: the twenty-nine reads some code of the window
+// invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
 // invariant: the tell of the permissions, the ten acts of the window, and the four acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
@@ -121,6 +121,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "accounts.list",
             "accounts.sign-in",
             "activity.show",
+            "automations.list",
             "awake.show",
             "checks.list",
             "checks.run",
@@ -629,13 +630,14 @@ fn an_act_no_call_of_the_engine_carries_never_leaves() {
 }
 
 // value: the reads of what an extension exposes on a place, which the window draws its extension tabs from.
-const EXPOSED_READS: [&str; 7] =
-    ["accounts.list", "activity.show", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
+const EXPOSED_READS: [&str; 8] =
+    ["accounts.list", "activity.show", "automations.list", "awake.show", "ports.list", "servers.list", "storage.show", "vault.list"];
 
 // value: every act of the nouns those reads belong to, none of which the reads let through.
-const EXPOSED_ACTS: [&str; 16] = [
+const EXPOSED_ACTS: [&str; 17] = [
     "accounts.sign-in",
     "accounts.sign-out",
+    "automations.remove",
     "awake.keep",
     "awake.off",
     "ports.https",

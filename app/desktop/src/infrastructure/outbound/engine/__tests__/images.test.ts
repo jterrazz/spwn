@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import type { Image } from '../../../../application/gateway/engine.ts';
-import { imagesOf } from '../images.ts';
+import type { Image } from '../../../../application/fleet/model.ts';
+import { engineFleet } from '../fleet/fleet.ts';
 import type { Heard, Transport, Word } from '../watched.ts';
 
 type Held = {
@@ -26,10 +26,20 @@ function line(value: unknown): Heard {
     return { kind: 'line', line: JSON.stringify(value) };
 }
 
-function heardBy(transport: Transport): (readonly Image[] | undefined)[] {
-    const heard: (readonly Image[] | undefined)[] = [];
-    imagesOf({ transport, timer: { after: () => () => undefined } })((images) => {
-        heard.push(images);
+function heardBy(
+    transport: Transport,
+): (readonly Pick<Image, 'name' | 'state' | 'system'>[] | undefined)[] {
+    const heard: (readonly Pick<Image, 'name' | 'state' | 'system'>[] | undefined)[] = [];
+    const fleet = engineFleet({ transport, timer: { after: () => () => undefined } });
+    fleet.images((read) => {
+        if (read.kind === 'waiting') {
+            return;
+        }
+        heard.push(
+            read.kind === 'read'
+                ? read.value.map(({ name, state, system }) => ({ name, state, system }))
+                : undefined,
+        );
     });
     return heard;
 }

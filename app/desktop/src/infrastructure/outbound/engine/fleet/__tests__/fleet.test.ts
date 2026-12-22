@@ -246,6 +246,11 @@ describe('fleet', () => {
     ] as const)('%o is asked as its contract declares it', async (call, asking) => {
         // Given - an engine whose fleet was told, and what it asked to read it
         const { engine, fleet } = told();
+        engine
+            .of('devices.list')[0]
+            ?.tell(
+                line({ answer: { devices: [], linked: [{ name: 'mini' }, { name: 'old-mac' }] } }),
+            );
         const before = engine.asked.length;
 
         // When - the act is run with the name typed, and the engine answers

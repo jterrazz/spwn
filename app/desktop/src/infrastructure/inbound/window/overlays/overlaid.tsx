@@ -79,7 +79,7 @@ function useOpeners(overlays: Overlays, announce: (said: string) => void): Opene
                 overlays.spawn({ on: device });
             },
             terminal: () => {
-                announce('Open terminal is not built yet.');
+                announce('Open terminal is unavailable.');
             },
         }),
         [overlays, announce],

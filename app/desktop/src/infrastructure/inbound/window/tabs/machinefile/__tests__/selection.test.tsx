@@ -205,6 +205,28 @@ describe('selection', () => {
 
     test.each(places)('reviews and applies the exact local seat %o', local);
 
+    test('keeps advice beside a refused removal without opening approval', async () => {
+        const seen = heard();
+        // Given - the requested removal preview was too large
+        const advice = 'Select fewer groups and request a new preview.';
+        const source = {
+            ...fixture(),
+            preview: async () => {
+                throw new Error(advice);
+            },
+        };
+        const plan = { keys: ['apps'], steps: ['apps'], digest: 'before' };
+        const result = await component.render(
+            placed(<Selection machine={host} plan={plan} />, source, seen),
+            async (visitor) => {
+                await visitor.click(button('Include removals…'));
+            },
+        );
+        // Then - keep the next action visible with the selection
+        expect(result.content.text).toContain(advice);
+        expect(seen.asked).toStrictEqual([]);
+    });
+
     test('retries an observed unknown without counting it', retry);
 
     test.each([

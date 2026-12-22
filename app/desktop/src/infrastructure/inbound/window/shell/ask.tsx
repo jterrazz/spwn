@@ -6,7 +6,7 @@ import type { Announce } from './context.tsx';
 // and answered as cancelled.
 export function announcing(announce: Announce): Ask {
     return async (act): Promise<Answer | undefined> => {
-        announce(`${act.title} The confirmation is not built yet.`);
+        announce(`${act.title} The confirmation is unavailable.`);
         await Promise.resolve();
         return;
     };
