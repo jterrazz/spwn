@@ -52,4 +52,30 @@ describe('installed', () => {
         // Then - nothing is promised
         expect(checks?.ready).toBe(false);
     });
+
+    test('an account the engine can open is named by its key, and one read as signed in is said so', () => {
+        // Given - the row of an engine that opens the sign-in, then the same account signed in
+        const waits = checked([program, { ...claude, signin: 'claude' }], 1)?.waits;
+        const { fix: _, ...row } = claude;
+        const signed = checked([program, { ...row, have: 'signed-in', state: 'as expected' }], 0);
+
+        // Then - nothing is taken from the sentence of the repair
+        expect(waits).toMatchObject([{ name: 'Claude', service: 'claude' }]);
+        expect(signed?.signed).toStrictEqual(['Claude']);
+    });
+
+    test('an account nobody could read is told apart only when nothing else is wrong', () => {
+        // Given - a check with no value, alone, then beside a fault
+        const lost = { kind: 'check', item: 'claude-auth', state: 'unknown', want: 'signed-in' };
+        const verdict = { says: '1 not read', differ: 0, unread: 1 };
+        const read = (rows: readonly object[]) =>
+            evidence('checks.run', { machine: 'lab-2', rows, verdict }, [], () => undefined).checks;
+        const alone = read([program, lost]);
+        const beside = read([{ ...program, state: 'absent' }, lost]);
+
+        // Then - it is neither ready nor signed out
+        expect(alone).toMatchObject({ ready: false, unread: ['Claude'] });
+        expect(alone?.waits).toBeUndefined();
+        expect(beside?.unread).toBeUndefined();
+    });
 });

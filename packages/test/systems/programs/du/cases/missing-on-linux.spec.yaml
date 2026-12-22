@@ -1,0 +1,8 @@
+description: a path that is not there is said on stderr, exit 1
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -skPx nope
+      exit: 1
+      stderr: |
+          du: cannot access 'nope': No such file or directory
