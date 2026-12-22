@@ -94,7 +94,8 @@ describe('broken', () => {
         const asked = [];
         for (const kept of ['{}', '{"machine":""}', '{"before":"build","since":""}']) {
             const { choices } = keeping(kept);
-            asked.push((await typed(choices, 'plugins', 'list')).asked);
+            const ran = await typed(choices, 'plugins', 'list');
+            asked.push(ran.asked);
         }
 
         // Then - each runs on This Mac

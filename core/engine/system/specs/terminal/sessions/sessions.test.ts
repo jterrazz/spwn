@@ -55,6 +55,16 @@ onLinux('sessions at a terminal', () => {
     });
 });
 
+// value: the words a read is refused with, none when it is answered.
+async function refusedWith(read: () => Promise<unknown>): Promise<string> {
+    try {
+        await read();
+        return '';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
+
 describe('sessions the system does not say', () => {
     test.each(['its terminal', 'its session'])('%s unsaid is refused', async (unsaid) => {
         // Given - a process whose input is a terminal, of which the system refuses one number
@@ -72,10 +82,10 @@ describe('sessions the system does not say', () => {
         );
 
         // When - its session is read
-        const told = read.here();
+        const told = await refusedWith(async () => await read.here());
 
         // Then - it is refused, never said to be in no terminal
-        await expect(told).rejects.toThrow(`the system does not say ${unsaid}: EPERM`);
+        expect(told).toContain(`the system does not say ${unsaid}: EPERM`);
     });
 });
 

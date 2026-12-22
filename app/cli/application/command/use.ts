@@ -69,12 +69,17 @@ async function chose(run: Run, context: Context, typed: string): Promise<Used> {
     }
     const { kept, lost } = await leaving(uses, context, terminal);
     const named = machineFor(lost && typed === back ? here : typed, kept, terminal);
-    const renamed = typed === back && named !== '' ? await uses.renamed(context, named) : '';
-    const machine = renamed === undefined || renamed === '' ? named : renamed;
+    const machine = typed === back ? await current(uses, context, named) : named;
     await judged(run, context, machine);
     const next = choiceOf(machine, kept, now());
     await uses.write(context, terminal, next);
     return said(terminal, next);
+}
+
+// value: the name a machine has now: the new one when it was renamed, its own otherwise.
+async function current(uses: Uses, context: Context, named: string): Promise<string> {
+    const renamed = named === '' ? '' : await uses.renamed(context, named);
+    return renamed === undefined || renamed === '' ? named : renamed;
 }
 
 // value: the choice a terminal leaves for another, and whether it was lost: a file that is not one whole choice, which

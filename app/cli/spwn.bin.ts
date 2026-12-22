@@ -31,7 +31,7 @@ import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
 import { bare, commands, hiddenOf, typed } from './infrastructure/outbound/terminal/commands.ts';
 import { Completion } from './infrastructure/outbound/terminal/completion.ts';
-import { Header, hour } from './infrastructure/outbound/terminal/header.ts';
+import { Header, hour, screened } from './infrastructure/outbound/terminal/header.ts';
 import { listed } from './infrastructure/outbound/terminal/listed.ts';
 import { messages } from './infrastructure/outbound/terminal/messages.ts';
 import { handed, seated, Terminal } from './infrastructure/outbound/terminal/seat.ts';
@@ -71,12 +71,7 @@ const err = {
     },
 };
 
-// value: the terminal this process runs in, whatever its streams are sent to; one that cannot be written says nothing.
-const screen = {
-    write: (text: string): void => {
-        kernel.self.shown(new TextEncoder().encode(text));
-    },
-};
+const screen = screened((bytes) => kernel.self.shown(bytes));
 
 type Standard = ReturnType<typeof kernel.self.standard>;
 

@@ -28,6 +28,10 @@ function over(placed: (use: string) => void, told: Partial<typeof kernel.boot> =
     });
 }
 
+// value: a look the system refuses, and a session it does not say.
+const denied = async () => await kernel.boot.lstat('/dev/null/use');
+const unsaid = async () => await Promise.reject(new Error('EPERM'));
+
 // value: what a read answered, or the code it was refused with.
 async function answered(read: () => Promise<unknown>): Promise<unknown> {
     try {
@@ -42,9 +46,10 @@ async function answered(read: () => Promise<unknown>): Promise<unknown> {
 describe('composed', () => {
     test('a folder of choices that is not there is the only one that never chose', async () => {
         // Given - homes whose folder is there, is not, is a file, is a link, and one the system does not look at
-        const denied = async () => await kernel.boot.lstat('/dev/null/use');
         const homes = [
-            over((use) => mkdirSync(use)),
+            over((use) => {
+                mkdirSync(use);
+            }),
             over(() => undefined),
             over((use) => {
                 writeFileSync(use, '');
@@ -68,12 +73,11 @@ describe('composed', () => {
     test('a terminal whose session cannot be read is refused, never one that chose nothing', async () => {
         // Given - a system that does not say the session
         const system = createSystem(kernel);
-        const here = async () => await Promise.reject(new Error('EPERM'));
         const { terminal } = choicesOf({
             home: folder(),
             kernel,
             state: folder(),
-            system: { ...system, sessions: { ...system.sessions, booted: system.sessions.booted, here } },
+            system: { ...system, sessions: { ...system.sessions, booted: system.sessions.booted, here: unsaid } },
         });
 
         // When - the terminal is named
