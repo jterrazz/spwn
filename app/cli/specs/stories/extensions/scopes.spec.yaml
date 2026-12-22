@@ -11,6 +11,11 @@ runs:
       exit: 0
       stdout: |
           {"data":{"extension":"storage","on":false,"widely":{"beyond":[],"machines":[{"changes":false,"from":"switch","machine":"dev","says":"its own choice is kept","state":"on"}]}},"citation":null,"machine":null}
+    - command: extensions off storage --all
+      exit: 0
+      stdout: |
+          extension	storage
+          dev	stays on	its own choice is kept
     - command: extensions unset storage -m dev --json
       exit: 0
       stdout: |

@@ -136,8 +136,7 @@ describe('wide', () => {
         const planned = await read(run, 'extensions', 'off', 'watcher', '--all', '--plan');
 
         // Then - each machine was asked, is off, and says what it may still hold; the plan says it is asked again
-        const held =
-            'it is off, and may still hold what it kept alive there: the hold did not answer. The same command asks it again';
+        const held = 'the hold did not answer';
         expect(watched).toStrictEqual([`leaves ${thisMac}`, 'leaves dev']);
         expect(off).toMatchObject({
             widely: {

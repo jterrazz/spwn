@@ -167,8 +167,9 @@ never touches a machine's own choice or a file. The answer, and `--plan` before
 it, name each machine that changes and each that keeps what it has, with why.
 A linked Mac is listed as left out, since its own engine keeps its choices. A
 Mac that is only paired to reach this one is not told apart from a phone, so it
-is not listed. A machine whose extension could not let go is off all the same:
-`held` says why, beside what changed on the others.
+is not listed. A machine whose extension could not let go is off all the same,
+and the answer ends well: `held` says why, beside what changed on the others.
+The text says `still holds` on its row, and ends with the command to ask again.
 
 ### How do I take a choice back?
 

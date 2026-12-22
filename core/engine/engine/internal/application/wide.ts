@@ -149,8 +149,7 @@ export class Widening {
             await part.leaves(context, await this.#given.opened(part)(context, one.machine));
             return one;
         } catch (error) {
-            const held = `it is off, and may still hold what it kept alive there: ${whyOf(error)}. The same command asks it again`;
-            return { ...one, held };
+            return { ...one, held: whyOf(error) };
         }
     }
 
