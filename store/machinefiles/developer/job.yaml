@@ -9,3 +9,9 @@ accounts:
 start:
     waits: [claude]
     sample: 'Fixes a failing test and checks the change.'
+skills:
+    - test-driven-development
+    - systematic-debugging
+    - verification-before-completion
+    - code-review
+    - testing-strategy

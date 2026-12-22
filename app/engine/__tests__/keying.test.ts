@@ -35,6 +35,7 @@ function refusingOnce(): { readonly asked: string[]; readonly system: Opens } {
                                   add: async (path) => await said('add', path),
                                   delete: async (path) => await said('delete', path),
                                   forget: async (path) => await said('forget', path),
+                                  holds: async (path) => await said('holds', path),
                                   keep: async (path) => await said('keep', path),
                                   read: async (path) => await said('read', path),
                               },
@@ -72,6 +73,7 @@ describe('keying', () => {
             await failed(async () => await keys.add(file, 'vault.a', Uint8Array.of(1))),
             await failed(async () => await keys.delete(file, 'vault.a')),
             await failed(async () => await keys.forget(file)),
+            await failed(async () => await keys.holds(file, 'vault.a')),
             await failed(async () => await field.available()),
             await failed(async () => {
                 const value = await field.typed(background(), 'why');
@@ -84,6 +86,7 @@ describe('keying', () => {
             [
                 'the folder of state is not yours',
                 { status: -25_300, value: file },
+                { status: -25_293, value: file },
                 { status: -25_293, value: file },
                 { status: -25_293, value: file },
                 { status: -25_293, value: file },

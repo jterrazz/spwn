@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 
 import type { Fed, Operation } from '../../../../application/operations/state.ts';
 import { nextEngine } from '../engine.ts';
-import type { Heard, Timer, Transport } from '../watched.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
+import type { Heard, Timer } from '../watched.ts';
 
 type Held = { call: string; hung: boolean; tell: (heard: Heard) => void };
 
@@ -11,7 +13,7 @@ function bench(): {
     readonly asked: Held[];
     readonly move: (ms: number) => void;
     readonly timer: Timer;
-    readonly transport: Transport;
+    readonly transport: Lined;
 } {
     let now = 0;
     const waits: { at: number; run: () => void; stopped: boolean }[] = [];
@@ -34,13 +36,13 @@ function bench(): {
                 };
             },
         },
-        transport: (call, _input, tell) => {
+        transport: lined((call, _input, tell) => {
             const held = { call, hung: false, tell };
             asked.push(held);
             return () => {
                 held.hung = true;
             };
-        },
+        }),
     };
 }
 

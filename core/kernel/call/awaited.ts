@@ -1,0 +1,60 @@
+import { isGiven, isNamed, nameNeeded, needed, wordNeeded } from '../confirmation/confirmation.ts';
+import type { Action } from '../confirmation/confirmation.ts';
+import type { Context } from '../confirmation/context.ts';
+import type { Mode } from '../failure/mode.ts';
+import { decode } from './inputs.ts';
+import { badInput, field, worded } from './meta.ts';
+import type { Meta } from './meta.ts';
+
+type Document = Readonly<Record<string, unknown>>;
+
+export function decoded(meta: Meta, raw: string): Document {
+    try {
+        return decode(meta.inputs, meta.declared, raw);
+    } catch (error) {
+        throw badInput.because(meta.name, error);
+    }
+}
+
+// invariant: a call erases when its input gives its switch, read as the call reads it; a yes alone never confirms it.
+function erases(meta: Meta, raw: string): boolean {
+    return meta.erases !== '' && field(raw, meta.erases) === 'true';
+}
+
+// invariant: a conditional yes follows the one argument as the call itself reads it. The call already holds
+// the decoded document. Observers given only the wire input use the same decoder for a conditional yes.
+export function asksFor(meta: Meta, source: Document | string): boolean {
+    if (meta.yesFor === undefined) {
+        return true;
+    }
+    const document = typeof source === 'string' ? decoded(meta, source) : source;
+    const positional = meta.inputs.find((one) => one.argument);
+    const argument = positional === undefined ? undefined : document[positional.name];
+    return typeof argument !== 'string' || meta.yesFor.includes(argument);
+}
+
+// value: the word a call still waits for before it runs, and what it is about to do; none when it waits for none.
+// A preview runs nothing.
+export function awaited(
+    bound: { readonly confirm: ((input: Document) => Action) | undefined; readonly meta: Meta },
+    context: Context,
+    raw: string,
+    document: Document,
+): readonly [Mode, string] | undefined {
+    const { confirm, meta } = bound;
+    const word = worded(meta, raw);
+    if (confirm === undefined || (meta.when !== '' && !word) || !asksFor(meta, document)) {
+        return undefined;
+    }
+    const action = confirm(document);
+    if (action.shows === true) {
+        return undefined;
+    }
+    if (word && !isNamed(context)) {
+        return [wordNeeded, `${meta.word}: ${action.consequence}`];
+    }
+    if ((meta.names !== '' || erases(meta, raw)) && !isNamed(context)) {
+        return [nameNeeded, action.consequence];
+    }
+    return isGiven(context) ? undefined : [needed, action.consequence];
+}

@@ -45,9 +45,10 @@ publishes:
     records:
         - vault.book
     refuses:
-        vault.list: []
+        vault.list: [vault.far]
         vault.add:
             [
+                vault.far,
                 vault.bad-name,
                 vault.bad-kind,
                 vault.duplicate,
@@ -57,9 +58,10 @@ publishes:
                 vault.no-sign-in,
                 vault.no-keychain,
             ]
-        vault.remove: [vault.unknown, vault.no-keychain]
+        vault.remove: [vault.far, vault.unknown, vault.no-keychain]
         vault.grant:
             [
+                vault.far,
                 vault.unknown,
                 vault.unknown-machine,
                 vault.bench-denied,
@@ -68,7 +70,7 @@ publishes:
                 vault.presence-refused,
                 vault.no-presence,
             ]
-        vault.revoke: [vault.unknown, vault.not-granted]
+        vault.revoke: [vault.far, vault.unknown, vault.not-granted]
     questions:
         vault.remove:
             title: 'Remove this secret?'

@@ -17,7 +17,7 @@ export default defineConfig({
             accounts: 'an extension: sign a machine in to the services its tools need',
             activity: 'an extension: see how hard a machine works, now and over the last hours',
             automations:
-                'an extension: see what a machine runs with no window, and remove what should not',
+                'an extension: see what runs on a Mac with no window, and remove it from a guest Mac',
             awake: 'an extension: keep a machine from sleeping while work runs on it, and say when it is kept',
             example:
                 'an extension: the smallest one that gives one of everything, which the proofs of the core use',
@@ -25,7 +25,7 @@ export default defineConfig({
             servers:
                 'an extension: mark a machine as a server, and check that it answers each time its servers are listed',
             storage:
-                'an extension: see what a machine keeps, free what it can rebuild, and erase or move what This Mac keeps',
+                'an extension: see what a machine keeps, free what it can rebuild, and erase or move what the home of the machine keeps',
         },
     },
 });

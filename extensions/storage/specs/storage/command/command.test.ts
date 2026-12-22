@@ -70,7 +70,8 @@ describe('command', () => {
                 '-skPx',
                 `${home}/${xcode}`,
             )
-            .answer(`3072\t${home}/${npm}\n`, 0, 'du', '-skPx', `${home}/${npm}`);
+            .answer(`3072\t${home}/${npm}\n`, 0, 'du', '-skPx', `${home}/${npm}`)
+            .answer(`5120\t${home}/.cache\n`, 0, 'du', '-skPx', `${home}/.cache`);
 
         // When - storage show is asked on it
         const answered = await dev.command('storage', 'show', '--on', 'dev');
@@ -78,7 +79,7 @@ describe('command', () => {
         // Then - it answers the read, the image counted
         expect(answered).toStrictEqual([
             0,
-            '{"machine":"dev","used":4748,"free":24839,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3}],"unread":[{"folder":"Library/Developer/Xcode/DerivedData","why":"unreadable"}]}\n',
+            '{"machine":"dev","used":4748,"free":24839,"images":2,"rebuilt":[{"plugin":"npm","goes":"npm cache","size":3},{"plugin":"every program","goes":"the whole .cache","size":5}],"unread":[{"folder":"Library/Developer/Xcode/DerivedData","why":"unreadable"}]}\n',
             '',
         ]);
     });

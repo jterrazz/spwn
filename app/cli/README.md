@@ -67,10 +67,13 @@ still the terminal, the choice holds, in a script too, unless a wrapper such as
 `setsid` opens a session of its own, which chose nothing: `--json` alone does not
 make a script safe. A script names `--on` in every command.
 `--all` and `--with-machines` of `settings set` and `settings unset` win too.
+`ports list --all` asks for more ports of one machine, so it follows the choice.
 
 A choice that cannot be read, or that names a machine no longer there, stops
 the call. It never falls back to This Mac by itself: `use -` or
-`use "This Mac"` replaces a broken file. The choice holds a name, as `--on`
+`use "This Mac"` replaces a broken file, or one another account can write.
+When the system does not tell this terminal from the others, both take away the
+choice that is its own, or name the files to remove. The choice holds a name, as `--on`
 does, so a machine deleted and made again under that name is followed. Renaming a machine renames it in
 every choice. One that could not be rewritten follows at the next command,
 which says the new name first. A new machine that takes an old name keeps it.
@@ -82,18 +85,33 @@ run the executable in several terminals at once.
 - Help, `--version`, `use` and [completion](application/command/local.ts) need no
   running app. Completion prints a script for `bash`, `fish` or `zsh`. It refuses
   unsupported shells and edits no files. The [offers](infrastructure/outbound/terminal/commands.ts)
-  can include calls hidden from help and omit extension commands.
+  are the commands the help lists, the extensions' among them.
 - [Open](infrastructure/outbound/desktop/desktop.ts) asks macOS to launch the
-  channel's bundle. `--background` asks to keep it hidden. Use a trusted directory.
-  The project can replace `/usr/bin/open` via `cli.desktop`. A relative program
-  path or a failed launch can stop the command. Check `spwn status` for readiness.
-- `preferences edit` requires all three streams to be terminals. Even with a
-  terminal, the executable supplies no preferences path or editor. It returns
-  `engine.no-home` before opening a file. The [editor adapter](infrastructure/outbound/terminal/seat.ts)
-  used in tests requires an absolute program path and plain arguments.
-  It uses no shell and receives at most `HOME`, `TERM` and `LANG`.
-- For `init` supply `--name` when needed. The executable has no retry question
-  configured for a missing name.
+  channel's bundle. `--background` asks to keep it hidden.
+  A failed launch stops the command. Check `spwn status` for readiness.
+- Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
+  in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
+  place of `/usr/bin/open`, by its path from the root. A folder that names one in
+  its `configuration.yaml`, as v0.1.0 read them, is told to move it there.
+- `preferences edit` requires all three streams to be terminals. It runs the
+  editor your preferences name as `editor`, else `/usr/bin/nano`, on that
+  file, through a link if one stands there. Spwn makes the folder and never the file.
+  `$EDITOR` is not read: while the default stands, the command says which editor
+  opens and the file that names another.
+- `editor: code --wait` in your preferences is enough. The name is looked for
+  [once](infrastructure/outbound/desktop/editors.ts) on your `PATH`. The path found
+  is said and kept in Spwn's state, so another `code` never takes its place. When
+  that path is gone the command says so and opens `/usr/bin/nano`. A name found
+  nowhere is refused.
+- The [editor adapter](infrastructure/outbound/terminal/seat.ts) uses no shell and
+  hands over at most `HOME`, `TERM` and `LANG`. `preferences show` says which
+  lines Spwn cannot read.
+- What the editor saved is kept. The command says so when the editor failed after
+  it changed the file, or left it empty.
+- `init` with no `--name` asks a person for it once. In a pipe, with `--json` or
+  with `--plan`, it is refused and names the option. Three terminals do not tell
+  a person from an agent in a pane: an agent gives `--name`, or `--json`, and
+  writes the preferences file itself. Control-C ends the question with exit 130.
 - [Status, doctor, logs, memory dump and uninstall](../engine/alone.ts) have handlers that can
   answer without the engine. A status read can report `open: false` successfully.
   Uninstall requires the engine to be closed and still checks confirmation.
@@ -144,7 +162,7 @@ Expect no Spwn JSON wrapper around the command's output.
 Text refusals normally show a sentence, a subject and a repair when available.
 Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.
 [Presenters](presentation/ui/view.ts) select tones. The [terminal adapter](infrastructure/outbound/terminal/forms.ts)
-chooses the escapes. Except for that header, the executable uses plain output even at a terminal.
+chooses the escapes, for a stream that is a terminal alone: a pipe, a file and `--json` hold none.
 Interactive operations can still require all three streams to be terminals.
 
 ## What should an example test?

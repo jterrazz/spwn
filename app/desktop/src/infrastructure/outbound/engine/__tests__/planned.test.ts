@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import { nextEngine } from '../engine.ts';
-import type { Heard, Timer, Transport, Word } from '../watched.ts';
+import { lined } from '../fleet/__tests__/bench.ts';
+import type { Lined } from '../fleet/__tests__/bench.ts';
+import type { Heard, Timer, Word } from '../watched.ts';
 
 // value: one call asked of the engine, with its word, held until a proof tells it what to say.
 type Held = {
@@ -15,14 +17,14 @@ type Held = {
 const STILL: Timer = { after: () => () => undefined, now: () => new Date(Date.UTC(2026, 11, 4)) };
 
 // value: an engine whose every call is held until a proof tells it what to say.
-function holding(): { readonly asked: Held[]; readonly transport: Transport } {
+function holding(): { readonly asked: Held[]; readonly transport: Lined } {
     const asked: Held[] = [];
     return {
         asked,
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             asked.push({ call, input, tell, word });
             return () => undefined;
-        },
+        }),
     };
 }
 

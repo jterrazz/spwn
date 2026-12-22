@@ -127,6 +127,9 @@ A different build signature can affect access.
   account as label. Deleting one account leaves the rest alone.
 - Adding a value never changes an item that is there. It then reads the new
   item back and compares it inside the addon. A difference is a refusal.
+  An item it could not read back is another, `-25316`, and stays there.
+- Asking whether an item is there requests no data and answers a status.
+  A locked keychain refuses.
 - Forget searches first and deletes matching items individually. It
   reports a count on success. A failure can leave some items deleted.
 
