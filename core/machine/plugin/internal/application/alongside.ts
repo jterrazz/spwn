@@ -8,10 +8,11 @@ import { inC } from '../domain/spoken.ts';
 import type { Lists } from './archive.ts';
 import { managerOf } from './exact.ts';
 import type { Exact } from './exact.ts';
+import { copyOf } from './identity.ts';
 import type { Act, Notice } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, installedBy } from './receipts.ts';
+import { installedBy } from './receipts.ts';
 import { after } from './settling.ts';
 
 type At = { readonly handed: Handed; readonly machine: Machine };

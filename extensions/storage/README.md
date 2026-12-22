@@ -122,6 +122,31 @@ On This Mac the one step is the whole `.cache`, without the `--folder` flag
 of the command. **Every later apply repeats the steps while space is short,**
 a [scheduled one](../../docs/guides/approve-a-change.md#check-the-schedule) too.
 
+## What would it do?
+
+Add `--plan` to `storage free`, `storage erase` or `storage move`. Spwn then
+says what goes, how much, on which machine and what stays. It only looks:
+nothing is deleted, moved, stopped or started, and no yes is asked.
+
+```console
+$ spwn storage free --on dev --plan
+steps
+Empty /home/admin/.npm/_cacache on dev: 210 MB
+Empty /home/admin/.cache on dev: 1200 MB; node is using it
+Keep everything else in the home, and stop nothing
+writes
+/home/admin/.npm/_cacache
+/home/admin/.cache
+```
+
+An erase takes the very folder it checked: another one put at its name while it
+works is kept, and the erase is refused.
+
+A size that could not be measured is said so. The command checks everything
+again when you run it: a link, a mount or a taken place found since the plan
+stops it. **Files added to a folder since the plan go with it.** The command
+does not compare the folder with what the plan saw.
+
 ## What do erase and move change?
 
 Both require the plugin name typed again as `--confirm <plugin>`. Bare `--yes`
