@@ -152,7 +152,7 @@ describe('foretold', () => {
         const again = await planned(here(home), 'move', 'npm');
 
         // Then - both are refused by the same words, and every file is as it was
-        expect([done[0], done[2] === again]).toStrictEqual([1, true]);
+        expect([done[0], done[2] === again]).toStrictEqual([2, true]);
         expect(done[2]).toContain('storage.held');
         expect(sums(home)).toStrictEqual(before);
     });
