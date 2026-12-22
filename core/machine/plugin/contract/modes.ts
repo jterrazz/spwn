@@ -115,9 +115,9 @@ export const unknownWrites = new Mode({
 
 export const escalates = new Mode({
     code: 'plugins.escalates',
-    repair: 'mark the plugin or its method `sudo: true` and take the climb out of its words, so its steps run through the one port of root',
+    repair: 'check the script for words such as `su` or `sudo`. Remove unnecessary text or rewrite the step to run as a regular user, then review `plugins plan <plugin> --on <machine>` before retrying',
     type: refused,
-    when: 'a step that is no admin step calls a program that reaches root by itself, so nothing of the plan ran',
+    when: 'Spwn could not verify that this step can run safely as a regular user, so it stopped before running the plan',
 });
 
 export const sourceChanged = new Mode({
@@ -157,7 +157,7 @@ export const scriptTooLarge = new Mode({
 
 export const unfit = new Mode({
     code: 'plugins.unfit',
-    repair: 'run `spwn library validate` on the plugin, and repair what it names',
+    repair: 'correct the reported problem in the plugin manifest, then run `plugins plan <plugin> --on <machine>` again on the same machine',
     type: refused,
     when: 'the file of the plugin does not fit the plugin API, so nothing of it is installed',
 });
@@ -192,9 +192,9 @@ export const rootUnsupervised = new Mode({
 
 export const stepFailed = new Mode({
     code: 'plugins.step-failed',
-    repair: 'read what the step answered, repair it on the machine, then run it again',
+    repair: 'check the failed command and its permissions on the machine, fix the reported problem and review the plan again before retrying',
     type: failed,
-    when: 'a step did not succeed on the machine; the steps after it were not run, and the record says what the machine holds now',
+    when: 'a command failed during planning or installation. Check the machine for partial changes',
 });
 
 export const widens = new Mode({
@@ -213,7 +213,7 @@ export const stillRequired = new Mode({
 
 export const notInstalled = new Mode({
     code: 'plugins.not-installed',
-    repair: 'run `spwn plugins list` to read what the machine carries',
+    repair: 'run `spwn plugins list --on <machine>` to see which installations Spwn recorded there',
     type: notFound,
     when: 'the machine holds no record of an install of that plugin',
 });

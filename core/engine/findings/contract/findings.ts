@@ -151,7 +151,7 @@ export const far = new Mode({
 
 export const byHand = new Mode({
     code: 'findings.by-hand',
-    repair: "do what the need's repair says, then list what needs you again",
+    repair: 'follow the suggested check and run `needs list` again. If the warning persists, inspect the reported problem directly on the machine',
     type: refused,
     when: 'the need has no call that fixes it: its repair is said in words',
 });

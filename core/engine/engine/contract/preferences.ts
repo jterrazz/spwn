@@ -24,14 +24,14 @@ const preferences = wire.document('Preferences', {
 
 export const badPreferences = new Mode({
     code: 'engine.bad-preferences',
-    repair: 'open the file spwn preferences show names in your editor, and write one line per preference, its name then its value',
+    repair: 'edit the named file under your home as a YAML mapping with one preference per line, then run `preferences show`',
     type: refused,
     when: 'the preferences file is not one line per preference, its name then its value',
 });
 
 export const unreadablePreferences = new Mode({
     code: 'engine.unreadable-preferences',
-    repair: 'check that the file and its folder are yours and readable, then run it again',
+    repair: 'check that the path names a readable file you own. Back up any folder occupying that path and move it aside before retrying',
     type: failed,
     when: 'the preferences file is there but could not be read',
 });

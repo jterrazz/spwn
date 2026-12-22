@@ -10,6 +10,7 @@ import {
     lowSpace,
     noImage,
     noMachine,
+    resizeRunning,
     running,
     smallDisk,
     taken,
@@ -57,6 +58,12 @@ function hosted(name: string, error: unknown): FailureError {
     return known !== undefined && said.has(known.mode.code)
         ? known
         : hostFailed.because(name, error);
+}
+
+// invariant: a guest can start after the fleet read. Keep the edit advice when the host catches it.
+export function resizeFailure(name: string, error: unknown): FailureError {
+    const failure = hosted(name, error);
+    return failure.mode.code === running.code ? resizeRunning.of(name) : failure;
 }
 
 // value: what the host answered to an ask about the machine of that name, its failure said as `hosted` says it.
