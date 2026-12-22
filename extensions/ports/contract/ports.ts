@@ -147,7 +147,10 @@ export const list = {
     errors: [unreadable],
     example: 'ports list --on build',
     inputs: {
-        all: { help: 'also list the ports that listen on their machine only; it reads one machine, not every machine', how: 'switch' },
+        all: {
+            help: 'also list the ports that listen on their machine only; it reads one machine, not every machine',
+            how: 'switch',
+        },
     },
     mark: 'reads',
     name: 'ports.list',

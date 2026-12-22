@@ -37,12 +37,7 @@ function terminal(kept: readonly string[], numbers: typeof numbered = numbered) 
     const composed = choicesOf({ home, kernel, state, system: { ...system, sessions } });
     const typed = async (...args: readonly string[]) => {
         const asked: string[][] = [];
-        const { errors, run } = await choosing(
-            echo(asked),
-            composed.uses,
-            composed.terminal,
-            pipe,
-        );
+        const { errors, run } = await choosing(echo(asked), composed.uses, composed.terminal, pipe);
         const exit = await run.do(background(), args);
         const sent = asked.flat().join(' ');
         return { asked: sent, exit, said: errors.said };

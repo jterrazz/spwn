@@ -45,7 +45,11 @@ messages:
           exit: 0,
           says: 'the editor {gone} is not there any more; opening with {editor} instead',
       }
-    - { id: editor-emptied, exit: 0, says: 'the editor left {file} empty: Spwn reads no preference in it' }
+    - {
+          id: editor-emptied,
+          exit: 0,
+          says: 'the editor left {file} empty: Spwn reads no preference in it',
+      }
     - {
           id: editor-failed,
           exit: 0,

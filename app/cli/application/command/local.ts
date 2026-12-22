@@ -160,6 +160,20 @@ export async function waited(
     return refused;
 }
 
+// value: the input a question asks of a person, for a call refused in the way it answers, its input not given.
+function questioned(run: Run, args: readonly string[], refusal: unknown) {
+    const { inputs, named, questions = [] } = run.composed;
+    const [call, found] = named?.(args) ?? ['', false];
+    if (!found) {
+        return undefined;
+    }
+    const { code } = from(refusal).mode;
+    const question = questions.find((one) => one.call === call && one.refused.code === code);
+    return question === undefined || given(args, question.input)
+        ? undefined
+        : inputs?.(call).find((one) => one.name === question.input);
+}
+
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
 // `init` on a Mac with no name asks its name. This is the one place of the program a question is asked from, and only for
@@ -171,23 +185,11 @@ export async function asked(
     out: Output,
     { args, refusal }: { readonly args: readonly string[]; readonly refusal: unknown },
 ): Promise<readonly string[] | undefined> {
-    if (out !== run.composed.drawn || given(args, 'plan')) {
+    const { seat } = run.composed;
+    if (out !== run.composed.drawn || given(args, 'plan') || seat?.here() !== true) {
         return undefined;
     }
-    const { inputs, named, questions = [], seat } = run.composed;
-    if (named === undefined || seat === undefined || inputs === undefined) {
-        return undefined;
-    }
-    const [call, found] = named(args);
-    if (!found) {
-        return undefined;
-    }
-    const { code } = from(refusal).mode;
-    const question = questions.find((one) => one.call === call && one.refused.code === code);
-    if (question === undefined || given(args, question.input) || !seat.here()) {
-        return undefined;
-    }
-    const input = inputs(call).find((one) => one.name === question.input);
+    const input = questioned(run, args, refusal);
     if (input === undefined) {
         return undefined;
     }

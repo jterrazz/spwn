@@ -45,7 +45,7 @@ function withoutPrograms(sections: Sections, told: (line: string) => void): Sect
 export async function configured(
     files: Awaited<ReturnType<Local['files']>>,
     uid: number,
-    told: (line: string) => void,
+    told: (line: string) => void = () => undefined,
 ): Promise<FailureError | Sections> {
     try {
         return withoutPrograms(await fileConfiguration(files, uid).file(background()), told);

@@ -75,7 +75,7 @@ export async function strayed(kernel: Kernel, folder: string, key: string): Prom
     try {
         const { bytes } = await readIn(kernel, folder, 'configuration.yaml');
         const said = plain(bytes);
-        const programs = said instanceof Map ? said.get(formerSection) : undefined;
+        const programs: unknown = said instanceof Map ? said.get(formerSection) : undefined;
         return programs instanceof Map && programs.has(key);
     } catch {
         return false;

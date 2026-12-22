@@ -127,7 +127,9 @@ describe('preferences', () => {
 
     test('the preferences Spwn reads are not said as lines it does not', async () => {
         // Given - a file of the three names the program reads, and of one it does not
-        const { run } = preferred('desktop: /usr/bin/open\neditor: /usr/bin/vim\ndevice-target: mini.local\ntint: you\n');
+        const { run } = preferred(
+            'desktop: /usr/bin/open\neditor: /usr/bin/vim\ndevice-target: mini.local\ntint: you\n',
+        );
 
         // When - the preferences are read
         const [exit, answered] = await run('preferences', 'show');

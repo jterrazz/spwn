@@ -9,9 +9,7 @@ export type Sessions = {
     readonly here: () => Promise<
         undefined | { readonly booted: string; readonly device: bigint; readonly id: number }
     >;
-    readonly numbers: () => Promise<
-        undefined | { readonly device: bigint; readonly id: number }
-    >;
+    readonly numbers: () => Promise<undefined | { readonly device: bigint; readonly id: number }>;
 };
 
 // value: how the name of a terminal is written from its session: the start of the computer, the id of the session, then

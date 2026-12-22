@@ -10,7 +10,7 @@ import { drawn, sayings } from './run.ts';
 export async function choosing(
     engine: Engine,
     choices: Uses,
-    at: string | (() => Promise<string>),
+    at: (() => Promise<string>) | string,
     reader: Reader,
 ): Promise<{
     readonly errors: { readonly said: string };
@@ -37,7 +37,10 @@ export async function choosing(
             on: (words) => {
                 const end = words.indexOf('--');
                 const flags = end === -1 ? words : words.slice(0, end);
-                return [['plugins', 'ports', 'settings'].includes(flags[0] ?? ''), flags.includes('--on')];
+                return [
+                    ['plugins', 'ports', 'settings'].includes(flags[0] ?? ''),
+                    flags.includes('--on'),
+                ];
             },
             terminal: typeof at === 'string' ? async () => await Promise.resolve(at) : at,
             uses: choices,

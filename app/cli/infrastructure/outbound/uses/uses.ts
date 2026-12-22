@@ -158,11 +158,7 @@ export class Folder implements Uses {
     }
 
     // value: the names of the folder of choices, none when it is not there.
-    private async names(
-        context: Context,
-        files: Files,
-        kept: string,
-    ): Promise<readonly string[]> {
+    private async names(context: Context, files: Files, kept: string): Promise<readonly string[]> {
         let names: readonly string[] = [];
         await this.there(kept, async () => {
             names = await files.list(context, kept);

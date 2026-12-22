@@ -175,19 +175,22 @@ describe('attended', () => {
             script: ': > "$2"',
             status: 0,
         },
-    ])('a file changed by an editor that $how is said', async ({ left: kept, says, script, status }) => {
-        // Given - an editor that changes the file
-        const home = homeOf();
-        editing(home, script);
-        const seat = seatIn(home);
+    ])(
+        'a file changed by an editor that $how is said',
+        async ({ left: kept, says, script, status }) => {
+            // Given - an editor that changes the file
+            const home = homeOf();
+            editing(home, script);
+            const seat = seatIn(home);
 
-        // When - the preferences are edited
-        const { exit } = await seat.typed('preferences edit', '');
+            // When - the preferences are edited
+            const { exit } = await seat.typed('preferences edit', '');
 
-        // Then - what it saved is kept, and the terminal says so
-        expect([exit, preferencesOf(home)]).toStrictEqual([status, kept]);
-        expect(seat.shown()).toContain(says);
-    });
+            // Then - what it saved is kept, and the terminal says so
+            expect([exit, preferencesOf(home)]).toStrictEqual([status, kept]);
+            expect(seat.shown()).toContain(says);
+        },
+    );
 
     test('an editor interrupted ends the command with nothing more said', async () => {
         // Given - an editor that waits
