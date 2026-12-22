@@ -9,7 +9,7 @@ import { Wire } from '../../../../../engine/link/specs/link/__setup__/transport.
 import { given, withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
-import { fleet, seen } from './__setup__/fleet.ts';
+import { fleet, seen } from '../__setup__/fleet.ts';
 
 async function pairedFleet(device: string, guest: string) {
     const local = fleet(guest);
