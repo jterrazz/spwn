@@ -60,7 +60,14 @@ publishes:
                 keychain.untrusted,
                 vault.no-keychain,
             ]
-        vault.remove: [vault.far, vault.unknown, keychain.locked, keychain.untrusted, vault.no-keychain]
+        vault.remove:
+            [
+                vault.far,
+                vault.unknown,
+                keychain.locked,
+                keychain.untrusted,
+                vault.no-keychain,
+            ]
         vault.grant:
             [
                 vault.far,

@@ -60,22 +60,24 @@ describe('asked', () => {
     test('a guest with nothing missing runs each case in a home of its own and leaves its row', () => {
         // Given - two cases asked for, the second starting from files
         const host = computer();
-        const done = attesting(
-            packageData(),
-            { ...ready, request: `${file}\n${signed}\n` },
-            host,
-        );
+        const request = `${file}\n${signed}\n`;
+        const done = attesting(packageData(), { ...ready, request }, host);
 
         // Then - each had its home, taken away after it, and the first, which agrees, has the one row
         expect(done.missing).toStrictEqual([]);
-        expect(host.asked.filter((one) => !/^[a-z-]+$/u.test(one) || one === 'removed')).toStrictEqual(
-            ['home of 0', 'removed', 'home of 2', 'removed'],
-        );
+        expect(host.asked.filter((one) => /^(?:home|removed)/u.test(one))).toStrictEqual([
+            'home of 0',
+            'removed',
+            'home of 2',
+            'removed',
+        ]);
         expect(done.rows.match(/^- case: .*$/gmu)).toStrictEqual([`- case: ${file}`]);
         expect(done.findings.length).toBeGreaterThan(0);
     });
 
     test('a marker that is missing, not a throwaway guest’s or of another system is refused, and nothing is asked', () => {
+        // Given - a guest that lacks nothing but its marker or its system
+
         // Then - each is named, and the computer was asked nothing
         expect([
             refused({ marker: undefined }),
@@ -93,6 +95,8 @@ describe('asked', () => {
     });
 
     test('a request that is missing or names no case is refused, and so is what an earlier run left', () => {
+        // Given - a guest that lacks nothing but a case to run, and one that ran before
+
         // Then - no case is never a success, and an old answer is never taken for a new one
         expect([
             refused({ request: undefined }),
@@ -143,10 +147,15 @@ describe('asked', () => {
     });
 
     test('everything missing is named at once', () => {
+        // Given - an unknown system, no marker, the administrator and no request
+        const all = refused({
+            administrator: true,
+            marker: undefined,
+            request: undefined,
+            system: undefined,
+        });
+
         // Then - one refusal says the four things to repair
-        expect(
-            refused({ administrator: true, marker: undefined, request: undefined, system: undefined })
-                .length,
-        ).toBe(4);
+        expect(all).toHaveLength(4);
     });
 });

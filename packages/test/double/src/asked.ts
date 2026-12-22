@@ -58,9 +58,7 @@ function misplaced(standing: Standing): readonly string[] {
 const privileged = /(?:^|\s)sudo(?:\s|$)/u;
 
 function needsAdministrator(path: string, found: Case): boolean {
-    return (
-        programOf(path) === 'sudo' || found.runs.some(({ command }) => privileged.test(command))
-    );
+    return programOf(path) === 'sudo' || found.runs.some(({ command }) => privileged.test(command));
 }
 
 // value: why a case can not be run here, nothing when it can.
