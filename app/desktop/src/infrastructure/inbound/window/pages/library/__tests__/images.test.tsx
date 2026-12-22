@@ -97,7 +97,8 @@ describe('images', () => {
             tell('images.list', listed({ name: 'next-macos', repair, state: 'interrupted' }));
             await visitor.click(button('Finish…'));
             offered = page();
-            await visitor.click(button('Update', { exact: true }));
+            await visitor.see(content('Finish updating macos?'));
+            await visitor.click(button('Finish', { exact: true }));
         });
 
         // Then - the image is updated, by its own name
@@ -122,7 +123,27 @@ describe('images', () => {
         // Then - no question of a deletion opened
         expect(asked).not.toContain('Delete');
         expect(page()).not.toContain('Delete…');
-        expect(page()).toContain('New copy of macos changed since it was listed.');
+        expect(page()).toContain(
+            'New copy of macos changed since it was listed. Nothing was deleted.',
+        );
+        expect(engine.of('images.delete')).toHaveLength(0);
+    });
+
+    test('a row that is gone at the press says that nothing is left to do', async () => {
+        // Given - what a build left, deleted from a terminal since the list was read
+        const { again, drawn, engine, tell } = windowAt('#/library/images');
+        await component.render(drawn, async (visitor) => {
+            tell('images.list', listed({ name: 'build-dev', repair: LEFT, state: 'interrupted' }));
+            await visitor.click(button('Delete…'));
+            again('images.list', listed({ name: 'dev', state: 'here' }));
+            await visitor.see(
+                content(
+                    'Unfinished build of dev is already gone. Nothing was deleted, and nothing is left to do.',
+                ),
+            );
+        });
+
+        // Then - and no deletion was asked
         expect(engine.of('images.delete')).toHaveLength(0);
     });
 

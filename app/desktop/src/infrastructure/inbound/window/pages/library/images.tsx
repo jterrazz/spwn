@@ -113,6 +113,14 @@ function Under({
     );
 }
 
+const UNREAD = 'The images could not be read again. Nothing was deleted.';
+
+// value: why the press asked nothing: the row is gone, or is not what it was; and what is left to do.
+const becameOf = ({ name }: Image, now: Image | undefined): string =>
+    now === undefined
+        ? `${leftName(name)} is already gone. Nothing was deleted, and nothing is left to do.`
+        : `${leftName(name)} changed since it was listed. Nothing was deleted. Read its row again.`;
+
 // invariant: a row that offers a deletion is read again at the press, for a copy can be whole since: the question opens
 // invariant: only on the row as it was drawn, and otherwise the list shows what it became.
 function useDeletion(
@@ -143,11 +151,7 @@ function useDeletion(
                     act(call);
                     return;
                 }
-                say(
-                    read.kind === 'read'
-                        ? `${leftName(image.name)} changed since it was listed.`
-                        : 'The images could not be read again. Nothing was deleted.',
-                );
+                say(read.kind === 'read' ? becameOf(image, now) : UNREAD);
                 renew();
             });
         },

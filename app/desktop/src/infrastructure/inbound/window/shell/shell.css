@@ -489,12 +489,13 @@
     min-height: 0;
     overflow: auto;
     scroll-padding-top: var(--sp4);
+    scroll-padding-bottom: calc(var(--sp4) + var(--noticed, 0px));
     container: pg/inline-size;
 }
 .in {
     max-width: 1200px;
     margin: 0 auto;
-    padding: var(--sp6) var(--gutter) var(--sp7);
+    padding: var(--sp6) var(--gutter) calc(var(--sp7) + var(--noticed, 0px));
     display: flex;
     flex-direction: column;
     gap: var(--stack);

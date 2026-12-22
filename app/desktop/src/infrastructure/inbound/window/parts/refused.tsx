@@ -61,8 +61,10 @@ export function Refusal({
     }
     return (
         <p className="st refusal" role="alert">
-            <Dot tone="bad" />
-            {refused.said}
+            <span className="st">
+                <Dot tone="bad" />
+                <span>{refused.said}</span>
+            </span>
             {refused.again === undefined ? null : (
                 <Button press={refused.again} small>
                     Try again

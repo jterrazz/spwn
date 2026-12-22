@@ -13,7 +13,7 @@ import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
 import { barStyle, historyOf, latest, observed, sinceOf, sparkOf, strainOf } from '../activity.ts';
 
 const GB = 1024 ** 3;
-type End = 'gap' | 'low' | 'old';
+type End = 'gap' | 'low' | 'old' | 'undated';
 function history(end: End) {
     const until = end === 'old' ? NOW - 3_600_000 : NOW;
     const disk = { used: 40 * GB, total: 100 * GB };
@@ -25,7 +25,7 @@ function history(end: End) {
             return i === 119 && end === 'gap'
                 ? { at, unread: 'offline' }
                 : {
-                      at,
+                      ...(end === 'undated' ? {} : { at }),
                       busy: i === 118 ? 171 : 12,
                       disk,
                       memory: { total: 16 * GB, used: (i === 118 ? 14 : 4) * GB },
@@ -58,6 +58,10 @@ async function screens(end: End) {
     const capacity = await render(devices, '#/devices');
     return {
         command: flat(command.content.text),
+        drawn: command.html.text
+            .split('class="spark"')
+            .slice(1)
+            .filter((one) => one.split('</div>')[0]?.includes('<i') === true).length,
         activity: flat(activity.content.text),
         chart: activity.html.text,
         capacity: flat(capacity.content.text),
@@ -119,7 +123,7 @@ describe('activity', () => {
             expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
             expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);
             expect([
-                command.includes(`Load Last read ${read} No reading`),
+                command.includes(`Load Last read ${read}`) && !command.includes('No reading'),
                 activity.includes(`No reading Last read ${read}`),
                 command.includes('Free memory unknown'),
                 activity.includes(time),
@@ -127,6 +131,19 @@ describe('activity', () => {
             ]).toStrictEqual([true, true, true, true, true]);
         },
     );
+
+    test.each([
+        ['old', true],
+        ['undated', false],
+    ] as const)('bars of the %s ending are drawn only beside their age', async (end, dated) => {
+        // Given - samples with no current figure
+        const { command, drawn } = await screens(end);
+
+        // Then - the bars and their age, or neither
+        expect(command.includes('Last read')).toBe(dated);
+        expect(command.includes('No reading')).toBe(!dated);
+        expect(drawn > 0).toBe(dated);
+    });
 
     test('a refresh keeps the chart for its quick wait, and gives it up once the wait is slow', () => {
         // Given - a first wait, an answer, a quick refresh, then a refresh that never answers

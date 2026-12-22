@@ -5,6 +5,7 @@ import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/ga
 import type { Call } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
 import { Offered } from './offered.tsx';
+import { useRoom } from './room.ts';
 
 type Report = (said: string, offer?: Offer) => void;
 type Told = { readonly offer?: Offer; readonly said: string };
@@ -61,8 +62,9 @@ function Notice({
     readonly source: Fleet;
     readonly told: Told;
 }): null | ReactElement {
+    const room = useRoom();
     return said === '' ? null : (
-        <aside aria-label="Action result" className="act-result">
+        <aside aria-label="Action result" className="act-result" ref={room}>
             <span>{said}</span>
             {offer === undefined ? null : (
                 <Offered offer={offer} perform={perform} show={show} source={source} />

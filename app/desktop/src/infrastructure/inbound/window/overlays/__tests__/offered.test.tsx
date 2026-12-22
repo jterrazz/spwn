@@ -46,6 +46,16 @@ function refusing() {
     };
 }
 
+// value: how far the end of the table stands above the top of the notice, once the page is scrolled to its end.
+function clearance(): number {
+    const pg = document.querySelector('.pg');
+    pg?.scrollTo(0, pg.scrollHeight);
+    const [table, notice] = ['main .tbl', '.act-result'].map((one) =>
+        document.querySelector(one)?.getBoundingClientRect(),
+    );
+    return (notice?.top ?? 0) - (table?.bottom ?? Infinity);
+}
+
 const result = () => document.querySelector('.act-result')?.textContent ?? '';
 
 describe('offered', () => {
@@ -74,6 +84,28 @@ describe('offered', () => {
             { image: 'macos' },
             { image: 'macos', unproved: 'macos' },
         ]);
+    });
+
+    test('the last row of a long page can be read above the notice of a refusal', async () => {
+        // Given - a list longer than the window, and an update refused in it
+        const { drawn, tell } = refusing();
+        const names = ['macos', ...Array.from({ length: 30 }, (_, at) => `image-${String(at)}`)];
+        const images = names.map((name) => ({ name, state: 'older', system: 'darwin' }));
+        const room: number[] = [];
+        await component.render(<div style={{ height: '100vh' }}>{drawn}</div>, async (visitor) => {
+            tell('images.list', line({ answer: { images } }));
+            await visitor.see(content('image-29'));
+            document.querySelector<HTMLElement>('main .tbl .btn')?.click();
+            await visitor.click(button('Update', { exact: true }));
+            tell('images.update', REFUSED);
+            await visitor.see(button('Look, then update…'));
+            tell('images.list', line({ answer: { images } }));
+            await visitor.see(content('image-29'));
+            room.push(clearance());
+        });
+
+        // Then - it stands clear
+        expect(room[0]).toBeGreaterThan(0);
     });
 
     test.each([
