@@ -86,7 +86,7 @@ runs:
             machinefile covered: Say whether the plan of a machine just created does only what its preview showed, or name each difference.
             plugins list: List what a machine carries, by attention: updates, failed, not managed, then what is fine, folded.
             plugins show: Show one plugin on a machine: installed or not, by which method, its version and the newest, what it brings, which files it writes.
-            plugins plan: Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, and fetches no script, runs no step, touches none of the machine's lists and asks no root.
+            plugins plan: Show the steps an install of plugins would run on a machine, the refresh of its lists first, each version as apt's archive stands now, a fetched script by its address and the plugin sum, and the digest that names them; it reads apt's archive as the user into a folder of its own, removed after, fetches a script to name what it reads and never runs it, runs no step, touches none of the machine's lists and asks no root.
             plugins install: Install plugins on a machine, with what each requires, saying each step and each file written before it happens.
             plugins update: Update the plugins that have a newer version; bare, all of them, on the machine named again.
             plugins remove: Uninstall plugins from a machine. What you changed by hand in their files stays.
@@ -97,6 +97,7 @@ runs:
             accounts sign-in: Start a sign-in on a machine, and answer the code its provider asks to be pasted.
             accounts sign-out: Sign a machine out of a provider.
             activity show: Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.
+            activity cause: Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.
             awake show: Say whether a Mac is kept from sleeping, until when, and how it is powered.
             awake keep: Keep a Mac from sleeping when idle, for a term from one minute to a day.
             awake off: End the keep-awake of a Mac now, so it sleeps as it is set to.

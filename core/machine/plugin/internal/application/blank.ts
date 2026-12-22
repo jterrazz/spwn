@@ -4,7 +4,9 @@ import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
 import { providers } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import { emptyHome } from './agentry.ts';
+import { refreshing } from './archive.ts';
 import { probing } from './foreseeing.ts';
+import { lookup } from './held.ts';
 
 // value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
 // the words of a step for the one the real guest's manager answers.
@@ -41,17 +43,10 @@ const listings = new Set([
 ]);
 
 function archive(command: readonly string[]): Ran | undefined {
-    const [program, ...args] = command;
-    if (command.join(' ') === 'mktemp -d') {
+    if (spelt(command) === spelt(['/bin/sh', '-c', refreshing])) {
         return { exit: 0, output: `${folder}\n` };
     }
-    const own = args.some((word) => word.includes(folder));
-    if (own && (program === 'mkdir' || program === 'rm')) {
-        return done;
-    }
-    if (own && program === 'apt-get' && args.at(-1) === 'update') {
-        return done;
-    }
+    const [program, ...args] = command;
     const at = args.indexOf('--no-all-versions');
     if (program === 'apt-cache' && at !== -1) {
         const stanzas = args
@@ -71,7 +66,9 @@ function served(command: readonly string[]): Ran | undefined {
         : undefined;
 }
 
-// value: the two single reads of whether a program or a path is there, on a guest that holds neither.
+// value: the two single reads of whether a program or a path is there, on a guest that holds neither. A third, the
+// look-up of a program (`lookup`), says `absent` in words, so that a guest that answers nothing is never read as one
+// that lacks it.
 const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"']);
 
 // value: what a grouped probe may look for that a blank guest is known to lack: a command, a path, a path of the home.
@@ -80,6 +77,9 @@ const looks = new Set(['command', 'home', 'path']);
 
 function presence(command: readonly string[]): Ran | undefined {
     const [program, flag, line = ''] = command;
+    if (spelt(command) === spelt(lookup(command.at(-1) ?? ''))) {
+        return { exit: 0, output: 'absent\n' };
+    }
     const shell = program === '/bin/sh' && flag === '-c';
     if (shell && line === probing) {
         const kinds = command.slice(4).filter((_, at) => at % 2 === 0);

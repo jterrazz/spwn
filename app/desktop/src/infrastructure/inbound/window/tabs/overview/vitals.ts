@@ -1,12 +1,19 @@
+import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
+import { gb, percent, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
-import { latest, sparkOf, through } from '../../parts/activity.ts';
+import {
+    lastReadOf,
+    latest,
+    overloadNeeded,
+    sinceOf,
+    sparkOf,
+    strainOf,
+} from '../../parts/activity.ts';
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
-const pct = (value: number): string => `${String(Math.round(value))}${NB}%`;
 
 export function lastSeen(around: Around): string | undefined {
     const seen = servedOf(around.seat.device.lastSeen);
@@ -20,7 +27,6 @@ export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : sea
 export function cpuOf(around: Around): Body {
     const cpus = around.cpu?.cores ?? servedOf(place(around.seat).cpus);
     const cores = cpus === undefined ? {} : { line: `${String(cpus)} cores` };
-    const last = latest(around.cpu);
     if (!isRunning(around.seat) || around.state.key === 'silent') {
         const line = around.state.key === 'stopped' ? 'Stopped' : lastSeen(around);
         return { kind: 'figure', ...(line === undefined ? {} : { line }) };
@@ -29,15 +35,35 @@ export function cpuOf(around: Around): Body {
         return { kind: 'figure', ...cores };
     }
     return {
-        kind: 'figure',
-        ...(last === undefined
-            ? { line: through(around.cpu, around.now) }
-            : {
-                  figure: String(Math.round(last)),
-                  ...(around.cpu.sample?.high === true ? { high: true } : {}),
-                  ...cores,
-              }),
+        ...currentOf(around, around.cpu, cores.line),
         spark: sparkOf(around.cpu, true),
+        ...(around.cpu.cores === undefined ? { unscaled: true } : {}),
+    };
+}
+
+// value: a figure that is missing and when it was last read.
+const missing = (series: Series, now: number) => {
+    const line = lastReadOf(series, now);
+    return { figure: 'No reading', verdict: true, ...(line === undefined ? {} : { line }) };
+};
+
+function currentOf(
+    around: Around,
+    series: Series,
+    cores: string | undefined,
+): Extract<Body, { kind: 'figure' }> {
+    const last = latest(series);
+    const strain = strainOf(series, overloadNeeded(around.needs, idOf(around.seat)));
+    if (last === undefined || strain === undefined) {
+        return { kind: 'figure', ...missing(series, around.now) };
+    }
+    const since = strain === 'Overloaded' ? sinceOf(series, around.now) : undefined;
+    const line = [since, cores].filter((one) => one !== undefined).join(' · ');
+    return {
+        figure: String(Math.round(last)),
+        kind: 'figure',
+        ...(line === '' ? {} : { line }),
+        strain,
         unit: '%',
     };
 }
@@ -63,21 +89,22 @@ export function memoryOf(around: Around): Body {
             unit: 'GB when it runs',
         };
     }
+    const spark =
+        around.memory && around.memory.max > 0 ? { spark: sparkOf(around.memory, false) } : {};
+    if (last === undefined && around.memory) {
+        return { kind: 'figure', ...missing(around.memory, around.now), ...spark };
+    }
     return {
         ...(last === undefined ? {} : { figure: num(Math.round(last)) }),
         kind: 'figure',
         line:
-            last === undefined && around.memory
-                ? through(around.memory, around.now)
-                : around.seat.kind === 'device'
-                  ? 'In use'
-                  : `held for it on ${around.seat.device.name}`,
-        ...(around.memory && around.memory.max > 0 ? { spark: sparkOf(around.memory, false) } : {}),
+            around.seat.kind === 'device' ? 'In use' : `held for it on ${around.seat.device.name}`,
+        ...spark,
         unit: `of ${gb(size)}`,
     };
 }
 
-// value: a disk is amber once 85 % of it is used; its line then gives way to the need that says it.
+// value: a disk is amber once 85% of it is used; its line then gives way to the need that says it.
 const FULL = 0.85;
 
 export function diskOf(around: Around): Body {
@@ -101,7 +128,7 @@ export function diskOf(around: Around): Body {
         bar: { warn, width: used * 100 },
         figure: num(free),
         kind: 'figure',
-        ...(warn && freeing ? {} : { line: `${pct(used * 100)} used` }),
+        ...(warn && freeing ? {} : { line: `${percent(used * 100)} used` }),
         unit: `GB free of ${gb(total)}`,
     };
 }

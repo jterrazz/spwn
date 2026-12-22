@@ -3,8 +3,9 @@ import { background } from '@spwn/core/kernel/confirmation/context';
 import { describe, expect, test } from 'vitest';
 
 import type { Uses } from '../../../application/gateway/uses.ts';
+import { hour } from '../../../infrastructure/outbound/terminal/header.ts';
 import { person, pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
-import { choosing, hour } from '../__setup__/choosing.ts';
+import { choosing } from '../__setup__/choosing.ts';
 import { echo } from '../__setup__/run.ts';
 
 // value: the choices of terminals, kept in memory: `t1` uses `build`, `t3` came back to This Mac from `build`.
@@ -15,6 +16,7 @@ function kept(): Uses {
     ]);
     const renames = new Map<string, string>();
     return {
+        chosen: async () => await Promise.resolve(true),
         read: async (_context, terminal) => await Promise.resolve(chosen.get(terminal)),
         renamed: async (_context, machine) => await Promise.resolve(renames.get(machine)),
         write: async (_context, terminal, choice) => {
@@ -38,6 +40,8 @@ describe('use', () => {
             ['t1', ['plugins', 'list', '--all-machines']],
             ['t1', ['settings', 'set', 'timezone', 'utc', '--all']],
             ['t1', ['settings', 'unset', 'timezone', '--all', '--yes']],
+            ['t1', ['--all', 'settings', 'set', 'timezone', 'utc']],
+            ['t1', ['settings', '--with-machines', 'unset', 'timezone', '--yes']],
             ['t1', ['settings', 'set', 'timezone', 'utc', '--all', '--on', 'dev']],
             ['t1', ['settings', 'set', 'timezone', 'utc']],
             ['t1', ['status']],
@@ -59,6 +63,8 @@ describe('use', () => {
             [0, 'plugins list --all-machines\n', ''],
             [0, 'settings set timezone utc --all\n', ''],
             [0, 'settings unset timezone --all --yes\n', ''],
+            [0, '--all settings set timezone utc\n', ''],
+            [0, 'settings --with-machines unset timezone --yes\n', ''],
             [0, 'settings set timezone utc --all --on dev\n', ''],
             [0, 'settings set timezone utc --on build\n', header],
             [0, 'status\n', ''],

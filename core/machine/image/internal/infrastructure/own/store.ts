@@ -7,7 +7,6 @@ import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
-import { sight } from './found.ts';
 import type { Naming } from './found.ts';
 import { remainsOf } from './halves.ts';
 import type { Remains } from './halves.ts';
@@ -16,8 +15,9 @@ import { benchFree, claimed, cleared, freed, marked } from './naming.ts';
 import { judge } from './reclaim.ts';
 import { heldOf, noneHeld, reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
-import { replaces, settle, swap } from './replacing.ts';
+import { adopted, replaces, settle, swap } from './replacing.ts';
 import { attempt, joined, uncancelled } from './undo.ts';
+import { judged } from './verdict.ts';
 
 // value: what a build needs beyond the hypervisor, handed by the one file that names the bricks: the record that says
 // Spwn made a guest, written on this Mac before the build guest is made and taken back once it is gone, which makes
@@ -89,19 +89,29 @@ export class Images {
         await swap(context, await this.#naming(context), name);
     }
 
+    async adopt(context: Context, name: string): Promise<void> {
+        await adopted(context, await this.#naming(context), name);
+    }
+
     async settle(context: Context, name: string): Promise<boolean> {
         return await settle(context, await this.#naming(context), name);
     }
 
     // invariant: only a sure reading writes the mark: a guest that is another one, or none where no identity was ever
     // kept to know a later one by. The guest Spwn made, back under its name, takes the mark away.
-    async #judged(context: Context, opened: Hypervisor, kept: ImageRecord): Promise<void> {
-        const { proof } = await sight(context, opened, kept.name, kept.guest ?? '');
-        const lost = proof === 'absent' && kept.guest === undefined;
-        const foreign = proof === 'other' || lost;
-        if (foreign !== (kept.foreign === true) && (foreign || proof === 'same')) {
+    async #judged(
+        context: Context,
+        opened: Hypervisor,
+        kept: ImageRecord,
+    ): Promise<Pick<Held, 'unproved'>> {
+        const one = await judged(context, opened, kept.name, { record: kept, recorded: true });
+        const lost = one.is === 'absent' && kept.guest === undefined;
+        const foreign = lost || (one.is === 'strange' && one.other);
+        const sure = foreign || one.is === 'ours';
+        if (kept.fetched !== '' && sure && foreign !== (kept.foreign === true)) {
             await judge(context, this.#book, kept.name, { foreign, kept });
         }
+        return one.is === 'doubtful' ? { unproved: one.why } : {};
     }
 
     // invariant: a copy made beside an image is named as one underway until its swap ended, so nothing says it left.
@@ -118,13 +128,14 @@ export class Images {
     async held(context: Context, name: string): Promise<readonly [Held, boolean]> {
         const kept = await this.#record(context, name);
         const [opened, guest] = await this.#guest(context, name);
-        if (kept !== undefined && kept.fetched !== '') {
-            await this.#judged(context, opened, kept);
-        }
-        if (kept === undefined || guest === undefined || kept.fetched === '') {
+        if (kept === undefined) {
             return [noneHeld, false];
         }
-        return [heldOf(kept), true];
+        const doubt = await this.#judged(context, opened, kept);
+        if (guest === undefined || kept.fetched === '') {
+            return [{ ...noneHeld, ...doubt }, false];
+        }
+        return [{ ...heldOf(kept), ...doubt }, true];
     }
 
     // invariant: an image built here is one whose record names the Machinefile it was built from, whether its guest is
@@ -221,11 +232,11 @@ export class Images {
         }
     }
 
-    async delete(context: Context, name: string): Promise<boolean> {
+    async delete(context: Context, name: string, typed: boolean): Promise<boolean> {
         const claims = { book: this.#book, holds: this.#builds.holds };
         return (
             (await claimed(context, claims, name)) &&
-            (await cleared(context, await this.#naming(context), name))
+            (await cleared(context, await this.#naming(context), name, typed))
         );
     }
 }

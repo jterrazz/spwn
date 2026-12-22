@@ -110,12 +110,16 @@
 }
 .capc .hd {
     display: flex;
-    gap: var(--sp2);
+    flex-wrap: wrap;
+    gap: var(--sp1) var(--sp2);
     align-items: center;
     white-space: nowrap;
     min-width: 0;
 }
 .capc .hd b {
+    max-width: calc(100% - 20px);
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 500;
 }
 .capc.stale .share,
@@ -319,10 +323,9 @@ button.mx:hover {
     min-height: 0;
     border: 0;
     border-radius: 2px 2px 0 0;
-    background: var(--t3);
 }
-.reading .spark i.hi {
-    background: var(--warn);
+.reading .spark i:not(.hi, .peak) {
+    background: var(--bar);
 }
 .room-info {
     color: var(--t2);
@@ -456,13 +459,12 @@ button.mx:hover {
     gap: 16px;
 }
 .first-look .capc:only-child .reading {
-    grid-template-rows: auto 1fr 72px;
+    grid-template-rows: auto 88px;
 }
 .first-look .capc:only-child .reading .spark {
     height: 100%;
 }
 .first-look .reading .spark {
-    grid-row: 3;
     gap: 1px;
     width: 100%;
     height: 100%;
@@ -470,10 +472,8 @@ button.mx:hover {
 .first-look .capc:only-child .reading b {
     font: var(--f-title);
 }
-.load-state {
-    grid-column: 1/-1;
-    color: var(--t1);
-    font: var(--f-verdict);
+.reading .strain {
+    margin-left: var(--sp1);
 }
 @container pg (max-width:730px) {
     .starter {
@@ -487,7 +487,7 @@ button.mx:hover {
         font: var(--f-title);
     }
     .first-look .capc:only-child .reading {
-        grid-template-rows: auto 1fr 48px;
+        grid-template-rows: auto 56px;
     }
 }
 @container pg (max-width:545px) {
@@ -509,9 +509,10 @@ button.mx:hover {
     gap: 24px;
 }
 .in:has(> .first-look) .unchecked {
-    padding: 0 0 20px;
-    border-bottom: 1px solid var(--hair);
     gap: 6px 16px;
+}
+.unchecked + .starters {
+    margin-top: calc(-1 * var(--sp2));
 }
 @container pg (min-width:550px) {
     .in:has(> .first-look) .unchecked {

@@ -292,16 +292,13 @@ describe('key', () => {
             prepared?.steps.map((step) => [step.run().join(' '), step.root()]),
             root.machines,
             root.ran,
-            dev.ran.filter((line) => line.startsWith('apt-get ')),
+            dev.ran.filter((line) => line.includes('apt-get ')),
         ]).toStrictEqual([
             [
                 ['apt-get update -qq', true],
-                ['env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool=1.0', true],
-                [
-                    'env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool-data=1.0',
-                    true,
-                ],
-                ['env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove git=1.0', true],
+                ['env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0', true],
+                ['env LANGUAGE=C apt-get install -y -qq --no-remove tool-data=1.0', true],
+                ['env LANGUAGE=C apt-get install -y -qq --no-remove git=1.0', true],
             ],
             [],
             [],

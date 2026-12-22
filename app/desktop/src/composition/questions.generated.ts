@@ -48,8 +48,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Update from this Machinefile?',
     },
     'machines.cleanup': {
-        detail: 'What the machines no longer use is removed.',
-        loses: 'What is removed, which is kept nowhere else.',
+        detail: 'Every stopped throwaway machine is deleted, or only those named.',
+        loses: 'Their disks, and everything on them that is nowhere else.',
         title: 'Clean up these machines?',
     },
     'machines.delete': {

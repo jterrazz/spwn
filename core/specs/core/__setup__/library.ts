@@ -80,17 +80,14 @@ function said(output: string, exit = 0): Ran {
 }
 
 // value: what a Debian guest answers each command the bricks run in it, none run as root: a plan's read of apt's
-// archive into a folder of its own included (QA-FINAL's N2).
+// archive into the folder its plans keep included (QA-FINAL's N2).
 const known: readonly (readonly [RegExp, Ran])[] = [
     [/^uname -s$/u, said('Linux\n')],
     [/ssh_host_ed25519_key\.pub$/u, said(`${hostKey}\n`)],
-    [/^mktemp -d$/u, said('/tmp/spwn-apt.proof\n')],
-    [/^mkdir -p \/tmp\/spwn-apt\.proof\//u, said('')],
     [
-        /^apt-get -qq -o Dir::State::Lists=\/tmp\/spwn-apt\.proof\/lists -o Dir::Cache=\/tmp\/spwn-apt\.proof\/cache update$/u,
-        said(''),
+        /^\/bin\/sh -c umask 077; export LC_ALL=C\n[^]*apt-get -q /u,
+        said('/home/me/.cache/spwn-next/apt\n'),
     ],
-    [/^rm -rf -- \/tmp\/spwn-apt\.proof$/u, said('')],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
     [/^dpkg-query .*Status/u, said('')],
     [/^dpkg-query /u, said('', 1)],
@@ -111,7 +108,7 @@ export function debian(rooted: string[]): Guests {
             if (
                 command[0] === 'dpkg-query' &&
                 rooted.includes(
-                    `${name}: env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool=1.0`,
+                    `${name}: env LANGUAGE=C apt-get install -y -qq --no-remove tool=1.0`,
                 )
             ) {
                 return said(line.includes('Version') ? '1.0\n' : 'tool\tinstall ok installed\n');

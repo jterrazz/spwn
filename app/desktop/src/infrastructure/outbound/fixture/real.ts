@@ -4,6 +4,7 @@ import refusals from '../engine/fleet/refusals.generated.json' with { type: 'jso
 import type { Timer, Transport } from '../engine/watched.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
+import { JOBS } from './jobs.ts';
 import { FIXED_NOW } from './state.ts';
 
 const PLUGINS =
@@ -169,14 +170,19 @@ function extensions(machine: string) {
         'awake.show': { battery: false, 'on-battery': false, percent: 0 },
         'automations.list': {
             machine,
-            automations: [],
-            folded: [
-                { group: 'unknown', jobs: 47 },
-                { group: 'known', jobs: 6 },
-            ],
+            automations: JOBS,
+            folded: [],
         },
         'servers.list': { servers: [] },
-        'storage.show': { used: 501 * 1024, free: 392 * 1024, rebuilt: [{ size: 4500 }] },
+        'storage.show': {
+            used: 501 * 1024,
+            free: 392 * 1024,
+            rebuilt: [
+                { goes: 'derived data', plugin: 'xcode', size: 3100 },
+                { goes: 'npm cache', plugin: 'npm', size: 1400 },
+            ],
+            unread: [],
+        },
         'ports.list': {
             listening: [
                 ...Array.from({ length: 30 }, (_, i) => ({ port: 4336 + i, reach: 'local' })),

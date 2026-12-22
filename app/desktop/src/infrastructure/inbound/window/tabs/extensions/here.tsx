@@ -14,7 +14,12 @@ export type Here = {
     readonly held: Held;
     readonly resolved: Resolved | undefined;
     readonly spot: Spot;
+    // value: drawn inside a card that already names the extension and the place.
+    readonly within?: true;
 };
+
+export const notRead = (here: Here, word: string): string =>
+    `Spwn could not read ${word} on ${here.spot.name}.`;
 
 export const capital = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
 

@@ -73,7 +73,7 @@ const guidance = new Map(
         'engine.no-home':
             'No usable preferences path. The shipped CLI supplies none even with a valid home. With a terminal, `preferences edit` stops here before opening any editor.',
         'engine.no-terminal':
-            'Changing the terminal’s machine requires a terminal name and choice store. The shipped CLI has neither. Use `--on` where offered.',
+            'Choosing a machine needs a terminal: input or errors must be one, so a script has no choice to keep. Use `--on` where offered.',
         'engine.off':
             'The extension is disabled. Effects outside Spwn, including shared ports, can remain active.',
         'engine.unremoved':
