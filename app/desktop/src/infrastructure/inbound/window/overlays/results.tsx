@@ -2,12 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/gateway.ts';
-import type { Call } from '../../../../application/fleet/model.ts';
+import type { Call, Image } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { CommandLine } from './command.tsx';
 import { Offered } from './offered.tsx';
+import { useRoom } from './room.ts';
 
-type Report = (said: string, offer?: Offer) => void;
-type Told = { readonly offer?: Offer; readonly said: string };
+// value: what leads on from a result: an act of the window, or a line to run in a terminal.
+type Next = { readonly command?: string | undefined; readonly offer?: Offer | undefined };
+type Report = (said: string, next?: Next) => void;
+// value: `count` tells one result from the next, though both say the same.
+type Told = Next & { readonly count: number; readonly said: string };
+type Leading = {
+    readonly copy: (line: string) => void;
+    readonly images: readonly Image[] | undefined;
+    readonly perform: (call: Call) => void;
+};
 type Asked = { readonly answer: Answer; readonly call: Call };
 
 // invariant: each check has its own request, so none ends another and leaving a page ends none. One asked again
@@ -51,21 +61,31 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
 
 // value: what the last act became, with the act that leads on from it when there is one.
 function Notice({
+    copy,
+    images,
     perform,
     show,
     source,
-    told: { offer, said },
-}: {
-    readonly perform: (call: Call) => void;
+    told: { command, count, offer, said },
+}: Leading & {
     readonly show: Report;
     readonly source: Fleet;
     readonly told: Told;
 }): null | ReactElement {
+    const room = useRoom();
     return said === '' ? null : (
-        <aside aria-label="Action result" className="act-result">
+        <aside aria-label="Action result" className="act-result" ref={room}>
             <span>{said}</span>
+            {command === undefined ? null : <CommandLine command={{ line: command }} copy={copy} />}
             {offer === undefined ? null : (
-                <Offered offer={offer} perform={perform} show={show} source={source} />
+                <Offered
+                    images={images}
+                    key={count}
+                    offer={offer}
+                    perform={perform}
+                    show={show}
+                    source={source}
+                />
             )}
             <button
                 className="btn sm"
@@ -84,18 +104,13 @@ function Notice({
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [
-    Fleet,
-    (perform: (call: Call) => void) => ReactElement,
-    Report,
-    (message: string) => void,
-] {
-    const [told, setTold] = useState<Told>({ said: '' });
-    const show = useCallback<Report>((said, offer) => {
-        setTold({ said, ...(offer === undefined ? {} : { offer }) });
+): readonly [Fleet, (leading: Leading) => ReactElement, Report, (message: string) => void] {
+    const [told, setTold] = useState<Told>({ count: 0, said: '' });
+    const show = useCallback<Report>((said, next) => {
+        setTold(({ count }) => ({ ...next, count: count + 1, said }));
     }, []);
     const withdraw = useCallback((message: string) => {
-        setTold((now) => (now.said === message ? { said: '' } : now));
+        setTold((now) => (now.said === message ? { count: now.count, said: '' } : now));
     }, []);
     const { begin } = useMemo(
         () =>
@@ -126,7 +141,10 @@ export function useResults(
                     ran.kind === 'done' ||
                     (ran.seen === undefined && call.name !== 'machines.create')
                 ) {
-                    show(ran.said, ran.offer);
+                    show(ran.said, {
+                        command: ran.kind === 'refused' ? ran.command : undefined,
+                        offer: ran.offer,
+                    });
                 }
                 return ran;
             },
@@ -135,7 +153,7 @@ export function useResults(
     );
     return [
         fleet,
-        (perform) => <Notice perform={perform} show={show} source={source} told={told} />,
+        (leading) => <Notice {...leading} show={show} source={source} told={told} />,
         show,
         withdraw,
     ];

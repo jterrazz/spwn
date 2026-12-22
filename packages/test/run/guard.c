@@ -7,12 +7,16 @@
 // still asked for a second, then killed: nothing starts once no one is there to write it down.
 // invariant: guard --alone <program> [argument]...: the program starts nothing at all, each start answered EACCES. It
 // stands under a guard too, where a second listener could not.
+// invariant: guard --unmoved <program> [argument]...: the program is never told that a network of the computer came or
+// went: its socket for that news (netlink, route) is refused, and nothing else is. Chromium drops each load that is
+// opening its connection when any address changes, one of localhost too, and a container that starts beside changes one.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <linux/audit.h>
 #include <linux/filter.h>
+#include <linux/netlink.h>
 #include <linux/seccomp.h>
 #include <poll.h>
 #include <signal.h>
@@ -227,6 +231,27 @@ static int alone(char **argv) {
     return 126;
 }
 
+static int unmoved(char **argv) {
+    struct sock_filter filter[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, ARCH, 1, 0),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS),
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_socket, 0, 5),
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, args[0])),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_NETLINK, 0, 3),
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, args[2])),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, NETLINK_ROUTE, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EAFNOSUPPORT),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+    };
+    struct sock_fprog program = {sizeof filter / sizeof *filter, filter};
+    if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) || prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program)) fail("prctl");
+    execvp(argv[0], argv);
+    fail(argv[0]);
+    return 126;
+}
+
 // value: whether the program ended, its status kept; every orphan that ended is let go on the way.
 static int ended(pid_t child, int *status) {
     int each;
@@ -290,6 +315,7 @@ static void outlive(int listener, const char *record) {
 
 int main(int argc, char **argv) {
     if (argc > 2 && strcmp(argv[1], "--alone") == 0) return alone(argv + 2);
+    if (argc > 2 && strcmp(argv[1], "--unmoved") == 0) return unmoved(argv + 2);
     if (argc < 4) return 126;
     read_allowed(argv[2]);
     int ends[2], status = 0;

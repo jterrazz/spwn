@@ -38,12 +38,14 @@ export type BackgroundJob = {
 export type Network = { readonly ports: readonly Port[]; readonly signIn: Served<string> };
 
 // value: one service a place is offered a sign-in to: its id, its name, whether it is signed in, and the sentence
-// value: that says so.
+// value: that says so; whether its sign-in is opened in Terminal, and whether nobody could read it.
 export type Account = {
     readonly id: string;
     readonly name: string;
     readonly said: string;
     readonly signedIn: boolean;
+    readonly terminal?: true;
+    readonly unknown?: true;
 };
 
 // value: whether a place is a server, what its check answered in a sentence, when it was asked, and the two figures

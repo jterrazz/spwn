@@ -130,6 +130,7 @@ command or another program found first. The CLI sends its own `PATH` unless
 you supply `--path`. An empty path skips that check.
 
 With the engine open, a failure to list machines can flag the hypervisor.
+While Spwn still prepares Tart, a `note` says so and it is no finding.
 With it closed, doctor can report a stale socket and the closed app. It
 skips the hypervisor check. A successful exit can still carry findings.
 Doctor does not verify permissions, outstanding needs or paired links.
