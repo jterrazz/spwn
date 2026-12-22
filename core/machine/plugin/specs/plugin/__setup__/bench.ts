@@ -6,7 +6,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
-import { refreshing } from '../../../internal/application/archive.ts';
+import { refreshing, refreshingAnew } from '../../../internal/application/archive.ts';
 import { source } from '../../../internal/application/source.ts';
 import { withEmptyBun } from './empty.adapter.ts';
 import { escalates } from './guard.ts';
@@ -88,6 +88,7 @@ export const pointed = [
 // archive holds nothing new.
 export const archiveRead = {
     current: `${folder}\nHit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nReading package lists...\n`,
+    anew: `/bin/sh -c ${refreshingAnew}`,
     update: `/bin/sh -c ${refreshing}`,
 } as const;
 
@@ -123,7 +124,9 @@ export function readsTheArchive(
     output: string = archiveRead.current,
     exit = 0,
 ): Machine {
-    return dev.answer(output, exit, '/bin/sh', '-c', refreshing);
+    return dev
+        .answer(output, exit, '/bin/sh', '-c', refreshing)
+        .answer(output, exit, '/bin/sh', '-c', refreshingAnew);
 }
 
 // value: what apt-cache answers of a name the archive holds as exactly one package, on a machine of the proofs.

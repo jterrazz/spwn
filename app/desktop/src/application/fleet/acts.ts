@@ -1,7 +1,7 @@
 import { applied, followersOf, shown, stopped } from './applied.ts';
 import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
-import { deleted, rebuilding, unlinked } from './erased.ts';
+import { deleted, imageDeleted, imageUpdated, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
 import { heldAwake, letSleep, madeServer } from './held.ts';
 import type { Call } from './model.ts';
@@ -15,6 +15,7 @@ import {
     deviceName,
     drawn,
     guestRule,
+    machineName,
     placed,
     plain,
     ruled,
@@ -53,7 +54,7 @@ function restarted(view: View, id: string): Said {
         : 'Nothing on its disk is lost.';
     return plain(
         id,
-        { body, title: `Restart ${id}?`, verb: 'Restart' },
+        { body, title: `Restart ${machineName(view, id)}?`, verb: 'Restart' },
         { sentence, ...drawn(view, id, 'on') },
     );
 }
@@ -63,7 +64,7 @@ function started(view: View, id: string): Said {
     const body = `It boots from its disk and takes ${size(view, id)} of ${host}'s memory. Nothing else changes.`;
     return plain(
         id,
-        { body, title: `Start ${id}?`, verb: 'Start' },
+        { body, title: `Start ${machineName(view, id)}?`, verb: 'Start' },
         { sentence: 'It boots from its disk.', ...drawn(view, id, 'on') },
     );
 }
@@ -177,9 +178,9 @@ function simple(target: string, [title, verb, body]: readonly [string, string, s
 const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'accounts.sign-in': (call) =>
         simple(text(call, 'on'), [
-            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'))}?`,
+            `Sign ${text(call, 'on')} in to ${serviceName(text(call, 'account'), call.windowService)}?`,
             'Sign in',
-            `${serviceName(text(call, 'account'))}'s own sign-in starts on ${text(call, 'on')}, which keeps the session. Spwn shows what it prints.`,
+            `${serviceName(text(call, 'account'), call.windowService)}'s own sign-in starts on ${text(call, 'on')}, for that machine only. Spwn shows what it prints.`,
         ]),
     'awake.keep': heldAwake,
     'awake.off': letSleep,
@@ -197,12 +198,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Try now',
             'Spwn calls it over SSH once more. Nothing on it changes.',
         ]),
-    'images.update': (call) =>
-        simple(text(call, 'image'), [
-            `Update ${text(call, 'image')}?`,
-            'Update',
-            'New machines will start from its latest version. No existing machine changes.',
-        ]),
+    'images.delete': (call, view) => imageDeleted(text(call, 'image'), view, call.unproved),
+    'images.update': (call) => imageUpdated(text(call, 'image'), call.unproved),
     'machinefile.apply': applied,
     'machines.delete': (call, view) => deleted(view, text(call, 'name')),
     'machines.keep': (call) =>

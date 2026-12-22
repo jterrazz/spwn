@@ -1,0 +1,135 @@
+import type { System } from '@spwn/core/engine/extensiontest';
+import { chmodSync, closeSync, existsSync, openSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { cleared, laid } from './homes.ts';
+
+export const xcodeFolder = 'Library/Developer/Xcode/DerivedData';
+export const npmFolder = '.npm/_cacache';
+
+const locks: string[] = [];
+
+const half =
+    'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
+
+// value: a home of the proof that keeps the three caches, and beside each a file of the owner's no free names.
+export function cachesHome(): string {
+    return laid({
+        '.cache/tool/a': 'a',
+        '.cached/mine': 'mine',
+        '.npm/_cacache/index': 'index',
+        '.npm/_logs/mine.log': 'mine',
+        'Library/Developer/Xcode/DerivedData/App/x': 'x',
+        'Library/Developer/Xcode/UserData/mine': 'mine',
+    });
+}
+
+// value: the files of the owner in that home, which every free leaves.
+export const neighbours = [
+    '.cached/mine',
+    '.npm/_logs/mine.log',
+    'Library/Developer/Xcode/UserData/mine',
+];
+
+// value: a folder below a home whose files its user can no longer remove, until the proof ends.
+export function lock(home: string, folder: string): void {
+    const at = join(home, folder);
+    chmodSync(at, 0o500);
+    locks.push(at);
+}
+
+// invariant: every lock is lifted and every home of the proof is removed.
+export function unlocked(): void {
+    for (const at of locks.splice(0)) {
+        if (existsSync(at)) {
+            chmodSync(at, 0o700);
+        }
+    }
+    cleared();
+}
+
+// value: a system whose every command is run by this computer's own shell with that home, from the root of its disk;
+// its home and its disk alone are told, the disk by the answer given, half full when none is.
+export function shellOf(home: string, disk = half, path = '/usr/bin:/bin'): System {
+    return {
+        boot: () => ({
+            run: (argv) => {
+                if (argv[0] === 'df') {
+                    return { exit: disk === '' ? 1 : 0, stderr: '', stdout: disk };
+                }
+                if (argv.join(' ') === 'printenv HOME') {
+                    return { exit: 0, stderr: '', stdout: `${home}\n` };
+                }
+                const done = Bun.spawnSync([...argv], {
+                    cwd: '/',
+                    env: { HOME: home, PATH: path },
+                    stderr: 'pipe',
+                    stdout: 'pipe',
+                });
+                return {
+                    exit: done.exitCode,
+                    stderr: done.stderr.toString(),
+                    stdout: done.stdout.toString(),
+                };
+            },
+        }),
+        name: 'shell',
+    };
+}
+
+const holders: Bun.Subprocess[] = [];
+
+// value: a program of the proof, `sleep`, that holds a file open until the proof ends it.
+export function holding(at: string): void {
+    const file = openSync(at, 'r');
+    holders.push(Bun.spawn(['sleep', '600'], { stdin: file, stdout: 'ignore' }));
+    closeSync(file);
+}
+
+export async function released(): Promise<void> {
+    for (const holder of holders.splice(0)) {
+        holder.kill();
+        await holder.exited;
+    }
+}
+
+// value: a program of the proof that works in a folder and holds no file of it open.
+export function working(folder: string): void {
+    holders.push(Bun.spawn(['sleep', '600'], { cwd: folder, stdout: 'ignore' }));
+}
+
+const hides = [
+    'import ctypes, sys, time',
+    'ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)',
+    'kept = open(sys.argv[1])',
+    'print("ready", flush=True)',
+    'time.sleep(600)',
+].join('\n');
+
+// value: a program of the proof that holds a file open and, as Linux lets one, hides its open files from its user.
+export async function hiding(at: string): Promise<void> {
+    const holder = Bun.spawn(['python3', '-c', hides, at], { stdout: 'pipe' });
+    holders.push(holder);
+    await holder.stdout.getReader().read();
+}
+
+function tools(written: Readonly<Record<string, string>>): string {
+    const folder = laid({});
+    for (const [name, script] of Object.entries(written)) {
+        writeFileSync(join(folder, name), `#!/bin/sh\n${script}\n`, { mode: 0o700 });
+    }
+    return `${folder}:/usr/bin:/bin`;
+}
+
+// value: where a shell finds an `id` that names a user with no program on Linux, so what other programs of this computer
+// hide is not said in a proof of what one of its own holds.
+export function alone(): string {
+    return tools({
+        id: '[ ! -d /proc/self/fd ] || { echo 4294967294; exit; }\nexec /usr/bin/id "$@"',
+    });
+}
+
+// value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
+export function blinded(): string {
+    return tools({ ls: '', perl: '' });
+}

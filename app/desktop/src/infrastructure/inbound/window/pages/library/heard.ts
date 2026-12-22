@@ -27,10 +27,10 @@ export type Heard = {
     readonly operations: Read<readonly Operation[]>;
 };
 
-export function useHeard(fleet: Fleet) {
+export function useHeard(fleet: Fleet, asked = 0) {
     const devices = useRead(fleet.devices);
     const health = useRead(fleet.health);
-    const images = useRead(fleet.images);
+    const images = useRead(fleet.images, asked);
     const library = useRead(fleet.library);
     const needs = useRead(fleet.needs);
     const operations = useRead(fleet.operations);

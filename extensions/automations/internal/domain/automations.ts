@@ -82,28 +82,69 @@ function unescaped(text: string): string {
         .replaceAll('&amp;', '&');
 }
 
-// invariant: the program a job's file runs is its `Program`, else the first of its `ProgramArguments`, read from the
-// XML a property list is written in; a file in another form, or one that names no program, says none.
-export function program(plist: string): string {
-    let key = '';
-    let text = '';
-    let named = '';
-    let first = '';
-    for (const found of plist.matchAll(element)) {
+type Reading = { depth: number; key: string; text: string; readonly words: Map<string, string> };
+
+function opens(reading: Reading, tag: string, name: string | undefined): void {
+    reading.text = '';
+    if (name === 'dict' && !tag.endsWith('/>')) {
+        reading.depth += 1;
+    }
+}
+
+function closes(reading: Reading, name: string | undefined): void {
+    if (name === 'dict') {
+        reading.depth -= 1;
+    }
+    if (reading.depth !== 1) {
+        return;
+    }
+    if (name === 'key') {
+        reading.key = reading.text.trim();
+    } else if (name === 'string' && reading.key !== '') {
+        if (!reading.words.has(reading.key)) {
+            reading.words.set(reading.key, reading.text.trim());
+        }
+        reading.key = '';
+    }
+}
+
+// value: what each key of a job's file says first in words, read from the XML a property list is written in: the keys of
+// the job itself, never those of a dictionary it holds, a comment aside; a file in another form says nothing.
+function wordsOf(plist: string): ReadonlyMap<string, string> {
+    const reading: Reading = { depth: 0, key: '', text: '', words: new Map() };
+    for (const found of plist.replaceAll(/<!--[\s\S]*?-->/gu, '').matchAll(element)) {
         const { chars, closing, name } = found.groups ?? {};
         if (chars !== undefined) {
-            text += unescaped(chars);
-        } else if (closing !== '/') {
-            text = '';
-        } else if (name === 'key') {
-            key = text.trim();
-        } else if (name === 'string' && key === 'Program') {
-            [named, key] = [text.trim(), ''];
-        } else if (name === 'string' && key === 'ProgramArguments') {
-            [first, key] = [text.trim(), ''];
+            reading.text += unescaped(chars);
+        } else if (closing === '/') {
+            closes(reading, name);
+        } else {
+            opens(reading, found[0], name);
         }
     }
-    return named === '' ? first : named;
+    return reading.words;
+}
+
+// invariant: the program a job's file runs is its `Program`, else the first of its `ProgramArguments`; a file that
+// names no program says none.
+export function program(plist: string): string {
+    const words = wordsOf(plist);
+    const named = words.get('Program') ?? '';
+    return named === '' ? (words.get('ProgramArguments') ?? '') : named;
+}
+
+// value: the label a job's file gives the job, none when it gives none.
+export function labelled(plist: string): string {
+    return wordsOf(plist).get('Label') ?? '';
+}
+
+// value: why a file is not the one of that job: it gives another label, or none Spwn can read, as a property list
+// written in binary does.
+export function notOf(plist: string): string {
+    if (plist.startsWith('bplist')) {
+        return 'is written in binary, so Spwn cannot read its label';
+    }
+    return labelled(plist) === '' ? 'gives no label Spwn can read' : 'is the file of another job';
 }
 
 function count(word: string): number | undefined {

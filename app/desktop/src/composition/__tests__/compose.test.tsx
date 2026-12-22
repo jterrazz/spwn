@@ -4,7 +4,8 @@ import { describe, expect, test } from 'vitest';
 import type { EngineLine } from '../../application/gateway/engine.ts';
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
-import type { Transport } from '../../infrastructure/outbound/engine/watched.ts';
+import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
+import type { Lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import { fixtureFleet } from '../../infrastructure/outbound/fixture/fleet.ts';
 import { compose, fleetOf, windowOf } from '../compose.ts';
 import type { Fixture, Reached } from '../compose.ts';
@@ -15,10 +16,10 @@ import { READ_AGAIN } from '../refused.ts';
 
 // value: the socket of an engine nobody answers, and the transport that says so of every call.
 const SOCKET = '/h/.local/state/spwn-next/engine.sock';
-const NOBODY: Transport = (_call, _input, heard) => {
+const NOBODY: Lined = lined((_call, _input, heard) => {
     heard({ at: SOCKET, kind: 'absent', said: 'none' });
     return () => undefined;
-};
+});
 
 // value: the fixture as a build of development hands it, on the window's clock.
 const FIXTURE: Fixture = (variant) =>
@@ -63,7 +64,7 @@ function drawnOn(on: Stood, launch: Launch) {
     const work = working(() => undefined);
     const fleet = FIXTURE('drawn');
     const guide = guiding(
-        stepsOn({ shell: on.shell, transport: () => () => undefined, work }),
+        stepsOn({ shell: on.shell, transport: lined(() => () => undefined), work }),
         on.shell,
         fleet,
     );

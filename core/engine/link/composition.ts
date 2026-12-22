@@ -17,6 +17,7 @@ import type {
     Proves,
     Sign,
 } from './internal/application/link.ts';
+import { described } from './internal/application/stopping.ts';
 import { agent as agentDoor } from './internal/infrastructure/door/agent.ts';
 import type { Bytes } from './internal/infrastructure/door/bytes.ts';
 import { dial as dialDoor } from './internal/infrastructure/door/dial.ts';
@@ -42,7 +43,8 @@ export type { Ran } from './internal/infrastructure/door/ran.ts';
 // behind the door of the book, what the book answers the link: a key that says hello, a device by the name this Mac
 // gave it, this Mac's public line and its signature of a message, and whether a key signed one; and who is told a
 // device tried a call this Mac answers to itself alone: none for a link that tells no one; and who is told what broke
-// while the door answered a connection: none for a door that says nothing.
+// while the door answered a connection: none for a door that says nothing;
+// and how long a call told to stop is waited for, in milliseconds, ten seconds unless said.
 export type Given = {
     readonly broke?: (error: Error) => void;
     readonly build: Build;
@@ -50,6 +52,7 @@ export type Given = {
     readonly channels: readonly Description[];
     readonly named?: (context: Context, name: string) => Promise<Row>;
     readonly own?: Own;
+    readonly patience?: number | undefined;
     readonly proves?: Proves;
     readonly recognize: (context: Context, line: string) => Promise<Row>;
     readonly sign?: Sign;
@@ -103,6 +106,7 @@ export type Link = {
         fingerprint: string,
     ) => Promise<Shell>;
     readonly serve: (context: Context, line: string, frame: Uint8Array) => Promise<Uint8Array>;
+    readonly stop: (context: Context, line: string, frame: Uint8Array) => Promise<Uint8Array>;
     readonly through: (context: Context, device: string, stream: Duplex) => Promise<Dialed>;
 };
 
@@ -161,6 +165,7 @@ function doorOf(given: Given, link: Joined, key: Key): Door {
         key,
         recognize: given.recognize,
         serve: link.serve,
+        stop: link.stop,
     };
 }
 
@@ -201,15 +206,17 @@ export function guestDial(
     };
 }
 
-// invariant: the link is composed from the program's own channels: its hello is theirs and nothing else, so two builds
-// compare what each composed. Its door and its dial ride ssh with this Mac's device key on both ends, and the key a far
+// invariant: the link is composed from the program's own channels and the link's own, which says it can stop a call: its
+// hello is theirs and nothing else, so two builds compare what each composed. Its door and its dial ride ssh with this Mac's device key on both ends, and the key a far
 // Mac is asked under is the one ssh proved, never a word it sent.
 export function compose(given: Given): Link {
+    const channels = [...given.channels, described];
     const link = new Joined({
         calls: given.calls,
-        descriptions: new Map(given.channels.map((one) => [one.channel, one])),
-        hello: greet(given.build, given.channels),
+        descriptions: new Map(channels.map((one) => [one.channel, one])),
+        hello: greet(given.build, channels),
         own: given.own,
+        patience: given.patience,
         proves: given.proves,
         recognize: given.recognize,
         sign: given.sign,
@@ -243,6 +250,7 @@ export function compose(given: Given): Link {
         reachGuest: async (context, address, user, fingerprint) =>
             await reachGuestDoor(context, address, key, { fingerprint, user }),
         serve: link.serve,
+        stop: link.stop,
         through: async (context, device, stream) =>
             await dialed(context, device, {
                 connect: async () => await Promise.resolve(stream),

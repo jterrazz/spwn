@@ -26,7 +26,11 @@ const unlisted = new Mode({
 function held(choice?: Choice, renamed: ReadonlyMap<string, string> = new Map()) {
     const kept = { choice };
     const uses: Uses = {
+        among: async () => await Promise.resolve([]),
         chosen: async () => await Promise.resolve(true),
+        forget: async () => {
+            await Promise.resolve();
+        },
         read: async () => await Promise.resolve(kept.choice),
         renamed: async (_context, machine) => await Promise.resolve(renamed.get(machine)),
         write: async (_context, _terminal, next) => {

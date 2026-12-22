@@ -8,7 +8,7 @@ import type { Files } from '../system/contract/files.ts';
 
 export const homeless = new Mode({
     code: 'extension.no-home',
-    repair: "run it for This Mac, or reach the machine's files by a command run there",
+    repair: 'check that the machine is running, or reach its files by a command run there',
     type: refused,
     when: "the files of a home are reached on This Mac alone, and this machine's by its commands",
 });
