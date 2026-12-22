@@ -138,6 +138,14 @@ function watchOver(machines: Machines): Fleet['watching'] {
         });
 }
 
+function copies(copier: Copier): Handler {
+    return bindPlan(
+        copy,
+        async (context, input) => await copier.copy(context, input),
+        async (context, input) => await copying(copier, context, input),
+    );
+}
+
 // invariant: the calls of the machines over a host, each page every part of the program shows on a machine answered
 // with a machine's detail; a start keeps the program this build ships, or, in a proof alone, the keep it is handed.
 function fleetOf(
@@ -179,11 +187,7 @@ function fleetOf(
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),
             bind(executing, async (context, input) => await exec(machines, context, input)),
-            bindPlan(
-                copy,
-                async (context, input) => await copier.copy(context, input),
-                async (context, input) => await copying(copier, context, input),
-            ),
+            copies(copier),
         ],
         find: async (context, name) => await idOf(machines, context, name),
         guests,

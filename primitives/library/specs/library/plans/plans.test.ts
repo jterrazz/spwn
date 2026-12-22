@@ -20,11 +20,13 @@ const clone: Source = {
     name: 'fleet',
 };
 
+function fmt(summary: string): Mapped {
+    return new Mapped({ 'plugins/fmt.yaml': `kind: plugin\nsummary: ${summary}.\n` });
+}
+
 // value: a Library that follows those sources; the clone at `/work/fleet` moved from f0 to f1, where one file changed.
 function following(...sources: readonly Source[]) {
     const clones = new Clones();
-    const fmt = (summary: string): Mapped =>
-        new Mapped({ 'plugins/fmt.yaml': `kind: plugin\nsummary: ${summary}.\n` });
     const kept = {
         commits: new Map([
             ['f0', fmt('Old')],
@@ -43,11 +45,12 @@ function following(...sources: readonly Source[]) {
 }
 
 async function refusal(asked: Promise<unknown>): Promise<string> {
-    const error: unknown = await asked.then(
-        () => undefined,
-        (failed: unknown) => failed,
-    );
-    return failure(error)?.mode.code ?? 'none';
+    try {
+        await asked;
+        return 'none';
+    } catch (error) {
+        return failure(error)?.mode.code ?? `not a failure: ${String(error)}`;
+    }
 }
 
 describe('plans', () => {

@@ -58,9 +58,7 @@ export const nowhere: Machine = {
 
 // value: every command of an extension: the one each written call carries, then the ones of the calls it owes.
 export function commandsOf(e: Extension): readonly Command[] {
-    const carried = (e.calls ?? []).flatMap((call) =>
-        call.command === undefined ? [] : [call.command],
-    );
+    const carried = (e.calls ?? []).flatMap((call) => call.command ?? []);
     return [...carried, ...(e.commands ?? [])];
 }
 

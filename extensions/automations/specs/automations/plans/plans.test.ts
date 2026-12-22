@@ -24,16 +24,12 @@ describe('plans', () => {
 
         // Then - the job and its file are named, only reads ran, and the file is there
         const file = 'Library/LaunchAgents/com.example.backup.plist';
-        const { steps, writes } = JSON.parse(plan) as {
-            readonly steps: readonly string[];
-            readonly writes: readonly string[];
-        };
         expect(exit).toBe(0);
-        expect(steps[0]).toStartWith(
-            `Stop com.example.backup on mac, which runs ${backup}, by \`launchctl bootout gui/`,
+        expect(plan).toContain(
+            `"Stop com.example.backup on mac, which runs ${backup}, by \`launchctl bootout gui/`,
         );
-        expect(steps[1]).toBe(`Delete its file ~/${file}, so it no longer starts by itself`);
-        expect(writes).toStrictEqual([`mac:~/${file}`]);
+        expect(plan).toContain(`"Delete its file ~/${file}, so it no longer starts by itself"`);
+        expect(plan).toEndWith(`"writes":["mac:~/${file}"]}\n`);
         expect([ran, existsSync(join(ground.home, file))]).toStrictEqual([
             ['launchctl list', 'id -u'],
             true,

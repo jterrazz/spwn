@@ -111,7 +111,8 @@ describe('foretold', () => {
         const copies: string[] = [];
         for (const one of asked) {
             plans.push(await refusal(foretold(c, ...one)));
-            copies.push(await refusal(c.copier.copy(context, input(one))));
+            const copied = c.copier.copy(context, input(one));
+            copies.push(await refusal(copied));
         }
 
         // Then - both are refused alike, and none goes through

@@ -192,11 +192,8 @@ export class Machine implements Handle {
         await Promise.resolve(this.#declared === undefined ? '' : this.#follows);
 
     readonly turn = async (_context: Context, on: boolean): Promise<string> => {
-        if (this.#declared !== undefined) {
-            return await Promise.resolve(this.#follows);
-        }
-        this.#turned = on;
-        return await Promise.resolve('');
+        this.#turned = this.#declared === undefined ? on : this.#turned;
+        return await this.fileNaming();
     };
 
     readonly configuration = (): Values => {

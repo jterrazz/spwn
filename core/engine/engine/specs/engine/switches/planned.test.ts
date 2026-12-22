@@ -1,7 +1,5 @@
-import { servers } from '@spwn/extensions/servers';
-
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { from } from '../../../../../kernel/failure/failure.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { openSwitches } from '../../../internal/application/rows.ts';
 import { Switches } from '../../../internal/application/switches.ts';
@@ -9,7 +7,7 @@ import { composed, dumped, toldOf } from './__setup__/composed.ts';
 import type { Ground } from './__setup__/composed.ts';
 
 const context = background();
-const enable = ['servers', 'enable', '--on', 'dev'];
+const enable = ['chosen', 'enable', '--on', 'dev'];
 
 const follows = (declared: string): Ground => ({ declared, follows: 'Machinefile' });
 
@@ -20,8 +18,8 @@ function reading(declared: string) {
         book: () => openSwitches(shelf),
         declared: async () => await Promise.resolve(['Machinefile', declared, true] as const),
         locate: async (_context, name) => await Promise.resolve(name),
-        names: ['servers'],
-        opted: ['servers'],
+        names: ['chosen'],
+        opted: ['chosen'],
     });
 }
 
@@ -34,11 +32,11 @@ async function said(asked: Promise<string>): Promise<string> {
 }
 
 describe('planned', () => {
-    test.each(['{"servers":"maybe"}', '["servers"]'])(
+    test.each(['{"chosen":"maybe"}', '["chosen"]'])(
         'with the extensions of the file written %s, the plan of an enable is refused as the enable, and nothing is kept',
         async (declared) => {
-            // Given - dev follows a file whose line for the servers cannot be read
-            const { run } = await composed(follows(declared), servers());
+            // Given - dev follows a file whose line for the extension cannot be read
+            const { run } = await composed(follows(declared));
             const before = await dumped(run);
 
             // When - an enable is foretold, then asked with the name typed again
@@ -54,15 +52,15 @@ describe('planned', () => {
         },
     );
 
-    test.each(['{"servers":"maybe"}', '["servers"]'])(
+    test.each(['{"chosen":"maybe"}', '["chosen"]'])(
         'the file that names an extension is never said empty when it is written %s: its read fails as the turn does',
         async (declared) => {
-            // Given - the switches of a machine whose file cannot be read for the servers
+            // Given - the switches of a machine whose file cannot be read for the extension
             const switches = reading(declared);
 
             // When - the file that names them is read, and their switch is turned
-            const named = await said(switches.fileNaming(context, 'dev', 'servers'));
-            const turned = await said(switches.own(context, 'dev', 'servers', true));
+            const named = await said(switches.fileNaming(context, 'dev', 'chosen'));
+            const turned = await said(switches.own(context, 'dev', 'chosen', true));
 
             // Then - both fail in the same words
             expect(named).toBe(turned);
@@ -71,13 +69,13 @@ describe('planned', () => {
     );
 
     test('the file is named when it decides, and empty when it says nothing of the extension', async () => {
-        // Given - a file that turns the servers off, and one that names no extension
-        const off = reading('{"servers":"off"}');
+        // Given - a file that turns the extension off, and one that names no extension
+        const off = reading('{"chosen":"off"}');
         const silent = reading('{}');
 
-        // When - the file that names the servers is read in each
-        const named = await off.fileNaming(context, 'dev', 'servers');
-        const none = await silent.fileNaming(context, 'dev', 'servers');
+        // When - the file that names the extension is read in each
+        const named = await off.fileNaming(context, 'dev', 'chosen');
+        const none = await silent.fileNaming(context, 'dev', 'chosen');
 
         // Then - the first is named, and the second is not
         expect([named, none]).toStrictEqual(['Machinefile', '']);

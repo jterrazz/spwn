@@ -130,15 +130,18 @@ function lsof(listening: ReadonlySet<number>): string {
     return ['p1', ...[...listening].map((port) => `n*:${String(port)}`)].join('\n');
 }
 
+// value: where each guest of the Mac runs.
+const addresses = [
+    ['dev', address],
+    ['other', neighbour],
+] as const;
+
 // value: This Mac signed in to a tailnet that serves what `served` holds.
 export function signedInMac(): Mac {
     const machine = newMachine('This Mac', declared({ bound: unbounded, drawn }), 'macos');
     const served = new Map<number, Served>();
     const listening = new Set<number>();
-    const guests = new Map([
-        ['dev', address],
-        ['other', neighbour],
-    ]);
+    const guests = new Map(addresses);
     const ran: string[] = [];
     let out = false;
     let bare = false;

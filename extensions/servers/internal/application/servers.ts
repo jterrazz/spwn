@@ -91,6 +91,15 @@ export async function enable(
     return await read(context, machine);
 }
 
+// value: what an enable would ask of a server: the check given, in place of the one kept, else the one kept, or none.
+function asking(name: string, given: string, before: string): string {
+    const check = given === '' ? before : given;
+    const instead = given === '' || before === '' ? '' : `, in place of ${before}`;
+    return check === ''
+        ? 'Ask it no check: whether it answers is all Spwn says of it'
+        : `Ask ${check} from ${name} each time its servers are listed${instead}`;
+}
+
 // invariant: an enable foretold is refused where the enable is: by a check that is none, and by a file that says off.
 // It asks nothing of the machine, and says what a mark is not: nothing starts with the Mac, and nothing is brought back.
 export async function enabling(
@@ -108,15 +117,11 @@ export async function enabling(
         throw declared.of(`${file}: servers: off`);
     }
     const before = shown(await checked(context, machine));
-    const check = input.check === '' ? before : shown(input.check);
-    const instead = input.check === '' || before === '' ? '' : `, in place of ${before}`;
     const by = file === '' ? '' : `, by ${file}`;
     return {
         steps: [
             on ? `Leave ${name} marked as a server${by}` : `Mark ${name} as a server`,
-            check === ''
-                ? 'Ask it no check: whether it answers is all Spwn says of it'
-                : `Ask ${check} from ${name} each time its servers are listed${instead}`,
+            asking(name, input.check === '' ? '' : shown(input.check), before),
             'Start nothing now or with the Mac, and bring nothing back when it stops',
         ],
         writes: [

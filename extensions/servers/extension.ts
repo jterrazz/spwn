@@ -17,8 +17,8 @@ import { servers as drawn } from './internal/application/page.ts';
 import {
     checks,
     disable as disabling,
-    enabling as foretold,
     enable as enabling,
+    enabling as foretold,
     list as listing,
 } from './internal/application/servers.ts';
 

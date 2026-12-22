@@ -19,10 +19,10 @@ import { kind, provider } from './contract/provider.ts';
 import { list, signIn, signOut } from './contract/signins.ts';
 import {
     expired,
+    signingOut as foretold,
     list as listed,
     plan,
     signIn as signingIn,
-    signingOut as foretold,
     signOut as signingOut,
 } from './internal/application/signins.ts';
 import { signIns } from './internal/domain/page.ts';

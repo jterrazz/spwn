@@ -14,6 +14,10 @@ function dev() {
     );
 }
 
+function words(name: string): readonly string[] {
+    return ['accounts', 'sign-out', '--on', 'dev', name];
+}
+
 describe('plans', () => {
     afterEach(settled);
 
@@ -51,7 +55,6 @@ describe('plans', () => {
         const machine = dev();
 
         // When - the sign-out of npm, and of a provider nobody offers, are foretold, then asked
-        const words = (name: string) => ['accounts', 'sign-out', '--on', 'dev', name];
         const npm = await machine.command(...words('npm'), '--plan');
         const eas = await machine.command(...words('eas'), '--plan');
         const asked = [
