@@ -69,7 +69,7 @@ describe('foretold', () => {
             await visitor.click(button('Review the change…'));
             await visitor.see(content("Now: Downloading Ubuntu's list of software"));
             waiting = document.querySelector('main')?.textContent ?? '';
-            notices = document.querySelectorAll('.row.waiting').length;
+            notices = document.querySelectorAll('.notices').length;
             listed.add('lab-2');
             time.pass(1000);
             await visitor.see(button('Apply 3 steps', { exact: false }));
