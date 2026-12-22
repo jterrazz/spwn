@@ -1,0 +1,93 @@
+import { background, recordedTarget } from '../../../../../kernel/confirmation/context.ts';
+import { given } from '../../../../../kernel/confirmation/confirmation.ts';
+import { from } from '../../../../../kernel/failure/mode.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { compose } from '../../../composition.ts';
+
+const context = background();
+
+// value: a throwaway the night looks at: old enough to go when it is proved, left when it is not.
+function bench(id: string, name: string, manual: boolean) {
+    return {
+        completed: '2020-01-01T00:00:00.001Z',
+        eligible: !manual,
+        ephemeral: true,
+        id,
+        image: 'base',
+        made: '2020-01-01T00:00:00Z',
+        manual,
+        name,
+        stopped: !manual,
+    };
+}
+
+// value: a night of the clean-up over those machines: the ones it deleted, and what its line of the journal holds.
+async function night(machines: readonly ReturnType<typeof bench>[]) {
+    const lines: object[] = [];
+    const gone: string[] = [];
+    const { actions, calls } = compose(inProcess(), {
+        keep: async (on, call, ended) => {
+            const { mode, subject } = from(ended);
+            const failure = ended === undefined ? {} : { code: mode.code, subject };
+            lines.push({ call, target: recordedTarget(on), ...failure });
+        },
+        lines: async () => await Promise.resolve([]),
+    });
+    const enable = calls.find((one) => one.meta().name === 'rules.enable');
+    await enable?.invoke(given(context), '{"rule":"old-benches"}');
+    await actions
+        .night(context, {
+            alone: () => () => undefined,
+            at: new Date(2026, 11, 13, 3),
+            creation: async () => await Promise.resolve('this-mac'),
+            differs: async () => await Promise.resolve(false),
+            free: async () => undefined,
+            host: true,
+            hour: async () => await Promise.resolve('03:00'),
+            images: async () => await Promise.resolve([]),
+            machines: async () => await Promise.resolve(machines),
+            remove: async ({ id }) => {
+                gone.push(id);
+            },
+            security: async () => undefined,
+        })
+        .catch(() => undefined);
+    return { gone, lines };
+}
+
+describe('doubted', () => {
+    test('a clean-up that leaves machines names each in its failure, and the first in its line', async () => {
+        // Given - one proved throwaway between two that are not
+        const machines = [
+            bench('box', 'Build Box', true),
+            bench('old', 'Old', false),
+            bench('lab', 'Lab', true),
+        ];
+
+        // When - the night cleans up
+        const { gone, lines } = await night(machines);
+
+        // Then - the proved one went, and the line says which to look at first
+        expect(gone).toStrictEqual(['old']);
+        expect(lines).toStrictEqual([
+            {
+                call: 'machines.cleanup',
+                code: 'rules.machine-unproved',
+                subject: 'Build Box, Lab',
+                target: 'Build Box',
+            },
+        ]);
+    });
+
+    test('a clean-up that leaves none names none', async () => {
+        // Given - one proved throwaway
+        const machines = [bench('old', 'Old', false)];
+
+        // When - the night cleans up
+        const { gone, lines } = await night(machines);
+
+        // Then - it went, and the line holds no machine
+        expect(gone).toStrictEqual(['old']);
+        expect(lines).toStrictEqual([{ call: 'machines.cleanup', target: undefined }]);
+    });
+});

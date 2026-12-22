@@ -158,7 +158,12 @@ export const documents: Readonly<Record<string, unknown>> = {
         ],
     },
     'machines.restart': { name: 'dev', state: 'running' },
-    'machines.show': { name: 'dev', seen: '5e1f0c3a5e1f0c3a', state: 'running' },
+    'machines.show': {
+        name: 'dev',
+        proof: 'unproved',
+        seen: '5e1f0c3a5e1f0c3a',
+        state: 'running',
+    },
     'machines.start': { name: 'dev', state: 'running' },
     'machines.stop': { name: 'dev', state: 'stopped' },
     'machines.watch': { machines: [{ name: 'dev', state: 'running' }] },

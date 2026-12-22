@@ -1,6 +1,6 @@
 import type { Plan } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import type { Proof } from '../../../hypervisor/contract/hypervisor.ts';
+import type { Standing } from '../../contract/documents.ts';
 import { strange } from '../../contract/guests.ts';
 import type {
     CleanupInput,
@@ -69,10 +69,10 @@ function removed(machine: Machine): readonly string[] {
 }
 
 // value: whether a machine's guest is proved to be the one Spwn made; one never made whole has none to prove.
-async function proved(machines: Machines, context: Context, machine: Machine): Promise<Proof> {
+async function proved(machines: Machines, context: Context, machine: Machine): Promise<Standing> {
     const { host } = machines;
     return machine.state === 'not-made' || host.proof === undefined
-        ? 'same'
+        ? 'proved'
         : await hosting(machine.name, host.proof(context, machine.id));
 }
 
@@ -91,7 +91,7 @@ export async function deletion(
     }
     const asks = `Ask a person its name first: Spwn cannot tell whether it made the guest of ${titled(machine)}`;
     return {
-        steps: [...(proof === 'same' ? [] : [asks]), removal(machine)],
+        steps: [...(proof === 'proved' ? [] : [asks]), removal(machine)],
         writes: removed(machine),
     };
 }
@@ -108,7 +108,7 @@ export async function cleaning(
     const doubted: Machine[] = [];
     for (const one of fleet.filter(({ id }) => chosen.deleted.includes(id))) {
         const proof = await proved(machines, context, one);
-        (proof === 'same' ? deleted : doubted).push(one);
+        (proof === 'proved' ? deleted : doubted).push(one);
     }
     const running = fleet.filter((one) => chosen.running.includes(one.id));
     return {

@@ -7,7 +7,7 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import { over } from '../../../composition.ts';
-import { cleanup, create, remove } from '../../../contract/machines.ts';
+import { cleanup, create, list, read, remove } from '../../../contract/machines.ts';
 import { store, written } from '../../../internal/infrastructure/own/record.ts';
 import { owned } from '../__setup__/owned.ts';
 
@@ -144,6 +144,49 @@ describe('guests', () => {
             true,
             true,
         ]);
+    });
+
+    test.each(rows)('machines show of %s says what its delete then does', async (what, one) => {
+        // Given - the record of dev over that guest, and how often its identity is read
+        const { ask, technology } = ground(one.guest, one.kept);
+        let reads = 0;
+        const identity = technology.identity.bind(technology);
+        technology.identity = async (...asked: Parameters<typeof identity>) => {
+            reads += 1;
+            return await identity(...asked);
+        };
+
+        // When - the fleet is listed, dev shown, then deleted by its name
+        await ask(list, context, {});
+        const listed = reads;
+        const shown = await ask(read, context, { name: 'dev' });
+        const first = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+
+        // Then - a list reads no identity, and the word shown is the one the delete goes by
+        const proof = {
+            'another one': 'other',
+            'one no identity was kept of': 'unproved',
+            'one that cannot be read': 'unread',
+            'one with the same mark in another place': 'unproved',
+            'the one Spwn made': 'proved',
+        }[what];
+        const codes = { other: 'machine.not-ours', proved: '' } as const;
+        expect([listed, shown]).toMatchObject([0, { id: 'dev', proof }]);
+        expect(first.code).toBe(
+            proof === 'other' || proof === 'proved' ? codes[proof] : 'machine.unproved',
+        );
+    });
+
+    test('a guest whose reading fails is shown unread, never proved', async () => {
+        // Given - the guest Spwn made, whose files cannot be read
+        const { ask, technology } = ground(spwns, spwns);
+        technology.identity = async () => await Promise.reject(new Error('no such file'));
+
+        // When - dev is shown
+        const shown = await ask(read, context, { name: 'dev' });
+
+        // Then - it is still shown, and says it was not read
+        expect(shown).toMatchObject({ id: 'dev', proof: 'unread' });
     });
 
     test('a clean-up handed the mark of a doubt takes that guest only on its name', async () => {
