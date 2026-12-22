@@ -216,6 +216,9 @@
 .asof .asv {
     opacity: 0.6;
 }
+.aged {
+    padding: var(--sp2) 0;
+}
 
 .recorded summary {
     display: grid;
@@ -244,4 +247,22 @@
     max-height: 20rem;
     overflow: auto;
     padding: var(--sp3) var(--sp4);
+}
+.spark:has(.scale-line) {
+    position: relative;
+    padding-left: 40px;
+}
+.spark .scale-line {
+    position: absolute;
+    inset-inline: 40px 0;
+    color: var(--t2);
+    border-bottom: 1px dashed var(--strong);
+    font: var(--f-mono);
+    line-height: 16px;
+    pointer-events: none;
+}
+.spark .scale-line span {
+    position: absolute;
+    top: -8px;
+    left: -40px;
 }

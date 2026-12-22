@@ -113,7 +113,11 @@ describe('refused', () => {
             0,
         );
         const up = shellOf(
-            { ...heard, engine: { at: 0, kept: false, kind: 'read', value: { state: 'running' } } },
+            {
+                ...heard,
+                devices: { kind: 'read', at: 1, kept: false, value: [] },
+                engine: { at: 0, kept: false, kind: 'read', value: { state: 'running' } },
+            },
             0,
         );
 

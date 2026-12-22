@@ -269,7 +269,7 @@ describe('fleet', () => {
 
             // Then - the ghost breathes, never sleeps, the badge says a dash, and nothing claims a count of needs
             expect({ engine: view.engine, now: view.now }).toStrictEqual({
-                engine: { pose: 'breath', said: 'Engine ready · 1.0.0-beta.5' },
+                engine: { pose: 'breath', said: 'Reading machines' },
                 now: null,
             });
             expect(result.html.text).toContain('ghost breath');
@@ -280,4 +280,12 @@ describe('fleet', () => {
             expect(result.html.text).not.toMatch(/needs? you/u);
         },
     );
+
+    test('the engine can answer before the fleet', () => {
+        // Given - a process that has started before the first machine list
+        const readings = heardOf(fixture('calm'));
+        const view = shellOf({ ...readings, devices: { kind: 'waiting' } }, 0);
+        // Then - neither a ready announcement nor a sleeping ghost
+        expect([view.engine.said, view.engine.pose]).toStrictEqual(['Reading machines', 'breath']);
+    });
 });

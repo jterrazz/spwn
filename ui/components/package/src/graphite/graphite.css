@@ -1,4 +1,5 @@
 @import './fonts.css';
 @import './tokens.css';
+@import './light.css' (prefers-color-scheme: light);
 @import './base.css';
 @import './components.css';

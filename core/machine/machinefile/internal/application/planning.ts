@@ -69,6 +69,8 @@ export function summed(steps: readonly Planned[]): readonly Sum[] {
         key: p.key,
         does: p.step.does(),
         run: p.step.run(),
+        ...(p.step.files().length > 0 ? { files: p.step.files() } : {}),
+        ...(p.step.unknown()[1] ? { unknown: p.step.unknown()[0] } : {}),
         ...(p.step.root() ? { root: true } : {}),
         ...(p.removes ? { removes: true } : {}),
     }));

@@ -62,6 +62,7 @@ function Found({
             docs={docs}
             entry={entry}
             key={entry.id}
+            library={library}
             needs={valueOf(heard.needs) ?? []}
             open={open}
             operations={valueOf(heard.operations) ?? []}

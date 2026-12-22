@@ -7,6 +7,7 @@ import { runOnMachine } from '../../extension/extension.ts';
 import type { Key } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { checklistIcon, object } from '../../extension/page.ts';
+import { bindPlan } from '../../kernel/call/call.ts';
 import { withheld } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { applies, follows, nights } from './contract/documents.ts';
@@ -88,11 +89,12 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
             run: async (context, machine, input) =>
                 await machinefiles.diff(context, machine, input),
         }),
-        defineCall({
-            declaration: follow,
-            run: async (context, machine, input) =>
-                await machinefiles.follow(context, machine, input),
-        }),
+        (machine) =>
+            bindPlan(
+                follow,
+                async (context, input) => await machinefiles.follow(context, machine, input),
+                async (context, input) => await machinefiles.preview(context, machine, input),
+            ),
         defineCall({
             declaration: unfollow,
             run: async (context, machine) => await unfollowed(context, machine),

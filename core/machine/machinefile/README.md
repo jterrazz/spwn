@@ -86,9 +86,13 @@ restricted reader.
 calling the owners. It adds no machine values or defaults. A free-text
 path such as `plugins.git` follows mapping keys or a list entry named
 `git`, including a one-key mapping. `managers.prefer` can name the base
-that supplied that leaf. Missing paths give `machinefile.no-key`.
+that supplied that leaf. A whole map sourced from multiple files says
+`mixed`. Missing paths give `machinefile.no-key`.
 The output can include private file contents. `diff --files` lists
-declared paths or unknown writes, without line changes.
+declared paths or unknown writes, including recorded removals. A
+managed settings block shows changed lines with `-` and `+`. The
+preview omits surrounding text. Large or unsafe changes say why
+their text is unknown. A path alone makes no claim about content.
 
 Pass each file to `machinefile validate` in a separate argument.
 A legacy string of paths splits at whitespace. [Validation](internal/application/validating.ts)
@@ -143,9 +147,10 @@ for a yes. A machine following no file can show an empty page.
 Other refusals can leave the plan unreadable.
 
 The [digest](internal/application/shown.ts) uses the machine, file name,
-operation, ordered step descriptions and argument lists, admin and removal
+operation, phase, ordered step descriptions, argument lists, write paths,
+unknown-write reasons, admin and removal
 marks, selection if present and [source pins](internal/application/chain.ts)
-from the file chain. It does not separately cover the phase, notices,
+from the file chain. It does not separately cover notices,
 raw file contents or a plugin's own source outside that chain. A step
 can reflect those inputs. [Plugin planning](../plugin/README.md#what-does-a-direct-plugin-plan-cover)
 can download a script before approval. Its text can appear in the step
@@ -270,6 +275,9 @@ Apply and update refuse a different path with `machinefile.follows-another`.
 Follow the new file first. `spwn machinefile unfollow --on dev --yes`
 clears the association without uninstalling anything.
 
+Add `--plan` to follow to see the machine, previous file, new file and
+effective nightly hour without saving the association.
+
 A chain's `update-at` sets a local hour or `never`
 and conflicts with either explicit schedule flag. Without a declaration,
 `--nightly 03:00` sets an hour and `--no-nightly` clears it on follow.
@@ -311,8 +319,10 @@ The [first observation](internal/application/night.ts) of a new hour records
 the latest occurrence as passed. It runs nothing. Subsequent missed nights
 count as one run at the next eligible beat, even if you reopen the app during
 the day. An [interrupted run](internal/application/nightly.ts) can retry once
-before the next scheduled occurrence. A completed failure or refusal ends
-that night.
+before the next scheduled occurrence. The list shows unfinished work
+and calls for daytime review if a second attempt has started without
+a recorded finish. It may still be running. A completed failure or
+refusal ends that night.
 
 Set `update-at: never` to turn the schedule off in the file. The
 [nightly cases](specs/machinefile/nightly/) cover timing and refusals.

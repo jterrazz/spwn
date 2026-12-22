@@ -1,6 +1,6 @@
 import { Dot, Section, ShareBar } from '@spwn/components/graphite';
 import type { Slot } from '@spwn/components/graphite';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ComponentType, CSSProperties, ReactElement } from 'react';
 
 import type {
@@ -74,15 +74,15 @@ function SignedIn({
     readonly here: Here;
 }): ReactElement {
     return (
-        <Section
-            description="Each token stays in the vault; none is written to its disk."
-            title="Signed in here"
-        >
+        <Section title="Sign-ins">
             {accounts.length === 0 ? (
                 <div className="empty">No account is offered here.</div>
             ) : null}
             {accounts.map((one) => (
-                <div className="row" key={one.id}>
+                <div className="row sign-state" key={one.id}>
+                    <span className="sign-mark">
+                        <Icon name="key" />
+                    </span>
                     <Dot tone={one.signedIn ? 'ok' : 'warn'} />
                     <div className="tx">
                         <span className="val">{one.name}</span>
@@ -115,15 +115,36 @@ function Accounts({ here }: { readonly here: Here }): ReactElement {
     const none = /^None: (?<why>.+)$/u.exec(here.resolved?.value ?? '')?.groups?.why;
     if (none !== undefined) {
         return (
-            <Section title="Signed in here">
+            <Section title="Sign-ins">
                 <div className="empty">{`No account: ${none}.`}</div>
             </Section>
         );
     }
     return (
-        <Exposed follow={follow} unserved={notRead(here, 'the accounts signed in on it')}>
-            {(accounts) => <SignedIn accounts={accounts} here={here} />}
-        </Exposed>
+        <>
+            <Exposed follow={follow} unserved={notRead(here, 'the accounts signed in on it')}>
+                {(accounts) => <SignedIn accounts={accounts} here={here} />}
+            </Exposed>
+            <Vault here={here} key={here.spot.id} />
+        </>
+    );
+}
+function Vault({ here }: { readonly here: Here }): ReactElement {
+    const [shown, show] = useState(false);
+    return (
+        <div className="vault-access">
+            <button
+                aria-expanded={shown}
+                className="disc"
+                onClick={() => {
+                    show(!shown);
+                }}
+                type="button"
+            >
+                Vault access
+            </button>
+            {shown ? <Passwords here={here} /> : null}
+        </div>
     );
 }
 
@@ -134,11 +155,8 @@ const ROW_ICON: CSSProperties = { color: 'var(--t3)', display: 'flex', flex: 'no
 // invariant: else of it is drawn, and the window holds nothing else of it.
 function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactElement {
     return (
-        <Section
-            description="Read from the vault when needed, never copied to its disk."
-            title="What it can read"
-        >
-            {secrets.length === 0 ? <div className="empty">Nothing of the vault.</div> : null}
+        <Section title="Vault entries">
+            {secrets.length === 0 ? <div className="empty">No vault entries listed.</div> : null}
             {secrets.map((one) => (
                 <div className="row" key={one.name}>
                     <span style={ROW_ICON}>
@@ -225,7 +243,7 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
 }
 
 // value: what each extension exposes on its tab, by its id.
-export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
+const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
     accounts: Accounts,
     automations: Jobs,
     awake: Awake,
@@ -236,3 +254,7 @@ export const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here
     usage: Usage,
     virtual: Virtual,
 };
+
+export function bodyOf(id: string) {
+    return Object.hasOwn(BODIES, id) ? BODIES[id] : undefined;
+}

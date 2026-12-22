@@ -49,6 +49,7 @@ publishes:
     pages:
         - machinefile
     plans:
+        - machinefile.follow
         - machinefile.apply
         - machinefile.update
         - machinefile.unfollow

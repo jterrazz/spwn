@@ -70,6 +70,7 @@ function NameCell({ open, row }: { readonly open: () => void; readonly row: Row 
     return (
         <td className="name">
             <button
+                aria-description={row.need}
                 className="nbtn"
                 onClick={(event) => {
                     event.stopPropagation();

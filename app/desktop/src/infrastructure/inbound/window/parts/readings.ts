@@ -1,28 +1,33 @@
 import { useMemo } from 'react';
 
 import type { Device, ThisDevice } from '../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../application/fleet/read.ts';
+import type { Read } from '../../../../application/fleet/read.ts';
 import { usePage, useRead } from '../shell/context.tsx';
-import { latest } from './activity.ts';
+import { historyOf, latest, observed } from './activity.ts';
+import { useNow } from './aged.ts';
 
 export function useActivity(id: string) {
     const { fleet } = usePage();
-    const cpu = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
-    const memory = useRead(useMemo(() => fleet.usage(id, 'memory', '1h'), [fleet, id]));
-    const used = memory.kind === 'read' && !memory.kept ? servedOf(memory.value) : undefined;
+    const cpu = useRead(useMemo(() => historyOf(fleet, { id, metric: 'cpu' }), [fleet, id]));
+    const memory = useRead(useMemo(() => historyOf(fleet, { id, metric: 'memory' }), [fleet, id]));
+    const now = useNow();
+    const used = observed(memory, now);
     const amount = latest(used);
     return {
-        cpu: cpu.kind === 'read' && !cpu.kept ? servedOf(cpu.value) : undefined,
+        cpu: observed(cpu, now),
         memory: used,
         free: used && amount !== undefined && amount <= used.max ? used.max - amount : undefined,
     };
 }
 
-export function identified(device: Device, info: ThisDevice | undefined): Device {
-    if (!device.local || !info) {
+// invariant: this device is read once per page: how long it has been up grows from the instant it was read.
+export function identified(device: Device, read: Read<ThisDevice>, now: number): Device {
+    if (!device.local || read.kind !== 'read') {
         return device;
     }
-    const seconds = info.uptimeSeconds;
+    const info = read.value;
+    const since = Math.max(0, now - read.at) / 1000;
+    const seconds = info.uptimeSeconds === undefined ? undefined : info.uptimeSeconds + since;
     return {
         ...device,
         model: info.chip ?? device.model,

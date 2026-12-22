@@ -325,7 +325,8 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             .locator('main')
             .getByRole('link', { name: 'agent-workspace', exact: true })
             .press('Enter');
-        await shown(page, 'main h1:text-is("@spwn/agent-workspace")');
+        await shown(page, 'main h1:text-is("Agent workspace")');
+        await shown(page, 'main dd:text-is("@spwn/agent-workspace")');
         await expect(visible(main)).resolves.not.toContain('What the agent gets');
         await page.context().close();
     });

@@ -119,7 +119,14 @@ export function Overview({
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}
             {widgets.length === 0 ? null : (
-                <div className="wgrid">
+                <div
+                    className="wgrid"
+                    data-histories={
+                        (widgets.length === 6 &&
+                            widgets.some((widget) => widget.title === 'Load')) ||
+                        undefined
+                    }
+                >
                     {widgets.map((widget) => (
                         <WidgetBox acting={acting} key={widget.key} place={id} widget={widget} />
                     ))}

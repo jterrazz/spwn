@@ -105,7 +105,7 @@ describe('extension', () => {
 
         // Then - two charts of 60 bars, 24 h pressed, its setting below
         expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
-        expect(result.content.text.match(/24\sh ago/gu)?.length).toBe(2);
+        expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(2);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
         expect(result.content.text).toMatch(
             /max 100\s%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
