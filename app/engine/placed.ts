@@ -2,10 +2,11 @@ import type { Installed } from '@spwn/core/engine/engine';
 import { codesign } from '@spwn/core/engine/system';
 import type { realKernel, Signatures } from '@spwn/core/engine/system';
 import { app, clean, id } from '@spwn/core/kernel/configuration/place';
-import { withCancel } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { join } from 'node:path';
 
+import { copiesIn, identifierOf } from './apart.ts';
+import type { Reader } from './apart.ts';
 import { commandLine, placesOf } from './shipped.ts';
 import type { anew } from './shipped.ts';
 
@@ -21,41 +22,6 @@ export type Placing = {
 };
 
 const bundle = `${app}.app`;
-
-// value: the longest one signature is waited for, in milliseconds.
-const patience = 30_000;
-
-// value: who reads a signature, and the clock its wait is held to.
-type Reader = {
-    readonly clock: Placing['kernel']['clock'];
-    readonly signatures: Pick<Signatures, 'identifier'>;
-};
-
-// value: the identifier an app is validly signed as; nothing when its signature does not hold, cannot be read or is
-// not answered in time, which proves nothing. Only a call that was ended fails here.
-async function identifierOf(
-    { clock, signatures }: Reader,
-    context: Context,
-    path: string,
-): Promise<string | undefined> {
-    const [reading, end] = withCancel(context);
-    const waited = new AbortController();
-    const late = async (): Promise<undefined> => {
-        await clock.timer(clock.now() + patience, waited.signal);
-        return undefined;
-    };
-    try {
-        return await Promise.race([signatures.identifier(reading, path), late()]);
-    } catch (error) {
-        if (context.signal.aborted) {
-            throw error;
-        }
-        return undefined;
-    } finally {
-        waited.abort();
-        end();
-    }
-}
 
 // value: whether a name is this account's to take away whole: it and all it holds are the account's, on one disk, and
 // every folder of it can be written by its owner.
@@ -104,7 +70,8 @@ async function removable(kernel: Placing['kernel'], at: string): Promise<boolean
 
 // invariant: the closed command line is installed where it runs from, every link followed: the app of its channel in
 // the folder of the apps every account shares or in the home's own, and nowhere else. A plan makes no state before a
-// first launch, so the door on that folder is opened only when the app is taken away. The app is Spwn's when it is
+// first launch, so the door on that folder is opened only when the app is taken away. An app run from any other folder
+// is named where it is, with no door on that folder, so it is never taken away. The app is Spwn's when it is
 // validly signed as this channel; the same name in the other folder is a copy unless another program validly signed it,
 // or both folders lead to the one app.
 export async function placed(
@@ -117,26 +84,29 @@ export async function placed(
     }
     const folders = [applications, join(home, 'Applications')];
     const real = await kernel.boot.realpath(given.executable);
-    const at = folders.find(
-        (folder) => 'value' in real && real.value === join(folder, bundle, commandLine),
-    );
-    if (at === undefined) {
+    const inside = `/${bundle}/${commandLine}`;
+    if (!('value' in real) || !real.value.endsWith(inside)) {
         return undefined;
     }
-    const reader: Reader = {
-        clock: kernel.clock,
-        signatures: given.signatures ?? codesign(made.system.programs),
-    };
-    const copied = async (context: Context, path: string): Promise<boolean> => {
-        const told = await kernel.boot.lstat(path);
-        const led = await kernel.boot.realpath(path);
-        return (
-            'value' in told &&
-            told.value.kind === 'folder' &&
-            !('value' in led && led.value === join(at, bundle)) &&
-            [id, undefined].includes(await identifierOf(reader, context, path))
-        );
-    };
+    const at = real.value.slice(0, -inside.length);
+    const signatures = given.signatures ?? codesign(made.system.programs);
+    const reader: Reader = { clock: kernel.clock, silent: false, signatures };
+    const others = folders.filter((folder) => folder !== at);
+    const copies = async (context: Context): Promise<string[]> =>
+        await copiesIn(reader, context, kernel.boot, others.map((folder) => join(folder, bundle)), join(at, bundle));
+    if (!folders.includes(at)) {
+        return {
+            app: bundle,
+            at,
+            program: commandLine,
+            whose: async (context) => ({
+                apart: true,
+                copies: await copies(context),
+                ours: false,
+                removable: false,
+            }),
+        };
+    }
     return {
         app: bundle,
         apps: async () => {
@@ -149,12 +119,11 @@ export async function placed(
         at,
         program: commandLine,
         whose: async (context) => {
-            const other = join(folders.find((folder) => folder !== at) ?? at, bundle);
-            return {
-                copies: (await copied(context, other)) ? [other] : [],
-                ours: (await identifierOf(reader, context, join(at, bundle))) === id,
-                removable: await removable(kernel, at),
-            };
+            const [found, signed] = await Promise.all([
+                copies(context),
+                identifierOf(reader, context, join(at, bundle)),
+            ]);
+            return { copies: found, ours: signed === id, removable: await removable(kernel, at) };
         },
     };
 }
