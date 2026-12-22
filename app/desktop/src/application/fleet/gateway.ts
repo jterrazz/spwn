@@ -83,7 +83,11 @@ export type Choice = {
 export type CreationDefaults = Partial<Record<'cpus' | 'disk' | 'image' | 'memory', string>>;
 export type Guest = { readonly id: string; readonly name: string; readonly state: string };
 export type Tool = { readonly name: string; readonly version?: string; readonly via?: string };
+// value: what one step of a plan is for: the plugin it installs when it only installs one, and the engine's sentence.
+// invariant: words for the owner alone. Only `installation` can match what a press approved.
+export type Part = { readonly says: string; readonly plugin?: string; readonly version?: string };
 export type Preview = Plan & {
+    readonly holds?: { readonly file: string | undefined; readonly parts: readonly Part[] };
     readonly installation?: {
         readonly file: string;
         readonly machine: string;
@@ -109,6 +113,8 @@ export type Fleet = {
     readonly built: (name: string, call?: Call) => boolean;
     readonly device: Follow<ThisDevice>;
     readonly devices: Follow<readonly Device[]>;
+    // invariant: true once the machines were read again after the last act. An act on a guest waits for it.
+    readonly fresh?: () => Promise<boolean>;
     readonly engine: Follow<EngineLine>;
     readonly extensions: Follow<readonly Extension[]>;
     readonly health: Follow<Served<readonly MachineChecks[]>>;

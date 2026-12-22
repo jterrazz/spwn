@@ -8,7 +8,7 @@ import {
     field,
     within,
 } from '@jterrazz/test';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import {
     clock,
@@ -110,6 +110,10 @@ function choices(): void {
     ]);
 }
 
+async function arrived(calls: () => readonly unknown[], many: number): Promise<void> {
+    await vi.waitUntil(() => calls().length === many);
+}
+
 async function retrySpawn(): Promise<void> {
     const { engine, fleet } = libraryEngine('webdev');
     let refusedAt = '';
@@ -172,6 +176,7 @@ async function retryBatch(): Promise<void> {
                 watch.tell(line({ each: { machines: [made] } }));
             }
             await visitor.see(disabled(button('Spawning…', { exact: false })));
+            await arrived(create, 2);
             create()[1]?.tell(line({ failure: { code: 'machine.low-space', when } }));
             await visitor.see(within(sheet, content(`Created web-1. ${when}`)));
             await visitor.click(content('Details'));
@@ -212,6 +217,7 @@ async function continueBatch(): Promise<void> {
             }));
             create()[0]?.tell(line({ answer: machines[0] }));
             await visitor.see(disabled(button('Spawning…', { exact: false })));
+            await arrived(create, 2);
             create()[1]?.tell(line({ failure: unfollowed }));
             for (const watch of engine.of('machines.watch')) {
                 watch.tell(line({ each: { machines } }));

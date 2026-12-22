@@ -50,6 +50,7 @@ describe('job', () => {
             await visitor.click(button('Start', { exact: false }));
             await visitor.click(button('Apply 1 step', { exact: false }));
             await visitor.click(button('Check now', { exact: false }));
+            await visitor.see(button('Open terminal'));
         });
 
         // Then - each step has its own approval and no second Continue
@@ -134,6 +135,30 @@ describe('job', () => {
             expect(header).toContain('Continue');
             expect(engine.of('machinefile.apply')).toHaveLength(0);
             expect(engine.of('checks.run')).toHaveLength(0);
+        },
+    );
+
+    test.each([
+        ['extra', 'open port 8080'],
+        ['unnamed', 'other'],
+        ['removal', 'install ruff (1.0) with uv for @spwn/ruff'],
+    ])('%s names what the sheet did not show', async (why, name) => {
+        // Given - a plan that holds more than the sheet
+        const { header } = await spawn(why);
+
+        // Then - the sentence says what
+        expect(header).toContain(`Paused · The plan goes beyond what you approved: ${name}Continue`);
+    });
+
+    test.each(['script', 'root', 'command'])(
+        'a named tool installed another way (%s) is reviewed and accuses nothing',
+        async (why) => {
+            // Given - a plan that holds the shown tool alone, by an installer the press does not cover
+            const { engine, header } = await spawn(why);
+
+            // Then - the neutral review, and nothing installed
+            expect(engine.of('machinefile.apply')).toHaveLength(0);
+            expect(header).toContain('Running · Review the installation planContinue');
         },
     );
 

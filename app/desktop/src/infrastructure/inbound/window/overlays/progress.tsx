@@ -7,7 +7,7 @@ import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
-import { awaiting, checkedSetup, STAGES } from '../../../../application/fleet/setup.ts';
+import { awaiting, checkedSetup, STAGES, unreadAgain } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { identity } from '../pages/library/title.ts';
@@ -57,11 +57,28 @@ type Stepping = Pick<PageContext, 'ask' | 'fleet'> & {
     readonly view: View;
 };
 
+async function listed(
+    attempt: Attempt,
+    { fleet, step }: Pick<Stepping, 'fleet' | 'step'>,
+): Promise<boolean> {
+    const old = await unreadAgain(fleet);
+    if (attempt.signal.aborted) {
+        return false;
+    }
+    if (old) {
+        step(old);
+    }
+    return !old;
+}
+
 async function advance(
     call: Call,
     attempt: Attempt,
     { alive, ask, fleet, follows, id, label, step, view }: Stepping,
 ): Promise<Call | undefined> {
+    if (!(await listed(attempt, { fleet, step }))) {
+        return;
+    }
     const act = await reviewed(call, view, fleet, attempt);
     if (attempt.signal.aborted) {
         return;
@@ -71,7 +88,7 @@ async function advance(
         return checking(id);
     }
     const answer = await ask(act);
-    if (!answer || !alive()) {
+    if (!answer || !(await listed(attempt, { fleet, step })) || !alive()) {
         return;
     }
     step(doing[call.name] ?? { label, busy: true });

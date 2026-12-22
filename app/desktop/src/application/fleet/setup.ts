@@ -1,6 +1,7 @@
 import type { Fleet, Guest, Job, Preview, Ran } from './gateway.ts';
 import type { Operation } from './model.ts';
 import { reviewedPlans } from './reviewed.ts';
+import { surprises } from './surprise.ts';
 import type { View } from './viewed.ts';
 import { placed } from './viewed.ts';
 
@@ -70,6 +71,22 @@ const review = {
     label: 'Paused · Spwn could not confirm the file and computer are still the ones you approved',
 };
 
+const unread = { label: 'Paused · Spwn could not read the list of computers again' };
+
+// invariant: an act makes the list of computers old. Nothing is asked of a guest before it is read again.
+export async function unreadAgain(fleet: Fleet): Promise<Setup | undefined> {
+    return (await fleet.fresh?.()) === false ? unread : undefined;
+}
+
+// invariant: a plan the press does not cover installs nothing. It is called a surprise only when it holds one.
+function beyond(plan: Preview, job: Job): Setup {
+    const names = surprises(plan, job);
+    if (names !== undefined) {
+        return { label: `Paused · The plan goes beyond what you approved: ${names}` };
+    }
+    return plan.holds?.file === job.file ? { label: awaiting, review: true } : review;
+}
+
 function confirmed(applied: Extract<Ran, { kind: 'done' }>['applied'], plan: Preview): boolean {
     return (
         applied?.digest === plan.digest &&
@@ -88,7 +105,7 @@ async function install(
     const { guest, tell, before, alive, job } = approval;
     const { id } = guest;
     if (!matches(plan, job, id)) {
-        return { label: 'Paused · The plan goes beyond what you approved' };
+        return beyond(plan, job);
     }
     if (!plan.steps.length) {
         return;
@@ -124,6 +141,17 @@ async function valid(fleet: Fleet, approval: Approval, target: Guest): Promise<b
     return alive() && (await fleet.verify?.(job, target, claim)) === true && alive();
 }
 
+async function objection(
+    fleet: Fleet,
+    approval: Approval,
+    target: Guest,
+): Promise<Setup | undefined> {
+    return (
+        (await unreadAgain(fleet)) ??
+        ((await valid(fleet, approval, target)) ? undefined : review)
+    );
+}
+
 function started(start: Extract<Ran, { kind: 'done' }>, guest: Guest): Guest | undefined {
     const running = start.guests?.[0];
     return running?.id === guest.id && running.name === guest.name && running.state === 'running'
@@ -137,8 +165,9 @@ function fresh({ before, guest, name }: Approval): boolean {
 
 async function begun(fleet: Fleet, approval: Approval): Promise<Guest | Setup> {
     const { guest, tell, alive, job } = approval;
-    if (!fresh(approval) || !(await valid(fleet, approval, guest))) {
-        return review;
+    const why = fresh(approval) ? await objection(fleet, approval, guest) : review;
+    if (why) {
+        return why;
     }
     tell({ label: 'Starting', busy: true, at: STAGES.start });
     const start = await fleet.run(
@@ -170,16 +199,17 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
         return running;
     }
     tell({ label: 'Preparing the installation', busy: true, at: STAGES.install });
-    const plan = await fleet.preview(id, undefined, false);
-    if (!(await valid(fleet, approval, running))) {
-        return review;
+    const old = await unreadAgain(fleet);
+    if (old) {
+        return old;
     }
-    const pause = await install(fleet, approval, plan);
+    const plan = await fleet.preview(id, undefined, false);
+    const pause =
+        (await objection(fleet, approval, running)) ??
+        (await install(fleet, approval, plan)) ??
+        (plan.steps.length > 0 ? await objection(fleet, approval, running) : undefined);
     if (pause) {
         return pause;
-    }
-    if (plan.steps.length > 0 && !(await valid(fleet, approval, running))) {
-        return review;
     }
     tell({ label: 'Checking', busy: true, at: STAGES.check });
     const checks = await fleet.run(

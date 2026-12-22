@@ -112,10 +112,10 @@ describe('journey', () => {
                 create?.tell(line({ operation: claim }));
 
                 // Then - the response is still open while navigation works
-                ({ hash } = globalThis.location);
-                hung = create?.hung();
                 await visitor.gone(dialog('Web'));
                 await visitor.see(button('Cancel creation'));
+                ({ hash } = globalThis.location);
+                hung = create?.hung();
 
                 create?.tell(line({ answer: { id: 'lab-2', name: 'Lab', state: 'stopped' } }));
             },

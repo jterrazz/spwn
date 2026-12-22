@@ -169,6 +169,7 @@ async function picks() {
         steps: ['one', 'two', 'three'],
         keys: ['a', 'b'],
         digest,
+        holds: { file: undefined, parts: [{ says: 'one' }, { says: 'two' }, { says: 'three' }] },
     });
 }
 async function removing() {

@@ -5,6 +5,7 @@ import type { Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import { planOf } from './documents.ts';
 import { installsOf } from './installed.ts';
+import { partsOf } from './parts.ts';
 import type { Mine } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 
@@ -89,8 +90,12 @@ function preview(told: Told, machine: string, remove: boolean) {
         }
         throw new Error(unreadOf(told, 'a plan'));
     }
-    const installation = told.kind === 'answer' ? installsOf(told.answer) : undefined;
-    return installation ? { ...plan, installation } : plan;
+    if (told.kind !== 'answer') {
+        return plan;
+    }
+    const installation = installsOf(told.answer);
+    const holds = { file: textOf(told.answer, 'file'), parts: partsOf(told.answer) };
+    return { ...plan, holds, ...(installation ? { installation } : {}) };
 }
 function removal(told: Told) {
     if (told.kind === 'failure' && told.failure.code === refusals.unseen) {

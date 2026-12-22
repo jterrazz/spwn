@@ -238,7 +238,7 @@ function Ready(props: ReadyProps): ReactElement {
                 <Foot
                     close={close}
                     closed={closed}
-                    createOnly={live && !job}
+                    createOnly={live && job === null}
                     go={go}
                     spawn={spawn}
                 />

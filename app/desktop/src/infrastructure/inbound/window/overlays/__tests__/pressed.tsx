@@ -5,11 +5,29 @@ import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
 import { workstation } from './oneclick.ts';
 
+type Station = ReturnType<typeof workstation>;
+
 export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 
+const READY = new Set(['', 'empty', 'only checks']);
+
+// invariant: the press is over when the page offers the next thing to do.
+async function rested(visitor: Visitor, fault: string): Promise<void> {
+    if (fault === 'held') {
+        await visitor.see(content('Starting'));
+        return;
+    }
+    await visitor.see(button(READY.has(fault) ? 'Open terminal' : 'Continue'));
+}
+
 // value: the sheet opened from the Library, its press, then what the page of the guest shows.
-export async function spawn(fault: string, then?: (visitor: Visitor) => Promise<void>) {
-    const { fleet, engine } = workstation(fault);
+export async function spawn(
+    fault: string,
+    then?: (visitor: Visitor, station: Station) => Promise<void>,
+    seed?: number,
+) {
+    const station = workstation(fault, seed);
+    const { fleet, engine } = station;
     globalThis.history.replaceState(null, '', '#/library/gallery');
     let header = '';
     let sheet = '';
@@ -21,6 +39,9 @@ export async function spawn(fault: string, then?: (visitor: Visitor) => Promise<
             await visitor.hover(content('Build software.'));
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'Lab');
+            await visitor.see(
+                fault === 'unread' ? button('Create only') : button('Spawn it', { exact: false }),
+            );
             sheet = document.querySelector('.spw')?.textContent ?? '';
             list = Boolean(document.querySelector('.spw .lst'));
             if (fault.startsWith('batch')) {
@@ -34,7 +55,7 @@ export async function spawn(fault: string, then?: (visitor: Visitor) => Promise<
             } else {
                 await visitor.click(button('Spawn it', { exact: false }));
             }
-            await then?.(visitor);
+            await (then ? then(visitor, station) : rested(visitor, fault));
             line = document
                 .querySelector('main [role=progressbar]')
                 ?.getAttribute('aria-valuetext');

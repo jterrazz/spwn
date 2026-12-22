@@ -156,7 +156,7 @@ export function engineFleet(source: Link): Fleet {
     const link = { ...source, waits };
     const known = { devices: undefined, peers: false, pending: false };
     const devices = observed(link, known);
-    const gate = gateOf(link, known);
+    const gate = gateOf(link, known, devices);
     const { local } = targetsOf(known);
     return {
         waiting: waits.waiting,
@@ -169,6 +169,7 @@ export function engineFleet(source: Link): Fleet {
         canReview: local,
         preview: previewOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
+        fresh: gate.fresh,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
         ...jobs(link, gate.acting),
         devices,

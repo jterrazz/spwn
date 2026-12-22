@@ -1,6 +1,8 @@
 import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import { actsOf } from '../../../../outbound/engine/watched.ts';
+import { later } from './later.ts';
 
 const file = '@spwn/developer';
 export const digest = '0123456789abcdef';
@@ -9,6 +11,7 @@ const step = {
     does: 'install ruff (1.0) with uv for @spwn/ruff',
     run: 'uv tool install ruff==1.0',
 };
+const script = 'run the install script of @spwn/ruff, fetched from https://ruff.example as the install runs, of the plugin sha256:1';
 const status = { open: true, pid: 70, since: '2026-12-01T10:00:00Z' };
 const claim = {
     id: 'creating',
@@ -31,13 +34,14 @@ function planOf(id: string, fault: string) {
         ...(fault === 'source' ? { file: '@other/developer' } : {}),
         ...(fault === 'admin' ? { machine: 'This Mac', steps: [{ ...step, root: true }] } : {}),
         ...(fault === 'root' ? { steps: [{ ...step, root: true }] } : {}),
-        ...(fault === 'extra' ? { steps: [step, { ...step, key: 'network' }] } : {}),
+        ...(fault === 'extra' ? { steps: [step, { key: 'network', does: 'open port 8080', run: 'ufw allow 8080' }] } : {}),
         ...(fault === 'command' ? { steps: [{ ...step, run: 'uv tool install other' }] } : {}),
         ...(fault === 'unnamed'
             ? { steps: [{ ...step, does: 'install ruff (1.0) with uv for @spwn/other' }] }
             : {}),
         ...(fault === 'removal' ? { steps: [{ ...step, removes: true }] } : {}),
         ...(fault === 'empty' ? { steps: [] } : {}),
+        ...(fault === 'script' ? { steps: [{ ...step, does: script, run: 'sh ruff' }] } : {}),
         ...(fault === 'packs'
             ? { steps: [step, { key: 'packs', does: 'install agent-base', run: 'sh agent-base' }] }
             : {}),
@@ -136,88 +140,98 @@ function replyTo(fault: string) {
     return { reply, guest, op };
 }
 
-type Engine = ReturnType<typeof holding>;
-type Said = { readonly tell: Parameters<Engine['transport']>[2]; readonly fault: string };
+type Tell = (data: unknown) => void;
 
 // value: two computers of one press: both made and the first start held, or the second creation refused.
-function pair(engine: Engine, call: string, input: object, { tell, fault }: Said): boolean {
-    if (!fault.startsWith('batch')) {
-        return false;
-    }
-    const names = engine.of('machines.create').map((one) => textOf(one.input, 'name') ?? '');
-    const made = names.map((name, index) => ({
-        ...claim,
-        id: `creating-${String(index)}`,
-        target: { kind: 'machine', name: name.toLowerCase() },
-    }));
-    const guests = names.map((name) => ({ name, id: name.toLowerCase(), state: 'stopped' }));
-    if (call === 'operations.list') {
-        tell(
-            line({
-                answer: { operations: made.map((one) => ({ ...one, state: 'done', ended: 3 })) },
-            }),
-        );
-        return true;
-    }
-    if (call === 'machines.show') {
-        const id = textOf(input, 'name');
-        tell(line({ answer: guests.find((one) => one.id === id) ?? {} }));
-        return true;
-    }
-    if (call === 'machinefile.list') {
-        const files = [{ file, source: '@spwn', matches: false }];
-        tell(line({ answer: { machine: textOf(input, 'machine'), files } }));
-        return true;
-    }
-    if (call !== 'machines.create') {
-        return call === 'machines.start';
-    }
-    tell(line({ operation: made.at(-1) }));
-    if (fault === 'batch refused' && names.length === 2) {
-        tell(line({ failure: { code: 'machine.no-image', when: 'Image unavailable' } }));
-        return true;
-    }
-    engine.of('machines.watch')[0]?.tell(line({ each: { machines: guests } }));
-    tell(line({ answer: guests.at(-1) }));
-    return true;
+function pairOf(fault: string) {
+    const names: string[] = [];
+    const made = () =>
+        names.map((name, index) => ({
+            ...claim,
+            id: `creating-${String(index)}`,
+            target: { kind: 'machine', name: name.toLowerCase() },
+        }));
+    const machines = () => names.map((name) => ({ name, id: name.toLowerCase(), state: 'stopped' }));
+    const reads: Record<string, (input: object) => unknown> = {
+        'operations.list': () => ({
+            operations: made().map((one) => ({ ...one, state: 'done', ended: 3 })),
+        }),
+        'machines.show': (input) =>
+            machines().find((one) => one.id === textOf(input, 'name')) ?? {},
+        'machinefile.list': (input) => ({
+            machine: textOf(input, 'machine'),
+            files: [{ file, source: '@spwn', matches: false }],
+        }),
+    };
+    const answer = (call: string, input: object, tell: Tell): boolean => {
+        if (call === 'machines.create') {
+            names.push(textOf(input, 'name') ?? '');
+            tell({ operation: made().at(-1) });
+            if (fault === 'batch refused' && names.length === 2) {
+                names.pop();
+                tell({ failure: { code: 'machine.no-image', when: 'Image unavailable' } });
+            } else {
+                tell({ answer: machines().at(-1) });
+            }
+            return true;
+        }
+        const read = reads[call];
+        if (read) {
+            tell({ answer: read(input) });
+        }
+        return read !== undefined || call === 'machines.start';
+    };
+    return { answer, machines };
 }
 
-export function workstation(fault = '') {
+// invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
+export function workstation(fault = '', seed = 1) {
     const engine = holding();
+    const time = clock();
     const { reply, guest, op } = replyTo(fault);
-    const fleet = engineFleet({
-        timer: clock(),
-        transport: (call, input, tell, word) => {
-            const stop = engine.transport(call, input, tell, word);
-            if (pair(engine, call, input, { tell, fault })) {
-                return stop;
+    const pair = fault.startsWith('batch') ? pairOf(fault) : undefined;
+    let known: readonly object[] = ['existing', 'expired', 'settled'].includes(fault)
+        ? [{ ...guest, name: 'Previous' }]
+        : [];
+    const machines = () => pair?.machines() ?? known;
+    const silent = () => fault === 'silent' && engine.of('machines.start').length > 0;
+    const act = (call: string, tell: Tell): void => {
+        if (call === 'machines.create') {
+            tell({ operation: claim });
+        }
+        if (call === 'machines.start' && fault === 'held') {
+            return;
+        }
+        const answer = reply(call, '');
+        known = [{ ...guest }];
+        if (!silent()) {
+            for (const one of engine.of('machines.watch')) {
+                one.tell(line({ each: { machines: machines() } }));
             }
-            if (call === 'machines.watch') {
-                tell(
-                    line({
-                        each: {
-                            machines: ['existing', 'expired', 'settled'].includes(fault)
-                                ? [{ ...guest, name: 'Previous' }]
-                                : [],
-                        },
-                    }),
-                );
-            } else if (call !== 'operations.watch') {
-                if (call === 'machines.create') {
-                    tell(line({ operation: claim }));
-                }
-                if (call === 'machines.start' && fault === 'held') {
-                    return stop;
-                }
-                const answer = reply(call, String(input.key));
-                if (call === 'machines.create' || call === 'machines.start') {
-                    engine.of('machines.watch')[0]?.tell(line({ each: { machines: [guest] } }));
-                    engine.of('operations.watch')[0]?.tell(line({ each: op }));
-                }
-                tell(line({ answer }));
+        }
+        for (const one of engine.of('operations.watch')) {
+            one.tell(line({ each: op }));
+        }
+        tell({ answer });
+    };
+    const transport: typeof engine.transport = (call, input, heard, word) => {
+        const stop = engine.transport(call, input, heard, word);
+        const tell: Tell = (data) => {
+            heard(line(data));
+        };
+        if (call === 'machines.watch') {
+            if (!silent()) {
+                tell({ each: { machines: machines() } });
             }
-            return stop;
-        },
-    });
-    return { fleet, engine };
+        } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
+            if (call === 'machines.create' || call === 'machines.start') {
+                act(call, tell);
+            } else {
+                tell({ answer: reply(call, String(input.key)) });
+            }
+        }
+        return stop;
+    };
+    const fleet = engineFleet({ acts: actsOf(), timer: time, transport: later(transport, seed) });
+    return { fleet, engine, time };
 }
