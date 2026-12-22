@@ -47,12 +47,11 @@ describe('left', () => {
         // When - the night comes
         const ran = await night('2026-12-02T03:00');
         const asked = now.asked - before;
+        const listed = await left();
 
         // Then - both steps ran, nothing failed, and the listing says what was left
         expect([ran, journal, asked]).toStrictEqual([[['say hello', 'say left'], ''], [], 0]);
-        await expect(left()).resolves.toStrictEqual([
-            { key: 'words', says: 'the folder was left whole' },
-        ]);
+        expect(listed).toStrictEqual([{ key: 'words', says: 'the folder was left whole' }]);
     });
 
     test('a plan says the notice beside its steps, and one that changes leaves the digest as it was', async () => {
