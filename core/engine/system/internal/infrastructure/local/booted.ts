@@ -9,11 +9,18 @@ const macStart = { args: ['-n', 'kern.bootsessionuuid'], program: '/usr/sbin/sys
 
 const written = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
 
-async function onLinux(kernel: Kernel): Promise<string> {
+type Read = Pick<Kernel, 'boot' | 'named'>;
+
+// value: what the file of Linux says, none on a system that has no such file.
+async function onLinux(kernel: Read): Promise<string | undefined> {
     const { boot } = kernel;
     const opened = await boot.openFile(linuxStart);
     if ('errno' in opened) {
-        throw new Error(`${linuxStart}: ${kernel.named(opened.errno)}`);
+        const why = kernel.named(opened.errno);
+        if (why === 'ENOENT') {
+            return undefined;
+        }
+        throw new Error(`${linuxStart}: ${why}`);
     }
     try {
         const read = await boot.read(opened.value, 64);
@@ -33,12 +40,8 @@ async function onMac(programs: Runner): Promise<string> {
 
 // value: the start of the computer this process runs in, as one word of 32 digits that no other start has.
 // invariant: a start that cannot be read is refused, never taken for another one.
-export async function booted(
-    kernel: Kernel,
-    programs: Runner,
-    mac = process.platform === 'darwin',
-): Promise<string> {
-    const said = mac ? await onMac(programs) : await onLinux(kernel);
+export async function booted(kernel: Read, programs: Runner): Promise<string> {
+    const said = (await onLinux(kernel)) ?? (await onMac(programs));
     const start = said.trim().toLowerCase();
     if (!written.test(start)) {
         throw new Error('the system did not say which start of the computer this is');
