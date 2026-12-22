@@ -1,0 +1,19 @@
+kind: machinefile
+summary: 'Write code, run its tests and review changes before they ship.'
+image: '@spwn/ubuntu-24.04'
+size: { cpus: 4, memory: 8G, disk: 64G }
+packs:
+    - '@spwn/job-base'
+plugins:
+    - '@spwn/gh'
+    - '@spwn/fd'
+    - '@spwn/build-essential'
+    - '@spwn/docker'
+    - '@spwn/developer-sample'
+checks:
+    claude-auth: signed-in
+    browser-ready: ok
+    compiler-ready: ok
+    docker-daemon: answers
+    github-auth: signed-in
+    disk-used: under-80

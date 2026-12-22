@@ -1,0 +1,5 @@
+kind: plugin
+summary: 'The Ubuntu 24.04 libraries Chromium needs for a browser without a display.'
+app:
+    install:
+        apt: [libgtk-3-0t64, libgbm1, libnss3, libasound2t64]

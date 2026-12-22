@@ -1,0 +1,10 @@
+kind: pack
+summary: 'Git, search, disk checks, Claude Code and RTK for the Ubuntu jobs.'
+plugins:
+    - '@spwn/git'
+    - '@spwn/git-identity'
+    - '@spwn/system'
+    - '@spwn/ripgrep'
+    - '@spwn/jq'
+    - '@spwn/job-workspace'
+    - '@spwn/disk-used'
