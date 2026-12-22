@@ -1,9 +1,23 @@
 import type { Call, Device } from '../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../application/fleet/read.ts';
+import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 import { text } from '../../../../application/fleet/viewed.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
 export type Known = { devices: readonly Device[] | undefined };
+
+// value: what the window knows of the fleet, whether its list waits for a fresh answer, and whether the list of the
+// value: other devices was answered since the last act or reveal.
+export type Seen = Known & { peers: boolean; pending: boolean };
+
+// invariant: a guest of a list not read again may be gone or renamed: until the list is fresh no guest is a target.
+// invariant: The other devices have their own list and stay targets while it is fresh.
+export function withoutGuests({ devices, peers }: Seen): Known {
+    return {
+        devices: devices
+            ?.filter((one) => one.local || peers)
+            .map((one) => (one.local ? { ...one, machines: UNSERVED } : one)),
+    };
+}
 
 // value: a place the engine of this device answers for: this device itself, asked with no machine named, or one of its
 // value: machines, asked by its id and known by its name too.

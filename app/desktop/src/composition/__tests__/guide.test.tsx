@@ -118,6 +118,23 @@ async function guideDrag(): Promise<void> {
 }
 
 describe('guide', () => {
+    test('the Guide reads only the steps it displays', () => {
+        // Given - the Guide open on a first launch
+        const on = stood('allowed');
+        const calls: string[] = [];
+        const { stop } = launchedOn({
+            ...on,
+            transport: (call, ...args) => {
+                calls.push(call);
+                return on.transport(call, ...args);
+            },
+        });
+        stop();
+
+        // Then - no unused navigation watch
+        expect(calls).not.toContain('navigation.read');
+    });
+
     test('the Guide overlay drags deeply, leaving its controls to Tauri', guideDrag);
 
     test('a first launch draws the Guide, and a Guide finished is not drawn again', async () => {

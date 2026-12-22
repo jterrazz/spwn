@@ -3,7 +3,7 @@ import type { Fed, Operation } from '../../../application/operations/state.ts';
 import { request } from './deadline.ts';
 import { isObject } from './fleet/asked.ts';
 import { operationOf } from './operation.ts';
-import { retryAfter } from './watched.ts';
+import { breaking } from './watched.ts';
 import type { Link, Told } from './watched.ts';
 
 // value: the calls of the feed of the operations (LONG-ACTIONS section 3.5): the list, then the watch of every change.
@@ -32,35 +32,34 @@ export function fedOf(
     heard: (fed: Fed) => void,
     report?: (read: Pending) => void,
 ): () => void {
-    let broken = 0;
+    const breaks = breaking();
     let listing: () => void = nothing;
     let watching: () => void = nothing;
     let wait: () => void = nothing;
-    function broke(): void {
+    function broke(told: Told): void {
         watching();
-        broken += 1;
-        wait = link.timer.after(retryAfter(broken), open);
+        wait = link.timer.after(breaks.after(told.kind === 'absent'), open);
     }
     const change = (told: Told) => {
         const read = watchedOf(told);
         if (read === 'broke') {
-            broke();
+            broke(told);
         } else if (read) {
-            broken = 0;
+            breaks.clear();
             heard({ kind: 'changed', operation: read });
         }
     };
     const list = (told: Told) => {
         const listed = told.kind === 'answer' ? listedOf(told.answer) : undefined;
         if (!listed) {
-            broke();
+            broke(told);
             return;
         }
         heard({ kind: 'listed', operations: listed });
         watching = request(link, { call: WATCH, input: {} }, change, {
             stream: true,
             quiet: listed.length === 0,
-            resumeAfter: 60_000,
+            resumeAfter: () => 60_000,
             accept: (one) => watchedOf(one) !== undefined,
             report: (read) => {
                 if (read.retry) {
@@ -72,7 +71,7 @@ export function fedOf(
     function open(): void {
         listing = request(link, { call: LIST, input: {}, word: {} }, list, {
             report,
-            resumeAfter: 60_000,
+            resumeAfter: () => 60_000,
         });
     }
     open();

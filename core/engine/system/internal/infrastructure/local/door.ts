@@ -26,6 +26,7 @@ const verbs = [
     'readlinkat',
     'readdir',
     'flock',
+    'writer',
     'fchdir',
     'getsid',
     'getpgid',
@@ -147,6 +148,7 @@ export type Door = {
     readonly enclave: EnclaveActs;
     readonly fchdir: (fd: number) => Answer<undefined>;
     readonly fchmodat: (dir: number, name: string, mode: number) => Answer<undefined>;
+    readonly writer: (fd: number) => Answer<number>;
     readonly flock: (fd: number, operation: number) => Answer<undefined>;
     readonly fstatat: (dir: number, path: string, flags: number) => Answer<Stat>;
     readonly getpgid: (pid: number) => Answer<number>;
@@ -218,6 +220,7 @@ function faced(native: Native, constants: Numbers): Door {
         enclave: enclaveOf(native),
         fchdir: (fd) => done(native.fchdir(fd)),
         fchmodat: (dir, name, mode) => done(native.fchmodat(dir, name, mode)),
+        writer: (fd) => counted(native.writer(fd)),
         flock: (fd, operation) => done(native.flock(fd, operation)),
         fstatat: (dir, path, flags) => {
             const told = native.fstatat(dir, path, flags);

@@ -223,7 +223,7 @@ When it fails:
 
 ## engine notices
 
-Watch what Spwn tells you: each long act as it ends, and each need as it appears, in the words a notification shows.
+Watch what Spwn tells you: each long act as it ends, each need as it appears and when one leaves, in the words a notification shows.
 
 ```sh
 spwn-next call engine.notices

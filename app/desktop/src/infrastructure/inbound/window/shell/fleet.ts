@@ -177,7 +177,7 @@ export function shellOf(heard: Heard, now: number): ShellView {
     const needs = valueOf(heard.needs) ?? [];
     const around: Around = { failing: failingOf(heard.health), heard, now, running };
     return {
-        ...(heard.devices.kind === 'read' && heard.devices.kept
+        ...((heard.devices.kind === 'read' && heard.devices.kept) || heard.devices.kind === 'unread'
             ? { refreshing: heard.devices }
             : {}),
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),

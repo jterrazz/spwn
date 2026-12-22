@@ -109,10 +109,44 @@ describe('context', () => {
                 );
             },
         );
-        // Then - one fresh watch and the same page, re-enabled only after the new reply
-        expect(states).toStrictEqual([true, false, true, true]);
+        // Then - the same page, open as it names no guest, its acts on a guest held until the new reply
+        expect(states).toStrictEqual([false, false, true, true]);
         expect(watches()).toHaveLength(3);
         expect(watches()[1]?.hung()).toBe(true);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a first list that fails says why and offers one retry above the open page', async () => {
+        // Given - an engine that answers nothing but a failure of its first list
+        globalThis.history.replaceState(null, '', '#/machines');
+        const timer = fakeClock();
+        const engine = holding();
+        const fleet = engineFleet({ timer, transport: engine.transport });
+        const watches = () => engine.of('machines.watch');
+        const failure = { code: 'machine.host-failed', when: 'the host is unplugged' };
+        const result = await component.render(
+            <Composed
+                clock={() => 7}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[{ Page: Reading, routes: ['machines'] }]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                await visitor.see(heading('0 devices at 7 on machines in no app'));
+                watches()[0]?.tell(line({ failure }));
+                await visitor.see(
+                    content('The machines could not be read: the host is unplugged.'),
+                );
+                await visitor.click(button('Try again'));
+                watches()[1]?.tell(line({ each: listed }));
+                await visitor.see(heading('1 devices at 7 on machines in no app'));
+                await visitor.gone(button('Try again'));
+            },
+        );
+
+        // Then - one press asked once
+        expect(watches()).toHaveLength(2);
         expect(result.errors.text).toBe('');
     });
 

@@ -140,6 +140,12 @@ A [configuration read](internal/infrastructure/tart/system.ts) uses
 invalid counts can be omitted. Memory is rounded down to whole MiB.
 An unreadable file can fail the request.
 
+While a fleet watch is open, a change to the config file, its parent
+directory or its [Tart write lock](https://github.com/cirruslabs/tart/blob/2.42.0/Sources/tart/VMDirectory.swift#L45-L59)
+can prompt an earlier list. The [door](../../../native/door/README.md#which-arguments-are-valid)
+checks the lock without taking it. Only the list supplies guest state.
+If the signal stays unavailable, the ordinary list schedule still applies.
+
 A [share](internal/domain/source.ts) needs a clean absolute folder other
 than `/`. No empty, dot or parent segments, trailing slash, colon, comma
 or newline. Use 1–63 lowercase letters, digits or dashes for the tag,
