@@ -59,6 +59,23 @@ function listedOf(
     return found;
 }
 
+// value: what one `brew info` of several names answers of one kind, parted by the full name of each it lists.
+function apartBy(
+    list: string,
+    field: string,
+): (names: readonly string[], output: string) => ReadonlyMap<string, string> {
+    return (names, output) => {
+        const listed: unknown = Reflect.get(printed(output) ?? {}, list);
+        const all: readonly unknown[] = Array.isArray(listed) ? listed : [];
+        return new Map(
+            names.flatMap((name) => {
+                const mine = all.filter((one) => text(held(one), field) === name);
+                return mine.length === 1 ? [[name, JSON.stringify({ [list]: mine })] as const] : [];
+            }),
+        );
+    };
+}
+
 // value: the versions Homebrew holds several casks or formulae at, read from one `brew info` of them all.
 function newestOf(
     kind: 'cask' | 'formula',
@@ -138,7 +155,12 @@ function homebrew(kind: Kind): Provider {
             ],
             holds: bundled(key),
         },
-        exact: { asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name], climbs, holds },
+        exact: {
+            apart: one === 'cask' ? apartBy('casks', 'full_token') : apartBy('formulae', 'full_name'),
+            asks: (name) => ['brew', 'info', `--${one}`, '--json=v2', name],
+            climbs,
+            holds,
+        },
         newest: {
             asks: (names) => ['brew', 'info', `--${one}`, '--json=v2', ...names],
             holds: newestOf(one === 'cask' ? 'cask' : 'formula'),

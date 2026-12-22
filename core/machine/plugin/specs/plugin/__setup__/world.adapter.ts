@@ -5,7 +5,7 @@ import { Machine } from '../../../../../engine/specs/extensiontest/__setup__/mac
 import type { Extension } from '../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../extension/machine.ts';
 import { aptAnswers } from './apt.adapter.ts';
-import { batchAnswers } from './batch.adapter.ts';
+import { batchAnswers, probesIn, severalHeld } from './batch.adapter.ts';
 import { archiveRead, cask, folder } from './bench.ts';
 import { bunAnswers } from './bun.adapter.ts';
 import { homeAnswers } from './home.adapter.ts';
@@ -206,6 +206,7 @@ function shellAnswers(state: Held, argv: readonly string[]): Ran | undefined {
 function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return (
         batchAnswers(state, argv) ??
+        severalHeld(state.held, argv) ??
         versionOf(state.held, argv) ??
         (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
         brewAnswers(state, argv) ??
@@ -240,6 +241,11 @@ function answered(state: Held, told: ReadonlyMap<string, Ran>, argv: readonly st
     }
     if (argv[0] === confined) {
         return answered(state, told, argv.slice(3));
+    }
+    const probes = probesIn(argv);
+    if (probes !== undefined) {
+        const exits = probes.map((words) => `${String(answered(state, told, words).exit)}\n`);
+        return { exit: 0, output: exits.join('') };
     }
     const acted = actedOn(state, argv);
     if (acted !== undefined) {

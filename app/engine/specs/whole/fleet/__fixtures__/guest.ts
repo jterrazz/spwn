@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs';
 
 // value: what one run of a program of the guest answers: its status and what it printed.
 type Ran = { readonly exit: number; readonly output: string };
@@ -32,6 +32,9 @@ const archive = '/tmp/spwn-apt.proof';
 
 // value: the format dpkg-query is asked for, a field of its own between `${` and `}`, written so.
 const format = ['--showformat=$', String.raw`{Version}\n`].join('');
+
+// value: the format dpkg-query is asked several packages in, each with its name.
+const versions = ['--showformat=$', String.raw`{Package}\t$`, String.raw`{Version}\n`].join('');
 
 // value: the addresses whose installer is a script of bash, as its maker served it on 2026-12-07: Homebrew's starts
 // `#!/bin/bash` and tests in `[[` (MF day M1, plan amendment 203).
@@ -276,6 +279,14 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
                 .join('\n'),
         };
     }
+    if (program === 'dpkg-query' && args[0] === '--show' && args[1] === versions) {
+        const names = args.slice(2);
+        const held = names.filter((name) => state.held.includes(`apt:${name}`));
+        return {
+            exit: held.length === names.length ? 0 : 1,
+            output: held.map((name) => `${name}\t${aptAt(state, 'apt-at', name)}\n`).join(''),
+        };
+    }
     if (program === 'apt-get' && args[0] === 'install') {
         for (const one of args.slice(1).filter((word) => !word.startsWith('-'))) {
             const [name = one, version = '1.0'] = one.split('=');
@@ -424,7 +435,32 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 }
 
 
+// value: the probes a plan asks in one run of the shell, each answered as it is asked alone; one with no answer alone is
+// written down as refused.
+function together(state: State, where: Where, argv: readonly string[]): Ran | undefined {
+    const [, flag, line = '', , ...looked] = argv;
+    if (flag !== '-c' || !line.startsWith('while [ "$#" -gt 1 ]; do\n')) {
+        return undefined;
+    }
+    const exits: number[] = [];
+    for (let at = 0; at + 1 < looked.length; at += 2) {
+        const [kind, name = ''] = looked.slice(at);
+        const alone = kind === 'home' ? 'test -e "$HOME/$1"' : 'command -v "$1"';
+        const words = kind === 'path' ? ['test', '-e', name] : ['/bin/sh', '-c', alone, 'sh', name];
+        const ran = answered(state, where, words);
+        if (ran === undefined) {
+            state.refused.push(words.join(' '));
+        }
+        exits.push(ran?.exit ?? 127);
+    }
+    return { exit: 0, output: exits.map((exit) => `${String(exit)}\n`).join('') };
+}
+
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
+    const probes = together(state, where, argv);
+    if (probes !== undefined) {
+        return probes;
+    }
     const line = argv.join(' ');
     const told =
         fixed(state).get(line) ??
@@ -458,7 +494,21 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
 // on starting, unless the guest's shell is asked to move to the user's home first (`atHome`), written down `home:`. A run it
 // has no answer for is written down as refused and answers as a program the guest lacks, so the proof sees every run
 // the engine asked that no fresh guest would answer so.
+//
+// invariant: the runs a plan asks at once take the state one after the other, so none is lost.
 const [kept = '', program = '', ...args] = process.argv.slice(2);
+const lock = `${kept}.lock`;
+for (let tries = 0; ; tries += 1) {
+    try {
+        mkdirSync(lock);
+        break;
+    } catch (error) {
+        if (tries > 2000) {
+            throw error;
+        }
+        Bun.sleepSync(5);
+    }
+}
 const state = JSON.parse(readFileSync(kept, 'utf8')) as State;
 const root = program === 'sudo' && args[0] === '-n' && args[1] === '--';
 const asked = root ? args.slice(2) : [program, ...args];
@@ -476,5 +526,6 @@ if (ran === undefined) {
     state.refused.push(words);
 }
 writeFileSync(kept, JSON.stringify(state));
+rmdirSync(lock);
 process.stdout.write(ran?.output ?? '');
 process.exit(ran?.exit ?? 127);

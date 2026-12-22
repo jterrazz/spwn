@@ -27,6 +27,21 @@ function newest(names: readonly string[], output: string): ReadonlyMap<string, s
     return found;
 }
 
+// invariant: a package of another name in the answer came for a name that is none of its own, which no stanza says, so
+// each name is then asked alone.
+function apart(names: readonly string[], output: string): ReadonlyMap<string, string> {
+    const found = new Map<string, string>();
+    for (const stanza of output.split(/\n\s*\n/u).filter((one) => one.trim() !== '')) {
+        const [pkg = ''] = fields(stanza, 'Package');
+        if (!names.includes(pkg)) {
+            return new Map();
+        }
+        const before = found.get(pkg);
+        found.set(pkg, before === undefined ? stanza : `${before}\n\n${stanza}`);
+    }
+    return found;
+}
+
 // value: apt, the home manager of a Debian guest: always on it, its installs run as root at the very version the
 // plan named (`<name>=<version>`), and a removal takes the names given alone, never what they pulled in.
 export const apt: Provider = {
@@ -38,6 +53,7 @@ export const apt: Provider = {
     },
     exact: {
         asks: (name, options) => ['apt-cache', ...options, 'show', '--no-all-versions', name],
+        apart,
         holds,
     },
     home: 'linux',

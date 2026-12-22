@@ -124,3 +124,53 @@ export function targeting(context: Context): Context {
 export function targeted(context: Context): boolean {
     return value(context, explicit) === true;
 }
+
+const answers = Symbol('the commands a call runs on machines');
+
+// value: how far a call is with the commands it runs on each machine: how many each answered, and the programs it has not
+// answered yet.
+class Answers {
+    readonly #of = new Map<string, { count: number; readonly waited: string[] }>();
+
+    async waited<T>(machine: string, program: string, ran: Promise<T>): Promise<T> {
+        const at = this.#of.get(machine) ?? { count: 0, waited: [] };
+        this.#of.set(machine, at);
+        at.waited.push(program);
+        try {
+            return await ran;
+        } finally {
+            at.waited.splice(at.waited.indexOf(program), 1);
+            at.count += 1;
+        }
+    }
+
+    said(): string {
+        const [first] = [...this.#of].filter(([, at]) => at.waited.length > 0);
+        if (first === undefined) {
+            return '';
+        }
+        const [machine, { count, waited }] = first;
+        return `${machine} had answered ${String(count)} command${count === 1 ? '' : 's'}, and not \`${waited[0] ?? ''}\` yet`;
+    }
+}
+
+// value: a context whose commands on machines are counted, and the sentence that says which one it still waits for, empty
+// when it waits for none.
+export function counting(context: Context): readonly [Context, () => string] {
+    const kept = new Answers();
+    return [withValue(context, answers, kept), () => kept.said()];
+}
+
+// invariant: a command is counted by its program alone, never by its words, which may hold what is the owner's.
+export async function counted<T>(
+    context: Context,
+    machine: string,
+    command: readonly string[],
+    run: (context: Context, machine: string, command: readonly string[]) => Promise<T>,
+): Promise<T> {
+    const kept = value(context, answers);
+    const ran = run(context, machine, command);
+    return kept instanceof Answers
+        ? await kept.waited(machine, command[0]?.split('/').at(-1) ?? '', ran)
+        : await ran;
+}

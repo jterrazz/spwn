@@ -36,6 +36,12 @@ What a plugin brings to a machine: the order plugins are installed in, the metho
 4. Show the plan. [Install specs](specs/plugin/install/) and
    [consent specs](specs/plugin/consent/) cover the check before execution.
 
+A plan asks a machine each question once. The [readings](internal/application/reads.ts)
+are shared by the keys of one Machinefile plan and end with it, so an apply reads again.
+APT and Homebrew [answer several names](internal/application/foreseeing.ts) in one command.
+Bun, uv, mise and the App Store answer one name each, up to four at a time.
+The [budget specs](specs/plugin/budget/) limit the commands of a large plan.
+
 The [test setup](specs/plugin/__setup__/store.ts) can use in-memory
 records and [model systems](specs/plugin/__setup__/world.adapter.ts).
 Those cases cannot prove that a live package manager or administrator

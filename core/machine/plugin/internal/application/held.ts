@@ -67,6 +67,17 @@ export function pathProbe(path: string): readonly string[] {
         : ['test', '-e', path];
 }
 
+// value: the words that ask whether the sign of an app or a script is on the machine; none for a sign nothing asks.
+export function signProbe(sign: InstalledIf): readonly string[] | undefined {
+    const { command, path } = sign;
+    if (path !== undefined) {
+        return pathProbe(path);
+    }
+    return command === undefined
+        ? undefined
+        : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command];
+}
+
 // invariant: an app or a script that says how it is seen (`installed-if:`) is seen on the machine, as the user and
 // reading only: by its command on the user's PATH, or by its path, each asked of the shell named from the root, as
 // the probe of a path is (`pathProbe`, plan amendment 204), so a command run before the owner's consent never takes a
@@ -77,13 +88,7 @@ export async function installedOn(
     sign: InstalledIf,
     machine: Machine,
 ): Promise<boolean> {
-    const { command, path } = sign;
-    const asked =
-        path === undefined
-            ? command === undefined
-                ? undefined
-                : ['/bin/sh', '-c', 'command -v "$1"', 'sh', command]
-            : pathProbe(path);
+    const asked = signProbe(sign);
     if (asked === undefined) {
         return false;
     }

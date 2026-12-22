@@ -10,11 +10,13 @@ import { order } from '../domain/order.ts';
 import { named } from '../domain/places.ts';
 import { quoted } from '../domain/written.ts';
 import type { Declared } from './followed.ts';
+import { foreseeHeld } from './foreseeing.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
 import { allOf } from './managed.ts';
 import type { Listing } from './managed.ts';
-import { namedBy, readOnce } from './named.ts';
+import { namedBy } from './named.ts';
 import { missingPlugin } from './naming.ts';
+import { readsOf } from './reads.ts';
 import { loaded } from './resolving.ts';
 import type { Loaded, Policies } from './resolving.ts';
 import { systemOf } from './system.ts';
@@ -196,16 +198,19 @@ function chosenOf(
 export async function read(
     context: Context,
     handed: Handed,
-    machine: Machine,
+    asking: Machine,
     asked: {
         readonly wanted: readonly string[];
         readonly requiring: boolean;
         readonly policies?: Policies | undefined;
     },
 ): Promise<readonly Chosen[]> {
+    const reads = readsOf(context, asking);
+    const { machine } = reads;
     const system = await systemOf(context, machine, handed.wait);
     const records = await recordsOf(context, handed, machine);
-    const library = readOnce(handed.library);
+    const library = reads.library(handed.library);
+    await foreseeHeld(context, reads, { library, system, wanted: asked.wanted });
     const managers = namedBy(context, library, asked);
     const seen = new Map<string, Promise<boolean>>();
     const globals = new Map<string, Promise<readonly string[]>>();
@@ -234,7 +239,7 @@ export async function read(
             return chosenOf(ordered, loads);
         }
         if (next === listing) {
-            all = await allOf(context, handed.library).catch(errorOf);
+            all = await allOf(context, library).catch(errorOf);
         } else {
             loads.set(
                 next,
