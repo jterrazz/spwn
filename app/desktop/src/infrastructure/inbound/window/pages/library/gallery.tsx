@@ -132,7 +132,6 @@ function Paged({
 
 function ShelfOf({ every, one }: { readonly every: Galleried; readonly one: Shelf }): ReactElement {
     const { sector } = one;
-    const told = previews(one.entries);
     return (
         <div className={sector === undefined ? 'shelf all' : 'shelf'} style={spanOf(one.span)}>
             <h3 className="shh">
@@ -149,10 +148,9 @@ function ShelfOf({ every, one }: { readonly every: Galleried; readonly one: Shel
                         {sector}
                     </button>
                 )}
-                {told ? <Untried /> : null}
             </h3>
             {one.entries.map((entry) => (
-                <Carded entry={entry} every={every} job key={entry.id} told={told} />
+                <Carded entry={entry} every={every} job key={entry.id} told={false} />
             ))}
         </div>
     );
