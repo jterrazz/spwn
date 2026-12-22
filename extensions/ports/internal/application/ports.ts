@@ -98,8 +98,11 @@ export class Ports {
                 table = table.served(plain);
                 await save(context, machine, table);
             }
+            const moved: number[] = [];
             for (const one of table.moving(plain)) {
+                await this.#untaken(context, machine, one, moved);
                 table = await this.#moved(context, machine, { one, plain, table });
+                moved.push(one.port);
             }
             return this.#answer(machine, table);
         });
@@ -228,11 +231,17 @@ export class Ports {
     }
 
     // invariant: asked of every link before the switch changes anything, and of each again just before it moves, so a
-    // port another program took during the switch is not taken from it either.
-    async #untaken(context: Context, machine: Machine, { entry, port }: Served): Promise<void> {
+    // port another program took during the switch is not taken from it either, and the links that moved before it are said.
+    async #untaken(
+        context: Context,
+        machine: Machine,
+        { entry, port }: Served,
+        moved: readonly number[] = [],
+    ): Promise<void> {
         const serving = this.#networks.at(machine, entry) ?? machine;
         if ((await this.#runner.found(context, serving, entry)) === 'other') {
-            throw taken.of(`${machine.name()}: ${String(port)}`);
+            const before = moved.length === 0 ? '' : `, once ${moved.join(', ')} had moved`;
+            throw taken.of(`${machine.name()}: ${String(port)}${before}`);
         }
     }
 
@@ -242,7 +251,6 @@ export class Ports {
         moving: { readonly one: Served; readonly plain: boolean; readonly table: Table },
     ): Promise<Table> {
         const { one, plain, table } = moving;
-        await this.#untaken(context, machine, one);
         const aimed = await this.#networks.aimedAgain(context, machine, one.entry);
         const at = await this.#networks.takenBack(context, machine, one.entry);
         if (at === undefined) {
