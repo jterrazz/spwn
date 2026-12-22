@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
 import { newMachine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Machine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import type { Files } from '../../../../../../engine/system/contract/files.ts';
 import { compose } from '../../../../composition.ts';
 import { escalates, Shelf } from '../../__setup__/bench.ts';
 import { homeless } from '../../__setup__/home.adapter.ts';
@@ -80,8 +81,32 @@ export function tree(root: string, below = ''): Readonly<Record<string, string>>
     return held;
 }
 
+// value: the door of a home whose write of one file fails the first time it is asked.
+export function failingOnce(file: string): (root: string) => Promise<Files> {
+    let full = true;
+    return async (root) => {
+        const door = await filesAt(root);
+        const write = door.write.bind(door);
+        Object.defineProperty(door, 'write', {
+            configurable: true,
+            value: async (...given: Parameters<Files['write']>) => {
+                if (full && given[1].endsWith(file)) {
+                    full = false;
+                    throw new Error('disk full');
+                }
+                await write(...given);
+            },
+        });
+        return door;
+    };
+}
+
 // value: a machine of the proofs named dev, read through the brick composed over the Library of the proofs and a home.
-export function machineOver(at: string | undefined, listed = true): Machine {
+export function machineOver(
+    at: string | undefined,
+    listed = true,
+    open: (root: string) => Promise<Files> = filesAt,
+): Machine {
     const part = compose({
         escalates,
         ...readers({ beside: library, store: false }),
@@ -90,7 +115,7 @@ export function machineOver(at: string | undefined, listed = true): Machine {
             : {
                   plugins: async () => await Promise.reject(new Error('the Library is closed')),
               }),
-        home: at === undefined ? undefined : { open: filesAt, path: at },
+        home: at === undefined ? undefined : { open, path: at },
         shelf: new Shelf(),
     });
     return homeless(newMachine('dev', part));
@@ -98,8 +123,8 @@ export function machineOver(at: string | undefined, listed = true): Machine {
 
 // value: a Mac whose Homebrew holds three formulae asked for and three casks, whose Bun holds one package, and which
 // holds neither uv nor mise.
-export function mac(at: string | undefined): Machine {
-    return machineOver(at)
+export function mac(at: string | undefined, open?: (root: string) => Promise<Files>): Machine {
+    return machineOver(at, true, open)
         .answer('Darwin\n', 0, 'uname', '-s')
         .answer('ffmpeg\nmise\nopenssl@3\nripgrep\n', 0, 'brew', 'list', '--formula')
         .answer('brave-browser\nghostty\n', 0, 'brew', 'list', '--cask')

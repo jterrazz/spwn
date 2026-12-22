@@ -37,6 +37,26 @@ function yoursOf(files: Mapped, folders: ReadonlyMap<string, Filesystem>, broken
             }
             files.files.set(file, text.slice());
         },
+        createEntry: async (context, entry) => {
+            if (broken) {
+                throw errOnFire;
+            }
+            const beside = entry.beside === undefined ? [] : [entry.beside];
+            const laid = [
+                ...beside.map(({ data, name }) => [name, data] as const),
+                ...[...entry.files].map(([at, data]) => [`${entry.folder}/${at}`, data] as const),
+            ];
+            const there = await files.stat(context, entry.folder).then(
+                () => true,
+                () => false,
+            );
+            if (there || laid.some(([at]) => files.files.has(at))) {
+                throw errExists;
+            }
+            for (const [at, data] of laid) {
+                files.files.set(at, data.slice());
+            }
+        },
         folder: async (_context, path) => {
             const named = folders.get(path);
             if (named === undefined) {
@@ -105,6 +125,7 @@ function kept(): Clones {
     clones.held.set('/work/fleet', one);
     clones.held.set('/work/theirs', { ...one, foreign: true });
     clones.held.set('/work/other', one);
+    clones.held.set('/work/strange', { ...one, origin: 'git@github.com:acme/strange.git' });
     clones.held.set('/work/local', { ...one, origin: 'file:///srv/fleet' });
     clones.held.set('/work/signed', {
         ...one,
@@ -146,6 +167,9 @@ function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
         moved: clonedWorld(['fleet', '/work/fleet', 'f0']),
         onFire: callsOf(burnt, followedOf([], true), new Copies()),
         some: clonedWorld(['fleet', '/work/fleet', 'f1'], ['gone', '/work/none', 'f1']),
+        pathed: clonedWorld(['local', '/work/local', 'f0']),
+        signed: clonedWorld(['signed', '/work/signed', 'f0']),
+        rehomed: clonedWorld(['fleet', '/work/fleet', 'f0'], ['strange', '/work/strange', 'f0']),
         theirs: clonedWorld(['theirs', '/work/theirs', 'f1']),
         world: callsOf(yoursOf(mine, broken, false), followedOf([], false), reachable(), kept()),
     };
@@ -226,6 +250,10 @@ const lines = [
     `sources.list | done, a clone that reads beside one that is not there | some | sources list | 0 | {"sources":[{"name":"fleet","url":"${fleet}","folder":"","commit":"f1","clone":"/work/fleet","moved":false,"dirty":"not counted"},{"name":"gone","url":"${fleet}","folder":"","commit":"f1","clone":"/work/none","fault":"library.unreadable"}]} | `,
     'sources.update | library.clone-foreign | theirs | sources update | 2 |  | library.clone-foreign: theirs',
     `sources.update | library.unreadable | gone | sources update | 1 |  | library.unreadable: fleet: /work/none: lay it again with \`git clone ${fleet} /work/none\`: /work/none is no clone`,
+    `sources.update | library.taken | rehomed | sources update strange | 2 |  | library.taken: strange: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}`,
+    `sources.update | library.taken, one updated before it | rehomed | sources update | 2 |  | library.taken: fleet updated, strange not updated: library.taken: strange: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}`,
+    'sources.update | library.bad-address | pathed | sources update | 2 |  | library.bad-address: local: the origin of /work/local is no address over https or ssh',
+    'sources.update | library.signed-address | signed | sources update | 2 |  | library.signed-address: signed: the origin of /work/signed carries a sign-in, which is never kept',
     'sources.update | done, a clone | moved | sources update fleet | 0 | {"sources":[{"name":"fleet","from":"f0","to":"f1","changed":["plugins/fmt.yaml"],"dirty":"not counted"}]} | ',
     String.raw`library.show | done, a clone | moved | library show @fleet/fmt | 0 | {"name":"@fleet/fmt","source":"fleet","kind":"plugin","path":"@fleet/plugins/fmt.yaml","summary":"Fmt.","names":[],"usedBy":[],"text":"kind: plugin\nsummary: Fmt.\n"} | `,
 ];

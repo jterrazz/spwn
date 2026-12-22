@@ -429,6 +429,16 @@ function fileHome(held: string[], argv: readonly string[]): Ran | undefined {
 }
 
 
+// value: how `env` asks a read, and an install as root, for messages in English.
+const inEnglish = ['env LC_ALL=C ', 'env -u LC_ALL LC_MESSAGES=C '];
+
+// value: the words `env` runs once it has read its own.
+function unlocated(argv: readonly string[]): readonly string[] {
+    const line = argv.join(' ');
+    const said = inEnglish.find((one) => line.startsWith(one));
+    return said === undefined ? argv : argv.slice(said.split(' ').length - 1);
+}
+
 function answered(state: State, where: Where, argv: readonly string[]): Ran | undefined {
     const line = argv.join(' ');
     const told =
@@ -476,7 +486,7 @@ const argv = homed ? asked.slice(4) : asked;
 const where: Where = homed ? '~' : '/';
 const words = argv.join(' ');
 state.ran.push(`${root ? 'root: ' : ''}${homed ? 'home: ' : ''}${words}`);
-const ran = (root ? placing(state, argv) : undefined) ?? answered(state, where, argv);
+const ran = (root ? placing(state, argv) : undefined) ?? answered(state, where, unlocated(argv));
 if (ran === undefined) {
     state.refused.push(words);
 }

@@ -156,7 +156,7 @@ const scripted: Type<Scripted> = object(
         ),
         'installed-if': required(
             installedIf,
-            'How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0.',
+            'How drift sees what the script did: the `path` it leaves, the `command` it puts on the PATH, or a `script` that answers 0, which no check runs yet.',
             effect,
         ),
     },
@@ -241,8 +241,12 @@ export const app: Type<App> = object(
     'an app',
     'The one app a plugin installs.',
     {
-        bundle: optional(filled, 'The name the app has among the applications of macOS.', effect),
-        updates: optional(updates, 'Who brings the app up to date.', effect),
+        bundle: optional(
+            filled,
+            'The name of the app among macOS applications. Not read yet.',
+            effect,
+        ),
+        updates: optional(updates, 'Who brings the app up to date. Not read yet.', effect),
         sudo: optional(
             bool(),
             'Whether installing runs as an administrator, whatever the manager.',

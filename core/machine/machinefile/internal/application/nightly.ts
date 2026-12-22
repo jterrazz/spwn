@@ -99,20 +99,28 @@ function unchanged(context: Context, machine: Machine, came: Coming, hourOf: Hou
     };
 }
 
-// value: how a night ended for the journal: done, or on the refusal that says a person has a word to give.
+// value: how a night ended for the journal, on the refusal that says a person has a word to give.
 type Ended = { readonly ended: unknown };
-
 type Work = { readonly came: Coming; readonly left: Notice[]; readonly nightsOf: Nights };
 
 // invariant: an association from before the word was kept was already the word for the whole file, so its first night
 // gives it for the sources the file has then, and says so once: the notice is kept before the word, since a night cut
-// between the two gives it again, and one cut after it still has it to say.
-async function granted(context: Context, machine: Machine, work: Work): Promise<Ended> {
-    const { came, left, nightsOf } = work;
-    left.push(grantedLeft(machine, came.file));
-    await remember(context, machine, nights, { ...came.written, begun: came.tries, left });
-    await nightsOf.allow(came.file);
-    return { ended: undefined };
+// between the two gives it again, and one cut after it still has it to say. A word that was not given is not said.
+async function granted(context: Context, machine: Machine, work: Work): Promise<void> {
+    const { left, nightsOf } = work;
+    const { file, tries, written } = work.came;
+    if (!left.some(isGranted)) {
+        left.push(grantedLeft(machine, file, (await nightsOf.hour({ file })) !== ''));
+    }
+    await remember(context, machine, nights, { ...written, begun: tries, left });
+    try {
+        await nightsOf.allow(file);
+    } catch (error) {
+        if ((await nightsOf.word(file)) === 'older') {
+            left.splice(left.findIndex(isGranted), 1);
+        }
+        throw error;
+    }
 }
 
 // value: what a night left once its update ran, and how the journal says it, none when nothing is to be said.
@@ -131,11 +139,13 @@ async function applied(
         left.push(unpinnedLeft(machine, file, word.why));
         return { ended: nightUnpinned.of(`${file} on ${machine.name()}`) };
     }
-    const said = word === 'older' ? await granted(context, machine, work) : undefined;
+    if (word === 'older') {
+        await granted(context, machine, work);
+    }
     const plan = await nightsOf.plan(file);
     await same();
     if (plan.steps.length === 0) {
-        return said;
+        return undefined;
     }
     if (!shared) {
         left.push(waitsLeft(machine, plan));
@@ -147,7 +157,7 @@ async function applied(
         throw nightRefused.of(`${plan.file} on ${machine.name()}`);
     }
     await nightsOf.apply(file, same, plan.digest);
-    return said;
+    return undefined;
 }
 
 // invariant: a night a person ended by changing what the machine follows left them nothing to do.
@@ -256,6 +266,9 @@ export async function night(
         if (!context.signal.aborted) {
             const kept = byPerson(told?.ended) ? left.filter((one) => one.key !== '') : left;
             await ended(context, machine, came.written, kept);
+            for (const { says } of left.filter(isGranted)) {
+                await nightsOf.tell(context, machine, undefined, says);
+            }
             if (told !== undefined) {
                 await nightsOf.tell(context, machine, told.ended);
             }

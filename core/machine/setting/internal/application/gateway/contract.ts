@@ -1,11 +1,19 @@
-import type { Files } from '../../../../../engine/system/contract/files.ts';
+import type { Files, Read } from '../../../../../engine/system/contract/files.ts';
 import type { Machine } from '../../../../../extension/machine.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Declared } from '../../domain/setting.ts';
 
 // value: the door of the files of the home of the user a machine runs as, which a setting that keeps blocks is
-// written through; a machine whose home has no door rejects with why.
-export type Homes = (context: Context, machine: Machine) => Promise<Files>;
+// written through, and the most bytes it takes of one; a machine whose home has no door rejects with why.
+export type HomeFiles = Pick<Files, 'make' | 'remove' | 'write'> & {
+    readonly most?: number;
+    readonly read: (
+        context: Context,
+        name: string,
+        most: number,
+    ) => Promise<Pick<Read, 'bytes' | 'seen'>>;
+};
+export type Homes = (context: Context, machine: Machine) => Promise<HomeFiles>;
 
 // value: the settings the store declares, by name.
 export type Shelf = {

@@ -1,18 +1,22 @@
 set -eu
 bin="$HOME/.local/bin"
-found=0
+there=
+missing=
 for tool in "$bin/uv" "$bin/uvx"; do
     if [ -f "$tool" ] && [ -s "$tool" ] && [ -x "$tool" ]; then
-        found=$((found + 1))
+        there=$tool
     elif [ -e "$tool" ] || [ -L "$tool" ]; then
         echo "uv: $tool is in the way and is no program that runs: move it aside, then plan again" >&2
         exit 1
+    else
+        missing=${tool##*/}
     fi
 done
-case "$found" in
-    2) exit 0 ;;
-    1) echo "uv: $bin holds only one of uv and uvx: move it aside, then plan again" >&2; exit 1 ;;
-esac
+if [ -n "$there" ] && [ -n "$missing" ]; then
+    echo "uv: $there is there without $missing: move that file aside, then plan again" >&2
+    exit 1
+fi
+[ -z "$there" ] || exit 0
 export UV_INSTALL_DIR="$bin"
 d=$(mktemp -d)
 trap 'rm -rf -- "$d"' EXIT

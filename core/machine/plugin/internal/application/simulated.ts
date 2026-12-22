@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { stepFailed, stillRequired, widens } from '../../contract/modes.ts';
 import { needing, simulation, users, widened } from '../domain/simulation.ts';
+import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
 
 async function asked(
@@ -11,7 +12,7 @@ async function asked(
     record: Install,
     words: readonly string[],
 ): Promise<string> {
-    const ran = await machine.run(context, ...words).catch(() => undefined);
+    const ran = await machine.run(context, ...inC(words)).catch(() => undefined);
     if (ran?.exit !== 0) {
         throw stepFailed.of(
             `${record.plugin}: ${words.join(' ')} (exit ${String(ran?.exit ?? 0)})`,
@@ -59,7 +60,7 @@ export async function inTheWay(
     }
     const { name, version } = act.exact;
     const ran = await machine
-        .run(context, 'apt-get', '-s', 'install', `${name}=${version}`)
+        .run(context, ...inC(['apt-get', '-s', 'install', `${name}=${version}`]))
         .catch(() => undefined);
     const wider = widened(ran?.output ?? '', [name]).join(', ');
     return wider === ''

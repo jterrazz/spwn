@@ -68,9 +68,9 @@
         "preview01.y": 380,
         "preview01.w": 304,
         "preview01.h": 173,
-        "asked01.x": 156.19,
+        "asked01.x": 129.3,
         "asked01.y": 396,
-        "asked01.w": 77.61,
+        "asked01.w": 131.41,
         "asked01.h": 12,
         "prompt01.x": 59,
         "prompt01.y": 416,
@@ -84,9 +84,9 @@
         "pick02.y": 488,
         "pick02.w": 132,
         "pick02.h": 24,
-        "found01.x": 154,
+        "found01.x": 139,
         "found01.y": 520,
-        "found01.w": 82,
+        "found01.w": 112,
         "found01.h": 17,
         "fall01.x": 24,
         "fall01.y": 577,
@@ -121,5 +121,5 @@
         "height": 844,
         "width": 390
     },
-    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines macOS refused. A new machine would never answer. macOS asked “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Not allowed Turn Spwn on in System Settings, under Privacy & Security, Local Network. Try again ← Back Skip Open System Settings Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Check your connection and Local Network access. Local Network check “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow Access uncertain Turn Spwn on in System Settings, under Privacy & Security, Local Network. Try again ← Back Skip Open System Settings Nothing here is forced. Skip any step and Spwn still runs."
 }

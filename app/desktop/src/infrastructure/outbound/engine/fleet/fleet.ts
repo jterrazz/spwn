@@ -15,6 +15,8 @@ import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
 import { gateOf } from './gate.ts';
+import { jobs } from './jobs.ts';
+import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
@@ -153,7 +155,8 @@ export function engineFleet(source: Link): Fleet {
     const waits = waitsOf();
     const link = { ...source, waits };
     const known = { devices: undefined, peers: false, pending: false };
-    const gate = gateOf(link, known);
+    const devices = observed(link, known);
+    const gate = gateOf(link, known, devices);
     const { local } = targetsOf(known);
     return {
         waiting: waits.waiting,
@@ -166,8 +169,11 @@ export function engineFleet(source: Link): Fleet {
         canReview: local,
         preview: previewOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
+        fresh: gate.fresh,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),
-        devices: observed(link, known),
+        ...jobs(link, gate.acting),
+        devices,
+        leftovers: leftoversOf(devices),
         engine: shared(engineLine(link)),
         extensions: askedOnce(link, {
             call: 'extensions.list',
@@ -181,7 +187,6 @@ export function engineFleet(source: Link): Fleet {
         }),
         images: askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
         journal: journalOf(link),
-        leftovers: answered(link, UNSERVED),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
@@ -191,12 +196,12 @@ export function engineFleet(source: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer, attempt) => {
+        run: async (call, answer, attempt, progress) => {
             if (gate.held(call)) {
                 return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
             const sent = gate.built(call.name, call);
-            const ran = await run(link, gate.acting(), call, { answer, attempt });
+            const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
             if (sent) {
                 link.acts?.answered();
             }
@@ -206,7 +211,7 @@ export function engineFleet(source: Link): Fleet {
         usual: () => UNSERVED,
     };
 }
-function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'upkeep'> {
+function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'rulesFor' | 'upkeep'> {
     return {
         health: renewed(
             link,
@@ -217,6 +222,16 @@ function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'upkeep'> {
                 at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
             }),
         ),
+        rulesFor: (machine) =>
+            renewed(
+                link,
+                askedOnce(link, {
+                    call: 'rules.list',
+                    input: { machine },
+                    what: 'guest rules',
+                    read: rulesOf,
+                }),
+            ),
         rules: renewed(link, askedOnce(link, { call: 'rules.list', what: 'rules', read: rulesOf })),
         upkeep: renewed(
             link,

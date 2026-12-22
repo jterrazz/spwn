@@ -296,9 +296,12 @@ describe('key', () => {
         ]).toStrictEqual([
             [
                 ['apt-get update -qq', true],
-                ['apt-get install -y -qq --no-remove tool=1.0', true],
-                ['apt-get install -y -qq --no-remove tool-data=1.0', true],
-                ['apt-get install -y -qq --no-remove git=1.0', true],
+                ['env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool=1.0', true],
+                [
+                    'env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove tool-data=1.0',
+                    true,
+                ],
+                ['env -u LC_ALL LC_MESSAGES=C apt-get install -y -qq --no-remove git=1.0', true],
             ],
             [],
             [],

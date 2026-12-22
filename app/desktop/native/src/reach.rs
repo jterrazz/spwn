@@ -1,6 +1,7 @@
 use std::io;
 use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 // value: the words an ask of Local Network is answered in, as the window reads them (`shell/macos.ts`, `reachedOf`):
@@ -82,8 +83,21 @@ pub fn asked(
 
 // invariant: the ask of this process, which macOS holds the grant of: the datagram to the group, and nothing the
 // invariant: window or the wire hands.
+type Flight = Mutex<Option<Arc<OnceLock<&'static str>>>>;
+
+fn shared(flight: &Flight, probe: impl FnOnce() -> &'static str) -> &'static str {
+    let own = flight.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).clone();
+    let result = *own.get_or_init(probe);
+    let mut running = flight.lock().unwrap_or_else(|e| e.into_inner());
+    if running.as_ref().is_some_and(|current| Arc::ptr_eq(current, &own)) {
+        *running = None;
+    }
+    result
+}
+
 pub fn ask() -> &'static str {
-    asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY))
+    static FLIGHT: Flight = Mutex::new(None);
+    shared(&FLIGHT, || asked(&ASKED, TRIES, &|| sent(GROUP), &|| std::thread::sleep(EVERY)))
 }
 
 // invariant: the window's Ask on Local Network takes nothing from the window and asks once, off the main thread and off

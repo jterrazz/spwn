@@ -22,6 +22,9 @@ export type Job = {
     // value: a job that acts on its machine, run as an act and never as a reading, for at most `bound` seconds; none
     // saying it reads, its guest commands given the reading's time and the whole job 30 s at most.
     readonly acts?: { readonly bound: number };
+    // value: a job that begins nothing and only lets go what its extension holds, as a guard on the battery: it runs
+    // while the switch is off or cannot be read too.
+    readonly releases?: boolean;
 };
 
 // value: a history the core keeps for the extension, one per machine: the documents it was told to remember, in

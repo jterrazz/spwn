@@ -72,10 +72,10 @@ export type Head = { readonly need?: string; readonly said: string; readonly tit
 
 // value: what Local Network says under its question, by what the last ask found.
 const REACHED: Readonly<Record<Walked['network']['found'], string>> = {
-    allowed: 'macOS lets Spwn through. Your machines can answer.',
+    allowed: 'Local Network access is allowed.',
     'not-yet': 'macOS has not let Spwn through yet. Choose Allow in its prompt, then try again.',
-    refused: 'macOS refused. A new machine would never answer.',
-    untried: 'macOS asks once. Choose Allow: your machines answer over the local network.',
+    refused: 'Check your connection and Local Network access.',
+    untried: 'Access is unknown. Check it here and choose Allow if macOS asks.',
 };
 
 // value: what Ready says where something is missing: no machine can run here, or Local Network is not allowed.
@@ -88,7 +88,7 @@ function lacking(walked: Walked): Head | undefined {
     }
     return missing(walked)
         ? {
-              said: 'Local Network: find it in Settings, under Permissions, and in the Inbox. Spwn reminds you once per version.',
+              said: 'Check Local Network in System Settings under Privacy & Security.',
               title: 'Spwn runs. One thing is missing.',
           }
         : undefined;
@@ -135,7 +135,7 @@ export function headOf(
 const SUMMED: Readonly<Record<Walked['network']['found'], Said>> = {
     allowed: ['ok', 'Allowed'],
     'not-yet': ['warn', 'Not allowed yet'],
-    refused: ['warn', 'Not allowed'],
+    refused: ['warn', 'Access uncertain'],
     untried: ['warn', 'Not checked'],
 };
 

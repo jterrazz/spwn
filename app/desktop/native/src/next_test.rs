@@ -139,6 +139,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "journal.show",
             "library.list",
             "machinefile.apply",
+            "machinefile.explain",
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
@@ -159,6 +160,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "permissions.list",
             "permissions.tell",
             "ports.list",
+            "rules.choose",
             "rules.disable",
             "rules.enable",
             "rules.list",
@@ -490,7 +492,7 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["devices.link", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"]
+        ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"]
     );
 }
 
@@ -687,4 +689,31 @@ fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
             "{call}"
         );
     }
+}
+
+#[test]
+fn the_spawn_preview_limits_tool_names_to_built_in_jobs() {
+    // Given - the creation page on this Mac
+    let ask = |file: &str, key: &str, machine: &str| {
+        refusal("machinefile.explain", &json!({ "file": file, "key": key, "machine": machine }), &Word::default())
+    };
+
+    // Then - paths and unrelated settings stay outside this read
+    for key in ["image", "size"] {
+        assert_eq!(ask("@spwn/web", key, "This Mac"), None);
+        assert_eq!(ask("web", key, "This Mac"), None);
+        for file in ["", "/tmp/file", "../web", "@spwn/..", "@spwn/web/more", ".hidden"] {
+            assert!(ask(file, key, "This Mac").is_some());
+        }
+    }
+    for key in ["plugins", "packs"] {
+        assert_eq!(ask("@spwn/developer", key, "This Mac"), None);
+        for file in ["web", "@team/web", "@spwn/../web", "@spwn/.hidden"] {
+            assert!(ask(file, key, "This Mac").is_some());
+        }
+        assert!(ask("@spwn/developer", key, "guest").is_some());
+    }
+    assert!(ask("@spwn/developer", "accounts", "This Mac").is_some());
+    assert!(ask("web", "accounts", "This Mac").is_some());
+    assert!(ask("web", "size", "guest").is_some());
 }

@@ -252,6 +252,7 @@ export function operationOf(told: Told): Operation {
         id: told.id,
         label: told.label,
         spawn: told.call === 'machines.create',
+        state: told.state,
         started: told.started,
         step: running === -1 ? told.steps.filter((one) => one.state === 'done').length : running,
         stepStarted: UNSERVED,

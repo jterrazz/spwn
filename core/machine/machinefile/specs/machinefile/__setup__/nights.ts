@@ -3,7 +3,11 @@ import type { Extension } from '../../../../../extension/extension.ts';
 import { moving } from '../../../../../extension/filed.ts';
 import { defineKey } from '../../../../../extension/key.ts';
 import type { Key } from '../../../../../extension/key.ts';
-import { background, recordedTarget } from '../../../../../kernel/confirmation/context.ts';
+import {
+    background,
+    recordedOutput,
+    recordedTarget,
+} from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../../kernel/failure/mode.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
@@ -33,7 +37,7 @@ function shelved(shelf: Shelf): NonNullable<Composed['library']> {
 }
 
 // value: a machine of the proofs that sleeps: its nights by their time, what its last night left, what its check says,
-// and the lines the journal was handed, each as its call, its machine and the code it ended on.
+// and the lines the journal was handed, each as its call, its machine, the code it ended on and what it says.
 export type Sleeping = {
     readonly ask: (...words: readonly string[]) => Promise<string>;
     readonly dev: Machine;
@@ -61,7 +65,9 @@ export async function sleeping(given: {
             keep: async (context, name, ended) => {
                 await given.keep?.();
                 const code = ended === undefined ? 'done' : from(ended).mode.code;
-                journal.push(`${name} ${recordedTarget(context) ?? '?'} ${code}`);
+                const line = `${name} ${recordedTarget(context) ?? '?'} ${code}`;
+                const output = recordedOutput(context);
+                journal.push(output === '' ? line : `${line}: ${output}`);
             },
         },
         keys: given.keys,

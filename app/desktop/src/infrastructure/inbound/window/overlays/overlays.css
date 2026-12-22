@@ -166,6 +166,10 @@
     overflow-wrap: anywhere;
     padding: var(--sp3) var(--sp5);
 }
+.spawn-wait {
+    color: var(--t3);
+    font: var(--f-label);
+}
 .spw {
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);
@@ -710,4 +714,85 @@
     overflow: auto;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+}
+
+.spw[data-solo] {
+    grid-template-columns: minmax(0, 1fr);
+}
+.job-details > summary {
+    cursor: pointer;
+}
+.job-fields,
+.job-plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp3);
+    overflow-wrap: anywhere;
+}
+.job-fields {
+    margin-top: var(--sp4);
+}
+.job-fields > .btn {
+    align-self: flex-start;
+}
+.job .hint {
+    font: var(--f-label);
+    color: var(--t3);
+}
+.job .hint:empty {
+    display: none;
+}
+.job .frow .seg button {
+    height: var(--ctl);
+    min-width: var(--ctl);
+    text-align: center;
+}
+.job-steps li {
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp4);
+    padding-block: var(--sp2);
+    color: var(--t1);
+}
+.job-steps li span:first-child {
+    flex: none;
+    max-width: 60%;
+}
+.job-steps li span + span {
+    min-width: 0;
+    color: var(--t3);
+    text-align: right;
+}
+.job-steps li [data-named] {
+    color: var(--t1);
+}
+.job-steps.reviewed-after {
+    border: 1px dashed var(--hair);
+    box-shadow: none;
+}
+.job-steps.reviewed-after li,
+.job-steps.reviewed-after li [data-named] {
+    color: var(--t2);
+}
+
+.setup-overview {
+    display: contents;
+}
+.setup-overview > .headwrap > .mh,
+.setup-overview > .op {
+    display: none;
+}
+.setup-overview > .ph p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+/* invariant: the line takes no room of its own, so the page holds still when it goes. */
+.setup-line {
+    position: relative;
+    top: calc(-1 * var(--sp4));
+    height: 3px;
+    margin-bottom: calc(-3px - var(--stack));
+}
+.setup-line .now {
+    background: color-mix(in srgb, var(--busy) 45%, var(--s3));
 }
