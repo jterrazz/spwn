@@ -1,4 +1,4 @@
-import { keptOf, leafed, recordedOf, withDocuments } from '../../../../extension/filed.ts';
+import { keptOf, leafed, recordedOf, stopOf, withDocuments } from '../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -184,9 +184,14 @@ export function ownersOf(keys: readonly Key[]): Owners {
 }
 
 // value: the steps of one key, and, when the record of the file is handed (`recorded`, its document for the key, empty
-// for none), the steps that take back what it lists and the file no longer does.
+// for none), the steps that take back what it lists and the file no longer does. A key the rest of its file stops has
+// no step, and says why.
 async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promise<Keyed> {
-    const { context, machine, owner } = ask;
+    const { context, declared, machine, owner } = ask;
+    const stop = k.held ? stopOf(owner, declared) : undefined;
+    if (stop !== undefined) {
+        return { ...k, notices: [stop] };
+    }
     if (owner.prepare !== undefined) {
         return await prepared(ask, k, recorded);
     }

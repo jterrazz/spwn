@@ -1,4 +1,4 @@
-import { updatesOf, withDocuments } from '../../../../extension/filed.ts';
+import { stopOf, updatesOf, withDocuments } from '../../../../extension/filed.ts';
 import type { Key, Prepared } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
@@ -85,8 +85,8 @@ async function stepped(
 
 // invariant: an update reads the file as a plan does, whole and in the same order, and asks only the owners of the
 // apply part that move their items: one that carries out its own update in a context that holds every document of the
-// file, any other for the document the file gives it; a key whose owner moves nothing, or moves nothing now, is left
-// out.
+// file, any other for the document the file gives it; a key whose owner moves nothing, or moves nothing now, or
+// that the rest of the file stops, is left out.
 export async function moves(
     context: Context,
     machine: Machine,
@@ -100,7 +100,11 @@ export async function moves(
         const wanted = declared.get(name) ?? '';
         const own = owner === undefined ? undefined : updatesOf(owner);
         let k: Keyed | undefined;
-        if (owner === undefined || !inPhase(owner.phase, 'apply')) {
+        if (
+            owner === undefined ||
+            !inPhase(owner.phase, 'apply') ||
+            stopOf(owner, declared) !== undefined
+        ) {
             k = undefined;
         } else if (own === undefined) {
             // invariant: ordinary extension callbacks receive the whole wanted value and

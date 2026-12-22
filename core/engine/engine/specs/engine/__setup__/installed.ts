@@ -13,14 +13,14 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { Program } from '../../../../../../kernel/command/command.ts';
-import { background } from '../../../../../../kernel/confirmation/context.ts';
-import { hold } from '../../../../../../kernel/secret/value.ts';
-import { createSystem, realKernel } from '../../../../../system/composition.ts';
-import type { Files } from '../../../../../system/contract/files.ts';
-import { Keychain } from '../../../../../vault/specs/vault/__setup__/keychain.adapter.ts';
-import { compose, over } from '../../../../composition.ts';
-import type { Spaces, World } from '../../../../composition.ts';
+import { Program } from '../../../../../kernel/command/command.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { hold } from '../../../../../kernel/secret/value.ts';
+import { createSystem, realKernel } from '../../../../system/composition.ts';
+import type { Files } from '../../../../system/contract/files.ts';
+import { Keychain } from '../../../../vault/specs/vault/__setup__/keychain.adapter.ts';
+import { compose, over } from '../../../composition.ts';
+import type { Spaces, World } from '../../../composition.ts';
 
 export const context = background();
 export const program = 'Contents/MacOS/spwn-next';

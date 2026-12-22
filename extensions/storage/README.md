@@ -65,6 +65,8 @@ and why, and each one that is gone. It says no free space. A folder that
 stayed can have lost part of its content. If the folders went and the disk
 could not be read after, the answer is `storage.unreadable` and says so.
 
+### When is a folder left whole?
+
 The [walk to a folder](internal/domain/clearing.ts) starts at the home the
 machine names. A link at the folder or on its way is left, with everything
 it leads to. On Linux a folder with anything mounted in it is left whole, and
@@ -77,7 +79,7 @@ Spwn never empties a folder with something mounted in it, however often you
 ask. Empty it by hand, or lower `storage` in the Machinefile that asks for the
 space. An apply says it as `exit 4`.
 
-## Is a program using the folder?
+### Is a program using the folder?
 
 Some programs keep data in `.cache` that they cannot fetch again. For each
 folder, Spwn looks at the files the programs of that user hold open there. On
@@ -101,14 +103,16 @@ With nobody there, the folder is first renamed to `.spwn-emptying-…` beside
 its place, and looked at again. A program that opens the folder from then on
 makes a new one, which stays. If a program came in just before, the folder
 takes its name back. If that program also made a new folder, both are kept and
-the step fails with the path of the first. After a power cut in the middle,
-look for a `.spwn-emptying-…` folder. Spwn never removes one it finds.
+the step fails with `exit 7`: the first one is the `.spwn-emptying-…` folder.
+A power cut in the middle can leave one too. Spwn never removes one it finds.
 
 **A file that is closed is not seen.** A program can use a cache without
 holding it open at that moment, as a browser between two pages. A program of
 another user, or inside a container, is not looked for. When you say yes
 yourself, a program that starts after the question is not seen either. If you
 are not sure, look inside `.cache` first.
+
+### What does a Machinefile do?
 
 The Machinefile key `storage` plans the same cleanup when free space falls
 below the requested amount. The plan has one step for each folder, with its
