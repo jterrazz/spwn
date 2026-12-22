@@ -110,7 +110,7 @@ describe('command', () => {
         expect(text).toMatch(
             /Needs you · 3 tmp-desktop1-build: stopped answering[\s\S]*development-linux: signed out of GitHub[\s\S]*Mac mini: its disk is 86 % full/u,
         );
-        expect(text).toContain('and 4 later');
+        expect(text).toContain('4 later');
         expect(text).toContain(
             "Checks 39/ 43 pass 4 checks fail on 4 machines · 3 machines can't be checked Rules 5/ 6 on Last night 5 actions, 1 retried",
         );
@@ -132,7 +132,7 @@ describe('command', () => {
         expect(seen).toStrictEqual(['spawn']);
     });
 
-    test('draws the room on each device, an unreachable one as of its last day, and the proven jobs', async () => {
+    test('draws the room on each device, an unreachable one as one line since its last day, and the proven jobs', async () => {
         // Given - the Command post on the demo's fleet
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
             await visitor.see(heading('Command post'));
@@ -141,7 +141,7 @@ describe('command', () => {
         // Then - each device's free memory, the space kept for macOS, the five jobs and Other…
         const text = flat(result.content.text);
         expect(text).toContain(
-            'Devices Devices Mac mini 19 GB free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB free Load 14% Memory 34% 325 GB free 1 Mac mini (old) as of Dec 10',
+            'Devices Mac mini 19 GB memory free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB memory free Load 14% Memory 34% 325 GB free 1 Mac mini (old) Away since Dec 10',
         );
         expect(text).toContain(
             'Software developer Customer support Data analyst Bookkeeper Video editor Other…',
@@ -165,7 +165,7 @@ describe('command', () => {
     test('unfolds what can wait into Soon and Can wait, a place where the owner fixes it standing for a verb', async () => {
         // Given - the later needs unfolded
         const result = await component.render(windowAt('#/overview'), async (visitor) => {
-            await visitor.click(button('and 4 later'));
+            await visitor.click(button('4 later'));
             await visitor.see(content('Hide what can wait'));
         });
 
@@ -239,7 +239,7 @@ describe('command', () => {
             await visitor.click(button('/ 43 pass', { exact: false }));
             await visitor.see(heading('Health'));
             await visitor.click(button('Back'));
-            await visitor.click(link('Mac mini: 19 GB free'));
+            await visitor.click(link('Mac mini: 19 GB memory free'));
             await visitor.click(button('Back'));
             await visitor.click(link("Software developer's computer, Linux"));
         });

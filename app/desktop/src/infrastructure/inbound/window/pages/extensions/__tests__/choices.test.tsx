@@ -103,7 +103,7 @@ describe('choices', () => {
                 timer.pass(4000);
                 await visitor.see(button('Try again'));
                 await visitor.gone(button('Remove…'));
-                notice = document.querySelector('.waiting')?.textContent;
+                notice = document.querySelector('.notice')?.textContent;
                 await visitor.click(button('Try again'));
                 requests()[2]?.tell(answer);
                 requests()[1]?.tell(line({ answer: { settings: [] } }));

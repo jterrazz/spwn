@@ -18,10 +18,10 @@ export async function listed(
     host: Host,
     unplaced: Unplaced,
     context: Context,
-    fleet: () => Promise<readonly Machine[]>,
+    fleet: Promise<readonly Machine[]>,
 ): Promise<Fleet> {
     try {
-        return { machines: told(await fleet()) };
+        return { machines: told(await fleet) };
     } catch (error) {
         const note = unplaced(error);
         if (note === undefined || host.recorded === undefined) {

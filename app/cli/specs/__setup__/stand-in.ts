@@ -146,18 +146,18 @@ const HOMED = `if [ -d home ]; then
 fi
 `;
 
-// invariant: the configuration.yaml of a ground that holds none is written once, before the first run of the story,
-// from the ground's own files: `configured.yaml`, each `{{ground}}` in it the ground's path from the root, for either
-// program, then `oracle.yaml` for the oracle alone, which runs the old program's machines unless its configuration
-// asks for its own (plan amendment 121 (d)); the port declares no such key and refuses it.
+// invariant: once, before the first run of the story, the owner's preferences are written from the file `preferred.yaml`
+// of the ground, each `{{ground}}` in it the ground's path from the root; and, for the oracle alone, which runs the old
+// program's machines unless its configuration asks for its own (plan amendment 121 (d)), the configuration.yaml of a
+// ground that holds none from its `oracle.yaml`: the port declares no such key and refuses it.
 function configuring(node: string, asksOwn: boolean): string {
-    const oracle = asksOwn ? '    [ -e oracle.yaml ] && cat oracle.yaml\n' : '';
-    return `if [ ! -e configuration.yaml ] && { [ -e configured.yaml ] || ${asksOwn ? '[ -e oracle.yaml ]' : 'false'}; }; then
-    {
-    [ -e configured.yaml ] && '${node}' -e 'process.stdout.write(require("node:fs").readFileSync("configured.yaml", "utf8").replaceAll("{{ground}}", process.argv[1]))' "$(pwd -P)"
-${oracle}    } > configuration.yaml
-fi
+    const oracle = `[ -e configuration.yaml ] || [ ! -e oracle.yaml ] || cp oracle.yaml configuration.yaml
 `;
+    return `if [ -e preferred.yaml ] && [ ! -e "$HOME/.config/spwn-next/preferences.yaml" ]; then
+    mkdir -p "$HOME/.config/spwn-next"
+    '${node}' -e 'process.stdout.write(require("node:fs").readFileSync("preferred.yaml", "utf8").replaceAll("{{ground}}", process.argv[1]))' "$(pwd -P)" > "$HOME/.config/spwn-next/preferences.yaml"
+fi
+${asksOwn ? oracle : ''}`;
 }
 
 // invariant: in a ground that holds `own-tart` the engine's own machines are laid, once, before the first run of the

@@ -14,21 +14,11 @@ import { held as failureOf } from '../../../../kernel/failure/failure.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Row } from '../../../device/contract/device.ts';
 import { noKey } from '../../../device/contract/modes.ts';
-import { off, refused, unanswered } from '../../contract/link.ts';
+import { off, refused } from '../../contract/link.ts';
 import { Answering } from './answering.ts';
-import { UnansweredError } from './gateway/transport.ts';
+import { asking, patience } from './asking.ts';
 import type { Transport } from './gateway/transport.ts';
-import {
-    decoder,
-    described,
-    encoder,
-    keyOf,
-    nothing,
-    Peer,
-    read,
-    refusedWhole,
-    send,
-} from './peer.ts';
+import { decoder, described, encoder, keyOf, nothing, Peer, read, refusedWhole } from './peer.ts';
 import type { Held } from './peer.ts';
 import { Peers } from './peers.ts';
 import { said } from './session.ts';
@@ -46,6 +36,7 @@ export class Link {
     readonly challenge: Answering['challenge'];
     readonly greet: Answering['greet'];
     readonly serve: Answering['serve'];
+    readonly stop: Answering['stop'];
 
     constructor(composed: Composed) {
         this.#composed = composed;
@@ -53,6 +44,7 @@ export class Link {
         this.challenge = this.#answering.challenge;
         this.greet = this.#answering.greet;
         this.serve = this.#answering.serve;
+        this.stop = this.#answering.stop;
     }
 
     // invariant: a Mac is dialed only by a key this Mac's book trusts, which is never this Mac's own: so no peer, and
@@ -83,6 +75,7 @@ export class Link {
             there: nothing,
             theirs: new Map(),
             transport,
+            turn: Promise.resolve(undefined),
             verdict: refusedWhole('spwn'),
         };
         const peer = new Peer(device, () => holding.verdict);
@@ -170,13 +163,11 @@ export class Link {
             throw badInput.because(name, error);
         }
         beforeSending(context, this.#composed.calls, name, written);
-        let raw: Uint8Array;
-        try {
-            raw = await send(context, holding, name, written);
-        } catch (error) {
-            const mode = error instanceof UnansweredError ? unanswered : refused;
-            throw mode.because(`${name} on ${peer.device.name}`, error);
-        }
+        const raw = await asking(context, holding, {
+            input: written,
+            name,
+            patience: this.#composed.patience ?? patience,
+        });
         return read(holding, family, decoder.decode(raw), answers);
     };
 }

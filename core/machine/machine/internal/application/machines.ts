@@ -100,12 +100,7 @@ export class Machines {
     }
 
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        return await listed(
-            this.host,
-            this.#unplaced,
-            context,
-            async () => await this.fleet(context, ''),
-        );
+        return await listed(this.host, this.#unplaced, context, this.fleet(context, ''));
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {

@@ -10,6 +10,7 @@ import {
     driftOf,
     extrasOf,
     list,
+    machineName,
     placed,
     plain,
     servedDrift,
@@ -25,10 +26,16 @@ export function stopped(call: Call, view: View): Said {
     const names = list(call, 'names');
     const [only] = names;
     if (names.length === 1 && only !== undefined) {
+        const words = { title: `Stop ${machineName(view, only)}?`, verb: 'Stop' };
+        if (placed(view, only).machine?.power === 'stopped') {
+            const body =
+                'Spwn checks that it is stopped, so that it can start again. Its disk stays.';
+            return plain(only, { ...words, body });
+        }
         const body = `It shuts down cleanly. Its disk stays; ${hostOf(view, only)} gets ${size(view, only)} back while it is stopped.`;
         return plain(
             only,
-            { body, title: `Stop ${only}?`, verb: 'Stop' },
+            { ...words, body },
             { sentence: 'Its disk stays.', ...drawn(view, only, 'off') },
         );
     }
@@ -41,7 +48,7 @@ export function stopped(call: Call, view: View): Said {
         },
         {
             consequences: names.map((name) => ({
-                text: `${name} · ${hostOf(view, name)} gets ${size(view, name)} back`,
+                text: `${machineName(view, name)} · ${hostOf(view, name)} gets ${size(view, name)} back`,
             })),
         },
     );

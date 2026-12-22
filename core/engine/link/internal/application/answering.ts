@@ -29,9 +29,16 @@ import {
 import { decoder, encoder, keyOf, nothing, readable, refusal, refusedWhole } from './peer.ts';
 import type { Peers } from './peers.ts';
 import { unprovedGreeting } from './proof.ts';
-import { counted, said } from './session.ts';
+import { begun, counted, said } from './session.ts';
 import type { Session } from './session.ts';
+import { running, stoppedOn, stopping } from './stopping.ts';
+import type { Running } from './stopping.ts';
+import { Turns } from './turns.ts';
 import type { Composed, Greeted } from './types.ts';
+
+// value: a frame the door took: the session it came on, what it asks, and the call it begins, none for a word of the
+// link's own.
+type Taken = { readonly act?: Running; readonly frame: Frame; readonly session: Session };
 
 // value: the door of this Mac: what it holds of each device that said hello, by the key the transport proved, and the
 // challenge drawn for each key.
@@ -40,6 +47,7 @@ export class Answering {
     readonly #composed: Composed;
     readonly #heard = new Map<string, Session>();
     readonly #peers: Peers;
+    readonly #turns = new Turns();
 
     constructor(composed: Composed, peers: Peers) {
         this.#composed = composed;
@@ -90,11 +98,11 @@ export class Answering {
             there = readHello(written);
         } catch (error) {
             const verdict = refusedWhole('spwn');
-            this.#heard.set(keyOf(line), { challenge, count: 0, device, there: nothing, verdict });
+            this.#heard.set(keyOf(line), begun({ challenge, device, there: nothing, verdict }));
             return { hello, refused: refused.because(device.name, error) };
         }
         const verdict = compare(this.#composed.hello, there);
-        const session = { challenge, count: 0, device, there, verdict };
+        const session = begun({ challenge, device, there, verdict });
         this.#heard.set(keyOf(line), session);
         if (!verdict.open()) {
             return { hello, refused: refused.of(this.#said(line, session)) };
@@ -108,6 +116,54 @@ export class Answering {
     // looked at further. `link.describe` alone is answered on a link a guard refused too, since the sentence of that
     // refusal names where the guard differs.
     serve = async (context: Context, line: string, raw: Uint8Array): Promise<Uint8Array> => {
+        const taken = await this.#turns.next(
+            keyOf(line),
+            async () => await this.#taken(context, line, raw),
+        );
+        if (taken instanceof Uint8Array) {
+            return taken;
+        }
+        const { act, frame, session } = taken;
+        try {
+            await this.#tried(context, session.device, frame.call);
+            if (frame.call === describing) {
+                return this.#describe(session.device.name, frame.input);
+            }
+            if (!session.verdict.open()) {
+                return refusal(refused.of(this.#said(line, session)));
+            }
+            return await this.#invoked(act?.context ?? context, line, session, frame);
+        } finally {
+            act?.ended();
+        }
+    };
+
+    // invariant: the frame that stops a call is read as any other, behind the book, the hello and the count, and while
+    // the call it stops still runs. It asks nothing but that: a frame that names a call is refused here.
+    stop = async (context: Context, line: string, raw: Uint8Array): Promise<Uint8Array> => {
+        const taken = await this.#turns.next(
+            keyOf(line),
+            async () => await this.#taken(context, line, raw),
+        );
+        if (taken instanceof Uint8Array) {
+            return taken;
+        }
+        const { act, frame, session } = taken;
+        act?.ended();
+        if (frame.call !== stopping) {
+            return refusal(unknownCall.of(frame.call));
+        }
+        if (!session.verdict.open()) {
+            return refusal(refused.of(this.#said(line, session)));
+        }
+        try {
+            return stoppedOn(session, frame.input);
+        } catch (error) {
+            return refusal(badFrame.because(session.device.name, error));
+        }
+    };
+
+    async #taken(context: Context, line: string, raw: Uint8Array): Promise<Taken | Uint8Array> {
         let device: Row;
         try {
             device = await this.#composed.recognize(context, line);
@@ -132,15 +188,10 @@ export class Answering {
         if (counting !== undefined) {
             return refusal(counting);
         }
-        await this.#tried(context, device, frame.call);
-        if (frame.call === describing) {
-            return this.#describe(device.name, frame.input);
-        }
-        if (!session.verdict.open()) {
-            return refusal(refused.of(this.#said(line, session)));
-        }
-        return await this.#invoked(context, line, session, frame);
-    };
+        return frame.call === stopping
+            ? { frame, session }
+            : { act: running(context, session, frame.count), frame, session };
+    }
 
     // invariant: a call not marked far is refused before its handler runs, and so is a call on a channel that is off,
     // and a far call whose input names a path of the Mac that answers. Who asks is the key the transport proved, handed

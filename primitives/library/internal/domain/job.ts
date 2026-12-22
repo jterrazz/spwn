@@ -54,8 +54,24 @@ function startOf(value: Plain | undefined, accounts: Readonly<Record<string, str
     return { waits: waits.map(String), sample };
 }
 
-// value: a job card as it is read: what the tree lists of it, and how the job starts, which its own page says.
-export type Job = { readonly listed: Omit<File, 'name' | 'summary'>; readonly start: Start };
+// value: the skills a card shows, by their names alone: the sentence of each is the one of the plugin that installs it.
+function shownBy(value: Plain | undefined): readonly string[] {
+    if (value === undefined) {
+        return [];
+    }
+    if (!Array.isArray(value) || value.length === 0 || !value.every(textOf)) {
+        throw new TypeError('a job names the skills it shows, one name each');
+    }
+    return value;
+}
+
+// value: a job card as it is read: what the tree lists of it, and how the job starts and the names of the skills it
+// shows, which its own page says.
+export type Job = {
+    readonly listed: Omit<File, 'name' | 'summary'>;
+    readonly skills: readonly string[];
+    readonly start: Start;
+};
 
 // value: the job card beside a shipped Machinefile. The first tag is the sector.
 export function jobOf(raw: Uint8Array): Job {
@@ -81,5 +97,6 @@ export function jobOf(raw: Uint8Array): Job {
     return {
         listed: { title, icon, system, proof, tags, sector: tags[0], accounts },
         start: startOf(card.get('start'), accounts),
+        skills: shownBy(card.get('skills')),
     };
 }

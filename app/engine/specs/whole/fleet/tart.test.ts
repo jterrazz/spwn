@@ -2,12 +2,31 @@ import { chmodSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, unmade } from '../__setup__/homes.ts';
-import { openedOver } from './__setup__/fleet.ts';
+import { openedOver, said } from './__setup__/fleet.ts';
 import { answer, asked, done, refusal } from './__setup__/repairs.ts';
 
 afterAll(async () => {
     await unmade();
 });
+
+// value: every command that says what it would change of a machine, asked for its plan.
+const planned = [
+    ['create', 'lab', '--image', 'base'],
+    ['start', 'dev'],
+    ['stop', 'dev'],
+    ['restart', 'dev'],
+    ['edit', 'dev', '--cpus', '2'],
+    ['delete', 'dev'],
+    ['cleanup', 'dev'],
+];
+const why =
+    "the engine's own tart is not in its folder of data, so no machine of its own is run or read: install Spwn again, which places its own tart, then open it again";
+
+// value: what the plain list says, by what is wrong with the tart: the machine unread and why under it, or nothing.
+const plain = {
+    'hypervisor.tart-missing': [0, `name\tdev\nstate\tunread\n${why}\n`],
+    'hypervisor.tart-untrusted': [1, ''],
+};
 
 describe('tart', () => {
     // invariant: an engine whose tart is gone, or that others may change, starts no machine and says which, and its own
@@ -23,7 +42,7 @@ describe('tart', () => {
                         {
                             id: 'dev',
                             name: 'dev',
-                            note: "the engine's own tart is not in its folder of data, so no machine of its own is run or read: install Spwn again, which places its own tart, then open it again",
+                            note: why,
                             state: 'unread',
                         },
                     ],
@@ -62,6 +81,8 @@ describe('tart', () => {
             // When - it is started without the engine's own tart, then with it
             taken(tart);
             const listed = asked(place, 'machines', 'list');
+            const drawn = said(place, ['machines', 'list']);
+            const plans = planned.map((words) => asked(place, 'machines', ...words, '--plan'));
             const refused = asked(place, 'machines', 'start', 'dev');
             back(tart);
             const repaired = asked(place, 'machines', 'start', 'dev');
@@ -75,6 +96,10 @@ describe('tart', () => {
                 done,
             ]);
             expect([...refusal(listed), answer(listed)]).toStrictEqual([...list]);
+            expect([drawn.exit, drawn.stdout]).toStrictEqual(plain[code]);
+            expect(plans.map((ran) => refusal(ran))).toStrictEqual(
+                planned.map(() => [1, 'machine.host-failed', code]),
+            );
             expect(ended).toBe(0);
         },
         120_000,

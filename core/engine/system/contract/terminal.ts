@@ -17,9 +17,11 @@ export type Session = { readonly booted: string; readonly device: bigint; readon
 // value: the sessions of the terminals of this computer, read through the one door. `here` is the session this process
 // runs in, found when its standard input or its stream of errors is a terminal, read in that order; a process with
 // neither, run from a pipe or by a service, is in none, and one in a terminal the system says no numbers of is refused. A session runs while the process that leads it does; one whose
-// leader ended is gone. `booted` is this start of the computer: a session of another one is gone.
+// leader ended is gone. `booted` is this start of the computer: a session of another one is gone. `numbers` is `here`
+// with no start, which the system may still say when it does not say its start.
 export type Sessions = {
     readonly alive: (id: number) => Promise<boolean>;
     readonly booted: () => Promise<string>;
     readonly here: () => Promise<Session | undefined>;
+    readonly numbers: () => Promise<Omit<Session, 'booted'> | undefined>;
 };

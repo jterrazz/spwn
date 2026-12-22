@@ -4,6 +4,7 @@ import type { Metric } from '../../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../../application/fleet/read.ts';
 import { fleetOf, NOW, once } from '../../../pages/machine/__tests__/fixture.tsx';
 import { seatOf, stateOf } from '../../../pages/machine/machine.ts';
+import { cpuOf } from '../vitals.ts';
 import { widgetsOf } from '../widgets.ts';
 
 function widgets(id: string, variant: 'drawn' | 'unserved' = 'drawn') {
@@ -95,6 +96,41 @@ describe('widgets', () => {
             ),
         ).toStrictEqual(shown.map(() => ['off', true]));
     });
+
+    test.each([
+        [14, undefined],
+        [undefined, true],
+    ])(
+        'with %s cores, a load draws the line of a full machine only when it is known',
+        (cores, unscaled) => {
+            // Given - the Mac mini, its load read with that count of cores
+            const fleet = fleetOf('drawn');
+            const seat = seatOf(once(fleet.devices), 'mac-mini');
+            const { cores: _, ...load } = servedOf(once(fleet.usage('mac-mini', 'cpu', '1h'))) ?? {
+                bars: [],
+                max: 100,
+            };
+            if (seat === undefined) {
+                throw new Error('the fixture holds mac-mini');
+            }
+
+            // When - its Overview is drawn
+            const body = cpuOf({
+                cpu: { ...load, ...(cores === undefined ? {} : { cores }) },
+                extensions: once(fleet.extensions),
+                memory: undefined,
+                needs: [],
+                now: NOW,
+                operations: [],
+                seat,
+                state: stateOf(seat, undefined),
+            });
+
+            // Then - no line without a count
+            expect('spark' in body && body.spark !== undefined).toBe(true);
+            expect('unscaled' in body ? body.unscaled : undefined).toBe(unscaled);
+        },
+    );
 
     test('draw an unreachable device unmeasured, with when it was last read', () => {
         // Given - the old Mac mini, unreachable
