@@ -130,7 +130,9 @@ export class Images {
         }
         const fetched: string[] = [];
         const current: string[] = [];
-        const bare = new Bare(context, input.image === '');
+        const names = this.known.map((one) => one.name);
+        const every = { done: 'updated', made: fetched, names } as const;
+        const bare = new Bare(context, input.image === '' ? every : undefined);
         for (const image of this.known) {
             if (input.image !== '' && input.image !== image.name) {
                 continue;
@@ -152,7 +154,7 @@ export class Images {
                 (made ? fetched : current).push(name);
             });
         }
-        bare.ended(fetched, 'updated');
+        bare.ended();
         return { current, fetched };
     }
 
@@ -194,14 +196,16 @@ export class Images {
                 recipes.push(recipe);
             }
         }
-        const bare = new Bare(context, input.machinefile.trim() === '');
+        const names = recipes.map((one) => one.name);
+        const every = { done: 'built', made: done, names } as const;
+        const bare = new Bare(context, input.machinefile.trim() === '' ? every : undefined);
         for (const recipe of recipes) {
             await bare.tried(recipe.name, async () => {
                 await saying(recipe.name, this.#built(context, recipe, { again: true, ...input }));
                 done.push(recipe.name);
             });
         }
-        bare.ended(done, 'built');
+        bare.ended();
         return { built: done, current };
     }
 

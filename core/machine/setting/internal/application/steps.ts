@@ -83,7 +83,12 @@ export class Steps {
         // invariant: what becomes of one machine is decided once, by what was read alone, for the act and for its plan.
         const way = async (): Promise<Way> => {
             if (before !== undefined && !changed) {
-                return { kind: 'left' };
+                // invariant: the choice asked again never runs what an earlier change left: that is the refresh's, so
+                // a machine that takes this level and does not have its value yet is said, and never called done.
+                if (row.from !== upper.asked || state.current === value) {
+                    return { kind: 'left' };
+                }
+                return { kind: (await stopped(context, machine)) ? 'stopped' : 'waits' };
             }
             if (file !== undefined || state.current === value) {
                 return { kind: 'settled', repairs: state.interrupted };
@@ -99,8 +104,8 @@ export class Steps {
         };
         const apply = async (): Promise<Change> => {
             const chosen = await way();
-            if (chosen.kind === 'stopped') {
-                return { machine, status: 'stopped' };
+            if (chosen.kind === 'stopped' || chosen.kind === 'waits') {
+                return { machine, status: chosen.kind === 'stopped' ? 'stopped' : 'failed' };
             }
             if (chosen.kind === 'settled') {
                 await state.repair();

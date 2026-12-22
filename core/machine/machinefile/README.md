@@ -127,6 +127,10 @@ and the plugin, the source or the machine it is about. An apply, an update, a fo
 unfollow ends the tie, whatever it did. So do an hour, a new machine
 under the name and an engine that started again.
 
+Two sentences of the plan are no difference: what an install replaces of
+the new machine's image, and, while the steps are the ones shown, a
+package source that is slow or silent.
+
 A preview grants nothing. `machinefile apply` still takes the digest of
 the plan and the word it asks. A paired Mac can ask neither call. An
 agent's or a night's apply keeps its rules. Coverage compares what the

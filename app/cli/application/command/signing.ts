@@ -134,10 +134,10 @@ export async function signing(
     }
     const openings: Held[] = [];
     const holding: Output = {
-        answer: (one) => {
+        answer: (one, undone) => {
             const found = heldBy(one);
             if (found === undefined) {
-                out.answer(one);
+                out.answer(one, undone);
                 return;
             }
             openings.push(found);

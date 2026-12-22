@@ -8,10 +8,11 @@ import type { Shared } from '../domain/level.ts';
 
 type Change = Changes[number];
 // value: what becomes of a machine by a choice made above it: left as its own choice has it, settled already, its
-// interrupted note to repair or not, left `stopped` while it is off, or changed through its handle.
+// interrupted note to repair or not, left `stopped` while it is off, waiting for its
+// refresh since an earlier change of the same choice failed on it, or changed through its handle.
 export type Way =
     | { readonly handle: Machine; readonly kind: 'changes' }
-    | { readonly kind: 'left' | 'stopped' }
+    | { readonly kind: 'left' | 'stopped' | 'waits' }
     | { readonly kind: 'settled'; readonly repairs: boolean };
 
 export type Step = {
