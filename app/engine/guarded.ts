@@ -13,6 +13,8 @@ import type { Acts } from './ended.ts';
 import { fetchCall, Fetches, knownCall } from './fetches.ts';
 import { beaten, images, turn, unnamed } from './held.ts';
 import type { Holds, Key, Staged } from './held.ts';
+import { labelOf, turning, waited } from './holder.ts';
+import type { Lend } from './lent.ts';
 import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
@@ -21,8 +23,7 @@ import { started } from './running.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
 import { alone } from './staged.ts';
-import type { Asking } from './staged.ts';
-import { stamped } from './stamped.ts';
+import type { Asking, Work } from './staged.ts';
 
 // value: what the guarded calls are handed: the calls, the log, what the engine does with every act that ended, the
 // grace the journal is waited for, none waiting for it whole, and the keys each act takes, the lock table's own rows
@@ -34,6 +35,7 @@ export type Guards = Acts &
         readonly keyed?: Holds | undefined;
         // value: the registry an act that lasts is registered in; none registers nothing.
         readonly operations?: Operations | undefined;
+        // value: the keys an act holds in place of its own while its long part runs; none holds its own to its end.
         // value: the acts that take their keys one phase at a time; none takes every act's keys whole.
         readonly staged?: Staged | undefined;
         readonly read?: Bound | undefined;
@@ -43,20 +45,6 @@ export type Guards = Acts &
 // value: an act that runs beside the turn: its label, from its name and the guests its keys name, what cancels it, and
 // whether an end of the engine did.
 type Running = { readonly cancel: () => void; cancelled: boolean; readonly label: string };
-
-// value: the label of an act, its name then the guests its keys name, never its raw input (JUDGEMENT-2026-12-05
-// section 1.4, the registry).
-function labelOf(name: string, keys: readonly Key[]): string {
-    const guests = keys
-        .filter((key) => key.name.startsWith('guest:'))
-        .map((key) => key.name.slice('guest:'.length));
-    return guests.length === 0 ? name : `${name} of ${guests.join(', ')}`;
-}
-
-// value: whether keys take the turn exclusive, as every act does that is not narrowed out of it.
-function turning(keys: readonly Key[]): boolean {
-    return keys.some((key) => key.name === turn && !key.shared);
-}
 
 // value: the engine's turn, one key of its lock table, `Locks` (plan amendment 160, JUDGEMENT-2026-12-05 section 1.4):
 // an act takes the keys it names, the turn exclusive unless it is narrowed out of it, and holds them to its own end.
@@ -92,14 +80,37 @@ export class One {
         return await this.under([{ name: turn, shared: false }], work, asking);
     }
 
-    async under<T>(keys: readonly Key[], work: () => Promise<T>, asking?: Asking): Promise<T> {
+    async under<T>(keys: readonly Key[], work: Work<T>, asking?: Asking): Promise<T> {
         const holder = { name: asking?.name ?? '', since: asking?.now() ?? 0 };
-        await this.#taken(keys, holder, asking?.turn, asking?.signal);
+        const taken = async (asked: readonly Key[], first: boolean): Promise<void> => {
+            await this.#taken(asked, holder, {
+                bound: asking?.turn,
+                first,
+                signal: asking?.signal,
+            });
+        };
+        await taken(keys, false);
+        let held = keys;
+        // invariant: only the keys lent are let go, so no other call begins what this one is in the middle of. They
+        // are taken again before any call that waits, since such a call may wait for the keys kept.
+        const lend: Lend = async (lent, part) => {
+            const away = keys.filter((key) => lent.some((one) => one.name === key.name));
+            held = keys.filter((key) => !away.includes(key));
+            this.#locks.free(away, holder);
+            const ended = await part();
+            await taken(away, true);
+            held = keys;
+            return ended;
+        };
         try {
             const cancel = turning(keys) ? undefined : asking?.cancel;
-            return await this.#ran(labelOf(holder.name, keys), cancel, work);
+            return await this.#ran(
+                labelOf(holder.name, keys),
+                cancel,
+                async () => await work(lend),
+            );
         } finally {
-            this.#locks.free(keys, holder);
+            this.#locks.free(held, holder);
         }
     }
 
@@ -108,10 +119,14 @@ export class One {
     async #taken(
         keys: readonly Key[],
         holder: Holder,
-        bound: Bound | undefined,
-        signal: AbortSignal | undefined,
+        wait: {
+            readonly bound: Bound | undefined;
+            readonly first: boolean;
+            readonly signal: AbortSignal | undefined;
+        },
     ): Promise<void> {
-        const asked = this.#locks.asked(keys, holder);
+        const { bound, first, signal } = wait;
+        const asked = this.#locks.asked(keys, holder, first);
         const waiting = signal === undefined ? asked : Promise.race([asked, aborted(signal)]);
         if (!(await within(waiting, bound))) {
             const blocking = this.#locks.blocking(keys);
@@ -176,14 +191,6 @@ export function beat(one: One, machine: string): (() => void) | undefined {
 export function maintenance(context: Context, one: One): Context {
     const keys = [turn, images].map((name) => ({ name, shared: false }));
     return withMaintenance(context, () => one.tried(keys, 'engine.beat'));
-}
-
-function waited(holder: Holder | undefined, grace: number): string {
-    const held =
-        holder === undefined
-            ? 'another call holds the engine'
-            : `${holder.name} holds the engine since ${stamped(holder.since)}`;
-    return `${held}, and this call waited ${String(grace)} ms for it`;
 }
 
 // invariant: an act declared to last is registered as an operation before it waits for its keys, and marked running

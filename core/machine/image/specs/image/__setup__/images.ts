@@ -9,6 +9,7 @@ import type { Technology } from '../../../../hypervisor/specs/__setup__/technolo
 import type { Builds } from '../../../composition.ts';
 import { digest, Images } from '../../../internal/application/images.ts';
 import { fetched as known } from '../../../internal/domain/image.ts';
+import { underway } from '../../../internal/infrastructure/own/interrupted.ts';
 import { document, store, written } from '../../../internal/infrastructure/own/record.ts';
 import type { ImageRecord } from '../../../internal/infrastructure/own/record.ts';
 import { Images as Own } from '../../../internal/infrastructure/own/store.ts';
@@ -79,6 +80,9 @@ export function images(technology: Technology, shelf: Shelf): Images {
 // whether the guest still ran, and whether it was Spwn's, then.
 export class Built {
     readonly made = new Map<string, string>();
+    // value: the identity kept with the record of a build guest, by its name.
+    readonly proved = new Map<string, string>();
+    readonly underway = underway().underway;
     readonly machines = new Set<string>();
     readonly baked: string[] = [];
     readonly marked: boolean[] = [];
@@ -111,14 +115,28 @@ export class Built {
                 this.made.set(guest, source);
                 await Promise.resolve();
             },
+            prove: async (_context, guest, identity) => {
+                this.proved.set(guest, identity);
+                await Promise.resolve();
+            },
             seal: async (_context, guest, system: System) => {
                 this.sealed.push(`seal ${guest} ${system}`);
                 this.running.push(this.made.has(guest) && this.#runs(guest));
                 failing(this.unsealed);
                 await Promise.resolve();
             },
+            underway: this.underway,
+            unfinished: async () =>
+                await Promise.resolve(
+                    [...this.made].map(([guest, source]) => ({
+                        base: source,
+                        guest,
+                        identity: this.proved.get(guest) ?? '',
+                    })),
+                ),
             unmark: async (_context, guest) => {
                 this.made.delete(guest);
+                this.proved.delete(guest);
                 await Promise.resolve();
             },
         };

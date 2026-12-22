@@ -181,6 +181,33 @@ async function beat() {
     ]);
 }
 
+// value: the needs an upkeep told of one guest an image build left says of This Mac, then of a machine.
+async function leftover() {
+    const project = await projectOf({ Machinefile: '{}' });
+    const files = compose(project.files, [], undefined);
+    const upkeep = new Upkeep(async () => await Promise.resolve([]), list, undefined);
+    upkeep.setup({ shelf: inProcess() }, undefined);
+    const need = { says: 'A build left a guest.', repair: 'Delete it.' };
+    upkeep.connect(
+        { inspect: async () => await Promise.resolve([]), remove: async () => undefined },
+        {
+            candidates: async () => await Promise.resolve([]),
+            claims: async () => await Promise.resolve(new Set<string>()),
+            free: async () => undefined,
+            left: async () => await Promise.resolve([need]),
+        },
+        async (_context, machine) => await Promise.resolve(machine),
+    );
+    const mac = machineOf(thisMac, files);
+    const on = declared(project.files, async () => await Promise.resolve(mac));
+    const check = upkeep.maintain(files, on).checks?.find((one) => one.name === 'builds');
+    const read = [
+        await check?.read(context, mac),
+        await check?.read(context, machineOf('lab', files)),
+    ];
+    expect(read).toStrictEqual([[need], []]);
+}
+
 afterEach(settled);
 
 describe('upkeep', () => {
@@ -216,6 +243,8 @@ describe('upkeep', () => {
     );
 
     test('a composed beat surfaces an inherited invalid hour before recording a claim', beat);
+
+    test('what an interrupted image build left is a need of This Mac alone', leftover);
 
     test('direct and inherited invalid hours surface before any claim', invalid);
 

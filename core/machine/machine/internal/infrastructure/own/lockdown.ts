@@ -15,6 +15,7 @@ import type { Book } from '../../../../../kernel/record/record.ts';
 import type { Hypervisor, Lockdown, Marker } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Shell } from '../../application/gateway/guest.ts';
 import { macOS } from '../../domain/machine.ts';
+import { bridged } from '../../domain/network.ts';
 import type { Record } from './record.ts';
 import { channel, joined, withoutCancel } from './said.ts';
 
@@ -203,15 +204,19 @@ export function fingerprint(pinned: string): string {
     return `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/[=]+$/u, '')}`;
 }
 
-// invariant: whether a machine's image declares a lockdown. A lockdown runs as root at every start, so the start of
-// such a machine a paired device asked is refused before anything runs (PLAN-TS amendment 101).
+// invariant: a machine is locked down as its image said when it was made, whatever that name holds since. Of a record
+// written before the policy was kept on it, one bridged was locked down, and any other is as its image says now. A
+// lockdown runs as root at every start, so the start of such a machine a paired device asked is refused before anything
+// runs (PLAN-TS amendment 101).
 export async function lockedFor(
     context: Context,
     name: string,
-    image: string,
+    kept: Pick<Record, 'image' | 'lockdown' | 'network'>,
     locks: ((context: Context, image: string) => Promise<boolean>) | undefined,
 ): Promise<boolean> {
-    const locked = locks !== undefined && (await locks(context, image));
+    const locked =
+        kept.lockdown ??
+        (kept.network === bridged || (locks !== undefined && (await locks(context, kept.image))));
     if (locked && admittedFor(context) !== undefined) {
         throw rootRefused.of(
             `${name}: root is asked only on This Mac's own engine, never by a paired device`,
