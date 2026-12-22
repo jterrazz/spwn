@@ -37,11 +37,12 @@ export function summary(percents: readonly number[]): Summary | undefined {
     };
 }
 
-// invariant: a machine is overloaded when each of its last samples, as many as the streak, was read and is over the
-// limit; with fewer samples than the streak, or one of them not read, it is not.
-export function overloaded(percents: readonly (number | undefined)[], limit: number): boolean {
-    if (percents.length < streak) {
-        return false;
-    }
-    return percents.slice(-streak).every((percent) => percent !== undefined && percent > limit);
+// invariant: a machine is overloaded when each of its last samples, as many as the streak, is over the limit; with
+// fewer samples than the streak, or one of them not read, nothing says whether it is.
+export function overloaded(
+    percents: readonly (number | undefined)[],
+    limit: number,
+): boolean | undefined {
+    const last = percents.slice(-streak).filter((percent) => percent !== undefined);
+    return last.length < streak ? undefined : last.every((percent) => percent > limit);
 }

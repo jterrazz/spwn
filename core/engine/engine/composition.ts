@@ -206,7 +206,7 @@ export function over(
     });
     let last: Link | undefined;
     const needs = composeFindings({
-        ...readOn(held),
+        ...readOn(held, clock),
         peers,
         reporters: () => reporting(last),
         shelf: () => remembered.shelf,
@@ -263,6 +263,7 @@ function holding(
         histories: () => memory.histories ?? openHistories([], shelf()),
         homed: homedOf(world.home),
         needs: given.needs,
+        now: given.reach.now,
         peers: given.peers,
         process: world.started.pid,
         reach: { ...given.reach, forget },

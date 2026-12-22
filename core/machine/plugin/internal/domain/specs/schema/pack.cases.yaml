@@ -8,6 +8,7 @@
       plugins: ['@spwn/git', tool]
 - does: 'a pack of one plugin'
   proves:
+      - 'title absent'
       - 'plugins one'
   given: |
       kind: pack
@@ -98,3 +99,29 @@
       summary: 'One tool.'
       plugins: ['./tool']
   says: ['3:11: `plugins[0]` is not a Library name, bare or `@<source>/<name>`']
+- does: 'a pack with the name a person reads'
+  proves:
+      - 'title accepted'
+  given: |
+      kind: pack
+      title: 'The shell'
+      summary: 'One tool.'
+      plugins: [tool]
+- does: 'a title that is a list'
+  proves:
+      - 'title wrong-type'
+  given: |
+      kind: pack
+      title: [one]
+      summary: 'One tool.'
+      plugins: [tool]
+  says: ['2:8: `title` is a list, where text is expected']
+- does: 'an empty title'
+  proves:
+      - 'title empty-text'
+  given: |
+      kind: pack
+      title: ''
+      summary: 'One tool.'
+      plugins: [tool]
+  says: ['2:8: `title` is empty']
