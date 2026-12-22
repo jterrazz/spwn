@@ -55,6 +55,8 @@ export type Planned = {
     readonly records: readonly Install[];
     readonly needed: readonly string[];
     readonly notices: readonly Notice[];
+    // value: the notices of the copies of a person an install replaces.
+    readonly besides?: readonly Notice[] | undefined;
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -240,12 +242,13 @@ export async function installs(
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
         const at = { handed, lists: archive, machine: reads.machine, update: false };
-        notices.push(...(await saidBeside(context, at, acts)), ...agented.notices);
+        const besides = await saidBeside(context, at, acts);
+        notices.push(...besides, ...agented.notices);
         acts.push(...agented.acts);
         const aged = await archive.aged();
         notices.push(...(aged === '' ? [] : [{ plugin: '', says: aged }]));
         noted(context, chosen, acts);
-        return { acts, needed, notices, records };
+        return { acts, besides, needed, notices, records };
     });
 }
 

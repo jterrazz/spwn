@@ -174,7 +174,7 @@ export class Plugins {
                 await still(context, machine, plan.acts);
             },
         });
-        return withAgreed(await settled(context, at, carried), yes);
+        return withAgreed(await settled(context, at, carried), { ...yes, besides: plan.besides });
     }
 
     async #updating(context: Context, machine: Machine, input: UpdateInput) {

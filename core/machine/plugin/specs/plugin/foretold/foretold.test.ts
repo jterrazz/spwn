@@ -137,7 +137,7 @@ describe('foretold', () => {
     test.each([
         { act: 'install', words: installing('@team/tool') },
         { act: 'update', words: updating('@team/tool') },
-    ])('the plan of an $act names the copy of a person it replaces', async ({ act, words }) => {
+    ])('an $act names the copy of a person it replaces, in its plan and in its answer', async ({ act, words }) => {
         // Given - a machine whose apt would replace a package Spwn did not install
         const dev = moving();
         if (act === 'update') {
@@ -145,14 +145,15 @@ describe('foretold', () => {
             dev.archive.set('tool', '2.0');
         }
 
-        // When - the act is asked for its plan
-        const [exit, answered] = await dev.command(...planOf(words));
+        // When - the act is asked for its plan, then runs
+        const plan = await dev.command(...planOf(words));
+        const done = await dev.command(...words);
 
-        // Then - its last words name the package, with both versions
-        expect(exit).toBe(0);
-        expect(strict(answered, foretold).steps.at(-1)).toBe(
-            `apt can also replace libtool 1.0 with 2.0: what this ${act} brings needs it, and Spwn did not install it`,
-        );
+        // Then - both name the package, with both versions
+        const says = `apt can also replace libtool 1.0 with 2.0: what this ${act} brings needs it, and Spwn did not install it`;
+        expect([plan[0], done[0]]).toStrictEqual([0, 0]);
+        expect(strict(plan[1], foretold).steps.at(-1)).toBe(says);
+        expect(strict(done[1], changed).notices).toStrictEqual([says]);
     });
 
     test('a plan asked with the word of its install given still runs nothing', async () => {
