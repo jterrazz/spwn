@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { endedWithin, inTree, unmade } from '../__setup__/homes.ts';
@@ -69,6 +69,11 @@ function retyped(home: string, lines: readonly number[]): number {
     return 0;
 }
 
+// value: the command of a linked folder run again after a run cut once the link was gone, its copy whole beside it.
+function cut(home: string, command: string): number {
+    return ran(home, 'mv .ssh .ssh.spwn-copy') + ran(home, command);
+}
+
 // value: what a refusal tells a person to do, done: the command it names, run twice as a person who doubts runs it; the
 // marker line it says is missing after the block's start, put back after the line of the block; or the lines it names,
 // typed again.
@@ -77,7 +82,8 @@ function followed(home: string, answer: string): number {
     const marker = /the line `(?<line>[^`]+)` is missing after it/u.exec(answer)?.groups?.line;
     const lines = /letters of lines? (?<lines>[\d, ]+) alone/u.exec(answer)?.groups?.lines;
     if (command !== undefined) {
-        return ran(home, command) + ran(home, command);
+        const twice = ran(home, command) + ran(home, command);
+        return command.includes('cp -RpL') ? twice + cut(home, command) : twice;
     }
     if (marker !== undefined) {
         return ran(
@@ -127,6 +133,9 @@ describe('followed', () => {
                     [laid.exit, broken, exits.length - rounds, ...new Set(exits)],
                     kept.filter((line) => !lines.has(line)),
                     [lines.has(one), lines.has(two)],
+                    [...readdirSync(home), ...readdirSync(join(home, '.ssh'))].filter((left) =>
+                        left.endsWith('.spwn-copy'),
+                    ),
                 ]);
             }
             rmSync(join(home, 'kept'), { force: true });
@@ -136,6 +145,8 @@ describe('followed', () => {
         }
 
         // Then - each was refused, mended by its own words, and written, with no line of his gone
-        expect(ends).toStrictEqual(states.map(([name]) => [name, [0, 0, 0, 0], [], [false, true]]));
+        expect(ends).toStrictEqual(
+            states.map(([name]) => [name, [0, 0, 0, 0], [], [false, true], []]),
+        );
     }, 180_000);
 });
