@@ -119,6 +119,7 @@ type Holding = Opening & {
     readonly faces: readonly Section[];
     readonly file: Sections | undefined;
     readonly peers: Router;
+    readonly releasing: readonly string[];
 };
 
 // value: the switches of the extensions the program listed, each turned in one row of the memory.
@@ -235,7 +236,7 @@ export function composeParts(given: Holding): Parts {
         configuration,
         creation: keys.creation,
         ends: endsOf(parts),
-        jobs: jobsOf(parts, opened, gateOf(known, switches)),
+        jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
         ...namedOf(() => settled.fleet),
         opens: spelledFirst(settled.fleet.spell, opensOf(parts, opened)),
         pages: pagesOf(given, parts, open, { known, switches }),

@@ -124,6 +124,8 @@ export type World = {
     readonly log?: Log;
     readonly process?: Process;
     readonly programs?: Runner;
+    // value: the jobs that run while their switch is off too, each `<extension>.<job>`, which the program alone lists.
+    readonly releasing?: readonly string[];
     readonly started: Omit<Status, 'open'>;
 };
 
@@ -266,6 +268,7 @@ function holding(
         peers: given.peers,
         process: world.started.pid,
         reach: { ...given.reach, forget },
+        releasing: world.releasing ?? [],
         shelf,
         spaces,
     });

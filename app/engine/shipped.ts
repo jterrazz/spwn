@@ -14,7 +14,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { configured, joined, settingsOf } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
-import { extensions } from './extensions.ts';
+import { extensions, releasing } from './extensions.ts';
 import { faces } from './faces.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
@@ -211,7 +211,7 @@ export async function composing(
     const grounds = groundsOf(given, made, { guests, local: opened.local, project, settings });
     return joined(
         composedOr(() =>
-            compose({ ...installed, configuration: sections }, grounds, ...extensions),
+            compose({ ...installed, configuration: sections, releasing }, grounds, ...extensions),
         ),
     );
 }
