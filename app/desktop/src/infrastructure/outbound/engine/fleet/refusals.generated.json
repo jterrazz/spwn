@@ -1,9 +1,9 @@
 {
     "badMachinefile": "machine.bad-machinefile",
-    "doubts": [
-        "unkept",
-        "unread"
-    ],
+    "doubts": {
+        "unkept": true,
+        "unread": true
+    },
     "interrupted": "machine.interrupted",
     "needed": "confirmation.needed",
     "noRoom": "image.no-room",
