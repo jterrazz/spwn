@@ -5,6 +5,7 @@ import type { Built, Deleted, Image, Images, Updated } from './documents.ts';
 import { buildInput, imageInput, noInput, updateInput } from './inputs.ts';
 import {
     buildFailed,
+    buildLeft,
     hostFailed,
     nameHeld,
     noImage,
@@ -15,12 +16,13 @@ import {
     unpinned,
 } from './modes.ts';
 
-// value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, or being
-// fetched by this engine now (plan amendment 146).
+// value: the states of an image on this Mac: held at the digest this build pins, not held, held at another, being
+// fetched by this engine now (plan amendment 146), or no image but the guest an interrupted build left.
 export const here = 'here';
 export const absent = 'absent';
 export const older = 'older';
 export const fetching = 'fetching';
+export const interrupted = 'interrupted';
 
 export const list: Reads<typeof noInput, Images> = {
     answers: images,
@@ -52,6 +54,7 @@ export const update: Acts<typeof updateInput, Updated> = {
         noRecipe,
         unpinned,
         buildFailed,
+        buildLeft,
         running,
         occupied,
         noRoom,
@@ -72,7 +75,17 @@ export const update: Acts<typeof updateInput, Updated> = {
 // build of a file of the project is refused before it runs.
 export const build: Acts<typeof buildInput, Built> = {
     answers: built,
-    errors: [noRecipe, unpinned, buildFailed, running, occupied, noRoom, nameHeld, hostFailed],
+    errors: [
+        noRecipe,
+        unpinned,
+        buildFailed,
+        buildLeft,
+        running,
+        occupied,
+        noRoom,
+        nameHeld,
+        hostFailed,
+    ],
     example: 'images build @spwn/ubuntu-24.04',
     far: true,
     here: (input) =>
@@ -90,8 +103,12 @@ export const build: Acts<typeof buildInput, Built> = {
 // value: the names this build fetches, which no Machinefile may take.
 export const fixedNames: readonly string[] = ['macos', 'macos-xcode'];
 
-// value: what a delete of that image takes, said before it: under a name this build fetches, a guest made by hand too.
+// value: what a delete of that image takes, said before it: under a name this build fetches, a guest made by hand too;
+// under the name of a build guest, the guest an interrupted build left.
 function lost(name: string): string {
+    if (name.startsWith('build-')) {
+        return `what has the name ${name}, with its disk: the guest an interrupted build left, or the image of that name`;
+    }
     const byHand = fixedNames.includes(name)
         ? `. A guest named ${name} that Spwn did not make goes too, with its disk`
         : '';

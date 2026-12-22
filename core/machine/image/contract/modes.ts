@@ -57,6 +57,13 @@ export const buildFailed = new Mode({
     when: 'a build step failed, and an image or a build guest may remain',
 });
 
+export const buildLeft = new Mode({
+    code: 'image.build-left',
+    repair: 'if nothing of yours is in that guest, run `spwn images delete <guest> --confirm <guest>`, which removes it alone, then ask again; the images and the machines stay',
+    type: refused,
+    when: 'an earlier build was interrupted, and Spwn cannot prove that the guest left under its name is the one it made',
+});
+
 export const hostFailed = new Mode({
     code: 'image.host-failed',
     repair: 'check the reported cause and run `doctor` before trying again',

@@ -256,6 +256,7 @@ describe('swap', () => {
         await technology.create(context, devGuest, 'neighbor');
         await technology.boot(context, devGuest, []);
         built.made.set(devGuest, base);
+        built.proved.set(devGuest, await technology.identity(context, devGuest));
 
         // When - dev is built again
         const done = await code(ask('dev'));

@@ -154,11 +154,30 @@ guest or both. **A record alone never holds a name.** Once Tart lists no
 guest under it, the next update or build clears it and goes on. If Tart's
 list cannot be read, nothing is cleared and the request is refused.
 
+### What if the engine dies during a build?
+
+**The next engine removes the guest it was building in.** That guest,
+`build-<image>`, is a process of its own and stays up when the engine is
+killed. The build keeps the identity of the guest it made. Once the next
+engine answers, it stops and deletes a guest that still has that identity,
+as soon as no other act holds the images. The image held before is not
+touched, and an update asked first removes the leftover itself. See
+[how it is settled](internal/infrastructure/own/interrupted.ts).
+
+A guest with another identity, or a build cut before its identity was
+kept, proves nothing. Spwn never touches it, since another channel or a
+person may have made it. `images list` says it as `interrupted` under its
+own name, `needs list` names it on a Mac, and a build of that image is
+refused with `image.build-left`. If nothing of yours is in it, run
+`spwn images delete build-<image> --confirm build-<image>`. It removes that
+guest alone.
+
 ### What needs a delete?
 
 A guest that is there keeps the name. `images delete` removes it with its
 record, finished or not, and the guest `build-<image>` an interrupted build
-left, which it stops first. The image's own guest is never stopped for a
+left, which it stops first, unless that guest is known to be another one
+now. The image's own guest is never stopped for a
 delete. A guest no record holds is left alone, except under a pinned name.
 See [who holds a name](internal/infrastructure/own/naming.ts).
 

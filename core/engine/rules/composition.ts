@@ -1,3 +1,4 @@
+import type { Finding } from '../../extension/concepts.ts';
 import type { Extension } from '../../extension/extension.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Machine } from '../../extension/machine.ts';
@@ -60,6 +61,8 @@ type Reclaim = {
     readonly claims: (context: Context) => Promise<ReadonlySet<string>>;
     readonly candidates: (context: Context) => Promise<readonly Candidate[]>;
     readonly free: (context: Context, image: Candidate) => Promise<void>;
+    // value: what an interrupted image build left that Spwn does not take away by itself.
+    readonly left: (context: Context) => Promise<readonly Finding[]>;
 };
 type Configured = ReturnType<typeof compose>;
 type Creation = (context: Context, machine: string) => Promise<string>;
@@ -75,6 +78,7 @@ export class Upkeep {
     readonly #inventory: Inventory;
     readonly listing: Listing;
     creation?: Creation;
+    left?: Reclaim['left'];
     constructor(
         inventory: Inventory,
         listing: Listing,
@@ -131,6 +135,7 @@ export class Upkeep {
         creation: Creation,
     ): void {
         this.creation = creation;
+        this.left = reclaim.left;
         this.jobs = (context) => ({
             machines: async () => await benches.inspect(context, reclaim.claims),
             images: async () => await reclaim.candidates(context),
@@ -171,6 +176,16 @@ export class Upkeep {
         return upkeep(files, declared, rules, this);
     }
 }
+
+// value: what an interrupted image build left on This Mac, said as a need of it.
+function leftovers(builds: Upkeep): NonNullable<Extension['checks']>[number] {
+    return {
+        name: 'builds',
+        read: async (context, machine) =>
+            machine.name() === thisMac ? ((await builds.left?.(context)) ?? []) : [],
+    };
+}
+
 function upkeep(
     files: Extension,
     declared: Declared,
@@ -188,6 +203,7 @@ function upkeep(
         ...files,
         checks: [
             ...(files.checks ?? []),
+            leftovers(builds),
             {
                 name: 'difference',
                 read: async (context, machine) =>

@@ -15,7 +15,8 @@ describe('closed', () => {
         // Given - an engine whose build of ubuntu-24.04 holds inside its guest, which outlives its engine
         const place = placed();
         const runs = join(homed(), 'tart-runs');
-        ownTart(place, heldInside(staying(fetching(runs)), join(place.machines, 'release')));
+        const outliving = staying(fetching(runs));
+        ownTart(place, heldInside(outliving, join(place.machines, 'release')));
         mkdirSync(join(place.machines, 'vms'), { mode: 0o700, recursive: true });
         const engine = opened(place.home, {
             PATH: '/usr/bin:/bin',

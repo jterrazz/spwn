@@ -28,6 +28,7 @@ import {
     locks,
     own as ownImages,
     reclaimable,
+    underway,
 } from './machine/image/composition.ts';
 import {
     computerNamed,
@@ -230,9 +231,8 @@ type ListedFleet = Fleet &
 
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
 
-function buildsOf({ by }: Builds, owned: ReturnType<typeof own>) {
-    const { holds, mark, seal, unmark } = owned;
-    return { ...(by && { bake: by.bake }), holds, mark, seal: hereAlone(seal), unmark };
+function buildsOf({ by }: Builds, host: ReturnType<typeof own>) {
+    return { ...host, ...(by && { bake: by.bake }), seal: hereAlone(host.seal), ...underway() };
 }
 
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
@@ -261,13 +261,12 @@ function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<
 function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const open = opener(tartOf(grounds));
     const owned = ownOn(grounds, reach, fleeted, open);
-    const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
-    const { now: clock, shelf } = reach;
+    const [{ now: clock, paired, shelf, tell }, { recipes }] = [reach, fleeted.builds];
+    const macs = macCalls(pairedMacs({ paired, state: grounds.state, tell }));
     const builds = buildsOf(fleeted.builds, owned);
-    const imageCalls = ownImages({ builds, clock, open, recipes: fleeted.builds.recipes, shelf });
-    const disks = reclaimable({ builds, clock, open, recipes: fleeted.builds.recipes, shelf });
-    const creation = creationOf(reach.shelf);
+    const disks = reclaimable({ builds, clock, open, recipes, shelf });
+    const creation = creationOf(shelf);
     fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);
     const titled = { mac: grounds.mac === true, named: here(reach.shelf) };
@@ -280,7 +279,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
             grounds.mac === true && name === thisMac
                 ? { id: thisMac, name: thisMac }
                 : await said(name, fleet.resolve(context, name)),
-        calls: [...fleet.calls, ...imageCalls, ...macCalls(macs)],
+        calls: [...fleet.calls, ...ownImages({ builds, clock, open, recipes, shelf }), ...macs],
         creation,
         locate: async (context, name) => await said(name, located(context, name)),
         made: fleet.made,
@@ -288,6 +287,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         pinned: owned.pinnedKey,
         ...shownBy(fleet.calls),
         run: async (context, name, command) => await said(name, ranOn(context, name, command)),
+        settle: disks.settle,
         spell: owned.spell,
         stop: async (context, name) => await said(name, fleet.stop(context, name)),
         system: async (context, name) => await fleet.system(context, name),

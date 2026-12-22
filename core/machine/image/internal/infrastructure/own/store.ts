@@ -12,7 +12,9 @@ import { nextGuestOf } from '../../domain/image.ts';
 import type { Held, Known, Recipe } from '../../domain/image.ts';
 import { build } from './build.ts';
 import type { Handed } from './build.ts';
-import { benchFree, benchRemoved, claimed, cleared, freed, marked } from './naming.ts';
+import { leftOf } from './interrupted.ts';
+import type { Left } from './interrupted.ts';
+import { benchFree, claimed, cleared, freed, marked } from './naming.ts';
 import type { Naming } from './naming.ts';
 import { withdraw } from './reclaim.ts';
 import { heldOf, noneHeld, reserve, stamped, written } from './record.ts';
@@ -29,10 +31,10 @@ import { attempt, joined, uncancelled } from './undo.ts';
 export type Builds = Partial<Handed>;
 
 function complete(builds: Builds): Handed | undefined {
-    const { bake, holds, mark, seal, unmark } = builds;
+    const { bake, mark, seal, unmark } = builds;
     return bake === undefined || mark === undefined || seal === undefined || unmark === undefined
         ? undefined
-        : { bake, mark, seal, unmark, ...(holds && { holds }) };
+        : { ...builds, bake, mark, seal, unmark };
 }
 
 // value: the images the engine fetched on this Mac, held as guests of the hypervisor open answers, each known by its
@@ -71,8 +73,15 @@ export class Images {
     }
 
     async #naming(context: Context): Promise<Naming> {
-        const { holds, unmark } = this.#builds;
-        return { book: this.#book, holds, opened: await this.#open(context), unmark };
+        const { holds, underway, unfinished, unmark } = this.#builds;
+        return {
+            book: this.#book,
+            holds,
+            opened: await this.#open(context),
+            unmark,
+            ...(underway && { underway }),
+            ...(unfinished && { unfinished }),
+        };
     }
 
     async replaces(context: Context, name: string, disk: number | undefined): Promise<boolean> {
@@ -132,8 +141,7 @@ export class Images {
 
     // invariant: a build runs in a guest of its own, a machine of the engine's making by its record, written before the
     // guest is fetched; a guest of the image's or the build's name made by hand is never deleted for it, nor marked.
-    // Beside a whole image, what an interrupted build left is cleared at once, since deleting the image to clear it
-    // would lose the image.
+    // What an interrupted build left is cleared when its identity proves it, and is never taken on a doubt.
     async build(context: Context, recipe: Recipe, beside = false): Promise<void> {
         const handed = complete(this.#builds);
         if (handed === undefined) {
@@ -142,21 +150,27 @@ export class Images {
         const guest = recipe.guest();
         const at = beside ? nextGuestOf(recipe.name) : recipe.name;
         const naming = await this.#naming(context);
-        if (beside) {
-            await benchRemoved(context, naming, recipe.name);
-        }
         await freed(context, naming, at);
         await benchFree(context, naming, recipe.name);
-        await marked(handed.mark(context, guest, recipe.base), recipe.name);
-        await build({
-            at,
-            book: this.#book,
-            clock: this.#clock,
-            context,
-            handed,
-            opened: naming.opened,
-            recipe,
-        });
+        handed.underway?.building.add(guest);
+        try {
+            await marked(handed.mark(context, guest, recipe.base), recipe.name);
+            await build({
+                at,
+                book: this.#book,
+                clock: this.#clock,
+                context,
+                handed,
+                opened: naming.opened,
+                recipe,
+            });
+        } finally {
+            handed.underway?.building.delete(guest);
+        }
+    }
+
+    async left(context: Context): Promise<readonly Left[]> {
+        return await leftOf(context, { ...this.#builds, open: this.#open });
     }
 
     // invariant: the provisional record is ours to undo. A failed fetch conveys no right to delete

@@ -4,6 +4,7 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
     buildFailed,
+    buildLeft,
     hostFailed,
     nameHeld,
     noImage,
@@ -24,6 +25,7 @@ const own: readonly Mode[] = [
     noRoom,
     unpinned,
     buildFailed,
+    buildLeft,
 ];
 
 // invariant: a refusal of this brick is said as it is; anything else is the host's failure, with its cause.

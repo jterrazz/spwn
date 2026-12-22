@@ -28,6 +28,10 @@ export type Store = {
     // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
     // build left goes too. It answers whether there was anything under the name.
     readonly delete: (context: Context, name: string) => Promise<boolean>;
+    // value: the guests interrupted builds left, each with the base it was made from; none for a build that runs.
+    readonly left: (
+        context: Context,
+    ) => Promise<readonly { readonly base: string; readonly guest: string }[]>;
     // value: the images built here that the memory keeps a record of, by name, whether their guest is there or not.
     readonly built: (context: Context) => Promise<ReadonlyMap<string, Held>>;
     // value: the record the memory keeps of an image, whether its guest is there or not and its fetch or its build

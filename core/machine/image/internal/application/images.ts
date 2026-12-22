@@ -11,6 +11,7 @@ import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { Fetching } from './fetching.ts';
 import type { Library, Recipes, Store } from './gateway/store.ts';
+import { left } from './left.ts';
 import { renewed } from './renewed.ts';
 import { Bare, saying } from './said.ts';
 
@@ -130,11 +131,13 @@ export class Images {
         for (const image of await this.#listed(context)) {
             listed.push(await this.#shown(context, image));
         }
-        return { images: listed };
+        return { images: [...listed, ...(await left(context, this.store))] };
     }
 
     async show(context: Context, input: ImageInput): Promise<Image> {
-        return await this.#shown(context, find(await this.#listed(context), input.image));
+        const cut = await left(context, this.store);
+        const one = cut.find(({ name }) => name === input.image);
+        return one ?? (await this.#shown(context, find(await this.#listed(context), input.image)));
     }
 
     // invariant: bare updates consider only held images. A named update reads just its target.

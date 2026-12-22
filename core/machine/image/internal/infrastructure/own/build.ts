@@ -7,9 +7,17 @@ import { unpinned as guestUnpinned } from '../../../../hypervisor/contract/modes
 import { imagePath } from '../../../../machinefile/contract/machinefile.ts';
 import { buildFailed, unpinned } from '../../../contract/modes.ts';
 import type { Recipe } from '../../domain/image.ts';
+import type { Underway } from './interrupted.ts';
 import { reserve, stamped, written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt, is, joined, uncancelled } from './undo.ts';
+
+// value: a build whose record still stands: its guest, the base it was made from, and the identity kept once it was made.
+export type Unfinished = {
+    readonly base: string;
+    readonly guest: string;
+    readonly identity: string;
+};
 
 // value: what a build is handed, every part of it: the record that says Spwn made the build guest, written and taken
 // back, the image phase of its Machinefile, and the login its base gave, locked.
@@ -20,6 +28,11 @@ export type Handed = {
     readonly mark: (context: Context, guest: string, base: string) => Promise<void>;
     readonly seal: (context: Context, guest: string, system: System) => Promise<void>;
     readonly unmark: (context: Context, guest: string) => Promise<void>;
+    // value: the identity of the guest made, kept with its record; the builds whose record stands, and what this engine
+    // alone knows of them.
+    readonly prove?: (context: Context, guest: string, identity: string) => Promise<void>;
+    readonly underway?: Underway;
+    readonly unfinished?: (context: Context) => Promise<readonly Unfinished[]>;
 };
 
 // value: one build under way: the guest its image is made in, under its own name or beside the one it replaces, the
@@ -90,6 +103,7 @@ async function undone(
     }
     const gone = await attempt(dropped(building, undo));
     if (gone !== undefined) {
+        handed.underway?.stuck.add(guest);
         return buildFailed.because(
             `${recipe.name}: ${guest} may still be running. Its record was kept for manual recovery`,
             joined(why, gone),
@@ -125,6 +139,7 @@ async function baked(building: Active): Promise<System> {
         }
         building.guest = made.receipt;
         ({ system } = made);
+        await handed.prove?.(context, guest, made.receipt.identity);
     });
     progress.step(`build ${recipe.name}`);
     await stepped(building, 'starting the build guest', async () => {

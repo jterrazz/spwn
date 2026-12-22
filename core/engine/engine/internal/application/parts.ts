@@ -39,7 +39,7 @@ import {
 } from './planned.ts';
 import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
-import type { Given, Pinned, Reach, Sized, Spaces } from './spaces.ts';
+import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
 import { openSwitches, Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
 
@@ -68,6 +68,8 @@ export type Parts = {
     readonly reached: Pick<Machines, 'locate' | 'stop'>;
     readonly opens: (context: Context) => Promise<void>;
     readonly pages: readonly Shown[] | undefined;
+    // value: what an engine that died left, settled by the beat (`Fleet.settle`).
+    readonly settle?: Settle | undefined;
     readonly parts: readonly Extension[];
     readonly pinned: Pinned;
     readonly place: ((context: Context, machine: string) => Promise<Document>) | undefined;
@@ -235,6 +237,7 @@ export function composeParts(given: Holding): Parts {
         place: homedOver(held, given.needs, () => settled.fleet, { known, switches }),
         reached: lifecycle(() => settled.fleet),
         ...readsOf(() => settled, known),
+        settle: settled.fleet.settle,
         unled: settled.fleet.unled,
     };
 }

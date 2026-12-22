@@ -12,6 +12,7 @@ import { noRecipe } from './contract/modes.ts';
 import type { Library, Recipes as Read, Store } from './internal/application/gateway/store.ts';
 import { Images } from './internal/application/images.ts';
 import { fetched, key, nextGuestOf, read } from './internal/domain/image.ts';
+import { needsOf, settled } from './internal/infrastructure/own/interrupted.ts';
 import { candidates, reclaim } from './internal/infrastructure/own/reclaim.ts';
 import { document, store as kept } from './internal/infrastructure/own/record.ts';
 import { Images as Own } from './internal/infrastructure/own/store.ts';
@@ -28,6 +29,9 @@ export const pinned: readonly string[] = fetched.map((one) => one.name);
 
 // value: the guest an image of the Library is built in, which the engine's lock table holds while it is built.
 export { buildGuestOf } from './internal/domain/image.ts';
+
+// value: what an engine alone knows of the builds it runs, shared by its image calls and by what settles a build left.
+export { underway } from './internal/infrastructure/own/interrupted.ts';
 
 // value: the guest a new copy of an image is made in beside the one it replaces, which the lock table holds meanwhile.
 export { nextGuestOf } from './internal/domain/image.ts';
@@ -153,6 +157,7 @@ export function knows(shelf: Shelf): (context: Context, name: string) => Promise
 // invariant: only a fetched system image with its own matching record and local guest can be reclaimed.
 export function reclaimable(given: Parameters<typeof own>[0]) {
     const book = opened(kept, document, given.shelf);
+    const leaving = { ...given.builds, open: given.open };
     return {
         // invariant: even a fetch or build without a completion time already owns its guest name.
         claims: async (context: Context): Promise<ReadonlySet<string>> => {
@@ -167,6 +172,9 @@ export function reclaimable(given: Parameters<typeof own>[0]) {
         },
         candidates: async (context: Context) =>
             await candidates(context, book, await given.open(context), pinned),
+        left: async (context: Context) => await needsOf(context, leaving),
+        settle: async (context: Context, tell: (said: string) => void) =>
+            await settled(context, leaving, tell),
         free: async (context: Context, image: Parameters<typeof reclaim>[3]) => {
             await reclaim(context, book, await given.open(context), image);
         },

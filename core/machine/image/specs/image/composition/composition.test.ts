@@ -41,7 +41,9 @@ describe('composition', () => {
         // Given - the names this build fetches, and one it builds
 
         // When - the delete of each is confirmed
-        const said = [...fetchedNames, 'dev'].map((image) => remove.confirm({ image }).consequence);
+        const said = [...fetchedNames, 'dev', 'build-dev'].map(
+            (image) => remove.confirm({ image }).consequence,
+        );
 
         // Then - the contract's own list of names is the build's, and a built image takes no guest of another
         expect([fixedNames, said]).toStrictEqual([
@@ -50,6 +52,7 @@ describe('composition', () => {
                 'the image macos, until it is fetched or built again. A guest named macos that Spwn did not make goes too, with its disk',
                 'the image macos-xcode, until it is fetched or built again. A guest named macos-xcode that Spwn did not make goes too, with its disk',
                 'the image dev, until it is fetched or built again',
+                'what has the name build-dev, with its disk: the guest an interrupted build left, or the image of that name',
             ],
         ]);
     });

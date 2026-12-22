@@ -3,7 +3,7 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { nameHeld, noImage, occupied, running } from '../../../contract/modes.ts';
+import { buildLeft, nameHeld, noImage, occupied, running } from '../../../contract/modes.ts';
 import {
     base,
     bookOn,
@@ -208,7 +208,7 @@ describe('recovery', () => {
     });
 
     test.each([true, false])(
-        'an interrupted build guest, running %p, is freed by images delete',
+        'a build guest nothing proves, running %p, is freed by images delete',
         async (runs) => {
             // Given - the guest and the machine record a crash left in the middle of a build
             const { ask, built, images, technology } = ground({
@@ -226,7 +226,7 @@ describe('recovery', () => {
 
             // Then - the leftover is gone with its record
             expect([refused, deleted, left, again]).toStrictEqual([
-                occupied.code,
+                buildLeft.code,
                 { name: 'dev' },
                 [[], []],
                 '',

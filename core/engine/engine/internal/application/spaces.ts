@@ -26,6 +26,9 @@ export type Pinned = (context: Context, hostKey: string) => Promise<boolean>;
 // link asks it. No brick of a space is handed it (PLAN-TS amendment 88): it stays the engine's.
 export type Deliver = (context: Context, machine: string, name: string) => Promise<Value>;
 
+// value: a work done once after the engine opened, telling what it did; false asks for it again.
+export type Settle = (context: Context, tell: (said: string) => void) => Promise<boolean>;
+
 // value: the machines, as a space gives them to the engine: the calls that answer for them, the names of the ones that
 // are there, whether one is there, a command run on one, whether Spwn made one, the page of the place of one, and the
 // owner's ssh files written again as the engine opens. An error it answers is already one a person can read; what it
@@ -55,6 +58,9 @@ export type Fleet = Partial<Reached> & {
     readonly pinned?: Pinned;
     readonly place?: (context: Context, machine: string) => Promise<Document>;
     readonly spell?: (context: Context) => Promise<void>;
+    // value: what an engine that died left halfway, settled once this one answers; false when it cannot be tried now, so
+    // it is asked again. None has nothing to settle.
+    readonly settle?: Settle;
     // value: a machine stopped, its disk kept, answering whether it ran; none stops none, and says no machine is there.
     readonly stop?: (context: Context, machine: string) => Promise<boolean>;
     // value: whether a machine is stopped now, so nothing is read on it while it is (plan amendment 140 (c)); none

@@ -35,6 +35,7 @@ function held(own: Own): Gated {
                 await own.fetch(asked, image, beside);
             },
             held: async (asked, name) => await own.held(asked, name),
+            left: async (asked) => await own.left(asked),
             recorded: async (asked, name) => await own.recorded(asked, name),
             replaces: async (asked, name, disk) => await own.replaces(asked, name, disk),
             settle: async (asked, name) => await own.settle(asked, name),

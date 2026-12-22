@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { everywhere, machines } from '../../../../kernel/page/navigation.ts';
 import type { Job } from './life.ts';
 import type { Parts } from './parts.ts';
+import { settling } from './settling.ts';
 
 // value: the oracle's cadence (`E/activity/tiers.go:12-13`, `E/engine/jobs/sample.go:52-58`): a machine a window
 // watches is beaten every 2 s, any other every minute, in milliseconds.
@@ -32,6 +33,8 @@ export const unheld: Lane = { busy: () => false };
 // names, and whether one is stopped.
 export type Beaten = {
     readonly jobs: readonly Job[];
+    // value: what a tick asks before any machine, beside the beats of them all (`settling`).
+    readonly first?: ReturnType<typeof settling>;
     readonly lane: Lane;
     readonly names: (context: Context) => Promise<readonly string[]>;
     readonly stopped: (context: Context, machine: string) => Promise<boolean>;
@@ -85,6 +88,7 @@ function abortion(signal: AbortSignal): readonly [Promise<void>, () => void] {
 
 export class Beats {
     readonly #given: Beaten;
+    readonly #first: ReturnType<typeof settling>;
     readonly #last = new Map<string, number>();
     readonly #ran = new Map<string, number>();
     readonly #running = new Set<string>();
@@ -97,6 +101,7 @@ export class Beats {
 
     constructor(given: Beaten) {
         this.#given = given;
+        this.#first = given.first ?? settling(undefined);
     }
 
     // invariant: a page read marks its machine watched from the next tick, for `watchedFor`: what a window reads is
@@ -173,8 +178,8 @@ export class Beats {
         for (const machine of seen) {
             this.#until.set(machine, at + watchedFor);
         }
+        const started = [this.#first(context, at, tell)];
         const names = await this.#named(context, at, seen);
-        const started: Promise<void>[] = [];
         for (const machine of names) {
             const last = this.#last.get(machine);
             if (last === undefined) {
@@ -277,6 +282,7 @@ export class Beats {
 // ones the space gives, each beaten on the jobs of every part, on the lane a long action holds.
 export function beatsOf(held: Parts, lane: Lane = unheld): Beats {
     return new Beats({
+        first: settling(held.settle),
         jobs: held.jobs,
         lane,
         names: async (context) => [...new Set([...held.here, ...(await held.machines(context))])],

@@ -20,7 +20,7 @@ import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.t
 import { unshared as kept } from './internal/domain/machine.ts';
 import { listedHere } from './internal/infrastructure/here/listed.ts';
 import type { Listed, Owned as Lists, Named } from './internal/infrastructure/here/listed.ts';
-import { holderOf } from './internal/infrastructure/own/holder.ts';
+import { claimsOf } from './internal/infrastructure/own/holder.ts';
 import { Host as OwnHost } from './internal/infrastructure/own/host.ts';
 import type { Home, Root, SSH } from './internal/infrastructure/own/host.ts';
 import { Keyed } from './internal/infrastructure/own/lockdown.ts';
@@ -170,19 +170,19 @@ export type Owned = {
 
 // value: the fleet of the engine's own, and what the engine alone asks of its host: whether a host key is pinned for a
 // machine of this Mac, the owner's ssh files written again, Spwn's block taken back from his ssh configuration, and a
-// build guest written down as Spwn's, sealed, and forgotten.
-export type OwnFleet = Fleet & {
-    readonly looking: typeof looking;
-    readonly wake: () => void;
-    readonly benches: OwnHost['benches'];
-    readonly holds: (context: Context, name: string) => ReturnType<typeof holderOf>;
-    readonly mark: (context: Context, name: string, image: string) => Promise<void>;
-    readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
-    readonly seal: (context: Context, name: string, system: string) => Promise<void>;
-    readonly spell: (context: Context) => Promise<void>;
-    readonly unled: (context: Context) => Promise<void>;
-    readonly unmark: (context: Context, name: string) => Promise<void>;
-};
+// build guest written down as Spwn's, proved by its identity, sealed, and forgotten, with the builds never finished.
+export type OwnFleet = Fleet &
+    ReturnType<typeof claimsOf> & {
+        readonly looking: typeof looking;
+        readonly wake: () => void;
+        readonly benches: OwnHost['benches'];
+        readonly mark: (context: Context, name: string, image: string) => Promise<void>;
+        readonly pinnedKey: (context: Context, line: string) => Promise<boolean>;
+        readonly seal: (context: Context, name: string, system: string) => Promise<void>;
+        readonly spell: (context: Context) => Promise<void>;
+        readonly unled: (context: Context) => Promise<void>;
+        readonly unmark: (context: Context, name: string) => Promise<void>;
+    };
 
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says.
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
@@ -235,7 +235,7 @@ export function own(given: Owned): OwnFleet {
     });
     return {
         ...fleet,
-        holds: async (context, name) => await holderOf(context, host.book, name),
+        ...claimsOf(host.book),
         mark: host.mark.bind(host),
         benches: host.benches,
         looking,

@@ -21,6 +21,9 @@ export function stateOf(image: Image): readonly [Tone, string] {
         case 'fetching': {
             return ['busy', 'Fetching…'];
         }
+        case 'interrupted': {
+            return ['warn', 'Left by an interrupted build'];
+        }
         case 'absent': {
             return ['off', 'Not on this device'];
         }
