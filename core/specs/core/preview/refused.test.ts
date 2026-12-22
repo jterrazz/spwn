@@ -1,17 +1,10 @@
 import { settled } from '@spwn/test/double';
 
+import { previewUnread } from '../../../machine/machine/contract/modes.ts';
 import { released } from '../__setup__/machines.ts';
-import type { Fleet } from '../__setup__/machines.ts';
-import { covered, create, file, pressing, preview } from './__setup__/pressing.ts';
+import { covered, create, file, pressing, preview, tried } from './__setup__/pressing.ts';
 
 afterEach(settled);
-
-// value: a create tied to a preview, its answer, and the machines there once it answered.
-async function tried(on: Fleet, ...words: readonly string[]) {
-    const [exit, , told] = await on.run('machines', 'create', 'dev', '--from', file, ...words);
-    const [, listed] = await on.run('machines', 'list');
-    return [exit, told.split(':')[0], listed.includes('"id":"dev"')];
-}
 
 describe('refused', () => {
     afterEach(released);
@@ -59,6 +52,27 @@ describe('refused', () => {
             [2, 'machine.preview-unread', false],
             [2, 'machine.preview-unread', false],
         ]);
+    });
+
+    // invariant: an engine keeps the last 32 previews it showed, and its refusal says that number.
+    test('a preview is forgotten once 32 others were shown, and the refusal says so', async () => {
+        // Given - a preview, then 31 others
+        const { on } = await pressing();
+        const { digest } = await preview(on);
+        const other = async (release: number) =>
+            await on.run('machinefile', 'preview', file, '--release', String(release));
+        for (let release = 1; release <= 31; release += 1) {
+            await other(release);
+        }
+        await create(on, digest, { name: 'lab', press: 'one' });
+
+        // When - one more is shown
+        await other(32);
+        const late = await tried(on, '--preview', digest, '--press', 'two');
+
+        // Then - it is kept until then, and its refusal names the limit
+        expect(late).toStrictEqual([2, 'machine.preview-unread', false]);
+        expect(previewUnread.when).toContain('32 others');
     });
 
     // invariant: one word ties one machine, never two.

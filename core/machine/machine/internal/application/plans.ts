@@ -56,7 +56,14 @@ function recordOf({ id }: Machine): string {
 }
 
 function removal(machine: Machine): string {
-    return `Delete ${titled(machine)}, its disk and everything on it`;
+    return `Delete ${titled(machine)}, its disk and everything on it, and forget what Spwn kept about it`;
+}
+
+// value: what a delete takes away: the record, and the guest of a machine that was made whole.
+function removed(machine: Machine): readonly string[] {
+    return machine.state === 'not-made'
+        ? [recordOf(machine)]
+        : [recordOf(machine), `vms/vms/${machine.id}`];
 }
 
 // invariant: a deletion foretold is refused where the deletion is: a machine that is not there, or one that runs.
@@ -67,7 +74,7 @@ export async function deletion(
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.name);
     deletable(machine);
-    return { steps: [removal(machine)], writes: [recordOf(machine)] };
+    return { steps: [removal(machine)], writes: removed(machine) };
 }
 
 // value: what a cleanup would delete, then what it would leave because it runs, one step each.
@@ -84,26 +91,26 @@ export async function cleaning(
             ...deleted.map(removal),
             ...running.map((one) => `Leave ${titled(one)}, which runs`),
         ],
-        writes: deleted.map(recordOf),
+        writes: deleted.flatMap(removed),
     };
 }
 
 function halted(machine: Machine): string {
-    return machine.state === 'running'
-        ? `Stop ${titled(machine)}, its disk kept; what runs on it and was not saved is lost`
-        : `Leave ${titled(machine)} stopped`;
+    return `Stop ${titled(machine)}, its disk kept; what runs on it and was not saved is lost`;
 }
 
+// value: what a stop does of the guest alone: no record of Spwn changes.
 export async function stopping(
     machines: Machines,
     context: Context,
     input: MachineInput,
 ): Promise<Plan> {
     const machine = await machines.machine(context, input.machine);
-    return {
-        steps: [halted(machine)],
-        writes: machine.state === 'running' ? [recordOf(machine)] : [],
-    };
+    const resting =
+        machines.host.settle === undefined
+            ? `Leave ${titled(machine)} stopped`
+            : `Leave ${titled(machine)} stopped, and settle what an interrupted start left on it`;
+    return { steps: [machine.state === 'running' ? halted(machine) : resting], writes: [] };
 }
 
 // invariant: a restart foretold is refused where the start after its stop is: two other machines running macOS.
@@ -138,5 +145,7 @@ export async function editing(
         ...(given.length === 0 ? [] : [`Give ${titled(machine)} ${given.join(', ')}`]),
         ...(name === machine.name ? [] : [`Rename ${titled(machine)} to ${name}, its id kept`]),
     ];
-    return { steps, writes: steps.length === 0 ? [] : [recordOf(machine)] };
+    return steps.length === 0
+        ? { steps: [`Leave ${titled(machine)} as it is`], writes: [] }
+        : { steps, writes: [recordOf(machine)] };
 }

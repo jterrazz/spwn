@@ -108,8 +108,8 @@ export class Plugins {
 
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
     // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
-    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder of the plan's own and
-    // removed after (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
+    // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep
+    // (156, QA-FINAL's N2). A script its maker serves is fetched as the install fetches it, named by its
     // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const { notices, planned } = await this.#installing(context, machine, input.plugin);

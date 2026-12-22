@@ -1,0 +1,125 @@
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Doubt } from '../../../contract/documents.ts';
+import { buildLeft, occupied, unproved } from '../../../contract/modes.ts';
+import { folded } from './found.ts';
+import type { ImageRecord } from './record.ts';
+
+// value: whose the guest under a name is: none is there, the one Spwn made, one it did not make and why that is known,
+// or one nothing can tell. `other` says its identity was read and differs. The identity is the one it has now, empty when it could not be read.
+export type Verdict =
+    | {
+          readonly guest: Guest;
+          readonly identity: string;
+          readonly is: 'doubtful';
+          readonly why: Doubt;
+      }
+    | { readonly guest: Guest; readonly identity: string; readonly is: 'ours' }
+    | {
+          readonly guest: Guest;
+          readonly is: 'strange';
+          readonly other: boolean;
+          readonly why: string;
+      }
+    | { readonly is: 'absent' };
+
+// value: what is kept of the guest under a name: whether a record names it, and that record when it can be read.
+export type Kept = {
+    readonly record: Pick<ImageRecord, 'foreign' | 'guest'> | undefined;
+    readonly recorded: boolean;
+};
+
+// value: why a guest is not Spwn's by the records and its spelling alone, or nothing when only its identity can tell.
+function stranger(name: string, guest: Guest, { record, recorded }: Kept): string | undefined {
+    if (!recorded || guest.name !== name) {
+        return 'no record says Spwn made it';
+    }
+    const lost = record?.guest === undefined && record?.foreign === true;
+    return lost ? 'the one Spwn made was found gone before' : undefined;
+}
+
+// invariant: the one place that says whose a guest is, for every route that deletes or replaces one. A name written in
+// another case is no guest of Spwn's, and beside such a one nothing is proved. An identity that proves the guest
+// outweighs an older mark.
+export async function judged(
+    context: Context,
+    opened: Hypervisor,
+    name: string,
+    kept: Kept,
+): Promise<Verdict> {
+    const all = await opened.guests(context);
+    const alike = all.filter((one) => folded(one.name) === name);
+    const guest = alike.find((one) => one.name === name) ?? alike[0];
+    if (guest === undefined) {
+        return { is: 'absent' };
+    }
+    const why = stranger(name, guest, kept);
+    if (why !== undefined) {
+        return { guest, is: 'strange', other: false, why };
+    }
+    const was = kept.record?.guest ?? '';
+    const identity = alike.length === 1 ? await identityOf(opened, context, name) : '';
+    const proof = provedBy(was, identity);
+    if (proof === 'other') {
+        return { guest, is: 'strange', other: true, why: 'it is not the one Spwn made' };
+    }
+    if (proof === 'same') {
+        return { guest, identity, is: 'ours' };
+    }
+    const unkept = kept.record !== undefined && was === '';
+    return { guest, identity, is: 'doubtful', why: unkept ? 'unkept' : 'unread' };
+}
+
+// value: why nothing can tell whose a guest is, as a person reads it before saying it may go.
+const doubts: Readonly<Record<Doubt, string>> = {
+    unkept: 'Spwn kept no identity of the guest it made there',
+    unread: 'Spwn could not compare it with the guest it made there',
+};
+
+const byHand = 'renaming that guest, or deleting it yourself, with Tart';
+
+// value: the command that deletes a guest nothing can tell, once the person named it for that.
+export function doubtfulOut(name: string): string {
+    return `spwn images delete ${name} --confirm ${name} --unproved ${name}`;
+}
+
+// value: the refusal of a doubtful guest until its name is typed, by the command that would then take it.
+export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }, run: string): Error {
+    return unproved.of(
+        `${name}: ${doubts[one.why]}, so the guest ${name} may not be Spwn's. It would go for good with its disk of ${one.guest.disk} GB`,
+        `\`${run}\` if nothing of yours is in it`,
+    );
+}
+
+// invariant: a guest that is not Spwn's is never removed, whatever is typed. A doubtful one is, once its name was typed
+// for that doubt.
+export function allowed(name: string, one: Verdict, typed: boolean): void {
+    if (one.is === 'strange') {
+        throw occupied.of(`${name}: a guest of that name is there, and ${one.why}`, byHand);
+    }
+    if (one.is === 'doubtful' && !typed) {
+        throw asks(name, one, doubtfulOut(name));
+    }
+}
+
+// value: the refusal of an image whose build guest or whose copy is not proved, with what frees that name.
+export function blocked(said: string, guest: string, one: Verdict): Error {
+    if (one.is === 'doubtful') {
+        return buildLeft.of(
+            `${said}, and ${doubts[one.why]}`,
+            `\`${doubtfulOut(guest)}\` if nothing of yours is in that guest`,
+        );
+    }
+    return buildLeft.of(
+        `${said}, and ${one.is === 'strange' ? one.why : 'it was gone a moment ago'}`,
+        byHand,
+    );
+}
+
+// value: the way out of a guest an interrupted build or update left that is not proved, as its row says it.
+export function outOf(guest: string, one: Verdict): string {
+    return one.is === 'doubtful'
+        ? `If nothing of yours is in ${guest}, run \`${doubtfulOut(guest)}\`. It removes that guest alone.`
+        : `The guest ${guest} is not one Spwn made. Rename it, or delete it yourself, with Tart.`;
+}

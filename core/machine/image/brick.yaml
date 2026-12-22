@@ -45,10 +45,13 @@ publishes:
             - { name: image, as: argument, of: images, required: true, subject: true }
         images.build:
             - { name: machinefile, as: argument, of: machinefile, many: true }
+            - { name: unproved, as: option, takes: text }
         images.update:
             - { name: image, as: argument, of: images }
+            - { name: unproved, as: option, takes: text }
         images.delete:
             - { name: image, as: argument, of: images, required: true, subject: true }
+            - { name: unproved, as: option, takes: text }
     records:
         - machine.images
     refuses:
