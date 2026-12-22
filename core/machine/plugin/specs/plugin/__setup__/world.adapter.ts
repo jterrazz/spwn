@@ -182,6 +182,9 @@ function listedOrInstalled(state: Held, brewed: readonly string[]): Ran | undefi
         const listed = [...state.held].filter((one) => one.startsWith(of));
         return { exit: 0, output: listed.map((one) => one.slice(of.length)).join('\n') };
     }
+    if (verb === 'uses' || kind === '--dry-run') {
+        return { exit: 0, output: '' };
+    }
     if (['install', 'upgrade'].includes(String(verb))) {
         if (verb === 'install' && state.held.has(`${of}${name}`)) {
             return { exit: 0, output: '' };

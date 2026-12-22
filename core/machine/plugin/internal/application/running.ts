@@ -2,15 +2,12 @@ import {
     tooLong,
     rootUnsupervised as unsupervisedBySystem,
 } from '../../../../engine/system/contract/errors.ts';
-import type { Command } from '../../../../engine/system/contract/local.ts';
-import type { Admin, Authorized } from '../../../../engine/system/contract/root.ts';
 import type { AsRoot } from '../../../../extension/key.ts';
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import { isGiven } from '../../../../kernel/confirmation/confirmation.ts';
 import { managerOutput } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { Step } from '../../../../kernel/step/step.ts';
 import type { Changed, Done, Install } from '../../contract/documents.ts';
 import {
     escalates,
@@ -21,6 +18,8 @@ import {
     unknownWrites,
 } from '../../contract/modes.ts';
 import { brewed } from '../domain/method.ts';
+import { besideNow } from './alongside.ts';
+import { authorized, command } from './authorizing.ts';
 import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
 import { heard } from './hearing.ts';
@@ -46,11 +45,6 @@ export type Carried = {
     readonly records: readonly Install[];
     readonly left: readonly LeftCopy[];
 };
-
-export function command(step: Step): Command {
-    const [program = '', ...args] = step.run();
-    return { args, program };
-}
 
 // invariant: a plan that holds a step whose writes cannot be said runs only once the owner gave the word for it.
 export function asked(context: Context, acts: readonly Act[]): void {
@@ -111,7 +105,7 @@ async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran>
 
 // value: one step as an answer says it, a plan's and a step that ran alike: the words a person approves, whether it
 // runs as root, and the files it may change, or why it cannot say them.
-export function doneOf(act: Act): Done {
+export function doneOf(act: Pick<Act, 'plugin' | 'step'>): Done {
     const [why, unknown] = act.step.unknown();
     return {
         does: act.step.does(),
@@ -197,6 +191,7 @@ export async function carry(
             }
             const { holder } = claim;
             const mine = await before(context, machine, act, { holder, record, update });
+            const beside = await besideNow(context, given, records, { act, update });
             const done = await execute(context, given, act);
             steps.push(doneOf(act));
             outputs.push(done.output.trim());
@@ -205,7 +200,7 @@ export async function carry(
                 brought: ({ exact }) => exact !== undefined && installedBy(exact, done, update),
                 mine,
             });
-            await renewed(context, given, records, { done, exact: act.exact, holder });
+            await renewed(context, given, records, { beside, done, exact: act.exact, holder });
         }
     } catch (error) {
         failed = errorOf(error);
@@ -218,29 +213,6 @@ export async function carry(
         records: [...records.values()],
         unsupervised: unsupervised(failed),
     };
-}
-
-async function authorized(
-    context: Context,
-    handed: Handed,
-    machine: Machine,
-    acts: readonly Act[],
-): Promise<Authorized | undefined> {
-    const admin: Admin[] = acts
-        .filter((act) => act.step.root())
-        .map((act) => ({ command: command(act.step), does: `${act.plugin}: ${act.step.does()}` }));
-    if (admin.length === 0) {
-        return undefined;
-    }
-    if (handed.root === undefined) {
-        throw rootRefused.of(machine.name());
-    }
-    try {
-        const port = await handed.root(context, machine);
-        return await port.authorize(context, admin);
-    } catch (error) {
-        throw rootRefused.because(machine.name(), error);
-    }
 }
 
 // invariant: one exact authorization covers the refresh and all manager steps. Release it on every exit.

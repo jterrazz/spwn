@@ -1,7 +1,19 @@
 import { writes } from '../../../../../kernel/step/step.ts';
-import type { Provider } from '../../../contract/provider.ts';
+import type { Moved, Provider } from '../../../contract/provider.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, fields, lines } from './read.ts';
+
+// value: what a simulation of apt replaces: a line `Inst <name> [<there>] (<to come> …)`; a new package has no version there.
+function moves(output: string): readonly Moved[] {
+    return output.split('\n').flatMap((line) => {
+        const { from, name, to } =
+            /^Inst (?<name>[^\s:]+)(?::\S+)? \[(?<from>[^\]]+)\] \((?<to>\S+)/u.exec(line)
+                ?.groups ?? {};
+        return name === undefined || from === undefined || to === undefined
+            ? []
+            : [{ from, name, to }];
+    });
+}
 
 const written = ['/usr', '/etc', '/var/lib/dpkg'];
 
@@ -52,6 +64,18 @@ function apart(names: readonly string[], output: string): ReadonlyMap<string, st
 export const apt: Provider = {
     can: { batch: true, behind: true, root: 'install', versions: 'names' },
     detect: ['apt-get', '--version'],
+    dry: {
+        asks: (asked, { options, update }) => [
+            'apt-get',
+            ...options,
+            '-s',
+            'install',
+            '--no-remove',
+            ...(update ? ['--only-upgrade'] : []),
+            ...asked.map((one) => `${one.name}=${one.version}`),
+        ],
+        moves,
+    },
     dump: {
         asks: ['apt-mark', 'showmanual'],
         holds: (output) => lines(output).map((name) => ({ name })),

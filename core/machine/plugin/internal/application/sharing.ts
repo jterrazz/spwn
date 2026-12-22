@@ -1,13 +1,14 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { renewedBeside } from './alongside.ts';
+import type { Beside } from './alongside.ts';
 import type { Exact } from './exact.ts';
 import type { Act } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, installedBy, whyLeft } from './receipts.ts';
+import { copyOf, whyLeft } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
-import { after } from './settling.ts';
 
 // invariant: a package several plugins name has one receipt, on the record of the plugin that brought it. An update
 // asked by another of them renews that receipt where it is, and only while it still matches the copy being updated.
@@ -30,25 +31,22 @@ async function holderOf(
     return rows.find((one) => holds(one) === now);
 }
 
-// value: the receipt of the copy an update just brought, renewed on the record of the plugin that holds it.
+// value: the receipts of the copies a command just brought besides those of its own record, each renewed on the record
+// that holds it: the package it names, held by another plugin (`holder`), and what moved with it (`beside`).
 export async function renewed(
     context: Context,
     at: { readonly handed: Handed; readonly machine: Machine },
     records: Map<string, Install>,
     given: {
+        readonly beside: readonly Beside[];
         readonly done: Ran;
         readonly exact: Exact | undefined;
         readonly holder: Install | undefined;
     },
 ): Promise<void> {
-    const { done, exact, holder } = given;
-    if (holder === undefined || exact === undefined || !installedBy(exact, done, true)) {
-        return;
-    }
-    const row = await after(context, { ...at, update: [] }, holder, { capture: true, exact });
-    if (records.has(holder.plugin)) {
-        records.set(holder.plugin, row);
-    }
+    const { beside, done, exact, holder } = given;
+    const own = holder === undefined || exact === undefined ? [] : [{ exact, row: holder }];
+    await renewedBeside(context, at, records, { beside: [...own, ...beside], done });
 }
 
 // invariant: an update takes the place of a copy, so it needs what a removal needs: a receipt that matches now, of its

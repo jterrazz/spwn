@@ -8,9 +8,10 @@ import { listing } from './held.ts';
 import type { Act } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, heldBy, saidLeft } from './receipts.ts';
+import { copyOf, heldBy } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 import { doneOf } from './running.ts';
+import { saidLeft } from './saying.ts';
 import { save } from './settling.ts';
 
 // value: a copy a record from before receipts says Spwn installed, as it stands now.
@@ -110,7 +111,7 @@ export async function confirmed(
     records: readonly Install[],
 ): Promise<Agreed> {
     if (claims.length === 0 || !isGiven(context)) {
-        return { begun: records, left: saidLeft(claims), ran: [] };
+        return { begun: records, left: await saidLeft(context, machine, claims), ran: [] };
     }
     const rows = new Map<string, Install>();
     const left: LeftCopy[] = [];
@@ -118,8 +119,9 @@ export async function confirmed(
     for (const claim of claims) {
         const { copy, name, plugin, way } = claim;
         const row = rows.get(plugin) ?? now.find((one) => one.plugin === plugin && one.way === way);
-        if (row === undefined || (await copyOf(context, machine, way, name)) !== copy) {
-            left.push({ name, plugin, way, why: 'changed' });
+        const there = await copyOf(context, machine, way, name);
+        if (row === undefined || there !== copy) {
+            left.push({ name, plugin, way, why: there === undefined ? 'unreadable' : 'changed' });
             continue;
         }
         const receipt = { confirmed: true, copy, name };
@@ -133,7 +135,11 @@ export async function confirmed(
         const row = rows.get(record.plugin);
         return row?.way === record.way ? withReceipts(record, row.receipts ?? []) : record;
     });
-    return { begun, left: saidLeft(left), ran: rows.size === 0 ? [] : acts };
+    return {
+        begun,
+        left: await saidLeft(context, machine, left),
+        ran: rows.size === 0 ? [] : acts,
+    };
 }
 
 // value: the answer of an install, with the act a person's word ran first and what it left.

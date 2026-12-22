@@ -99,7 +99,7 @@ export class Plugins {
         });
         const { needed } = planned;
         const { acts } = await confirming(context, machine, records, needed);
-        const steps = [...acts, ...refreshed(planned.acts)].map(doneOf);
+        const shown = [...acts, ...refreshed(planned.acts)];
         const scripts = scriptsOf(planned.acts);
         const notices = [
             ...planned.notices.map((notice) => notice.says),
@@ -109,9 +109,9 @@ export class Plugins {
             ),
         ];
         return {
-            digest: digestOf(machine.name(), steps, scripts),
+            digest: digestOf(machine.name(), shown),
             machine: machine.name(),
-            steps,
+            steps: shown.map(doneOf),
             ...(notices.length === 0 ? {} : { notices }),
         };
     }
@@ -177,8 +177,12 @@ export class Plugins {
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
         const at = { handed: this.#handed, machine };
         const { here, left: gone } = await unlessGone(context, this.#handed, machine, chosen);
-        const updates = await updatedAll(context, this.#handed, machine, here);
-        const { acts, left } = await rightful(context, at, here, updates);
+        const { acts, besides, left } = await updatedAll(
+            context,
+            at,
+            here,
+            async (all) => await rightful(context, at, here, all),
+        );
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
             records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
@@ -189,7 +193,7 @@ export class Plugins {
             },
         });
         const moved = await settled(context, at, carried);
-        const says = gone.map((one) => one.says);
+        const says = [...gone, ...besides].map((one) => one.says);
         return says.length === 0
             ? moved
             : { ...moved, notices: [...says, ...(moved.notices ?? [])] };

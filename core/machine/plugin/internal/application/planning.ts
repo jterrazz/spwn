@@ -8,6 +8,7 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
+import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
@@ -20,9 +21,10 @@ import { actsOf } from './later.ts';
 import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { heldBefore, legacy, unlessTaken } from './receipts.ts';
+import { heldBefore } from './receipts.ts';
 import type { Left } from './receipts.ts';
 import type { Policies } from './resolving.ts';
+import { legacy, saidStays } from './saying.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
@@ -90,6 +92,7 @@ type Requirements = {
     readonly record?: Install;
     readonly method?: Method;
     readonly fresh?: (name: string) => boolean;
+    readonly there?: (name: string) => boolean;
     readonly left: readonly string[];
 };
 
@@ -120,7 +123,7 @@ async function requirements(
         return { method, left: [] };
     }
     const record = { added: [], ...at, ...base, names: required };
-    const left = legacy(at);
+    const left = await legacy(context, machine, at);
     const inventory =
         by !== 'apt' && brought.has(by) ? undefined : await inventoryOf(context, machine, by);
     const retry = at?.source === one.source;
@@ -136,7 +139,12 @@ async function requirements(
             before: heldBefore(record, at, inventory),
             begun: true,
         },
-        ...(inventory ? { fresh: (name: string) => !planned(name) && !inventory.known(name) } : {}),
+        ...(inventory
+            ? {
+                  fresh: (name: string) => !planned(name) && !inventory.known(name),
+                  there: inventory.installed,
+              }
+            : {}),
         left,
     };
 }
@@ -167,7 +175,7 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, left } = await requirements(context, machine, one, {
+    const { record, method, fresh, left, there } = await requirements(context, machine, one, {
         ...against,
         at,
         plans,
@@ -180,22 +188,17 @@ async function plannedOne(
         fetches: against.fetches && fetchable(context, changed),
     });
     const marked = changed === undefined ? {} : { changed };
-    const { acts, notices } = await actsOf(
-        context,
-        machine,
-        { ...one, method },
-        {
-            ...against,
-            body,
-            ...marked,
-        },
-    );
+    const given = { ...against, body, ...marked };
+    const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
+    const already = at === undefined && against.marks !== true ? there : undefined;
     return [
         acts.map((act) => ({
             ...act,
             ...marked,
-            ...(fresh && act.exact ? { fresh: fresh(act.exact.name) } : {}),
+            ...(act.exact
+                ? standing(act.step, act.exact, { already, fresh, plugin: one.name })
+                : {}),
         })),
         record,
         [...notices, ...left],
@@ -288,6 +291,6 @@ export async function removals(
         const kept = (record.receipts ?? []).filter((one) => needed(one.name));
         removing.push(withReceipts(record, kept));
     }
-    notices.push(...unlessTaken(left, acts));
+    notices.push(...(await saidStays(context, machine, left, acts)));
     return { acts, needed: [], notices, records: removing };
 }
