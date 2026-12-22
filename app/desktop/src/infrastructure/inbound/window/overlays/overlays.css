@@ -697,6 +697,7 @@
     bottom: var(--sp4);
     z-index: 89;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--sp3);
     max-width: min(520px, calc(100vw - 32px));
@@ -710,6 +711,7 @@
 }
 
 .act-result span {
+    flex: 1 1 240px;
     max-height: 30vh;
     overflow: auto;
     overflow-wrap: anywhere;

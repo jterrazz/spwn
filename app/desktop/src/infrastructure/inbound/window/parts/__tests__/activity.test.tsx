@@ -123,7 +123,7 @@ describe('activity', () => {
             expect(activity).not.toMatch(/Calm|Overloaded|% now/u);
             expect(chart).not.toMatch(/>now<\/span>|class="hi"/u);
             expect([
-                command.includes(`Load Last read ${read}`) && !command.includes('No reading'),
+                command.includes(`Load Last read ${read}`) && !command.includes('Load No reading'),
                 activity.includes(`No reading Last read ${read}`),
                 command.includes('— No reading of free memory.'),
                 activity.includes(time),
@@ -141,7 +141,7 @@ describe('activity', () => {
 
         // Then - the bars and their age, or neither
         expect(command.includes('Last read')).toBe(dated);
-        expect(command.includes('No reading')).toBe(!dated);
+        expect(command.includes('Load No reading')).toBe(!dated);
         expect(drawn > 0).toBe(dated);
     });
 
