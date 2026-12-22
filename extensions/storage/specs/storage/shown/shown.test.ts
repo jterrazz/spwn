@@ -1,11 +1,14 @@
 import { newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
+import type { Home } from '@spwn/core/extension';
 import { settled } from '@spwn/test/double';
 import { existsSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { storage } from '../../../extension.ts';
+import { erase } from '../../../internal/application/acts.ts';
 import { cleared, laid, mac, npmHome } from '../__setup__/homes.ts';
+import { context } from '../__setup__/said.ts';
 
 // value: the erase of npm's folder as a face asks it on the wire, with what it was given back.
 async function erased(here: Machine, word: Readonly<Record<string, unknown>>): Promise<string> {
@@ -75,6 +78,31 @@ describe('shown', () => {
 
         // Then - it is erased
         expect([code, existsSync(join(root, '.npm'))]).toStrictEqual(['', false]);
+    });
+
+    test('a folder put at the place once the erase looked is refused by the home, and kept', async () => {
+        // Given - a home where another folder takes the place right before the one shown is erased
+        const root = laid(npmHome);
+        const here = newMachine(mac, storage()).homed(root);
+        const held = await here.home(context);
+        const swapping: Home = {
+            ...held,
+            erase: async (asked, folder, identity) => {
+                replaced(root);
+                await held.erase(asked, folder, identity);
+            },
+        };
+        Object.assign(here, { home: async () => await Promise.resolve(swapping) });
+
+        // When - it is erased
+        const refused = await erase(context, here, { plugin: 'npm' }).then(() => 'erased', String);
+
+        // Then - it is refused as changed, and both folders are there
+        expect(refused).toContain('system.changed');
+        expect([
+            existsSync(join(root, '.npm', 'new')),
+            existsSync(join(root, 'aside', '_logs', 'a.log')),
+        ]).toStrictEqual([true, true]);
     });
 
     test('a name typed with no mark, as a script does, erases what is there as before', async () => {

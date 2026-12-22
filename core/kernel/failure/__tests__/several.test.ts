@@ -25,18 +25,23 @@ describe('several', () => {
     test('what a failure left is added after its subject, its cause and its repair kept', () => {
         // Given - a failure with a cause and one with a repair of its own
         const cause = new Error('no disk');
-        const own = new FailureError(broke, 'dev', undefined, 'spwn doctor');
+        const own = new FailureError(broke, 'dev', undefined, {
+            seen: 'mark',
+            suggestion: 'spwn doctor',
+        });
 
         // Then - both say more, and nothing they said is lost
         expect([
             broke.because('dev', cause).adding('not tried: lab').message,
             broke.because('dev', cause).adding('not tried: lab').unwrap(),
             own.adding('not tried: lab').repair,
+            own.adding('not tried: lab').seen,
             own.adding('').message,
         ]).toStrictEqual([
             'a.broke: dev; not tried: lab: no disk',
             cause,
             own.repair,
+            'mark',
             'a.broke: dev',
         ]);
     });

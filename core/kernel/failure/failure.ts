@@ -90,10 +90,11 @@ export class FailureError extends Error {
         this.#suggestion = suggestion;
     }
 
-    // value: the same failure about more, said after its own subject: what it left undone.
+    // value: the same failure about more, said after its own subject: what it left undone. It keeps the mark it carries.
     adding(more: string): FailureError {
         const subject = [this.subject, more].filter((said) => said !== '').join('; ');
-        return new FailureError(this.mode, subject, this.#cause, this.#suggestion);
+        const own = this.#suggestion === undefined ? {} : { suggestion: this.#suggestion };
+        return new FailureError(this.mode, subject, this.#cause, { ...own, seen: this.seen });
     }
 
     error(): string {

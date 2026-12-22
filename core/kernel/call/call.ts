@@ -66,8 +66,7 @@ function declared(meta: Meta, thrown: unknown): unknown {
     return undeclared.because(meta.name, thrown);
 }
 
-// invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
-// only to ask: a word given runs the call whatever it would have seen, at once, so calls run in the order they came.
+// invariant: what a call sees is read only to ask: a word given runs it at once, so calls run in the order they came.
 async function unanswered(
     bound: Bound,
     context: Context,
