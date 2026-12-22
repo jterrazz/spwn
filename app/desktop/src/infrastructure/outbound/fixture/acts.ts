@@ -48,7 +48,10 @@ function upkept(run: Running): Ran {
 }
 
 function awaken(run: Running): Ran {
-    run.state.awake = hm(run.now() + 4 * 3_600_000);
+    const term = text(run.call, 'for');
+    run.state.awake = term.startsWith('until ')
+        ? term.slice('until '.length)
+        : hm(run.now() + Number.parseInt(term, 10) * 3_600_000);
     run.changed();
     return said(`${nameOf(run.state, text(run.call, 'device'))} stays awake`);
 }

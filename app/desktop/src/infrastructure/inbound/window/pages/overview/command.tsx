@@ -19,7 +19,7 @@ import { useAct, usePost } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
+import { rulesTile, served, valueOf, verdictAge } from './post.ts';
 import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 
@@ -167,10 +167,9 @@ export function CommandPost(): ReactElement {
     if (devices.kind !== 'read') {
         return <Waiting devices={devices} />;
     }
-    const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
     const rooms = (
-        <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
+        <Rooms devices={view.devices} open={open} operations={view.operations} />
     );
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (

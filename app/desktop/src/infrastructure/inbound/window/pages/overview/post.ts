@@ -104,16 +104,6 @@ export function rulesTile(
     };
 }
 
-// value: every computer of the fleet counted once: each device, and each machine it serves.
-export function everyOne(devices: readonly Device[]): number {
-    return devices.reduce((sum, device) => sum + 1 + (servedOf(device.machines)?.length ?? 0), 0);
-}
-
-// value: the Rooms button that opens Machines: every one counted once there are several, the page's name for one.
-export function machinesLabel(all: number): string {
-    return all > 1 ? `All ${String(all)} machines` : 'Machines';
-}
-
 // value: when the fleet's checks were last read: the latest instant any check was read at.
 export function lastCheck(health: readonly MachineChecks[] | undefined): number | undefined {
     const instants = (health ?? []).flatMap(

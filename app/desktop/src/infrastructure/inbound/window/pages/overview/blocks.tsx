@@ -19,7 +19,7 @@ import type { Strain } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { useActivity } from '../../parts/readings.ts';
 import { onEnter } from './linked.ts';
-import { checksTile, jobsOf, machinesLabel, roomOf, rulesTile } from './post.ts';
+import { checksTile, jobsOf, roomOf, rulesTile } from './post.ts';
 import type { Job, Room } from './post.ts';
 import { Spark } from './spark.tsx';
 import { SummaryTile } from './tiles.tsx';
@@ -180,12 +180,10 @@ export function Summary({
 }
 
 export function Rooms({
-    all,
     devices,
     open,
     operations,
 }: {
-    readonly all: number;
     readonly devices: readonly Device[];
     readonly open: (route: Route) => void;
     readonly operations: readonly Operation[];
@@ -194,13 +192,13 @@ export function Rooms({
         <Section
             action={
                 <Button
-                    label={machinesLabel(all)}
+                    label="See devices"
                     press={() => {
-                        open({ page: 'machines', query: {} });
+                        open({ page: 'devices' });
                     }}
                     small
                 >
-                    Machines
+                    See devices
                 </Button>
             }
             bare

@@ -300,6 +300,28 @@ describe('exposed', () => {
         expect(asked.every((one) => JSON.stringify(one.word) === '{}')).toBe(true);
     });
 
+    test('a keep-awake that ends another day says so', () => {
+        // Given - a day asked for, just begun
+        const { engine, fleet } = told();
+        const kept = heard(fleet.awake('this-mac'));
+        engine.of('awake.show')[0]?.tell(
+            line({
+                answer: {
+                    battery: false,
+                    kept: { battery: false, for: 86_400, left: 86_400, lid: false },
+                    machine: 'this-mac',
+                    'on-battery': false,
+                    percent: 0,
+                },
+            }),
+        );
+
+        // Then - never an hour that reads as the one just past
+        expect(valueOf(last(kept))).toMatchObject({
+            kept: { at: expect.stringMatching(/^tomorrow, \d\d:\d\d$/u), kind: 'until' },
+        });
+    });
+
     test('an answer is as old as its reading, or as its hearing when the engine gives no time it can have been', () => {
         // Given - a keep-awake of two hours read a quarter of an hour ago, one undated, one from a clock ahead
         const { engine, fleet } = told();

@@ -1,16 +1,23 @@
 import type { Call } from './model.ts';
-import { plural } from './said.ts';
 import type { Said, View } from './viewed.ts';
 import { deviceName, placed, plain, text } from './viewed.ts';
 
-const termOf = (term: string): string =>
-    term.endsWith('h') ? plural(Number(term.slice(0, -1)), 'hour') : term;
+// value: how long a device may be kept awake, as the act takes it (extensions/awake/contract/awake.ts: 1m to 24h, or
+// value: `until` an hour of its clock) and as a person says it. No term is without end: a day is the longest.
+export const TERMS: readonly (readonly [term: string, said: string])[] = [
+    ['1h', 'for 1 hour'],
+    ['4h', 'for 4 hours'],
+    ['until 0:00', 'until midnight'],
+    ['24h', 'for 24 hours'],
+];
+
+const termOf = (term: string): string => TERMS.find(([one]) => one === term)?.[1] ?? term;
 
 export function heldAwake(call: Call, view: View): Said {
     const device = text(call, 'device');
     return plain(device, {
         body: 'It will not sleep when idle before then. You can stop it sooner from here.',
-        title: `Keep ${deviceName(view, device)} awake for ${termOf(text(call, 'for'))}?`,
+        title: `Keep ${deviceName(view, device)} awake ${termOf(text(call, 'for'))}?`,
         verb: 'Keep awake',
     });
 }

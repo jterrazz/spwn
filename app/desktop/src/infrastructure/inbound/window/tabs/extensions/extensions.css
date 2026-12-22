@@ -565,6 +565,15 @@
 .row > .cmdline {
     flex: 1;
 }
+.hold {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp2);
+}
+.hold > .btn {
+    margin: 0;
+}
 .other-jobs {
     border-top: 1px solid var(--hair);
 }

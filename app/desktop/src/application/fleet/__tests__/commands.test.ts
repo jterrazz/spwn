@@ -73,6 +73,10 @@ describe('commands', () => {
             call('awake.keep', { device: 'This Mac', for: '4h' }),
             'spwn-next awake keep 4h --on "This Mac"',
         ],
+        [
+            call('awake.keep', { device: 'mini', for: 'until 0:00' }),
+            'spwn-next awake keep until 0:00 --on mini',
+        ],
         [call('awake.off', { device: 'mini' }), 'spwn-next awake off --on mini'],
         [
             call('servers.enable', { machine: 'This Mac' }),

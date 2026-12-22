@@ -1,6 +1,6 @@
 import { Section, ShareBar } from '@spwn/components/graphite';
 import type { Slot } from '@spwn/components/graphite';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { lineAt } from '../../../../../application/fleet/commands.ts';
@@ -8,6 +8,7 @@ import type {
     Awake as AwakeRead,
     Kept as KeptOf,
 } from '../../../../../application/fleet/exposed.ts';
+import { TERMS } from '../../../../../application/fleet/held.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
@@ -41,8 +42,38 @@ function figureOf(kept: KeptOf | undefined): string {
     return kept.kind === 'awake' ? 'Awake now' : 'May sleep';
 }
 
-// value: how long a press keeps a device awake, well under the day the engine allows.
-const TERM = '4h';
+// value: a while chosen in place, then asked: four hours unless another is picked.
+function Hold({ here }: { readonly here: Here }): ReactElement {
+    const { id } = here.spot;
+    const [term, pick] = useState('4h');
+    const call = { inputs: { device: id, for: term }, name: 'awake.keep' };
+    return (
+        <>
+            {here.held.fleet.built(call.name, call) ? (
+                <div className="hold">
+                    <select
+                        aria-label="How long"
+                        className="fsel"
+                        onChange={(event) => {
+                            pick(event.target.value);
+                        }}
+                        value={term}
+                    >
+                        {TERMS.map(([one, said]) => (
+                            <option key={one} value={one}>
+                                {capital(said)}
+                            </option>
+                        ))}
+                    </select>
+                    <Offer call={call} here={here}>
+                        Keep awake…
+                    </Offer>
+                </div>
+            ) : null}
+            <InTerminal line={lineAt(`awake keep ${term} --on {place}`, id)} />
+        </>
+    );
+}
 
 // value: what the owner can do about it: hold it for a while, or let it sleep again.
 function Way({
@@ -55,20 +86,16 @@ function Way({
     if (kept === 'awake') {
         return null;
     }
+    if (kept === 'may-sleep') {
+        return <Hold here={here} />;
+    }
     const { id } = here.spot;
-    return kept === 'until' ? (
+    return (
         <>
             <Offer call={{ inputs: { device: id }, name: 'awake.off' }} here={here}>
                 Stop keeping awake…
             </Offer>
             <InTerminal line={lineAt('awake off --on {place}', id)} />
-        </>
-    ) : (
-        <>
-            <Offer call={{ inputs: { device: id, for: TERM }, name: 'awake.keep' }} here={here}>
-                Keep awake for 4 hours…
-            </Offer>
-            <InTerminal line={lineAt(`awake keep ${TERM} --on {place}`, id)} />
         </>
     );
 }
