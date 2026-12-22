@@ -36,29 +36,33 @@ afterEach(async () => {
 
 // value: the folder of state of a proof, held as the engine holds its own, taken away with the proof.
 async function stateOf() {
-    const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'vaulted-'));
+    const temporary = realpathSync(tmpdir());
+    const scratch = mkdtempSync(join(temporary, 'vaulted-'));
     made.push(scratch);
     const state = join(scratch, 'state');
-    const told = await createSystem(kernel).opened(state, scratch);
-    if ('refused' in told) {
-        throw new Error(told.refused);
+    const system = await createSystem(kernel).opened(state, scratch);
+    if ('refused' in system) {
+        throw new Error(system.refused);
     }
-    const folder = await told.local.held(state);
+    const folder = await system.local.held(state);
     if (typeof folder === 'string') {
         throw new TypeError(folder);
     }
-    return { folder, uid: told.local.uid };
+    return { folder, uid: system.local.uid };
 }
 
 async function none(): Promise<never> {
     return await Promise.reject(new Error('not asked by this proof'));
 }
 
+// value: what the door answers of an item: it is there, or errSecItemNotFound.
+async function told(there: boolean): Promise<Kept<undefined>> {
+    return await Promise.resolve(there ? { value: undefined } : { status: -25_300 });
+}
+
 // value: the door's keychain acts over the names of the items alone.
 function doorOf(): KeychainDoor {
     const items = new Set<string>();
-    const told = async (there: boolean): Promise<Kept<undefined>> =>
-        await Promise.resolve(there ? { value: undefined } : { status: -25_300 });
     return {
         add: async (_path, item) => {
             items.add(item);

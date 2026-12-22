@@ -278,7 +278,12 @@ describe('keychain', () => {
             `keychain.locked: ${file}`,
             `keychain.untrusted: vault.a in ${file}`,
         ]);
-        expect(door.asked.map((one) => one.act)).toStrictEqual(['holds', 'holds', 'holds', 'holds']);
+        expect(door.asked.map((one) => one.act)).toStrictEqual([
+            'holds',
+            'holds',
+            'holds',
+            'holds',
+        ]);
     });
 
     test('an item another build kept fails as untrusted on every act, never as locked, and a keep leaves it as it was', async () => {
