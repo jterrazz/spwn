@@ -59,12 +59,7 @@ describe('mounted', () => {
         const beside = await refusal(door.erase(context, '.npm'));
 
         // Then - each is refused with every file there, and the last one goes
-        expect(said).toStrictEqual([
-            inIt,
-            inMoved,
-            inIt,
-            inMoved,
-        ]);
+        expect(said).toStrictEqual([inIt, inMoved, inIt, inMoved]);
         expect(whole).toStrictEqual(['x', 'theirs', []]);
         expect([beside, existsSync(join(at, '.npm'))]).toStrictEqual(['kept', false]);
     });
