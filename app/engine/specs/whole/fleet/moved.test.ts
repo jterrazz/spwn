@@ -16,7 +16,7 @@ const on = ['--on', 'dev'];
 const moved = [2, 'library.clone-moved', ''] as const;
 
 describe('moved', () => {
-    test('a clone that moved is said by the Library in every call that reads it, a removal needs none of it, and taking its commit lets them work', async () => {
+    test('a clone that moved is said by the Library in every call that reads it, a validation names the clone, a removal needs none of it, and taking its commit lets them work', async () => {
         // Given - an Ubuntu that follows a file of a clone and holds its plugin, the clone at a commit not taken yet
         const { engine, place } = await openedOver('linux');
         await started(place);
@@ -32,7 +32,6 @@ describe('moved', () => {
             ['machinefile', 'explain', ...on],
             ['machinefile', 'plan', ...on],
             ['machinefile', 'diff', ...on],
-            ['machinefile', 'validate', '@fleet/dev', ...on],
             ['checks', 'run', ...on],
             ['settings', 'levels', ...on],
         ];
@@ -49,6 +48,7 @@ describe('moved', () => {
         // When - each call that reads the clone is asked, the plugin is removed, the commit is taken, and each is read again
         const refused = [...reads, ...acts].map((words) => refusal(asked(place, ...words)));
         const needs = asked(place, 'overview', 'show', ...on).stdout;
+        const validated = asked(place, 'machinefile', 'validate', '@fleet/dev', ...on);
         const removed = asked(
             place,
             'plugins',
@@ -79,6 +79,8 @@ describe('moved', () => {
             [...reads, ...acts].map(() => moved),
         ]);
         expect(needs).not.toContain('not a document of keys');
+        expect(refusal(validated)).toStrictEqual([2, 'machinefile.invalid', '']);
+        expect(validated.stdout).toContain('until you take that commit: fleet');
         expect([removed, taken, applied].map((ran) => refusal(ran))).toStrictEqual([
             done,
             done,
