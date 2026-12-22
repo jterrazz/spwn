@@ -8,8 +8,6 @@ const file = 'specs/architecture/__setup__/declared/planned.ts';
 export const unplanned: Readonly<Record<string, string>> = {
     'accounts.sign-in':
         'it opens the page of the provider and waits for its code: the person does each step, and stops before any by leaving it',
-    'accounts.sign-out': 'owed: the files and the keychain items it takes away',
-    'automations.remove': 'owed: the job it stops and the file it deletes',
     'awake.keep': 'one switch with a term the command writes, which ends by itself',
     'awake.off': 'one switch, given back by `awake keep`',
     'engine.beat':
@@ -27,7 +25,6 @@ export const unplanned: Readonly<Record<string, string>> = {
         'it writes one new file of the person, whose path it answers, and refuses a name already taken',
     'machinefile.unfollow':
         'it forgets the name of one file and removes nothing: its sentence says the machine and that nothing goes',
-    'machines.cp': 'owed: the files it copies and what it replaces',
     'machines.exec': 'it runs the very words the person wrote, whose effect Spwn cannot know',
     'machines.keep': 'one switch: the machine it names is no throwaway any more',
     'machines.rebuild': 'it is refused whatever it is asked, and changes nothing',
@@ -46,12 +43,10 @@ export const unplanned: Readonly<Record<string, string>> = {
     'rules.disable': 'one switch, and its sentence says what the rule no longer does',
     'rules.enable': 'one switch, and its sentence says what the rule will do',
     'servers.disable': 'one switch: the machine keeps running, and nothing is deleted',
-    'servers.enable': 'owed: what starts with the Mac, and what is watched',
     'sources.add':
         'the command writes the name and the address it follows, and `sources remove` takes it back',
     'sources.remove':
         'its sentence names the source; nothing is deleted, and `sources add` follows it again',
-    'sources.update': 'owed: the files that would change, each as added, changed or gone',
     'upkeep.set': 'one hour, which the command writes',
 };
 

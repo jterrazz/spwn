@@ -116,14 +116,16 @@ const beyond = new Set([
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
 // engine's clock, which dates a reading; `Prepared.notices`, what a key's plan says with no step (the
 // setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
-// says beside them, and what a step says it left; and `History.owes`, what a fresh start must not forget.
+// says beside them, and what a step says it left; `Machine.fileNaming`, the file that decides a switch, which a plan
+// reads and `turn` alone answered; `Machine.turnedHere`, whether a machine has a switch of its own, which a plan reads to
+// name the one `turn` would write; and `History.owes`, what a fresh start must not forget.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['Page', ['emptyWhen']],
     ['Extension', ['adapters', 'leaves']],
     ['History', ['owes']],
     ['Job', ['acts', 'every']],
     ['Key', ['left', 'notices']],
-    ['Machine', ['address', 'facts', 'now']],
+    ['Machine', ['address', 'facts', 'fileNaming', 'now', 'turnedHere']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it
