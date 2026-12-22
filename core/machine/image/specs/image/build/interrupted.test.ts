@@ -4,7 +4,12 @@ import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Image } from '../../../contract/documents.ts';
 import { buildLeft } from '../../../contract/modes.ts';
-import { buildsLeft, leftOf, settled, taken } from '../../../internal/infrastructure/own/interrupted.ts';
+import {
+    buildsLeft,
+    leftOf,
+    settled,
+    taken,
+} from '../../../internal/infrastructure/own/interrupted.ts';
 import { base, builder, code, devFile, devGuest, from, plant } from '../__setup__/images.ts';
 import { answering } from './__setup__/replaced.ts';
 
@@ -134,15 +139,17 @@ describe('interrupted', () => {
         const left = await leftOf(context, leaving);
 
         // When - it is handed to be removed
-        const refused = Promise.all(
+        const refused = await Promise.all(
             left.map(async (one) => {
                 await taken(context, leaving, one);
             }),
-        );
+        ).then(() => 'taken', String);
 
         // Then - it is refused by its name, and it stands
-        await expect(refused).rejects.toThrow(devGuest);
-        expect(await standing()).toStrictEqual([devGuest, 'dev', 'neighbor']);
+        expect([refused.includes(devGuest), await standing()]).toStrictEqual([
+            true,
+            [devGuest, 'dev', 'neighbor'],
+        ]);
     });
 
     test.each(['none', 'other'] as const)(
