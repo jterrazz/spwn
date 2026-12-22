@@ -24,7 +24,7 @@ const why =
 
 // value: what the plain list says, by what is wrong with the tart: the machine unread and why under it, or nothing.
 const plain = {
-    'hypervisor.tart-missing': [0, `name\tdev\nstate\tunread\n${why}\n`],
+    'hypervisor.tart-missing': [0, `dev\tunread\n${why}\n`],
     'hypervisor.tart-untrusted': [1, ''],
 };
 
