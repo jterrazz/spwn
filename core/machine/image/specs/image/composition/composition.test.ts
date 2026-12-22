@@ -3,8 +3,8 @@ import { inProcess } from '../../../../../kernel/record/process.ts';
 import { kept } from '../../../../../kernel/record/record.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
-import { pinned as fetchedNames, own, reclaimable, store } from '../../../composition.ts';
-import { fixedNames, remove } from '../../../contract/images.ts';
+import { own, reclaimable, store } from '../../../composition.ts';
+import { remove } from '../../../contract/images.ts';
 import { Built, clock, pinned, plantAt, xcode } from '../__setup__/images.ts';
 
 const context = background();
@@ -37,23 +37,19 @@ describe('composition', () => {
         ]);
     });
 
-    test('a delete says a guest made by hand goes too, under each name this build fetches and no other', () => {
-        // Given - the names this build fetches, and one it builds
+    test('a delete says what goes, the image or what an interrupted build left', () => {
+        // Given - an image, a build guest and a copy
 
         // When - the delete of each is confirmed
-        const said = [...fetchedNames, 'dev', 'build-dev'].map(
-            (image) => remove.confirm({ image }).consequence,
+        const said = ['macos', 'build-dev', 'next-macos'].map(
+            (image) => remove.confirm({ image, unproved: '' }).consequence,
         );
 
-        // Then - the contract's own list of names is the build's, and a built image takes no guest of another
-        expect([fixedNames, said]).toStrictEqual([
-            fetchedNames,
-            [
-                'the image macos, until it is fetched or built again. A guest named macos that Spwn did not make goes too, with its disk',
-                'the image macos-xcode, until it is fetched or built again. A guest named macos-xcode that Spwn did not make goes too, with its disk',
-                'the image dev, until it is fetched or built again',
-                'what has the name build-dev, with its disk: the guest an interrupted build left, or the image of that name',
-            ],
+        // Then - none says that a guest Spwn did not make goes
+        expect(said).toStrictEqual([
+            'the image macos, until it is fetched or built again',
+            'what has the name build-dev, with its disk: the guest an interrupted build left, or the image of that name',
+            'what has the name next-macos, with its disk: the new copy an interrupted update left, or the image of that name',
         ]);
     });
 

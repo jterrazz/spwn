@@ -66,14 +66,14 @@ export const unnamed = new Mode({
 });
 export const question: Question = { call: initCall, input: 'name', refused: unnamed };
 
-// value: an engine whose Mac has no name, which refuses `init` with none given, and answers every other command with
+// value: an engine whose Mac has no name, which refuses `init` with none given, about what it is told, and answers every other command with
 // its words.
-export function unnamedMac(asked: string[][]): Engine {
+export function unnamedMac(asked: string[][], about = ''): Engine {
     return {
         ask: async (_context, words, each: (answer: Answer) => void) => {
             asked.push([...words]);
             if (words[0] === 'init' && !words.includes('--name')) {
-                throw unnamed.of('');
+                throw unnamed.of(about);
             }
             each({ call: '', document: undefined, words: `${words.join(' ')}\n` });
             await Promise.resolve();

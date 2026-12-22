@@ -8,12 +8,13 @@ import { saying } from './said.ts';
 // the image whose new copy only has its name left to take.
 export async function left(context: Context, store: Store): Promise<readonly Image[]> {
     const remains = await saying('what interrupted builds left', store.left(context));
-    return remains.map(({ name, repair, source }) => ({
+    return remains.map(({ name, repair, source, unproved }) => ({
         name,
         repair,
         source,
         state: interrupted,
         system: '',
+        ...(unproved === undefined ? {} : { unproved }),
     }));
 }
 

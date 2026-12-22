@@ -1,12 +1,15 @@
 import { exclusiveMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
+import type { Doubt } from '../../../contract/documents.ts';
 import { nextGuestOf } from '../../domain/image.ts';
 import type { Naming } from './found.ts';
 import { sight } from './found.ts';
 import type { Leaving } from './interrupted.ts';
 import type { ImageRecord } from './record.ts';
 import { settle } from './replacing.ts';
+import { judged, outOf } from './verdict.ts';
+import type { Verdict } from './verdict.ts';
 
 // value: what is read to say which copies an engine that died left beside the images.
 export type Copying = Leaving & {
@@ -22,6 +25,7 @@ type Half = {
     readonly image: string;
     readonly proved: boolean;
     readonly record: ImageRecord;
+    readonly verdict: Verdict;
 };
 
 // value: what an update left, as it is said to the owner: the name of the image or of the copy, and the way out.
@@ -30,6 +34,7 @@ export type Remains = {
     readonly repair: string;
     readonly says: string;
     readonly source: string;
+    readonly unproved?: Doubt;
     readonly urgent: boolean;
 };
 
@@ -42,15 +47,15 @@ async function halfOf(
     const copy = nextGuestOf(image);
     const kept = record.guest ?? '';
     const opened = await at.open(context);
-    const there = await sight(context, opened, copy, kept);
+    const there = await judged(context, opened, copy, { record, recorded: true });
     const old = await sight(context, opened, image, kept);
-    const ready = there.proof === 'same' && old.proof === 'absent';
-    const named = there.proof === 'absent' && old.proof === 'same';
-    if (there.proof === 'absent' && !named) {
+    const ready = there.is === 'ours' && old.proof === 'absent';
+    const named = there.is === 'absent' && old.proof === 'same';
+    if (there.is === 'absent' && !named) {
         return undefined;
     }
-    const proved = named || there.proof === 'same';
-    return { copy, halfway: ready || named, image, proved, record };
+    const proved = named || there.is === 'ours';
+    return { copy, halfway: ready || named, image, proved, record, verdict: there };
 }
 
 // invariant: a copy this engine makes now is never one left. A record whose guest is not there leaves nothing.
@@ -68,7 +73,7 @@ async function halvesOf(context: Context, at: Copying): Promise<readonly Half[]>
     return found;
 }
 
-function said({ copy, halfway, image, proved, record }: Half): Remains {
+function said({ copy, halfway, image, proved, record, verdict }: Half): Remains {
     const file = record.machinefile ?? '';
     const again = file === '' ? `spwn images update ${image}` : `spwn images build ${file}`;
     if (proved) {
@@ -84,9 +89,10 @@ function said({ copy, halfway, image, proved, record }: Half): Remains {
     }
     return {
         name: copy,
-        repair: `If nothing of yours is in ${copy}, run \`spwn images delete ${copy} --confirm ${copy}\`. It removes that guest alone. Then run \`${again}\`.`,
+        repair: `${outOf(copy, verdict)} Then run \`${again}\`.`,
         says: `An interrupted update of the image ${image} may have left the guest ${copy}. Spwn cannot prove it made it, so it left it alone.`,
         source: record.source,
+        ...(verdict.is === 'doubtful' ? { unproved: verdict.why } : {}),
         urgent: true,
     };
 }

@@ -56,9 +56,10 @@ Fetch the image named, or each one this Mac holds, at the digest this build pins
 spwn-next images update macos
 ```
 
-Usage: `spwn-next images update [<image>] [--json]`
+Usage: `spwn-next images update [<image>] [--unproved <unproved>] [--json]`
 
 - `<image>`: the image to fetch; every image this Mac holds when left out
+- `--unproved`: type the name again: Spwn cannot tell whether it made that guest, so it may be yours, and its disk goes for good
 
 When it fails:
 
@@ -66,9 +67,10 @@ When it fails:
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
 - `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; an image held before is as it was. If the name is said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
-- `image.build-left` (refused, exit 2): a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed. Repair: if nothing of yours is in that guest, run `spwn images delete <guest> --confirm <guest>`, which removes it alone, then ask again; the images and the machines stay.
+- `image.build-left` (refused, exit 2): a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed. Repair: read what `spwn images list` says of that guest.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
-- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced. Repair: read what `spwn images list` says of that name, then ask again; the machines made from an image keep their own disks.
+- `image.unproved` (refused, exit 2): Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that. Repair: rename that guest with Tart first, to keep it.
 - `image.no-room` (refused, exit 2): the new image is made beside the old one, and this Mac has no room for both at the most the new one may take, so nothing was fetched and the old one is as it was. Repair: free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left.
 - `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn images delete <image> --confirm <image>` does.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
@@ -85,18 +87,20 @@ Build from one or more Machinefiles with a digest pinned in `vm.image.from`. An 
 spwn-next images build @spwn/ubuntu-24.04
 ```
 
-Usage: `spwn-next images build <machinefile...> [--json]`
+Usage: `spwn-next images build <machinefile...> [--unproved <unproved>] [--json]`
 
 - `<machinefile...>`: Library names or clean paths under machines/ relative to the current CLI directory, separated by spaces
+- `--unproved`: type the name again: Spwn cannot tell whether it made that guest, so it may be yours, and its disk goes for good
 
 When it fails:
 
 - `image.no-recipe` (refused, exit 2): Spwn could not read an image recipe from this Machinefile. Repair: check the path under `machines/` and set `vm.image.from` to a base image pinned by digest.
 - `image.unpinned` (refused, exit 2): the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched. Repair: name the base by its digest, never by a tag that moves.
 - `image.build-failed` (failed, exit 1): a build step failed, and an image or a build guest may remain. Repair: resolve the reported cause, then build again; an image held before is as it was. If the name is said occupied, `spwn images delete <image> --confirm <image>` removes what was left.
-- `image.build-left` (refused, exit 2): a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed. Repair: if nothing of yours is in that guest, run `spwn images delete <guest> --confirm <guest>`, which removes it alone, then ask again; the images and the machines stay.
+- `image.build-left` (refused, exit 2): a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed. Repair: read what `spwn images list` says of that guest.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
-- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that image name on this Mac, and Spwn never replaces it on its own. Repair: run `spwn images delete <image> --confirm <image>`, then ask again; the machines made from it keep their own disks.
+- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced. Repair: read what `spwn images list` says of that name, then ask again; the machines made from an image keep their own disks.
+- `image.unproved` (refused, exit 2): Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that. Repair: rename that guest with Tart first, to keep it.
 - `image.no-room` (refused, exit 2): the new image is made beside the old one, and this Mac has no room for both at the most the new one may take, so nothing was fetched and the old one is as it was. Repair: free disk space, then ask again. To go without the image meanwhile, choose `spwn images delete <image> --confirm <image>` first; if what follows fails, no image is left.
 - `image.name-held` (refused, exit 2): a machine, or a guest Spwn did not make, has the name this image needs, so nothing was made or removed. Repair: give the Machinefile another filename; if a machine has that name, `spwn machines delete <machine> --confirm <machine>` frees it, and if another image has it, `spwn images delete <image> --confirm <image>` does.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
@@ -113,15 +117,19 @@ Delete an image from this Mac; the machines made from it keep their own disks.
 spwn-next images delete macos --confirm macos
 ```
 
-Usage: `spwn-next images delete <image> [--confirm <image>] [--json]`
+Usage: `spwn-next images delete <image> [--unproved <unproved>] [--confirm <image>] [--json]`
 
 - `<image>`: the image
+- `--unproved`: type the name again: Spwn cannot tell whether it made that guest, so it may be yours, and its disk goes for good
 - `--confirm`: type `<image>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `image.no-image` (not-found, exit 2): this build knows no image of that name, or this Mac does not hold it. Repair: name an image as `spwn images list` names it.
+- `image.build-left` (refused, exit 2): a guest has the name Spwn makes this image in, and Spwn cannot prove that it made that guest, so nothing was removed. Repair: read what `spwn images list` says of that guest.
 - `image.running` (refused, exit 2): the image's own guest runs, so it is neither deleted nor replaced. Repair: stop what runs it, then ask again.
+- `image.occupied` (refused, exit 2): something that is not a whole image Spwn made has that name on this Mac, so nothing was deleted or replaced. Repair: read what `spwn images list` says of that name, then ask again; the machines made from an image keep their own disks.
+- `image.unproved` (refused, exit 2): Spwn cannot tell whether it made that guest, so it deletes nothing until the name is typed for that. Repair: rename that guest with Tart first, to keep it.
 - `image.host-failed` (failed, exit 1): Spwn could not read or update the images on this Mac. Repair: check the reported cause and run `doctor` before trying again.
 - `library.clone-moved` (refused, exit 2): the HEAD of the clone is no longer the commit its record holds, so nothing of it is read until you take that commit. Repair: run `sources update <name>` to read it at its new commit, and see what changed.
 - `library.clone-foreign` (refused, exit 2): the clone, its .git, or the objects, refs, refs/heads, HEAD, packed-refs, config or config.worktree in it, is a link, belongs to another user or may be written by others, or the clone borrows the store of another repository by alternates or commondir, or its configuration turns extensions.worktreeConfig on. Repair: give a clone of your own, whose folder and .git are yours, written by you alone, no link, that borrows no other store and keeps no configuration of its work tree.
