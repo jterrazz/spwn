@@ -32,8 +32,9 @@ switch. Disabling **any** rule requires confirmation.
 | `old-benches` and `images` | Host cleanup needs a complete inventory and a second check immediately before deletion.                                                             |
 
 A throwaway that `old-benches` cannot prove Spwn made stays. The run then
-fails as `rules.machine-unproved`. Its line in the journal names the first
-such machine and says how many more there are.
+fails as `rules.machine-unproved`, or as `rules.machine-not-ours` when a
+different machine is known to have its name. Its line in the journal names
+the first such machine and says how many more there are.
 
 ### Setting a rule for one machine
 

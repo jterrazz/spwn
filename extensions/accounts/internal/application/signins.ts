@@ -11,6 +11,7 @@ import {
 } from '../../contract/signins.ts';
 import {
     expired as expiredState,
+    isOut,
     read as readState,
     signedIn,
     signedOut,
@@ -19,6 +20,7 @@ import {
     unsaid,
 } from '../domain/signin.ts';
 import type { Mark, State } from '../domain/signin.ts';
+import { unanswered } from './unanswered.ts';
 
 async function providersOf(context: Context, machine: Machine) {
     return await entriesOf(provider, context, machine, kind);
@@ -61,7 +63,7 @@ async function readOne(context: Context, machine: Machine, one: Provider): Promi
     try {
         ran = await machine.run(context, ...one.who);
     } catch (error) {
-        throw machineFailed.because(machine.name(), error);
+        throw unanswered(machine, error);
     }
     const inside = one['signed-in'];
     const [state, who] = unsaid(
@@ -117,7 +119,7 @@ async function run(
     try {
         ran = await machine.run(context, ...command);
     } catch (error) {
-        throw machineFailed.because(machine.name(), error);
+        throw unanswered(machine, error);
     }
     if (ran.exit !== 0) {
         throw machineFailed.of(
@@ -139,6 +141,7 @@ export async function list(
         state: string;
         who: string;
         why?: string;
+        terminal?: boolean;
     }[];
     at: string;
 }> {
@@ -156,6 +159,7 @@ export async function list(
             state: one.state,
             who: one.who,
             ...(one.state === unread ? { why: one.why } : {}),
+            ...(one.provider.terminal === true && isOut(one.state) ? { terminal: true } : {}),
         })),
         at,
     };
@@ -172,7 +176,7 @@ type Started = {
 // invariant: a sign-in held at a terminal runs nothing here: with a person there it answers the words its entry
 // declares, which the command line opens on the machine, and with none it is refused before the machine is asked
 // anything. Nothing the service will ask or print passes through this call, so none of it can be kept, and the journal
-// says the sign-in was opened, never that it succeeded.
+// says the sign-in was asked for, never that it opened, which only the terminal knows, nor that it succeeded.
 export async function signIn(
     context: Context,
     machine: Machine,
@@ -191,7 +195,7 @@ export async function signIn(
         if (found.state === unread) {
             throw machineFailed.of(`${machine.name()}: ${found.why}`);
         }
-        noted(context, `sign-in to ${wanted.name} opened on ${machine.name()}`);
+        noted(context, `sign-in to ${wanted.name} asked for on ${machine.name()}`);
         return {
             machine: machine.name(),
             provider: wanted.name,

@@ -318,7 +318,7 @@ describe('plans', () => {
         const stands = await tailnet(box.machine);
 
         // Then - the first link moved, the switch stops at the second, and the other program is served as it was
-        expect(asked).toBe('ports.taken: box: 4000');
+        expect(asked).toBe('ports.taken: box: 4000, once 3000 had moved');
         expect(stands).toStrictEqual([
             '3000 http://127.0.0.1:3000 http',
             '4000 http://127.0.0.1:7000',
@@ -343,7 +343,9 @@ describe('plans', () => {
 
         // Then - each writes the table alone, and the other program is served as it was
         expect(unshared).toStrictEqual({
-            steps: ['Forget https://box.tail0.ts.net:3000/, which box no longer serves'],
+            steps: [
+                'Forget https://box.tail0.ts.net:3000/, whose place another program now holds on box',
+            ],
             writes: ['ports.ports/box'],
         });
         expect(local.writes).toStrictEqual(['ports.ports/box']);

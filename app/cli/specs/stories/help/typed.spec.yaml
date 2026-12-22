@@ -16,7 +16,7 @@ runs:
             doctor: Check that Spwn can work on this Mac, open or not: what is wrong is said with its repair, and the checks that need Spwn open are named when it is not.
             logs: Print what Spwn itself wrote while it ran, newest last, read from its own folder whether it is open or not, and the lines it writes next while it follows.
             notices: Watch what Spwn tells you: each long act as it ends, each need as it appears and when one leaves, in the words a notification shows.
-            uninstall: Take Spwn away from this Mac while it is closed: its app, its command on PATH and what it keeps for itself; the disks of your machines are left, and said where.
+            uninstall: Take Spwn away from this Mac while it is closed: what it keeps for itself and, from ~/Applications, its app and its command on PATH. An app in /Applications or any other folder stays, for you to move to the Trash. The disks of your machines stay. What stays is said, and where.
             permissions list: List the permissions the program asks of this Mac: why each, whether it is required, how it stands.
             permissions ask: Ask this Mac for a permission: open the place of System Settings where its owner gives it.
             machines list: List the machines of this host, and the state of each.

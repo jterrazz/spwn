@@ -1,0 +1,11 @@
+description: with Spwn Next open and its own tart gone, doctor names tart, its state and its repair
+
+fixture: ./__fixtures__/without-tart/
+
+runs:
+    - command: doctor
+      exit: 0
+      stdout: |
+          findings
+          hypervisor	tart, the program that runs the machines, is missing: the engine's own tart is not in its folder of data, so no machine of its own is run or read: {{any}}/spwn-next/tart/tart.app/Contents/MacOS/tart	install Spwn again, which places its own tart, then open it again
+      stderr: ''
