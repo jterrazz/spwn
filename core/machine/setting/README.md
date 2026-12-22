@@ -60,6 +60,8 @@ That can replace an inherited choice. The app does not ship a working
 paired transport. A run with consent withheld cannot change shared
 levels or refresh them.
 
+### What does a shared change leave pending?
+
 Run `spwn settings levels timezone` to inspect the choices. Changing a
 shared level saves the choice before attempting individual machines.
 Inspection can report `unknown` and `pending`. A stopped guest can stay
@@ -74,6 +76,8 @@ A confirmed removal can skip machines that remain unreadable.
 Each affected machine can fall back to the nearest remaining choice or
 lose the setting.
 
+### What does it answer for each machine?
+
 A shared change answers for each machine: `set`, `unchanged`, `stopped` or
 `failed`. A `stopped` machine is off and was not tried. It is `pending`, and
 starting it applies nothing: start it, then run `settings refresh`. A
@@ -83,6 +87,7 @@ The command [ends 1](../../../app/cli/README.md#what-does-a-command-for-several-
 when a machine is `stopped` or `failed`, and its error names both. The same choice
 asked again applies nothing that is pending. It names each machine that still
 waits for that choice, `stopped` or `failed`, and ends 1 until the refresh is done.
+
 Review the result of a watched refresh separately.
 A fallback to the same value can change ownership without rerunning the
 effect. Admin steps require an authorized Machinefile plan.
