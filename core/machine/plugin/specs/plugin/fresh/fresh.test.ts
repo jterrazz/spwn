@@ -1,7 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import { strict } from '../../../../../extension/strict.ts';
-import { planned } from '../../../contract/documents.ts';
+import { planned, shown } from '../../../contract/documents.ts';
 import { inWorld, planOf } from '../__setup__/store.ts';
 import type { System } from '../__setup__/world.adapter.ts';
 
@@ -97,7 +97,7 @@ describe('fresh', () => {
 
             // Then - it is shown, or its manager refused by name as its plan refuses it, never a list that cannot be read
             expect(error).not.toContain('cannot read package inventory');
-            expect(exit === 0 ? output : '"installed":false').toContain('"installed":false');
+            expect(exit === 0 && strict(output, shown).installed).toBe(false);
         },
     );
 
@@ -111,7 +111,8 @@ describe('fresh', () => {
 
             // Then - the tool is shown, and nothing says it is there
             const [exit, output, error] = await dev.command('plugins', 'show', '--on', 'dev', tool);
-            expect([exit, error, output.includes('"installed":false')]).toStrictEqual([0, '', true]);
+            expect([exit, error]).toStrictEqual([0, '']);
+            expect(strict(output, shown).installed).toBe(false);
         },
     );
 });
