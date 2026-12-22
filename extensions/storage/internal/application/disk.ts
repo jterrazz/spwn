@@ -114,7 +114,7 @@ export class Disk {
         const rows: Rebuildable[] = [];
         const missed: Unread[] = [];
         for (const cache of caches) {
-            const size = await this.#size(context, machine, within(home, cache.folder));
+            const size = await this.sized(context, machine, within(home, cache.folder));
             if (size === notRead || size === slow) {
                 missed.push({ folder: cache.folder, why: size === slow ? tooSlow : couldNotRead });
             } else if (size !== absent) {
@@ -145,7 +145,7 @@ export class Disk {
     // invariant: a folder is named by its whole path and sized by `du` on its own file system with no link followed, so
     // nothing outside the folder is counted as its; a size not answered within the bound is too slow, whatever came
     // back.
-    async #size(context: Context, machine: Machine, folder: string): Promise<Sized> {
+    async sized(context: Context, machine: Machine, folder: string): Promise<Sized> {
         const [bounded, passed] = this.#bound(context);
         let ran: undefined | { readonly exit: number; readonly output: string };
         try {
@@ -210,7 +210,7 @@ async function clear(
 // when the owner types its name as `--folder .cache`, beside the yes the call asks; a yes alone empties nothing there.
 // A folder typed is the one folder emptied, on every machine, and none typed is every folder of the table: what the
 // question names is what goes. The space free is said only once every folder went.
-export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
+export function chosen(machine: Machine, input: FolderInput): readonly string[] {
     const named = input.folder === cacheFolder;
     if ((input.folder !== '' && !named) || (machine.name() === thisMac && !named)) {
         throw homeCache.of(
@@ -219,8 +219,13 @@ export async function free(context: Context, machine: Machine, input: FolderInpu
                 : `${machine.name()}: the home's .cache holds the caches of every program of its owner`,
         );
     }
+    return emptied(input.folder);
+}
+
+export async function free(context: Context, machine: Machine, input: FolderInput): Promise<Freed> {
+    const folders = chosen(machine, input);
     const home = await asked(context, machine);
-    const cleared = await clear(context, machine, emptied(input.folder), home);
+    const cleared = await clear(context, machine, folders, home);
     const gone =
         cleared.length === 0 ? 'nothing was there to empty' : `gone: ${cleared.join(', ')}`;
     try {

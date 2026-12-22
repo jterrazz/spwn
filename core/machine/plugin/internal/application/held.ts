@@ -1,12 +1,11 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { held } from '../../../../kernel/failure/failure.ts';
 import type { InstalledIf } from '../../../../plugin/manifest.ts';
 import { heldForbidden, stepFailed } from '../../contract/modes.ts';
 import { way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
-import { inC } from '../domain/spoken.ts';
+import { listedAsGlobal, listing } from './listed.ts';
 
 type Inventory = {
     readonly installed: (name: string) => boolean;
@@ -48,23 +47,6 @@ function packages(output: string): Inventory {
         installed: (name) => state(name)?.endsWith(' ok installed') === true,
         known: (name) => state(name) !== undefined,
     };
-}
-
-export async function listing(
-    context: Context,
-    machine: Machine,
-    ...words: string[]
-): Promise<string> {
-    const ran = await machine.run(context, ...inC(words)).catch((error: unknown) => {
-        if (held(error) !== undefined) {
-            throw error;
-        }
-        throw stepFailed.because('cannot read package inventory', error);
-    });
-    if (ran.exit !== 0) {
-        throw stepFailed.of(`cannot read package inventory with ${words[0] ?? ''}`);
-    }
-    return ran.output;
 }
 
 // value: the words that make the shell print `absent` for a program it does not find.
@@ -151,7 +133,7 @@ async function listedBy(
         const ids = new Set(listed.split('\n').map((line) => line.trim().split(/\s+/u)[0]));
         return (name) => ids.has(name);
     }
-    return () => false;
+    return await listedAsGlobal(context, machine, given);
 }
 
 // value: a plugin of a plan as what holds it is read: its name, the method chosen for the machine, and, for an item

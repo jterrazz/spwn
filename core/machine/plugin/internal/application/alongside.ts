@@ -6,10 +6,11 @@ import { brewed } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
+import { copyOf } from './identity.ts';
 import type { Act } from './planning.ts';
 import { recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { copyOf, installedBy } from './receipts.ts';
+import { installedBy } from './receipts.ts';
 import { after } from './settling.ts';
 
 export type At = { readonly handed: Handed; readonly machine: Machine };
