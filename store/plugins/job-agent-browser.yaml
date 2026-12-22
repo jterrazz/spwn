@@ -1,0 +1,18 @@
+kind: plugin
+summary: Drive the local browser from the terminal.
+provides: [agent-browser]
+requires:
+    - '@spwn/browser-shell'
+    - '@spwn/job-workspace'
+app:
+    install:
+        script:
+            - family: linux
+              from: scripts/install.sh
+              installed-if: { path: ~/.local/share/job-agent-browser-0.45.1-bf4e4db1/.whole }
+skills:
+    - name: agent-browser
+      summary: 'Drive agent-browser, the browser automation command.'
+      repo: vercel-labs/agent-browser
+      path: skills/agent-browser
+      ref: 8e9f220d597179f9176e1b0c99f569fd2ef40f8e

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>A day on the water</title>
+        <style>
+            body {
+                margin: 0;
+                background: #10152b;
+                color: #fff7da;
+                font:
+                    26px 'DejaVu Sans',
+                    sans-serif;
+            }
+            main {
+                position: relative;
+                width: 960px;
+                height: 540px;
+                overflow: hidden;
+            }
+            section,
+            video,
+            img {
+                position: absolute;
+                inset: 0;
+            }
+            img {
+                animation: drift 4s both linear;
+            }
+            h1,
+            p {
+                position: absolute;
+                left: 44px;
+                margin: 0;
+            }
+            h1 {
+                top: 40px;
+                font-size: 19px;
+                letter-spacing: 3px;
+            }
+            p {
+                bottom: 36px;
+                background: #0c1935e6;
+                padding: 10px 18px;
+                border-radius: 6px;
+            }
+            @keyframes drift {
+                to {
+                    transform: scale(1.12);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main
+            data-composition-id="main"
+            data-start="0"
+            data-duration="4"
+            data-width="960"
+            data-height="540"
+            data-no-timeline
+        >
+            <section id="dawn" class="clip" data-start="0" data-duration="1.5">
+                <img src="dawn.svg" alt="A sailboat at sunrise" />
+                <h1>06:30 / DEPARTURE</h1>
+                <p>We set sail at first light.</p>
+            </section>
+            <video
+                id="water"
+                src="water.mp4"
+                data-start="1.5"
+                data-duration="1.25"
+                data-media-start="0.75"
+                muted
+                playsinline
+            ></video>
+            <section id="crossing" class="clip" data-start="1.5" data-duration="1.25">
+                <h1>13:00 / OPEN WATER</h1>
+                <p>Nothing but waves until evening.</p>
+            </section>
+            <section id="dusk" class="clip" data-start="2.75" data-duration="1.25">
+                <img src="dusk.svg" alt="A lighthouse at dusk" />
+                <h1>20:15 / RETURN</h1>
+                <p>The harbor light guides us home.</p>
+            </section>
+        </main>
+    </body>
+</html>

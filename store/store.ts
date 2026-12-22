@@ -23,7 +23,15 @@ export const effects: readonly Effect[] = [
 
 // value: the folders of a kind the program carries, as the store writes them: nothing else of its folder is carried,
 // neither its zone file, nor its README, nor its specs.
-const kinds = new Set(['agents', 'images', 'packs', 'plugins', 'teams', 'templates']);
+const kinds = new Set([
+    'agents',
+    'images',
+    'machinefiles',
+    'packs',
+    'plugins',
+    'teams',
+    'templates',
+]);
 
 // value: a step hidden as an embedded folder hides it: a name that opens with a dot or an underscore.
 function hidden(step: string): boolean {
