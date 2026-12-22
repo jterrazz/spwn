@@ -25,7 +25,7 @@ import { put, settled } from './settling.ts';
 import { present } from './standing.ts';
 import { switched } from './switching.ts';
 import { systemOf } from './system.ts';
-import { updatedAll } from './updating.ts';
+import { unlessGone, updatedAll } from './updating.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {
@@ -167,17 +167,19 @@ export class Plugins {
                 (keys.length === 0 || keys.includes(record.way)),
         );
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
-        const acts = await updatedAll(context, this.#handed, machine, chosen);
+        const { here, left } = await unlessGone(context, this.#handed, machine, chosen);
+        const acts = await updatedAll(context, this.#handed, machine, here);
         const carried = await run(context, this.#handed, machine, {
             acts: refreshed(acts),
-            records: chosen.filter((record) => acts.some((act) => act.plugin === record.plugin)),
+            records: here.filter((record) => acts.some((act) => act.plugin === record.plugin)),
             update: true,
             begun: nothing,
             ready: async () => {
                 await still(context, machine, acts);
             },
         });
-        return await settled(context, { handed: this.#handed, machine }, carried);
+        const moved = await settled(context, { handed: this.#handed, machine }, carried);
+        return left.length === 0 ? moved : { ...moved, notices: left.map((one) => one.says) };
     }
 
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
