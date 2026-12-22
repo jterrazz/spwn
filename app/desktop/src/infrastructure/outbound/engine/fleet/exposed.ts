@@ -140,6 +140,10 @@ function powerOf(answer: unknown): string | undefined {
     return `${drawing ? 'On battery' : 'Plugged in'}, ${percent}${NB}%`;
 }
 
+// value: the end of a term, whose day is said when it is not the day it was read on.
+const untilOf = (end: number, at: number): string =>
+    new Date(end).toDateString() === new Date(at).toDateString() ? hm(end) : `tomorrow, ${hm(end)}`;
+
 // value: a device's keep-awake as awake.show answers it (extensions/awake/contract/awake.ts, `Awake`): kept until
 // value: what is left of its term from the instant it was read, or free to sleep; and how it is powered.
 export function awakeOf(answer: unknown, at: number): Awake | undefined {
@@ -154,5 +158,5 @@ export function awakeOf(answer: unknown, at: number): Awake | undefined {
     const left = numberOf(kept, 'left');
     return left === undefined
         ? undefined
-        : { kept: { at: hm(at + left * 1000), kind: 'until' }, power };
+        : { kept: { at: untilOf(at + left * 1000, at), kind: 'until' }, power };
 }

@@ -141,13 +141,24 @@ describe('command', () => {
         // Then - each device's free memory, the space kept for macOS, the five jobs and Other…
         const text = flat(result.content.text);
         expect(text).toContain(
-            'Devices Machines Mac mini 19 GB free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB free Load 14% Memory 34% 325 GB free 1 Mac mini (old) as of Dec 10',
+            'Devices See devices Mac mini 19 GB free Load 28% Memory 78% 140 GB free 4 MacBook Pro 21 GB free Load 14% Memory 34% 325 GB free 1 Mac mini (old) as of Dec 10',
         );
         expect(text).toContain(
             'Software developer Customer support Data analyst Bookkeeper Video editor Other…',
         );
         expect(result.html.text).toContain('aria-label="Mac mini (old): unreachable"');
         expect(result.html.text).toContain(`title="kept for macOS · 9${NB}GB"`);
+    });
+
+    test('the button of the Devices section opens the page of that name', async () => {
+        // Given - the Command post on the demo's fleet
+        const result = await component.render(windowAt('#/overview'), async (visitor) => {
+            await visitor.click(button('See devices'));
+            await visitor.see(heading('Your devices'));
+        });
+
+        // Then - the devices, under the word that was pressed
+        expect(result.content.text).toContain('MacBook Pro');
     });
 
     test('unfolds what can wait into Soon and Can wait, a place where the owner fixes it standing for a verb', async () => {

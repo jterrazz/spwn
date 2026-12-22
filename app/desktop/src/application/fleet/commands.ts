@@ -123,7 +123,7 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
     'awake.keep': (call) =>
-        `awake keep ${shell(one(call, 'for'))} --on ${shell(one(call, 'device'))}`,
+        `awake keep ${one(call, 'for').split(' ').map(shell).join(' ')} --on ${shell(one(call, 'device'))}`,
     'awake.off': (call) => `awake off --on ${shell(one(call, 'device'))}`,
     'checks.run': (call) => `checks run --on ${shell(one(call, 'machine'))}${option(call, 'only')}`,
     'devices.forget': (call) =>

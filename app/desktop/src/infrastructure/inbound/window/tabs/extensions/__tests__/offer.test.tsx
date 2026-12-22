@@ -26,7 +26,7 @@ describe('offer', () => {
             drawn(<Tab machine="mac-mini" />, fixture(), got),
             async (visitor) => {
                 await visitor.click(button('Stop keeping awake…'));
-                await visitor.click(button('Keep awake for 4 hours…'));
+                await visitor.click(button('Keep awake…'));
                 await visitor.see(button('Stop keeping awake…'));
             },
         );
@@ -34,6 +34,25 @@ describe('offer', () => {
         // Then - it is held until an hour, and the question named the Mac and the term
         expect(result.content.text).toMatch(/Until \d\d:\d\d/u);
         expect(got.asked.at(-1)?.title).toBe('Keep Mac mini awake for 4 hours?');
+    });
+
+    test('the while is chosen in place, and both the act and its line follow it', async () => {
+        // Given - this Mac, which may sleep
+        const got = heard();
+        const { Tab } = awake;
+        const result = await component.render(
+            drawn(<Tab machine="This Mac" />, fixture('real'), got),
+            async (visitor) => {
+                await visitor.select(field('How long'), 'Until midnight');
+                await visitor.click(button('Keep awake…'));
+            },
+        );
+
+        // Then - midnight is what is asked, what is said and what the terminal line keeps
+        expect(got.asked.map((act) => [act.call.inputs.for, act.title])).toStrictEqual([
+            ['until 0:00', 'Keep Mac Mini awake until midnight?'],
+        ]);
+        expect(result.html.text).toContain('awake keep until 0:00 --on');
     });
 
     test('a machine becomes a server by a press that asks its name', async () => {
