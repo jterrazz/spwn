@@ -1,4 +1,5 @@
 import { marshal } from '../../../../kernel/call/json.ts';
+import type { Plan } from '../../../../kernel/call/meta.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Address, Reached } from '../../contract/address.ts';
@@ -15,9 +16,7 @@ import type {
     Shown,
 } from '../../contract/device.ts';
 import {
-    ambiguous,
     channelOff,
-    duplicate,
     noKey,
     noPresence,
     presenceRefused,
@@ -26,18 +25,16 @@ import {
     unknown,
     unpaired,
 } from '../../contract/modes.ts';
-import { Book, maxGeneration, message, next } from '../domain/book.ts';
-import { byPoints, channels, encoded, named, publicOf, read } from '../domain/key.ts';
+import { maxGeneration, message, next } from '../domain/book.ts';
+import type { Book } from '../domain/book.ts';
+import { byPoints, encoded, named, publicOf, read } from '../domain/key.ts';
 import type { Fingerprint } from '../domain/key.ts';
+import { admitting, asking, forgetPlan, forgetting, pairPlan } from './changing.ts';
 import { accepted, declined } from './gateway/gateway.ts';
 import { bookKey, rowOf, rows, Trust } from './trust.ts';
 import type { Given, Standing } from './trust.ts';
 
 const encoder = new TextEncoder();
-// value: a moment as Go's `time.RFC3339` writes it in UTC, truncated to the second.
-function rfc3339(moment: Date): string {
-    return `${moment.toISOString().slice(0, 19)}Z`;
-}
 
 function generationAfter(standing: Standing): bigint {
     const book =
@@ -78,6 +75,24 @@ export class Devices {
             async () => await this.#given.routes.add(context, name, await this.list(context)),
         );
     }
+
+    // invariant: the plan of a link says the host it would reach and what it would keep, and reaches nothing.
+    async linkPlan(context: Context, name: string): Promise<Plan> {
+        if (isWithheld(context)) {
+            throw unattended.of('devices.link');
+        }
+        named(name);
+        const target = await this.#given.routes.aimed(context, name, await this.list(context));
+        return {
+            steps: [
+                `connect to ${target} over SSH and ask the Spwn there which build it is`,
+                `remember ${name} here as the way to ${target}, only if it answers`,
+                'it lets no device into either Mac',
+            ],
+            writes: [`the address of ${name}`],
+        };
+    }
+
     async reach(context: Context, name: string): Promise<Reached> {
         return await this.#given.routes.reach(context, name, await this.list(context));
     }
@@ -138,38 +153,16 @@ export class Devices {
     }
 
     // invariant: a device is let in only by the owner present at this Mac: its name, its key and its channels are read
-    // first, then this Mac's key, then the head; the owner is asked every time, and the entry is sealed by this Mac's
+    // first, then the head, then this Mac's key is made if it holds none; the owner is asked every time, and the entry is sealed by this Mac's
     // device key only once the owner accepts. The head is written before the book, so a write cut short leaves a book
     // the head no longer anchors, trusted nowhere, and never a book no head vouches for. A book this Mac did not write
     // starts again from nothing: none of it is ever sealed again.
     async pair(context: Context, input: PairInput): Promise<Row> {
-        named(input.name);
-        const fingerprint = read(this.#given.crypto, input.key, input.name);
-        const chosen = channels(input.channels, this.#given.families());
-        const line = await this.#trust.own(context);
-        const own = publicOf(this.#given.crypto, line);
         return await this.#alone(async () => {
-            const standing = await this.#trust.stand(context);
-            if (standing.unchecked) {
-                throw unchecked.of(input.name);
-            }
-            if (await this.#given.routes.has(context, input.name)) {
-                throw duplicate.of(input.name);
-            }
-            const base = standing.changed ? new Book(this.#given.crypto) : standing.book;
-            const entry: Entry = {
-                name: input.name,
-                fingerprint,
-                channels: chosen,
-                added: rfc3339(this.#given.clock.now()),
-                seal: '',
-            };
-            const admitted = base.admit(entry, own?.fingerprint ?? '', own?.point);
-            await this.#ask(
-                context,
-                input.name,
-                `let ${input.name} (${fingerprint}) into this Mac by ${chosen.join(', ')}`,
-            );
+            const pairing = await admitting(this.#given, this.#trust, context, input);
+            const { admitted, entry, standing } = pairing;
+            await this.#trust.own(context);
+            await this.#ask(context, input.name, asking(pairing));
             const sealedEntry = await this.#seal(context, entry);
             const generation = generationAfter(standing);
             await this.#write(
@@ -180,29 +173,22 @@ export class Devices {
         });
     }
 
+    async pairPlan(context: Context, input: PairInput): Promise<Plan> {
+        return await pairPlan(this.#given, this.#trust, context, input);
+    }
+
+    async forgetPlan(context: Context, input: ForgetInput): Promise<Plan> {
+        return await forgetPlan(this.#given, this.#trust, context, input);
+    }
+
     // invariant: forgetting a paired device advances the head so an older copy cannot restore admission.
     // A route grants no admission. A shared name cannot identify which record to remove.
     async forget(context: Context, input: ForgetInput): Promise<Forgot> {
         return await this.#alone(async () => {
-            const standing = await this.#trust.stand(context);
-            if (await this.#given.routes.has(context, input.device)) {
-                if (standing.book.devices.some((row) => row.name === input.device)) {
-                    throw ambiguous.of(input.device);
-                }
-                await this.#given.routes.book.delete(context, input.device);
-                return { name: input.device };
-            }
-            if (standing.unchecked) {
-                throw unchecked.of(input.device);
-            }
-            if (standing.changed) {
-                throw unknown.of(input.device);
-            }
-            const [rest, forgot] = standing.book.forget(input.device);
-            if (!forgot) {
-                throw unknown.of(input.device);
-            }
-            await this.#write(context, rest.with(next(standing.head.generation)));
+            const taken = await forgetting(this.#given, this.#trust, context, input.device);
+            await (taken === undefined
+                ? this.#given.routes.book.delete(context, input.device)
+                : this.#write(context, taken.left));
             return { name: input.device };
         });
     }
@@ -277,7 +263,10 @@ export class Devices {
         context: Context,
         signed: Uint8Array,
     ): Promise<readonly [line: string, signature: Uint8Array]> {
-        const line = await this.#trust.own(context);
+        const line = await this.#trust.kept(context);
+        if (line === undefined) {
+            throw noKey.of('this Mac');
+        }
         try {
             return [line, await this.#given.key.sign(context, signed)];
         } catch (error) {
