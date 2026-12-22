@@ -79,6 +79,10 @@ async function setup(present = true) {
             return false;
         }
     };
+    const another = async () => {
+        const [one] = await host.benches.inspect(context, claims);
+        return one?.other;
+    };
     const state = async () => {
         const [record] = await host.book.get(context, id);
         const [entry] = await images.get(context, id);
@@ -94,6 +98,7 @@ async function setup(present = true) {
     return {
         list: async () => await host.machines(context),
         advance,
+        another,
         inspect,
         state,
         images,
@@ -292,13 +297,14 @@ async function departed() {
 
 async function known() {
     const proof = await setup();
-    await proof.inspect();
+    const before = await proof.another();
     await proof.opened.delete(context, id);
     await proof.opened.fetch(context, id, pinned);
-    await proof.inspect();
+    const after = await proof.another();
     proof.restart();
-    await proof.inspect();
+    const later = await proof.another();
     const refused = await proof.manual().then(() => undefined, held);
+    expect([before, after, later]).toStrictEqual([false, true, true]);
     expect([refused?.mode.code, await proof.state()]).toStrictEqual([
         'machine.not-ours',
         [[id], made, undefined, []],
