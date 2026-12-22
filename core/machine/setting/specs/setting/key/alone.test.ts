@@ -177,7 +177,7 @@ describe('alone', () => {
     test('a file its block would make too large fails alone in the plan, before a write is asked', async () => {
         // Given - a door that takes files of ten bytes, and a key longer than that
         const store = new Store({ name: 'timezone', values: [] });
-        const door = async () => ({ ...(await doorOf(seed({}))(context, dev)), most: 10 });
+        const door = async () => Object.assign(await doorOf(seed({}))(context, dev), { most: 10 });
         const part = over(store, store, door, [key]);
         const dev = newMachine('dev', part);
         const planned = await part.keys?.[0]?.prepare?.(context, dev, '{"key":"a"}', []);
