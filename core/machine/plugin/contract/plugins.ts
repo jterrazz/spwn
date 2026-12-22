@@ -209,7 +209,7 @@ export const move: Plans<typeof moveInput, Changed> = {
     mark: 'plans',
     name: 'plugins.move',
     summary:
-        'Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops midway, the answer names the copy left.',
+        'Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.',
 };
 
 // invariant: an import reads a machine and never changes it: it asks each manager the machine holds what it holds, as

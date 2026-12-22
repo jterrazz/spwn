@@ -227,7 +227,7 @@ When it fails:
 
 ## plugins move
 
-Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops midway, the answer names the copy left.
+Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.
 
 ```sh
 spwn-next plugins move @spwn/git --to brew

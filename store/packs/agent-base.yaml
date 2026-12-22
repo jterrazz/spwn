@@ -1,6 +1,6 @@
 kind: pack
 title: Agent basics
-summary: 'General tools for an agent: git and who its commits are by, the clock, search, jq, a check of the disk, a short shell output and Claude Code.'
+summary: 'General tools for an agent: git and who its commits are by, search, a short shell output and Claude Code.'
 plugins:
     - '@spwn/git'
     - '@spwn/git-identity'
