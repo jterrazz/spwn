@@ -47,8 +47,8 @@ nor Tailscale settings.
    is checked again for each frame. A stale challenge or repeated count
    can cause `link.replayed`.
 2. [Channel comparison](../../kernel/channel/README.md) can refuse the link
-   or leave some channels off. The protocol can still answer `link.describe`
-   after a guard refusal to explain the difference.
+   or leave some channels off. The refusal names the Mac whose Spwn is older.
+   The protocol can still answer `link.describe` after a guard refusal.
 3. [Eligible calls](../../../docs/reference/commands.md) also need a channel
    the device was granted. An input naming a path local to the receiving Mac
    can still make the call local-only.
@@ -84,8 +84,8 @@ peers when detected. Pairing again after that requires another hello.
 [Comparison](../../kernel/channel/compare.ts) uses marks and dependencies,
 with no translation by build version. A different format or link mark
 blocks even `link.describe`. A readable guard mismatch can still allow a
-description. An unknown channel yields `link.undescribed`. If a description
-cannot be read, the first difference can be missing from the explanation.
+description. An unknown channel yields `link.undescribed`. This build asks
+for no description: the marks decide, and the versions say which Mac to update.
 
 - Only calls marked `far` can run. A local call (`link.local`) or disabled
   channel (`link.off`) fails before dispatch. The [path rule](../../../specs/architecture/__setup__/declared/pathed.ts)
