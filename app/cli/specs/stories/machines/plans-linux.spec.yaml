@@ -76,7 +76,6 @@ runs:
     - command: machines list
       exit: 0
       stdout: |
-          name	state
           dev	running
           rest	stopped
           tmp	stopped
