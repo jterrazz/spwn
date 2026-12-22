@@ -61,7 +61,7 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     image: required(filled, 'the image it was made from', label),
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
-    guest: optional(filled, 'the identity its guest was made with', label),
+    guest: optional(filled, 'the identity of the throwaway guest at completion', label),
     completed: optional(
         filled,
         'UTC instant when throwaway creation finished, absent on earlier records',
