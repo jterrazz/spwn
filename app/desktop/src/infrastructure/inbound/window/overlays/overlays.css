@@ -767,7 +767,8 @@
     color: var(--t1);
 }
 .job-steps.reviewed-after {
-    border-style: dashed;
+    border: 1px dashed var(--hair);
+    box-shadow: none;
 }
 .job-steps.reviewed-after li,
 .job-steps.reviewed-after li [data-named] {
