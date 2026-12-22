@@ -10,6 +10,7 @@ import { resolve, unruled } from '../../../../core/machine/plugin/internal/domai
 import {
     installing,
     recordOf,
+    updating,
 } from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
 import { defaultedRun } from '../../../../core/machine/plugin/specs/plugin/__setup__/defaulted.ts';
 import { pluginRun } from '../../../../core/machine/plugin/specs/plugin/__setup__/pinned.ts';
@@ -144,14 +145,13 @@ function accounted(tree: Tree, pick: (ledger: Ledger) => readonly string[]): rea
     return documents.flatMap((d) => pick(ledgerOf(tree, d)));
 }
 
-// invariant: every property a document supports owes its proofs, and each proof is a case or a pending line: a
-// property with neither blocks.
+// invariant: each obligation has a case, a pending line or a checked declaration without a consumer.
 export const supported: Rule = {
     check: (tree) => accounted(tree, (ledger) => ledger.unproved),
     id: 'S-09',
-    name: 'every property of a document is proved or pending',
+    name: 'every property of a document is proved, pending or declared without a consumer',
     protects:
-        'what is supported is exactly the properties a description lists, and each owes its proofs: a proof with no case and no pending line blocks',
+        'what is supported is exactly the properties a description lists, and each owes its proofs: each check needs a case, a pending line or a reason why no consumer exists',
 };
 
 // invariant: a case and a pending line name a proof the document owes: a key that leaves the schema takes its cases
@@ -277,6 +277,10 @@ const machine: Machine = (text, ground = {}) => {
         const record = await recordOf(dev.shelf, context, name);
         return { admin, ran, record, steps };
     };
+    const update = async () => {
+        const [exit, , error] = await dev.command(...updating(name));
+        deepStrictEqual([exit, error], [0, '']);
+    };
     const refuse = async () => {
         const told = await dev.command(...installing(name));
         deepStrictEqual([...(await dev.shelf.rows(context))], []);
@@ -288,7 +292,7 @@ const machine: Machine = (text, ground = {}) => {
         const system = { families: ['linux'], os: 'linux', ways: [] };
         resolve(name, parsed.app, { named: [], system }, unruled);
     };
-    return { asked, dev, install, prepare, refuse, elsewhere, origin };
+    return { asked, dev, install, prepare, refuse, elsewhere, origin, update };
 };
 
 if (import.meta.main) {

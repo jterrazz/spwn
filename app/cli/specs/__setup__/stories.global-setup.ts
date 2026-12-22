@@ -14,13 +14,20 @@ const [socket, ready] = process.argv.slice(2);
 createServer((connection) => connection.once('data', () => connection.destroy())).listen(socket, () => writeFileSync(ready, 'ready'));
 `;
 
+// invariant: match the complete inGuest prefix once. Both shell programs are data, including a nested door.
+const wrapper = [
+    '/bin/sh',
+    '-c',
+    'PATH="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin:/snap/bin"; export PATH; command -v "$0" >/dev/null 2>&1 || exit 127; exec "$0" "$@"',
+];
+
 // invariant: the engine's own `tart` of the stories, which keeps its guests as folders under TART_HOME, as the oracle's
 // replaced one does: each guest a folder of `vms`, running while it holds the file `running`, which a stop removes. A
 // TART_HOME that holds `unanswered` makes every run fail, as a `tart` that does not answer. Anything else it is asked
 // is refused by name, so a story never passes on a run the stand-in does not hold.
 // invariant: only a guest with replies.json answers exec. Match arguments as data, identifying a door script by
 // invariant: a full line and all its arguments. The guest runs no command, even when its answer changes its state.
-const OWN_TART = `import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+export const OWN_TART = `import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const home = process.env['TART_HOME'] ?? '';
 const args = process.argv.slice(2);
@@ -37,7 +44,9 @@ if (args[0] === 'list') {
     const replies = JSON.parse(readFileSync(join(home, 'replies.json'), 'utf8'));
     const marker = join(at('dev'), 'state');
     const state = existsSync(marker) ? readFileSync(marker, 'utf8') : '';
-    const words = args.slice(2);
+    const wrapper = ${JSON.stringify(wrapper)};
+    const request = args.slice(2);
+    const words = wrapper.every((word, i) => request[i] === word) ? request.slice(wrapper.length) : request;
     const door = words[0] === '/bin/sh' && words[1] === '-c' && words[3] === 'spwn-door';
     const reply = replies.find(({ argv, after, until }) =>
         (!after || after === state) && until !== state && argv.length === words.length &&

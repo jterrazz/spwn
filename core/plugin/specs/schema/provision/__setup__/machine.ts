@@ -37,6 +37,7 @@ export type Machine = (
         readonly homeFiles: ReadonlyMap<string, null | string>;
     };
     readonly install: () => Promise<Installed>;
+    readonly update: () => Promise<void>;
     readonly prepare: () => Promise<unknown>;
     readonly refuse: () => Promise<readonly unknown[]>;
     readonly elsewhere: () => void;

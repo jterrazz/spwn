@@ -13,7 +13,7 @@ app:
     updates: self
     install:
         script:
-            - run: install-clock
+            - url: https://example.org/clock.sh
               installed-if: {script: check-clock}
 `;
 
@@ -52,10 +52,27 @@ export async function unconsumed(machine: Machine): Promise<void> {
     try {
         for (const system of ['linux', 'macos'] as const) {
             const before = guarded;
-            const { install } = machine(description, { system });
-            const { steps } = await install();
-            deepStrictEqual(steps, [['/bin/sh', '-c', 'install-clock']]);
+            const { asked, install, update } = machine(description, { system });
+            const { record, steps } = await install();
+            deepStrictEqual(steps, [
+                ['/bin/sh', '-c', 'echo the installer served at https://example.org/clock.sh\n'],
+            ]);
             ok(guarded > before);
+            ok(record);
+            deepStrictEqual(record.names, ['https://example.org/clock.sh']);
+            const installed = guarded;
+            const start = asked.length;
+            await update();
+            ok(guarded > installed);
+            const ran = asked.slice(start);
+            deepStrictEqual(
+                ran.filter(([program]) => program === 'curl').map((argv) => argv.at(-1)),
+                record.names,
+            );
+            deepStrictEqual(
+                ran.filter((argv) => argv.includes('/bin/sh')).map((argv) => argv.slice(-3)),
+                steps,
+            );
             deepStrictEqual(reads, []);
         }
     } finally {

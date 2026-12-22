@@ -15,8 +15,9 @@
       "--json"
     ],
     "exit": 0,
-    "output": "{}\n",
-    "until": "shared"
+    "output": "{\"Web\":{\"dev.example:8001\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8001\"}}}}}\n",
+    "after": "shared",
+    "becomes": "checked"
   },
   {
     "argv": [
@@ -27,7 +28,17 @@
     ],
     "exit": 0,
     "output": "{\"Web\":{\"dev.example:8001\":{\"Handlers\":{\"/\":{\"Proxy\":\"http://127.0.0.1:8001\"}}}}}\n",
-    "after": "shared"
+    "after": "retained"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{}\n"
   },
   {
     "argv": [
@@ -63,6 +74,8 @@
       "off"
     ],
     "exit": 1,
-    "output": "permission denied\n"
+    "output": "permission denied\n",
+    "after": "checked",
+    "becomes": "retained"
   }
 ]

@@ -35,6 +35,10 @@ pnpm --filter @spwn/cli run test specs/stories/machines/rebuild-unavailable.spec
 The [CLI project](../../app/cli/studio.config.ts) normally selects the
 [passing stories](../../specs/port/stories-passing.txt). Include a new passing story there.
 The [coverage checks](../../specs/architecture/ceilings/) keep gaps from growing.
+Use the `-linux.spec.yaml` suffix for stories that need a fleet without
+This Mac. Both the passing list and full discovery exclude them on other
+systems. A guest with no matching reply can cause a call to fall back
+to the host. A disposable home alone cannot prevent that.
 Check that the intended stories ran. An empty selection proves nothing.
 `make test` runs the CLI project. `make skeleton` omits it.
 
@@ -108,10 +112,18 @@ by its own case. A pack has no effect runner.
 A [property proof](../../core/kernel/schema/proof.ts) must pass with the
 property present and fail when removed. It must also fail when a boolean
 or a choice with another allowed value is swapped.
-[Schema coverage](../reference/schema-coverage.md) separates proved claims
-from pending ones. Every obligation needs a case or a pending entry.
-Delete a pending line when a case covers it. Duplicate and obsolete
-claims can fail the checks. Regeneration alone does not establish
+[Schema coverage](../reference/schema-coverage.md) gives each check one state.
+
+- **Proved** requires a case. Alongside the manifest cases, the rule reads
+  [contributions](../../core/plugin/specs/schema/contributions.cases.yaml)
+  and [provisioning cases](../../core/plugin/specs/schema/provision.cases.yaml).
+- **Declared without a consumer** requires a [reason](../../core/plugin/specs/schema/no-consumer.yaml).
+  The reader accepts the field. A [source check](../../specs/architecture/surface/consumers.test.ts)
+  watches for new reads, and the installer proof observes reads during install
+  and update. When a consumer appears, replace the declaration with an effect case.
+- **Pending** records a missing proof. Delete the pending line when a case covers it.
+
+Duplicate and obsolete claims can fail the checks. Regeneration alone does not establish
 agreement between an independent JSON Schema validator and the reader.
 
 The [effect tests](../../core/plugin/specs/effecttest/proof/__setup__/check.ts)
