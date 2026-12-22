@@ -1,3 +1,4 @@
+import { thisMac } from '@spwn/core/extension';
 import type { Context, Machine } from '@spwn/core/extension';
 
 import { unreadable } from '../../contract/ports.ts';
@@ -51,9 +52,10 @@ export class Networks {
         return this.#mac !== undefined && machine.name() === this.#mac.name();
     }
 
-    // invariant: a share beyond a guest is served by the guest's own Tailscale when it is signed in, and otherwise by
-    // its Mac's, as the oracle shared a guest's port (`ports/calls/share.go`); a machine that is no guest, or a guest
-    // of an engine no Mac was opened for, serves its own.
+    // invariant: a share beyond a guest is served by the guest's own Tailscale when it is signed in, and by its Mac's
+    // when the guest clearly has none, as the oracle shared a guest's port (`ports/calls/share.go`); one that says
+    // neither is refused before the Mac is asked anything. A machine that is no guest, or a guest of an engine no Mac
+    // was opened for, serves its own.
     async server(context: Context, machine: Machine): Promise<Machine> {
         const mac = this.#mac;
         if (!machine.guest() || mac === undefined) {
@@ -77,6 +79,10 @@ export class Networks {
             return false;
         }
     }
+
+    // value: the name of the Mac that serves an entry for its guest, none for an entry the machine serves itself.
+    readonly through = (entry: Entry | undefined): string | undefined =>
+        entry !== undefined && onMac(entry) ? (this.#mac?.name() ?? thisMac) : undefined;
 
     // value: who serves an entry: the guest's Mac when it proxies to the guest's address, else the machine itself.
     at(machine: Machine, entry: Entry): Machine | undefined {

@@ -93,7 +93,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Update this plugin?',
     },
     'ports.share': {
-        detail: 'Anyone on the internet reaches the port once it is shared; a private share asks nothing.',
+        detail: 'Anyone on the internet reaches the port once it is shared, through its Mac when a guest has no Tailscale signed in; a private share asks nothing.',
         loses: 'Who could not reach the port, anyone on the internet, can reach it once shared.',
         title: 'Share this port with the internet?',
     },
