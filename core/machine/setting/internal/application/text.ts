@@ -68,7 +68,9 @@ function wideOf(bytes: Uint8Array): 'no' | 'part' | 'whole' {
         return 'no';
     }
     try {
-        const text = new TextDecoder(little ? 'utf-16le' : 'utf-16be', { fatal: true }).decode(bytes);
+        const text = new TextDecoder(little ? 'utf-16le' : 'utf-16be', { fatal: true }).decode(
+            bytes,
+        );
         return /[\0\u{250}-\u{10FFFF}]/u.test(text) ? 'part' : 'whole';
     } catch {
         return 'part';
