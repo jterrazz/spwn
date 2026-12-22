@@ -65,7 +65,11 @@ export function casesIn(report: string): readonly Case[] {
         const { file = '', name = '', of = '', said = '' } = one.groups ?? {};
         const failed = /<(?:failure|error)\b/u.test(said);
         const passed = !said.includes('<skipped');
-        return { ended: failed ? 'failed' : passed ? 'passed' : 'skipped', file, name: `${of} ${name}` };
+        return {
+            ended: failed ? 'failed' : passed ? 'passed' : 'skipped',
+            file,
+            name: `${of} ${name}`,
+        };
     });
 }
 
@@ -93,7 +97,9 @@ function unproved(cases: readonly Case[], elsewhere: readonly string[]): readonl
         ...counted('skipped', (one) => !done.has(keyed(one))),
         ...(cases.some((one) => !away.has(one.file))
             ? []
-            : ['not given: the report of make test, .artifacts/reach/tests.xml, which names what it skips']),
+            : [
+                  'not given: the report of make test, .artifacts/reach/tests.xml, which names what it skips',
+              ]),
     ];
 }
 

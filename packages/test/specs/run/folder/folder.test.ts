@@ -28,7 +28,8 @@ function root(): string {
 // invariant: a folder closed by its mode stands beside the runs, under a name no sweep reads, so a proof killed before
 // it opens the folder again stops no later run.
 function beside(): string {
-    const folder = mkdtempSync(join(rootOf(tmpdir()), 'closed-'));
+    const at = rootOf(tmpdir());
+    const folder = mkdtempSync(join(at, 'closed-'));
     made.push(folder);
     return folder;
 }

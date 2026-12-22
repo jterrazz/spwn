@@ -121,9 +121,7 @@ function isGone(name: string, at: string): boolean {
         return false;
     }
     const stat = lstatSync(at, { throwIfNoEntry: false });
-    return (
-        stat?.isDirectory() === true && stat.uid === process.getuid?.() && ownerOf(at) === pid
-    );
+    return stat?.isDirectory() === true && stat.uid === process.getuid?.() && ownerOf(at) === pid;
 }
 
 export function opened(root: string): string {

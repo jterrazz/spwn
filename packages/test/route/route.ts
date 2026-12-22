@@ -14,7 +14,16 @@ import { declarationIn } from '../cell/src/service.ts';
 import { guardAt } from '../run/guard.ts';
 import type { Tier } from '../service.ts';
 import { specificationsOf, tiers } from '../tiers.ts';
-import { collected, failedLine, failure, listedNames, passedLine, pattern, ranIn, unrun } from './names.ts';
+import {
+    collected,
+    failedLine,
+    failure,
+    listedNames,
+    passedLine,
+    pattern,
+    ranIn,
+    unrun,
+} from './names.ts';
 import { reached, refusals } from './reach.ts';
 import { tierRead } from './read.ts';
 
