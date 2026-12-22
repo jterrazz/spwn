@@ -60,7 +60,7 @@ const edits: readonly (readonly [string, (pressed: Pressing) => void, readonly s
         },
         [
             'the plugin setup changed since the preview',
-            'the preview showed it with a difference in its command',
+            'run the install script of setup: the preview showed it with a difference in its words, its command',
         ],
     ],
     [
@@ -70,7 +70,7 @@ const edits: readonly (readonly [string, (pressed: Pressing) => void, readonly s
         },
         [
             'the plugin setup changed since the preview',
-            'the preview showed it with a difference in whether it runs as administrator',
+            'the preview showed it with a difference in its words, whether it runs as administrator',
         ],
     ],
     [
@@ -187,7 +187,7 @@ describe('attacks', () => {
         const web = await covered(on, digest, 'web');
         const lab = await covered(on, digest, 'lab');
         await on.run('machines', 'stop', 'dev', '--yes');
-        await on.run('machines', 'delete', 'dev', '--yes');
+        await on.run('machines', 'delete', 'dev', '--confirm', 'dev');
         await create(on, '');
         const again = await covered(on, digest);
         await on.run('machinefile', 'follow', '--on', 'web', file);
@@ -219,7 +219,7 @@ describe('attacks', () => {
         const unsaid = await covered(on, digest);
         const again = async (press: string) => {
             await on.run('machines', 'stop', 'dev', '--yes');
-            await on.run('machines', 'delete', 'dev', '--yes');
+            await on.run('machines', 'delete', 'dev', '--confirm', 'dev');
             await create(on, digest, { press });
             return await covered(on, digest, 'dev', 'mine');
         };

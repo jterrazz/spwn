@@ -212,7 +212,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const of = { keys, library, project, root, seer: foreseeing(blanks, born, given.now) };
+            const of = { keys, library, project, root, seer: foreseeing(blanks, born, given) };
             const files = machinefile({ ...of, journal, judges: judging(checked) });
             builds.by = forFleet({ ...of, folder, open: given.open(files) });
             const inspect = judging({ ...besides(given), declared, clock: given.now });

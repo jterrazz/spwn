@@ -62,15 +62,20 @@ function changedIn(seen: Held, real: Held): readonly string[] {
         .map(([says]) => says);
 }
 
+// value: the first line of what a step does: a script carries its whole body in the lines after it, which the plan shows.
+function headline(does: string): string {
+    return (does.split('\n')[0] ?? '').replace(/:$/u, '');
+}
+
 // value: why a step of the plan is none of the preview: what changed of the previewed step nearest to it, the one that
-// says the same words or asks the same name, or that no step of the preview says it.
+// opens with the same words or asks the same name, or that no step of the preview says it.
 function strangeness(real: Held, seen: readonly Held[], mark: string): string {
     const near = seen
         .map((one) => filled(one, real, mark))
         .find(
             (one) =>
                 one.key === real.key &&
-                (one.does === real.does ||
+                (headline(one.does) === headline(real.does) ||
                     (one.asked !== undefined && one.asked.name === real.asked?.name)),
         );
     const changed = near === undefined ? [] : changedIn(near, real);
@@ -80,7 +85,7 @@ function strangeness(real: Held, seen: readonly Held[], mark: string): string {
             : changed.length === 0
               ? 'the preview showed it once, elsewhere in its order'
               : `the preview showed it with a difference in ${changed.join(', ')}`;
-    return `${real.key}: ${real.does}: ${why}`;
+    return `${real.key}: ${headline(real.does)}: ${why}`;
 }
 
 // invariant: a plan is covered when each of its steps is one of the preview's, to the letter but for the version the
@@ -105,7 +110,7 @@ export function uncovered(
             from = at + 1;
         }
     }
-    const absent = seen.filter((_, index) => !met.has(index)).map((one) => `${one.key}: ${one.does}`);
+    const absent = seen.filter((_, index) => !met.has(index)).map((one) => `${one.key}: ${headline(one.does)}`);
     return { absent, strange };
 }
 

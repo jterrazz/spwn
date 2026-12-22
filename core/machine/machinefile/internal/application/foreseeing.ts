@@ -124,8 +124,12 @@ export class Foreseeing {
     // the one an apply runs under. It is covered only on the machine the previewed create made, which followed the
     // previewed file then, while nothing was applied to it since, when it is the system previewed, every source read is
     // the one the preview read, and no step is outside the preview. Reading it changes nothing and may be asked again.
-    async covered(context: Context, machine: Machine, input: CoveredInput): Promise<Coverage> {
+    async covered(context: Context, handle: Machine, input: CoveredInput): Promise<Coverage> {
         const { press: word, preview } = input;
+        // invariant: what the machine says it is, is asked first, so this plan and each later one is read of the same
+        // facts; one that cannot answer says none, and is covered by no preview that names them.
+        const facts = await this.#seer.told(context, handle.name());
+        const machine: Machine = { ...handle, facts: () => facts };
         const file = await fileOf(context, machine, '');
         const witness = new Witness();
         const [keys, plan] = await this.#plan(witnessed(context, witness), machine, file);
@@ -145,7 +149,7 @@ export class Foreseeing {
         );
         const differences = [
             ...pressed,
-            ...elsewhere(seen, file, machine.facts()),
+            ...elsewhere(seen, file, facts),
             ...moved(seen.sources, witness.sources()),
             ...strange,
         ];

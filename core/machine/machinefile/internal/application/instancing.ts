@@ -1,5 +1,7 @@
+import { on } from '../../../../extension/adapter.ts';
 import { defineCall } from '../../../../extension/bind.ts';
 import type { Call } from '../../../../extension/command.ts';
+import type { Extension } from '../../../../extension/extension.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine } from '../../../../extension/machine.ts';
 import { bind } from '../../../../kernel/call/call.ts';
@@ -16,14 +18,29 @@ import { Machinefiles } from './machinefile.ts';
 import { ownersOf } from './planning.ts';
 import { pressed, Presses } from './presses.ts';
 
+// value: this brick as a part that adapts to a system, which the engine hands what the machine says it is, read, where
+// any other part is handed what it said last. It applies everywhere.
+const asking: Extension = {
+    adapters: [{ by: [on('any')], name: 'system', optional: true }],
+    name: 'machinefile',
+    summary: 'What a machine says it is, read to hold its plan to a preview.',
+};
+
 // value: what previews are read with, and the memory of the machines created with one, which the calls of this brick and
 // the create of a machine share; none with no creation to tell a machine by.
 export function foreseeing(
     given: Pick<Foresee, 'blank' | 'unchosen'>,
     creation: Foresee['creation'] | undefined,
-    now: Foresee['now'],
+    engine: {
+        readonly now: Foresee['now'];
+        readonly open: (part: Extension) => Followed['open'];
+    },
 ): Seer | undefined {
-    return creation && { ...given, creation, now, presses: new Presses() };
+    const told: Foresee['told'] = async (context, machine) => {
+        const opened = await engine.open(asking)(context, machine);
+        return opened.facts();
+    };
+    return creation && { ...given, creation, now: engine.now, presses: new Presses(), told };
 }
 
 // value: the call that holds a machine's plan to its preview; none for a program handed nothing to read one with.

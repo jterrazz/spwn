@@ -56,10 +56,10 @@ describe('preview', () => {
             'plugin setup',
             'plugin tool',
         ]);
-        expect(said.steps.map((one) => `${one.key}: ${one.does.slice(0, 48)}`)).toStrictEqual([
-            'plugins: refresh the lists of apt: each version shown below ',
-            'plugins: install tool (chosen-at-install) with apt for t',
-            'plugins: run the install script of setup',
+        expect(said.steps.map((one) => `${one.key}: ${one.does.split('\n')[0]?.slice(0, 44) ?? ''}`)).toStrictEqual([
+            'plugins: refresh the lists of apt: each version show',
+            'plugins: install tool (chosen-at-install) with apt fo',
+            'plugins: run the install script of setup:',
         ]);
         expect(said.unknown.map((one) => one.says)).toStrictEqual([
             'the version of each package said to be chosen at install',
