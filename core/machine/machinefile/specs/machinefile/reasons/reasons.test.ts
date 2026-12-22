@@ -96,7 +96,8 @@ describe('reasons', () => {
             [[], ''],
             [[], ''],
         ]);
-        expect(await on.left()).toStrictEqual([
+        const left = await on.left();
+        expect(left).toStrictEqual([
             {
                 key: '',
                 says: 'the night was interrupted twice before it finished; run `spwn machinefile plan --on dev` by day to see what is left',
@@ -109,7 +110,9 @@ describe('reasons', () => {
     test('a journal that cannot be written hides neither the reason nor the failure', async () => {
         // Given - a night that fails while the journal refuses its line
         const on = await sleeping({
-            keep: async () => await Promise.reject(new Error('the journal is full')),
+            keep: async () => {
+                await Promise.reject(new Error('the journal is full'));
+            },
             keys: [hooked(quiet), chores],
             shelf: shared('chores: shout\n'),
         });

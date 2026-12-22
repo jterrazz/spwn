@@ -1,4 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import { statusOf } from '../../../../core/engine/engine/contract/status.ts';
+import { list } from '../../../../core/engine/findings/contract/findings.ts';
+import { describe as described } from '../../../../core/kernel/schema/schema.ts';
 import type { Shape } from '../../../../core/kernel/schema/shape.ts';
+import { read } from '../../../../core/machine/overview/contract/overview.ts';
+
+// value: a source file of the menu bar's panel, by its name.
+export function sourceOf(file: string): string {
+    const panel = '../../../../app/desktop/native/macos/menubar/sources/panel/';
+    return readFileSync(fileURLToPath(new URL(`${panel}${file}`, import.meta.url)), 'utf8');
+}
+
+// value: what the engine's contract says of each answer the panel reads, by the name the panel gives it.
+export const answers: ReadonlyMap<string, Shape> = new Map([
+    ['Needs', described(list.answers)],
+    ['Overview', described(read.answers)],
+    ['Status', described(statusOf.answers)],
+]);
 
 // value: the form of a document as both sides are compared by: a value, a list or a map of one form, or the words of an
 // object, each with its own.
@@ -18,13 +38,13 @@ function literal(text: string): Form {
             throw new Error(`the panel's shape is not read at: ${rest.slice(0, 40)}`);
         }
     };
-    const read = (): Form => {
+    const formed = (): Form => {
         if (eat('.value')) {
             return 'value';
         }
         for (const kind of ['list', 'map']) {
             if (eat(`.${kind}(`)) {
-                const held = read();
+                const held = formed();
                 need(')');
                 return { [kind]: held };
             }
@@ -34,13 +54,13 @@ function literal(text: string): Form {
         while (!eat(']')) {
             const key = /^"(?<key>\w+)":\s*/u.exec(rest);
             need(key?.[0].trimEnd() ?? '"');
-            words[key?.groups?.['key'] ?? ''] = read();
+            words[key?.groups?.key ?? ''] = formed();
             eat(',');
         }
         need(')');
         return { object: words };
     };
-    return read();
+    return formed();
 }
 
 function blockOf(source: string, name: string): string {
@@ -61,8 +81,8 @@ export function shapeOf(source: string, name: string): Form {
 // it reads as empty when they are left out.
 export function neededBy(source: string, name: string): readonly string[] {
     return [...blockOf(source, name).matchAll(/^ {4}let (?<word>\w+): (?<type>.+)$/gmu)]
-        .filter(({ groups }) => !/[?]$|^\[/u.test(groups?.['type'] ?? '?'))
-        .map(({ groups }) => groups?.['word'] ?? '');
+        .filter(({ groups }) => !/[?]$|^\[/u.test(groups?.type ?? '?'))
+        .map(({ groups }) => groups?.word ?? '');
 }
 
 export function formOf(shape: Shape): Form {

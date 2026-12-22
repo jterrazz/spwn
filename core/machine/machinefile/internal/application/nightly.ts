@@ -70,7 +70,8 @@ export async function coming(
     if (hour === '') {
         return undefined;
     }
-    const kept = (await historyOf(nightDocument, context, machine, nights)).at(-1);
+    const history = await historyOf(nightDocument, context, machine, nights);
+    const kept = history.at(-1);
     const { night: came, seen, tries } = due(hour, kept, at);
     if (tries === 0 && !seen && kept?.begun === undefined) {
         return undefined;
@@ -86,17 +87,17 @@ function leaving(left: readonly Notice[]): Pick<Night, 'left'> {
 // invariant: what the machine follows is read again right before each act of the night: a file unfollowed or another
 // followed, an hour changed or turned off, or a machine made again under the name, whose histories start empty, stops
 // the night there. A plan that has begun its steps runs them.
-function unchanged(context: Context, machine: Machine, coming: Coming, hourOf: Hour): Same {
+function unchanged(context: Context, machine: Machine, came: Coming, hourOf: Hour): Same {
     return async () => {
         const now = await lastFollowed(context, machine);
         if (now.file === '') {
             throw followsNone.of(machine.name());
         }
-        if (now.file !== coming.file) {
+        if (now.file !== came.file) {
             throw followsAnother.of(now.file);
         }
-        if ((await hourOf(now)) !== coming.hour) {
-            throw planChanged.of(coming.file);
+        if ((await hourOf(now)) !== came.hour) {
+            throw planChanged.of(came.file);
         }
     };
 }
@@ -135,10 +136,9 @@ async function applied(
 async function worked(
     context: Context,
     machine: Machine,
-    came: Coming,
-    nightsOf: Nights,
-    left: Notice[],
+    given: { readonly came: Coming; readonly left: Notice[]; readonly nightsOf: Nights },
 ): Promise<Error | undefined> {
+    const { came, left, nightsOf } = given;
     const same = unchanged(context, machine, came, nightsOf.hour);
     let shared: boolean;
     try {
@@ -170,10 +170,40 @@ async function ended(
     written: Night,
     left: readonly Notice[],
 ): Promise<void> {
-    const last = (await historyOf(nightDocument, context, machine, nights)).at(-1);
+    const history = await historyOf(nightDocument, context, machine, nights);
+    const last = history.at(-1);
     if (last?.begun !== undefined && last.at === written.at) {
         await remember(context, machine, nights, { ...written, ...leaving(left) });
     }
+}
+
+// value: a night noted as it is taken, over what the one before it left, a cut one said in the journal, and in what is
+// left once it is never tried again.
+async function noted(
+    context: Context,
+    machine: Machine,
+    came: Coming,
+    tell: Tell,
+): Promise<readonly Notice[]> {
+    const { kept, tries, written } = came;
+    const cut = kept?.begun !== undefined;
+    const before = [...(kept?.left ?? []), ...(cut && tries !== 2 ? [cutLeft(machine)] : [])];
+    await remember(context, machine, nights, {
+        ...written,
+        ...(tries === 0 ? {} : { begun: tries }),
+        ...leaving(before),
+    });
+    if (cut) {
+        await tell(context, machine, nightCut.of(machine.name()));
+    }
+    return before;
+}
+
+// value: whether what waits for a person was already said, word for word, by the night before.
+function repeated(left: readonly Notice[], before: readonly Notice[]): boolean {
+    return left
+        .filter((one) => one.key === '')
+        .every((one) => before.some((last) => last.says === one.says));
 }
 
 // invariant: the machine is held from the schedule read through the final record. Only a chain shared at verified
@@ -189,34 +219,21 @@ export async function night(
     if (came === undefined) {
         return;
     }
-    const { kept, tries, written } = came;
-    const cut = kept?.begun !== undefined;
-    const before = [...(kept?.left ?? []), ...(cut && tries !== 2 ? [cutLeft(machine)] : [])];
-    await remember(context, machine, nights, {
-        ...written,
-        ...(tries === 0 ? {} : { begun: tries }),
-        ...leaving(before),
-    });
-    if (cut) {
-        await nightsOf.tell(context, machine, nightCut.of(machine.name()));
-    }
-    if (tries === 0) {
+    const before = await noted(context, machine, came, nightsOf.tell);
+    if (came.tries === 0) {
         return;
     }
     const left: Notice[] = [];
     let told: unknown;
     try {
-        told = await worked(context, machine, came, nightsOf, left);
-        const waits = left.filter((one) => one.key === '');
-        if (waits.every((one) => before.some((last) => last.says === one.says))) {
-            told = undefined;
-        }
+        const waits = await worked(context, machine, { came, left, nightsOf });
+        told = repeated(left, before) ? undefined : waits;
     } catch (error) {
         told = error;
         throw error;
     } finally {
         if (!context.signal.aborted) {
-            await ended(context, machine, written, left);
+            await ended(context, machine, came.written, left);
             if (told !== undefined) {
                 await nightsOf.tell(context, machine, told);
             }

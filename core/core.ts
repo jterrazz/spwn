@@ -186,7 +186,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         here,
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
-            const root = port(given.made);
+            const [root, { folder }] = [port(given.made), grounds];
             const { images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
@@ -213,7 +213,6 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
             ];
             const judges = judging(checked);
             const files = machinefile({ journal, judges, keys, library, project, root });
-            const { folder } = grounds;
             builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checks = run({ ...observing(given), judges: inspect });

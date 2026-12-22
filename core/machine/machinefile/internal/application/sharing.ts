@@ -26,6 +26,7 @@ export async function allowed(
     file: string,
     sources: readonly string[],
 ): Promise<boolean> {
-    const last = (await historyOf(share, context, machine, shares)).at(-1);
+    const kept = await historyOf(share, context, machine, shares);
+    const last = kept.at(-1);
     return last?.file === file && sources.every((source) => last.sources.includes(source));
 }

@@ -104,7 +104,7 @@ export class Machinefiles {
     // as an apply's: a step that fails stops its key and what waits on it, and admin steps run through the one port of
     // root, asked once. What moved is said, step by step; the record of what was applied is an apply's alone, so an
     // update leaves it as it was. An update with nothing to move asks no word and answers that nothing moved.
-    async update(context: Context, machine: Machine, input: UpdateInput & Once): Promise<Applied> {
+    async update(context: Context, machine: Machine, input: Once & UpdateInput): Promise<Applied> {
         return await this.#acting.held(context, machine, 'an update', async () => {
             const file = await followedOnly(context, machine, input.machinefile);
             const { keys, pins } = await this.#moving(context, machine, file);

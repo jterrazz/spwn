@@ -1,6 +1,7 @@
 import { settled } from '@spwn/test/double';
 
 import type { Extension } from '../../../extension/extension.ts';
+import { runOnMachine } from '../../../extension/extension.ts';
 import { defineKey } from '../../../extension/key.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 import { writes } from '../../../kernel/step/step.ts';
@@ -30,6 +31,7 @@ async function asleep(dev: Laid, act: (on: Fleet) => Promise<void>) {
                 wanted: wire.text(),
             }),
         ],
+        grants: [runOnMachine],
         name: 'poem',
         summary: 'Says a poem.',
     };
@@ -39,7 +41,12 @@ async function asleep(dev: Laid, act: (on: Fleet) => Promise<void>) {
             library: async () => await Promise.resolve([raw, true, 'a'.repeat(40)] as const),
         }),
         extensions: [poem],
-        guests: { registry: 'base', resizes: true },
+        guests: {
+            answers: (_name, command) =>
+                command[0] === 'say' ? { errors: '', exit: 0, output: '' } : undefined,
+            registry: 'base',
+            resizes: true,
+        },
         world: { clock: { now: () => now } },
     });
     await ask(on, 'machinefile', 'follow', '--on', 'dev', file, '--nightly', '03:00');
@@ -54,9 +61,22 @@ async function asleep(dev: Laid, act: (on: Fleet) => Promise<void>) {
     return { acted: meant === undefined, on, verbs };
 }
 
+afterEach(settled);
+
 describe('asleep', () => {
-    afterEach(settled);
     afterEach(released);
+
+    test('a night nobody interrupts runs its plan on the machine', async () => {
+        // Given - dev runs, and nobody touches it while the plan is read
+        const { acted, on, verbs } = await asleep({ name: 'dev', running: true }, async () => {
+            await Promise.resolve();
+        });
+
+        // Then - its step ran there
+        expect(acted).toBe(true);
+        expect(verbs).toContain('exec');
+        expect(on.asked).toContainEqual(['exec', 'dev', 'say', 'hello']);
+    });
 
     test('a machine deleted and made again during the night never receives its plan', async () => {
         // Given - a replacement under the same name, which follows the same file at the same hour
@@ -65,29 +85,41 @@ describe('asleep', () => {
             async (fleeted) => {
                 await ask(fleeted, 'machines', 'delete', 'dev', '--confirm', 'dev');
                 await ask(fleeted, 'machines', 'create', 'dev', '--image', 'base');
-                await ask(fleeted, 'machinefile', 'follow', '--on', 'dev', file, '--nightly', '03:00');
+                await ask(
+                    fleeted,
+                    'machinefile',
+                    'follow',
+                    '--on',
+                    'dev',
+                    file,
+                    '--nightly',
+                    '03:00',
+                );
             },
         );
 
         // Then - nothing ran on it, nothing started it, and the old night left no trace on it
         expect(acted).toBe(true);
         expect(verbs.filter((verb) => verb === 'exec' || verb === 'run')).toStrictEqual([]);
-        const nights = (await on.rows()).filter((row) => row.store === 'machinefile.nights');
-        expect(nights).toStrictEqual([]);
-        expect(await ask(on, 'machinefile', 'list', '--on', 'dev')).not.toContain('"left"');
+        const rows = await on.rows();
+        expect(rows.filter((row) => row.store === 'machinefile.nights')).toStrictEqual([]);
+        const listed = await ask(on, 'machinefile', 'list', '--on', 'dev');
+        expect(listed).not.toContain('"left"');
     });
 
     test('a machine stopped during the night stays stopped, and its listing says why the night ended', async () => {
         // Given - dev runs, and is stopped by hand while the plan is read
-        const { acted, on, verbs } = await asleep({ name: 'dev', running: true }, async (fleeted) => {
-            await ask(fleeted, 'machines', 'stop', 'dev');
-        });
+        const { acted, on, verbs } = await asleep(
+            { name: 'dev', running: true },
+            async (fleeted) => {
+                await ask(fleeted, 'machines', 'stop', 'dev');
+            },
+        );
 
         // Then - the night did not start it again
         expect(acted).toBe(true);
         expect(verbs.filter((verb) => verb === 'run')).toStrictEqual([]);
-        expect(await ask(on, 'machinefile', 'list', '--on', 'dev')).toContain(
-            'the night stopped before it finished',
-        );
+        const listed = await ask(on, 'machinefile', 'list', '--on', 'dev');
+        expect(listed).toContain('the night stopped before it finished');
     });
 });

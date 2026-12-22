@@ -1,6 +1,6 @@
 import { settled } from '@spwn/test/double';
 
-import { commit, hooked, sleeping } from '../__setup__/nights.ts';
+import { commit, hooked, quiet, sleeping } from '../__setup__/nights.ts';
 import type { Moment, Shelf } from '../__setup__/nights.ts';
 
 const shelf = (): Shelf => ({
@@ -36,7 +36,11 @@ describe('guarded', () => {
         // Given - a night allowed to apply, and a person who acts once at one moment of it
         let act: ((at: Moment) => Promise<void>) | undefined;
         const on = await sleeping({
-            keys: [hooked(async (at) => await act?.(at))],
+            keys: [
+                hooked(async (at) => {
+                    await act?.(at);
+                }),
+            ],
             shelf: shelf(),
         });
         await on.ask('follow', '@studio/dev', '--nightly', '03:00');
@@ -58,7 +62,7 @@ describe('guarded', () => {
     test('an unchanged association lets the same night apply, and one hour later nothing runs again', async () => {
         // Given - the same night with nobody acting
         const on = await sleeping({
-            keys: [hooked(async () => await Promise.resolve())],
+            keys: [hooked(quiet)],
             shelf: shelf(),
         });
         await on.ask('follow', '@studio/dev', '--nightly', '03:00');
@@ -105,7 +109,7 @@ describe('guarded', () => {
     test('a day apply is never refused by a night that is not due', async () => {
         // Given - a machine whose night already passed, and a beat that is reading its hour
         const on = await sleeping({
-            keys: [hooked(async () => await Promise.resolve())],
+            keys: [hooked(quiet)],
             shelf: shelf(),
         });
         await on.ask('follow', '@studio/dev', '--nightly', '03:00');

@@ -307,13 +307,13 @@ begun its steps finishes them.
 
 `spwn machinefile list --on dev` gives the reason and the command to run.
 
-| What it says                                  | What to do                                                                    |
-| --------------------------------------------- | ----------------------------------------------------------------------------- |
-| The night no longer applies new work          | Follow the same file again. It keeps its hour and turns shared nights back on |
-| New work waits for you                        | Review and apply it by day. A project file always waits                       |
-| The update failed or the night stopped        | Read the failure, then the plan                                               |
-| The night was interrupted twice               | Read the plan. Spwn does not try that night a third time                      |
-| An admin step is behind                       | Apply it by day and give the rights                                           |
+| What it says                           | What to do                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| The night no longer applies new work   | Follow the same file again. It keeps its hour and turns shared nights back on |
+| New work waits for you                 | Review and apply it by day. A project file always waits                       |
+| The update failed or the night stopped | Read the failure, then the plan                                               |
+| The night was interrupted twice        | Read the plan. Spwn does not try that night a third time                      |
+| An admin step is behind                | Apply it by day and give the rights                                           |
 
 The [reasons](internal/application/reasons.ts) also appear in what needs
 you, except admin steps. Each failed or interrupted attempt adds a

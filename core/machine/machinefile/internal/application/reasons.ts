@@ -71,7 +71,8 @@ async function drop(
     machine: Machine,
     answered: (one: Notice) => boolean,
 ): Promise<void> {
-    const last = (await historyOf(nightDocument, context, machine, nights)).at(-1);
+    const history = await historyOf(nightDocument, context, machine, nights);
+    const last = history.at(-1);
     const { left = [], ...rest } = last ?? { hour: '', at: '' };
     const kept = left.filter((one) => !answered(one));
     if (kept.length < left.length) {
@@ -103,15 +104,17 @@ export async function appliedByDay(context: Context, machine: Machine): Promise<
 // invariant: the needs say what stopped the last night as a whole, with its one command, while the machine follows a
 // file. A sentence that does not change keeps one need, so a person who cleared it is not told again.
 export async function needed(context: Context, machine: Machine): Promise<readonly Finding[]> {
-    if ((await lastFollowed(context, machine)).file === '') {
+    const { file } = await lastFollowed(context, machine);
+    if (file === '') {
         return [];
     }
-    const last = (await historyOf(nightDocument, context, machine, nights)).at(-1);
+    const history = await historyOf(nightDocument, context, machine, nights);
+    const last = history.at(-1);
     return (last?.left ?? [])
         .filter((one) => one.key === '')
         .map(({ says }) => {
             const at = says.lastIndexOf(asks);
-            return { repair: says.slice(at + 2), says: says.slice(0, at) };
+            return { repair: says.slice(at + 2), says: `Last night: ${says.slice(0, at)}` };
         });
 }
 

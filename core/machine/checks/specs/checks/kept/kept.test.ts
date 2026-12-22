@@ -127,14 +127,17 @@ describe('kept', () => {
         await kit.run('sip');
         const stale = await says();
         kit.follow('');
+        const { machines } = await kit.list();
+        const summary = await kit.summary();
 
-        // Then - refreshing one check never refreshes its neighbour
-        expect([none, partial, complete, stale, await says()]).toStrictEqual([
+        // Then - refreshing one check never refreshes its neighbour, and following nothing gives the overview no verdict
+        expect([none, partial, complete, stale, machines[0]?.verdict.says]).toStrictEqual([
             'No observations',
             '1 of 2 checked',
             'In order',
             '1 stale',
             'No Machinefile',
         ]);
+        expect(summary).toBeUndefined();
     });
 });

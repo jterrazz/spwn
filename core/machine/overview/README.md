@@ -27,13 +27,13 @@ from [checks](../checks/README.md) once the followed file expects a check.
 [One rule](internal/domain/standing.ts) gives the row, the head and the
 tiles the same answer:
 
-| Badge     | When                                                         | Counted as    |
-| --------- | ------------------------------------------------------------ | ------------- |
-| Needs you | It has a need or a check that differs                        | Needing you   |
-| Not read  | No answer, or an expected check has no current observation   | Not read      |
-| Fine      | Every expected check passed within a day                     | Nothing       |
-| No checks | It follows no file, or its file expects no check             | Nothing       |
-| Stopped   | It is stopped, so nothing is read of it                      | Nothing       |
+| Badge     | When                                                       | Counted as  |
+| --------- | ---------------------------------------------------------- | ----------- |
+| Needs you | It has a need or a check that differs                      | Needing you |
+| Not read  | No answer, or an expected check has no current observation | Not read    |
+| Fine      | Every expected check passed within a day                   | Nothing     |
+| No checks | It follows no file, or its file expects no check           | Nothing     |
+| Stopped   | It is stopped, so nothing is read of it                    | Nothing     |
 
 Check the [overview specs](specs/overview/overview/).
 
