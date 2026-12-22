@@ -1,6 +1,6 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Guest, Hypervisor, Proof } from '../../../../hypervisor/contract/hypervisor.ts';
 import { folded } from '../../domain/name.ts';
 import { forgetOf } from './forget.ts';
 import type { Host } from './host.ts';
@@ -30,11 +30,10 @@ function instant(value: string, claim: boolean): number {
     return value === (claim ? iso.replace('.000Z', 'Z') : iso) ? time : Number.NaN;
 }
 
-async function matches(opened: Hypervisor, context: Context, row: Entry) {
-    return (
-        !row.ephemeral ||
-        provedBy(row.guest ?? '', await identityOf(opened, context, row.id)) === 'same'
-    );
+async function proofOf(opened: Hypervisor, context: Context, row: Entry): Promise<Proof> {
+    return row.ephemeral
+        ? provedBy(row.guest ?? '', await identityOf(opened, context, row.id))
+        : 'same';
 }
 
 function byId(guests: readonly Guest[]) {
@@ -109,8 +108,9 @@ export class Benches {
     }
 
     // invariant: once the original guest is lost, its name cannot prove the identity of a replacement.
-    // Withdraw only this creation's completion evidence. Keep its record and creation id across restarts.
-    async #retire(context: Context, one: Identity): Promise<void> {
+    // Withdraw only this creation's completion evidence. Keep its record and creation id across restarts, and the identity
+    // of its guest until a removal begins, so a delete still knows another guest from one nothing can tell.
+    async #retire(context: Context, one: Identity, removing = true): Promise<void> {
         this.#seen.delete(one.id);
         if ((one.completed ?? '') === '') {
             return;
@@ -126,7 +126,7 @@ export class Benches {
             ) {
                 throw new Error('The bench changed before deletion.');
             }
-            return written({ ...kept, guest: '', completed: '' });
+            return written({ ...kept, completed: '', ...(removing ? { guest: '' } : {}) });
         });
     }
 
@@ -156,17 +156,17 @@ export class Benches {
         const checked = [];
         for (const row of rows) {
             const guest = unique.get(row.id);
-            const exact =
-                guest?.name === row.id &&
-                !images.has(row.id) &&
-                (await matches(opened, context, row));
+            const sure = guest?.name === row.id && !images.has(row.id);
+            const proof = sure ? await proofOf(opened, context, row) : 'unproved';
+            const exact = proof === 'same';
             if (!exact && row.ephemeral) {
-                await this.#retire(context, row);
+                await this.#retire(context, row, false);
             }
-            const stopped = exact && !guest.running;
+            const stopped = exact && guest?.running === false;
             checked.push({
                 ...row,
                 manual: row.ephemeral && !exact,
+                other: row.ephemeral && proof === 'other',
                 stopped,
                 eligible: exact && this.#old(row) && stopped,
             });

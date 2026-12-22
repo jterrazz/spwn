@@ -163,6 +163,24 @@ describe('space', () => {
         const done = await run();
 
         // Then - the first went, and the second is said to be left
-        expect(done).toMatchObject({ deleted: ['first'], left: ['second'] });
+        expect(done).toMatchObject({
+            deleted: ['first'],
+            left: [{ machine: 'second', why: unproved.when }],
+        });
+    });
+
+    test('a clean-up that removed nothing says no space', async () => {
+        // Given - two throwaways nothing proves
+        const { calls, host, run } = cleanup(4096, false);
+        host.delete = async (_asked, name) => await Promise.reject(unproved.asking(name, 'doubt:1'));
+
+        // When - they are cleaned up
+        const done = await run();
+
+        // Then - the store is not read again, and no change is told of what the clean-up did not do
+        expect([calls, Object.keys(done)]).toStrictEqual([
+            ['sample'],
+            ['deleted', 'running', 'left'],
+        ]);
     });
 });

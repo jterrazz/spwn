@@ -2,9 +2,10 @@ import { marshal } from '../../../../kernel/call/json.ts';
 import { withheld } from '../../../../kernel/confirmation/confirmation.ts';
 import { recording, recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { several } from '../../../../kernel/failure/several.ts';
 import { open } from '../../../../kernel/record/record.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
-import { day, nights, unproved } from '../../contract/rules.ts';
+import { day, nights, strange, unproved } from '../../contract/rules.ts';
 import type { Id } from '../../contract/rules.ts';
 import { expired, pressure } from '../domain/policy.ts';
 import type { Bench, Candidate } from '../domain/policy.ts';
@@ -203,8 +204,27 @@ function amongst(first: string, others: number): string {
     return `${letters.length > room ? `${letters.slice(0, room - 1).join('')}…` : first}${more}`;
 }
 
-// invariant: every machine a clean-up could not prove is named in its failure, and its line in the journal names the
-// first and says how many more.
+// invariant: every machine a clean-up could not prove is named in its failure, one whose guest is another apart from one
+// nothing can tell, and its line in the journal names the first and says how many more.
+function left(machines: readonly Bench[], about: (name: string) => void): void {
+    const kept = machines.filter((one) => one.manual === true);
+    const said = (rows: readonly Bench[]) => rows.map((one) => one.name ?? one.id);
+    const [doubted, others] = [
+        said(kept.filter((one) => one.other !== true)),
+        said(kept.filter((one) => one.other === true)),
+    ];
+    const names = [...doubted, ...others];
+    if (names[0] === undefined) {
+        return;
+    }
+    about(amongst(names[0], names.length - 1));
+    const failures = [
+        ...(doubted.length === 0 ? [] : [unproved.of(doubted.join(', '))]),
+        ...(others.length === 0 ? [] : [strange.of(others.join(', '))]),
+    ];
+    throw several(failures, names.join(', '));
+}
+
 async function run(
     context: Context,
     target: Target,
@@ -223,13 +243,7 @@ async function run(
                     await target.remove(one);
                 }
             }
-            const doubted = machines
-                .filter((one) => one.manual === true)
-                .map((one) => one.name ?? one.id);
-            if (doubted[0] !== undefined) {
-                about(amongst(doubted[0], doubted.length - 1));
-                throw unproved.of(doubted.join(', '));
-            }
+            left(machines, about);
         } else if (id === 'images') {
             await reclaim(context, target, machines);
         }

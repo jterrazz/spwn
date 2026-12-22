@@ -15,12 +15,17 @@ import { isDocument } from './read.ts';
 import { listed } from './rules.ts';
 import { freed, stored } from './storage.ts';
 
-function unmarked(document: unknown): unknown {
-    return typeof document === 'object' && document !== null
-        ? Object.fromEntries(
-              Object.entries(document).filter(([key]) => !['doubt', 'proof', 'seen'].includes(key)),
-          )
-        : document;
+// value: what a person reads of a guest not proved to be the one Spwn made; of a proved one nothing is said.
+const guests: Readonly<Record<string, string>> = {
+    other: 'another one, not the one Spwn made',
+    unproved: 'Spwn cannot prove it made it',
+    unread: 'Spwn could not check that it made it',
+};
+
+function unmarked(document: Readonly<Record<string, unknown>>): unknown {
+    const { doubt: _doubt, proof, seen: _seen, ...said } = document;
+    const guest = typeof proof === 'string' ? guests[proof] : undefined;
+    return guest === undefined ? said : { ...said, guest };
 }
 
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
@@ -43,7 +48,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machines.edit': machine,
     'machines.list': fleet,
     'machines.restart': machine,
-    'machines.show': (document) => drawn(unmarked(document)),
+    'machines.show': (document) => drawn(isDocument(document) ? unmarked(document) : document),
     'machines.start': machine,
     'machines.stop': machine,
     'machines.watch': fleet,
@@ -58,8 +63,8 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 // machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
 // gigabytes to a tenth, as the Storage page says it; what turning an extension off would do is said of one asked alone;
 // what decides each machine of a wide choice is said in its sentence; why a folder was not sized in words, never its
-// code; the mark of a machine as it was shown, which a window sends back and no person types. `--json` carries each
-// whole.
+// code; whose the guest of a machine is, in words; the mark of a machine as it was shown, which a window sends back and
+// no person types. `--json` carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'extensions.off': ['from'],
     'extensions.on': ['from'],

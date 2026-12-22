@@ -109,7 +109,13 @@ export const unproved = new Mode({
     code: 'rules.machine-unproved',
     type: failed,
     when: 'Spwn cannot prove it made the guest of a throwaway machine, so the nightly clean-up left it there',
-    repair: 'look at what it holds, then run `machines delete` with its name',
+    repair: 'for each one it cannot prove, look at what it holds, then run `machines delete` with its name',
+});
+export const strange = new Mode({
+    code: 'rules.machine-not-ours',
+    type: failed,
+    when: 'a different machine now has the name of a throwaway Spwn made, so the nightly clean-up left it alone',
+    repair: 'rename that other machine with Tart, to keep it; then `machines delete` with the name of the throwaway forgets only what Spwn kept of it',
 });
 export function named(id: string): (typeof catalogue)[number] {
     const found = catalogue.find((one) => one.id === id);

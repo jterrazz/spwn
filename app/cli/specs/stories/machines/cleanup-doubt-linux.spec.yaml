@@ -1,6 +1,6 @@
 description: a clean-up says whole what it left, then ends 1, since a throwaway it cannot prove is still there
 
-fixture: [../__fixtures__/open/, ./__fixtures__/fleet/]
+fixture: [../__fixtures__/open/, ./__fixtures__/fleet/, ./__fixtures__/measured/]
 
 runs:
     - command: machines cleanup --yes
@@ -11,12 +11,13 @@ runs:
           running
           none
           left
-          tmp
+          machine	why
+          tmp	Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that
       stderr: ''
     - command: machines cleanup --yes --json
       exit: 1
       stdout: |
-          {"data":{"deleted":[],"running":[],"left":["tmp"]},"error":{"code":"call.some-not-done","type":"failed","subject":"tmp","when":"some machines were not done; the answer names each with why, and the others are done","repair":"try `machines delete` with the name of each one left, which says why it was left and what removes it, or read why beside each machine in the answer, solve it, then ask those machines again"},"citation":null,"machine":null}
+          {"data":{"deleted":[],"running":[],"left":[{"machine":"tmp","why":"Spwn cannot tell whether it made the guest of this machine, so it deletes nothing until a person types its name for that"}]},"error":{"code":"call.some-not-done","type":"failed","subject":"tmp","when":"some machines were not done; the answer names each with why, and the others are done","repair":"try `machines delete` with the name of each one left, which says why it was left and what removes it, or read why beside each machine in the answer, solve it, then ask those machines again"},"citation":null,"machine":null}
       stderr: ''
     - command: machines list
       exit: 0
