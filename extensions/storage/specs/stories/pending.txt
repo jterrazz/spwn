@@ -1,4 +1,3 @@
-option storage show --all
 option storage free --plan
 option storage erase --plan
 option storage move --plan

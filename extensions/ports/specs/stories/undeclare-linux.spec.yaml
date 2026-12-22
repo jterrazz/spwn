@@ -1,0 +1,65 @@
+description: a declaration taken back leaves the one of the next port
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/two-shares/]
+
+runs:
+    - command: ports declare 8080 --via lan --url https://example.com --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          8080	lan	https://example.com
+          owed
+          none
+          listening
+          none
+    - command: ports declare 8081 --via lan --url https://other.example.com --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          8080	lan	https://example.com
+          8081	lan	https://other.example.com
+          owed
+          none
+          listening
+          none
+    - command: ports undeclare 8080 --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          8081	lan	https://other.example.com
+          owed
+          none
+          listening
+          none
+    - command: ports list --on dev
+      exit: 0
+      stdout: |
+          machine	dev
+          https	yes
+          shares
+          none
+          declared
+          8081	lan	https://other.example.com
+          owed
+          none
+          listening
+          *	22	needs-you
+          *	3000	needs-you
+          at	{{any}}
+    - command: ports undeclare 8080 --on dev
+      exit: 2
+      stderr: |
+          no declaration names that port of the machine: dev: 8080
+            repair: nothing to do: `ports list --on <machine>` says what is declared

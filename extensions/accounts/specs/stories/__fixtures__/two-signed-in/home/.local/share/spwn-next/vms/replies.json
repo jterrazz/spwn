@@ -1,0 +1,45 @@
+[
+  {
+    "argv": [
+      "gh",
+      "api",
+      "user",
+      "--jq",
+      ".login"
+    ],
+    "exit": 0,
+    "output": "ada\n",
+    "until": "signed-out"
+  },
+  {
+    "argv": [
+      "gh",
+      "api",
+      "user",
+      "--jq",
+      ".login"
+    ],
+    "exit": 4,
+    "output": "To get started with GitHub CLI, please run:  gh auth login\n",
+    "after": "signed-out"
+  },
+  {
+    "argv": [
+      "npm",
+      "whoami",
+      "--logs-max=0"
+    ],
+    "exit": 0,
+    "output": "ada-npm\n"
+  },
+  {
+    "argv": [
+      "gh",
+      "auth",
+      "logout"
+    ],
+    "exit": 0,
+    "output": "",
+    "becomes": "signed-out"
+  }
+]

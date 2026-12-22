@@ -1,0 +1,40 @@
+description: a reset empties what Spwn fills again by itself and keeps the records of the machines, their installs and the sources
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/remembered/]
+
+runs:
+    - command: memory dump
+      exit: 0
+      stdout: |
+          machine.machines	dev	{"kind":"machine-record","id":"dev","name":"dev","image":"ubuntu","system":"linux","made":"2026-12-01T00:00:00Z"}
+          plugins.installs	held on dev@20261201T000000Z	{"kind":"install","machine":"dev@20261201T000000Z","plugin":"held","way":"script","names":["held"],"added":["held"],"source":"sha256:c0cf8505466fd25335923dec1c442cdd6e3ef00dba175ab81d6bda5ad33d6f7d"}
+          rules.nights	dev/clean	{"kind":"rule-night","date":"2026-12-01"}
+          sources.followed	studio	{"kind":"source","name":"studio","address":"https://example.com/studio.git","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","folder":""}
+    - command: reset --plan
+      exit: 0
+      stdout: |
+          steps
+          empty rules.nights (1): Local date already taken.
+          writes
+          memory.db
+    - command: reset --confirm reset
+      exit: 0
+      stdout: |
+          emptied
+          activity.samples
+          awake.ends
+          checks.last
+          engine.facts
+          engine.operations
+          rules.nights
+    - command: memory dump
+      exit: 0
+      stdout: |
+          journal.lines	{{any}}"call":"memory.reset","outcome":"done","actor":"you"{{any}}
+          machine.machines	dev	{"kind":"machine-record","id":"dev","name":"dev","image":"ubuntu","system":"linux","made":"2026-12-01T00:00:00Z"}
+          plugins.installs	held on dev@20261201T000000Z	{"kind":"install","machine":"dev@20261201T000000Z","plugin":"held","way":"script","names":["held"],"added":["held"],"source":"sha256:c0cf8505466fd25335923dec1c442cdd6e3ef00dba175ab81d6bda5ad33d6f7d"}
+          sources.followed	studio	{"kind":"source","name":"studio","address":"https://example.com/studio.git","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","folder":""}
+    - command: machines list
+      exit: 0
+      stdout: |
+          dev	running

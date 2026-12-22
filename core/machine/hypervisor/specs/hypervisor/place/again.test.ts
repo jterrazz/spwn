@@ -339,6 +339,49 @@ describe('again', () => {
         ]);
     });
 
+    test('a second who asks while the tart is placed again waits for it, though a program stands at its place', async () => {
+        // Given - an open hypervisor whose program is gone, and a fetch that goes on until it is let go
+        const started = Promise.withResolvers<undefined>();
+        const over = Promise.withResolvers<undefined>();
+        const read = Promise.withResolvers<undefined>();
+        const looking = { second: false };
+        const curl: Program = {
+            answers: async () => {
+                started.resolve(undefined);
+                await over.promise;
+                return { errors: 'no network', exit: 6, output: '' };
+            },
+        };
+        const { folder, opening } = await mac({ curl });
+        const open = opener({
+            ...opening,
+            installs: {
+                installed: async () => {
+                    const found = await opening.installs.installed();
+                    if (looking.second) {
+                        read.resolve(undefined);
+                    }
+                    return found;
+                },
+            },
+        });
+        await open(context);
+        taken(folder);
+
+        // When - one asks, a program comes to the place meanwhile, a second asks and reads it, then the fetch ends
+        const first = code(open(context));
+        await started.promise;
+        sealed(folder);
+        looking.second = true;
+        const second = code(open(context));
+        await read.promise;
+        await Bun.sleep(0);
+        over.resolve(undefined);
+
+        // Then - the second had the answer of the placing, never the hypervisor of before it
+        expect([await first, await second]).toStrictEqual([unplaced.code, unplaced.code]);
+    });
+
     test('an engine that opened its tart places it again at the next ask', async () => {
         // Given - an open hypervisor, its program gone, and no machine that runs
         const { folder, opening, runner } = await mac();
