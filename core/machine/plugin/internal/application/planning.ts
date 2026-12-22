@@ -197,8 +197,8 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
-        const aged = await archive.aged();
-        notices.push(...(aged === '' ? [] : [{ plugin: '', says: aged }]));
+        const stale = await archive.stale();
+        notices.push(...stale.map((says) => ({ plugin: '', says })));
         noted(context, chosen, acts);
         const needed = chosen.map((one) => one.name);
         return { acts, needed, notices, records, seen };

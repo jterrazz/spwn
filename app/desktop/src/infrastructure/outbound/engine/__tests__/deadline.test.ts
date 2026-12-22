@@ -19,7 +19,30 @@ const activity = (busy: number) =>
         answer: { samples: [{ busy, memory: { total: 16 * 1024 ** 3, used: 4 * 1024 ** 3 } }] },
     });
 
+const CUT = 'machinefile.plan after 30000 ms: dev had answered 12 commands, and not `apt` yet';
+
 describe('deadline', () => {
+    test.each([
+        [CUT, ': dev had answered 12 commands, and not apt yet.'],
+        ['images.list after 30000 ms', '.'],
+        [undefined, '.'],
+    ])('the engine that cuts a read at its own limit is heard: %s', (subject, tail) => {
+        // Given - a read the engine cuts at 30 s, whose word takes a moment to arrive
+        const { engine, fleet, timer } = told();
+        const reads = heard(fleet.images);
+        timer.pass(30_500);
+        const when = 'the engine did not finish the read in time';
+        engine
+            .of('images.list')[0]
+            ?.tell(line({ failure: { code: 'engine.read-timeout', subject, when } }));
+
+        // Then - its sentence, never the window's own
+        expect(last(reads)).toMatchObject({
+            kind: 'unread',
+            said: `The engine did not finish the read in time${tail}`,
+        });
+    });
+
     test('an engine read timeout and the local deadline offer the same single retry', () => {
         // Given - the engine expires the request just before the window would
         const { engine, fleet, timer } = told();
@@ -59,7 +82,7 @@ describe('deadline', () => {
         const timer = clock();
         const fleet = engineFleet({ timer, transport: engine.transport });
         const reads = heard(fleet.operations);
-        timer.pass(30_000);
+        timer.pass(32_000);
         expect(engine.of('operations.list')[0]?.hung()).toBe(true);
         buttonOf(last(reads))();
         engine.of('operations.list')[1]?.tell(line({ answer: { operations: [] } }));
@@ -122,7 +145,7 @@ describe('deadline', () => {
             'waiting',
             'function',
         ]);
-        timer.pass(26_000);
+        timer.pass(28_000);
         expect(stalled?.hung()).toBe(true);
         expect(last(reads)).toMatchObject({ kind: 'unread', said: 'No response.' });
         buttonOf(last(reads))();
@@ -178,7 +201,7 @@ describe('deadline', () => {
         expect(polls().map((one) => one.hung())).toStrictEqual([true, false, false]);
         polls()[2]?.tell(activity(70));
         polls()[0]?.tell(activity(182));
-        timer.pass(30_000);
+        timer.pass(32_000);
         expect(valueOf(last(cpu))).toMatchObject({ bars: [70] });
         expect(valueOf(last(memory))).toMatchObject({ bars: [4] });
         expect(polls()[1]?.hung()).toBe(true);
@@ -198,7 +221,7 @@ describe('deadline', () => {
         expect([count, last(cpu)?.kind]).toStrictEqual([2, 'waiting']);
         timer.pass(4000);
         expect(buttonOf(last(cpu))).toBe(buttonOf(last(memory)));
-        timer.pass(26_000);
+        timer.pass(28_000);
         const hung = polls()[1]?.hung();
         const late = heard(fleet.usage('m1', 'cpu', '1h'));
         expect([hung, last(late)?.kind, buttonOf(last(late))]).toStrictEqual([

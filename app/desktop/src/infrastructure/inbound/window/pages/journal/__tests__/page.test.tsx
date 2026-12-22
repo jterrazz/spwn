@@ -6,6 +6,7 @@ import {
     heard,
     last,
     line,
+    lined,
     valueOf,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
@@ -127,7 +128,7 @@ describe('page', () => {
         }));
         const fleet = engineFleet({
             timer: clock(),
-            transport: (call, _, tell) => {
+            transport: lined((call, _, tell) => {
                 if (call === 'machines.watch') {
                     tell(line({ each: { machines } }));
                 }
@@ -135,7 +136,7 @@ describe('page', () => {
                     tell(line({ answer: { lines } }));
                 }
                 return () => undefined;
-            },
+            }),
         });
         globalThis.history.replaceState(null, '', '#/machine/dev/overview');
         const views: (null | string)[][] = [];

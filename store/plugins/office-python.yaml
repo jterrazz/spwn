@@ -1,0 +1,5 @@
+kind: plugin
+summary: "Ubuntu's Python libraries that write a spreadsheet or draw a PDF, so an office skill needs no download to start."
+app:
+    install:
+        apt: [python3-openpyxl, python3-pandas, python3-reportlab]

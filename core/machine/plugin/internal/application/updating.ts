@@ -6,7 +6,7 @@ import { managersOf, way } from '../domain/method.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { saidBeside } from './alongside.ts';
-import { reading } from './archive.ts';
+import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
@@ -121,31 +121,47 @@ type Updates = {
     readonly left: readonly LeftCopy[];
 };
 
+// value: the steps of each record. With `apart`, a plugin whose index is not heard is left, and said, and the others go on.
+async function each(
+    context: Context,
+    at: At & { readonly apart?: boolean },
+    records: readonly Install[],
+): Promise<readonly [readonly Act[], readonly Notice[]]> {
+    const all: Act[] = [];
+    const unheard: Notice[] = [];
+    for (const record of records) {
+        try {
+            all.push(...(await updated(context, at, record)));
+        } catch (error) {
+            if (at.apart !== true || !distant(record)) {
+                throw error;
+            }
+            const says = `${errorOf(error).message}; left as it is`;
+            unheard.push({ plugin: record.plugin, says });
+        }
+    }
+    return [all, unheard];
+}
+
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
-// update's own (`reading`), removed once they are read. Those the update runs (`sifted`) are asked of the same archive
-// for what else they replace. With `apart`, a plugin whose index is not heard is left, and said, and the others go on.
+// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. The
+// archive is removed once they are read. Those the update runs (`sifted`) are asked of the same one for what else they
+// replace.
 export async function updatedAll(
     context: Context,
     at: Pick<At, 'handed' | 'machine'> & { readonly apart?: boolean },
     records: readonly Install[],
     sifted: (acts: readonly Act[]) => Promise<Omit<Updates, 'besides'>>,
 ): Promise<Updates> {
-    return await reading(context, at.machine, async (lists) => {
-        const all: Act[] = [];
-        const unheard: Notice[] = [];
-        for (const record of records) {
-            try {
-                all.push(...(await updated(context, { ...at, lists }, record)));
-            } catch (error) {
-                if (at.apart !== true || !distant(record)) {
-                    throw error;
-                }
-                const says = `${errorOf(error).message}; left as it is`;
-                unheard.push({ plugin: record.plugin, says });
-            }
-        }
-        const { acts, left } = await sifted(all);
-        const beside = await saidBeside(context, { ...at, lists }, acts);
-        return { acts, besides: [...unheard, ...beside], left };
-    });
+    return await reading(
+        context,
+        at.machine,
+        async (lists) => {
+            const [all, unheard] = await each(context, { ...at, lists }, records);
+            const { acts, left } = await sifted(all);
+            const beside = await saidBeside(context, { ...at, lists }, acts);
+            return { acts, besides: [...unheard, ...beside], left };
+        },
+        refreshingAnew,
+    );
 }

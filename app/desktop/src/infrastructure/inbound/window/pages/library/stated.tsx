@@ -1,8 +1,8 @@
-import { Dot } from '@spwn/components/graphite';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { stampOf } from '../../../../../application/fleet/said.ts';
+import { Unread } from '../../parts/unread.tsx';
 
 // value: the rows held in place of a part of the Library its source has not answered yet.
 const BONES = ['first', 'second', 'third'] as const;
@@ -32,7 +32,7 @@ export function Stated<T>({
             );
         }
         case 'unread': {
-            return <Unread said={read.said} />;
+            return <Unread read={read} said={read.said} />;
         }
         default: {
             const stamp = stampOf(read, now);
@@ -46,15 +46,4 @@ export function Stated<T>({
             );
         }
     }
-}
-
-function Unread({ said }: { readonly said: string }): ReactElement {
-    return (
-        <div className="row" role="status">
-            <Dot tone="bad" />
-            <span className="tx">
-                <b>{said}</b>
-            </span>
-        </div>
-    );
 }

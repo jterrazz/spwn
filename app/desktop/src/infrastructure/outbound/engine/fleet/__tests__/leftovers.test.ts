@@ -20,7 +20,7 @@ describe('leftovers', () => {
 
         // When - the deadline passes
         const pending = engine.of('machines.show')[1];
-        timer.pass(30_000);
+        timer.pass(32_000);
 
         // Then - a late answer has no effect
         expect(pending?.hung()).toBe(true);
