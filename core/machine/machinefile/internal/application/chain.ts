@@ -12,6 +12,11 @@ export type Pins = Map<string, string>;
 // value: one shared source a chain read, as the digest sums it.
 export type Pin = { readonly source: string; readonly commit: string };
 
+// value: whether a name is one the Library reads, whose refusal is said as the Library says it, never as a bad file.
+function isShared(file: string): boolean {
+    return file.startsWith('@');
+}
+
 // invariant: a file is read where its word says, a relative path below the project's folder alone, an absolute one
 // from the folder that holds it, a Library name from the Library alone: one the folder does not give is refused with
 // the door's reason, never read some other way. A file of a shared source leaves the commit it was read at among the
@@ -21,9 +26,11 @@ async function one(files: Files, context: Context, file: string, pins: Pins): Pr
     try {
         found = await files.read(context, file);
     } catch (error) {
+        const said = held(error);
         if (
-            held(error)?.mode.code === unreadable.code ||
-            held(error)?.mode.code === planChanged.code
+            said?.mode.code === unreadable.code ||
+            said?.mode.code === planChanged.code ||
+            (said !== undefined && isShared(file))
         ) {
             throw error;
         }

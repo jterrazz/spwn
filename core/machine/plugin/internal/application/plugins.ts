@@ -29,11 +29,23 @@ import { digestOf, scriptsOf, seenOf } from './seen.ts';
 import { put, settled } from './settling.ts';
 import { present } from './standing.ts';
 import { foreseen, switched } from './switching.ts';
-import { typedOf } from './typed.ts';
+import { sightedHere, typedOf } from './typed.ts';
 
 // value: what a plan that begins no record, or asks no manager again, does in its place: nothing.
 async function nothing(): Promise<void> {
     await Promise.resolve();
+}
+
+// value: what an install says beside its steps, in its plan.
+async function besideOf(context: Context, machine: Machine, planned: Installing) {
+    return [
+        ...planned.notices.map((notice) => notice.says),
+        ...(await saidLeft(context, machine, planned.seen ?? [])),
+        ...scriptsOf(planned.acts).map(
+            ({ plugin, sum }) =>
+                `${plugin}: this plan read its script at sha256:${sum}. An install given this digest runs those bytes or refuses`,
+        ),
+    ];
 }
 
 export class Plugins {
@@ -98,18 +110,6 @@ export class Plugins {
         return { planned, records };
     }
 
-    // value: what an install says beside its steps, in its plan.
-    async #beside(context: Context, machine: Machine, planned: Installing) {
-        return [
-            ...planned.notices.map((notice) => notice.says),
-            ...(await saidLeft(context, machine, planned.seen ?? [])),
-            ...scriptsOf(planned.acts).map(
-                ({ plugin, sum }) =>
-                    `${plugin}: this plan read its script at sha256:${sum}. An install given this digest runs those bytes or refuses`,
-            ),
-        ];
-    }
-
     // invariant: a plan reads the records and each manager as the user, and answers the steps the install would carry,
     // in order, the refresh first; it runs no step, writes no record, asks no root and never touches the machine's lists
     // of apt: a version is read from apt's archive as it stands now, refreshed into a folder plans keep
@@ -117,7 +117,7 @@ export class Plugins {
     // address and the plugin's sum, and held in the digest by the sum of its bytes, which a notice says.
     async plan(context: Context, machine: Machine, input: PluginsInput): Promise<Planned> {
         const { planned, records } = await this.#installing(context, machine, input.plugin);
-        const notices = await this.#beside(context, machine, planned);
+        const notices = await besideOf(context, machine, planned);
         const { acts } = await confirming(context, machine, records, planned.needed);
         const shown = [...acts, ...refreshed(planned.acts)];
         return {
@@ -239,7 +239,7 @@ export class Plugins {
         return {
             install: async (context, input) => {
                 const { acts, asking, planned } = await this.#seen(context, machine, input);
-                const notices = await this.#beside(context, machine, planned);
+                const notices = await besideOf(context, machine, planned);
                 return await told(context, [...asking.acts, ...acts], notices);
             },
             move: async (context, input) => {

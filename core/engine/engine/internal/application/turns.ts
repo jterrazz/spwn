@@ -1,4 +1,3 @@
-import { thisMac } from '../../../../extension/machine.ts';
 import { ask, bindPlan, reading } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
@@ -11,7 +10,7 @@ import { namedOf } from './named.ts';
 import { reachedOf } from './opened.ts';
 import type { Settled } from './opened.ts';
 import { Widening } from './wide.ts';
-import type { Around, Wide } from './wide.ts';
+import type { Around } from './wide.ts';
 
 type Turns = Around & {
     readonly locate: (context: Context, machine: string) => Promise<string>;
@@ -25,24 +24,14 @@ function linkedOf(peers: Router): Around['linked'] {
     };
 }
 
-// invariant: a choice has one reach: every machine alone, this Mac with its machines, or the one machine named. A
-// reach that contradicts another is refused before anything is read.
-async function scopeOf(
-    given: Turns,
-    context: Context,
-    input: Turned,
-): Promise<undefined | Wide['level']> {
+// invariant: a choice has one reach: every machine alone, or the one machine named. Both together are refused before
+// anything is read.
+function widens(input: Turned): boolean {
     const all = input.all === 'true';
-    const mac = input['with-machines'] === 'true';
-    if (!all && !mac) {
-        return undefined;
-    }
-    const elsewhere =
-        input.machine !== '' && (all || (await given.locate(context, input.machine)) !== thisMac);
-    if ((all && mac) || elsewhere) {
+    if (all && input.machine !== '') {
         throw badScope.of(input.extension);
     }
-    return all ? 'all' : 'mac';
+    return all;
 }
 
 // value: a turn of one machine, or the choice of several where the ask names a wider reach; `said` is what a choice of
@@ -62,18 +51,16 @@ function either<Answer>(
     const widening = new Widening(given);
     return [
         async (context, input) => {
-            const level = await scopeOf(given, context, input);
             const { extension: name } = input;
-            return level === undefined
-                ? await run.one(context, input)
-                : run.said(name, await widening.choose(context, { level, name, on: wanted }));
+            return widens(input)
+                ? run.said(name, await widening.choose(context, { name, on: wanted }))
+                : await run.one(context, input);
         },
         async (context, input) => {
-            const level = await scopeOf(given, context, input);
             const { extension: name } = input;
-            return level === undefined
-                ? await run.plan(context, input)
-                : await widening.foretold(context, { level, name, on: wanted });
+            return widens(input)
+                ? await widening.foretold(context, { name, on: wanted })
+                : await run.plan(context, input);
         },
     ];
 }
