@@ -6,7 +6,7 @@ import type { ReactElement } from 'react';
 import { lineAt } from '../../../../../application/fleet/commands.ts';
 import type { Storage as Held } from '../../../../../application/fleet/exposed.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
-import { CommandLine } from '../../parts/line.tsx';
+import { InTerminal } from '../../parts/line.tsx';
 import { Exposed } from './exposed.tsx';
 import { capital, notRead } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -38,7 +38,14 @@ function Rebuilt({
                 <div className="row t3">{`${plural(unsized, 'folder')} could not be sized`}</div>
             )}
             <div className="row">
-                <CommandLine line={lineAt('storage free --on {place}', here.spot.id)} />
+                <InTerminal
+                    line={lineAt(
+                        here.spot.isDevice
+                            ? 'storage free --on {place} --folder .cache'
+                            : 'storage free --on {place}',
+                        here.spot.id,
+                    )}
+                />
             </div>
         </Section>
     );

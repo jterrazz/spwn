@@ -24,3 +24,13 @@ export function CommandLine({ line }: { readonly line: string }): ReactElement {
         </div>
     );
 }
+
+// value: the line for whoever prefers a terminal, folded: the page's own way comes first.
+export function InTerminal({ line }: { readonly line: string }): ReactElement {
+    return (
+        <details className="in-terminal">
+            <summary className="disc">In a terminal</summary>
+            <CommandLine line={line} />
+        </details>
+    );
+}

@@ -8,17 +8,17 @@ import type {
     Awake as AwakeRead,
     Kept as KeptOf,
 } from '../../../../../application/fleet/exposed.ts';
-import type { Call } from '../../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { CommandLine } from '../../parts/line.tsx';
+import { InTerminal } from '../../parts/line.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
 import { capital, powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
+import { Offer } from './offer.tsx';
 
 // value: what is said under the figure: what the setting's value says comes after it ("Until 18:00, then while
 // value: machines run"), the whole value under "Awake now", and otherwise how the device is powered, when a call says
@@ -41,23 +41,10 @@ function figureOf(kept: KeptOf | undefined): string {
     return kept.kind === 'awake' ? 'Awake now' : 'May sleep';
 }
 
-// value: the line that keeps the device awake for a while, or the one that lets it sleep again.
-function Hold({ kept, place }: { readonly kept: boolean; readonly place: string }): ReactElement {
-    return (
-        <>
-            <p className="t2">
-                {kept
-                    ? 'Let it sleep again from a terminal:'
-                    : 'Spwn is not keeping it awake. Hold it for a while from a terminal:'}
-            </p>
-            <CommandLine
-                line={lineAt(kept ? 'awake off --on {place}' : 'awake keep 4h --on {place}', place)}
-            />
-        </>
-    );
-}
+// value: how long a press keeps a device awake, well under the day the engine allows.
+const TERM = '4h';
 
-// value: what the owner can do about it: the act where the engine carries it, the line to run where it does not.
+// value: what the owner can do about it: hold it for a while, or let it sleep again.
 function Way({
     here,
     kept,
@@ -65,25 +52,25 @@ function Way({
     readonly here: Here;
     readonly kept: KeptOf['kind'];
 }): null | ReactElement {
-    const stopping: Call = {
-        inputs: { bare: 'yes', for: here.spot.id, name: 'awake', value: 'off' },
-        name: 'settings.set',
-    };
-    if (!here.held.fleet.built(stopping.name, stopping)) {
-        return <Hold kept={kept !== 'may-sleep'} place={here.spot.id} />;
+    if (kept === 'awake') {
+        return null;
     }
+    const { id } = here.spot;
     return kept === 'until' ? (
-        <button
-            className="btn sm foot"
-            onClick={() => {
-                here.held.run(stopping);
-            }}
-            style={{ alignSelf: 'flex-start' }}
-            type="button"
-        >
-            Stop keeping awake…
-        </button>
-    ) : null;
+        <>
+            <Offer call={{ inputs: { device: id }, name: 'awake.off' }} here={here}>
+                Stop keeping awake…
+            </Offer>
+            <InTerminal line={lineAt('awake off --on {place}', id)} />
+        </>
+    ) : (
+        <>
+            <Offer call={{ inputs: { device: id, for: TERM }, name: 'awake.keep' }} here={here}>
+                Keep awake for 4 hours…
+            </Offer>
+            <InTerminal line={lineAt(`awake keep ${TERM} --on {place}`, id)} />
+        </>
+    );
 }
 
 function Kept({

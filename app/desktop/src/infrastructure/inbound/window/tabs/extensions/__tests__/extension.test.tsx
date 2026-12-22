@@ -198,7 +198,7 @@ describe('extension', () => {
         // Then - the figure and the rest of its value were said, it may sleep once stopped, one act with its line
         expect(result.content.text).toContain('Until 18:00');
         expect(got.asked.map((one) => one.command)).toStrictEqual([
-            { line: 'spwn-next settings set awake off --on mac-mini' },
+            { line: 'spwn-next awake off --on mac-mini' },
         ]);
         expect(got.failed).toStrictEqual([]);
     });

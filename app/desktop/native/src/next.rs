@@ -61,8 +61,8 @@ pub const OWN: [&str; 2] = ["images.update", "setup.init"];
 pub const OPERATIONS: [&str; 3] = ["operations.list", "operations.watch", "operations.cancel"];
 
 // value: window acts outside the older lists. Only automatic deletion needs a yes to turn a rule on.
-pub const FLEET_ACTS: [&str; 12] =
-    ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"];
+pub const FLEET_ACTS: [&str; 13] =
+    ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"];
 
 // value: the call by which the window tells the engine what it read of the permissions macOS says only to it, which
 // carries no word (plan amendment 195 (b)). The engine holds it in its memory alone.
@@ -80,9 +80,10 @@ pub const REACHED: [&str; 2] = ["machines.exec", "machines.ssh"];
 mod acts;
 pub use acts::ACTS;
 
-// value: the acts the pages of the program declare that the window forms: an account signed in on a machine, a
+// value: the acts the pages of the program declare that the window forms: an account signed in on a machine, this
+// Mac kept awake for a term or let sleep again, a
 // Machinefile applied, a machine created, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
-pub const WINDOW_ACTS: [&str; 4] = ["accounts.sign-in", "machinefile.apply", "machines.create", "needs.fix"];
+pub const WINDOW_ACTS: [&str; 6] = ["accounts.sign-in", "awake.keep", "awake.off", "machinefile.apply", "machines.create", "needs.fix"];
 
 // value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
 // word, which the engine holds against it. A read carries none.
@@ -202,6 +203,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),
         "machines.delete" => word.names(input, "name"),
+        "servers.enable" => word.names(input, "machine"),
         "machinefile.apply" if input.get("remove").is_some() => {
             if input["remove"] != "true" {
                 false

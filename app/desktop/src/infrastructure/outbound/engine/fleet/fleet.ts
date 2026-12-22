@@ -115,14 +115,25 @@ function exposed(
         <T>(asked: Exposed<T>) =>
         (place: string): Follow<Served<T>> =>
             exposedOf(link, known, place, asked);
+    const awake = of({
+        call: 'awake.show',
+        read: (answer, _, at) => awakeOf(answer, at),
+        what: 'a keep-awake',
+    });
+    const servers = of({
+        call: 'servers.list',
+        read: (answer, _, at) => servingOf(answer, at),
+        what: 'servers',
+    });
     return {
         accounts: of({ call: 'accounts.list', read: accountsOf, what: 'accounts' }),
-        automations: of({ call: 'automations.list', read: jobsOf, what: 'background jobs' }),
-        awake: of({
-            call: 'awake.show',
-            read: (answer, _, at) => awakeOf(answer, at),
-            what: 'a keep-awake',
+        automations: of({
+            call: 'automations.list',
+            input: { all: 'true' },
+            read: jobsOf,
+            what: 'background jobs',
         }),
+        awake: (place) => renewed(link, awake(place)),
         network: of({
             call: 'ports.list',
             input: { all: 'true' },
@@ -137,11 +148,7 @@ function exposed(
                     secretsOf(answer, placed.machine === undefined ? undefined : placed.names),
                 what: 'a vault',
             }),
-        servers: of({
-            call: 'servers.list',
-            read: (answer, _, at) => servingOf(answer, at),
-            what: 'servers',
-        }),
+        servers: (place) => renewed(link, servers(place)),
         storage: of({ call: 'storage.show', read: storageOf, what: 'a disk' }),
         usage: usageOf(link, known),
     };

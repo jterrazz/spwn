@@ -64,8 +64,15 @@ export function targetsOf(known: Known) {
         return place !== undefined && (place.machine === id || id === 'This Mac');
     };
     const follower: Mine = (id) => placedOf(known, id)?.machine === id;
+    const host: Mine = (id) => {
+        const place = placedOf(known, id);
+        return place !== undefined && place.machine === undefined;
+    };
     const forCall = (call: Call): Mine => {
-        if (call.name === 'machinefile.apply') {
+        if (call.name === 'awake.keep' || call.name === 'awake.off') {
+            return host;
+        }
+        if (call.name === 'machinefile.apply' || call.name === 'servers.enable') {
             return local;
         }
         return ['machinefile.follow', 'machines.keep', 'rules.choose'].includes(call.name)

@@ -25,11 +25,14 @@ export type Port = {
 };
 
 // value: how a place is reached: the ports that listen on it, and how one signs in to it.
-// value: a job that runs with no window, or a group of them with their count; `broken` when its last run failed or its
-// value: program is gone.
+// value: a job that runs with no window, with the app it belongs to when it is known, or `many` of them the source only
+// value: counted; `broken` when its last run failed or its program is gone.
 export type BackgroundJob = {
+    readonly app?: string;
     readonly broken?: true;
+    readonly many?: number;
     readonly name: string;
+    readonly running?: true;
     readonly state: string;
 };
 export type Network = { readonly ports: readonly Port[]; readonly signIn: Served<string> };

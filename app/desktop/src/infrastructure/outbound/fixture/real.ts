@@ -4,6 +4,7 @@ import refusals from '../engine/fleet/refusals.generated.json' with { type: 'jso
 import type { Timer, Transport } from '../engine/watched.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
+import { JOBS } from './jobs.ts';
 import { FIXED_NOW } from './state.ts';
 
 const PLUGINS =
@@ -164,11 +165,8 @@ function extensions(machine: string) {
         'awake.show': { battery: false, 'on-battery': false, percent: 0 },
         'automations.list': {
             machine,
-            automations: [],
-            folded: [
-                { group: 'unknown', jobs: 47 },
-                { group: 'known', jobs: 6 },
-            ],
+            automations: JOBS,
+            folded: [],
         },
         'servers.list': { servers: [] },
         'storage.show': {

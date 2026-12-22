@@ -7,13 +7,14 @@ import type { Account, Secret, Serving } from '../../../../../application/fleet/
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { hm } from '../../../../../application/fleet/said.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { CommandLine } from '../../parts/line.tsx';
+import { InTerminal } from '../../parts/line.tsx';
 import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
 import { notRead } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
+import { Offer } from './offer.tsx';
 import { Storage } from './storage.tsx';
 import { Usage } from './usage.tsx';
 
@@ -178,15 +179,17 @@ function Figures({
 }
 
 function NoServer({ here }: { readonly here: Here }): ReactElement {
+    const { id, name } = here.spot;
     return (
         <Section pad title="Server">
             <div className="fig" style={{ font: 'var(--f-verdict)' }}>
-                {`${here.spot.name} is not a server`}
+                {`${name} is not a server`}
             </div>
-            <p className="t2">
-                As a server, it has a health check Spwn asks for you. Make it one from a terminal:
-            </p>
-            <CommandLine line={lineAt('servers enable --on {place}', here.spot.id)} />
+            <p className="t2">Make it one to see here whether it answers.</p>
+            <Offer call={{ inputs: { machine: id }, name: 'servers.enable' }} here={here}>
+                Make it a server…
+            </Offer>
+            <InTerminal line={lineAt('servers enable --on {place} --confirm {place}', id)} />
         </Section>
     );
 }

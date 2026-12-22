@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import type { MachineChecks } from '../../../../../application/fleet/model.ts';
+import { plural } from '../../../../../application/fleet/said.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Tile } from './post.ts';
 
@@ -50,7 +51,9 @@ export function Unchecked({
                         }}
                         type="button"
                     >
-                        Rules · {rules.value} {rules.of}
+                        {rules.value === 0
+                            ? 'Choose what Spwn does on its own'
+                            : `Spwn does ${plural(rules.value, 'thing')} on its own`}
                     </button>
                 ) : null}
             </div>

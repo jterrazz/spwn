@@ -1,6 +1,7 @@
 import { rebuildUnavailable } from '../../../application/fleet/commands.ts';
 import type { Ran } from '../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../application/fleet/model.ts';
+import { hm } from '../../../application/fleet/said.ts';
 import { applied, ruled, setting, spawned } from './changes.ts';
 import type { Running } from './operate.ts';
 import { check, operate, said, text } from './operate.ts';
@@ -46,6 +47,24 @@ function upkept(run: Running): Ran {
     return said(`Nightly upkeep runs at ${run.state.upkeep}`);
 }
 
+function awaken(run: Running): Ran {
+    run.state.awake = hm(run.now() + 4 * 3_600_000);
+    run.changed();
+    return said(`${nameOf(run.state, text(run.call, 'device'))} stays awake`);
+}
+
+function slept(run: Running): Ran {
+    run.state.awake = undefined;
+    run.changed();
+    return said(`${nameOf(run.state, text(run.call, 'device'))} may sleep again`);
+}
+
+function served(run: Running): Ran {
+    run.state.servers.add(text(run.call, 'machine'));
+    run.changed();
+    return said(`${text(run.call, 'machine')} is a server`);
+}
+
 // value: each act of the demo, replayed in memory (demo v9, main.js `A`).
 const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'accounts.sign-in': async (run) =>
@@ -59,6 +78,8 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
             ],
             target: text(run.call, 'on'),
         }),
+    'awake.keep': awaken,
+    'awake.off': slept,
     'checks.run': checked,
     'devices.forget': forgotten,
     'devices.link': () => said('Linked a new device'),
@@ -90,6 +111,7 @@ const ACTS: Readonly<Record<string, (run: Running) => Promise<Ran> | Ran>> = {
     'machines.stop': stopped,
     'rules.disable': (run) => ruled(run, false),
     'rules.enable': (run) => ruled(run, true),
+    'servers.enable': served,
     'settings.set': (run) => setting(run, text(run.call, 'value')),
     'settings.unset': (run) => setting(run, undefined),
     'storage.free': async (run) =>

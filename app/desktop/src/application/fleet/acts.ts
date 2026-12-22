@@ -3,6 +3,7 @@ import type { Built, Command } from './commands.ts';
 import { commandOf } from './commands.ts';
 import { deleted, rebuilding, unlinked } from './erased.ts';
 import type { Answer } from './gateway.ts';
+import { heldAwake, letSleep, madeServer } from './held.ts';
 import type { Call } from './model.ts';
 import { servedOf, UNSERVED } from './read.ts';
 import { gb } from './said.ts';
@@ -180,6 +181,8 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
             'Sign in',
             "A browser opens to sign in. The token goes to the vault, never to the machine's disk.",
         ]),
+    'awake.keep': heldAwake,
+    'awake.off': letSleep,
     'checks.run': checked,
     'devices.forget': (call, view) => unlinked(view, text(call, 'device'), call.windowDevice),
     'devices.link': (call) =>
@@ -216,6 +219,7 @@ const SAID: Readonly<Record<string, (call: Call, view: View) => Said>> = {
     'operations.cancel': cancelling,
     'rules.disable': (call, view) => ruled(call, view, false),
     'rules.enable': (call, view) => ruled(call, view, true),
+    'servers.enable': madeServer,
     'settings.refresh': (call) =>
         simple(text(call, 'machine'), [
             `Refresh ${text(call, 'name')} on ${text(call, 'machine')}?`,

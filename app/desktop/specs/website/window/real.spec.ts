@@ -197,9 +197,9 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await expect(visible(page.locator('main'))).resolves.toContain('Background jobs');
         await tab.press('ArrowLeft');
         await page.keyboard.press('ArrowRight');
-        await textOn(page, 'Known apps');
+        await textOn(page, 'Docker');
         await expect(tab.getAttribute('aria-selected')).resolves.toBe('true');
-        await expect(visible(page.locator('main'))).resolves.toContain('Known apps');
+        await expect(visible(page.locator('main'))).resolves.toContain('Docker');
         await page.context().close();
     });
 

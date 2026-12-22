@@ -100,7 +100,7 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
 
 // invariant: what the process lets through is this list and nothing else: the thirty reads some code of the window
 // asks, the three gestures of a machine, the three acts of the desktop's own, the operations' list, watch and cancel,
-// invariant: the tell of the permissions, the ten acts of the window, and the four acts the pages of the program
+// invariant: the tell of the permissions, the thirteen acts of the window, and the six acts the pages of the program
 // declare that the window forms. A call added to any of the lists turns this red until it is named.
 #[test]
 fn the_process_lets_through_exactly_the_calls_it_names() {
@@ -122,6 +122,8 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "accounts.sign-in",
             "activity.show",
             "automations.list",
+            "awake.keep",
+            "awake.off",
             "awake.show",
             "checks.list",
             "checks.run",
@@ -164,6 +166,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "rules.disable",
             "rules.enable",
             "rules.list",
+            "servers.enable",
             "servers.list",
             "settings.levels",
             "settings.refresh",
@@ -485,14 +488,14 @@ fn a_read_of_the_fleet_with_a_word_is_refused_and_none_is_an_act() {
     }
 }
 
-// invariant: the acts of the window the process lets through beside its older lists are these ten and no
+// invariant: the acts of the window the process lets through beside its older lists are these thirteen and no
 // other, each one a call of the engine a confirmation of that window ends with (UI-LOTS, the act table, rows 3 and 7
 // to 10).
 #[test]
 fn the_acts_of_the_window_are_explicit() {
     assert_eq!(
         FLEET_ACTS.as_slice(),
-        ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "settings.set", "settings.unset"]
+        ["devices.link", "rules.choose", "rules.disable", "rules.enable", "settings.refresh", "upkeep.set", "devices.forget", "machinefile.follow", "machines.keep", "machines.restart", "servers.enable", "settings.set", "settings.unset"]
     );
 }
 
@@ -511,7 +514,7 @@ fn window_acts_enforce_their_word() {
     for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
         let input = json!({ "seen": "6f5f" });
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
-        let named = matches!(act, "devices.forget" | "machines.delete");
+        let named = matches!(act, "devices.forget" | "machines.delete" | "servers.enable");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");
         assert_eq!(refusal(act, &input, &yes).is_none(), !wordless && !named && act != "machines.create", "{act}");
         assert_eq!(refusal(act, &input, &typed).is_none(), named, "{act}");
@@ -521,6 +524,7 @@ fn window_acts_enforce_their_word() {
         assert_eq!(refusal(act, &json!("dev"), &yes), Some(format!("the input of {act} is not an object")));
     }
     assert!(refusal("devices.forget", &json!({"device":"other"}), &typed).is_some());
+    assert!(refusal("servers.enable", &json!({"machine":"other"}), &typed).is_some());
 }
 
 #[test]

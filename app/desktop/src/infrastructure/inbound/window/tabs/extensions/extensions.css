@@ -510,24 +510,6 @@
     font: var(--f-verdict);
     font-variant-numeric: tabular-nums;
 }
-.job-states {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
-}
-.job-states .row {
-    padding: 24px;
-    flex-direction: column;
-    align-items: start;
-    gap: 16px;
-    box-shadow: inset 1px 0 var(--hair);
-}
-.job-states .row:first-child {
-    box-shadow: none;
-}
-.job-states .row .t2 {
-    font: var(--f-page);
-    color: var(--t1);
-}
 .sign-state .val {
     font: var(--f-title);
 }
@@ -583,11 +565,21 @@
 .row > .cmdline {
     flex: 1;
 }
+.other-jobs {
+    border-top: 1px solid var(--hair);
+}
+.other-jobs > summary {
+    padding: var(--sp3) var(--sp4);
+}
+.in-terminal[open] > summary {
+    margin-bottom: var(--sp2);
+}
+.row > .in-terminal {
+    flex: 1;
+    min-width: 0;
+}
 .jobs-verdict {
     font: var(--f-title);
-}
-.job-states {
-    border-top: 1px solid var(--hair);
 }
 .catalogue {
     display: grid;

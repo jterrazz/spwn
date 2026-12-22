@@ -238,7 +238,7 @@ describe('page', () => {
         ['accounts', 'GitHub'],
         ['usage', '113'],
         ['awake', 'May sleep'],
-        ['automations', 'Known apps'],
+        ['automations', 'Docker'],
         ['network', 'AirPlay'],
         ['servers', 'not a server'],
         ['storage', '392'],

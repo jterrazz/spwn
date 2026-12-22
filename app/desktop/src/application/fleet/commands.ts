@@ -18,6 +18,8 @@ export type Built = (name: string, call: Call) => boolean;
 // value: is drawn closed on the engine source. `needs.fix` is the call a need read on this Mac is met by.
 export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'accounts.sign-in',
+    'awake.keep',
+    'awake.off',
     'checks.run',
     'devices.forget',
     'devices.link',
@@ -36,6 +38,7 @@ export const ENGINE_ACTS: ReadonlySet<string> = new Set([
     'rules.choose',
     'rules.disable',
     'rules.enable',
+    'servers.enable',
     'settings.refresh',
     'settings.set',
     'settings.unset',
@@ -119,6 +122,9 @@ export function followWords(file: string, machine: string): string {
 const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'accounts.sign-in': (call) =>
         `accounts sign-in ${one(call, 'account')} --on ${one(call, 'on')}`,
+    'awake.keep': (call) =>
+        `awake keep ${shell(one(call, 'for'))} --on ${shell(one(call, 'device'))}`,
+    'awake.off': (call) => `awake off --on ${shell(one(call, 'device'))}`,
     'checks.run': (call) => `checks run --on ${shell(one(call, 'machine'))}${option(call, 'only')}`,
     'devices.forget': (call) =>
         `devices forget ${shell(one(call, 'device'))} --confirm ${shell(one(call, 'device'))}`,
@@ -139,6 +145,8 @@ const WORDS: Readonly<Record<string, (call: Call) => string>> = {
     'rules.disable': (call) => `rules disable ${shell(one(call, 'rule'))} --yes`,
     'rules.enable': (call) =>
         `rules enable ${shell(one(call, 'rule'))}${call.ruleNeedsYes ? ' --yes' : ''}`,
+    'servers.enable': (call) =>
+        `servers enable --on ${shell(one(call, 'machine'))} --confirm ${shell(one(call, 'machine'))}`,
     'settings.set': (call) =>
         `settings set ${shell(one(call, 'name'))} ${one(call, 'bare') === 'yes' ? shell(one(call, 'value')) : quoted(one(call, 'value'))}${place(call)}`,
     'settings.refresh': (call) =>

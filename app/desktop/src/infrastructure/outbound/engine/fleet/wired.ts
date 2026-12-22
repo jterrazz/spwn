@@ -39,6 +39,16 @@ function on(
     return [{ call, input, said: target, target, word }];
 }
 
+// value: an act made on this Mac itself, with the sentence it ends in.
+function whole(
+    ends: string,
+    call: string,
+    word: Asking['word'],
+    input: Asking['input'] = {},
+): readonly Asking[] {
+    return on(call, 'This Mac', word, input).map((one) => ({ ...one, whole: ends }));
+}
+
 function direct(
     call: Call,
     keys: readonly string[],
@@ -156,6 +166,15 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
         given(call, ['account', 'on']) && mine(text(call, 'on'))
             ? on('accounts.sign-in', text(call, 'on'), 'yes', { service: text(call, 'account') })
             : undefined,
+    // value: extensions/awake/contract/awake.ts, `keep` and `off` (acts): {for}, on this Mac alone.
+    'awake.keep': (call, mine) =>
+        given(call, ['device', 'for']) && mine(text(call, 'device'))
+            ? whole('This Mac stays awake', 'awake.keep', 'yes', { for: text(call, 'for') })
+            : undefined,
+    'awake.off': (call, mine) =>
+        given(call, ['device']) && mine(text(call, 'device'))
+            ? whole('This Mac may sleep again', 'awake.off', 'yes')
+            : undefined,
     // value: core/engine/device/contract/device.ts, `forget` (confirm, names `device`): {device}.
     'devices.forget': (call) =>
         given(call, ['device']) ? on('devices.forget', text(call, 'device'), 'typed') : undefined,
@@ -204,6 +223,14 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
                       word: 'yes',
                   },
               ]
+            : undefined,
+    // value: extensions/servers/contract/servers.ts, `enable` (confirm, by the name of the machine): on a machine.
+    'servers.enable': (call, mine) =>
+        given(call, ['machine']) && mine(text(call, 'machine'))
+            ? on('servers.enable', text(call, 'machine'), 'typed').map((one) => ({
+                  ...one,
+                  whole: `${one.said} is a server`,
+              }))
             : undefined,
     'settings.set': setting,
     'settings.unset': setting,
