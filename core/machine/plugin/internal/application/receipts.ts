@@ -93,7 +93,9 @@ export function heldBefore(
     inventory: undefined | { readonly installed: (name: string) => boolean },
 ): readonly string[] {
     return names.filter((name) =>
-        at?.way === way && at.names.includes(name) ? before(at).includes(name) : inventory?.installed(name) === true,
+        at?.way === way && at.names.includes(name)
+            ? before(at).includes(name)
+            : inventory?.installed(name) === true,
     );
 }
 
@@ -156,7 +158,5 @@ export function unlessTaken(left: readonly Left[], acts: readonly Act[]): readon
     const gone = new Set(
         acts.flatMap(({ taking }) => taking?.names.map((name) => `${taking.record.way}:${name}`)),
     );
-    return left
-        .filter((one) => !gone.has(one.pkg))
-        .map(({ plugin, says }) => ({ plugin, says }));
+    return left.filter((one) => !gone.has(one.pkg)).map(({ plugin, says }) => ({ plugin, says }));
 }

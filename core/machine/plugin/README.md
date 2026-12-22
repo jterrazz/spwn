@@ -210,6 +210,8 @@ fail authorization because its approved words lacked that version.
 - [APT](internal/domain/providers/apt.ts) uses `apt-cache show --no-all-versions`.
   Planning can run `apt-get update` as the user with temporary lists
   and cache. Cleanup can fail. Installation asks for `name=version`.
+  An install or update that needs another package removed is refused
+  when its step runs. The answer names that package.
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.
   A formula must match the full name and report a stable version.
   An alias, old name or different full name can fail. Installation
