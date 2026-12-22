@@ -1,15 +1,4 @@
-import { marshal } from '../../../../kernel/call/json.ts';
-import {
-    Answer,
-    describing,
-    differs,
-    Frame,
-    Hello,
-    readAnswer,
-    readDescription,
-    Verdict,
-} from '../../../../kernel/channel/channel.ts';
-import type { Description } from '../../../../kernel/channel/channel.ts';
+import { Answer, Frame, Hello, readAnswer, Verdict } from '../../../../kernel/channel/channel.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import { describe } from '../../../../kernel/schema/schema.ts';
@@ -60,15 +49,13 @@ export function readable(verdict: Verdict): boolean {
 
 // value: what this Mac holds of a far Mac it dialed, out of every hand but the link's own: the key line, the way to it,
 // the challenge its hello answered and the count of the last frame sent on it, the other build's hello, the verdict of
-// the two hellos, tripped when a channel's mark lied, its build's description of each channel whose mark differs, and
-// the turn of the last call asked, which the next waits for.
+// the two hellos, tripped when a channel's mark lied, and the turn of the last call asked, which the next waits for.
 export type Held = {
     readonly challenge: Uint8Array;
     count: number;
     readonly device: Row;
     readonly line: string;
     there: Hello;
-    theirs: ReadonlyMap<string, Description>;
     readonly transport: Transport;
     turn: Promise<undefined>;
     verdict: Verdict;
@@ -107,48 +94,6 @@ export async function send(
         input,
     });
     return await holding.transport.send(context, encoder.encode(frame.written()));
-}
-
-async function description(
-    context: Context,
-    holding: Held,
-    channel: string,
-): Promise<Description | undefined> {
-    try {
-        const raw = await send(context, holding, describing, marshal({ channel }));
-        const answer = readAnswer(decoder.decode(raw));
-        if (answer.failure !== undefined) {
-            return undefined;
-        }
-        const theirs = readDescription(answer.document);
-        return theirs.channel === channel ? theirs : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-// invariant: where two marks differ, the dialer asks the other build's description of that channel once, at the hello,
-// so its sentence names the first place the two part; a description that cannot be read leaves that place unsaid and
-// changes no verdict, since the marks alone decide.
-export async function described(
-    context: Context,
-    holding: Held,
-    verdict: Verdict,
-): Promise<ReadonlyMap<string, Description>> {
-    const theirs = new Map<string, Description>();
-    if (!readable(verdict)) {
-        return theirs;
-    }
-    for (const status of verdict.channels) {
-        const given =
-            status.state === differs
-                ? await description(context, holding, status.channel)
-                : undefined;
-        if (given !== undefined) {
-            theirs.set(status.channel, given);
-        }
-    }
-    return theirs;
 }
 
 // invariant: a document read strictly as the shape `answers` describes is the value it carries.

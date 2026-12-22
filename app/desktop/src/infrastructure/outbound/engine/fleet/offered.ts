@@ -19,18 +19,56 @@ const fetched = (image: string): Offer => ({
     verb: 'Fetch it again…',
 });
 
+// value: the act on an image a refusal names in its repair, whoever that image is.
+const namedIn = ({ repair }: Failure) =>
+    /`\S+ images (?<act>delete|update) (?<name>[^\s`]+)/u.exec(repair ?? '')?.groups;
+
 // invariant: an act refused for a doubt is offered again under the sentence of that doubt, where its name is typed: the
 // invariant: deletion or the update of that image, whichever the engine names in its repair, else nothing. It is
 // invariant: offered once, and only for the image the act was about.
-function doubted(call: Call, image: string, { repair, subject }: Failure): Offer | undefined {
-    const named = /`\S+ images (?<act>delete|update) (?<name>[^\s`]+)/u.exec(repair ?? '')?.groups;
-    if (call.unproved || subject?.startsWith(`${image}: `) !== true || named?.name !== image) {
+function doubted(call: Call, image: string, failure: Failure): Offer | undefined {
+    const named = namedIn(failure);
+    if (
+        call.unproved ||
+        failure.subject?.startsWith(`${image}: `) !== true ||
+        named?.name !== image
+    ) {
         return undefined;
     }
     return {
         call: { inputs: { image }, name: `images.${named.act ?? ''}`, unproved: true },
         verb: named.act === 'delete' ? 'Look, then delete…' : 'Look, then update…',
     };
+}
+
+// invariant: a doubt no button answers still says what to do from there, and never asks for a name the window has no
+// invariant: place to type, or was given already.
+function undecided(call: Call, image: string, failure: Failure): Ran {
+    const offer = doubted(call, image, failure);
+    const guest = namedIn(failure)?.name ?? image;
+    const size = /with its disk of (?<gb>[\d.]+) GB/u.exec(failure.subject ?? '')?.groups?.gb;
+    const disk = size === undefined ? '' : ` Its disk is ${size} GB.`;
+    if (call.unproved) {
+        return {
+            kind: 'refused',
+            said: `Nothing changed: even with its name typed, Spwn cannot tell whether it made ${guest}.${disk} Rename or delete that guest with Tart, then try again.`,
+        };
+    }
+    const said = `Nothing changed: Spwn cannot tell whether it made ${guest}.${disk}`;
+    if (offer !== undefined) {
+        return { kind: 'refused', offer, said };
+    }
+    const command = failure.repair?.split('`')[1];
+    return command === undefined
+        ? {
+              kind: 'refused',
+              said: `${said} Rename or delete that guest with Tart, then try again.`,
+          }
+        : {
+              command,
+              kind: 'refused',
+              said: `${said} If nothing of yours is in it, run this in a terminal:`,
+          };
 }
 
 // value: the two sizes of a refusal for want of room, in one line; the engine's own sentence when they cannot be read.
@@ -53,14 +91,7 @@ export function wayOutOf(call: Call, failure: Failure): Ran | undefined {
         };
     }
     if (code === refusals.unproved && image !== '') {
-        const offer = doubted(call, image, failure);
-        return (
-            offer && {
-                kind: 'refused',
-                offer,
-                said: `Nothing changed: Spwn cannot tell whether it made ${image}.`,
-            }
-        );
+        return undecided(call, image, failure);
     }
     if (code === refusals.noRoom && image !== '') {
         return {
