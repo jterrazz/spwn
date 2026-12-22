@@ -25,7 +25,8 @@ function crosses(before: readonly Key[], after: readonly Key[]): boolean {
 // names at once, in the order it asked, and holds them until it frees them.
 // invariant: a key is held exclusive by one call, or shared by any number; a call is let go only once every key it
 // names is free for it and no call that asked before it still waits for one of them in a way it would cross, so a
-// waiting exclusive is never overtaken and no call holds a key while it waits for another.
+// waiting exclusive is never overtaken and no call holds a key while it waits for another, but one: a call that lent
+// one of its keys takes it back first, before every call that waits, so it waits only for those that hold it now.
 export class Locks {
     readonly #keys = new Map<string, Hands>();
     #waiting: Waiter[] = [];
@@ -34,16 +35,17 @@ export class Locks {
         return this.#keys.get(name)?.sole;
     }
 
-    async asked(keys: readonly Key[], holder: Holder): Promise<void> {
+    async asked(keys: readonly Key[], holder: Holder, first = false): Promise<void> {
         const { promise, resolve } = Promise.withResolvers<undefined>();
-        this.#waiting.push({
+        const waiter = {
             gone: false,
             grant: () => {
                 resolve(undefined);
             },
             holder,
             keys,
-        });
+        };
+        this.#waiting = first ? [waiter, ...this.#waiting] : [...this.#waiting, waiter];
         this.#let();
         await promise;
     }

@@ -9,6 +9,9 @@ import { buildFailed, noImage, noRecipe } from '../../contract/modes.ts';
 // run, the source it is fetched from, pinned by digest, and whether a machine made from it is locked down before it
 // reaches the network.
 export type Known = {
+    // value: the gigabytes its disk may take whole, as its publisher's manifest says at that digest; none for an image
+    // built here, whose copy may take what the one it replaces may.
+    readonly disk?: number;
     readonly lockdown: boolean;
     readonly name: string;
     readonly source: string;
@@ -21,12 +24,14 @@ export type Known = {
 // with the Command Line Tools alone, and `macos-xcode` its image with Xcode 27.2 (MACHINEFILES MF-7).
 export const fetched: readonly Known[] = [
     {
+        disk: 50,
         lockdown: true,
         name: 'macos',
         source: 'ghcr.io/cirruslabs/macos-tahoe-base@sha256:65c3133a633fda8753cf1f71f2d55727792d534a2125b0032466563dcc8e58fd',
         system: 'macos',
     },
     {
+        disk: 140,
         lockdown: true,
         name: 'macos-xcode',
         source: 'ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317',
@@ -187,6 +192,12 @@ export class Recipe {
 // invariant: a build guest is named as a machine is, so a dot of its image's name is a dash there.
 export function buildGuestOf(image: string): string {
     return `build-${image.replaceAll('.', '-')}`;
+}
+
+// value: the guest a new copy of an image is made in, beside the one it replaces, until the two are swapped; a dot of
+// the image's name is a dash there too, so the lock a make takes for that id covers it.
+export function nextGuestOf(image: string): string {
+    return `next-${image.replaceAll('.', '-')}`;
 }
 
 const recipeName = /^[a-z0-9][a-z0-9.-]{0,56}$/u;

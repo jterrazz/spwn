@@ -44,7 +44,7 @@ function appended(over: readonly Release[]): boolean {
 }
 
 function frozen(): void {
-    const next: Release = { release: '0.12', stamp: 12, step: second };
+    const next: Release = { release: '0.13', stamp: 12, step: second };
     const [first, other, ...rest] = releases;
     if (first === undefined || other === undefined) {
         throw new Error('the ledger holds no release');
@@ -99,7 +99,19 @@ function integrated() {
             )
         );
     });
-    expect(migrations).toStrictEqual([true, true, true, true, true, true, true, true, true, true]);
+    expect(migrations).toStrictEqual([
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+    ]);
 }
 
 function upgradeAddresses(): void {

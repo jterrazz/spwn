@@ -73,6 +73,11 @@ const root = object('a machine record', 'One machine the engine of this Mac made
         'a throwaway, which a cleanup deletes once stopped; a machine is kept when it is left out',
         label,
     ),
+    lockdown: optional(
+        bool(),
+        'whether it is locked down at each start, as its image said when it was made; read from its image when left out',
+        label,
+    ),
     mounts: optional(
         folders,
         "the folders of the owner's home it shares at each start, each by its path from the home; none when left out",
@@ -115,6 +120,7 @@ export type Record = {
     readonly host_key?: string;
     readonly id: string;
     readonly image: string;
+    readonly lockdown?: boolean;
     readonly made: string;
     readonly mounts?: readonly string[];
     readonly name: string;
@@ -143,6 +149,7 @@ export function written(one: Record): Uint8Array {
             ...filledOr('guest', one.guest, one.guest === ''),
             ...filledOr('completed', one.completed, one.completed === ''),
             ...filledOr('ephemeral', one.ephemeral, one.ephemeral !== true),
+            ...filledOr('lockdown', one.lockdown, false),
             ...filledOr('mounts', one.mounts, one.mounts?.length === 0),
             ...filledOr('network', one.network, false),
             ...filledOr('host_key', one.host_key, one.host_key === ''),

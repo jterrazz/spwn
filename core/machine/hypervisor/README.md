@@ -69,7 +69,9 @@ leaves the reservation. The next start then answers `hypervisor.interrupted`
 and boots nothing. `spwn machines stop <machine> --yes` stops the guest if
 it still runs, checks the list, then clears the doubt. The reservation
 belongs to that creation of the guest: a delete takes it away and a
-machine made again under the name has none.
+machine made again under the name has none. A guest with a reservation that
+is still running when the engine checks its lockdown is stopped, since
+nothing proves how far its private boot went.
 
 ## Which address can I trust?
 
