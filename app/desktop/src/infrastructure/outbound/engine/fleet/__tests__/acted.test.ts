@@ -235,7 +235,7 @@ describe('acted', () => {
         // Then - nothing left it before the owner did, and leaving never says it stopped
         expect(open).toBe(true);
         expect(long?.acting).toBe(
-            'npm registry may be waiting for an answer. Sign in from a terminal on development-linux, or stop waiting.',
+            'npm registry may be waiting for an answer. Sign in from a terminal on development-linux.',
         );
         await expect(run).resolves.toStrictEqual({
             kind: 'refused',

@@ -84,10 +84,18 @@ function Notice({
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [Fleet, (perform: (call: Call) => void) => ReactElement, Report] {
+): readonly [
+    Fleet,
+    (perform: (call: Call) => void) => ReactElement,
+    Report,
+    (message: string) => void,
+] {
     const [told, setTold] = useState<Told>({ said: '' });
     const show = useCallback<Report>((said, offer) => {
         setTold({ said, ...(offer === undefined ? {} : { offer }) });
+    }, []);
+    const withdraw = useCallback((message: string) => {
+        setTold((now) => (now.said === message ? { said: '' } : now));
     }, []);
     const { begin } = useMemo(
         () =>
@@ -129,5 +137,6 @@ export function useResults(
         fleet,
         (perform) => <Notice perform={perform} show={show} source={source} told={told} />,
         show,
+        withdraw,
     ];
 }

@@ -105,6 +105,9 @@ export const call = (name: string, inputs: Call['inputs']): Call => ({ inputs, n
 // value: every act the table words, in each of its forms.
 export const CALLS: readonly Call[] = [
     call('accounts.sign-in', { account: 'github', on: 'development-linux' }),
+    call('awake.keep', { device: 'mac-mini', for: '4h' }),
+    call('awake.off', { device: 'mac-mini' }),
+    call('servers.enable', { machine: 'development-linux' }),
     call('checks.run', { machine: 'development-linux' }),
     call('checks.run', { machine: 'development-linux', only: 'p:node' }),
     call('devices.forget', { device: 'mac-mini' }),

@@ -37,7 +37,9 @@ describe('unread', () => {
             async (visitor) => {
                 engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
                 for (const one of engine.asked) {
-                    if (!['journal.show', 'machines.watch', 'operations.watch'].includes(one.call)) {
+                    if (
+                        !['journal.show', 'machines.watch', 'operations.watch'].includes(one.call)
+                    ) {
                         one.tell(line({ answer: ANSWERS[one.call] ?? {} }));
                     }
                 }

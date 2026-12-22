@@ -3,18 +3,14 @@ import { describe, expect, test } from 'vitest';
 import type { Read } from '../../../../../application/fleet/read.ts';
 import { fresh } from '../fresh.ts';
 
+const answer = (value: string): Read<string> => ({ at: 1, kept: false, kind: 'read', value });
+
 describe('fresh', () => {
     test.each(['later', 'at once'])('a list read %s decides once', (when) => {
         // Given - a list kept from before, then two answers of the engine
         const heard: ((read: Read<string>) => void)[] = [];
         const decided: unknown[] = [];
         let open = 1;
-        const answer = (value: string): Read<string> => ({
-            at: 1,
-            kept: false,
-            kind: 'read',
-            value,
-        });
         fresh<string>(
             (hear) => {
                 heard.push(hear);

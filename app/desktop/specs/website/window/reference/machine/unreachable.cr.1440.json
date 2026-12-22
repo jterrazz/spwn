@@ -12,13 +12,13 @@
         "state01.y": 90,
         "state01.w": 89,
         "state01.h": 20,
-        "fact01.x": 344,
+        "fact01.x": 324,
         "fact01.y": 120,
-        "fact01.w": 77,
+        "fact01.w": 97,
         "fact01.h": 20,
-        "fact02.x": 429,
+        "fact02.x": 421,
         "fact02.y": 120,
-        "fact02.w": 127,
+        "fact02.w": 136,
         "fact02.h": 20,
         "verb01.x": 1352,
         "verb01.y": 84,
@@ -137,5 +137,5 @@
         "height": 876,
         "width": 1416
     },
-    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini (old) › Overview Find or do… ⌘K Mac mini (old) Unreachable Spwn device M2 · 8 cores · 16 GB ⋯ Overview Machinefile Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers CPU Usage — Last checked Dec 10, 10:00 Disk Storage — Last checked Dec 10, 10:00 Capacity Virtualization — studio-infrastructure 8 GB macOS 6 GB Accounts GitHub, npm Signed in, from the vault Ports Network 2 listeners 22 · 41641 Awake Keep awake — While machines run Its history All in Journal Nothing yet."
+    "text": "Machine Agent OS Command post 3 Machines Library Journal Mac mini Local development-linux development-macos tmp-bench4 tmp-desktop1-build MacBook Pro Remote web-server Mac mini (old) Unreachable studio-infrastructure Mac mini (old) › Overview Find or do… ⌘K Mac mini (old) Unreachable Spwn device M2 · 8 cores · 16 GB ⋯ Overview Machinefile Machines Passwords Accounts Usage Storage Network Keep awake Virtualization Servers CPU Usage — Last checked Dec 10, 10:00 Disk Storage — Last checked Dec 10, 10:00 Capacity Virtualization — studio-infrastructure 8 GB macOS 6 GB Accounts GitHub, npm Last checked Dec 10, 10:00 Ports Network 2 listeners Last checked Dec 10, 10:00 Awake Keep awake — While machines run Its history All in Journal Nothing yet."
 }

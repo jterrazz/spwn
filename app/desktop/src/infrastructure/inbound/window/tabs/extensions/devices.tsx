@@ -1,22 +1,26 @@
 import { Section, ShareBar } from '@spwn/components/graphite';
 import type { Slot } from '@spwn/components/graphite';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { lineAt } from '../../../../../application/fleet/commands.ts';
 import type {
     Awake as AwakeRead,
     Kept as KeptOf,
 } from '../../../../../application/fleet/exposed.ts';
+import { TERMS } from '../../../../../application/fleet/held.ts';
 import { servedOf, UNSERVED } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { InTerminal } from '../../parts/line.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { useRead } from '../../shell/context.tsx';
 import { DASH } from './exposed.tsx';
 import { capital, powerOf, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
+import { Offer } from './offer.tsx';
 
 // value: what is said under the figure: what the setting's value says comes after it ("Until 18:00, then while
 // value: machines run"), the whole value under "Awake now", and otherwise how the device is powered, when a call says
@@ -39,6 +43,64 @@ function figureOf(kept: KeptOf | undefined): string {
     return kept.kind === 'awake' ? 'Awake now' : 'May sleep';
 }
 
+// value: a while chosen in place, then asked: four hours unless another is picked.
+function Hold({ here }: { readonly here: Here }): ReactElement {
+    const { id } = here.spot;
+    const [term, pick] = useState('4h');
+    const call = { inputs: { device: id, for: term }, name: 'awake.keep' };
+    return (
+        <>
+            {here.held.fleet.built(call.name, call) ? (
+                <div className="hold">
+                    <select
+                        aria-label="How long"
+                        className="fsel"
+                        onChange={(event) => {
+                            pick(event.target.value);
+                        }}
+                        value={term}
+                    >
+                        {TERMS.map(([one, said]) => (
+                            <option key={one} value={one}>
+                                {capital(said)}
+                            </option>
+                        ))}
+                    </select>
+                    <Offer call={call} here={here}>
+                        Keep awake…
+                    </Offer>
+                </div>
+            ) : null}
+            <InTerminal line={lineAt(`awake keep ${term} --on {place}`, id)} />
+        </>
+    );
+}
+
+// value: what the owner can do about it: hold it for a while, or let it sleep again.
+function Way({
+    here,
+    kept,
+}: {
+    readonly here: Here;
+    readonly kept: KeptOf['kind'];
+}): null | ReactElement {
+    if (kept === 'awake') {
+        return null;
+    }
+    if (kept === 'may-sleep') {
+        return <Hold here={here} />;
+    }
+    const { id } = here.spot;
+    return (
+        <>
+            <Offer call={{ inputs: { device: id }, name: 'awake.off' }} here={here}>
+                Stop keeping awake…
+            </Offer>
+            <InTerminal line={lineAt('awake off --on {place}', id)} />
+        </>
+    );
+}
+
 function Kept({
     awake,
     here,
@@ -51,8 +113,8 @@ function Kept({
     const figure = figureOf(awake?.kept);
     const power = awake === undefined ? undefined : servedOf(awake.power);
     const rest = restOf(figure, awake?.kept, here.resolved?.value ?? '', power ?? '');
-    return (
-        <Section pad title="Keep awake">
+    const drawn = (
+        <>
             <span className="awake-mark">
                 <Icon name="sun" />
             </span>
@@ -64,21 +126,14 @@ function Kept({
             </div>
             {rest === '' ? null : <div className="mt">{rest}</div>}
             {stamp === undefined ? null : <div className="mt mono">{stamp}</div>}
-            {awake?.kept.kind === 'until' ? (
-                <button
-                    className="btn sm foot"
-                    onClick={() => {
-                        here.held.run({
-                            inputs: { bare: 'yes', for: here.spot.id, name: 'awake', value: 'off' },
-                            name: 'settings.set',
-                        });
-                    }}
-                    style={{ alignSelf: 'flex-start' }}
-                    type="button"
-                >
-                    Stop keeping awake…
-                </button>
-            ) : null}
+            {awake === undefined ? null : <Way here={here} kept={awake.kept.kind} />}
+        </>
+    );
+    return here.within === true ? (
+        <div className="kept">{drawn}</div>
+    ) : (
+        <Section pad title="Keep awake">
+            {drawn}
         </Section>
     );
 }

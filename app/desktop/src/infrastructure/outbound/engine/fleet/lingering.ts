@@ -1,6 +1,5 @@
-import type { Link } from '../watched.ts';
 import { actsOf } from '../watched.ts';
-import type { Acts } from '../watched.ts';
+import type { Acts, Link } from '../watched.ts';
 
 // value: how long after a sign-in was left its accounts are read again, and for how long each return to the window
 // value: reads them.

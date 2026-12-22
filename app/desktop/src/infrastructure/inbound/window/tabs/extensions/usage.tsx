@@ -3,8 +3,18 @@ import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Metric, Series, Span } from '../../../../../application/fleet/model.ts';
-import { gb, NB } from '../../../../../application/fleet/said.ts';
-import { historyOf, latest, loadState, observed, through } from '../../parts/activity.ts';
+import { gb, NB, percent } from '../../../../../application/fleet/said.ts';
+import {
+    historyOf,
+    lastReadOf,
+    latest,
+    observed,
+    overloadNeeded,
+    sinceOf,
+    strainOf,
+    through,
+} from '../../parts/activity.ts';
+import type { Strain } from '../../parts/activity.ts';
 import { useNow } from '../../parts/aged.ts';
 import { Reading } from '../../parts/number.tsx';
 import { Unread } from '../../parts/unread.tsx';
@@ -17,8 +27,6 @@ const SPANS: readonly (readonly [Span, string])[] = [
     ['1h', '1 h'],
     ['24h', '24 h'],
 ];
-
-const percent = (value: number): string => `${Math.round(value)}${NB}%`;
 
 function axisName(load: boolean, cpu: boolean): string {
     return load ? 'Load' : cpu ? 'CPU' : 'Memory';
@@ -46,6 +54,7 @@ function UsageChart({
         <Chart
             axis={[said.replace(' ', NB), middle, through(served, clock())]}
             label={`${axisName(load, cpu)} over ${said}`}
+            line={load && served.cores !== undefined ? 100 : undefined}
             max={served.max}
             say={(value) => (cpu ? percent(value) : gb(value))}
             threshold={cpu ? (served.high ?? []) : served.max * 0.9}
@@ -55,7 +64,7 @@ function UsageChart({
     return load ? (
         <div className="load-history">
             {graph}
-            <span className="capacity-line">100%</span>
+            {served.cores === undefined ? null : <span className="capacity-line">100%</span>}
         </div>
     ) : (
         graph
@@ -99,6 +108,7 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         [fleet, here.spot.id, span],
     );
     const probed = useRead(probe);
+    const needs = useRead(fleet.needs);
     const now = useNow();
     const cpu = observed(probed, now);
     const memory = observed(useRead(ram), now);
@@ -123,7 +133,55 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         return <Unserved sentence={`No measurements available for ${here.spot.name}.`} />;
     }
     const load = here.extension.id === 'activity';
-    return <Charts cpu={cpu} load={load} memory={memory} setSpan={setSpan} span={span} />;
+    const strain = strainOf(
+        cpu,
+        needs.kind === 'read' && overloadNeeded(needs.value, here.spot.id),
+    );
+    return (
+        <Charts
+            cpu={cpu}
+            load={load}
+            memory={memory}
+            setSpan={setSpan}
+            span={span}
+            strain={strain}
+        />
+    );
+}
+
+// value: the answer the page opens on: how hard the machine works now and since when, or when it was last read.
+function Current({
+    cpu,
+    strain,
+}: {
+    readonly cpu: Series;
+    readonly strain: Strain | undefined;
+}): ReactElement {
+    const { clock } = usePage();
+    const value = latest(cpu);
+    const under =
+        strain === 'Overloaded'
+            ? sinceOf(cpu, clock())
+            : value === undefined
+              ? lastReadOf(cpu, clock())
+              : undefined;
+    return (
+        <div>
+            <span className="current-load">
+                {value === undefined || strain === undefined ? (
+                    'No reading'
+                ) : (
+                    <>
+                        <span className="strained" data-strain={strain}>
+                            {strain}
+                        </span>{' '}
+                        · <Reading value={Math.round(value)} />%
+                    </>
+                )}
+            </span>
+            {under === undefined ? null : <div className="t2">{under}</div>}
+        </div>
+    );
 }
 
 function Charts({
@@ -132,26 +190,25 @@ function Charts({
     memory,
     span,
     setSpan,
+    strain,
 }: {
+    readonly strain: Strain | undefined;
     readonly cpu: Series;
     readonly memory: Series | undefined;
     readonly span: Span;
     readonly setSpan: (span: Span) => void;
     readonly load: boolean;
 }): ReactElement {
-    const value = latest(cpu);
+    const lasted =
+        (cpu.high?.length ?? 0) > 0 ? ' Solid colour marks an overload that lasted.' : '';
     return (
         <>
-            {load && value !== undefined ? (
-                <span className="current-load">
-                    {loadState(value, cpu.sample?.high)} · <Reading value={Math.round(value)} />%
-                </span>
-            ) : null}
+            {load ? <Current cpu={cpu} strain={strain} /> : null}
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
-                    load
-                        ? 'Above 100% means more work than this machine can handle at once.'
+                    load && cpu.cores !== undefined
+                        ? `Above 100% means more work than this machine can handle at once.${lasted}`
                         : undefined
                 }
                 pad

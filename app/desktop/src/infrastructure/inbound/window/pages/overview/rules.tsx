@@ -9,6 +9,7 @@ import { hm, plural } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { useOverlays } from '../../overlays/overlaid.tsx';
 import { machinesOf } from '../../overlays/read.ts';
+import { Refusal } from '../../parts/refused.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { useAct, useView } from './acting.ts';
 
@@ -86,10 +87,16 @@ export function Rules(): ReactElement {
     const { fleet, open } = usePage();
 
     const view = useView();
-    const act = useAct(view);
+    const { act, refused } = useAct(view);
     const [guest, pick] = useState('');
     const { rules } = view;
-    const { scope, selected } = selector({ view, fleet, guest, pick });
+    const { scope: picker, selected } = selector({ view, fleet, guest, pick });
+    const scope = (
+        <>
+            {picker}
+            <Refusal refused={refused} />
+        </>
+    );
     const hour = useRead(fleet.upkeep ?? noHour);
     if (guest !== '' && fleet.rulesFor !== undefined) {
         return (
@@ -131,7 +138,7 @@ function Global({
     readonly scope: null | ReactElement;
     readonly hour: ReturnType<typeof useRead<string>>;
     readonly open: ReturnType<typeof usePage>['open'];
-    readonly act: ReturnType<typeof useAct>;
+    readonly act: ReturnType<typeof useAct>['act'];
 }): ReactElement {
     const overlays = useOverlays();
     const on = rules.rules.filter((rule) => rule.on).length;
@@ -179,7 +186,7 @@ function Global({
 type GuestProps = {
     readonly id: string;
     readonly rulesFor: NonNullable<Fleet['rulesFor']>;
-    readonly act: ReturnType<typeof useAct>;
+    readonly act: ReturnType<typeof useAct>['act'];
 };
 function Guest({ id, rulesFor, act }: GuestProps): ReactElement {
     const follow = useMemo(() => rulesFor(id), [id, rulesFor]);

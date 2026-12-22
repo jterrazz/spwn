@@ -1,0 +1,23 @@
+description: a link planned names the host it would reach, and remembers nothing
+
+fixture: [../__fixtures__/open/, ./__fixtures__/aimed/]
+
+runs:
+    - command: devices link mini --plan
+      exit: 0
+      stdout: |
+          steps
+          connect to mini.tail.example over SSH and ask the Spwn there which build it is
+          remember mini here as the way to mini.tail.example, only if it answers
+          it lets no device into either Mac
+          writes
+          the address of mini
+    - command: devices link Mini --plan
+      exit: 2
+      stderr: |
+          a device is named with small letters, digits and dashes, a letter first, 63 at most: Mini
+            repair: name the device again, as `phone` or `mini`
+    - command: devices list --json
+      exit: 0
+      stdout: |
+          {"data":{"fingerprint":"","changed":false,"unchecked":false,"devices":[],"broken":[]},"citation":null,"machine":null}

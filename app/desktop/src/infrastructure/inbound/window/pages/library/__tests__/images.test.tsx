@@ -15,8 +15,9 @@ import { actsOf } from '../../../../../outbound/engine/watched.ts';
 import { NOW } from '../../../overlays/__tests__/world.ts';
 import { Overlaid } from '../../../overlays/overlaid.tsx';
 import { module as machines } from '../../machines/page.tsx';
-import { stateOf, systemOf, wayOutOf } from '../images.tsx';
+import { systemOf, wayOutOf } from '../images.tsx';
 import { module } from '../page.tsx';
+import { stateOf } from '../state.ts';
 
 type Row = { readonly name: string; readonly repair?: string; readonly state: string };
 
@@ -121,6 +122,7 @@ describe('images', () => {
         // Then - no question of a deletion opened
         expect(asked).not.toContain('Delete');
         expect(page()).not.toContain('Delete…');
+        expect(page()).toContain('New copy of macos changed since it was listed.');
         expect(engine.of('images.delete')).toHaveLength(0);
     });
 

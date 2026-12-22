@@ -20,7 +20,7 @@ const doubts: Readonly<Record<Doubt, true>> = { unkept: true, unread: true };
 export function emitRefusals(): string {
     const codes = {
         badMachinefile: badMachinefile.code,
-        doubts: Object.keys(doubts),
+        doubts,
         interrupted: interrupted.code,
         needed: needed.code,
         noRoom: noRoom.code,

@@ -2,11 +2,17 @@ import { PageHead, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Device, MachineChecks, Need } from '../../../../../application/fleet/model.ts';
+import type {
+    Device,
+    JournalEntry,
+    MachineChecks,
+    Need,
+} from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
+import { Refusal } from '../../parts/refused.tsx';
 import { Unread } from '../../parts/unread.tsx';
 import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
@@ -14,8 +20,8 @@ import { useAct, usePost } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { everyOne, lastChecked, lastRead, rulesTile, served, valueOf } from './post.ts';
-import { Recent, Start } from './start.tsx';
+import { everyOne, rulesTile, served, valueOf, verdictAge } from './post.ts';
+import { Recent, Start, startersOf } from './start.tsx';
 import { Unchecked } from './untracked.tsx';
 
 function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
@@ -141,13 +147,13 @@ function checkedOf(
     needs: Read<readonly Need[]>,
     now: number,
 ): string {
-    return isUnserved(health) ? 'Checks unavailable' : lastChecked(lastRead(health, needs), now);
+    return isUnserved(health) ? 'Checks unavailable' : verdictAge(health, needs, now);
 }
 
 export function CommandPost(): ReactElement {
     const { fleet, open } = usePage();
     const { view, devices } = usePost();
-    const act = useAct(view);
+    const { act, refused } = useAct(view);
     const needs = useRead(fleet.needs);
     const results = useRead(fleet.health);
     const health = valueOf(results);
@@ -161,13 +167,12 @@ export function CommandPost(): ReactElement {
     }
     const all = everyOne(view.devices);
     const { unchecked, first, verified } = statusOf(results, needs, devices, all);
-    const rooms = (
-        <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
-    );
+    const rooms = <Rooms devices={view.devices} open={open} operations={view.operations} />;
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>
             <PageHead title="Command post" />
+            <Refusal refused={refused} />
             {unchecked === undefined ? (
                 <Needs
                     all={all}
@@ -178,7 +183,11 @@ export function CommandPost(): ReactElement {
                     verified={verified}
                 />
             ) : (
-                <Unchecked health={unchecked} rules={rulesTile(rules, journal, now)} />
+                <Unchecked
+                    health={unchecked}
+                    rules={rulesTile(rules, journal, now)}
+                    started={first && startersOf(view.library).length > 0}
+                />
             )}
             {unchecked ? null : (
                 <Summary
@@ -191,16 +200,26 @@ export function CommandPost(): ReactElement {
                 />
             )}
             {first ? <Start library={view.library} /> : null}
-            {first ? (
-                <div className="first-look">
-                    {rooms}
-                    {journal === undefined ? null : <Recent entries={journal} now={now} />}
-                </div>
-            ) : (
-                rooms
-            )}
+            {first ? <FirstLook entries={journal} now={now} rooms={rooms} /> : rooms}
             {unchecked ? null : <Spawn library={view.library} open={open} />}
         </>
+    );
+}
+
+function FirstLook({
+    entries,
+    now,
+    rooms,
+}: {
+    readonly entries: readonly JournalEntry[] | undefined;
+    readonly now: number;
+    readonly rooms: ReactElement;
+}): ReactElement {
+    return (
+        <div className="first-look">
+            {rooms}
+            {entries === undefined ? null : <Recent entries={entries} now={now} />}
+        </div>
     );
 }
 

@@ -29,7 +29,9 @@ export function Offered({
             check(false);
             if (read.kind !== 'read') {
                 show('The images could not be read again. Nothing changed.');
-            } else if (read.value.some((one) => one.name === call.inputs.image && one.unproved)) {
+            } else if (
+                read.value.some((one) => one.name === call.inputs.image && one.unproved === true)
+            ) {
                 perform(call);
             } else {
                 show('It changed since then. See it in System images.');

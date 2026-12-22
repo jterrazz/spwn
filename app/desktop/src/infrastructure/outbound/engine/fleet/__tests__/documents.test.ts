@@ -252,4 +252,22 @@ describe('documents', () => {
         expect(isUnserved(extension?.levels)).toBe(true);
         expect(isUnserved(extension?.deviceOnly)).toBe(true);
     });
+
+    test('a machine the engine finds overloaded is told so by its check, and not when the check went unread', () => {
+        // Given - the need of an overload, read then unread
+        const engine = holding();
+        const reads = heard(engineFleet({ timer: clock(), transport: engine.transport }).needs);
+        const need = { ...NEEDS.needs[1], check: 'overloaded' };
+
+        // When - the engine answers both
+        engine
+            .of('needs.list')[0]
+            ?.tell(line({ answer: { counts: [], needs: [need, { ...need, unread: true }] } }));
+
+        // Then - only the finding is an overload
+        expect(valueOf(last(reads)).map((one) => one.overloaded === true)).toStrictEqual([
+            true,
+            false,
+        ]);
+    });
 });

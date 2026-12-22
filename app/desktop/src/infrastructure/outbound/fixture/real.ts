@@ -5,6 +5,7 @@ import refusals from '../engine/fleet/refusals.generated.json' with { type: 'jso
 import type { Timer, Transport } from '../engine/watched.ts';
 import { FILES } from './files.ts';
 import { RULES } from './history.ts';
+import { JOBS } from './jobs.ts';
 import { FIXED_NOW } from './state.ts';
 
 const PLUGINS =
@@ -18,7 +19,12 @@ const EXTENSIONS = [
     ['awake', 'Awake', 'sun', 'Keep a machine from sleeping while work runs on it.'],
     ['automations', 'Automations', 'layers', 'See what a machine runs with no window.'],
     ['ports', 'Ports', 'arrows', 'See what listens on a machine and who can reach it.'],
-    ['servers', 'Servers', 'server', 'Make a machine a server and bring it back when it stops.'],
+    [
+        'servers',
+        'Servers',
+        'server',
+        'Mark a machine as a server, and check that it answers each time its servers are listed.',
+    ],
     ['storage', 'Storage', 'database', 'See what a machine keeps and free what it can rebuild.'],
 ];
 
@@ -165,14 +171,19 @@ function extensions(machine: string) {
         'awake.show': { battery: false, 'on-battery': false, percent: 0 },
         'automations.list': {
             machine,
-            automations: [],
-            folded: [
-                { group: 'unknown', jobs: 47 },
-                { group: 'known', jobs: 6 },
-            ],
+            automations: JOBS,
+            folded: [],
         },
         'servers.list': { servers: [] },
-        'storage.show': { used: 501 * 1024, free: 392 * 1024, rebuilt: [{ size: 4500 }] },
+        'storage.show': {
+            used: 501 * 1024,
+            free: 392 * 1024,
+            rebuilt: [
+                { goes: 'derived data', plugin: 'xcode', size: 3100 },
+                { goes: 'npm cache', plugin: 'npm', size: 1400 },
+            ],
+            unread: [],
+        },
         'ports.list': {
             listening: [
                 ...Array.from({ length: 30 }, (_, i) => ({ port: 4336 + i, reach: 'local' })),

@@ -1,5 +1,4 @@
 import { Dot, Section } from '@spwn/components/graphite';
-import type { Tone } from '@spwn/components/graphite';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
@@ -11,33 +10,10 @@ import { gb } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
 import { agedOf, useNow } from '../../parts/aged.ts';
 import { fresh } from '../../parts/fresh.ts';
-import { usePage } from '../../shell/context.tsx';
+import { Refusal } from '../../parts/refused.tsx';
 import { Head } from './head.tsx';
+import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
-
-// invariant: an image is up to date, older than the one out, fetched, or absent; one nothing uses says so, and only
-// when the source serves what uses it.
-export function stateOf(image: Image): readonly [Tone, string] {
-    switch (image.state) {
-        case 'older': {
-            return ['warn', 'Out of date'];
-        }
-        case 'fetching': {
-            return ['busy', 'Fetching…'];
-        }
-        case 'interrupted': {
-            return ['warn', 'Interrupted'];
-        }
-        case 'absent': {
-            return ['off', 'Not on this device'];
-        }
-        default: {
-            return servedOf(image.usedBy)?.length === 0
-                ? ['off', 'Nothing uses it']
-                : ['ok', 'On this device'];
-        }
-    }
-}
 
 const SYSTEMS: Readonly<Record<string, string>> = { darwin: 'macOS', linux: 'Linux' };
 
@@ -66,6 +42,9 @@ type Acting = {
     readonly follow: Follow<readonly Image[]>;
     readonly renew: () => void;
 };
+
+// value: a row also says on the page why its press asked nothing.
+type Pressed = Acting & { readonly say: (said?: string) => void };
 
 type WayOut = { readonly call: Call; readonly verb: string; readonly words?: string };
 
@@ -137,10 +116,9 @@ function Under({
 // invariant: a row that offers a deletion is read again at the press, for a copy can be whole since: the question opens
 // invariant: only on the row as it was drawn, and otherwise the list shows what it became.
 function useDeletion(
-    { act, follow, renew }: Acting,
+    { act, follow, renew, say }: Pressed,
     image: Image,
 ): readonly [checking: boolean, press: (call: Call) => void] {
-    const { announce } = usePage();
     const [checking, check] = useState(false);
     const stop = useRef<() => void>(undefined);
     useEffect(
@@ -154,6 +132,7 @@ function useDeletion(
         (call) => {
             stop.current?.();
             check(true);
+            say();
             stop.current = fresh(follow, (read) => {
                 check(false);
                 const now =
@@ -164,7 +143,7 @@ function useDeletion(
                     act(call);
                     return;
                 }
-                announce(
+                say(
                     read.kind === 'read'
                         ? `${leftName(image.name)} changed since it was listed.`
                         : 'The images could not be read again. Nothing was deleted.',
@@ -180,7 +159,7 @@ function ImageRow({
     image,
     images,
 }: {
-    readonly acting: Acting;
+    readonly acting: Pressed;
     readonly image: Image;
     readonly images: readonly Image[];
 }): ReactElement {
@@ -234,7 +213,7 @@ function Listed({
     acting,
     images,
 }: {
-    readonly acting: Acting;
+    readonly acting: Pressed;
     readonly images: readonly Image[];
 }): ReactElement {
     return (
@@ -268,20 +247,31 @@ function Listed({
 }
 
 export function Images({
+    act,
     images,
     now,
     open,
-    ...acting
+    ...reads
 }: Acting & {
     readonly images: Read<readonly Image[]>;
     readonly now: number;
     readonly open: (route: Route) => void;
 }): ReactElement {
     const live = useNow();
+    const [told, say] = useState<string>();
+    const acting: Pressed = {
+        ...reads,
+        act: (call) => {
+            say(undefined);
+            act(call);
+        },
+        say,
+    };
     const aged = images.kind === 'read' && !images.kept ? agedOf(images, live) : undefined;
     return (
         <>
             <Head open={open} tab="images" />
+            <Refusal refused={told === undefined ? undefined : { again: undefined, said: told }} />
             <Stated label="Reading the System images" now={now} read={images}>
                 {(listed) => <Listed acting={acting} images={listed} />}
             </Stated>

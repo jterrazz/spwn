@@ -401,10 +401,15 @@
 .top .crumbs b {
     color: var(--t1);
     font-weight: 500;
+    flex: none;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .top .crumbs button {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     border-radius: var(--r-ctl);
 }
 .top .crumbs button:hover {

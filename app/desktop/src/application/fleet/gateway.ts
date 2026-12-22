@@ -62,6 +62,8 @@ export type Ran =
           readonly completed?: number;
           readonly unfollowed?: true;
           readonly offer?: Offer;
+          // value: refused before it was sent, on a list not read again: the same act may pass once it is.
+          readonly old?: true;
           readonly kind: 'refused';
           readonly said: string;
       };

@@ -2,35 +2,21 @@ import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/f
 import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
-import { serviceName } from '../../../../application/fleet/said.ts';
-import { text } from '../../../../application/fleet/viewed.ts';
 import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
-import type { Request } from '../transport.ts';
-import type { Failure, Link, Told, Word } from '../watched.ts';
+import type { Failure, Link, Told } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
+import type { Asking } from './asking.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
 import { nextOf, wayOutOf } from './offered.ts';
-import { placedOf } from './placed.ts';
+import { placedOf, shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
+import { requestOf, serviceOf } from './requested.ts';
 import { wiredOf } from './wired.ts';
-import type { Asking } from './wired.ts';
-
-// invariant: a contract that names what it destroys takes that name typed, and the yes when the owner typed none, which
-// the engine then refuses; every other contract takes the yes, whichever way the owner gave his word.
-const wordOf = (answer: Answer, asking: Asking): Word =>
-    asking.word === 'none'
-        ? {}
-        : {
-              ...(asking.word === 'typed' && answer.kind === 'typed'
-                  ? { typed: answer.name }
-                  : { confirmed: true as const }),
-              ...(asking.target === '' ? {} : { target: asking.target }),
-          };
 
 function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
@@ -45,38 +31,6 @@ function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | u
         ? operationOf(operation)
         : undefined;
 }
-
-const serviceOf = (call: Call): string => serviceName(text(call, 'account'), call.windowService);
-
-// invariant: a service that waits for an answer typed in a terminal never ends here: the owner is told where to go, and
-// invariant: may stop waiting, which is never said to stop the sign-in.
-function stuckOf(call: Call, { said }: Asking, away?: () => void): Pick<Request, 'stuck'> {
-    return call.name === 'accounts.sign-in'
-        ? {
-              stuck: {
-                  away,
-                  left: `Spwn no longer waits for the sign-in to ${serviceOf(call)} on ${said}. It may still be running there.`,
-                  said: `${serviceOf(call)} may be waiting for an answer. Sign in from a terminal on ${said}, or stop waiting.`,
-              },
-          }
-        : {};
-}
-
-// invariant: `unproved` is the name typed under the sentence of the doubt, and is sent for no other question.
-const provenOf = (call: Call, answer: Answer): Asking['input'] =>
-    ['images.delete', 'images.update'].includes(call.name) &&
-    call.unproved &&
-    answer.kind === 'typed' &&
-    answer.name === text(call, 'image')
-        ? { unproved: answer.name }
-        : {};
-
-const requestOf = (call: Call, asking: Asking, answer: Answer, away?: () => void): Request => ({
-    call: asking.call,
-    input: { ...asking.input, ...provenOf(call, answer) },
-    word: wordOf(answer, asking),
-    ...stuckOf(call, asking, away),
-});
 
 type Unanswered = Exclude<Told, { kind: 'answer' }>;
 
@@ -95,6 +49,13 @@ const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unk
     }
 };
 
+type Running = {
+    readonly answer: Answer;
+    readonly attempt?: Attempt | undefined;
+    readonly away?: () => void;
+    readonly progress?: Progress | undefined;
+};
+
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
 // words, or refused in the engine's sentence.
@@ -102,17 +63,7 @@ export async function run(
     link: Link,
     known: Known,
     call: Call,
-    {
-        answer,
-        attempt,
-        away,
-        progress,
-    }: {
-        readonly answer: Answer;
-        readonly attempt?: Attempt | undefined;
-        readonly away?: () => void;
-        readonly progress?: Progress | undefined;
-    },
+    { answer, attempt, away, progress }: Running,
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: rebuildUnavailable };
@@ -137,7 +88,8 @@ export async function run(
             if (why !== undefined) {
                 return refused(why);
             }
-            const asked = requestOf(call, asking, answer, away);
+            const shown = shownAs(known, asking.target);
+            const asked = requestOf(call, asking, { answer, away, shown });
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return refusedOf(call, asking, told, done.length);

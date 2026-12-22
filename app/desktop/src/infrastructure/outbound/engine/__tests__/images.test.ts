@@ -121,7 +121,7 @@ describe('images', () => {
         expect(heard).toStrictEqual([[{ name: 'macos', state, system: 'darwin' }]]);
     });
 
-    test.each([...refusals.doubts, 'a word of a later engine', true])(
+    test.each([...Object.keys(refusals.doubts), 'a word of a later engine', true])(
         'whatever the engine says in `unproved` is a doubt: %s',
         (unproved) => {
             // Given - an image nothing can tell the maker of, and one that is proved

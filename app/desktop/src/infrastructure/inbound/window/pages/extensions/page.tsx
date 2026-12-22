@@ -12,7 +12,7 @@ import type { PageModule } from '../../shell/modules.ts';
 import { bodyOf } from '../../tabs/extensions/bodies.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { resolvedAt, spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
-import type { TreeRow } from '../../tabs/extensions/levels.ts';
+import type { Spot, TreeRow } from '../../tabs/extensions/levels.ts';
 import type { Held } from '../../tabs/extensions/source.tsx';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Choices } from './choices.tsx';
@@ -140,7 +140,7 @@ function Answers({
                         {unset ? (
                             <span className="t3">Not set here</span>
                         ) : Body ? (
-                            <Body here={{ held, spot, extension, resolved }} />
+                            <Body here={{ held, spot, extension, resolved, within: true }} />
                         ) : (
                             <p className="t2">{resolved?.value ?? 'No reading available.'}</p>
                         )}
@@ -151,27 +151,77 @@ function Answers({
     );
 }
 
+// value: with one Mac there is nothing to compare: the page is then the list of what Spwn can do on it, each with
+// value: what it is for, and the way to it.
+function Catalogue({
+    chosen,
+    extensions,
+    spot,
+}: {
+    readonly chosen: string | undefined;
+    readonly extensions: readonly Extension[];
+    readonly spot: Spot;
+}): ReactElement {
+    const { open } = usePage();
+    return (
+        <div className="catalogue">
+            {extensions.map((one) => {
+                const inside = (
+                    <>
+                        <span className="htile">
+                            <Icon name={extensionIcon(one.icon) ?? 'cube'} />
+                        </span>
+                        <b>{one.name}</b>
+                        <span className="t2">{one.summary}</span>
+                        {one.tab ? (
+                            <span className="way">
+                                Open on {spot.name}
+                                <Icon name="chev" />
+                            </span>
+                        ) : null}
+                    </>
+                );
+                return one.tab ? (
+                    <button
+                        aria-current={one.id === chosen || undefined}
+                        className="xcard"
+                        key={one.id}
+                        onClick={() => {
+                            open({ machine: spot.id, page: 'machine', tab: tabOf(one.id) });
+                        }}
+                        type="button"
+                    >
+                        {inside}
+                    </button>
+                ) : (
+                    <article className="xcard" key={one.id}>
+                        {inside}
+                    </article>
+                );
+            })}
+        </div>
+    );
+}
+
 function countOf(extensions: readonly Extension[] | undefined): string {
     return extensions === undefined ? '—' : String(extensions.length);
 }
-function Extensions({ route }: { readonly route: Route }): ReactElement {
-    useSheet();
-    const held = useHeld();
-    const { fleet } = usePage();
-    const editing = useEditing(held);
-    const extensions = held.extensions ?? [];
-    const open = openOf(extensions, route);
 
+// value: the extension open over a fleet: its cards, then what each machine answers and the levels that decide it.
+function Fleetwide({
+    editing,
+    held,
+    open,
+}: {
+    readonly editing: ReturnType<typeof useEditing>;
+    readonly held: ReturnType<typeof useHeld>;
+    readonly open: Extension | undefined;
+}): ReactElement {
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
-            <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
-            {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
-            {held.standing.kind === 'unread' ? (
-                <Unread read={held.standing} said={held.standing.said} />
-            ) : null}
-            {held.standing.kind === 'read' ? <Cards extensions={extensions} open={open} /> : null}
-            {open === undefined || held.standing.kind !== 'read' ? null : (
+            <Cards extensions={held.extensions ?? []} open={open} />
+            {open === undefined ? null : (
                 <Section bare description={sentenceOf(open)} id="ext-detail" title={open.name}>
                     <Answers extension={open} held={held} key={open.id} />
                     {rows.length === 0 ? null : (
@@ -189,6 +239,48 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
                     )}
                 </Section>
             )}
+        </>
+    );
+}
+
+function Listed({
+    editing,
+    held,
+    route,
+}: {
+    readonly editing: ReturnType<typeof useEditing>;
+    readonly held: ReturnType<typeof useHeld>;
+    readonly route: Route;
+}): ReactElement {
+    const extensions = held.extensions ?? [];
+    const spots = spotsOf(held.devices ?? []);
+    const only = spots.length === 1 ? spots[0] : undefined;
+    return only === undefined ? (
+        <Fleetwide editing={editing} held={held} open={openOf(extensions, route)} />
+    ) : (
+        <Catalogue
+            chosen={route.page === 'extension' ? route.id : undefined}
+            extensions={extensions}
+            spot={only}
+        />
+    );
+}
+
+function Extensions({ route }: { readonly route: Route }): ReactElement {
+    useSheet();
+    const held = useHeld();
+    const { fleet } = usePage();
+    const editing = useEditing(held);
+    return (
+        <>
+            <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
+            {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
+            {held.standing.kind === 'unread' ? (
+                <Unread read={held.standing} said={held.standing.said} />
+            ) : null}
+            {held.standing.kind === 'read' ? (
+                <Listed editing={editing} held={held} route={route} />
+            ) : null}
             {fleet.choices === undefined ? null : <Choices follow={fleet.choices} />}
             {editing.sheet}
         </>
