@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import { bound } from '../../../app/cli/application/command/bound.ts';
+import { onBase } from '../../__setup__/branch.ts';
 import { compares, facts, judged, owedIn, withBound, withMac } from './layer.ts';
 import type { Level } from './layer.ts';
 import { declaredCalls } from './readers.ts';
@@ -8,8 +9,6 @@ import { passed, passedElsewhere } from './report.ts';
 import { listed } from './stories.ts';
 import { cellReport, plainReport, ranZone } from './zone-run.ts';
 
-// value: the commit the branch was cut from, which the two counts that only move one way are read at.
-const base = 'origin/rework/skeleton';
 const declared = declaredCalls();
 const untranslatedFile = 'specs/port/untranslated.txt';
 const passingFile = 'specs/port/stories-passing.txt';
@@ -33,25 +32,6 @@ async function linesOf(
     return { code: await child.exited, lines: text.split('\n').filter((line) => line !== '') };
 }
 
-async function baseHeld(): Promise<boolean> {
-    const child = Bun.spawn(['git', 'rev-parse', '--verify', '--quiet', `${base}^{commit}`], {
-        cwd: root,
-        stderr: 'ignore',
-        stdout: 'ignore',
-    });
-    return (await child.exited) === 0;
-}
-
-async function atBase(path: string): Promise<string | undefined> {
-    const child = Bun.spawn(['git', 'show', `${base}:${path}`], {
-        cwd: root,
-        stderr: 'ignore',
-        stdout: 'pipe',
-    });
-    const text = await new Response(child.stdout).text();
-    return (await child.exited) === 0 ? text : undefined;
-}
-
 async function now(path: string): Promise<string> {
     const file = Bun.file(join(root, path));
     return (await file.exists()) ? await file.text() : '';
@@ -62,9 +42,10 @@ function stillOwed(source: string, of: string): number {
     return owedIn(source, of).lines.filter((one) => one.dropped === '').length;
 }
 
+// value: the two counts that only move one way, here and as main keeps them.
 async function levels(of: string): Promise<{ stories: Level; untranslated: Level }> {
-    const before = await atBase(untranslatedFile);
-    const passing = await atBase(passingFile);
+    const before = onBase(untranslatedFile);
+    const passing = onBase(passingFile);
     return {
         stories: {
             base: passing === undefined ? undefined : listed(passing).length,
@@ -81,12 +62,6 @@ async function answer(): Promise<number> {
     if (zone === undefined || zone === '') {
         process.stderr.write(
             'refused: LAYER is the zone to judge, as `make port-layer LAYER=core/kernel`\n',
-        );
-        return 2;
-    }
-    if (!(await baseHeld())) {
-        process.stderr.write(
-            `refused: ${base} is not in this clone, and the ceilings are read against it: fetch it first\n`,
         );
         return 2;
     }

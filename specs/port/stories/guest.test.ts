@@ -5,7 +5,9 @@ import {
     mkdtempSync,
     readdirSync,
     readFileSync,
+    realpathSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,6 +19,7 @@ import {
     beside,
     inGuest,
 } from '../../../core/machine/machine/internal/infrastructure/here/local.ts';
+import { heldFolder } from '../../../packages/test/run/folder.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const fixtures = [
@@ -92,7 +95,95 @@ function guest(fixture: string) {
     };
 }
 
+// value: the folders a story's `fixture:` names, each by its real path, whichever folder or link it is reached by.
+function grounds(at: string, story: string): readonly string[] {
+    const document: unknown = Bun.YAML.parse(readFileSync(join(at, story), 'utf8'));
+    const named: unknown =
+        typeof document === 'object' && document !== null && 'fixture' in document
+            ? document.fixture
+            : undefined;
+    return [named]
+        .flat()
+        .filter((one) => typeof one === 'string')
+        .map((one) => resolve(at, dirname(story), one))
+        .filter((one) => existsSync(one))
+        .map((one) => realpathSync(one));
+}
+
+function within(folder: string, path: string): boolean {
+    return path === folder || path.startsWith(`${folder}/`);
+}
+
+// invariant: a story meets a guest when a ground it names holds a `replies.json`, or lies in the fixture of one: by any
+// path, from any folder and any extension.
+// value: the stories among the files given that meet a guest and may run elsewhere than on Linux.
+function exposed(at: string, files: readonly string[]): readonly string[] {
+    const guests = files
+        .filter((path) => basename(path) === 'replies.json')
+        .map((path) => realpathSync(join(at, path)));
+    return files
+        .filter((path) => path.endsWith('.spec.yaml') && !path.endsWith('-linux.spec.yaml'))
+        .filter((path) =>
+            grounds(at, path).some((ground) =>
+                guests.some(
+                    (one) =>
+                        within(ground, one) ||
+                        within(
+                            one.replace(/(?<own>\/__fixtures__\/[^/]+)\/.*$/u, '$<own>'),
+                            ground,
+                        ),
+                ),
+            ),
+        );
+}
+
+const borrowed: string[] = [];
+
+afterAll(() => {
+    for (const at of borrowed) {
+        rmSync(at, { force: true, recursive: true });
+    }
+});
+
 describe('guest', () => {
+    test('a story that borrows a guest fixture by any path is seen', () => {
+        // Given - the guest fixture of one story, and stories that name it from every place, one of them -linux, and one with its own ground
+        const at = heldFolder('stories');
+        borrowed.push(at);
+        const ports = 'extensions/ports/specs/stories';
+        const replies = `${ports}/__fixtures__/full/home/vms/replies.json`;
+        const stories = {
+            [`${ports}/beside.spec.yaml`]: './__fixtures__/full/',
+            [`${ports}/deep/below.spec.yaml`]: '../__fixtures__/full/',
+            [`${ports}/full-linux.spec.yaml`]: './__fixtures__/full/',
+            [`${ports}/own.spec.yaml`]: './__fixtures__/fuller/',
+            'extensions/storage/specs/stories/away.spec.yaml':
+                '../../../ports/specs/stories/__fixtures__/full/',
+            'extensions/storage/specs/stories/linked.spec.yaml': './__fixtures__/mine/',
+            'extensions/storage/specs/stories/listed.spec.yaml':
+                '[./none/, ../../../ports/specs/stories/__fixtures__/full/home/]',
+        };
+        const put = (path: string, text: string): void => {
+            mkdirSync(join(at, dirname(path)), { recursive: true });
+            writeFileSync(join(at, path), text);
+        };
+        put(replies, '[]');
+        put(`${ports}/__fixtures__/fuller/note`, '');
+        for (const [path, fixture] of Object.entries(stories)) {
+            put(path, `description: one\nfixture: ${fixture}\n`);
+        }
+        const mine = join(at, 'extensions/storage/specs/stories/__fixtures__');
+        mkdirSync(mine);
+        symlinkSync(join(at, `${ports}/__fixtures__/full`), join(mine, 'mine'));
+
+        // Then - all are named but the two that need no suffix
+        expect(exposed(at, [replies, ...Object.keys(stories)]).toSorted()).toStrictEqual(
+            Object.keys(stories)
+                .filter((one) => !/(?:full-linux|own)\.spec/u.test(one))
+                .toSorted(),
+        );
+    });
+
     test('every story with guest replies runs on Linux alone', () => {
         // Given - each fixture of the tree that answers for a guest, and the stories that may use it
         const files = [
@@ -112,25 +203,15 @@ describe('guest', () => {
         const listed = readFileSync(join(root, 'specs/port/stories-passing.txt'), 'utf8').split(
             '\n',
         );
-        const exposed = files
-            .filter((path) => path.endsWith('.spec.yaml') && !path.endsWith('-linux.spec.yaml'))
-            .filter((path) => {
-                const text = readFileSync(join(root, path), 'utf8');
-                return owned.some(
-                    (story) =>
-                        dirname(story) === dirname(path) &&
-                        text.includes(`/__fixtures__/${basename(story)}/`),
-                );
-            });
 
-        // Then - each is listed under the platform suffix, and no other story uses its fixture
+        // Then - each is listed under the platform suffix, and no story without it reaches a guest
         expect(owned.toSorted()).toStrictEqual(
             fixtures.map((one) => `extensions/${one.replace('/', '/specs/stories/')}`).toSorted(),
         );
         expect(owned.filter((story) => !listed.includes(`${story}-linux.spec.yaml`))).toStrictEqual(
             [],
         );
-        expect(exposed).toStrictEqual([]);
+        expect(exposed(root, files)).toStrictEqual([]);
     });
 
     test.each(fixtures)('%s answers a Mac guest without running the request', async (fixture) => {

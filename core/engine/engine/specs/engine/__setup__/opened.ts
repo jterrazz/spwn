@@ -1,3 +1,4 @@
+import { onTestFinished } from 'bun:test';
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,14 +13,16 @@ import type { Core } from '../../../composition.ts';
 const closing: (() => Promise<void>)[] = [];
 const made: string[] = [];
 
-afterEach(async () => {
+// invariant: each test that makes one ends with this. A hook of this module would run for the first file that imports
+// it alone, and leave what every later file made.
+async function tidied(): Promise<void> {
     for (const closed of closing.splice(0)) {
         await closed();
     }
     for (const folder of made.splice(0)) {
         rmSync(folder, { force: true, recursive: true });
     }
-});
+}
 
 const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
@@ -30,6 +33,7 @@ export function scratch(name: string): string {
     const temporary = realpathSync(tmpdir());
     const folder = mkdtempSync(join(temporary, `${name}-`));
     made.push(folder);
+    onTestFinished(tidied);
     return folder;
 }
 

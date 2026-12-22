@@ -1,5 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
@@ -255,10 +255,7 @@ export type Project = {
 };
 
 export async function projectOf(files: Readonly<Record<string, string>> = {}): Promise<Project> {
-    const root = mkdtempSync(join(tmpdir(), 'machinefile-files-'));
-    process.once('exit', () => {
-        rmSync(root, { force: true, recursive: true });
-    });
+    const root = lastingFolder('machinefile-files');
     const lay = (name: string, content: string | Uint8Array): void => {
         mkdirSync(dirname(join(root, name)), { recursive: true });
         writeFileSync(join(root, name), content, { mode: 0o644 });

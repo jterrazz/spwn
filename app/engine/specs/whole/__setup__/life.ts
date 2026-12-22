@@ -104,9 +104,7 @@ export function fetching(runs: string): string {
     );
 }
 
-// invariant: a guest goes on when the engine that started it is gone, as a real `tart run`, a session of its own, does;
-// it ends on a stop, or once the home it lies in is removed, so none outlives its proof.
-// value: an emulated `tart`, as `guests` or `fetching` writes it, whose guests stay up without their engine.
+// value: an emulated `tart` whose guests stay up without their engine, until a stop or the end of their home.
 export function staying(source: string): string {
     return changed(source, ' || process.ppid !== parent', '');
 }

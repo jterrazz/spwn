@@ -1,0 +1,29 @@
+# Run folder
+
+Every `bun test` started at the root gets one temporary folder of its own. The [preload](../specs/__setup__/preload.ts), named in
+[`bunfig.toml`](../../../bunfig.toml), sets `TMPDIR` to it, removes it after the last file and fails the run when a
+test left something in it.
+
+## How does a proof clean up?
+
+- Remove a folder in the test that made it: `onTestFinished`, or a hook of the test file itself.
+- For a folder a shared setup keeps across files, call `lastingFolder` of `@spwn/test/run`. The run removes it.
+
+Two habits look right and remove nothing. Bun ends a test run without the `exit` event, and a hook registered by a
+shared module as it loads runs only for the first file that imports it. Rule
+[R-08](../../../specs/architecture/__setup__/rules/leftovers.ts) refuses both.
+
+## What if a run is killed?
+
+The next run sweeps the folder of any run whose process is gone.
+
+## Which programs of the computer may a proof start?
+
+On Linux `make test` runs the Bun suites under a [guard](guard.c) that asks the kernel to be told of every start. Only
+the programs of [`reach.txt`](../route/reach.txt) start, and the files the proofs write themselves. Any other one is
+refused, and the run fails and names it, even when the proof hid the refusal. Each story of the command line runs
+under the same guard with a [shorter list](../../../app/cli/specs/__setup__/bounded.ts).
+
+- Put a double of the program on the PATH of the proof.
+- Prove a real program in a [cell](../cell/README.md).
+- A Mac offers no such guard. Nothing is held there.

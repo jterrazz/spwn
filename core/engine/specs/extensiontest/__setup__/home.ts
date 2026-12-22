@@ -1,5 +1,5 @@
-import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import type { Machine as Handle, Traits } from '../../../../extension/machine.ts';
@@ -99,10 +99,7 @@ let opening: Promise<Local> | undefined;
 // invariant: the door to the files of a folder of the proof is the engine's own, opened once for the process over a
 // folder of its own state, which goes with the process.
 async function opened(): Promise<Local> {
-    const scratch = mkdtempSync(join(tmpdir(), 'extensiontest-door-'));
-    process.once('exit', () => {
-        rmSync(scratch, { force: true, recursive: true });
-    });
+    const scratch = lastingFolder('extensiontest-door');
     const told = await createSystem(kernel).opened(join(scratch, 'state'), scratch);
     if ('refused' in told) {
         throw new Error(told.refused);

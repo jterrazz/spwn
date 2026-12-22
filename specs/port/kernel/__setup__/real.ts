@@ -1,6 +1,7 @@
 import { realKernel } from '@spwn/core/engine/system';
 import type { KernelCase } from '@spwn/test/kernel';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { rmSync } from 'node:fs';
 
 import { apart, listed } from './apart.ts';
 import { lay, loaded } from './ground.ts';
@@ -14,8 +15,8 @@ const ending = (code: number): never => {
 // must be: every disagreement between the case and the real answer, the first first; none when the kernel answered as
 // the case says.
 export async function runKernelCaseHere(laid: KernelCase): Promise<readonly string[]> {
-    const root = realpathSync(mkdtempSync('/tmp/spwn-c-'));
-    const beside = realpathSync(mkdtempSync('/tmp/spwn-d-'));
+    const root = heldFolder('spwn-c-');
+    const beside = heldFolder('spwn-d-');
     const kernel = realKernel(ending);
     try {
         lay(root, laid.tree);

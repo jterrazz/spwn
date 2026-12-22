@@ -1,7 +1,8 @@
 import type { Guest } from '@spwn/core';
 import { version } from '@spwn/core/kernel/configuration/place';
+import { heldFolder } from '@spwn/test/run';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -211,7 +212,7 @@ describe('guests', () => {
     // names; a proof that hands `shipped` its own list proves nothing of the program built.
     test('a program built with two packed programs embedded ships both, read from what it embeds', () => {
         // Given - two programs packed beside their sums, and a program built with them embedded by their own names
-        const folder = realpathSync(mkdtempSync('/tmp/g'));
+        const folder = heldFolder('g');
         const laid = ['linux-arm64', 'darwin-arm64'].flatMap((system) => {
             const program = `${system.split('-')[0] ?? ''} program`;
             writeFileSync(
