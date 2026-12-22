@@ -353,6 +353,11 @@ names it.
   A missing, changed or unreadable receipt leaves the package in place. An
   update says so in one line and goes on with the others. To give a package to
   Spwn, remove it yourself, then apply.
+  The answer names it and explains why. If a copy changes after approval,
+  the command stops, including other packages in the same APT command.
+  Avoid running another installer at the same time. The check and the
+  manager command are separate operations. So are an install and the
+  reading of its receipt.
 - A record from before receipts says that Spwn installed a package, and cannot
   say that the copy there now is that one. An update leaves it. The next apply
   by day shows [one step](internal/application/confirming.ts) that names every
@@ -360,11 +365,6 @@ names it.
   alone: Spwn never removes a copy that was only confirmed. A night, or a plan
   you did not see, confirms nothing. `plugins install` asks the same when given
   the digest of its plan.
-  The answer names it and explains why. If a copy changes after approval,
-  the command stops, including other packages in the same APT command.
-  Avoid running another installer at the same time. The check and the
-  manager command are separate operations. So are an install and the
-  reading of its receipt.
 - If you remove a plugin while another still needs its package, the plugin
   leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
   to the other plugin. Removing that one last removes the package. The
