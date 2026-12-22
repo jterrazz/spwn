@@ -25,7 +25,7 @@ import {
     sealedFor,
 } from './boot.ts';
 import { created, marked } from './create.ts';
-import { deleted, renamed } from './deleting.ts';
+import { deleted, proofOf, renamed } from './deleting.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
 import { creationHeld, forgettable, retain } from './forget.ts';
@@ -276,6 +276,7 @@ export class Host {
     }
 
     readonly creation = creationHeld.bind(undefined, this);
+    readonly proof = proofOf.bind(undefined, this);
 
     async made(context: Context, name: string): Promise<boolean> {
         return (await this.creation(context, name)) !== '';

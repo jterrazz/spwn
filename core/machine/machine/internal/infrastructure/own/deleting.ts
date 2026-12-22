@@ -3,7 +3,7 @@ import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/k
 import type { FailureError } from '../../../../../kernel/failure/failure.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
-import type { Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
+import type { Hypervisor, Proof } from '../../../../hypervisor/contract/hypervisor.ts';
 import { running as active } from '../../../../hypervisor/contract/modes.ts';
 import { strange, unproved } from '../../../contract/guests.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
@@ -49,6 +49,16 @@ async function owned(
         proof === 'same' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark),
     );
     return now === '' ? undefined : now;
+}
+
+// value: whose the guest of a machine is, for a plan, which changes nothing.
+export async function proofOf(
+    host: Pick<Deleting, 'book' | 'open'>,
+    context: Context,
+    id: string,
+): Promise<Proof> {
+    const [kept] = await host.book.get(context, id);
+    return provedBy(kept?.guest ?? '', await identityOf(await host.open(context), context, id));
 }
 
 // invariant: the word given for a doubt is for the guest it was asked about alone. A proved guest needs none.

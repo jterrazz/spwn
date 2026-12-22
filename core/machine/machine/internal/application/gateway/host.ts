@@ -1,6 +1,7 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Leftover, Ran } from '../../../contract/documents.ts';
+import type { Proof } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Machine, Order, Size } from '../../domain/machine.ts';
 
 export type { Ran } from '../../../contract/documents.ts';
@@ -69,6 +70,8 @@ export type Host = {
     readonly sized: (context: Context, name: string) => Promise<Sized>;
     // invariant: a running machine is refused, `machine.running`, and never stopped for it.
     readonly delete: (context: Context, name: string) => Promise<void>;
+    // value: whether the guest of a machine is proved to be the one Spwn made, read without changing it.
+    readonly proof?: (context: Context, id: string) => Promise<Proof>;
     // invariant: a machine, running or stopped, takes the new name and keeps its id and everything the host keeps of
     // it under the id; one not there is `machine.no-machine`.
     readonly rename: (context: Context, id: string, name: string) => Promise<void>;

@@ -1,3 +1,4 @@
+import { planning } from '../../../../../kernel/call/call.ts';
 import { given, named, typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
@@ -114,6 +115,29 @@ describe('guests', () => {
             goes ? { deleted: ['dev'] } : { deleted: [], left: ['dev'] },
             !goes,
         ]);
+    });
+
+    test.each(rows)('the plans of machines delete and cleanup of %s', async (_what, one) => {
+        // Given - the record of a throwaway over that guest
+        const { ask, stands } = ground(one.guest, one.kept, true);
+
+        // When - each is planned
+        const deletes = await ask(remove, planning(context), { name: 'dev' }).catch(held);
+        const cleans = await ask(cleanup, planning(context), {});
+
+        // Then - each foretells what it would do of that guest, and nothing went
+        const proved = one.takes === 'its delete';
+        const [asks, takes] = ['Ask a person its name first', 'Delete Build Box (dev)'];
+        const steps = { 'a name typed': [asks, takes], 'its delete': [takes], nothing: [] };
+        const { mode } = held(deletes) ?? {};
+        const leads = (plan: unknown): readonly string[] =>
+            steps[one.takes].filter((lead) => JSON.stringify(plan).includes(lead));
+        expect([mode?.code, leads(deletes), JSON.stringify(cleans)]).toStrictEqual([
+            one.takes === 'nothing' ? 'machine.not-ours' : undefined,
+            steps[one.takes],
+            expect.stringContaining(proved ? takes : 'Leave Build Box (dev), whose guest may not'),
+        ]);
+        expect(await stands()).toBe(true);
     });
 
     test('a guest swapped between the question and the name typed stays', async () => {
