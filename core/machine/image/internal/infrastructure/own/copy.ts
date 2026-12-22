@@ -68,11 +68,7 @@ export async function copies(context: Context, at: Claims, name: string): Promis
 
 // invariant: a copy asked by its own name goes alone, judged as any guest is; one that runs is refused, never stopped
 // for it. It answers whether there was anything to delete.
-export async function copyRemoved(
-    context: Context,
-    at: Naming,
-    name: string,
-): Promise<boolean> {
+export async function copyRemoved(context: Context, at: Naming, name: string): Promise<boolean> {
     if (!(await copies(context, at, name))) {
         return false;
     }

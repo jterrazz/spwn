@@ -5,15 +5,7 @@ import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { ImageInput, NoInput } from '../../contract/inputs.ts';
 import { noImage, noRecipe } from '../../contract/modes.ts';
-import {
-    built as builtHere,
-    find,
-    imageOf,
-    key,
-    locks,
-    recipeOf,
-    shown,
-} from '../domain/image.ts';
+import { built as builtHere, find, imageOf, key, locks, recipeOf, shown } from '../domain/image.ts';
 import type { Held, Known, Recipe } from '../domain/image.ts';
 import { besideName } from '../domain/way.ts';
 import { compared, digest } from './digest.ts';
@@ -27,7 +19,6 @@ import { Bare, fieldsOf, saying } from './said.ts';
 const empty: Held = { fetched: '', machinefile: '', recipe: '', source: '', system: '' };
 
 type Asked<Of extends string> = Readonly<Record<Of, string>>;
-
 
 // value: an image of the Library: its Library name, and the image it makes, as no build has made it yet.
 type Shelved = { readonly file: string; readonly image: Known };

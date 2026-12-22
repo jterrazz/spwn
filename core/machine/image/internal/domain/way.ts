@@ -3,7 +3,11 @@ import { buildGuestOf, nextGuestOf } from './image.ts';
 
 // value: the way out of what an interrupted build or update left: the act, the one to take after it when there is one,
 // and why nothing can tell whose the guest it deletes is.
-type Out = { readonly doubt?: Doubt | undefined; readonly next?: undefined | Way; readonly way: Way };
+type Out = {
+    readonly doubt?: Doubt | undefined;
+    readonly next?: undefined | Way;
+    readonly way: Way;
+};
 
 // value: a way out as a row serves it: its sentence, the act it says, and the doubt a face asks about first.
 export type Written = { readonly repair: string; readonly unproved?: Doubt; readonly way?: Way };

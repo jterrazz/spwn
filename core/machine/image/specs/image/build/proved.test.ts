@@ -97,7 +97,9 @@ describe('proved', () => {
                 await technology.identity(context, next),
                 await technology.identity(context, name),
             ];
-            const deleted = await code(answering(next, async (asked) => await images.delete(asked, { image: next })));
+            const deleted = await code(
+                answering(next, async (asked) => await images.delete(asked, { image: next })),
+            );
             await technology.delete(context, next);
             const image = await technology.identity(context, name);
             const again = await code(ask(name));
@@ -121,7 +123,12 @@ describe('proved', () => {
         // When - macos is updated, that guest deleted by its name, then with Tart, and macos updated again
         const said = [
             await code(ask('macos')),
-            await code(answering('next-macos', async (asked) => await images.delete(asked, { image: 'next-macos' }))),
+            await code(
+                answering(
+                    'next-macos',
+                    async (asked) => await images.delete(asked, { image: 'next-macos' }),
+                ),
+            ),
         ];
         await technology.delete(context, 'next-macos');
         said.push(await code(ask('macos')));

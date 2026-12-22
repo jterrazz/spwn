@@ -96,7 +96,10 @@ describe('crashed', () => {
             if (again === 'image.build-left') {
                 // Then - only a copy cut before its identity was kept needs its name typed
                 unproved += 1;
-                await answering('next-macos', async (asked) => await next.delete(asked, { image: 'next-macos' }));
+                await answering(
+                    'next-macos',
+                    async (asked) => await next.delete(asked, { image: 'next-macos' }),
+                );
                 again = await code(next.update(context, { image: 'macos' }));
             }
 
@@ -211,7 +214,10 @@ describe('crashed', () => {
         plant(shelf, { fetched: stamp, machinefile: devFile, name: 'dev', source: base });
 
         // When - dev is deleted, its name typed for the doubt
-        const deleted = await answering('dev', async (asked) => await images(technology, shelf).delete(asked, { image: 'dev' }));
+        const deleted = await answering(
+            'dev',
+            async (asked) => await images(technology, shelf).delete(asked, { image: 'dev' }),
+        );
 
         // Then - DEV stands
         expect([deleted, await standing(technology)]).toStrictEqual([{ name: 'dev' }, ['DEV']]);

@@ -1,6 +1,6 @@
+import { typed } from '../../../../../../kernel/confirmation/confirmation.ts';
 import { background, withMaintenance } from '../../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../../kernel/confirmation/context.ts';
-import { typed } from '../../../../../../kernel/confirmation/confirmation.ts';
 import { shownAs } from '../../../../../../kernel/confirmation/known.ts';
 import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';

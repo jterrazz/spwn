@@ -18,7 +18,11 @@ const repairs = {
 function rowOf(proof: 'none' | 'other'): Image {
     const row = { name: devGuest, repair: repairs[proof], source: base, state: 'interrupted' };
     const way = { act: 'delete' as const, image: devGuest };
-    return { ...row, system: '', ...(proof === 'none' ? { unproved: 'unkept' as const, way } : {}) };
+    return {
+        ...row,
+        system: '',
+        ...(proof === 'none' ? { unproved: 'unkept' as const, way } : {}),
+    };
 }
 
 // value: dev held whole, and the guest its next build was cut in, up, its identity kept as `proof` says; and what
@@ -168,7 +172,10 @@ describe('interrupted', () => {
             const { ask, images, standing } = await cut(proof);
 
             // When - it is deleted by its own name, then dev is built
-            const deleted = await answering(devGuest, async (asked) => await images.delete(asked, { image: devGuest }));
+            const deleted = await answering(
+                devGuest,
+                async (asked) => await images.delete(asked, { image: devGuest }),
+            );
             const left = await standing();
             const again = await ask();
 
