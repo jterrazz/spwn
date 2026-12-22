@@ -247,12 +247,12 @@ describe('standing', () => {
     // invariant: only the shell's own word says a manager is not there: one it finds whose every run ends as a program not
     // found does, and one the shell could not be asked of, each refuse the read.
     test.each([
-        ['uv', '@fleet/global', 'uv'],
-        ['bun', '@fleet/global', 'bun'],
-        ['mise', '@fleet/node', '/bin/sh'],
+        ['uv', '@fleet/global'],
+        ['bun', '@fleet/global'],
+        ['mise', '@fleet/node'],
     ])(
         'a machine that does not say it lacks %s refuses the read of the apps',
-        async (manager, plugin, asked) => {
+        async (manager, plugin) => {
             // Given - one whose shell finds the program, which answers nothing, and one whose shell cannot look for it
             const told = [];
             for (const found of [true, false]) {
@@ -266,7 +266,7 @@ describe('standing', () => {
             }
 
             // Then - both say which list could not be read
-            const refusal = `cannot read package inventory with ${asked}`;
+            const refusal = `cannot read package inventory with ${manager}`;
             expect(told.map((one) => one.includes(refusal))).toStrictEqual([true, true]);
         },
     );

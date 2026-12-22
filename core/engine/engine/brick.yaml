@@ -113,7 +113,7 @@ publishes:
         engine.doctor: []
         engine.notices: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
-        engine.uninstall: [engine.still-open, engine.unremoved]
+        engine.uninstall: [engine.still-open, engine.two-copies, engine.unremoved]
         extensions.show: [engine.no-extension]
         extensions.state:
             [engine.no-machine-named, extension.no-machine, extension.machine-unreachable]
