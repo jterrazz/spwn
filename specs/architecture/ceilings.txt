@@ -1,12 +1,12 @@
-app/cli/specs/stories/pending.txt ceiling 177
+app/cli/specs/stories/pending.txt ceiling 128
 compared floor 111
 core/plugin/specs/schema/pending.txt ceiling 0
-extensions/accounts/specs/stories/pending.txt ceiling 4
+extensions/accounts/specs/stories/pending.txt ceiling 2
 extensions/activity/specs/stories/pending.txt ceiling 3
 extensions/automations/specs/stories/pending.txt ceiling 1
 extensions/awake/specs/stories/pending.txt ceiling 17
 extensions/ports/specs/stories/pending.txt ceiling 1
-extensions/servers/specs/stories/pending.txt ceiling 2
+extensions/servers/specs/stories/pending.txt ceiling 1
 extensions/storage/specs/stories/pending.txt ceiling 7
 packages/test/systems/declared.txt ceiling 1
 packages/test/systems/dropped.txt ceiling 5
@@ -21,7 +21,7 @@ specs/port/divergences.md:go-tests ceiling 66
 specs/port/divergences.md:lines ceiling 52
 specs/port/station-words.txt ceiling 5
 specs/port/stories-dropped.txt ceiling 30
-specs/port/stories-passing.txt floor 193
+specs/port/stories-passing.txt floor 194
 specs/port/untranslated.txt:calls ceiling 0
 specs/port/untranslated.txt:dropped ceiling 206
 specs/port/untranslated.txt:tests ceiling 0

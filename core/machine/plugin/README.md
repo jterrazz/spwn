@@ -281,7 +281,8 @@ fail authorization because its approved words lacked that version.
 
     A server apt could not connect to at all is not asked again for an hour,
     so a dead one slows one plan and not each. Each plan of that hour names it
-    and says when it is asked again. `spwn plugins update` asks it at once.
+    and says when it is asked again. So does the plan of a move.
+    `spwn plugins update` and its plan ask it at once.
     One that sent anything, even an error or too slowly, is asked each time.
     apt ignores a Release older than the one it holds: it
     keeps the newer list and says nothing, so the plan reads the newer.
@@ -309,7 +310,8 @@ fail authorization because its approved words lacked that version.
   A version must start with a digit. Aliases like `lts` and `latest` can
   give `plugins.version-alias`. Without a pin or preference mise ranks
   last. It uses `mise use --path` with `conf.d/spwn.toml` in the folder
-  named by `mise doctor`. A missing folder answer can block installation.
+  named by `mise doctor`. When mise cannot read a file of its own, nothing is
+  planned, and the refusal repeats the file and the place mise names.
   A detected owner pin takes precedence and can leave only a notice.
   The check compares Spwn's pins with `mise ls --json` and can accept
   a longer version matching a prefix. The bundled Bun plugin has no
@@ -363,7 +365,7 @@ can finish a record. Previewing that apply leaves the record alone.
 
 ### What will removal leave?
 
-For APT, Homebrew formulae, casks, uv tools and Bun packages, Spwn saves a [receipt](internal/application/receipts.ts)
+For APT, Homebrew formulae, casks, uv tools, Bun packages and tools of mise, Spwn saves a [receipt](internal/application/receipts.ts)
 when its own command reports installing a new package. A package already
 present gets no receipt. An interrupted install or an unfamiliar manager
 response can leave a working package without a receipt. A package that
@@ -393,12 +395,23 @@ names it.
   [which commands it brings](internal/application/beside.ts) first, and runs
   nothing when one is already there as something else, or when Bun cannot
   write its folder of commands.
-- A tool uv or Bun already holds with no record is [left as it is](internal/application/sighted.ts).
+- mise uses the version Spwn's own file of mise pins, with the inode and change
+  time of that version's folder. An update removes the version it replaces only
+  while mise says that no file it has read asks for it, and a removal names
+  [that version alone](internal/domain/providers/mise.ts), so your other
+  versions stay. mise keeps one that another of its files asks for, and the
+  removal says so. mise does not know a project it never read or does not
+  trust: a version only that project asks for goes, and mise installs it again.
+  A version that was there before is used as it is, and never updated or
+  removed: the plan, the install and its journal say so, with the command that
+  gives it to Spwn, and no receipt is written. When its last plugin goes, the
+  version stays and Spwn's own file of mise pins it no longer.
+- A tool uv, Bun or mise already holds with no record is [left as it is](internal/application/sighted.ts).
   The plan, `plugins list`, an update, a removal and the night say so, with the
   command to update it and the one to give it to Spwn. Nothing is recorded.
   Spwn never passes `--force` to uv: a command of that name already there refuses
   the install, which names it.
-- A tool of uv or Bun Spwn installed for one plugin is shared by the next plugin that
+- A tool of uv, Bun or mise Spwn installed for one plugin is shared by the next plugin that
   names it, now or in a later apply: no step, and a record of its own. Only a
   copy that still matches its receipt is shared.
 - Spwn checks each receipt again just before the removal command, and just
@@ -463,7 +476,7 @@ names it.
 - Homebrew install, upgrade and removal steps set `HOMEBREW_NO_AUTO_UPDATE=1`
   and `HOMEBREW_NO_AUTOREMOVE=1`. The record names requested items.
   Dependencies installed by Homebrew or APT can remain.
-- Mise, pkg and mas [keep no package install record](internal/domain/steps.ts).
+- pkg and mas [keep no package install record](internal/domain/steps.ts).
   A record-based removal, update or check for outdated software can miss
   those installs. Review [file marks](specs/plugin/files/) separately.
 

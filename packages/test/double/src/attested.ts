@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 
-import { caseFiles, cases, matches, programOf, read, text, treeOf } from './case.ts';
+import { caseFiles, cases, fixture, matches, programOf, read, text, treeOf } from './case.ts';
 import type { Tree } from './case.ts';
 import { isPackageData } from './data.ts';
 import type { Folder } from './data.ts';
@@ -14,12 +14,14 @@ import { all } from './systems.ts';
 import type { System } from './systems.ts';
 import { verify } from './verify.ts';
 
-// value: one row a real run wrote, in the file of the system it ran on: the case, the hash of its bytes, and for a
-// reader the image, the release, the program's version, the host, the runner's commit and the moment.
+// value: one row a real run wrote, in the file of the system it ran on: the case, the hash of its bytes, the hash of
+// the files it started from, and for a reader the image, the release, the program's version, the host, the runner's
+// commit and the moment.
 
 export interface Row {
     readonly at: string;
     readonly case: string;
+    readonly fixture: string;
     readonly hash: string;
     readonly host: string;
     readonly image: string;
@@ -55,6 +57,7 @@ function rowsOf(tree: Tree, file: string): Row[] {
     return said.map((row: unknown) => ({
         at: field(row, 'at'),
         case: field(row, 'case'),
+        fixture: field(row, 'fixture'),
         hash: field(row, 'hash'),
         host: field(row, 'host'),
         image: field(row, 'image'),
@@ -76,8 +79,21 @@ export function hash(bytes: string): string {
     return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
-// invariant: a case is attested on a system when a row of that system's file names its path and the hash of its
-// bytes: a row attests its own system alone, and a case edited since its run is attested no more. A scenario is attested
+// value: the sum of the files a case starts from, by their paths and their bytes, none for a case that starts from an
+// empty home.
+export function fixtureSum(tree: Tree, path: string, named: string): string {
+    const files = Object.entries(fixture(tree, posix.dirname(path), named));
+    return named === '' ? '' : hash(JSON.stringify(files));
+}
+
+// value: whether the release a row says is one of the system whose file holds it.
+function releasedAs(row: Row): boolean {
+    return row.release.toLowerCase().replace(' ', '-').startsWith(row.system);
+}
+
+// invariant: a case is attested on a system when a row of that system's file names its path, the hash of its bytes and
+// of the files it starts from, and a release of that system: a row attests its own system alone, and a case or a file
+// edited since the run is attested no more. A scenario is attested
 // on a system when every case that runs it there is attested; one a case runs there that is not is a line of
 // `unattested.txt`, a scenario shape per system, and a scenario no case runs on a system is neither, and refused there.
 
@@ -96,7 +112,9 @@ export function attestation(
             (row) =>
                 row.system === system &&
                 row.case === file &&
-                row.hash === hash(tree.read(file) ?? ''),
+                row.hash === hash(tree.read(file) ?? '') &&
+                row.fixture === fixtureSum(tree, file, found[file]?.fixture ?? '') &&
+                releasedAs(row),
         );
     const held = new Set<string>();
     const doubted = new Set<string>();

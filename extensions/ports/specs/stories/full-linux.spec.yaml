@@ -7,7 +7,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          the private network already serves something on that port, which Spwn never takes from it, so nothing was shared: dev: 8000
+          the private network already serves something on that port, which Spwn never takes from it, so that port was not shared: dev: 8000
             repair: read `tailscale serve status` on the machine, take that entry back if it is yours, then share the port again
     - command: ports share 8000 --on dev --to public --confirm public
       exit: 2

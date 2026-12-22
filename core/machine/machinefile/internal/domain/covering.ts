@@ -33,12 +33,13 @@ export function unreadOf<T extends { readonly kind: string }>(unknown: readonly 
 
 // invariant: each thing the plan says that the preview did not, and each step the preview left unread. A machine this
 // press made and nothing touched since holds no copy of a person: what an install replaces there came with its image, or
-// its manager did not say, and no preview could name it. Such a sentence (`copies`), told by its kind and never known by
-// its words, stays in the plan and is no difference.
+// its manager did not say, and no preview could name it. Nor could one name a source of packages that is silent, which
+// is no difference while the steps are the ones previewed. Such a sentence (`usual`), told by its kind and never known
+// by its words, stays in the plan and is no difference.
 export function unsaid(
     seen: Foreseen,
     notices: readonly Said[],
-    copies: ReadonlySet<string>,
+    usual: ReadonlySet<string>,
 ): readonly Change[] {
     const shown = new Set(seen.notices.map((one) => JSON.stringify([one.key, one.says])));
     const named = ({ key, says }: Said): string => (key === '' ? says : `${key}: ${says}`);
@@ -50,7 +51,7 @@ export function unsaid(
             says: `the preview could not show it: ${named(one)}`,
         })),
         ...notices
-            .filter((one) => !copies.has(one.says))
+            .filter((one) => !usual.has(one.says))
             .filter((one) => !shown.has(JSON.stringify([one.key, one.says])))
             .map((one) => ({
                 about: one.key,

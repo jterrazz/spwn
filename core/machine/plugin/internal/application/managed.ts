@@ -1,11 +1,13 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { holder } from '../../../../plugin/held.ts';
 import type { App, Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import type { MoveInput } from '../../contract/inputs.ts';
 import { heldForbidden, managerForbidden, noWay } from '../../contract/modes.ts';
-import { entries, fits, way } from '../domain/method.ts';
+import { entries, fits, managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { coverer, covers } from '../domain/resolution.ts';
+import type { Bringers } from '../domain/resolution.ts';
 import { names } from '../domain/steps.ts';
 import type { Library } from './gateway/gateway.ts';
 import type { Policies } from './resolving.ts';
@@ -42,6 +44,16 @@ export async function allOf(context: Context, library: Library): Promise<Listing
         }
     }
     return { read: held, unread };
+}
+
+// value: the plugin that brings each manager, for a refusal to name. While a plugin cannot be read, it may be the one, so
+// a manager no other brings is not said to have none.
+export async function bringersOf(context: Context, library: Library): Promise<Bringers> {
+    const all = await allOf(context, library).catch(() => undefined);
+    return (manager) => {
+        const by = all && holder(all.read, (manifest) => managersOf(manifest).includes(manager));
+        return by ?? (all?.unread.length === 0 ? '' : undefined);
+    };
 }
 
 // invariant: a manager named on the command line (`--manager`, `--to`) covers every key of `install:` the plugin that

@@ -15,3 +15,12 @@ runs:
       stderr: |
           nobody is signed in to this provider on the machine: npm
             repair: nothing to do: `accounts list --on <machine>` shows it signed out
+    - command: accounts sign-out gh --on dev --plan
+      exit: 0
+      stdout: |
+          steps
+          Sign dev out of GitHub as ada, by `gh auth logout`
+          Which files or keychain items go is not known: gh keeps its credentials where it chooses
+          writes
+          none
+      stderr: ''

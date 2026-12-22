@@ -8,7 +8,7 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { fetchedFrom } from '../domain/steps.ts';
-import { standing } from './already.ts';
+import { takenUp, worded } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { saidBeside } from './asides.ts';
@@ -18,8 +18,8 @@ import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
-import { actsOf } from './later.ts';
-import { noted } from './noting.ts';
+import { actsOf, outranked } from './later.ts';
+import { journaled, noted, silences } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -58,7 +58,7 @@ export type Planned = {
     readonly records: readonly Install[];
     readonly needed: readonly string[];
     readonly notices: readonly Notice[];
-    // value: the notices of the copies of a person an install replaces.
+    // value: the notices of the copies of a person an install replaces or takes into use, which its answer says too.
     readonly besides?: readonly Notice[] | undefined;
     // value: the tools already there that no record names, which the plan leaves.
     readonly seen?: readonly LeftCopy[];
@@ -84,6 +84,28 @@ type Against = {
     readonly marks?: boolean;
 };
 
+// invariant: a tool the owner's own file pins, which plans no step and is said, is not Spwn's to record.
+function recorded(
+    { at, record }: Readonly<Record<'at' | 'record', Install | undefined>>,
+    acts: readonly Act[],
+    notices: readonly string[],
+): Install | undefined {
+    const his = at === undefined && acts.length === 0 && notices.length > 0;
+    return his ? undefined : record;
+}
+
+// value: the sentences said of one plugin.
+function told(plugin: string, says: readonly string[]): readonly Notice[] {
+    return says.map((one) => ({ plugin, says: one }));
+}
+
+type PlannedOne = readonly [
+    acts: readonly Act[],
+    record: Install | undefined,
+    says: readonly string[],
+    besides: readonly string[],
+];
+
 // invariant: retry the missing requirements of the current method, even if an old row looks settled.
 // A deferred manager can first report inventory after its bootstrap.
 async function plannedOne(
@@ -95,10 +117,10 @@ async function plannedOne(
         readonly brought: ReadonlySet<string>;
         readonly earlier: readonly Install[];
     },
-): Promise<readonly [readonly Act[], Install | undefined, readonly string[]]> {
+): Promise<PlannedOne> {
     const at = against.records.find((record) => record.plugin === one.name);
     if (at === undefined && (await created(context, machine, one))) {
-        return [[], undefined, []];
+        return [[], undefined, [], []];
     }
     const { changed, plans } = judged(at, one, {
         lost: at !== undefined && (await lost(context, machine, one)),
@@ -110,13 +132,18 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, left, there } = await requirements(context, machine, one, {
-        ...against,
-        at,
-        plans,
-    });
+    const { record, method, fresh, left, loose, there } = await requirements(
+        context,
+        machine,
+        one,
+        {
+            ...against,
+            at,
+            plans,
+        },
+    );
     if (method === undefined) {
-        return [[], record, left];
+        return [[], record, [...(await outranked(context, machine, one)), ...left], []];
     }
     const fetches = against.fetches && fetchable(context, changed);
     const body = await bodyOf(context, machine, one, fetches);
@@ -125,18 +152,10 @@ async function plannedOne(
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
-    return [
-        acts.map((act) => ({
-            ...act,
-            ...marked,
-            from: fetchedFrom(method),
-            ...(act.exact
-                ? standing(act.step, act.exact, { already, fresh, plugin: one.name })
-                : {}),
-        })),
-        record,
-        [...notices, ...left],
-    ];
+    const words = { already, fresh, from: fetchedFrom(method), ...marked };
+    const besides = takenUp(one.name, at, acts, loose);
+    const kept = recorded({ at, record }, acts, notices);
+    return [worded(one.name, acts, words), kept, [...notices, ...left], besides];
 }
 
 export async function installs(
@@ -155,19 +174,17 @@ export async function installs(
         const records: Install[] = [];
         const notices: Notice[] = [];
         const seen: LeftCopy[] = [];
+        const besides: Notice[] = [];
         const brought = new Set<string>();
-        const chosen = await read(context, handed, reads.machine, {
-            requiring: true,
-            wanted: given.wanted,
-            policies: given.policies,
-        });
+        const asked = { requiring: true, wanted: given.wanted, policies: given.policies };
+        const chosen = await read(context, handed, reads.machine, asked);
         const lists = foreseeing(reads, archive, { chosen, records: given.records });
         for (const one of chosen) {
             const { app } = one.manifest;
             const there = await sightedOf(context, reads.machine, [one], { ...given, brought });
             seen.push(...there);
             if (one.method !== undefined && app !== undefined && there.length === 0) {
-                const [steps, record, said] = await plannedOne(
+                const [steps, record, said, yours] = await plannedOne(
                     context,
                     reads.machine,
                     { ...one, app, brings: managersOf(one.manifest), method: one.method },
@@ -175,7 +192,9 @@ export async function installs(
                 );
                 acts.push(...steps);
                 records.push(...(record === undefined ? [] : [record]));
-                notices.push(...said.map((says) => ({ plugin: one.name, says })));
+                const theirs = told(one.name, yours).map((each) => journaled(context, each));
+                besides.push(...theirs);
+                notices.push(...theirs, ...told(one.name, said));
                 for (const each of steps.length > 0 ? managersOf(one.manifest) : []) {
                     brought.add(each);
                 }
@@ -188,13 +207,13 @@ export async function installs(
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
         const at = { handed, lists: archive, machine: reads.machine, update: false };
-        const besides = await saidBeside(context, at, acts);
-        notices.push(...besides, ...agented.notices);
+        const replaced = await saidBeside(context, at, acts);
+        besides.push(...replaced);
+        notices.push(...replaced, ...agented.notices);
         acts.push(...agented.acts);
-        const stale = await archive.stale();
-        notices.push(...stale.map((says) => ({ plugin: '', says })));
+        notices.push(...silences(context, await archive.stale()));
         noted(context, chosen, acts);
-        const needed = chosen.map((one) => one.name);
+        const needed = chosen.map(({ name }) => name);
         return { acts, besides, needed, notices, records, seen };
     });
 }

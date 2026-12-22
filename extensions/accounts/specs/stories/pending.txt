@@ -1,4 +1,2 @@
 option accounts sign-in --plan
-refusal accounts sign-in needs-terminal
-option accounts sign-out --plan
 finding the sign-in to … has expired

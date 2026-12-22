@@ -1,9 +1,10 @@
 import type { InputOf, Plans } from '../../../kernel/call/call.ts';
+import { undoneIn } from '../../../kernel/call/undone.ts';
 import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { bool, Document, label, object, required, wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
-import { noMachine, unreachable } from '../../host/host.ts';
+import { badSwitches, noMachine, unreachable } from '../../host/host.ts';
 import { noExtension } from './extensions.ts';
 
 // value: the extension a switch turns, by the name it gives itself, and what it is turned for: one machine, or several.
@@ -41,6 +42,17 @@ const widely = wire.document('Widely', {
 });
 
 export type Widely = Carried<typeof widely>;
+
+// invariant: a machine is not done when it may still hold what the extension kept there, or could not be read, so was
+// not asked to let go. One whose own choice or file decides, and a linked Mac, were never the choice's to change.
+function leftIn({ widely: wide }: { readonly widely?: Widely }): readonly string[] {
+    return (wide?.machines ?? [])
+        .filter((one) => one.held !== undefined || one.state === 'unread')
+        .map((one) => one.machine);
+}
+
+const askAgain =
+    'the same command again, which asks what is left, once what the answer says of each is solved';
 
 // value: an extension as it was turned: on one machine, or for several, each named under `widely`.
 const switched = wire.document('Switched', {
@@ -100,13 +112,6 @@ export const badScope = new Mode({
     when: 'the choice names one machine and every machine, so which it is for cannot be told',
 });
 
-export const badSwitches = new Mode({
-    code: 'engine.bad-switches',
-    repair: 'write under `extensions:` one line per extension, its name then `on` or `off`, as `extensions list` names them',
-    type: refused,
-    when: 'what the key `extensions` holds is not each extension of this build by its name, `on` or `off`',
-});
-
 // invariant: a name this build does not have is refused where its writer is, at a plan or an apply: a misspelt name
 // would leave running what the person wanted off.
 export const strangeName = new Mode({
@@ -155,6 +160,7 @@ export const on: Plans<typeof turnedInput, Switched> = {
     name: 'extensions.on',
     summary:
         "Turn an extension on for one machine, or for several: its pages come back in each one's navigation.",
+    undone: undoneIn(switched, askAgain, leftIn),
 };
 
 export const off: Plans<typeof turnedInput, Switched> = {
@@ -166,6 +172,7 @@ export const off: Plans<typeof turnedInput, Switched> = {
     name: 'extensions.off',
     summary:
         "Turn an extension off for one machine, or for several: it leaves each one's navigation, and nothing it holds is deleted.",
+    undone: undoneIn(switched, askAgain, leftIn),
 };
 
 export const unset: Plans<typeof turnedInput, Unset> = {
@@ -177,4 +184,5 @@ export const unset: Plans<typeof turnedInput, Unset> = {
     name: 'extensions.unset',
     summary:
         'Remove the choice made for one machine, or for several: the extension goes back to what is chosen more widely, or to its default.',
+    undone: undoneIn(unsetAnswer, askAgain, leftIn),
 };

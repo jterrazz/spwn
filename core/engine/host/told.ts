@@ -47,10 +47,17 @@ export function summed(bytes: Uint8Array): string {
 // the plan of one set of sources.
 export class Witness {
     readonly #asked = new Map<Step, Asked>();
+    readonly #began: () => unknown;
     readonly #owners = new Map<Step, string>();
     readonly #copies = new Set<string>();
     readonly #plugins = new Map<string, Brought>();
+    readonly #silences = new Set<string>();
     readonly #sources = new Map<string, Source>();
+
+    // value: a witness, and what hears each step started under it, which nothing does unless it is given.
+    constructor(began: () => unknown = () => undefined) {
+        this.#began = began;
+    }
 
     source(one: Source): void {
         this.#sources.set(`${one.kind} ${one.name} ${one.digest}`, one);
@@ -76,8 +83,19 @@ export class Witness {
         this.#copies.add(says);
     }
 
-    copies(): ReadonlySet<string> {
-        return this.#copies;
+    // value: a sentence of the plan about a source of packages that was not asked or did not answer, and nothing else.
+    silent(says: string): void {
+        this.#silences.add(says);
+    }
+
+    // value: the sentences that are no difference on a machine nobody used yet, its steps the `same` or not.
+    usual(same: boolean): ReadonlySet<string> {
+        return new Set([...this.#copies, ...(same ? this.#silences : [])]);
+    }
+
+    // value: a step that can replace a copy is about to run, however it ends.
+    begins(): void {
+        this.#began();
     }
 
     owner(step: Step): string | undefined {

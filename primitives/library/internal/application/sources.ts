@@ -2,7 +2,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held as failureOf } from '@spwn/core/kernel/failure/failure';
 import type { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
-import { several } from '@spwn/core/kernel/failure/several';
+import { became, several } from '@spwn/core/kernel/failure/several';
 
 import type {
     Followed,
@@ -36,7 +36,7 @@ function shown(one: Source): Followed {
 }
 
 // value: a source the record holds as a clone the owner keeps, by its path; none for a copy.
-function clonedOf(one: Source): (Source & { clone: string }) | undefined {
+export function clonedOf(one: Source): (Source & { clone: string }) | undefined {
     return one.clone === undefined || one.clone === '' ? undefined : { ...one, clone: one.clone };
 }
 
@@ -211,19 +211,20 @@ function partly(
     if (first !== undefined && more.length === 0 && moves.length + untried.length === 0) {
         return first;
     }
-    const told: readonly (readonly [readonly string[], string])[] = [
+    const subject = became(
         [moves.map((one) => one.name), 'updated'],
         [[...missed.keys()], 'not updated'],
         [untried.map((one) => one.name), 'not tried'],
-    ];
-    const subject = told
-        .filter(([names]) => names.length > 0)
-        .map(([names, became]) => `${names.join(', ')} ${became}`);
-    return several([...missed.values()], subject.join(', '));
+    );
+    return several([...missed.values()], subject);
 }
 
-// value: the sources an update is asked for, each with a record that reads: the one of that name, or every one for none.
-async function asked(sources: Sources, context: Context, name: string): Promise<readonly Source[]> {
+// value: the sources an update moves: the one named, or every one followed, each checked as the record holds it.
+export async function chosen(
+    sources: Sources,
+    context: Context,
+    name: string,
+): Promise<readonly Source[]> {
     let followed: readonly Source[];
     try {
         followed = await sources.followed.list(context);
@@ -249,7 +250,7 @@ async function asked(sources: Sources, context: Context, name: string): Promise<
 // invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
 // copy and its commit stay as they were. The others are updated all the same, unless the caller ended the call.
 export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
-    const followed = await asked(sources, context, name);
+    const followed = await chosen(sources, context, name);
     const moves: Moved[] = [];
     const missed = new Map<string, FailureError>();
     let untried: readonly Source[] = [];
