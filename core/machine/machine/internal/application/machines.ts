@@ -23,7 +23,7 @@ import type {
     NameInput,
 } from '../../contract/inputs.ts';
 import { cleanup, create, remove, restart, stop } from '../../contract/machines.ts';
-import { hostFailed, noMachine, running } from '../../contract/modes.ts';
+import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
 import type { Machine } from '../domain/machine.ts';
@@ -32,7 +32,7 @@ import type { Host, Sized } from './gateway/host.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, shown, sized, sizes } from './shown.ts';
+import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
 
 export class Machines {
     readonly host: Host;
@@ -114,13 +114,16 @@ export class Machines {
             ...wanted,
             disk: disk(machine.name, machine.system ?? '', machine.disk ?? 0, wanted.disk),
         };
-        const resizes = sizes(size) || input.name === '';
-        if (resizes && machine.state === 'running') {
-            throw running.of(machine.name);
-        }
         let edited = machine;
-        if (resizes) {
-            await hosting(machine.name, this.host.resize(context, machine.id, size));
+        if (sizes(size) || input.name === '') {
+            if (machine.state === 'running') {
+                throw resizeRunning.of(machine.name);
+            }
+            try {
+                await this.host.resize(context, machine.id, size);
+            } catch (error) {
+                throw resizeFailure(machine.name, error);
+            }
             edited = size.disk === 0 ? edited : { ...edited, disk: size.disk };
         }
         if (name !== machine.name) {

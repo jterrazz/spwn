@@ -1,0 +1,15 @@
+description: a guest without file access or working commands cannot accept file settings
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
+
+runs:
+    - command: settings set authorized-key invalid --on dev --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"settings.no-home","type":"failed","subject":"authorized-key on dev","when":"Spwn could not access the home folder on this machine, so it wrote nothing","repair":"set it directly on the guest until Spwn can manage files in its home folder"}}
+      stderr: ''
+    - command: settings set git-identity "Ada <ada@example.invalid>" --on dev --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"settings.not-applied","type":"failed","subject":"git-identity: make the folder the identity is written in (exit 64)","when":"a step of the setting did not succeed on the machine, and the value was not kept","repair":"check the failed step on the machine, correct the problem and retry the setting"}}
+      stderr: ''

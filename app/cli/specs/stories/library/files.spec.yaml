@@ -1,0 +1,30 @@
+description: the Library refuses duplicates, invalid layouts and missing folders
+
+fixture: [../__fixtures__/open/, ./__fixtures__/files/]
+
+runs:
+    - command: library new machinefile demo --json
+      exit: 0
+      stdout: |
+          {"data":{"name":"demo","path":"$PROJECT/machinefiles/demo.yaml"},"citation":null,"machine":null}
+      stderr: ''
+    - command: library new machinefile demo --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.exists","type":"refused","subject":"demo","when":"a file of yours already holds that name, and the Library never writes over a file of yours","repair":"give another name, or change the file you have by hand"}}
+      stderr: ''
+    - command: library validate demo --json
+      exit: 0
+      stdout: |
+          {"data":{"checked":1},"citation":null,"machine":null}
+      stderr: ''
+    - command: library validate ./broken --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"library.invalid","type":"refused","subject":"./broken\ngadgets/: is no kind of the Library; its folders are images, plugins, packs, templates, machinefiles","when":"the Library found an unexpected file layout or a missing reference","repair":"correct the listed files or references, then run `library validate` again"}}
+      stderr: ''
+    - command: library validate ./missing --json
+      exit: 1
+      stdout: |
+          {"error":{"code":"library.unreadable","type":"failed","subject":"./missing","when":"the files of a source could not be read or written","repair":"check that the path exists and that you have permission to access it","cause":"file does not exist"}}
+      stderr: ''
