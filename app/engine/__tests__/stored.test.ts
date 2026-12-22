@@ -1,13 +1,5 @@
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from 'node:fs';
+import { heldFolder } from '@spwn/test/run';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,8 +16,8 @@ const sealed = (
     .split(' ')
     .filter((flag) => flag !== '');
 
-// invariant: a folder of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
-const above = realpathSync(mkdtempSync('/tmp/b'));
+// invariant: a folder of the proof's own under the short folder of the run, so the engine's socket path stays under 104 bytes.
+const above = heldFolder('b');
 let program: string | undefined;
 
 afterAll(() => {

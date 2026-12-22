@@ -1,5 +1,5 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { filesAt } from '../../../../../../engine/specs/extensiontest/__setup__/home.ts';
@@ -9,10 +9,7 @@ import { forgotten, Kept } from '../kept.ts';
 
 // value: a fresh data folder of an engine that stands, and its files, opened and made alike.
 async function data(): Promise<{ readonly at: string; readonly files: Data }> {
-    const at = mkdtempSync(join(tmpdir(), 'setting-kept-'));
-    process.once('exit', () => {
-        rmSync(at, { force: true, recursive: true });
-    });
+    const at = lastingFolder('setting-kept');
     const files = await filesAt(at);
     return {
         at,

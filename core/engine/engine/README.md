@@ -110,9 +110,10 @@ name of no extension of this build, as a newer one writes, is not read. Both
 are a need of the machine that names the ways back: correct the line, or
 `machinefile unfollow`.
 
-A plan and an apply refuse both, since a misspelt name would leave running what
-its writer wanted off. The refusal names the nearest extension this build has.
-The engine that runs contains the line and stops nothing else for it.
+A plan and an apply by hand refuse both, since a misspelt name would leave
+running what its writer wanted off. The refusal names the nearest extension
+this build has. A nightly run has nobody to read it: it leaves the line unread,
+applies every other key, and the need of the line says it in the morning.
 
 The program lists the few jobs that only let a hold go (`World.releasing`).
 They run while the switch is off or unread too, so a kept Mac still ends its

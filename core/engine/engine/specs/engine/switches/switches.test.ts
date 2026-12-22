@@ -148,7 +148,7 @@ describe('switches', () => {
             [0, ''],
             [
                 0,
-                'engine.unknown-extension: no extension of this build: `absent`. A newer Spwn may know it',
+                'engine.unknown-extension: no extension of this build: `absent`, which a newer Spwn may know',
             ],
             [0, 'engine.bad-switches: example: maybe'],
             [0, 'engine.bad-switches: extensions'],

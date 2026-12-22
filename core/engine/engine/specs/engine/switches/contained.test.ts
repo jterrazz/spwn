@@ -129,8 +129,8 @@ describe('contained', () => {
 
         // Then - each is refused, never said beside a plan that goes on
         expect(said).toStrictEqual([
-            'engine.unknown-extension: no extension of this build: `watchr`, the nearest it has is `watcher`. A newer Spwn may know it',
-            'engine.unknown-extension: no extension of this build: `telescope`. A newer Spwn may know it',
+            'engine.unknown-extension: no extension of this build: `watchr`, the nearest it has is `watcher`',
+            'engine.unknown-extension: no extension of this build: `telescope`, which a newer Spwn may know',
         ]);
     });
 

@@ -7,7 +7,7 @@ import {
     passingFiles,
     read,
     tells,
-} from '../__setup__/stories.ts';
+} from '../../__setup__/stories.ts';
 
 const root = '/work/spwn';
 

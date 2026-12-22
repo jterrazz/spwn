@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { answers, endedWithin, homed, opened, placed, soon, unmade } from '../__setup__/homes.ts';
-import { call, guests, ownTart } from '../__setup__/life.ts';
-import { codeOf } from './__setup__/pulled.ts';
+import { call, fetching, guests, ownTart } from '../__setup__/life.ts';
+import { codeOf, field, operationsIn } from './__setup__/pulled.ts';
 
 afterAll(async () => {
     await unmade();
@@ -16,15 +16,6 @@ function cloned(runs: string): readonly string[] {
               .split('\n')
               .filter((run) => run.startsWith('clone '))
         : [];
-}
-
-// value: the emulated `tart` of the proof, whose clone of a base from the registry makes its guest at once.
-function fetching(runs: string): string {
-    const to = "at(args[2] ?? '')";
-    return guests(runs).replace(
-        "case 'clone': {",
-        `case 'clone': { if ((args[1] ?? '').startsWith('ghcr.io/')) { mkdirSync(${to}, { mode: 0o700, recursive: true }); writeFileSync(join(${to}, 'config.json'), (args[1] ?? '').includes('macos') ? '{"os":"darwin"}' : '{"os":"linux"}', { mode: 0o600 }); break; }`,
-    );
 }
 
 // value: the emulated `tart` of the proof, whose clone of a base from the registry holds until the proof writes
@@ -56,13 +47,6 @@ async function bare(held = false): Promise<{
     return { engine, opening, place, release, runs };
 }
 
-// value: a field of a document read from the wire, none when it is no document or holds no such field.
-function field(document: unknown, name: string): unknown {
-    return typeof document === 'object' && document !== null
-        ? Object.entries(document).find(([key]) => key === name)?.[1]
-        : undefined;
-}
-
 // value: the id of the make an answer of `operations.list` holds, none when it holds none.
 function makeOf(listed: string): string {
     const operations = field(field(JSON.parse(listed), 'answer'), 'operations');
@@ -80,10 +64,7 @@ async function within(asked: Promise<string>, ms: number): Promise<string> {
 
 // value: the calls of the operations the engine lists, each with how it ended, in the order it lists them.
 async function operated(place: ReturnType<typeof placed>): Promise<readonly string[]> {
-    const listed = await call(place, '{"call":"operations.list","input":{}}');
-    return [...listed.matchAll(/"call":"(?<call>[^"]+)"[^}]*"state":"(?<state>[^"]+)"/gu)].map(
-        (one) => `${one.groups?.call ?? ''} ${one.groups?.state ?? ''}`,
-    );
+    return operationsIn(await call(place, '{"call":"operations.list","input":{}}'));
 }
 
 // invariant: New machine of an image this Mac does not hold fetches it first, then makes the machine (LA-L8 F1), on
