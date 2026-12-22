@@ -15,7 +15,6 @@ import { configured, joined, settingsOf } from './composing.ts';
 import { enclaveOf } from './enclaving.ts';
 import type { Keep } from './ended.ts';
 import { extensions, releasing } from './extensions.ts';
-import { faces } from './faces.ts';
 import { grounded } from './grounded.ts';
 import { homeOf, openedOnce } from './homing.ts';
 import { housing } from './housing.ts';
@@ -146,7 +145,6 @@ export function anew(given: Shipping) {
         world: {
             clock: { now: () => new Date(kernel.clock.now()) },
             effects,
-            faces,
             mac,
             home: homed,
             programs: system.programs,

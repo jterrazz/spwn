@@ -62,12 +62,15 @@ describe('unnamed', () => {
         const after = await at.typed('plugins', 'list');
 
         // Then - it is refused by the file of its choice, then runs on This Mac, and only its own choice is gone
-        expect([before.exit, before.asked]).toStrictEqual([1, '']);
-        expect(before.said).toContain(own);
-        expect(before.said).not.toContain(other);
-        expect(back.exit).toBe(0);
+        const named = [own, other].map((file) => before.said.includes(file));
+        expect([before.exit, before.asked, named]).toStrictEqual([1, '', [true, false]]);
         expect(back.said).toContain('it is back on This Mac and keeps no machine');
-        expect([after.exit, after.asked, after.said]).toStrictEqual([0, 'plugins list', '']);
+        expect([back.exit, after.exit, after.asked, after.said]).toStrictEqual([
+            0,
+            0,
+            'plugins list',
+            '',
+        ]);
         expect(at.kept()).toStrictEqual([other, configured]);
     });
 

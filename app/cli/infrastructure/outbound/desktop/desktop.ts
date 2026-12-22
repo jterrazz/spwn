@@ -1,16 +1,12 @@
-import { fileConfiguration } from '@spwn/core/engine/engine';
-import { noFile } from '@spwn/core/engine/system';
-import type { realKernel } from '@spwn/core/engine/system';
+import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import type { Runner } from '@spwn/core/engine/system/contract';
-import { resolve, read as shaped } from '@spwn/core/kernel/configuration/configuration';
 import { id } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { cliSection } from '@spwn/engine/faces';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute } from 'node:path';
 
 import type { Desktop } from '../../../application/gateway/engine.ts';
-
-type Kernel = Pick<ReturnType<typeof realKernel>, 'boot' | 'named'>;
+import { preferred } from './preferred.ts';
+import type { Own } from './preferred.ts';
 
 // value: the identifier the desktop app's bundle is built with, its channel's id, which macOS opens it by.
 export const bundle = id;
@@ -20,79 +16,15 @@ export function wordsOf(background: boolean): readonly string[] {
     return background ? ['-g', '-j', '-b', bundle] : ['-b', bundle];
 }
 
-// invariant: the file of the configuration is read in the folder the command line runs in, by a descriptor opened on
-// it with no link followed, a plain file alone, and never past its bound; one that is not there is no section.
-export function fileIn(kernel: Kernel, folder: string): Parameters<typeof fileConfiguration>[0] {
-    return {
-        read: async (_context, name, most) => {
-            const path = join(folder, name);
-            const opened = await kernel.boot.openFile(path);
-            if (!('value' in opened)) {
-                const said = kernel.named(opened.errno);
-                throw said === 'ENOENT' ? noFile.of(path) : new Error(`${path}: ${said}`);
-            }
-            try {
-                const described = await kernel.boot.fstat(opened.value);
-                if (!('value' in described) || described.value.kind !== 'file') {
-                    throw new Error(`${path} is no plain file`);
-                }
-                const chunks: Uint8Array[] = [];
-                let total = 0;
-                for (;;) {
-                    const chunk = await kernel.boot.read(opened.value, most + 1 - total);
-                    if (!('value' in chunk)) {
-                        throw new Error(`${path}: ${kernel.named(chunk.errno)}`);
-                    }
-                    if (chunk.value.length === 0) {
-                        break;
-                    }
-                    chunks.push(chunk.value);
-                    total += chunk.value.length;
-                    if (total > most) {
-                        throw new Error(`${path} is longer than ${String(most)} bytes`);
-                    }
-                }
-                return { bytes: Buffer.concat(chunks), owner: described.value.uid };
-            } finally {
-                await kernel.boot.close(opened.value);
-            }
-        },
-    };
-}
+// value: the program `open` runs when the owner's preferences name none.
+const standing = '/usr/bin/open';
 
-// value: the command line's section of the file of the project, none when the file or the section is not there.
-async function sectionIn(kernel: Kernel, folder: string, uid: number, context: Context) {
-    const sections = await fileConfiguration(fileIn(kernel, folder), uid).file(context);
-    return sections.get(cliSection.name);
-}
-
-// value: whether the file of the project names an editor.
-export async function editorSet(
-    kernel: Kernel,
-    folder: string,
-    uid: number,
-    context: Context,
-): Promise<boolean> {
-    const own = await sectionIn(kernel, folder, uid, context);
-    return own?.has('editor') === true;
-}
-
-// invariant: the program `open` runs is the key `desktop` of the command line's section and the editor of `preferences
-// edit` its key `editor`, each read from the file of the project alone, its default when the file sets none: never the
-// environment, the window or the wire.
-export function configuredIn(
-    kernel: Kernel,
-    folder: string,
-    uid: number,
-    key: 'desktop' | 'editor' = 'desktop',
-): (context: Context) => Promise<string> {
-    return async (context) => {
-        const own = await sectionIn(kernel, folder, uid, context);
-        const resolved = resolve(
-            [cliSection],
-            own === undefined ? {} : { file: new Map([[cliSection.name, own]]) },
-        );
-        return shaped(cliSection, resolved.get(cliSection.name) ?? new Map())[key];
+// invariant: the program `open` runs is the one the owner's preferences name as `desktop`, else macOS's own: never one
+// the folder it is typed in names, nor the environment, the window or the wire.
+export function openerOf(own: Own): () => Promise<string> {
+    return async () => {
+        const named = await preferred(own, desktopKey);
+        return named === '' ? standing : named;
     };
 }
 
@@ -119,7 +51,7 @@ export class Opener implements Desktop {
         const program = await this.#program(context);
         if (!isAbsolute(program)) {
             throw new Error(
-                `cli.desktop names "${program}", which is no path from the root: name the program by its whole path`,
+                `\`desktop\` in your preferences names "${program}", which is no path from the root: name the program by its whole path`,
             );
         }
         const ran = await this.#runner.run(context, {

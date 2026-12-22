@@ -87,25 +87,31 @@ run the executable in several terminals at once.
   unsupported shells and edits no files. The [offers](infrastructure/outbound/terminal/commands.ts)
   are the commands the help lists, the extensions' among them.
 - [Open](infrastructure/outbound/desktop/desktop.ts) asks macOS to launch the
-  channel's bundle. `--background` asks to keep it hidden. Use a trusted directory.
-  The project can replace `/usr/bin/open` via `cli.desktop`. A relative program
-  path or a failed launch can stop the command. Check `spwn status` for readiness.
+  channel's bundle. `--background` asks to keep it hidden.
+  A failed launch stops the command. Check `spwn status` for readiness.
+- Spwn runs [the programs you name](infrastructure/outbound/desktop/preferred.ts)
+  in your `~/.config/<leaf>/preferences.yaml` alone: `editor`, and `desktop` in
+  place of `/usr/bin/open`, by its path from the root. A folder that names one in
+  its `configuration.yaml` is told that it was not used.
 - `preferences edit` requires all three streams to be terminals. It runs the
-  editor your preferences name as `editor`, else `cli.editor`, else
-  `/usr/bin/nano`, on your
-  `~/.config/<leaf>/preferences.yaml`. Spwn makes the folder and never the file.
+  editor your preferences name as `editor`, else `/usr/bin/nano`, on that
+  file, through a link if one stands there. Spwn makes the folder and never the file.
   `$EDITOR` is not read: while the default stands, the command says which editor
   opens and the file that names another.
 - `editor: code --wait` in your preferences is enough. The name is looked for
   [once](infrastructure/outbound/desktop/editors.ts) on your `PATH`. The path found
   is said and kept in Spwn's state, so another `code` never takes its place. When
-  that path is gone the command says so and opens the next editor. A name found
-  nowhere is refused. `cli.editor` takes a path from the root alone.
+  that path is gone the command says so and opens `/usr/bin/nano`. A name found
+  nowhere is refused.
 - The [editor adapter](infrastructure/outbound/terminal/seat.ts) uses no shell and
   hands over at most `HOME`, `TERM` and `LANG`. `preferences show` says which
   lines Spwn cannot read.
-- `init` with no `--name` asks a person for it once. In a pipe it is refused
-  and names the option. Control-C ends the question with exit 130.
+- What the editor saved is kept. The command says so when the editor failed after
+  it changed the file, or left it empty.
+- `init` with no `--name` asks a person for it once. In a pipe, with `--json` or
+  with `--plan`, it is refused and names the option. Three terminals do not tell
+  a person from an agent in a pane: an agent gives `--name`, or `--json`, and
+  writes the preferences file itself. Control-C ends the question with exit 130.
 - [Status, doctor, logs, memory dump and uninstall](../engine/alone.ts) have handlers that can
   answer without the engine. A status read can report `open: false` successfully.
   Uninstall requires the engine to be closed and still checks confirmation.

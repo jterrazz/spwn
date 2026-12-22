@@ -1,4 +1,5 @@
 import { openOf } from '@spwn/core/engine/engine/contract/open';
+import { desktopKey } from '@spwn/core/engine/engine/contract/preferences';
 import {
     here,
     noMachine,
@@ -214,18 +215,23 @@ function causeOf(refused: unknown): string {
 
 // invariant: `open` is read by the words, flags and help of every command, and asks no engine: it asks the desktop
 // app to start, open or not, and the app starts the engine. It says so once the app was asked, and what refused it,
-// screened, when it could not be started. Words that name no `open` are not asked here.
+// screened, when it could not be started; a program the folder names is said, and is not the one asked. Words that
+// name no `open` are not asked here.
 export async function opened(
     run: Run,
     context: Context,
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { desktop, name = '', notOpened, opening } = run.composed;
+    const { desktop, header, name = '', notOpened, opening, preferences = '', strayed } =
+        run.composed;
     let refused: unknown;
     const program = new Program({
         calls: [
             bind(openOf, async (asking, input) => {
+                if ((await strayed?.(desktopKey)) === true) {
+                    header?.strayed(desktopKey, preferences);
+                }
                 try {
                     await desktop?.open(asking, input.background === 'true');
                 } catch (error) {

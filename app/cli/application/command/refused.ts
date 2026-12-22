@@ -5,6 +5,9 @@ import { kept } from '@spwn/core/kernel/secret/screen';
 
 import type { Message, Output, Refusal } from '../gateway/output.ts';
 
+// value: the status of a command interrupted, as `messages.yaml` lists it: nothing more is printed.
+export const interrupted = 130;
+
 // value: a failure as the command line tells it: its subject and its cause screened, a cause that is a declared
 // failure told as a refusal of its own, and the status of its type.
 function refusalOf(failure: FailureError): Refusal {

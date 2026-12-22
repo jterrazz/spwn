@@ -1,52 +1,33 @@
 import { editorKey } from '@spwn/core/engine/engine/contract/preferences';
-import type { realKernel } from '@spwn/core/engine/system';
 import { preferences } from '@spwn/core/kernel/configuration/place';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { plain } from '@spwn/core/kernel/schema/schema';
 import { isAbsolute, join, relative } from 'node:path';
 
 import type { Opening } from '../../../application/gateway/terminal.ts';
 import type { Files } from '../uses/uses.ts';
-import { configuredIn, editorSet, fileIn } from './desktop.ts';
+import { preferred } from './preferred.ts';
+import type { Own } from './preferred.ts';
 
-// value: where the editor of `preferences edit` is named: the home, whose preferences come first, then the folder the
-// command line runs in, read as the user given; the folders this terminal searches for a program; and the folder of the
-// state, with the door on the home, where the path found for a name is kept.
-type Given = {
+// value: where the editor of `preferences edit` is named and looked for: the owner's preferences; the folders this
+// terminal searches for a program; and the folder of the state, with the door on the home, where the path found for a
+// name is kept.
+type Given = Own & {
     readonly files: () => Promise<Files>;
-    readonly folder: string;
-    readonly home: string;
-    readonly kernel: Pick<ReturnType<typeof realKernel>, 'boot' | 'named'>;
     readonly path: string;
     readonly state: string;
-    readonly uid: number;
 };
+
+// value: the editor that opens when the preferences name none, or one that is no longer there.
+const standing = '/usr/bin/nano';
 
 // value: the path found for a name the preferences hold.
 type Found = { readonly name: string; readonly path: string };
 
-// value: the most bytes the preferences are read at, as the engine reads them.
-const most = 1_048_576;
+// value: the most bytes the path kept for a name is read at.
+const most = 65_536;
 
 // value: the bits of a mode that let someone run a file.
 const runs = [0o100, 0o010, 0o001];
-
-// invariant: an editor is read from preferences of the user's own alone. Preferences that are not there, cannot be read
-// or hold no text for it name none, so the file that is broken can still be opened and corrected.
-async function preferred(given: Given, context: Context): Promise<string> {
-    if (given.home === '') {
-        return '';
-    }
-    try {
-        const file = fileIn(given.kernel, given.home);
-        const { bytes, owner } = await file.read(context, preferences(), most);
-        const said = owner === given.uid ? plain(bytes) : undefined;
-        const editor: unknown = said instanceof Map ? said.get(editorKey) : undefined;
-        return typeof editor === 'string' ? editor.trim() : '';
-    } catch {
-        return '';
-    }
-}
 
 // value: whether a file that someone may run is at a path.
 async function runnable({ kernel }: Given, path: string): Promise<boolean> {
@@ -135,27 +116,24 @@ async function program(given: Given, context: Context, name: string): Promise<Pa
 }
 
 // invariant: the editor is the one the owner's preferences name, by its path or its name, with the words after it, else
-// the one of the project's configuration, else its default, never the environment's. One that is no longer there is
-// said, and the next of these opens in its place. `unset` is the preferences file while neither names one.
+// the default: never one the environment or the folder it is typed in names. One that is no longer there is said, and
+// the default opens in its place. `unset` is the preferences file while it names none.
 export function editorsOf(given: Given): (context: Context) => Promise<Opening> {
-    const { folder, home, kernel, uid } = given;
-    const configured = configuredIn(kernel, folder, uid, 'editor');
+    const { home } = given;
     return async (context) => {
-        const own = await preferred(given, context);
+        const own = await preferred(given, editorKey);
         const [name = '', ...words] = own.split(/[ \t]+/u);
         if (name === '') {
-            const set = home === '' || (await editorSet(kernel, folder, uid, context));
-            const editor = await configured(context);
-            return set ? { editor } : { editor, unset: join(home, preferences()) };
+            return { editor: standing, unset: join(home, preferences()) };
         }
         if (name.includes('/')) {
             return isAbsolute(name) && !(await runnable(given, name))
-                ? { editor: await configured(context), gone: name }
+                ? { editor: standing, gone: name }
                 : { editor: own };
         }
         const { editor, found, gone } = await program(given, context, name);
         if (gone !== undefined || editor === undefined) {
-            return { editor: await configured(context), gone: gone ?? name };
+            return { editor: standing, gone: gone ?? name };
         }
         return { editor: [editor, ...words].flat(), ...(found === undefined ? {} : { found }) };
     };

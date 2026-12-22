@@ -12,7 +12,7 @@ import { terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { asked, asksHelp, local } from './local.ts';
 import { reached } from './reach.ts';
-import { refuse, say } from './refused.ts';
+import { interrupted, refuse, say } from './refused.ts';
 import { heldBack } from './unnamed.ts';
 import { chosenAt, followed, opened, use } from './use.ts';
 
@@ -27,7 +27,8 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // editor that opens and the owner's preferences file, empty with no home, `prepare` the making of its folder,
 // `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
 // answers and `inputs` the inputs each call declares; `ssh` the system's own ssh, none to run none, and `reaches` the
-// declarations of the calls answered by running it.
+// declarations of the calls answered by running it; `saved` the text of the preferences file, none when it cannot be
+// read, and `strayed` whether the folder the command is typed in names a program under a key, which is never run.
 export type Composed = {
     readonly alone?: Engine;
     readonly closed?: readonly string[];
@@ -53,18 +54,17 @@ export type Composed = {
     readonly prepare?: (context: Context) => Promise<void>;
     readonly questions?: readonly Question[];
     readonly reaches?: readonly Meta[];
+    readonly saved?: () => Promise<string | undefined>;
     readonly seat?: Seat;
     readonly shells?: Shells;
     readonly ssh?: string;
+    readonly strayed?: (key: string) => Promise<boolean>;
     readonly terminal?: () => Promise<string>;
     readonly uses?: Uses;
 };
 
 // value: the option every command takes that picks the output, and no call reads.
 const asData = '--json';
-
-// value: the status of a command interrupted, as `messages.yaml` lists it: nothing more is printed.
-const interrupted = 130;
 
 // value: the words of a command before a lone `--`, where its flags are, and the rest from that `--` on, words the
 // command line never reads as a flag.
@@ -148,7 +148,10 @@ export class Run {
             }
             await engine?.ask(context, sent, answer);
         });
-        const again = error === undefined ? undefined : await asked(this, context, error, sent);
+        const again =
+            error === undefined
+                ? undefined
+                : await asked(this, context, out, { args: sent, refusal: error });
         if (again !== undefined && engine !== undefined) {
             error = await attempted(async () => {
                 await engine.ask(context, again, answer);

@@ -12,7 +12,7 @@ The process of the program: it holds the composed core while the program is open
 
 ## Owns
 
-- The choice of real services, program parts and [face declarations](faces.ts).
+- The choice of real services and program parts.
 - The running process, its local connection and the connection to the desktop that starts it.
 - The declarations tools can inspect without running a machine.
 

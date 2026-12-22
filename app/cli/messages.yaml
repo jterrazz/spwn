@@ -45,6 +45,17 @@ messages:
           exit: 0,
           says: 'the editor {gone} is not there any more; opening with {editor} instead',
       }
+    - { id: editor-emptied, exit: 0, says: 'the editor left {file} empty: Spwn reads no preference in it' }
+    - {
+          id: editor-failed,
+          exit: 0,
+          says: 'the editor changed {file}, then ended in a failure: what it saved is kept',
+      }
+    - {
+          id: folder-program,
+          exit: 0,
+          says: '`cli.{key}` in the configuration.yaml of this folder was not used: only `{key}` in {file} names that program',
+      }
     - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
     - {
           id: use-unchecked,

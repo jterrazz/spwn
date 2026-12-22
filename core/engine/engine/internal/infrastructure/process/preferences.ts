@@ -5,11 +5,15 @@ import { noFile, noFolder } from '../../../../system/contract/errors.ts';
 import type { Files } from '../../../../system/contract/files.ts';
 import {
     badPreferences,
+    desktopKey,
     editorKey,
     targetKey,
     unreadablePreferences,
 } from '../../../contract/preferences.ts';
 import type { Names } from '../../application/gateway/preferences.ts';
+
+// value: the names of the preferences the program reads.
+const read = new Set([desktopKey, editorKey, targetKey]);
 
 // value: the most bytes the preferences file is read at.
 const mostPreferences = 1_048_576;
@@ -46,8 +50,8 @@ async function values(
 export function preferenceTarget(home: () => Promise<Files>, path: string) {
     return async (context: Context): Promise<unknown> => {
         try {
-            const read = await values(context, home, path);
-            return read?.get(targetKey);
+            const said = await values(context, home, path);
+            return said?.get(targetKey);
         } catch {
             return undefined;
         }
@@ -59,7 +63,7 @@ export function preferenceNames(home: () => Promise<Files>, path: string): Names
         if (said === undefined) {
             return [[], false];
         }
-        const names = [...said.keys()].filter((name) => name !== targetKey && name !== editorKey);
+        const names = [...said.keys()].filter((name) => !read.has(name));
         return [names.toSorted((one, other) => Number(one > other) - Number(one < other)), true];
     };
 }

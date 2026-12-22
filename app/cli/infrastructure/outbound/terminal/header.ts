@@ -81,6 +81,23 @@ export class Header implements Said {
         }
     }
 
+    // invariant: a file the editor left empty, or changed before it failed, is said in one line; any other says nothing.
+    saved(file: string, { emptied, failed }: { emptied: boolean; failed: boolean }): void {
+        const id = emptied ? 'editor-emptied' : 'editor-failed';
+        if (emptied || failed) {
+            this.line((this.said[id]?.says ?? '').replaceAll('{file}', file));
+        }
+    }
+
+    // invariant: a program the folder names is said in one line not to be run, with the file that may name one.
+    strayed(key: string, file: string): void {
+        this.line(
+            (this.said['folder-program']?.says ?? '')
+                .replaceAll('{key}', key)
+                .replaceAll('{file}', file),
+        );
+    }
+
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.
     renamed(before: string, machine: string): void {
         this.line(

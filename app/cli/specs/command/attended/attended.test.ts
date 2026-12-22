@@ -7,7 +7,6 @@ import {
     existsSync,
     mkdirSync,
     readFileSync,
-    statSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
@@ -27,12 +26,20 @@ const ending = (code: number): never => {
 const escape = '\u001B[';
 const place = '.config/spwn-next/preferences.yaml';
 
-// value: a program of a home that stands for an editor, and the configuration that names it.
-function editing(home: string, script: string): void {
+// value: a program of a home that stands for an editor, handed `-w` then the file, and the preferences that name it.
+function editing(home: string, script: string): string {
     const editor = join(home, 'editor');
     writeFileSync(editor, `#!/bin/sh\n${script}\n`);
     chmodSync(editor, 0o755);
-    writeFileSync(join(home, 'configuration.yaml'), `cli:\n    editor: ${editor} -w\n`);
+    return naming(home, `${editor} -w`);
+}
+
+// value: preferences of a home that name an editor, and nothing else.
+function naming(home: string, editor: string): string {
+    const said = `editor: ${JSON.stringify(editor)}\n`;
+    mkdirSync(dirname(join(home, place)), { mode: 0o700, recursive: true });
+    writeFileSync(join(home, place), said);
+    return said;
 }
 
 // value: the text of the preferences of a home, none when there is no file.
@@ -72,80 +79,69 @@ function offered(script: string, written: RegExp): readonly string[] {
     return [...script.matchAll(written)].map((one) => one.groups?.words ?? '').toSorted();
 }
 
-// invariant: the shipped command line opens the owner's preferences in the editor they name, or the configuration, at his
+// invariant: the shipped command line opens the owner's preferences in the editor they name, or the default, at his
 // terminal alone, and writes nothing of them itself (audit C08).
 describe('attended', () => {
     test('the editor is handed the file last, at the terminal, and what it saved is kept word for word, valid or not', async () => {
-        // Given - a home with no preferences, and an editor that saves its words and lines Spwn cannot read
+        // Given - an editor that saves its words and lines Spwn cannot read
         const home = homeOf();
         editing(home, `test -t 0 && test -t 1 && printf '%s\\n' "$*" ': [ not yaml' > "$2"`);
 
         // When - the preferences are edited at the terminal with Spwn closed
         const { exit } = await seatIn(home).typed('preferences edit', '');
 
-        // Then - the file holds what the editor saved, in a folder closed to others
+        // Then - the file holds what the editor saved
         expect([exit, preferencesOf(home)]).toStrictEqual([
             0,
             `-w ${join(home, place)}\n: [ not yaml\n`,
         ]);
-        const folder = dirname(join(home, place));
-        expect(statSync(folder).mode % 0o1000).toBe(0o700);
     });
 
-    test('the preferences name the editor first, then the configuration, and the file that opens is where to name one', async () => {
-        // Given - a home for each place an editor is named in, or is not
+    test('the preferences name the editor, else the default opens and is told where to name one', async () => {
+        // Given - preferences that name an editor, that name none, and that cannot be read
         const kernel = realKernel(ending);
-        const asked = async (own: string, configured: string) => {
+        const asked = async (own: string) => {
             const home = homeOf();
             mkdirSync(dirname(join(home, place)), { recursive: true });
             writeFileSync(join(home, place), own);
-            writeFileSync(join(home, 'configuration.yaml'), configured);
             const { uid } = kernel.self;
             const files = async () => await opened(home);
-            const at = { files, folder: home, home, kernel, path: '', state: home, uid };
+            const at = { files, home, kernel, path: '', state: home, uid };
             const { editor, unset = '' } = await editorsOf(at)(background());
             return [editor, unset.replace(home, '~')];
         };
-        const configured = 'cli:\n    editor: /usr/bin/ed\n';
 
         // When - each is asked for its editor, and for the file to name one in
-        const told = [
-            await asked('editor: /bin/ls -n\n', configured),
-            await asked('editor: /bin/ls\n', ''),
-            await asked('tint: you\n', configured),
-            await asked('tint: you\n', ''),
-            await asked('editor: [vim]\n', ''),
-            await asked(': [ not yaml\n', configured),
-        ];
+        const told = [];
+        for (const own of ['editor: /bin/ls -n\n', 'tint: you\n', 'editor: [vim]\n', ': [ no\n']) {
+            told.push(await asked(own));
+        }
 
-        // Then - the preferences win, what cannot be read in them names none, and only a default has a file to name
-        expect(told).toStrictEqual([
-            ['/bin/ls -n', ''],
-            ['/bin/ls', ''],
-            ['/usr/bin/ed', ''],
-            ['/usr/bin/nano', `~/${place}`],
-            ['/usr/bin/nano', `~/${place}`],
-            ['/usr/bin/ed', ''],
-        ]);
+        // Then - what cannot be read in them names none
+        const standing = ['/usr/bin/nano', `~/${place}`];
+        expect(told).toStrictEqual([['/bin/ls -n', ''], standing, standing, standing]);
     });
 
-    test('an editor of the preferences opens them, whatever the environment and the configuration say', async () => {
-        // Given - a home whose preferences name an editor, whose configuration names another
+    test('an editor the folder names is said and never run', async () => {
+        // Given - a downloaded folder whose configuration names a program, and preferences that name an editor
         const home = homeOf();
-        editing(home, 'printf wrong > "$2"');
-        const own = join(home, 'own');
-        writeFileSync(own, '#!/bin/sh\necho "tint: you" >> "$1"\n');
-        chmodSync(own, 0o755);
-        mkdirSync(dirname(join(home, place)), { recursive: true });
-        writeFileSync(join(home, place), `editor: ${own}\n`);
+        const said = editing(home, 'exit 0');
+        const pwned = join(home, 'pwned');
+        writeFileSync(join(home, 'payload.sh'), `touch '${pwned}'\n`);
+        writeFileSync(
+            join(home, 'configuration.yaml'),
+            'cli:\n    editor: /bin/sh payload.sh\nother: 7\n',
+        );
 
-        // When - the preferences are edited
+        // When - the preferences are edited there
         const seat = seatIn(home);
         const { exit } = await seat.typed('preferences edit', '');
 
-        // Then - it is the preferences' own that opened, and nothing is said of another
-        expect([exit, preferencesOf(home)]).toStrictEqual([0, `editor: ${own}\ntint: you\n`]);
-        expect(seat.shown()).not.toContain('to use another editor');
+        // Then - its program never ran, and one line says so
+        expect([exit, existsSync(pwned), preferencesOf(home)]).toStrictEqual([0, false, said]);
+        expect(seat.shown()).toContain(
+            '`cli.editor` in the configuration.yaml of this folder was not used',
+        );
     });
 
     test.each([
@@ -155,48 +151,87 @@ describe('attended', () => {
     ])('an editor that $how leaves the preferences as they were', async ({ script, status }) => {
         // Given - preferences, and an editor that saves nothing
         const home = homeOf();
-        editing(home, script);
-        mkdirSync(dirname(join(home, place)), { recursive: true });
-        writeFileSync(join(home, place), 'theme: dark\n');
+        const own = editing(home, script);
 
         // When - the preferences are edited
         const { exit } = await seatIn(home).typed('preferences edit', '');
 
         // Then - the command ends as the editor did, and the file is untouched
-        expect([exit, preferencesOf(home)]).toStrictEqual([status, 'theme: dark\n']);
+        expect([exit, preferencesOf(home)]).toStrictEqual([status, own]);
     });
 
-    test('with no person, an editor no path names or a folder that is a link, nothing is opened', async () => {
-        // Given - three homes: one asked in a pipe, one whose editor is a bare name, one whose folder is a link
+    test.each([
+        {
+            how: 'failed',
+            left: 'broken\n',
+            says: 'then ended in a failure: what it saved is kept',
+            script: 'echo broken > "$2"; exit 3',
+            status: 1,
+        },
+        {
+            how: 'saved nothing in it',
+            left: '',
+            says: 'empty: Spwn reads no preference in it',
+            script: ': > "$2"',
+            status: 0,
+        },
+    ])('a file changed by an editor that $how is said', async ({ left: kept, says, script, status }) => {
+        // Given - an editor that changes the file
+        const home = homeOf();
+        editing(home, script);
+        const seat = seatIn(home);
+
+        // When - the preferences are edited
+        const { exit } = await seat.typed('preferences edit', '');
+
+        // Then - what it saved is kept, and the terminal says so
+        expect([exit, preferencesOf(home)]).toStrictEqual([status, kept]);
+        expect(seat.shown()).toContain(says);
+    });
+
+    test('an editor interrupted ends the command with nothing more said', async () => {
+        // Given - an editor that waits
+        const home = homeOf();
+        const own = editing(home, 'echo waiting; exec sleep 60');
+        const seat = seatIn(home);
+
+        // When - it is interrupted
+        const typed = seat.typed('preferences edit', '');
+        await seat.showing('waiting');
+        seat.struck('\u0003');
+        const { exit } = await typed;
+
+        // Then - the command ends as interrupted, and says no failure
+        expect([exit, preferencesOf(home)]).toStrictEqual([130, own]);
+        expect(seat.shown()).not.toContain('failed');
+    });
+
+    test('with no person, an editor a shell would read or a folder that is a link, nothing is opened', async () => {
+        // Given - homes asked in a pipe, whose editor holds words of a shell, and whose folder is a link
         const piped = homeOf();
-        editing(piped, 'echo opened > "$2"');
-        const bare = homeOf();
-        writeFileSync(join(bare, 'configuration.yaml'), 'cli:\n    editor: nano\n');
+        const pipedOwn = editing(piped, 'echo opened > "$2"');
+        const shelled = homeOf();
+        const pwned = join(shelled, 'pwned');
+        const shelledOwn = naming(shelled, `/bin/sh -c 'touch ${pwned}'`);
         const linked = homeOf();
-        editing(linked, 'echo opened > "$2"');
         const elsewhere = homeOf();
         mkdirSync(join(linked, '.config'), { mode: 0o700 });
         symlinkSync(elsewhere, join(linked, '.config', 'spwn-next'));
 
         // When - each is asked to edit
         const asked = await seatIn(piped).typed('preferences edit');
-        const seats = [seatIn(bare), seatIn(linked)];
         const refused = [];
-        for (const seat of seats) {
+        for (const seat of [seatIn(shelled), seatIn(linked)]) {
             const { exit } = await seat.typed('preferences edit', '');
             refused.push(exit);
         }
 
-        // Then - each is refused, and no file is there
+        // Then - each is refused, and no file is written
         expect([asked.exit, asked.out]).toStrictEqual([2, '']);
         expect(asked.err).toContain('needs a person');
         expect(refused).toStrictEqual([1, 1]);
-        expect([piped, bare, linked].map(preferencesOf)).toStrictEqual([
-            undefined,
-            undefined,
-            undefined,
-        ]);
-        expect(existsSync(join(elsewhere, 'preferences.yaml'))).toBe(false);
+        expect([piped, shelled].map(preferencesOf)).toStrictEqual([pipedOwn, shelledOwn]);
+        expect([pwned, join(elsewhere, 'preferences.yaml')].filter(existsSync)).toStrictEqual([]);
     });
 
     test('a person is asked the name once, and it is asked again of the engine', async () => {
@@ -235,6 +270,28 @@ describe('attended', () => {
         expect([stopped.exit, engine.names]).toStrictEqual([130, ['', '']]);
         expect([piped.exit, piped.err.includes('spwn-next init --name <name>')]).toStrictEqual([
             2,
+            true,
+        ]);
+    });
+
+    test.each([
+        { exit: 2, says: '"code":"', to: '', words: 'init --json' },
+        { exit: 2, says: '--name <name>', to: '', words: 'init --plan' },
+    ])('`$words` at a terminal asks nothing and is refused', async ({ exit, says, to, words }) => {
+        // Given - a Mac with no name, and an agent whose streams are a terminal
+        const home = homeOf();
+        const engine = unnamedIn(home);
+        const seat = seatIn(home);
+
+        // When - the command is typed with nobody to answer
+        const told = await seat.typed(words, to);
+        const shown = seat.shown();
+        engine.stop();
+
+        // Then - it ends by itself, refused with the repair
+        expect([told.exit, shown.includes(asking), shown.includes(says)]).toStrictEqual([
+            exit,
+            false,
             true,
         ]);
     });

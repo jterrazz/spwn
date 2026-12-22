@@ -1,5 +1,5 @@
 import { completionOf, noShell } from '@spwn/core/engine/engine/contract/completion';
-import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
+import { editOf, editorKey, homeless } from '@spwn/core/engine/engine/contract/preferences';
 import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -8,7 +8,7 @@ import { from } from '@spwn/core/kernel/failure/mode';
 import { closed } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
 import type { Editor } from '../gateway/terminal.ts';
-import { refuse, say } from './refused.ts';
+import { interrupted, refuse, say } from './refused.ts';
 import type { Run } from './run.ts';
 
 // value: whether a word asks for the help of the command, which needs no person.
@@ -25,7 +25,8 @@ function given(args: readonly string[], option: string): boolean {
 }
 
 // invariant: a command the command line answers by itself is asked of a program of its own calls alone, and a help is
-// said as the machinery says it; what refused it is told, and nothing else is printed by the program.
+// said as the machinery says it; what refused it is told, unless it was interrupted, and nothing else is printed by the
+// program.
 export async function answeredHere(
     program: Program,
     context: Context,
@@ -44,17 +45,39 @@ export async function answeredHere(
         if (error === closed) {
             throw error;
         }
-        return refuse(out, error);
+        return context.signal.aborted ? interrupted : refuse(out, error);
     }
     return helped ? 'helped' : undefined;
 }
 
-// invariant: what there is to say of the editor is said before it opens.
+// invariant: an editor found, gone or never chosen is said before one opens, and so is one the folder names, unused.
 async function opens(run: Run, context: Context): Promise<Editor> {
-    const { editor, header } = run.composed;
+    const { editor, header, preferences = '', strayed } = run.composed;
+    if ((await strayed?.(editorKey)) === true) {
+        header?.strayed(editorKey, preferences);
+    }
     const opening = (await editor?.(context)) ?? { editor: '' };
     header?.editing(opening);
     return opening.editor;
+}
+
+// invariant: what the editor saved is the owner's and is kept, however the editor ended; a file it changed and then
+// failed, or left with nothing in it, is said, so no preference is lost in silence.
+async function edits(run: Run, context: Context, file: string): Promise<number> {
+    const { header, prepare, saved, seat } = run.composed;
+    await prepare?.(context);
+    const editor = await opens(run, context);
+    const before = await saved?.();
+    let exit = 1;
+    try {
+        exit = (await seat?.edit(context, editor, file)) ?? 0;
+    } finally {
+        const after = await saved?.();
+        if (after !== undefined && after !== before) {
+            header?.saved(file, { emptied: after.trim() === '', failed: exit !== 0 });
+        }
+    }
+    return exit;
 }
 
 // invariant: `completion` and `preferences edit` are read by the words, flags and help of every command and ask no
@@ -70,7 +93,7 @@ export async function local(
     out: Output,
     args: readonly string[],
 ): Promise<number | undefined> {
-    const { name = '', needsTerminal, preferences = '', prepare, seat, shells } = run.composed;
+    const { name = '', needsTerminal, preferences = '', seat, shells } = run.composed;
     let script = '';
     let edited = 0;
     const program = new Program({
@@ -87,9 +110,7 @@ export async function local(
                 if (preferences === '') {
                     throw homeless.of('');
                 }
-                await prepare?.(asking);
-                const exit = (await seat?.edit(asking, await opens(run, asking), preferences)) ?? 0;
-                edited = exit === 0 ? 0 : 1;
+                edited = (await edits(run, asking, preferences)) === 0 ? 0 : 1;
                 return {};
             }),
         ],
@@ -114,14 +135,18 @@ export async function local(
 
 // invariant: a call refused in a way a question answers, its input not given, asks the person at this terminal that
 // input, once, after what the refusal is about, by the help its call declares, and the call is asked again with it, as
-// `init` on a Mac with no name asks its name. With no person here, nothing typed, or any other refusal, the refusal
-// stands, and it names the option.
+// `init` on a Mac with no name asks its name. This is the one place of the program a question is asked from, and only for
+// words a person reads: with `--json`, which a program reads though it sits at a terminal, for a `--plan`, with no
+// person here, nothing typed, or any other refusal, the refusal stands, and it names the option.
 export async function asked(
     run: Run,
     context: Context,
-    refusal: unknown,
-    args: readonly string[],
+    out: Output,
+    { args, refusal }: { readonly args: readonly string[]; readonly refusal: unknown },
 ): Promise<readonly string[] | undefined> {
+    if (out !== run.composed.drawn || given(args, 'plan')) {
+        return undefined;
+    }
     const { inputs, named, questions = [], seat } = run.composed;
     if (named === undefined || seat === undefined || inputs === undefined) {
         return undefined;

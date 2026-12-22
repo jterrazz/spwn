@@ -2,7 +2,7 @@ import { here, unkept } from '@spwn/core/engine/engine/contract/use';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held } from '@spwn/core/kernel/failure/failure';
 
-import { UnnamedError } from '../gateway/uses.ts';
+import { UnnamedError } from '../gateway/unnamed.ts';
 import type { Uses } from '../gateway/uses.ts';
 import type { Run } from './run.ts';
 

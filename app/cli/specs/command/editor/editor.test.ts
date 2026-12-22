@@ -42,7 +42,7 @@ async function opens(home: string, ...folders: readonly string[]): Promise<unkno
     const state = join(home, '.local', 'state', 'spwn-next');
     const files = async () => await opened(home);
     const path = folders.map((one) => (one.startsWith('.') ? one : join(home, one))).join(':');
-    const at = { files, folder: home, home, kernel, path, state, uid: kernel.self.uid };
+    const at = { files, home, kernel, path, state, uid: kernel.self.uid };
     try {
         const told = JSON.stringify(await editorsOf(at)(background())).replaceAll(home, '~');
         return JSON.parse(told);

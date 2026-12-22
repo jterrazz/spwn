@@ -26,7 +26,7 @@ import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
-import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
+import { Opener, openerOf } from './infrastructure/outbound/desktop/desktop.ts';
 import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
@@ -180,7 +180,7 @@ const here = process.cwd();
 const system = createSystem(kernel);
 const opener = new Opener({
     env: atTerminal,
-    program: configuredIn(kernel, here, kernel.self.uid),
+    program: openerOf({ home: home() ?? '', kernel, uid: kernel.self.uid }),
     runner: system.programs,
 });
 
@@ -226,13 +226,13 @@ async function runOf(): Promise<Run> {
         .slice(1)
         .map((told) => ('value' in told && told.value ? person : pipe));
     const at = { home: home() ?? '', state: place, system };
-    const own = { ...at, files: doorOn(at), kernel };
-    const { uid } = kernel.self;
+    const own = { ...at, files: doorOn(at), kernel, uid: kernel.self.uid };
     return new Run({
         ...choicesOf(own),
         ...attended({
             ...own,
-            editor: editorsOf({ ...own, folder: here, path: searched ?? '', uid }),
+            editor: editorsOf({ ...own, path: searched ?? '' }),
+            folder: here,
             program,
         }),
         alone: {

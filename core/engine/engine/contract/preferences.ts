@@ -3,9 +3,11 @@ import { failed, refused } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 import { wire } from '../../../kernel/schema/schema.ts';
 
-// value: the preferences the program reads: the Mac this one pairs with, and the editor `preferences edit` opens.
+// value: the preferences the program reads: the Mac this one pairs with, the editor `preferences edit` opens, and the
+// program `open` starts the desktop app by. Those that name a program are read from this file alone.
 export const targetKey = 'device-target';
 export const editorKey = 'editor';
+export const desktopKey = 'desktop';
 
 // value: a line of the preferences file that the program does not read, with what to write instead.
 export type Unread = { readonly instead: string; readonly key: string };

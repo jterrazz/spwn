@@ -93,7 +93,7 @@ export function commandPage(tree: Tree, list: unknown, calls: readonly Handler[]
     text +=
         '- Name the machine explicitly. The [executable](../../app/cli/README.md#which-machine-will-change) otherwise uses the one this terminal chose with `use`, and says it first.\n';
     text +=
-        '- `preferences edit` needs a terminal, and opens the editor `cli.editor` names. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) for what runs with the app closed.\n';
+        '- `preferences edit` needs a terminal, and opens the editor your preferences name. [Check local commands](../../app/cli/README.md#what-works-with-the-app-closed) for what runs with the app closed.\n';
     text +=
         '- **Link eligibility** describes the protocol. A Yes still depends on the channel, trust and inputs. The shipped app does not open or dial the device-key transport. Its [SSH probe](../../core/engine/device/README.md#how-do-i-check-an-ssh-route) checks build compatibility only.\n';
     text +=

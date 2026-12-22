@@ -1,4 +1,4 @@
-import { UnnamedError } from '../../../application/gateway/uses.ts';
+import { UnnamedError } from '../../../application/gateway/unnamed.ts';
 
 // value: the sessions of the terminals of this computer, as the system brick reads them: the one this process runs
 // in, none outside a terminal, its numbers alone, whether the session of an id still runs, and this start of the
