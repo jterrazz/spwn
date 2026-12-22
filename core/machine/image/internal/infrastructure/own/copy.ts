@@ -72,14 +72,13 @@ export async function copyRemoved(
     context: Context,
     at: Naming,
     name: string,
-    typed: boolean,
 ): Promise<boolean> {
     if (!(await copies(context, at, name))) {
         return false;
     }
     const { record, recorded } = await foundAt(context, at, name);
     const one = await judged(context, at.opened, name, { record, recorded });
-    allowed(name, one, typed);
+    allowed(context, name, one);
     if (one.is === 'ours' || one.is === 'doubtful') {
         if (one.guest.running) {
             throw running.of(name);

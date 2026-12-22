@@ -201,11 +201,6 @@ export function nextGuestOf(image: string): string {
     return `next-${image.replaceAll('.', '-')}`;
 }
 
-// value: whether a name is one a build or a new copy of an image is made in.
-export function besideName(name: string): boolean {
-    return name.startsWith(buildGuestOf('')) || name.startsWith(nextGuestOf(''));
-}
-
 const recipeName = /^[a-z0-9][a-z0-9.-]{0,56}$/u;
 
 // value: the last element of a slash-separated path, as Go's `path.Base` reads it.

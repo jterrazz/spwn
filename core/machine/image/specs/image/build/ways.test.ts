@@ -1,7 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Way } from '../../../contract/documents.ts';
 import { base, devFile, devGuest, older, pinned, plantAt } from '../__setup__/images.ts';
-import { fetchedAt, held, names } from './__setup__/replaced.ts';
+import { fetchedAt, held, listed, names } from './__setup__/replaced.ts';
 
 const context = background();
 
@@ -31,8 +31,7 @@ async function rowOf(on: Awaited<ReturnType<typeof held>>, name: string) {
 // that acts on one never does what the other does not say.
 describe('ways', () => {
     test.each(names)('each way out of an update of %s is the one its sentence says', async (name) => {
-        // Given - a whole copy, one whose image is gone, one that failed and stays, one that
-        // is another guest, and one no identity was kept of
+        // Given - a copy whole, one whose image is gone, one that failed, another guest, and one of no identity
         const next = `next-${name}`;
         const recipe = name === 'dev' ? { machinefile: devFile } : {};
         const [whole, gone, failed, other, unkept] = await Promise.all(
@@ -96,6 +95,28 @@ describe('ways', () => {
             ['delete', devGuest],
             undefined,
             undefined,
+        ]);
+    });
+
+    test.each(names)('a copy of %s whose name a guest made by hand holds has a way out that works', async (name) => {
+        // Given - a whole copy, its image deleted with Tart, and another guest made under that name
+        const next = `next-${name}`;
+        const on = await held(name);
+        await on.technology.fetch(context, next, pinned);
+        const guest = await on.technology.identity(context, next);
+        plantAt(on.shelf, next, { fetched: fetchedAt, guest, name, source: pinned });
+        await on.technology.delete(context, name);
+        await on.technology.create(context, name, 'neighbor');
+
+        // When - its row is read, and what it asks is done
+        const row = await rowOf(on, next);
+        await on.images.delete(context, { image: row?.way?.image ?? '' });
+
+        // Then - the copy went and the guest made by hand stands
+        expect([row?.way, saidIn(row?.repair), await listed(on.technology)]).toStrictEqual([
+            { act: 'delete', image: next },
+            ['delete', next],
+            [name, 'neighbor'].toSorted(),
         ]);
     });
 });

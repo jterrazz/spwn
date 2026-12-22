@@ -20,7 +20,7 @@ export type Store = {
         disk: number | undefined,
     ) => Promise<boolean>;
     // invariant: the doubtful guest under the name takes an identity of its own, kept with the image, so it is replaced
-    // as any other. Only the name typed asks it, and it changes nothing for a guest proved, or known not to be Spwn's.
+    // as any other. It changes nothing unless the context holds the name typed for that very guest.
     readonly adopt: (context: Context, name: string) => Promise<void>;
     // invariant: it returns once the new copy made beside an image has its name, the one it replaces deleted only then.
     // The copy's record says what is left to do, so a crash at any point is finished by `settle`.
@@ -31,8 +31,8 @@ export type Store = {
     // invariant: it returns once the image's guest and its record are gone, the guest first, so a delete that fails
     // leaves the image known; one whose guest runs is `running`, and never stopped for it. What an interrupted fetch or
     // build left goes too. It answers whether there was anything under the name.
-    // A guest that is not proved to be Spwn's is refused, `typed` says its name was typed for a doubt.
-    readonly delete: (context: Context, name: string, typed: boolean) => Promise<boolean>;
+    // A guest that is not proved to be Spwn's is refused, until the context holds its name typed for that very guest.
+    readonly delete: (context: Context, name: string) => Promise<boolean>;
     // value: what interrupted builds and updates left, each under the name its way out takes, with the source it was made
     // from; none for one that runs.
     readonly left: (context: Context) => Promise<

@@ -72,10 +72,11 @@ v0.1.0 has no identity at all.
 
 **It asks, and only a person answers.** A delete, an update or a build that
 would remove such a guest gives `image.unproved` and says how much disk
-would go for good. At a terminal the command then asks for the name again.
-Anywhere else nothing happens until that name is given for this doubt, such
-as `spwn images delete macos --confirm macos --unproved macos`. The nightly
-clean-up never does it. To keep the guest, rename it with Tart first.
+would go for good. At a terminal the command then asks for the name, and so
+does the window. That name counts for the guest shown alone: one swapped in
+between is asked about again. A script, a paired device and the nightly
+clean-up get the refusal, with no command to copy. To keep the guest, rename
+it with Tart first.
 
 `images list` says the doubt in `unproved`: `unkept` when no identity was
 kept, `unread` when it could not be compared. An update answered this way

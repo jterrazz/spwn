@@ -1,10 +1,10 @@
 import { progressOf } from '../../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { answered } from '../../../../../kernel/confirmation/known.ts';
 import { identityOf } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { nameHeld, noImage, noRoom, running } from '../../../contract/modes.ts';
 import { nextGuestOf } from '../../domain/image.ts';
-import { doubtfulOut } from '../../domain/way.ts';
 import { nextOf, nextRemoved, unproved } from './copy.ts';
 import { foundAt, sight } from './found.ts';
 import type { Naming } from './found.ts';
@@ -13,7 +13,7 @@ import { identified } from './reclaim.ts';
 import { written } from './record.ts';
 import type { ImageRecord } from './record.ts';
 import { uncancelled } from './undo.ts';
-import { asks, judged } from './verdict.ts';
+import { asks, blocked, judged } from './verdict.ts';
 
 // value: the bytes of a gigabyte, as the hypervisor counts a disk.
 const gigabyte = 1_000_000_000;
@@ -40,22 +40,20 @@ async function replaceable(context: Context, at: Naming, name: string): Promise<
         throw running.of(name);
     }
     if (one.is === 'doubtful') {
-        const { machinefile: file = '' } = record;
-        const again = file === '' ? `update ${name}` : `build ${file}`;
-        throw asks(name, one, `spwn images ${again} --unproved ${name}`);
+        throw asks(name, one);
     }
     return one.guest;
 }
 
-// invariant: the name typed for the doubt is what lets a guest nothing can tell be replaced. It takes an identity then,
-// kept with the record, so from here on it is compared as any other, by this update and by the next.
+// invariant: the name typed for the doubt of that very guest is what lets one nothing can tell be replaced. It takes an
+// identity then, kept with the record, so from here on it is compared as any other, by this update and by the next.
 export async function adopted(context: Context, at: Naming, name: string): Promise<void> {
     const { record, recorded } = await foundAt(context, at, name);
     if (!whole(record, name) || (await at.holds?.(context, name)) === 'machine') {
         return;
     }
     const one = await judged(context, at.opened, name, { record, recorded });
-    if (one.is !== 'doubtful' || one.guest.running) {
+    if (one.is !== 'doubtful' || one.guest.running || answered(context, name) !== one.seen) {
         return;
     }
     const identity = await identityOf(at.opened, context, name, true);
@@ -157,13 +155,15 @@ async function swapped(
             throw await unproved(context, at, name);
         }
         if (there.proof === 'unproved' && there.guest !== undefined) {
-            const doubt = {
-                guest: there.guest,
-                identity: '',
-                is: 'doubtful',
-                why: 'unread',
-            } as const;
-            throw asks(name, doubt, doubtfulOut(name));
+            const one = await judged(context, opened, name, {
+                record: { guest: kept },
+                recorded: true,
+            });
+            throw blocked(
+                `${name} was updated in ${copy}, which is gone, so the guest ${name} may be that copy`,
+                name,
+                one,
+            );
         }
         if (there.proof !== 'same') {
             await book.delete(going, copy);

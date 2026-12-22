@@ -22,6 +22,8 @@ export type Copying = Leaving & {
 type Half = {
     readonly copy: string;
     readonly halfway: boolean;
+    // value: whether a guest that is not Spwn's has the name the copy would take.
+    readonly held: boolean;
     readonly image: string;
     readonly proved: boolean;
     readonly record: ImageRecord;
@@ -33,6 +35,7 @@ async function halfOf(
     context: Context,
     at: Copying,
     record: ImageRecord,
+    own: ImageRecord | undefined,
 ): Promise<Half | undefined> {
     const { name: image } = record;
     const copy = nextGuestOf(image);
@@ -46,8 +49,11 @@ async function halfOf(
     if (there.is === 'absent' && !named) {
         return undefined;
     }
+    const under = { record: own, recorded: own !== undefined };
+    const { is } = await judged(context, opened, image, under);
+    const held = !named && is === 'strange';
     const proved = named || there.is === 'ours';
-    return { copy, halfway: ready || named, image, proved, record, verdict: there, whole };
+    return { copy, halfway: ready || named, held, image, proved, record, verdict: there, whole };
 }
 
 // invariant: a copy this engine makes now is never one left. A record whose guest is not there leaves nothing.
@@ -58,14 +64,15 @@ async function halvesOf(context: Context, at: Copying): Promise<readonly Half[]>
         const beside = key !== document.name && key === nextGuestOf(document.name);
         const live = at.underway?.building.has(key) === true;
         if (beside && !live && (await at.holds?.(context, key)) !== 'machine') {
-            const half = await halfOf(context, at, document);
+            const own = entries.find((one) => one.key === document.name)?.document;
+            const half = await halfOf(context, at, document, own);
             found.push(...(half ? [half] : []));
         }
     }
     return found;
 }
 
-function said({ copy, halfway, image, proved, record, verdict, whole }: Half): Remains {
+function said({ copy, halfway, held, image, proved, record, verdict, whole }: Half): Remains {
     const { machinefile, source } = record;
     const again = making('again', image, machinefile);
     if (proved && !whole) {
@@ -75,6 +82,15 @@ function said({ copy, halfway, image, proved, record, verdict, whole }: Half): R
             source,
             urgent: true,
             ...wayOut({ way: again }),
+        };
+    }
+    if (proved && held) {
+        return {
+            name: copy,
+            says: `An interrupted update left ${copy}, the whole new copy of the image ${image}, and a guest Spwn did not make has the name ${image}.`,
+            source,
+            urgent: true,
+            ...outOf(copy, verdict),
         };
     }
     if (proved) {

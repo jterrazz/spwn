@@ -237,11 +237,11 @@ export class Images {
         }
     }
 
-    async delete(context: Context, name: string, typed: boolean): Promise<boolean> {
+    async delete(context: Context, name: string): Promise<boolean> {
         const claims = { book: this.#book, holds: this.#builds.holds };
         return (
             (await claimed(context, claims, name)) &&
-            (await cleared(context, await this.#naming(context), name, typed))
+            (await cleared(context, await this.#naming(context), name))
         );
     }
 }

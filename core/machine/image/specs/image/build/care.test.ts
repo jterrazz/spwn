@@ -3,7 +3,7 @@ import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import { reclaimable } from '../../../composition.ts';
 import { clock, code, devGuest, pinned, plantAt } from '../__setup__/images.ts';
-import { fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+import { fetchedAt, held, names } from './__setup__/replaced.ts';
 
 const context = background();
 
@@ -43,14 +43,14 @@ describe('care', () => {
         'a guest under next-%s with no record is said with its way out',
         async (name) => {
             // Given - a guest nothing records under the name of a copy
-            const { images, left, technology } = await held(name);
+            const { doctor, images, technology } = await held(name);
             const next = `next-${name}`;
             await technology.create(context, next, 'neighbor');
 
             // When - the images are listed, and the doctor asks what is left
             const { images: rows } = await images.list(context, {});
             const row = rows.find((one) => one.name === next);
-            const [need, ...others] = await left();
+            const [need, ...others] = await doctor();
 
             // Then - both name it and what removes it alone
             const out = `The guest ${next} is not one Spwn made. Rename it, or delete it yourself, with Tart.`;

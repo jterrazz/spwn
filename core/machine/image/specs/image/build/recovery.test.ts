@@ -18,6 +18,7 @@ import {
     plant,
     plantAt,
 } from '../__setup__/images.ts';
+import { answering } from './__setup__/replaced.ts';
 
 const context = background();
 const fetched = '2026-10-01T09:00:00Z';
@@ -95,14 +96,14 @@ describe('recovery', () => {
 
             // When - it is asked for, deleted as the refusal says, then asked for again
             const refused = await ask(name).then(() => undefined, held);
-            const deleted = await images.delete(context, { image: name, unproved: name });
+            const deleted = await answering(name, async (asked) => await images.delete(asked, { image: name }));
             const again = await code(ask(name));
 
             // Then - the way out the refusal gives works
             expect([
                 refused?.mode.code,
                 refused?.repair.includes(
-                    `spwn images delete ${name} --confirm ${name} --unproved ${name}`,
+                    `spwn images delete ${name} --confirm ${name}`,
                 ),
                 deleted,
                 again,
@@ -124,7 +125,7 @@ describe('recovery', () => {
         }
 
         // When - it is deleted, then asked for again
-        const deleted = await images.delete(context, { image: name, unproved: name });
+        const deleted = await answering(name, async (asked) => await images.delete(asked, { image: name }));
         const left = [await shelf.all(context), await technology.guests()];
         const again = await code(ask(name));
 
@@ -142,7 +143,7 @@ describe('recovery', () => {
             const refused = await code(ask('macos'));
             const kept = await listedIn(technology);
             const deleted = await code(
-                images.delete(context, { image: 'macos', unproved: 'macos' }),
+                answering('macos', async (asked) => await images.delete(asked, { image: 'macos' })),
             );
             const stands = await listedIn(technology);
             await technology.delete(context, guest);
@@ -228,7 +229,7 @@ describe('recovery', () => {
 
             // When - it is built, deleted as the refusal says, then built again
             const refused = await code(ask('dev'));
-            const deleted = await images.delete(context, { image: devGuest, unproved: devGuest });
+            const deleted = await answering(devGuest, async (asked) => await images.delete(asked, { image: devGuest }));
             const left = [await listedIn(technology), [...built.made.keys()]];
             const again = await code(ask('dev'));
 

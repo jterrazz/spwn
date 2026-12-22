@@ -1,23 +1,31 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { answered, changed, doubtOf } from '../../../../../kernel/confirmation/known.ts';
 import { identityOf, provedBy } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Guest, Hypervisor } from '../../../../hypervisor/contract/hypervisor.ts';
 import type { Doubt, Way } from '../../../contract/documents.ts';
 import { buildLeft, occupied, unproved } from '../../../contract/modes.ts';
-import { doubtfulOut, notOurs, wayOut } from '../../domain/way.ts';
+import { deleteOf, notOurs, wayOut } from '../../domain/way.ts';
 import type { Written } from '../../domain/way.ts';
 import { folded } from './found.ts';
 import type { ImageRecord } from './record.ts';
 
 // value: whose the guest under a name is: none is there, the one Spwn made, one it did not make and why that is known,
-// or one nothing can tell. `other` says its identity was read and differs. The identity is the one it has now, empty when it could not be read.
+// or one nothing can tell. `other` says its identity was read and differs. The identity is the one it has now, empty when it could not be read, and
+// `seen` the mark a person is asked about it by.
 export type Verdict =
     | {
           readonly guest: Guest;
           readonly identity: string;
           readonly is: 'doubtful';
+          readonly seen: string;
           readonly why: Doubt;
       }
-    | { readonly guest: Guest; readonly identity: string; readonly is: 'ours' }
+    | {
+          readonly guest: Guest;
+          readonly identity: string;
+          readonly is: 'ours';
+          readonly seen: string;
+      }
     | {
           readonly guest: Guest;
           readonly is: 'strange';
@@ -39,6 +47,18 @@ function stranger(name: string, guest: Guest, { record, recorded }: Kept): strin
     }
     const lost = record?.guest === undefined && record?.foreign === true;
     return lost ? 'the one Spwn made was found gone before' : undefined;
+}
+
+// value: the mark of a guest as it is now: its identity, or what the hypervisor keeps of it when that cannot be read.
+async function markOf(
+    context: Context,
+    opened: Hypervisor,
+    { disk, name }: Guest,
+    identity: string,
+): Promise<string> {
+    const stamp =
+        identity === '' ? await opened.stamp?.(context, name).catch(() => undefined) : identity;
+    return doubtOf('image', name, stamp ?? '', String(disk));
 }
 
 // invariant: the one place that says whose a guest is, for every route that deletes or replaces one. A name written in
@@ -66,11 +86,12 @@ export async function judged(
     if (proof === 'other') {
         return { guest, is: 'strange', other: true, why: 'it is not the one Spwn made' };
     }
+    const seen = await markOf(context, opened, guest, identity);
     if (proof === 'same') {
-        return { guest, identity, is: 'ours' };
+        return { guest, identity, is: 'ours', seen };
     }
     const unkept = kept.record !== undefined && was === '';
-    return { guest, identity, is: 'doubtful', why: unkept ? 'unkept' : 'unread' };
+    return { guest, identity, is: 'doubtful', seen, why: unkept ? 'unkept' : 'unread' };
 }
 
 // value: why nothing can tell whose a guest is, as a person reads it before saying it may go.
@@ -81,22 +102,34 @@ const doubts: Readonly<Record<Doubt, string>> = {
 
 const byHand = 'renaming that guest, or deleting it yourself, with Tart';
 
-// value: the refusal of a doubtful guest until its name is typed, by the command that would then take it.
-export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }, run: string): Error {
-    return unproved.of(
-        `${name}: ${doubts[one.why]}, so the guest ${name} may not be Spwn's. It would go for good with its disk of ${one.guest.disk} GB`,
-        `\`${run}\` if nothing of yours is in it`,
+// value: the refusal of a doubtful guest until a person types its name for that very guest. It holds no command, so a
+// script has none to copy.
+export function asks(name: string, one: Verdict & { readonly is: 'doubtful' }): Error {
+    const { disk, running } = one.guest;
+    const runs = running ? ' It runs now, and would be stopped.' : '';
+    return unproved.asking(
+        `${name}: ${doubts[one.why]}, so the guest ${name} may not be Spwn's.${runs} It would go for good with its disk of ${disk} GB`,
+        one.seen,
     );
 }
 
-// invariant: a guest that is not Spwn's is never removed, whatever is typed. A doubtful one is, once its name was typed
-// for that doubt.
-export function allowed(name: string, one: Verdict, typed: boolean): void {
+// invariant: a guest that is not Spwn's is never removed, whatever is typed.
+export function known(name: string, one: Verdict): void {
     if (one.is === 'strange') {
         throw occupied.of(`${name}: a guest of that name is there, and ${one.why}`, byHand);
     }
-    if (one.is === 'doubtful' && !typed) {
-        throw asks(name, one, doubtfulOut(name));
+}
+
+// invariant: a doubtful guest is removed only once its name was typed for that very guest: one swapped since the
+// question has another mark, and is asked about again.
+export function allowed(context: Context, name: string, one: Verdict): void {
+    known(name, one);
+    const word = answered(context, name);
+    if (one.is === 'doubtful' && word !== one.seen) {
+        throw asks(name, one);
+    }
+    if (one.is === 'ours' && word !== '' && word !== one.seen) {
+        throw changed.asking(name, one.seen);
     }
 }
 
@@ -105,7 +138,7 @@ export function blocked(said: string, guest: string, one: Verdict): Error {
     if (one.is === 'doubtful') {
         return buildLeft.of(
             `${said}, and ${doubts[one.why]}`,
-            `\`${doubtfulOut(guest)}\` if nothing of yours is in that guest`,
+            `\`${deleteOf(guest)}\` at a terminal, if nothing of yours is in that guest`,
         );
     }
     return buildLeft.of(
@@ -115,9 +148,9 @@ export function blocked(said: string, guest: string, one: Verdict): Error {
 }
 
 // value: the way out of a guest an interrupted build or update left, by whose it is, and the act to take after it.
-export function outOf(guest: string, one: Verdict, then?: Way): Written {
+export function outOf(guest: string, one: Verdict, next?: Way): Written {
     const way = { act: 'delete', image: guest } as const;
     return one.is === 'strange'
-        ? notOurs(guest, then)
-        : wayOut({ doubt: one.is === 'doubtful' ? one.why : undefined, then, way });
+        ? notOurs(guest, next)
+        : wayOut({ doubt: one.is === 'doubtful' ? one.why : undefined, next, way });
 }

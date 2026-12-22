@@ -1,6 +1,8 @@
+import { typed } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { shownAs } from '../../../../../kernel/confirmation/known.ts';
 import { held as failure } from '../../../../../kernel/failure/failure.ts';
-import { asking } from '../../../composition.ts';
 import {
     base,
     bookOn,
@@ -11,7 +13,7 @@ import {
     plant,
     plantAt,
 } from '../__setup__/images.ts';
-import { fetchedAt, held, listed, names } from './__setup__/replaced.ts';
+import { answering, fetchedAt, held, listed, names } from './__setup__/replaced.ts';
 
 const context = background();
 const unread = async () => await Promise.reject(new Error('unread'));
@@ -27,6 +29,12 @@ const doubtful: ReadonlySet<Case> = new Set(['unkept', 'unread']);
 async function ended(asked: Promise<unknown>): Promise<string> {
     const error = await asked.then(() => undefined, failure);
     return error?.mode.code ?? '';
+}
+
+// value: the mark a refusal asks by.
+async function shownBy(asked: Promise<unknown>): Promise<string> {
+    const error = await asked.then(() => undefined, failure);
+    return error?.seen ?? '';
 }
 
 function refusedFor(what: Case, occupied = 'image.occupied'): string {
@@ -53,13 +61,17 @@ async function ground(name: string, what: Case) {
     if (what === 'unread') {
         on.technology.identity = unread;
     }
-    const replace = async (unproved: string) =>
+    const ask = async (asked: Context): Promise<unknown> =>
         await (name === 'macos'
-            ? on.images.update(context, { image: name, unproved })
-            : on.images.build(context, { machinefile: devFile, unproved }));
-    const remove = async (image: string, unproved = '') =>
-        await on.images.delete(context, { image, unproved });
-    return { ...on, remove, replace };
+            ? on.images.update(asked, { image: name })
+            : on.images.build(asked, { machinefile: devFile }));
+    const replace = async (word: string) =>
+        await (word === '' ? ask(context) : answering(word, ask));
+    const remove = async (image: string, word = '') => {
+        const act = async (asked: Context) => await on.images.delete(asked, { image });
+        return await (word === '' ? act(context) : answering(word, act));
+    };
+    return { ...on, ask, remove, replace };
 }
 
 // invariant: a guest leaves only when its identity proves Spwn made it, or, when nothing can tell, once a person typed
@@ -248,17 +260,34 @@ describe('guests', () => {
         },
     );
 
-    test('the terminal asks the name for each call that would take a doubtful guest', () => {
-        // Given - the questions a face asks
-        const said = asking.map(({ call, input, refused }) => [call, input, refused.code]);
+    test.each(names)('a word for %s counts for the guest it was shown alone', async (name) => {
+        // Given - a doubtful guest shown to a person, and the mark another doubtful image was shown by
+        const { ask, images, technology } = await ground(name, 'unkept');
+        const other = await ground(name === 'dev' ? 'macos' : 'dev', 'unkept');
+        const seen = await shownBy(ask(context));
+        const elsewhere = await shownBy(other.ask(context));
+        const answer = async (mark: string, act: (asked: Context) => Promise<unknown>) =>
+            await ended(act(typed(shownAs(context, mark), name)));
+        const remove = async (asked: Context) => await images.delete(asked, { image: name });
 
-        // Then - each of the three asks it
-        expect(said).toStrictEqual(
-            ['images.update', 'images.build', 'images.delete'].map((call) => [
-                call,
-                'unproved',
-                'image.unproved',
-            ]),
-        );
+        // When - its name comes with no mark, with the other's, then with its own once it was swapped
+        const acts = technology.asked().length;
+        const said = [
+            await answer('', ask),
+            await answer(elsewhere, ask),
+            await answer(elsewhere, remove),
+        ];
+        const untouched = technology.asked().length === acts;
+        await technology.delete(context, name);
+        await technology.create(context, name, 'neighbor');
+        const byHand = await technology.identity(context, name);
+        said.push(await answer(seen, ask), await answer(seen, remove));
+
+        // Then - each is asked again, and the guest there now stands
+        expect([said, untouched, await technology.identity(context, name)]).toStrictEqual([
+            Array.from({ length: 5 }, () => 'image.unproved'),
+            true,
+            byHand,
+        ]);
     });
 });

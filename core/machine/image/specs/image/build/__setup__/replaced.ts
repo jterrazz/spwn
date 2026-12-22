@@ -1,5 +1,8 @@
 import { background, withMaintenance } from '../../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../../kernel/confirmation/context.ts';
+import { typed } from '../../../../../../kernel/confirmation/confirmation.ts';
+import { shownAs } from '../../../../../../kernel/confirmation/known.ts';
+import { held as failure } from '../../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../../kernel/record/process.ts';
 import { fake } from '../../../../../hypervisor/specs/__setup__/fake.ts';
 import { Technology } from '../../../../../hypervisor/specs/__setup__/technology.adapter.ts';
@@ -40,6 +43,7 @@ export function engine(technology: Technology, shelf: ReturnType<typeof inProces
                 ? images.update(asked, { image: name })
                 : images.build(asked, { machinefile: devFile })),
         built,
+        doctor: async () => await disks.opening.left(context),
         images,
         left: async () => await disks.left(context),
         night: async () => {
@@ -80,4 +84,21 @@ export async function held(name: string, free: number | undefined = 500) {
 export async function listed(technology: Technology): Promise<readonly string[]> {
     const guests = await technology.guests();
     return guests.map((one) => one.name);
+}
+
+// value: a call as a person at a terminal gives it: asked, and when its refusal is a question, asked again with the
+// name typed for what that question showed.
+export async function answering<T>(
+    name: string,
+    ask: (context: Context) => Promise<T>,
+): Promise<T> {
+    try {
+        return await ask(context);
+    } catch (error) {
+        const seen = failure(error)?.seen ?? '';
+        if (seen === '') {
+            throw error;
+        }
+        return await ask(typed(shownAs(context, seen), name));
+    }
 }

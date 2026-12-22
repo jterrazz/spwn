@@ -1,4 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { changed } from '../../../../kernel/confirmation/known.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
@@ -23,6 +24,7 @@ export function fieldsOf(words: string): readonly string[] {
 
 // value: the refusals of this brick, said as they are.
 const own: readonly Mode[] = [
+    changed,
     running,
     occupied,
     unproved,

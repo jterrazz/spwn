@@ -55,6 +55,14 @@ function ends(runs: string): readonly string[] {
 
 // invariant: a killed engine cannot stop the guest it was building in, which stays up. The next engine of the same
 // home stops and removes it by the identity its record kept, once it answers, and touches no guest it cannot prove.
+// value: the delete of a guest nothing proves, then the same line with the mark of the question it was answered by.
+async function answered(place: Parameters<typeof call>[0], image: string): Promise<string> {
+    const line = { call: 'images.delete', confirmed: true, input: { image }, typed: image };
+    const asked = await call(place, JSON.stringify(line));
+    const { failure } = JSON.parse(asked) as { readonly failure?: { readonly seen?: string } };
+    return await call(place, JSON.stringify({ ...line, seen: failure?.seen }));
+}
+
 describe('killed', () => {
     test('the next engine removes the guest a killed one was building in, and the next update works', async () => {
         // Given - an engine killed in the middle of a build, its guest still up
@@ -93,10 +101,7 @@ describe('killed', () => {
             place,
             '{"call":"images.update","input":{"image":"ubuntu-24.04"}}',
         );
-        const deleted = await call(
-            place,
-            `{"call":"images.delete","input":{"image":"${name}","unproved":"${name}"},"confirmed":true,"typed":"${name}"}`,
-        );
+        const deleted = await answered(place, name);
 
         // Then - nothing touched it, both answers name it, and its delete stopped it first
         expect([
@@ -132,16 +137,13 @@ describe('killed', () => {
             '{"call":"images.delete","input":{"image":"ubuntu-24.04"},"confirmed":true,"typed":"ubuntu-24.04"}',
         );
         const kept = [ends(runs), existsSync(join(bench, 'running'))];
-        const deleted = await call(
-            place,
-            `{"call":"images.delete","input":{"image":"${name}","unproved":"${name}"},"confirmed":true,"typed":"${name}"}`,
-        );
+        const deleted = await answered(place, name);
 
         // Then - nothing touched the guest until its own name was typed for it, as the refusal says
         expect([
             up,
             codeOf(refused),
-            refused.includes(`--confirm ${name} --unproved ${name}`),
+            refused.includes(`spwn images delete ${name} --confirm ${name}`),
             kept,
             deleted,
             existsSync(bench),
