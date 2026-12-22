@@ -33,6 +33,11 @@ const taken = list(name, unique());
 const receipt = object('a package receipt', 'The copy installed by a successful step.', {
     name: required(name, 'the package the step installed', label),
     copy: required(name, 'the identity read from the package manager after installation', label),
+    confirmed: optional(
+        bool(),
+        'set when a person said this copy is still the one installed before receipts were kept, for updates only',
+        label,
+    ),
 });
 
 const copies = object(
@@ -114,7 +119,6 @@ const install = object(
     },
 );
 
-// value: the install of one plugin on one machine. Old rows lack receipts.
 export type Install = typeof install extends Type<infer V> ? V : never;
 
 export const installDocument = new Document({

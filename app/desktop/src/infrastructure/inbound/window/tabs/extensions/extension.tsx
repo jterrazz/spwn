@@ -6,12 +6,13 @@ import type { Resolved } from '../../../../../application/fleet/levels.ts';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { Unread } from '../../parts/unread.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
 import { bodyOf } from './bodies.tsx';
 import { useEditing } from './edit.tsx';
-import { Unread, Unserved } from './here.tsx';
+import { Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { originOf, ownLevel, resolvedAt, spotOf, unsetCall } from './levels.ts';
 import type { Spot } from './levels.ts';
@@ -237,7 +238,7 @@ export function ExtensionTab({
             <Unserved sentence={missing(id, extension)} />
         );
     if (held.standing.kind === 'unread') {
-        drawn = <Unread said={held.standing.said} />;
+        drawn = <Unread read={held.standing} said={held.standing.said} />;
     } else if (extension !== undefined && spot !== undefined) {
         const resolved = resolvedAt(extension, spot);
         const deviceOnly = servedOf(extension.deviceOnly) ?? false;

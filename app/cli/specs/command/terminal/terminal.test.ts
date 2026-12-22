@@ -1,5 +1,6 @@
 import { completionOf, noShell } from '@spwn/core/engine/engine/contract/completion';
 import { editOf, homeless } from '@spwn/core/engine/engine/contract/preferences';
+import { bind } from '@spwn/core/kernel/call/call';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
@@ -12,6 +13,7 @@ import { Run } from '../../../application/command/run.ts';
 import type { Typed } from '../../../application/gateway/terminal.ts';
 import { typed } from '../../../infrastructure/outbound/terminal/commands.ts';
 import { Completion } from '../../../infrastructure/outbound/terminal/completion.ts';
+import { Header, hour } from '../../../infrastructure/outbound/terminal/header.ts';
 import { listed } from '../../../infrastructure/outbound/terminal/listed.ts';
 import { pipe } from '../../../infrastructure/outbound/terminal/terminal.ts';
 import { cleared, folder, opened, permissions } from '../__setup__/files.ts';
@@ -62,19 +64,22 @@ async function seatedMaking(
         readonly asked: string[][];
         readonly person: Person;
         readonly preferences: string;
+        readonly unset?: string;
         readonly prepare: ((context: Context) => Promise<void>) | undefined;
     },
     ...args: readonly string[]
 ): Promise<readonly [exit: number, out: string, err: string]> {
-    const { about, asked, person, preferences, prepare } = seat;
+    const { about, asked, person, preferences, prepare, unset = '' } = seat;
     const said = sayings();
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const { scripts } = listed();
     const run = new Run({
         data,
         drawn: out,
-        editor: 'nano -w',
+        editor: async () =>
+            await Promise.resolve({ editor: 'nano -w', ...(unset === '' ? {} : { unset }) }),
         engine: unnamedMac(asked, about),
+        header: new Header({ err: errors, hour, reader: pipe, said }),
         inputs: (name) =>
             name === initCall
                 ? [
@@ -106,6 +111,8 @@ async function seatedMaking(
 }
 
 afterEach(cleared);
+
+const nothing = async () => await Promise.resolve({});
 
 describe('terminal', () => {
     // invariant: `preferences edit` with the folder of the file missing makes that folder, and only it, closed to
@@ -145,6 +152,26 @@ describe('terminal', () => {
             [0, '', true, 0o700, false],
         ]);
         expect(person.ran).toHaveLength(2);
+    });
+
+    // invariant: an editor the person never chose is said on the stream of errors before it opens, with where to choose.
+    test('an editor nobody chose is said with the file that names another', async () => {
+        // Given - a person whose preferences and configuration name no editor
+        const person = new Person({ here: true });
+        const unset = '/home/p.yaml';
+
+        // When - they edit their preferences
+        const [exit, out, err] = await seatedMaking(
+            { asked: [], person, preferences: '/home/p.yaml', prepare: undefined, unset },
+            'preferences',
+            'edit',
+        );
+
+        // Then - the editor is named with the file, and it opened
+        expect([exit, out, person.ran]).toStrictEqual([0, '', ['nano -w /home/p.yaml']]);
+        expect(err).toBe(
+            'opening /home/p.yaml in nano -w; to use another editor, write its name or its path in that file as `editor`\n',
+        );
     });
 
     // invariant: `completion` prints the script of the shell named on the standard output alone, asks no engine and
@@ -189,21 +216,23 @@ describe('terminal', () => {
         expect(asked).toStrictEqual([]);
     });
 
-    // invariant: what a shell completes is every command but the hidden ones, and the options `commands.yaml` gives a
-    // command no call answers, then `--json` and `--help`.
-    test('testTheCommandsTypedAreTheDeclaredOnesButTheHidden', () => {
-        // Given - a list of three commands, one of them hidden
-        const declared = Bun.YAML.parse(`commands:
-    - { name: open, group: spwn, inputs: [{ name: background, as: switch }] }
-    - { name: completion, group: spwn, inputs: [{ name: shell, as: argument }] }
-    - { name: internal engine, group: internal }
-`);
+    // invariant: what a shell completes is the calls the program answers but the hidden ones, by the words they are typed
+    // by, with the flags they read, then `--json` and `--help`.
+    test('testTheCommandsTypedAreTheCallsBoundButTheHidden', () => {
+        // Given - a program of two calls the command line binds, then the same with one of them hidden
+        const calls = [bind(completionOf, nothing), bind(editOf, nothing)];
+        const shown = typed(new Program({ calls, name: 'spwn-next' }));
+        const hidden = typed(
+            new Program({ calls, hidden: new Set([editOf.name]), name: 'spwn-next' }),
+        );
 
-        // Then - the two shown are typed, each with its flags
-        expect(typed(declared, new Program({ calls: [], name: 'spwn-next' }), [])).toStrictEqual([
-            { flags: ['--json', '--help'], words: 'completion' },
-            { flags: ['--background', '--json', '--help'], words: 'open' },
+        // Then - each shown is typed with its flags, sorted by its words
+        const completed = { flags: ['--json', '--help'], words: 'completion' };
+        expect(shown).toStrictEqual([
+            completed,
+            { flags: ['--json', '--help'], words: 'preferences edit' },
         ]);
+        expect(hidden).toStrictEqual([completed]);
     });
 
     // invariant: `preferences edit` opens the owner's file in his editor only with a person at this terminal, and asks

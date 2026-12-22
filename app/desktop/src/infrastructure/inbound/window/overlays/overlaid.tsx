@@ -233,7 +233,7 @@ function useWindow(props: Drawn) {
         app: { ...app, pages },
         clock,
         fleet,
-        result,
+        result: result(acting.perform),
         voice,
         acting,
         palette,
