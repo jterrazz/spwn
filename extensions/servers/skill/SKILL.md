@@ -28,7 +28,7 @@ When it fails:
 
 ## servers enable
 
-Mark a machine as a server: Spwn starts it with its Mac, watches its health, and asks before anything stops it.
+Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.
 
 ```sh
 spwn-next servers enable --on mini-web --check https://web.example/health --confirm mini-web

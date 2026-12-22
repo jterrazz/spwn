@@ -113,7 +113,17 @@ are a need of the machine that names the ways back: correct the line, or
 A plan and an apply by hand refuse both, since a misspelt name would leave
 running what its writer wanted off. The refusal names the nearest extension
 this build has. A nightly run has nobody to read it: it leaves the line unread,
-applies every other key, and the need of the line says it in the morning.
+applies every other key, and the need of the line says it in the morning. A key
+`extensions` that is a list, or holds no names, is one such line.
+
+The jobs and checks of an extension whose line cannot be read wait in silence,
+since the need of the line already says it.
+
+### What if a file turns an extension off and gives its key?
+
+The switch wins. The key is not applied, nothing it installed is taken back, and
+the plan says so in one line. A switch turned with `extensions off` is no word
+of the file, and stops no key of it.
 
 The program lists the few jobs that only let a hold go (`World.releasing`).
 They run while the switch is off or unread too, so a kept Mac still ends its

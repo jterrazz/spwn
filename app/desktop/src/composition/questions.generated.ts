@@ -108,13 +108,13 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Turn off this rule?',
     },
     'servers.disable': {
-        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
-        loses: 'Being started again and watched; its check is kept for the next enable.',
+        detail: 'The machine keeps running and nothing is deleted; its check is no longer asked.',
+        loses: 'Its mark as a server; its check is kept for the next enable.',
         title: 'Disable this server?',
     },
     'servers.enable': {
-        detail: 'Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
-        loses: 'Nothing: what the machine exposes widens, and `servers disable` takes it back.',
+        detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+        loses: 'Nothing: `servers disable` takes the mark back.',
         title: 'Make this machine a server?',
     },
     'settings.unset': {

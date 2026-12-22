@@ -17,7 +17,12 @@ const EXTENSIONS = [
     ['awake', 'Awake', 'sun', 'Keep a machine from sleeping while work runs on it.'],
     ['automations', 'Automations', 'layers', 'See what a machine runs with no window.'],
     ['ports', 'Ports', 'arrows', 'See what listens on a machine and who can reach it.'],
-    ['servers', 'Servers', 'server', 'Make a machine a server and bring it back when it stops.'],
+    [
+        'servers',
+        'Servers',
+        'server',
+        'Mark a machine as a server, and check that it answers each time its servers are listed.',
+    ],
     ['storage', 'Storage', 'database', 'See what a machine keeps and free what it can rebuild.'],
 ];
 

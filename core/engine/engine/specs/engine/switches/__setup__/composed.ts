@@ -48,12 +48,16 @@ type Handed = Pick<Parameters<NonNullable<Spaces['parts']>>[0], 'briefs' | 'keys
 // as the ground says.
 function spacesOf(on: Ground, handed: (given: Handed) => void): Spaces {
     return {
-        declared: () => async (_context, _machine, key) =>
-            await Promise.resolve(
+        declared: () => async (_context, _machine, key) => {
+            if (on.declared === 'gone' && key === 'extensions') {
+                throw new Error('the file is gone');
+            }
+            return await Promise.resolve(
                 on.follows === '' || key !== 'extensions'
                     ? (['', '', on.follows !== ''] as const)
                     : ([on.follows, on.declared, true] as const),
-            ),
+            );
+        },
         fleet: () => ({
             locate: async (_context, name) => {
                 if (name.toLowerCase() !== 'dev' && name !== thisMac) {

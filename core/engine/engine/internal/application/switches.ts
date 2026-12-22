@@ -1,3 +1,4 @@
+import { leavesUnread } from '../../../../extension/filed.ts';
 import { Key } from '../../../../extension/key.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
@@ -13,7 +14,7 @@ import {
     unnamed,
 } from '../../contract/switches.ts';
 import type { Switch, Switched, Turned } from '../../contract/switches.ts';
-import { entriesOf, noEntry, strange } from './entries.ts';
+import { entriesOf, noEntry, refusalOf } from './entries.ts';
 import type { Entries } from './entries.ts';
 import { store as factsStore } from './facts.ts';
 
@@ -103,8 +104,8 @@ export class Switches {
         machine: string,
         name: string,
     ): Promise<readonly [file: string, on: boolean | undefined]> {
-        const [file, { said }] = await this.declared(context, machine);
-        const on = said.get(name);
+        const [file, { said, whole }] = await this.declared(context, machine);
+        const on = whole ?? said.get(name);
         if (on !== undefined && typeof on !== 'boolean') {
             throw on;
         }
@@ -235,18 +236,15 @@ export class Switches {
 
     // invariant: the key `extensions` is planned like every key of a file, and its plan runs nothing on the machine: a
     // machine that follows the file is switched by reading it. A line that cannot be read is refused at the plan and at
-    // the apply of a person, who is there to correct it. A run nobody watches, as the night's, leaves the line unread, as
-    // the engine that runs does, and applies every other key: its need alone says it (`linesCheck`).
+    // the apply of a person, who is there to correct it. A run nobody watches, as the night's, and a listing leave the
+    // line unread, as the engine that runs does, and read every other key: its need alone says it (`linesCheck`).
     key(): Key {
         return new Key({
             name: switchesKey,
             prepare: async (context, _machine, wanted) => {
-                const { said, strangers } = entriesOf(wanted, this.#given.names);
-                const wrong =
-                    [...said.values()].find((one) => typeof one !== 'boolean') ??
-                    strange(strangers);
-                if (wrong !== undefined && !isWithheld(context)) {
-                    throw wrong;
+                const refused = refusalOf(entriesOf(wanted, this.#given.names));
+                if (refused !== undefined && !isWithheld(context) && !leavesUnread(context)) {
+                    throw refused;
                 }
                 return await Promise.resolve({ removes: [], steps: [] });
             },
