@@ -569,7 +569,7 @@ function agentHome(held: string[], argv: readonly string[]): Ran | undefined {
         });
         return { exit: 0, output: `${parts.join('')}\n==spwn-home== git file\n` };
     }
-    if (line.includes('git init')) {
+    if (line.includes(' init -q --template=')) {
         const [url = '', commit = '', path = '', , place = '', plugin = '', sum = ''] = args;
         held.push(`${homeKept}${place}/.spwn-skill\n${url} ${path} ${commit} ${plugin} ${sum}\n`);
         return { exit: 0, output: '' };

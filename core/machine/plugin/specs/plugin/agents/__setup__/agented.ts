@@ -179,7 +179,7 @@ export function jsonAt(machine: Dev, path: string, ...keys: readonly string[]): 
 
 // value: whether a run of the machine is one of the scripts that write a skill or an MCP server.
 export function writing(run: string): boolean {
-    return run.includes('git init') || run.includes('put "$');
+    return run.includes(' init -q --template=') || run.includes('put "$');
 }
 
 export async function carried(

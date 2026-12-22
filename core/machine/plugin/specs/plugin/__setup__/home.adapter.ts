@@ -46,7 +46,7 @@ function readOne(home: Home, path: string): string {
     return at === null ? `\n==spwn-home== ${path} dir\n` : `\n==spwn-home== ${path} file\n${at}`;
 }
 
-function read(home: Home, paths: readonly string[], tools: { jq: boolean; git: boolean }): Ran {
+function read(home: Home, paths: readonly string[], tools: { git?: string; jq: boolean }): Ran {
     const parts = paths.flatMap((path) =>
         path.includes('*')
             ? globbed(home, path).map(
@@ -54,7 +54,7 @@ function read(home: Home, paths: readonly string[], tools: { jq: boolean; git: b
               )
             : [readOne(home, path)],
     );
-    const found = `${tools.jq ? '\n==spwn-home== jq file\n' : ''}${tools.git ? '\n==spwn-home== git file\n' : ''}`;
+    const found = `${tools.jq ? '\n==spwn-home== jq file\n' : ''}${tools.git === undefined ? '' : `\n==spwn-home== git ${tools.git}\n`}`;
     return { exit: 0, output: `${parts.join('')}${found}` };
 }
 
@@ -178,12 +178,13 @@ export function homeAnswers(
         return undefined;
     }
     if (line.includes('==spwn-home==')) {
-        return read(home, args, { git: held.has('git'), jq: held.has('jq') });
+        const git = held.has('git') ? 'file' : undefined;
+        return read(home, args, { git: held.has('stub') ? 'stub' : git, jq: held.has('jq') });
     }
     if (line.startsWith('act=file-')) {
         return fileAnswers(home, line, args);
     }
-    if (line.includes('git init')) {
+    if (line.includes(' init -q --template=')) {
         return placed(home, args);
     }
     if (line.includes('.spwn-skill" ]; then read')) {
