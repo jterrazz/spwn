@@ -1,4 +1,4 @@
-import { button, component, content, field } from '@jterrazz/test';
+import { button, complementary, component, content, field, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import type { Image } from '../../../../../../application/fleet/model.ts';
@@ -72,7 +72,7 @@ describe('images', () => {
             await visitor.fill(field('Type build-dev to confirm'), 'build-dev');
             await visitor.click(button('Delete', { exact: true }));
             tell('images.delete', line({ answer: { name: 'build-dev' } }));
-            await visitor.see(content('Deleted build-dev'));
+            await visitor.see(within(complementary('Action result'), content('Deleted build-dev')));
             tell('images.list', listed({ name: 'dev', state: 'here' }));
             await visitor.see(content('On this device'));
             seen.push(page());
