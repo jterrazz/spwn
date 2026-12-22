@@ -220,7 +220,7 @@ export const free = {
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'storage.free',
     summary: 'Free what a machine can rebuild, and answer what is free after.',
 } as const;
@@ -233,7 +233,7 @@ export const erase = {
     errors: [noData, linked, homeless, notErased],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'storage.erase',
     names: 'plugin',
     summary:
@@ -248,7 +248,7 @@ export const move = {
     errors: [notLeft, linked, homeless, unsaid, held, notMoved],
     example: 'storage move npm --confirm npm',
     inputs: leftInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'storage.move',
     names: 'plugin',
     summary:

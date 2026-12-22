@@ -13,6 +13,7 @@ import {
     alone,
     blinded,
     cachesHome,
+    cut,
     hiding,
     holding,
     released,
@@ -100,6 +101,26 @@ describe('used', () => {
             [0, `Spwn cannot tell whether a program is using ${home}/.cache, so it was left whole`],
             true,
         ]);
+    });
+
+    test('a look whose listing was cut, or that is not told who the user is, is never read as nobody', async () => {
+        // Given - a home nobody uses, on machines where one tool of the look ends short
+        const home = cachesHome();
+
+        // When - the night runs its step on each
+        const left: unknown[] = [];
+        for (const path of cut()) {
+            left.push(await nightly(on(home, 'dev', path)));
+        }
+
+        // Then - each says that it cannot tell, and the folder is whole
+        const says = `Spwn cannot tell whether a program is using ${home}/.cache, so it was left whole`;
+        expect(left).toStrictEqual([
+            [0, says],
+            [0, says],
+            [0, says],
+        ]);
+        expect(existsSync(join(home, held))).toBe(true);
     });
 
     test('a program that hides its open files, or works in the folder with none open, is never read as nobody', async () => {

@@ -117,10 +117,13 @@ const { basename, cp, diff, dirname, find, head, id, mkdir, mv, rm, wc } = syste
 const acts = {
     erase: [
         'w "$1" || exit 72; [ -d "$p" ] || exit 72; f=$p; c "$1"',
-        `u=$(${id} -u); [ -z "$(${find} "$f" ! -user "$u" -print | ${head} -n 1)" ] || exit 78`,
-        `[ "$(${find} "$f" | ${wc} -l)" -eq "$(${find} "$f" -xdev | ${wc} -l)" ] || exit 79`,
+        'cd -P -- "$f" || exit 82; [ . -ef "$f" ] && [ ! -L "$f" ] || exit 81',
+        `u=$(${id} -u); [ -z "$(${find} . ! -user "$u" -print | ${head} -n 1)" ] || exit 78`,
+        `[ "$(${find} . | ${wc} -l)" -eq "$(${find} . -xdev | ${wc} -l)" ] || exit 79`,
         `d="$(${dirname} -- "$f")/.$(${basename} -- "$f").erased.$$"`,
-        `${mv} -- "$f" "$d" || exit 82; ${rm} -rf -- "$d"`,
+        `${mv} -- "$f" "$d" || exit 82`,
+        `if [ ! . -ef "$d" ]; then [ -e "$f" ] || [ -L "$f" ] || ${mv} -- "$d" "$f"; exit 81; fi`,
+        `cd / && ${rm} -rf -- "$d"`,
     ],
     holds: ['w "$1" || exit 1; [ -d "$p" ] || exit 1; exit 0'],
     home: ['printf %s "$h"'],
@@ -145,8 +148,9 @@ const acts = {
 // written in its words, the one door of its files beside `guestDoor`: a path that is no clean path below the home is
 // refused before anything runs; a link at a path or on its way is refused and never followed; a folder another program
 // keeps is never changed; an erase is judged whole (a file of another account, a folder of another disk) before
-// anything goes; a move refuses a place that holds something, and a source holding a link or a file of a second name,
-// before anything is copied, and lands the copy in one rename before the source goes; it holds to what `Home` says.
+// anything goes, and takes the very folder it judged, so one put at its name meanwhile is given its name back and kept;
+// a move refuses a place that holds something, and a source holding a link or a file of a second name, before anything
+// is copied, and lands the copy in one rename before the source goes; it holds to what `Home` says.
 export function guestHome(machine: string, run: Run): Home {
     const act = async (
         context: Context,
