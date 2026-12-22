@@ -9,6 +9,7 @@ import {
     Keys,
     noAccessForItem,
     noKeychain,
+    unlike,
 } from '../__setup__/keychain-door.adapter.ts';
 
 const context = background();
@@ -224,6 +225,62 @@ describe('keychain', () => {
 
         // Then - every act fails as a locked keychain
         expect(said).toStrictEqual(said.map(() => `keychain.locked: ${file}`));
+    });
+
+    test('an item added is kept, taken or different as the door says, and its value read is overwritten once held', async () => {
+        // Given - a door over which a value is added, added again, then unlike what is read back, and one that is locked
+        const door = new Keys();
+        const keys = keychainFile(door, file);
+        const value = hold('a', encoder.encode('v'));
+        const read = encoder.encode('v');
+
+        // When - each is added, and the item opened
+        const first = await keys.add(context, 'vault.a', value);
+        const second = await keys.add(context, 'vault.a', value);
+        door.refuses = { add: unlike };
+        const third = await keys.add(context, 'vault.b', value);
+        door.refuses = { add: authFailed };
+        const refused = await failure(async () => await keys.add(context, 'vault.b', value));
+        door.read = async () => await Promise.resolve({ value: read });
+        const opened = await keys.open(context, 'vault.a');
+
+        // Then - no answer hides another, the value opened is whole and the bytes read are zeros
+        expect([first, second, third, refused]).toStrictEqual([
+            'kept',
+            'taken',
+            'different',
+            `keychain.locked: ${file}`,
+        ]);
+        expect([opened.reveal(), read]).toStrictEqual([encoder.encode('v'), new Uint8Array(1)]);
+    });
+
+    test('an item looked for is there or not, its bytes are overwritten at once, and a refusal is never an absence', async () => {
+        // Given - a door that hands the bytes of an item, then none, then refuses to read one
+        const door = new Keys();
+        const handed = encoder.encode('v');
+        const answers = [
+            { value: handed },
+            { status: -25_300 },
+            { status: authFailed },
+            { status: noAccessForItem },
+        ];
+        door.read = async () =>
+            await Promise.resolve(answers.shift() ?? { status: interactionNotAllowed });
+        const keys = keychainFile(door, file);
+
+        // When - it is looked for
+        const found = [await keys.has?.(context, 'vault.a'), await keys.has?.(context, 'vault.a')];
+        const refused = [
+            await failure(async () => await keys.has?.(context, 'vault.a')),
+            await failure(async () => await keys.has?.(context, 'vault.a')),
+        ];
+
+        // Then - it was there, then not, then nothing was told, and the bytes read are zeros
+        expect([found, [...handed]]).toStrictEqual([[true, false], [0]]);
+        expect(refused).toStrictEqual([
+            `keychain.locked: ${file}`,
+            `keychain.untrusted: vault.a in ${file}`,
+        ]);
     });
 
     test('an item another build kept fails as untrusted on every act, never as locked, and a keep leaves it as it was', async () => {

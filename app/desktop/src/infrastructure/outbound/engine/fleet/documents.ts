@@ -65,6 +65,9 @@ function resolutionOf(
     return { call, kind: 'act', verb: verbOf(call) ?? UNSERVED };
 }
 
+const foundOverloaded = (need: Readonly<Record<string, unknown>>) =>
+    need.check === 'overloaded' && need.unread !== true ? { overloaded: true as const } : {};
+
 // value: one need of needs.list, or none when it cannot be read; a cleared one is read as cleared.
 function needOf(value: unknown): 'cleared' | Need | undefined {
     const [id, machine, says, repair, tone] = ['id', 'machine', 'says', 'repair', 'tone'].map(
@@ -87,6 +90,7 @@ function needOf(value: unknown): 'cleared' | Need | undefined {
         band,
         id,
         ...(machine === '' ? {} : { machine }),
+        ...foundOverloaded(value),
         resolution,
         sentence: repair,
         text: says,

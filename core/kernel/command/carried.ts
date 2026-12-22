@@ -22,6 +22,7 @@ export type Carried = {
     readonly subject: string | undefined;
     readonly said: string | undefined;
     readonly holds: Carried | undefined;
+    readonly seen?: string | undefined;
 };
 
 export function carry(failure: FailureError): Carried {
@@ -36,6 +37,7 @@ export function carry(failure: FailureError): Carried {
         subject: failure.subject === '' ? undefined : echoed(failure.subject),
         said: said === '' ? undefined : said,
         holds: holds === undefined ? undefined : carry(holds),
+        seen: failure.seen === '' ? undefined : failure.seen,
     };
 }
 
@@ -55,12 +57,13 @@ export function failureOf(carried: Carried): FailureError {
         mode,
         carried.subject ?? '',
         said === '' ? undefined : new SaidError(said, holds),
+        { seen: carried.seen ?? '' },
     );
 }
 
 const types: readonly Type[] = [failed, needsConfirmation, notFound, refused];
 
-const names = ['code', 'type', 'when', 'repair', 'subject', 'said', 'holds'] as const;
+const names = ['code', 'type', 'when', 'repair', 'subject', 'said', 'holds', 'seen'] as const;
 
 // invariant: a failure that crossed is read as Go reads it into its struct; a type no failure has is refused, so a
 // failure is never told with a status its type does not give.
@@ -75,6 +78,7 @@ export function carriedOf(raw: string): Carried | undefined {
     }
     const subject = text(fields.subject, 'subject');
     const said = text(fields.said, 'said');
+    const seen = text(fields.seen, 'seen');
     return {
         code: text(fields.code, 'code'),
         type,
@@ -83,5 +87,6 @@ export function carriedOf(raw: string): Carried | undefined {
         subject: subject === '' ? undefined : subject,
         said: said === '' ? undefined : said,
         holds: fields.holds === undefined ? undefined : carriedOf(fields.holds),
+        seen: seen === '' ? undefined : seen,
     };
 }

@@ -1,3 +1,4 @@
+import { changed } from '../../../../kernel/confirmation/known.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Page, Machine as Shown } from '../../contract/documents.ts';
@@ -19,6 +20,8 @@ import {
     unlocked,
     unpinned,
     unreached,
+    strange,
+    unproved,
 } from '../../contract/modes.ts';
 import { sized } from '../domain/defaults.ts';
 import { mounts } from '../domain/machine.ts';
@@ -52,6 +55,9 @@ const said = new Set(
         unlocked,
         unpinned,
         unreached,
+        strange,
+        unproved,
+        changed,
     ].map((mode) => mode.code),
 );
 

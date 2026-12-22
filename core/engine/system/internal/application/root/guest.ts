@@ -44,6 +44,21 @@ async function bounded(
     }
 }
 
+// invariant: sudo that refuses a step runs nothing of it, answers 1 and says why itself. The step is then refused in
+// words that name the rule to look at: one that allows `apt-get` alone does not cover the words Spwn runs it by.
+function refusedBySudo(name: string, command: Command, ran: Ran): void {
+    const lines = ran.errors.trim().split('\n');
+    const last = lines.at(-1) ?? '';
+    const sudo =
+        ran.exit === 1 && ran.output === '' && lines.every((one) => one.startsWith('sudo: '));
+    if (sudo && !/resolve host/iu.test(last)) {
+        const words = [command.program, ...(command.args ?? [])].join(' ');
+        throw rootRefused.of(
+            `${name}: ${words}: ${last}. The sudo rule of this machine has to allow every command without a password (NOPASSWD: ALL). One for apt-get alone does not cover this step`,
+        );
+    }
+}
+
 // invariant: a command is its program and its words behind `sudo -n --`, run in the guest, bounded; what the guest's
 // run does not carry, a folder and an environment, it is not given. Once ended, nothing runs.
 function guestRoot(
@@ -61,11 +76,13 @@ function guestRoot(
             if (ended || !authorized(steps, command)) {
                 throw rootRefused.of(command.program);
             }
-            return await bounded(
+            const ran = await bounded(
                 context,
                 { clock, command, name },
                 async (stepping) => await run(stepping, argv(command, 'sudo', '-n')),
             );
+            refusedBySudo(name, command, ran);
+            return ran;
         },
     };
 }

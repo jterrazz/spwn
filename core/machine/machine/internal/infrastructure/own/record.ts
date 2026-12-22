@@ -61,7 +61,7 @@ const root = object('a machine record', 'One machine the engine of this Mac made
     image: required(filled, 'the image it was made from', label),
     system: required(systems, 'the system it runs', label),
     made: required(filled, 'when it was made, in UTC', label),
-    guest: optional(filled, 'the identity of the throwaway guest at completion', label),
+    guest: optional(filled, 'the identity of its guest once it was made, compared before that guest is deleted', label),
     completed: optional(
         filled,
         'UTC instant when throwaway creation finished, absent on earlier records',
@@ -217,6 +217,7 @@ export function notMade(one: Record): Machine {
         ...builds(one),
         ephemeral: one.ephemeral === true,
         id: one.id,
+        made: one.made,
         name: one.name,
         state: 'not-made',
     };
@@ -234,6 +235,7 @@ export function seen(guest: Guest, one: Record): Machine {
         disk: guest.disk,
         ephemeral: one.ephemeral === true,
         id: guest.name,
+        made: one.made,
         name: one.name,
         state: guest.running ? 'running' : 'stopped',
         system: systemOf(one),

@@ -2,18 +2,58 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
-import { way } from '../domain/method.ts';
+import { managersOf, way } from '../domain/method.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
-import type { Act } from './planning.ts';
+import { lost } from './held.ts';
+import type { Act, Notice } from './planning.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 
 // value: what an update of one record reads: the brick's handed ports, the machine, and the lists apt is asked from.
 type At = { readonly handed: Handed; readonly machine: Machine; readonly lists: Lists };
+
+// value: what an update says of a manager taken off the machine since Spwn installed it; none for any other plugin.
+export async function goneOf(
+    context: Context,
+    machine: Machine,
+    one: Awaited<ReturnType<typeof read>>[number],
+): Promise<string | undefined> {
+    const brings = managersOf(one.manifest);
+    const { method, name } = one;
+    return method !== undefined && (await lost(context, machine, { brings, method, name }))
+        ? `${name}: ${brings.join(' and ')} is no longer on the machine, and an update never brings it back: an apply does`
+        : undefined;
+}
+
+// invariant: an update moves what is on the machine: a manager taken off it is left for an apply to bring back, and
+// its script is not even fetched.
+export async function unlessGone(
+    context: Context,
+    handed: Handed,
+    machine: Machine,
+    records: readonly Install[],
+): Promise<{ readonly here: readonly Install[]; readonly left: readonly Notice[] }> {
+    const here: Install[] = [];
+    const left: Notice[] = [];
+    for (const record of records) {
+        const wanted = record.way === 'script' ? [record.plugin] : [];
+        const chosen = wanted.length
+            ? await read(context, handed, machine, { requiring: false, wanted })
+            : [];
+        const one = chosen.at(-1);
+        const says = one === undefined ? undefined : await goneOf(context, machine, one);
+        if (says === undefined) {
+            here.push(record);
+        } else {
+            left.push({ plugin: record.plugin, says });
+        }
+    }
+    return { here, left };
+}
 
 // invariant: the steps that update one record by the manager it was installed by, for the names it holds, each at the
 // version its manager holds it at; a plugin changed since its install (a byte of its file, or of a file it takes from

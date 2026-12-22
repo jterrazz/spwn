@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { store, unnamed } from '../../../composition.ts';
-import { list, must, newMac } from '../__setup__/mac.ts';
+import { list, must, newMac, thrown } from '../__setup__/mac.ts';
 
 const encoder = new TextEncoder();
 
@@ -46,7 +46,7 @@ describe('forgotten', () => {
         expect(left).toStrictEqual([undefined, undefined, undefined, undefined]);
     });
 
-    test('a grant waiting on the owner when its machine is deleted is written before the grants of the machine go, never after', async () => {
+    test('a grant waiting on the owner when its machine is deleted is never written, though he accepts', async () => {
         // Given - a Mac holding token, a grant of it to dev asked and waiting on the owner at this Mac
         const mac = newMac();
         mac.machines = ['dev', 'lab'];
@@ -58,22 +58,25 @@ describe('forgotten', () => {
             asked.resolve(undefined);
             await answer.promise;
         };
-        const granting = must(mac, 'vault.grant', { secret: 'token', to: 'dev' });
+        const granting = thrown(
+            async () => await must(mac, 'vault.grant', { secret: 'token', to: 'dev' }),
+        );
         await asked.promise;
 
         // When - dev is deleted and its grants forgotten while the owner has not answered, then he accepts
         mac.machines = ['lab'];
         const forgetting = mac.vault.unnamed(background(), 'dev@20261130T000000Z');
         answer.resolve(undefined);
-        await granting;
+        const refused = await granting;
         const count = await forgetting;
         const listing = await list(mac);
 
-        // Then - the grant was written, then taken out with dev: no grant of dev comes back
-        expect([count, listing.secrets.map((one) => [one.name, one.granted])]).toStrictEqual([
-            1,
-            [['token', ['lab']]],
-        ]);
+        // Then - the grant was refused, so the forgetting found none, and lab keeps its own
+        expect([
+            refused,
+            count,
+            listing.secrets.map((one) => [one.name, one.granted]),
+        ]).toStrictEqual(['vault.unknown-machine', 0, [['token', ['lab']]]]);
     });
 
     test('a forget that finds a machine of this Mac there again under the id leaves the book: the make that took it back keeps its grant', async () => {

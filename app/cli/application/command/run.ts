@@ -147,10 +147,10 @@ export class Run {
             }
             await engine?.ask(context, sent, answer);
         });
-        const again = error === undefined ? undefined : await asked(this, error, sent);
+        const again = error === undefined ? undefined : await asked(this, context, error, sent);
         if (again !== undefined && engine !== undefined) {
             error = await attempted(async () => {
-                await engine.ask(context, again, answer);
+                await engine.ask(again.context, again.args, answer);
             });
         }
         if (error === closedError && alone !== undefined && this.closed(sent)) {

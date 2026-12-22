@@ -36,7 +36,7 @@ export type Settle = (context: Context, tell: (said: string) => void) => Promise
 // does not give, no machine answers, and no machine is one Spwn made.
 export type Fleet = Partial<Reached> & {
     // value: the public machine a word names. Build guests are visible only through the internal lookup.
-    readonly resolve?: (context: Context, machine: string) => Promise<{ id: string; name: string }>;
+    readonly resolve?: (context: Context, machine: string) => Promise<{ id: string; name: string } & Partial<Known>>;
     readonly calls?: readonly Handler[];
     readonly looking?: (context: Context) => Context;
     readonly wake?: () => void;

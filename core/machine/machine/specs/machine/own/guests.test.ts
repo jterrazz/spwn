@@ -1,0 +1,152 @@
+import { given, named, typed } from '../../../../../kernel/confirmation/confirmation.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { shownAs } from '../../../../../kernel/confirmation/known.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
+import { inProcess } from '../../../../../kernel/record/process.ts';
+import { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
+import { over } from '../../../composition.ts';
+import { cleanup, create, remove } from '../../../contract/machines.ts';
+import { store, written } from '../../../internal/infrastructure/own/record.ts';
+import { owned } from '../__setup__/owned.ts';
+
+const context = background();
+const spwns = 'mark/1/10/1/20';
+
+// value: the guest that is there now beside the identity its record kept, and what may take it.
+const cases = {
+    'another one': { guest: 'other/1/10/1/20', kept: spwns, takes: 'nothing' },
+    'one no identity was kept of': { guest: spwns, kept: undefined, takes: 'a name typed' },
+    'one that cannot be read': { guest: '', kept: spwns, takes: 'a name typed' },
+    'one with the same mark in another place': {
+        guest: 'mark/1/11/1/21',
+        kept: spwns,
+        takes: 'a name typed',
+    },
+    'the one Spwn made': { guest: spwns, kept: spwns, takes: 'its delete' },
+} as const;
+
+const rows = Object.entries(cases).map(([what, one]) => [what, one] as const);
+
+// value: dev, shown as Build Box and stopped, over that guest, a throwaway when it is said, beside a neighbor.
+function ground(guest: string, kept: string | undefined, ephemeral = false) {
+    const technology = new Technology(
+        { disk: 40, identity: guest, name: 'dev' },
+        { identity: 'n', name: 'neighbor' },
+        { disk: 10, name: 'base' },
+    );
+    const shelf = inProcess();
+    const record = { ephemeral, id: 'dev', image: 'base', made: '2026-11-30T09:00:00Z' };
+    shelf.plant(
+        store.name,
+        'dev',
+        written({
+            ...record,
+            name: 'Build Box',
+            system: 'linux',
+            ...(kept === undefined ? {} : { guest: kept }),
+        }),
+    );
+    const { calls } = over(owned(technology, shelf), []);
+    const ask = async (call: { readonly name: string }, on: Context, input: object) => {
+        const handler = calls.find((one) => one.meta().name === call.name);
+        return await handler?.invoke(on, JSON.stringify(input));
+    };
+    const stands = async (): Promise<boolean> => {
+        const guests = await technology.guests();
+        return guests.some((one) => one.name === 'dev');
+    };
+    return { ask, shelf, stands, technology };
+}
+
+// value: the word of a person at a question: the name typed, with the mark they were shown.
+function word(name: string, seen: string): Context {
+    return typed(shownAs(context, seen), name);
+}
+
+// value: a refusal as a face reads it: its code, what it is about, its repair and the mark it asks by.
+async function refusal(asked: Promise<unknown>) {
+    const error = await asked.then(() => undefined, held);
+    const { mode, repair = '', seen = '', subject = '' } = error ?? {};
+    return { code: mode?.code ?? '', repair, seen, subject };
+}
+
+// invariant: no guest that is not proved to be the one Spwn made goes with nothing typed for that very guest.
+describe('guests', () => {
+    test.each(rows)('machines delete of %s', async (_what, { guest, kept, takes }) => {
+        // Given - the record of dev over that guest
+        const { ask, stands } = ground(guest, kept);
+
+        // When - it is deleted by its name, as a script does, then with that name typed at the question it raised
+        const first = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+        const after = await stands();
+        const wrong = await refusal(ask(remove, word('neighbor', first.seen), { name: 'dev' }));
+        const second = await refusal(ask(remove, word('Build Box', first.seen), { name: 'dev' }));
+
+        // Then - only the proved one went at once, and only a doubtful one at the question
+        const asks = takes === 'a name typed';
+        const says = first.subject.includes('Build Box') && first.subject.includes('40 GB');
+        expect([after, asks ? says : true, first.repair.includes('machines delete')]).toStrictEqual([
+            takes !== 'its delete',
+            true,
+            false,
+        ]);
+        expect([first.code, first.seen !== '', second.code, await stands()]).toStrictEqual(
+            {
+                'a name typed': ['machine.unproved', true, '', false],
+                'its delete': ['', false, 'machine.no-machine', false],
+                nothing: ['machine.not-ours', false, 'machine.not-ours', true],
+            }[takes],
+        );
+        expect(wrong.code).toBe(takes === 'its delete' ? 'machine.no-machine' : 'confirmation.mismatch');
+    });
+
+    test.each(rows)('machines cleanup of a throwaway over %s', async (_what, one) => {
+        // Given - the record of a throwaway over that guest
+        const { ask, stands } = ground(one.guest, one.kept, true);
+
+        // When - the throwaways are cleaned up
+        const done = await ask(cleanup, given(context), {});
+
+        // Then - only the proved one goes, and any other is said to be left
+        const goes = one.takes === 'its delete';
+        expect([done, await stands()]).toMatchObject([
+            goes ? { deleted: ['dev'] } : { deleted: [], left: ['dev'] },
+            !goes,
+        ]);
+    });
+
+    test('a guest swapped between the question and the name typed stays', async () => {
+        // Given - a doubtful guest shown to a person, then deleted with Tart and made again by hand
+        const { ask, stands, technology } = ground(spwns, undefined);
+        const shown = await refusal(ask(remove, word('Build Box', ''), { name: 'dev' }));
+        await technology.delete(context, 'dev');
+        await technology.create(context, 'dev', 'neighbor');
+
+        // When - the name is typed for the guest that was shown
+        const second = await refusal(ask(remove, word('Build Box', shown.seen), { name: 'dev' }));
+
+        // Then - it is asked again, about the guest there now
+        expect([second.code, second.seen === shown.seen, await stands()]).toStrictEqual([
+            'machine.unproved',
+            false,
+            true,
+        ]);
+    });
+
+    test('a machine made from now on keeps the identity of its guest, so its delete asks nothing more', async () => {
+        // Given - a machine Spwn makes to be kept
+        const { ask, technology } = ground(spwns, spwns);
+        await ask(create, context, { image: 'base', name: 'Lab' });
+
+        // When - it is deleted by its name alone
+        const { code } = await refusal(ask(remove, named(context, 'Lab'), { name: 'lab' }));
+
+        // Then - it went
+        const guests = await technology.guests();
+        expect([code, guests.map((one) => one.name)]).toStrictEqual([
+            '',
+            ['base', 'dev', 'neighbor'],
+        ]);
+    });
+});

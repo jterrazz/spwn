@@ -7,6 +7,7 @@ import {
     readdirSync,
     realpathSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -120,26 +121,31 @@ describe('folder', () => {
         expect(readdirSync(at).toSorted()).toStrictEqual([backup, living].toSorted());
     });
 
-    test('sweeps what a killed run left closed by its mode, and leaves what it cannot read', () => {
-        // Given - two folders of runs that ended: one holds a folder of mode 000, the other is of that mode itself
+    test('sweeps what a killed run left closed by its mode, and leaves as it was what bears no mark', () => {
+        // Given - three folders of a process that ended: one holds a folder of mode 000, two are of that mode, one unmarked
         const at = beside();
         const { pid } = spawnSync('/bin/sh', ['-c', 'exit 0']);
         const inside = `t${String(pid)}.inside`;
         const whole = `t${String(pid)}.closed`;
-        for (const name of [inside, whole]) {
+        const other = `t${String(pid)}.mother`;
+        for (const name of [inside, whole, other]) {
             mkdirSync(join(at, name, 'shut', 'deep'), { recursive: true });
             writeFileSync(join(at, name, 'shut', 'deep', 'file'), '');
+        }
+        for (const name of [inside, whole]) {
             writeFileSync(join(at, name, '.run'), `${String(pid)}\n`);
         }
         close(join(at, inside, 'shut'));
         close(join(at, whole));
+        close(join(at, other));
 
         // When - a run opens beside them
         const swept = sweep(at);
 
-        // Then - the first is gone, the second is left, and the run goes on
-        expect(swept).toStrictEqual([inside]);
-        expect(readdirSync(at)).toStrictEqual([whole]);
+        // Then - the two a run marked are gone, and the third is there, closed as it was
+        expect(swept.toSorted()).toStrictEqual([whole, inside].toSorted());
+        expect(readdirSync(at)).toStrictEqual([other]);
+        expect(statSync(join(at, other)).mode % 0o1000).toBe(0);
     });
 
     test('makes a lasting folder inside the temporary folder of the run', () => {

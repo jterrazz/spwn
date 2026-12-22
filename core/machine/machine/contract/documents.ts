@@ -43,6 +43,8 @@ const space = wire.document('Space', {
 });
 
 export type Cleaned = {
+    // value: the throwaways that stay because nothing proves Spwn made their guest; a delete of each by its name asks.
+    readonly left?: readonly string[];
     readonly space?: readonly Space[];
     readonly deleted: readonly string[];
     readonly running: readonly string[];
@@ -51,6 +53,7 @@ export type Cleaned = {
 export const cleaned = wire.document('Cleaned', {
     deleted: wire.list(wire.text()),
     running: wire.list(wire.text()),
+    left: wire.sometimes(wire.list(wire.text())),
     space: wire.sometimes(wire.list(space)),
 });
 
@@ -104,6 +107,9 @@ export type Detail = {
     readonly memory?: number;
     readonly name: string;
     readonly pages: readonly Page[];
+    // value: the mark of this very machine under this name: sent back with a word typed, it refuses one renamed or made
+    // again since. Left out for a machine whose make no record dates.
+    readonly seen?: string;
     readonly state: string;
 };
 
@@ -114,6 +120,7 @@ export const detail = wire.document('Detail', {
     state: wire.text(),
     cpus: wire.sometimes(wire.integer()),
     memory: wire.sometimes(wire.integer()),
+    seen: wire.sometimes(wire.text()),
     pages: wire.list(page),
 });
 
