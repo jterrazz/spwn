@@ -222,12 +222,7 @@ export function composeParts(given: Holding): Parts {
                 leaving(switches.turn(false), parts, opened, gateOf(known, switches)),
                 switches.foretold(false),
             ),
-            bind(extensionsOf, async () => await Promise.resolve(build(held))),
-            bind(
-                extensionOf,
-                async (_context, input) =>
-                    await Promise.resolve(shownExtension(held, input.extension)),
-            ),
+            ...extensionReads(held),
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
@@ -249,6 +244,17 @@ export function composeParts(given: Holding): Parts {
         ...readsOf(() => settled, known),
         unled: settled.fleet.unled,
     };
+}
+
+// value: the two reads of the extensions this program holds.
+function extensionReads(held: readonly Extension[]): readonly Handler[] {
+    return [
+        bind(extensionsOf, async () => await Promise.resolve(build(held))),
+        bind(
+            extensionOf,
+            async (_context, input) => await Promise.resolve(shownExtension(held, input.extension)),
+        ),
+    ];
 }
 
 function targets(
