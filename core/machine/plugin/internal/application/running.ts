@@ -29,7 +29,7 @@ import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { broughtBy } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
-import { lists } from './refreshed.ts';
+import { beginning, lists } from './refreshed.ts';
 import { repeated } from './repeating.ts';
 import { after, before, stayed } from './settling.ts';
 import { claimed, renewed } from './sharing.ts';
@@ -94,6 +94,7 @@ function unsupervised(error: unknown): boolean {
 }
 
 async function started(context: Context, given: Execution, act: Act): Promise<Ran> {
+    beginning(context, act);
     if (act.step.root()) {
         return await given.root(context, act.step);
     }

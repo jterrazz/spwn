@@ -21,6 +21,7 @@ app/cli/specs/stories/doctor/open.spec.yaml
 app/cli/specs/stories/doctor/path.spec.yaml
 app/cli/specs/stories/doctor/shadowed-open.spec.yaml
 app/cli/specs/stories/doctor/shadowed.spec.yaml
+app/cli/specs/stories/doctor/without-tart-linux.spec.yaml
 app/cli/specs/stories/extensions/followed-linux.spec.yaml
 app/cli/specs/stories/extensions/off-and-on.spec.yaml
 app/cli/specs/stories/extensions/scopes.spec.yaml
