@@ -1,4 +1,4 @@
-import type { Acts, Reads } from '../../../kernel/call/call.ts';
+import type { Plans, Reads } from '../../../kernel/call/call.ts';
 import { Document, label, object, required, string, wire } from '../../../kernel/schema/schema.ts';
 import type { Carried } from '../../../kernel/schema/schema.ts';
 import {
@@ -74,7 +74,7 @@ const one = {
     name: { how: 'argument', help: 'the public setting to read and bring up to date' },
 } as const;
 const refreshed = wire.document('SettingRefresh', { machines: changes });
-export const refresh: Acts<typeof one, Carried<typeof refreshed>> = {
+export const refresh: Plans<typeof one, Carried<typeof refreshed>> = {
     answers: refreshed,
     inputs: one,
     errors: [
@@ -93,7 +93,7 @@ export const refresh: Acts<typeof one, Carried<typeof refreshed>> = {
         damaged,
     ],
     name: 'settings.refresh',
-    mark: 'acts',
+    mark: 'plans',
     far: true,
     example: 'settings refresh timezone --on dev',
     summary: 'Read a machine’s setting and apply its pending level while you watch.',
