@@ -92,11 +92,12 @@ const known: readonly (readonly [RegExp, Ran])[] = [
     ],
     [/^rm -rf -- \/tmp\/spwn-apt\.proof$/u, said('')],
     [/^apt-cache (?:-o \S+ -o \S+ )?show /u, said('Package: tool\nVersion: 1.0\n')],
+    [/^dpkg-query .*Status/u, said('')],
     [/^dpkg-query /u, said('', 1)],
 ];
 
 // value: a Debian guest of the proofs, which the double of `tart` cannot stand: it boots, prints its host key, says its
-// system, holds `tool` in its archive and not installed, and lets `sudo -n` run anything, writing each command run as
+// system, reports `tool` installed once apt ran in that guest, and lets `sudo -n` run anything, writing each command run as
 // root in `rooted`, by the machine it ran in.
 export function debian(rooted: string[]): Guests {
     return {
@@ -106,6 +107,12 @@ export function debian(rooted: string[]): Guests {
             if (command[0] === 'sudo') {
                 rooted.push(`${name}: ${command.slice(command.indexOf('--') + 1).join(' ')}`);
                 return said('');
+            }
+            if (
+                command[0] === 'dpkg-query' &&
+                rooted.includes(`${name}: apt-get install -y -qq --no-remove tool=1.0`)
+            ) {
+                return said(line.includes('Version') ? '1.0\n' : 'tool\tinstall ok installed\n');
             }
             return known.find(([asked]) => asked.test(line))?.[1];
         },

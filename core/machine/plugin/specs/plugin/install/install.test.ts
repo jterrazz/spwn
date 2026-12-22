@@ -38,28 +38,30 @@ describe('install', () => {
         // Given - dev, which holds git, the owner's
         const { dev, root, shelf } = bench();
 
+        root.hold('tool-data', false);
+
         // When - tool is installed, on the owner's word
         const told = await dev.command(...installing('tool'));
         const before = parsed(root.first?.get('tool on dev'));
         const after = await recordOf(shelf, context, 'tool');
 
-        // Then - root was asked once for the refresh of apt's lists and its three steps; the record held what dev lacked, then what it holds
+        // Then - root was asked once for the refresh of apt's lists and its three steps; only completed steps have receipts
         expect([told[0], told[2], root.asked]).toStrictEqual([
             0,
             '',
             [
                 [
                     'apt-get update -qq',
-                    'apt-get install -y -qq tool=1.0',
-                    'apt-get install -y -qq tool-data=1.0',
-                    'apt-get install -y -qq git=1.0',
+                    'apt-get install -y -qq --no-remove tool=1.0',
+                    'apt-get install -y -qq --no-remove tool-data=1.0',
+                    'apt-get install -y -qq --no-remove git=1.0',
                 ],
             ],
         ]);
         expect([before?.added, after?.names, after?.added]).toStrictEqual([
-            ['tool', 'tool-data'],
+            [],
             ['tool', 'tool-data', 'git'],
-            ['tool'],
+            ['tool', 'tool-data'],
         ]);
     });
 
@@ -135,9 +137,10 @@ describe('install', () => {
     // says: a plugin that marks no `sudo: true` is removed through the port of root all the same (ADR-022).
     test('a removal by apt runs as root even where the manifest marks no need of sudo', async () => {
         // Given - a record of plain, which says no `sudo: true`, and dev holding it
-        const { dev, root, shelf } = bench();
-        shelf.lay('plain on dev', laid('plain'));
-        root.hold('plain', true);
+        const { dev, root } = bench();
+        const [started] = await dev.command(...installing('plain'));
+        expect(started).toBe(0);
+        root.asked.splice(0);
         simulates(dev, 'plain');
 
         // When - it is removed

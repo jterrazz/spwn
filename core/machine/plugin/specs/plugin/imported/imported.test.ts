@@ -43,6 +43,19 @@ async function batchReads(): Promise<void> {
 describe('imported', () => {
     afterEach(settled);
 
+    test('a failed formula inventory cannot turn a Mac into a partial import', async () => {
+        // Given - Homebrew answered the first listing but cannot list its formulae
+        const at = home();
+        const before = tree(at);
+        const dev = mac(at).answer('', 2, 'brew', 'list', '--formula');
+
+        // Then - refuse the draft instead of skipping its formulae
+        const [exit, , refusal] = await imported(dev, '~/spwn-import');
+        expect(exit).not.toBe(0);
+        expect(refusal).toContain('plugins.dump-unread');
+        expect(tree(at)).toStrictEqual(before);
+    });
+
     test('the Library reads overlap within a bounded batch', batchReads);
 
     // invariant: the words a manager is asked what it holds by are these and no others: each one reads, as the user,
@@ -246,7 +259,8 @@ describe('imported', () => {
         const before = tree(at);
         const dev = machineOver(at, false)
             .answer('Darwin\n', 0, 'uname', '-s')
-            .answer('', 1, 'brew', 'list', '--cask');
+            .answer('', 127, 'brew', 'list', '--cask')
+            .answer('', 1, '/bin/sh', '-c', 'command -v "$1"', 'sh', 'brew');
 
         // When - it is imported
         const [exit, , refused] = await imported(dev, '~/spwn-import');

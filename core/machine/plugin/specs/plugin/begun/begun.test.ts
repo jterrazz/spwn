@@ -36,11 +36,12 @@ async function carriedByKey(benched: Bench, wanted: string): Promise<Error | und
 describe('begun', () => {
     afterEach(settled);
 
-    test('an install whose guard was killed at its second apt step of three stays begun, is not installed, and the next install runs every step and settles it', async () => {
+    test('an install whose guard was killed at its second apt step of three stays begun, is not installed, and the next install repairs the missing package', async () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const benched = bench();
         const { dev, root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
+        root.hold('tool-data', false);
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool-data=1.0';
         const killed = await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
         const shownBegun = await installed(benched, 'tool');
@@ -52,24 +53,19 @@ describe('begun', () => {
         const record = await recordOf(shelf, context, 'tool');
         const shown = await installed(benched, 'tool');
 
-        // Then - begun and not installed after the kill; then every step ran again, and the record is settled
+        // Then - begun and not installed after the kill; then only the missing package was repaired
         expect([killed[0], begun?.begun, begun?.added, shownBegun]).toStrictEqual([
             1,
             true,
-            ['tool', 'tool-data'],
+            ['tool'],
             false,
         ]);
         expect([told[0], told[2], root.ran, record?.begun, record?.added, shown]).toStrictEqual([
             0,
             '',
-            [
-                'apt-get update -qq',
-                'apt-get install -y -qq tool=1.0',
-                'apt-get install -y -qq tool-data=1.0',
-                'apt-get install -y -qq git=1.0',
-            ],
+            ['apt-get update -qq', 'apt-get install -y -qq --no-remove tool-data=1.0'],
             undefined,
-            ['tool'],
+            ['tool', 'tool-data'],
             true,
         ]);
     });
@@ -106,7 +102,8 @@ describe('begun', () => {
         // Given - dev, whose port kills the guard of the first step of tool, then the owner installs tool-data by hand
         const benched = bench();
         const { dev, root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool=1.0';
+        root.hold('tool-data', false);
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool=1.0';
         await dev.command(...installing('tool'));
         const begun = await recordOf(shelf, context, 'tool');
         root.unsupervised = '';
@@ -117,32 +114,32 @@ describe('begun', () => {
         const told = await dev.command(...removal('tool'));
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - the begun record holds tool alone; the removal took tool, and the owner's tool-data stays
-        expect([begun?.begun, begun?.added]).toStrictEqual([true, ['tool']]);
+        // Then - neither package received a receipt, so both stay
+        expect([begun?.begun, begun?.added]).toStrictEqual([true, []]);
         expect([
             told[0],
             told[2],
-            root.asked.at(-1),
+            root.held.get('tool'),
             root.held.get('tool-data'),
             record,
-        ]).toStrictEqual([0, '', ['apt-get remove -y -qq tool'], true, undefined]);
+        ]).toStrictEqual([0, '', true, true, undefined]);
     });
 
     test('the key killed at its first apt step keeps its record begun, holding none of the names no step began', async () => {
         // Given - dev, whose port kills the guard of the first step of tool
         const benched = bench();
         const { root, shelf } = benched;
-        root.unsupervised = 'apt-get install -y -qq tool=1.0';
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool=1.0';
 
         // When - the key is carried for tool
         const failed = await carriedByKey(benched, '["tool"]');
         const record = await recordOf(shelf, context, 'tool');
 
-        // Then - unsupervised, and the record is begun with tool alone
+        // Then - unsupervised, and the record is begun without receipts
         expect([failed?.message, record?.begun, record?.added]).toStrictEqual([
             'plugins.root-unsupervised: dev: system.root-unsupervised: apt-get',
             true,
-            ['tool'],
+            [],
         ]);
     });
 
@@ -180,7 +177,8 @@ describe('begun', () => {
     test('`plugins list` marks a record still begun, and no longer once its install settled', async () => {
         // Given - dev, whose port kills the guard of the second step of tool
         const { dev, root } = bench();
-        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
+        root.hold('tool-data', false);
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool-data=1.0';
         await dev.command(...installing('tool'));
         const [, begun] = await dev.command('plugins', 'list', '--on', 'dev');
         root.unsupervised = '';
@@ -202,7 +200,8 @@ describe('begun', () => {
         const { dev, root, shelf } = benched;
         await dev.command(...installing('tool'));
         simulates(dev, 'tool');
-        root.unsupervised = 'apt-get install -y -qq tool-data=1.0';
+        root.hold('tool-data', false);
+        root.unsupervised = 'apt-get install -y -qq --no-remove tool-data=1.0';
         const killed = await dev.command('plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt');
         const begun = await recordOf(shelf, context, 'tool');
         const shownBegun = await installed(benched, 'tool');
@@ -217,7 +216,7 @@ describe('begun', () => {
         expect([killed[0], begun?.begun, begun?.added, shownBegun]).toStrictEqual([
             1,
             true,
-            ['tool', 'tool-data'],
+            ['tool'],
             false,
         ]);
         expect([told[0], told[2], root.ran, record?.begun, record?.added]).toStrictEqual([
@@ -226,12 +225,12 @@ describe('begun', () => {
             [
                 'apt-get remove -y -qq tool',
                 'apt-get update -qq',
-                'apt-get install -y -qq tool=1.0',
-                'apt-get install -y -qq tool-data=1.0',
-                'apt-get install -y -qq git=1.0',
+                'apt-get install -y -qq --no-remove tool=1.0',
+                'apt-get install -y -qq --no-remove tool-data=1.0',
+                'apt-get install -y -qq --no-remove git=1.0',
             ],
             undefined,
-            ['tool'],
+            ['tool', 'tool-data'],
         ]);
     });
 

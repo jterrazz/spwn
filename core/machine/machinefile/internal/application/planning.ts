@@ -219,7 +219,7 @@ function namesOf(declared: Declared, owners: Owners, removing: boolean): readonl
 // answered is not the one the record of the file keeps for it, so a key the file left is recorded as it answered.
 function planning(read: Keyed, record: ReadonlyMap<string, string>): boolean {
     const answered = read.recorded !== undefined && read.recorded !== (record.get(read.key) ?? '');
-    return read.held || read.removes.length > 0 || answered;
+    return read.held || read.removes.length > 0 || (read.notices?.length ?? 0) > 0 || answered;
 }
 
 // invariant: a plan refuses what a validation refuses: every key the file declares whose owner does not accept its
