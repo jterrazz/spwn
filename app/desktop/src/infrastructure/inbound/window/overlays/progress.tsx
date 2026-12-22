@@ -156,9 +156,9 @@ function Differs({ lines }: { readonly lines: readonly string[] }): ReactNode {
             <details className="exact">
                 <summary className="lnk">What changed, word for word</summary>
                 <ul>
-                {lines.map((line) => (
-                    <li key={line}>{line}</li>
-                ))}
+                    {lines.map((line) => (
+                        <li key={line}>{line}</li>
+                    ))}
                 </ul>
             </details>
         </section>

@@ -5,13 +5,13 @@ import type { Machine, Operation } from '../../../../application/fleet/model.ts'
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
-import type { Making } from '../shell/view.ts';
 import type { Route } from '../../../../application/routes/route.ts';
 import { Ahead } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
 import { Computer } from '../parts/computer.tsx';
 import { usePage } from '../shell/context.tsx';
 import type { PageModule } from '../shell/modules.ts';
+import type { Making } from '../shell/view.ts';
 import type { Layering } from './held.ts';
 import { SetupLine } from './line.tsx';
 import { SetupHeader } from './progress.tsx';
@@ -252,6 +252,9 @@ function GuestPage({
     );
 }
 
+const stopped = ({ busy, left, ready }: Setup): boolean =>
+    busy !== true && left !== true && ready !== true;
+
 // value: what the frame says of the computers of this window: the name of each one still being made, by the address its
 // value: page already has, and those whose setup stopped until their owner looks at it.
 export function makingIn({ jobs }: Journey): Making {
@@ -259,11 +262,9 @@ export function makingIn({ jobs }: Journey): Making {
         ({ name, operation }) => name !== undefined || operation.ended === undefined,
     );
     return {
-        creating: Object.fromEntries(
-            named.map((job) => [job.operation.target, nameOf(job, true)]),
-        ),
+        creating: Object.fromEntries(named.map((job) => [job.operation.target, nameOf(job, true)])),
         waiting: jobs
-            .filter(({ setup }) => setup && !(setup.busy || setup.ready || setup.left))
+            .filter(({ setup }) => setup !== undefined && stopped(setup))
             .map(({ operation }) => operation.target),
     };
 }

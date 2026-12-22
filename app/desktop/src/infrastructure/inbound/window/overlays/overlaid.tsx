@@ -268,9 +268,9 @@ export function Overlaid(props: Drawn): ReactElement {
                         {...app}
                         ask={acting.ask}
                         clock={clock}
-                        making={makingIn(journey)}
                         find={palette}
                         fleet={fleet}
+                        making={makingIn(journey)}
                         pages={pages}
                         voice={voice}
                     />
