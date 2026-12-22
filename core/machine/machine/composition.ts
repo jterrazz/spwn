@@ -189,6 +189,18 @@ export type OwnFleet = Fleet &
 // value: the machine records the engine keeps in its memory, one per machine it made, and the creation each says.
 export { creationOf, inventory, store, takenOn } from './internal/infrastructure/own/record.ts';
 
+// invariant: a command run on a machine looks at the machines again, in every fleet of the engine's own, so a machine
+// stopped or deleted since a read began is said so and never run on.
+function commanding(...given: Parameters<typeof over>): Fleet {
+    const again = (fleet: Fleet): Fleet => ({
+        ...fleet,
+        reaching: (project) => again(fleet.reaching(project)),
+        run: async (context, name, command) =>
+            await fleet.run(looking(context, false), name, command),
+    });
+    return again(over(...given));
+}
+
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
@@ -219,7 +231,7 @@ export function own(given: Owned): OwnFleet {
             await host.spell(context);
         },
     };
-    const fleet = over(host, given.pages ?? [], {
+    const fleet = commanding(host, given.pages ?? [], {
         clock: given.clock,
         booted: {
             dial: async (context, name, print) => await host.dialBooted(context, name, print),
