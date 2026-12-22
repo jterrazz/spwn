@@ -31,15 +31,28 @@ export function withCancel(context: Context): readonly [Context, () => void] {
 }
 
 const stopKey = Symbol('context.stop');
+const takenKey = Symbol('context.stop taken');
+
+type Take = () => void;
+
+function takes(held: unknown): held is Take {
+    return typeof held === 'function';
+}
 
 // invariant: a stop is what a person asks of an act, and never what a hang-up, a cut line or an engine that ends says:
-// those end the signal of the context alone. An act that can stop half way reads it; any other runs to its end.
-export function withStop(context: Context): readonly [Context, () => void] {
+// those end the signal of the context alone. An act that can stop half way reads it; any other runs to its end. Asking
+// it answers whether the act ends by it.
+export function withStop(context: Context): readonly [Context, () => boolean] {
     const asked = new AbortController();
+    let taken = false;
+    const take: Take = () => {
+        taken = true;
+    };
     return [
-        withValue(context, stopKey, asked.signal),
+        withValue(withValue(context, stopKey, asked.signal), takenKey, take),
         () => {
             asked.abort();
+            return taken;
         },
     ];
 }
@@ -48,6 +61,15 @@ export function withStop(context: Context): readonly [Context, () => void] {
 export function stopOf(context: Context): AbortSignal | undefined {
     const held = value(context, stopKey);
     return held instanceof AbortSignal ? held : undefined;
+}
+
+// value: the word of an act that a stop reached and that ends by it, said as it hears the stop, so whoever asked it is
+// answered whether it took.
+export function takesStop(context: Context): void {
+    const held = value(context, takenKey);
+    if (takes(held)) {
+        held();
+    }
 }
 
 const readingKey = Symbol('context.reading');
