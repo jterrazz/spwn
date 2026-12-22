@@ -25,7 +25,8 @@ export type Foreseen = {
     readonly coverable: boolean;
 };
 
-const FETCHED = /^run the install script of [^\s,]+,? (?:fetched )?from (?<address>https:\/\/[^\s,]+)/u;
+const FETCHED =
+    /^run the install script of [^\s,]+,? (?:fetched )?from (?<address>https:\/\/[^\s,]+)/u;
 const ADDRESS = /(?<address>https:\/\/[^\s,]+)/u;
 const FOLDED = new Set(['chosen', 'held', 'script', 'target']);
 
@@ -39,8 +40,12 @@ function scriptFrom(text: string, written: RegExp): string {
 // invariant: a script from an address is always said, by its address. A kind this window does not know is said whole.
 export function aheadOf({ notices, steps, unknown }: Foreseen): readonly string[] {
     const scripts = [
-        ...steps.filter(({ does }) => FETCHED.test(does)).map(({ does }) => scriptFrom(does, FETCHED)),
-        ...unknown.filter(({ kind }) => kind === 'script').map(({ says }) => scriptFrom(says, ADDRESS)),
+        ...steps
+            .filter(({ does }) => FETCHED.test(does))
+            .map(({ does }) => scriptFrom(does, FETCHED)),
+        ...unknown
+            .filter(({ kind }) => kind === 'script')
+            .map(({ says }) => scriptFrom(says, ADDRESS)),
     ];
     return [
         ...new Set([

@@ -228,6 +228,11 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             {file.kind === 'read' && file.refresh ? (
                 <p className="t2">{servedOf(file.value.file)}</p>
             ) : null}
+            {file.kind === 'read' && file.refresh?.acting !== undefined ? (
+                <p className="t3" role="status">
+                    {file.refresh.acting}
+                </p>
+            ) : null}
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             {machinefile.kind === 'read' && machinefile.value.plan !== undefined ? (
                 <Selection

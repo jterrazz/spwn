@@ -23,7 +23,10 @@ describe('foreseen', () => {
         // Given - a script the engine fetches, which it also says nobody can read yet
         const both = aheadOf({ ...seen, steps: [fetched], unknown: [script] });
         const step = aheadOf({ ...seen, steps: [fetched] });
-        const nameless = aheadOf({ ...seen, unknown: [{ kind: 'script', says: 'what it serves' }] });
+        const nameless = aheadOf({
+            ...seen,
+            unknown: [{ kind: 'script', says: 'what it serves' }],
+        });
 
         // Then - one plain line, even where no address is given
         expect(both).toStrictEqual(['Runs a script from tools.example.']);

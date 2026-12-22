@@ -228,6 +228,11 @@ function pairOf(fault: string) {
     return { answer, machines };
 }
 
+// value: the computers whose list of software came.
+export const listed = new Set<string>();
+const unlisted = (fault: string, call: string, id: string): boolean =>
+    fault.endsWith('coming') && call === 'machinefile.plan' && !listed.has(id);
+
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
     const engine = holding();
@@ -266,9 +271,6 @@ export function workstation(fault = '', seed = 1) {
             tell({ answer });
         }
     };
-    // value: the first plan of a computer whose list of software still comes.
-    const listless = () =>
-        fault.endsWith('coming') && engine.of('machinefile.plan').length === 1;
     const transport: typeof engine.transport = (call, input, heard, word) => {
         const stop = engine.transport(call, input, heard, word);
         const tell: Tell = (data) => {
@@ -281,7 +283,7 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
-            } else if (call === 'machinefile.plan' && listless()) {
+            } else if (unlisted(fault, call, guest.id)) {
                 tell({ failure: { code: refusals.listDownloading, when: 'not yet' } });
             } else {
                 tell({ answer: reply(call, String(input.key)) });

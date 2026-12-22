@@ -36,13 +36,29 @@ describe('plainly', () => {
         // Given - a titled plugin, one with no title, and the same install with and without an administrator
         const [entry] = engine.library;
         const git = { plugin: '@spwn/git', says: 'x', version: 'chosen at install' };
-        const parts = [{ ...git, root: true as const }, git, { plugin: '@spwn/job-workspace', says: 'y' }];
-        const titled = entry && { ...entry, kind: 'plugin' as const, name: '@spwn/git', title: 'Git' };
-        const lines = plainly({ ...plan, steps: [], holds: { file: undefined, parts } }, titled ? [titled] : []);
+        const parts = [
+            { ...git, root: true as const },
+            git,
+            { plugin: '@spwn/job-workspace', says: 'y' },
+        ];
+        const titled = entry && {
+            ...entry,
+            kind: 'plugin' as const,
+            name: '@spwn/git',
+            title: 'Git',
+        };
+        const lines = plainly(
+            { ...plan, steps: [], holds: { file: undefined, parts } },
+            titled ? [titled] : [],
+        );
 
         // Then - each is a sentence, and the mark of an administrator is never folded into the other line
         expect(lines).toStrictEqual([
-            { note: 'needs administrator rights', text: 'Install Git, newest version', tone: 'warn' },
+            {
+                note: 'needs administrator rights',
+                text: 'Install Git, newest version',
+                tone: 'warn',
+            },
             { text: 'Install Git, newest version' },
             { text: 'Install Job workspace' },
         ]);

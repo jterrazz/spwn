@@ -63,7 +63,11 @@ describe('coming', () => {
         void once(
             { timer, transport: engine.transport, waits },
             { call: CALL, input: { machine: 'lab' }, word: {} },
-            { coming: (says) => own.push(says) },
+            {
+                coming: (says) => {
+                    own.push(says);
+                },
+            },
         );
         timer.pass(1500);
         engine.of(CALL)[0]?.tell(coming);

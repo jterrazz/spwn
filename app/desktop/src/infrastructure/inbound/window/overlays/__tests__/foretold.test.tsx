@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { difference, seenDigest } from './foreseen.ts';
-import { digest } from './oneclick.ts';
+import { digest, listed } from './oneclick.ts';
 import { spawn } from './pressed.tsx';
 
 // value: the sentence in the sheet itself. The window also speaks it to a screen reader.
@@ -17,7 +17,7 @@ describe('foretold', () => {
         // Then - the sheet holds nothing back, and the plan the engine compared is the one applied
         expect(sheet).toMatch(/Install 2 tools.*ruff · setup.*One click covers this list/u);
         expect(sheet).toMatch(
-            /administrator rights inside the new computer.*what the image already holds/u,
+            /administrator rights inside the new computer.*what the image already holds/su,
         );
         expect(header).toContain('Ready');
         expect(engine.of('machinefile.covered')).toHaveLength(1);
@@ -70,8 +70,10 @@ describe('foretold', () => {
             await visitor.see(content("Now: Downloading Ubuntu's list of software"));
             waiting = document.querySelector('main')?.textContent ?? '';
             notices = document.querySelectorAll('.row.waiting').length;
+            listed.add('lab-2');
             time.pass(1000);
             await visitor.see(button('Apply 3 steps', { exact: false }));
+            listed.clear();
             asked = document.querySelector('[role=alertdialog]')?.textContent ?? '';
             page = document.querySelector('main')?.textContent ?? '';
         });
@@ -152,7 +154,7 @@ describe('foretold', () => {
 
         // Then - the sheet says so, and the press ties and installs nothing
         expect(sheet).toMatch(
-            /You then review the rest:.*Install 2 tools.*Runs a script from tools\.example.*Details.*serves/u,
+            /You then review the rest:.*Install 2 tools.*Runs a script from tools\.example.*Details.*serves/su,
         );
         expect(page).toContain('could be read only once the computer was running');
         expect(engine.of('machines.create')[0]?.input).not.toHaveProperty('preview');

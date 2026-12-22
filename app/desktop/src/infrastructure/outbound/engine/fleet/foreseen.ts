@@ -1,5 +1,10 @@
 import type { Change } from '../../../../application/fleet/changed.ts';
-import type { Brought, Foreseen, Unknown, Written } from '../../../../application/fleet/foreseen.ts';
+import type {
+    Brought,
+    Foreseen,
+    Unknown,
+    Written,
+} from '../../../../application/fleet/foreseen.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { once } from '../deadline.ts';

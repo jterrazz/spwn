@@ -84,9 +84,9 @@ async function questioned(
         return await reviewed(call, view, fleet, attempt);
     }
     let came = false;
-    const coming = (doing: string): void => {
+    const coming = (list: string): void => {
         came = true;
-        step({ ...preparing, doing });
+        step({ ...preparing, doing: list });
     };
     try {
         const act = await reviewed(call, view, fleet, { ...attempt, coming });

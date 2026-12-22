@@ -1,14 +1,7 @@
 import type { Fleet, Guest, Job, Preview, Ran } from './gateway.ts';
 import type { Operation } from './model.ts';
 import { reviewedPlans } from './reviewed.ts';
-import {
-    awaiting,
-    checkedSetup,
-    failedSetup,
-    installingAt,
-    preparing,
-    STAGES,
-} from './stage.ts';
+import { awaiting, checkedSetup, failedSetup, installingAt, preparing, STAGES } from './stage.ts';
 import type { Setup } from './stage.ts';
 import { surprises } from './surprise.ts';
 import type { View } from './viewed.ts';
@@ -98,10 +91,7 @@ function confirmed(
 
 // invariant: with a preview the engine alone holds the real plan to what was shown. Without one, the window lets
 // invariant: through only the installs it can name itself.
-async function compared(
-    fleet: Engine,
-    { guest, job, press, tell }: Approval,
-): Promise<Compared> {
+async function compared(fleet: Engine, { guest, job, press, tell }: Approval): Promise<Compared> {
     const { foreseen } = job;
     const hearing = {
         coming: (doing: string): void => {
@@ -109,11 +99,7 @@ async function compared(
         },
     };
     if (foreseen !== undefined && press !== undefined && fleet.covered !== undefined) {
-        const answer = await fleet.covered(
-            guest.id,
-            { digest: foreseen.digest, press },
-            hearing,
-        );
+        const answer = await fleet.covered(guest.id, { digest: foreseen.digest, press }, hearing);
         const { covered, differences, plan } = answer;
         const pause = { label: 'Paused · The plan is not the one you saw', review: true } as const;
         const fits = covered && plan.holds?.file === job.file;

@@ -154,7 +154,7 @@ function planned(view: View, target: string, name: string, plan: Plan): Said {
     const { steps } = plan;
     const told = plainly(plan, view.library);
     const where = placed(view, target).machine ? `inside ${name}, never on this Mac` : `on ${name}`;
-    const marked = told?.some(({ note }) => note !== undefined)
+    const marked = told?.some(({ note }) => note !== undefined) === true
         ? ` Marked steps need administrator rights ${where}.`
         : '';
     return plain(
@@ -169,7 +169,12 @@ function planned(view: View, target: string, name: string, plan: Plan): Said {
         },
         {
             consequences: told ?? steps.map((step) => ({ text: step })),
-            ...(told === undefined ? {} : { exact: steps, ...(plan.holds?.file === undefined ? {} : { file: plan.holds.file }) }),
+            ...(told === undefined
+                ? {}
+                : {
+                      exact: steps,
+                      ...(plan.holds?.file === undefined ? {} : { file: plan.holds.file }),
+                  }),
         },
     );
 }
