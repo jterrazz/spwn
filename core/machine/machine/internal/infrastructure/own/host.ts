@@ -251,7 +251,8 @@ export class Host {
         if (!(await this.made(context, name))) {
             throw noMachine.of(name);
         }
-        return await (await this.open(context)).console(context, name, lines);
+        const opened = await this.open(context);
+        return await opened.console(context, name, lines);
     }
 
     async mark(context: Context, name: string, image: string): Promise<void> {
@@ -274,12 +275,10 @@ export class Host {
         await this.follow?.(context, before, name).catch(() => undefined);
     }
 
-    async creation(context: Context, id: string): Promise<string> {
-        return await creationHeld(context, this.book, id);
-    }
+    readonly creation = creationHeld.bind(undefined, this);
 
     async made(context: Context, name: string): Promise<boolean> {
-        return (await this.book.get(context, name))[1];
+        return (await this.creation(context, name)) !== '';
     }
 
     async spell(context: Context): Promise<void> {

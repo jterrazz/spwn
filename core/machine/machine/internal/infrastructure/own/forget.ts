@@ -50,11 +50,11 @@ export async function forgettable(
 
 // value: the creation of a machine as its record says; empty when no record does.
 export async function creationHeld(
+    host: { readonly book: Book<Record> },
     context: Context,
-    book: Book<Record>,
     id: string,
 ): Promise<string> {
-    const [kept] = await book.get(context, id);
+    const [kept] = await host.book.get(context, id);
     return kept === undefined ? '' : creationIn(kept);
 }
 
