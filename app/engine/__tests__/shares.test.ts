@@ -128,14 +128,13 @@ describe('shares', () => {
             async (path) => {
                 const { ended, socket } = await silent(path);
                 const piece = Buffer.alloc(mebibyte / 4, 'a');
-                const more = (): void => {
-                    if (!socket.destroyed) {
-                        socket.write(piece, more);
-                    }
-                };
 
-                // When - it writes on, and another program asks once it was closed
-                more();
+                // When - it writes 8 MiB, a quarter of one at a time, and another program asks once it was closed
+                for (let sent = 0; sent < 32 && !socket.destroyed; sent += 1) {
+                    socket.write(piece);
+                    await Bun.sleep(1);
+                }
+                socket.end();
                 const read = await ended;
                 pid = 8;
                 return { other: await asked(path, status), read };

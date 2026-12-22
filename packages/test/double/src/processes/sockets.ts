@@ -9,8 +9,10 @@ import type { Processes } from './table.ts';
 // nothing, its end once the dialler hangs up, and the dialler's user as its peer.
 export interface Connection {
     readonly close: () => void;
+    readonly cut: () => void;
     readonly raw: object;
     readonly read: () => Promise<Uint8Array | undefined>;
+    readonly waiting: () => number;
     readonly write: (bytes: Uint8Array) => void;
 }
 
