@@ -37,7 +37,7 @@ messages:
     - {
           id: editor-default,
           exit: 0,
-          says: 'opening {editor}; to use another editor, write its path as `editor` under `cli` in {file}',
+          says: 'opening {file} in {editor}; to use another editor, write its path in that file as `editor`',
       }
     - { id: use-renamed, exit: 0, says: 'this terminal used {before}, now named {machine}' }
 words:

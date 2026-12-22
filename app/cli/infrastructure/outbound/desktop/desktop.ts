@@ -22,7 +22,7 @@ export function wordsOf(background: boolean): readonly string[] {
 
 // invariant: the file of the configuration is read in the folder the command line runs in, by a descriptor opened on
 // it with no link followed, a plain file alone, and never past its bound; one that is not there is no section.
-function fileIn(kernel: Kernel, folder: string): Parameters<typeof fileConfiguration>[0] {
+export function fileIn(kernel: Kernel, folder: string): Parameters<typeof fileConfiguration>[0] {
     return {
         read: async (_context, name, most) => {
             const path = join(folder, name);
@@ -66,16 +66,15 @@ async function sectionIn(kernel: Kernel, folder: string, uid: number, context: C
     return sections.get(cliSection.name);
 }
 
-// value: the file a person names an editor of their own in, empty once it names one.
-export function editorUnset(
+// value: whether the file of the project names an editor.
+export async function editorSet(
     kernel: Kernel,
     folder: string,
     uid: number,
-): (context: Context) => Promise<string> {
-    return async (context) => {
-        const own = await sectionIn(kernel, folder, uid, context);
-        return own?.has('editor') === true ? '' : join(folder, 'configuration.yaml');
-    };
+    context: Context,
+): Promise<boolean> {
+    const own = await sectionIn(kernel, folder, uid, context);
+    return own?.has('editor') === true;
 }
 
 // invariant: the program `open` runs is the key `desktop` of the command line's section and the editor of `preferences

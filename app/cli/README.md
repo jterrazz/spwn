@@ -80,7 +80,8 @@ run the executable in several terminals at once.
   The project can replace `/usr/bin/open` via `cli.desktop`. A relative program
   path or a failed launch can stop the command. Check `spwn status` for readiness.
 - `preferences edit` requires all three streams to be terminals. It runs the
-  editor `cli.editor` names, `/usr/bin/nano` by default, on your
+  editor your preferences name as `editor`, else `cli.editor`, else
+  `/usr/bin/nano`, on your
   `~/.config/<leaf>/preferences.yaml`. Spwn makes the folder and never the file.
   `$EDITOR` is not read: while the default stands, the command says which editor
   opens and the file that names another. The [editor adapter](infrastructure/outbound/terminal/seat.ts)

@@ -26,7 +26,8 @@ import { placing } from './application/command/placed.ts';
 import { Run } from './application/command/run.ts';
 import { closed } from './application/gateway/engine.ts';
 import { Json } from './infrastructure/outbound/data/json.ts';
-import { configuredIn, editorUnset, Opener } from './infrastructure/outbound/desktop/desktop.ts';
+import { configuredIn, Opener } from './infrastructure/outbound/desktop/desktop.ts';
+import { editorsOf } from './infrastructure/outbound/desktop/editors.ts';
 import { Alone } from './infrastructure/outbound/engine/alone.ts';
 import { dialBound, Socket } from './infrastructure/outbound/engine/engine.ts';
 import { attended } from './infrastructure/outbound/terminal/attended.ts';
@@ -222,10 +223,11 @@ async function runOf(): Promise<Run> {
     const [answers = pipe, reader = pipe] = streams
         .slice(1)
         .map((told) => ('value' in told && told.value ? person : pipe));
+    const editors = editorsOf({ folder: here, home: home() ?? '', kernel, uid: kernel.self.uid });
     return new Run({
         ...choicesOf({ home: home() ?? '', kernel, state: place, system }),
         ...attended({
-            editor: configuredIn(kernel, here, kernel.self.uid, 'editor'),
+            editor: editors.editor,
             home: home() ?? '',
             program,
             state: place,
@@ -248,7 +250,7 @@ async function runOf(): Promise<Run> {
         header: new Header({ err, hour, reader, said }),
         name: named,
         named: (asked) => program.named(asked),
-        unset: editorUnset(kernel, here, kernel.self.uid),
+        unset: editors.unset,
         ...(sitting ? { importing: announceImport } : {}),
         needsTerminal: said['needs-terminal'],
         notOpen: said['not-open'],

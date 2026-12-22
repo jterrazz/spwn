@@ -12,7 +12,7 @@ export const cliSection = declare('cli', 'The programs the command line runs for
     },
     editor: {
         default: '/usr/bin/nano',
-        help: 'the editor preferences edit runs at your terminal, by its path from the root and plain words, handed your preferences file last',
+        help: 'the editor preferences edit runs at your terminal when your preferences name no `editor`, by its path from the root and plain words, handed your preferences file last',
         json: 'editor',
         kind: 'text',
     },

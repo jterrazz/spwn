@@ -14,7 +14,7 @@ import {
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { editorUnset } from '../../../infrastructure/outbound/desktop/desktop.ts';
+import { editorsOf } from '../../../infrastructure/outbound/desktop/editors.ts';
 import { answering, homeOf, left, seatIn } from '../__setup__/device.ts';
 
 afterEach(left);
@@ -71,7 +71,7 @@ function offered(script: string, written: RegExp): readonly string[] {
     return [...script.matchAll(written)].map((one) => one.groups?.words ?? '').toSorted();
 }
 
-// invariant: the shipped command line opens the owner's preferences in the editor the configuration names, at his
+// invariant: the shipped command line opens the owner's preferences in the editor they name, or the configuration, at his
 // terminal alone, and writes nothing of them itself (audit C08).
 describe('attended', () => {
     test('the editor is handed the file last, at the terminal, and what it saved is kept word for word, valid or not', async () => {
@@ -91,22 +91,57 @@ describe('attended', () => {
         expect(statSync(folder).mode % 0o1000).toBe(0o700);
     });
 
-    test('the editor that opens by default is said first, with the file that names another, and one chosen is not', async () => {
-        // Given - a home whose configuration names no editor, and one whose configuration names one
-        const unset = homeOf();
-        const chosen = homeOf();
-        editing(chosen, 'exit 0');
+    test('the preferences name the editor first, then the configuration, and the file that opens is where to name one', async () => {
+        // Given - a home for each place an editor is named in, or is not
         const kernel = realKernel(ending);
-        const told = async (home: string) =>
-            await editorUnset(kernel, home, kernel.self.uid)(background());
+        const asked = async (own: string, configured: string) => {
+            const home = homeOf();
+            mkdirSync(dirname(join(home, place)), { recursive: true });
+            writeFileSync(join(home, place), own);
+            writeFileSync(join(home, 'configuration.yaml'), configured);
+            const of = editorsOf({ folder: home, home, kernel, uid: kernel.self.uid });
+            const [editor, unset] = [await of.editor(background()), await of.unset(background())];
+            return [editor, unset.replace(home, '~')];
+        };
+        const configured = 'cli:\n    editor: /usr/bin/ed\n';
 
-        // When - each is asked for the file to name one in, and the chosen one opens
-        const files = [await told(unset), await told(chosen)];
-        const seat = seatIn(chosen);
-        await seat.typed('preferences edit', '');
+        // When - each is asked for its editor, and for the file to name one in
+        const told = [
+            await asked('editor: /usr/bin/vim -n\n', configured),
+            await asked('editor: /usr/bin/vim\n', ''),
+            await asked('tint: you\n', configured),
+            await asked('tint: you\n', ''),
+            await asked('editor: [vim]\n', ''),
+            await asked(': [ not yaml\n', configured),
+        ];
 
-        // Then - only the first has one to name, and nothing is said of the chosen one
-        expect(files).toStrictEqual([join(unset, 'configuration.yaml'), '']);
+        // Then - the preferences win, what cannot be read in them names none, and only a default has a file to name
+        expect(told).toStrictEqual([
+            ['/usr/bin/vim -n', ''],
+            ['/usr/bin/vim', ''],
+            ['/usr/bin/ed', ''],
+            ['/usr/bin/nano', `~/${place}`],
+            ['/usr/bin/nano', `~/${place}`],
+            ['/usr/bin/ed', ''],
+        ]);
+    });
+
+    test('an editor of the preferences opens them, whatever the environment and the configuration say', async () => {
+        // Given - a home whose preferences name an editor, whose configuration names another
+        const home = homeOf();
+        editing(home, 'printf wrong > "$2"');
+        const own = join(home, 'own');
+        writeFileSync(own, '#!/bin/sh\necho "tint: you" >> "$1"\n');
+        chmodSync(own, 0o755);
+        mkdirSync(dirname(join(home, place)), { recursive: true });
+        writeFileSync(join(home, place), `editor: ${own}\n`);
+
+        // When - the preferences are edited
+        const seat = seatIn(home);
+        const { exit } = await seat.typed('preferences edit', '');
+
+        // Then - it is the preferences' own that opened, and nothing is said of another
+        expect([exit, preferencesOf(home)]).toStrictEqual([0, `editor: ${own}\ntint: you\n`]);
         expect(seat.shown()).not.toContain('to use another editor');
     });
 

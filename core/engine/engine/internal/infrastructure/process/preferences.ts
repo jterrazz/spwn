@@ -3,7 +3,12 @@ import { held } from '../../../../../kernel/failure/failure.ts';
 import { plain } from '../../../../../kernel/schema/schema.ts';
 import { noFile, noFolder } from '../../../../system/contract/errors.ts';
 import type { Files } from '../../../../system/contract/files.ts';
-import { badPreferences, unreadablePreferences } from '../../../contract/preferences.ts';
+import {
+    badPreferences,
+    editorKey,
+    targetKey,
+    unreadablePreferences,
+} from '../../../contract/preferences.ts';
 import type { Names } from '../../application/gateway/preferences.ts';
 
 // value: the most bytes the preferences file is read at.
@@ -42,7 +47,7 @@ export function preferenceTarget(home: () => Promise<Files>, path: string) {
     return async (context: Context): Promise<unknown> => {
         try {
             const read = await values(context, home, path);
-            return read?.get('device-target');
+            return read?.get(targetKey);
         } catch {
             return undefined;
         }
@@ -54,7 +59,7 @@ export function preferenceNames(home: () => Promise<Files>, path: string): Names
         if (said === undefined) {
             return [[], false];
         }
-        const names = [...said.keys()].filter((name) => name !== 'device-target');
+        const names = [...said.keys()].filter((name) => name !== targetKey && name !== editorKey);
         return [names.toSorted((one, other) => Number(one > other) - Number(one < other)), true];
     };
 }
