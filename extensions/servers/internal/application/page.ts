@@ -18,7 +18,7 @@ export function servers(answer: string): Document {
         blocks: [
             table({
                 columns: ['Machine', 'Check', 'Answers', 'Health'],
-                none: 'This machine is no server: Spwn neither starts it with its Mac nor watches it.',
+                none: 'This machine is not marked as a server.',
                 rows: read.servers.map((server) => [
                     named({ label: server.machine, mark: 'server' }),
                     text({ quiet: true, text: server.check === '' ? 'none set' : server.check }),
