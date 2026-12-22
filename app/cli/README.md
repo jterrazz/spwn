@@ -57,8 +57,10 @@ the machine is said first on stderr. `--json` keeps stdout to the answer and
 names the machine in it.
 
 Each terminal keeps [its own choice](infrastructure/outbound/uses/uses.ts), by
-its session and in this channel's folder. `use` saves a name without checking it
-and `use -` returns to the previous one. A new terminal starts on This Mac.
+its session and in this channel's folder, until the computer restarts. `use`
+refuses a machine that does not exist and lists those that do. With the app
+closed it keeps the name and says that it was not checked. `use -` returns to
+the previous one. A new terminal starts on This Mac.
 A command whose input and errors are both redirected runs in no terminal.
 It ignores the choice, and `use dev` is refused there: scripts name `--on`.
 `--all` and `--with-machines` of `settings set` and `settings unset` win too.

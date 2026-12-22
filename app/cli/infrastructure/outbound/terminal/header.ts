@@ -43,11 +43,21 @@ export class Header implements Said {
         );
     }
 
+    // invariant: a machine kept without being checked is said in one line, in the accent for a person, plain for a pipe.
+    unchecked(machine: string): void {
+        this.line((this.said['use-unchecked']?.says ?? '').replaceAll('{machine}', machine));
+    }
+
     // invariant: the rename is said in one line before the header, in the accent for a person, plain for a pipe.
     renamed(before: string, machine: string): void {
-        const said = (this.said['use-renamed']?.says ?? '')
-            .replaceAll('{before}', before)
-            .replaceAll('{machine}', machine);
+        this.line(
+            (this.said['use-renamed']?.says ?? '')
+                .replaceAll('{before}', before)
+                .replaceAll('{machine}', machine),
+        );
+    }
+
+    private line(said: string): void {
         this.err.write(this.reader === person ? `${accent}${said}${reset}\n` : `${said}\n`);
     }
 }

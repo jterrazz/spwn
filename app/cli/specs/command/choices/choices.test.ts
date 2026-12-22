@@ -238,7 +238,7 @@ describe('choices', () => {
         ]);
     });
 
-    // invariant: `use` is answered by the command line alone, with Spwn closed as open: it asks no engine. Bare, it
+    // invariant: `use` is answered by the command line, with Spwn closed as open. Bare, it
     // says This Mac in a terminal that chose none; it keeps the machine named for this terminal alone, `-` goes back to
     // the one before and forth again, This Mac is no machine, and `-` in a terminal that used no other is refused.
     test('testUseKeepsTheMachineOfThisTerminalWithSpwnClosed', async () => {
@@ -253,7 +253,7 @@ describe('choices', () => {
         for (const [at, ...args] of [
             ['t1', 'use'],
             ['t1', 'use', '-'],
-            ['t1', 'use', 'mini/build'],
+            ['t1', 'use', 'build'],
             ['t2', 'use'],
             ['t1', 'use'],
             ['t1', 'use', '-'],
@@ -268,21 +268,23 @@ describe('choices', () => {
             ran.push([exit, codeOf(out.said.trim())]);
         }
 
-        // Then - each says its choice, the refusals by their code, and no engine was asked
+        // Then - each says its choice, the refusals by their code, and the engine was asked only for its machines
         expect(ran).toStrictEqual([
             [0, said('t1', 'This Mac', '', '')],
             [2, 'engine.none-before'],
-            [0, said('t1', 'mini/build', 'This Mac', since)],
+            [0, said('t1', 'build', 'This Mac', since)],
             [0, said('t2', 'This Mac', '', '')],
-            [0, said('t1', 'mini/build', 'This Mac', since)],
-            [0, said('t1', 'This Mac', 'mini/build', since)],
-            [0, said('t1', 'mini/build', 'This Mac', since)],
-            [0, said('t1', 'This Mac', 'mini/build', since)],
+            [0, said('t1', 'build', 'This Mac', since)],
+            [0, said('t1', 'This Mac', 'build', since)],
+            [0, said('t1', 'build', 'This Mac', since)],
+            [0, said('t1', 'This Mac', 'build', since)],
             [0, said('', 'This Mac', '', '')],
             [2, 'engine.no-terminal'],
             [2, 'engine.no-terminal'],
         ]);
-        expect(asked).toStrictEqual([]);
+        expect(new Set(asked.map((words) => words.join(' ')))).toStrictEqual(
+            new Set(['machines list']),
+        );
         const state = stateIn(home);
         expect([
             permissions(join(state, 'use', 't1')),

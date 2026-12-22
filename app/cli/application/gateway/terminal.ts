@@ -26,8 +26,9 @@ export type Shells = { readonly script: (shell: string) => string | undefined };
 export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
 
 // value: what is said before the answer of a command `use` redirected: the machine it runs on, and the hour it was
-// chosen; or that the machine it chose was renamed.
+// chosen; that the machine it chose was renamed; or that the one it chooses could not be checked.
 export type Header = {
     readonly renamed: (before: string, machine: string) => void;
+    readonly unchecked: (machine: string) => void;
     readonly working: (machine: string, since: Date) => void;
 };
