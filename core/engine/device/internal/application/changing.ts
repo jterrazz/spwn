@@ -1,0 +1,158 @@
+import type { Plan } from '../../../../kernel/call/meta.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Entry, ForgetInput, PairInput } from '../../contract/device.ts';
+import { ambiguous, duplicate, unchecked, unknown } from '../../contract/modes.ts';
+import { Book, next } from '../domain/book.ts';
+import { channels, named, publicOf, read } from '../domain/key.ts';
+import type { Given, Standing, Trust } from './trust.ts';
+
+// value: a moment as Go's `time.RFC3339` writes it in UTC, truncated to the second.
+function rfc3339(moment: Date): string {
+    return `${moment.toISOString().slice(0, 19)}Z`;
+}
+
+// value: what the owner is asked to let in: the device, its key's fingerprint and its channels.
+function letting(entry: Entry): string {
+    return `let ${entry.name} (${entry.fingerprint}) into this Mac by ${entry.channels.join(', ')}`;
+}
+
+// value: what a pairing does to a list another program changed, none for a list as this Mac left it: it starts again,
+// and every device it names is let go, each by its name.
+function restarting({ book, changed }: Standing): readonly string[] {
+    if (!changed) {
+        return [];
+    }
+    const names = book.devices.map((one) => one.name);
+    const gone =
+        names.length === 0
+            ? 'no device can be read on it'
+            : `${String(names.length)} on it let go: ${names.join(', ')}`;
+    return [`start the list of devices again, since it was changed outside Spwn, ${gone}`];
+}
+
+// invariant: the sheet of a pairing says all the owner accepts by it, a list that starts again first.
+export function asking({ entry, standing }: Admitting): string {
+    return [...restarting(standing), letting(entry)].join('; ');
+}
+
+// value: a pairing before its owner is asked: the book it would write, the entry it adds, the book as it stands, and
+// whether this Mac holds a key yet.
+export type Admitting = {
+    readonly admitted: Book;
+    readonly entry: Entry;
+    readonly keyed: boolean;
+    readonly standing: Standing;
+};
+
+// value: the entry a pairing would add to the book, over the book it would be added to, or the refusal it would
+// meet before the owner is asked: a name, a key or a channel that is not one, a name taken, a book unchecked. This
+// Mac's key is looked for, and never made here.
+export async function admitting(
+    given: Given,
+    trust: Trust,
+    context: Context,
+    input: PairInput,
+): Promise<Admitting> {
+    named(input.name);
+    const fingerprint = read(given.crypto, input.key, input.name);
+    const chosen = channels(input.channels, given.families());
+    const line = await trust.kept(context);
+    const own = line === undefined ? undefined : publicOf(given.crypto, line);
+    const standing = await trust.stand(context);
+    if (standing.unchecked) {
+        throw unchecked.of(input.name);
+    }
+    if (await given.routes.has(context, input.name)) {
+        throw duplicate.of(input.name);
+    }
+    const base = standing.changed ? new Book(given.crypto) : standing.book;
+    const entry: Entry = {
+        name: input.name,
+        fingerprint,
+        channels: chosen,
+        added: rfc3339(given.clock.now()),
+        seal: '',
+    };
+    const admitted = base.admit(entry, own?.fingerprint ?? '', own?.point);
+    return { admitted, entry, keyed: line !== undefined, standing };
+}
+
+// invariant: the plan of a pairing is refused where the pairing would be before it asks, says the key's fingerprint
+// and every channel it would open, and never asks the owner nor makes this Mac's key. A book another program changed
+// starts again, so the plan says it first, with every device let go.
+export async function pairPlan(
+    given: Given,
+    trust: Trust,
+    context: Context,
+    input: PairInput,
+): Promise<Plan> {
+    const { entry, keyed, standing } = await admitting(given, trust, context, input);
+    return {
+        steps: [
+            ...restarting(standing),
+            ...(keyed ? [] : ["make this Mac's key, which it does not hold yet"]),
+            'ask you at this Mac',
+            letting(entry),
+        ],
+        writes: [
+            ...(keyed ? [] : ["this Mac's key"]),
+            'the list of paired devices',
+            "its head in this Mac's keychain",
+        ],
+    };
+}
+
+// value: what a forgetting would take: the route of a linked Mac, or a paired device and the book left without it.
+export async function forgetting(
+    given: Given,
+    trust: Trust,
+    context: Context,
+    name: string,
+): Promise<undefined | { readonly channels: readonly string[]; readonly left: Book }> {
+    const standing = await trust.stand(context);
+    const paired = standing.book.devices.find((row) => row.name === name);
+    if (await given.routes.has(context, name)) {
+        if (paired !== undefined) {
+            throw ambiguous.of(name);
+        }
+        return undefined;
+    }
+    if (standing.unchecked) {
+        throw unchecked.of(name);
+    }
+    if (standing.changed) {
+        throw unknown.of(name);
+    }
+    const [rest, forgot] = standing.book.forget(name);
+    if (!forgot) {
+        throw unknown.of(name);
+    }
+    return {
+        channels: paired?.channels ?? [],
+        left: rest.with(next(standing.head.generation)),
+    };
+}
+
+// invariant: the plan of a forgetting says which of the two it is, a route or an admission, and changes neither.
+export async function forgetPlan(
+    given: Given,
+    trust: Trust,
+    context: Context,
+    input: ForgetInput,
+): Promise<Plan> {
+    const taken = await forgetting(given, trust, context, input.device);
+    const unchanged = 'SSH access is unchanged, on both sides';
+    return taken === undefined
+        ? {
+              steps: [`forget the way from this Mac to ${input.device}`, unchanged],
+              writes: [`the address of ${input.device}`],
+          }
+        : {
+              steps: [
+                  `stop ${input.device} from reaching this Mac by ${taken.channels.join(', ')}`,
+                  'it is let in again only by a new pairing, asked at this Mac',
+                  unchanged,
+              ],
+              writes: ['the list of paired devices', "its head in this Mac's keychain"],
+          };
+}

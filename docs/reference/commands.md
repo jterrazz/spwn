@@ -83,15 +83,15 @@ Ordinary answers go to stdout and text refusals to stderr. For ordinary call res
 
 ## devices
 
-| Command                             | Call             | Link eligibility | Takes        | Options                               |
-| ----------------------------------- | ---------------- | ---------------- | ------------ | ------------------------------------- |
-| `spwn devices forget`               | `devices.forget` | No               | `<device>`   | `--confirm <device>`                  |
-| `spwn devices key`                  | `devices.key`    | No               |              |                                       |
-| `spwn devices link`                 | `devices.link`   | No               | `<name>`     |                                       |
-| `spwn devices list`, `spwn devices` | `devices.list`   | No               |              |                                       |
-| `spwn devices pair`                 | `devices.pair`   | No               | `<name>`     | `--key <key>` `--channels <channels>` |
-| `spwn devices reach`                | `devices.reach`  | No               | `<device>`   |                                       |
-| `spwn devices show`                 | `devices.show`   | No               | `[<device>]` |                                       |
+| Command                             | Call             | Link eligibility | Takes        | Options                                        |
+| ----------------------------------- | ---------------- | ---------------- | ------------ | ---------------------------------------------- |
+| `spwn devices forget`               | `devices.forget` | No               | `<device>`   | `--plan` `--confirm <device>`                  |
+| `spwn devices key`                  | `devices.key`    | No               |              |                                                |
+| `spwn devices link`                 | `devices.link`   | No               | `<name>`     | `--plan`                                       |
+| `spwn devices list`, `spwn devices` | `devices.list`   | No               |              |                                                |
+| `spwn devices pair`                 | `devices.pair`   | No               | `<name>`     | `--key <key>` `--channels <channels>` `--plan` |
+| `spwn devices reach`                | `devices.reach`  | No               | `<device>`   |                                                |
+| `spwn devices show`                 | `devices.show`   | No               | `[<device>]` |                                                |
 
 ## extensions
 
