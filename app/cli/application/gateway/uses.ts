@@ -6,7 +6,9 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 export const terminalName = /^[\w-]{1,64}$/u;
 
 // value: why a choice was refused when its file is there and is not one whole choice: another may replace it.
-export class Broken extends Error {}
+export class BrokenError extends Error {
+    override readonly name = 'BrokenError';
+}
 
 // value: the choices of the terminals, kept by the name of each: the one a terminal made, none when it made none;
 // the choice written whole; and the new name of a machine renamed while a choice that names it was held, none when it
