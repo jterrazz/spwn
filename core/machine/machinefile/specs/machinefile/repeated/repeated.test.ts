@@ -1,0 +1,80 @@
+import { settled } from '@spwn/test/double';
+
+import { witnessOf } from '../../../../../engine/host/told.ts';
+import { moving } from '../../../../../extension/filed.ts';
+import { defineKey } from '../../../../../extension/key.ts';
+import type { Key, Prepared } from '../../../../../extension/key.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { wire } from '../../../../../kernel/schema/schema.ts';
+import { writes } from '../../../../../kernel/step/step.ts';
+import { compose } from '../../../composition.ts';
+import { machineOf, projectOf, refusedOf, shownDigest } from '../__setup__/proofs.ts';
+
+const copies = 'the install can also replace libtool';
+const silent = 'one source of packages did not answer';
+const plain = 'a program is using the tool';
+
+// value: a key that carries out its own one step, as the key `plugins` does, and is refused: its plan says a sentence of
+// copies, one of a silent source and one of neither, each told by its kind; `starts` is whether the step was started.
+function refused(starts: boolean): Key {
+    const prepare = async (context: Context): Promise<Prepared> => {
+        witnessOf(context)?.replaces(copies);
+        witnessOf(context)?.silent(silent);
+        return await Promise.resolve({
+            carry: async (carrying: Context) => {
+                if (starts) {
+                    witnessOf(carrying)?.begins();
+                }
+                return await Promise.resolve([[], new Error('the manager stopped')] as const);
+            },
+            notices: [copies, silent, plain],
+            removes: [],
+            steps: [writes('install the tool', ['install', 'tool'])],
+        });
+    };
+    return moving(
+        defineKey({ items: (one: string) => [one], name: 'apps', prepare, wanted: wire.text() }),
+        prepare,
+    );
+}
+
+// value: the first line of the refusal of an act on a machine that follows a file of that key alone.
+async function told(act: string, starts: boolean): Promise<string | undefined> {
+    const project = await projectOf({ Machinefile: 'apps: tool\n' });
+    const dev = machineOf('dev', compose(project.files, [refused(starts)], undefined));
+    const on = ['machinefile', act, '--on', 'dev', '--yes'];
+    await dev.command('machinefile', 'follow', '--on', 'dev', 'Machinefile');
+    const seen = shownDigest(refusedOf(await dev.command(...on)));
+    return refusedOf(await dev.command(...on, '--seen', seen)).split('\n')[0];
+}
+
+// invariant: a refusal is all a person reads, so it repeats what may have been replaced, and nothing else of the plan.
+describe('repeated', () => {
+    afterEach(settled);
+
+    test.each(['apply', 'update'])(
+        'an %s refused at its first step says what that step may have replaced, and no other notice',
+        async (act) => {
+            // Given - a plan of one step, which says copies, a silent source and a program at work
+
+            // When - the step starts and is refused
+            const says = await told(act, true);
+
+            // Then - the refusal holds the sentence of copies alone
+            expect(says).toBe(`machinefile.step-failed: apps: the manager stopped; ${copies}`);
+        },
+    );
+
+    test.each(['apply', 'update'])(
+        'an %s refused before any step started repeats no notice',
+        async (act) => {
+            // Given - the same plan
+
+            // When - it is refused with no step started
+            const says = await told(act, false);
+
+            // Then - the refusal holds the failure alone
+            expect(says).toBe('machinefile.step-failed: apps: the manager stopped');
+        },
+    );
+});
