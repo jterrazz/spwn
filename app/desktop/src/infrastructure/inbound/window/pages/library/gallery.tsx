@@ -5,6 +5,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 
 import type { LibraryEntry } from '../../../../../application/fleet/model.ts';
 import type { Read } from '../../../../../application/fleet/read.ts';
+import { servedOf } from '../../../../../application/fleet/read.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Bar, View } from './bar.tsx';
 import { Card } from './card.tsx';
@@ -23,10 +24,12 @@ function Carded({
     entry,
     every,
     job = false,
+    told,
 }: {
     readonly entry: LibraryEntry;
     readonly every: Galleried;
     readonly job?: boolean;
+    readonly told: boolean;
 }): ReactElement {
     return (
         <Card
@@ -41,6 +44,7 @@ function Carded({
             spawn={() => {
                 every.spawn(entry);
             }}
+            told={told}
             tagged={(tag) => {
                 every.filter({ ...every.query, sector: '', tag });
             }}
@@ -48,19 +52,36 @@ function Carded({
     );
 }
 
+// value: whether a shelf holds previews alone, which is then said once above it rather than on every card.
+const previews = (entries: readonly LibraryEntry[]): boolean =>
+    entries.length > 1 && entries.every((one) => servedOf(one.proof) === 'preview');
+
+const Untried = (): ReactElement => <span className="chip pv">Preview · no verified run yet</span>;
+
 function Grid({
     entries,
     every,
+    title,
 }: {
     readonly entries: readonly LibraryEntry[];
     readonly every: Galleried;
+    readonly title?: string;
 }): ReactElement {
+    const told = previews(entries);
     return (
-        <div className="pgrid">
-            {entries.map((entry) => (
-                <Carded entry={entry} every={every} key={entry.id} />
-            ))}
-        </div>
+        <>
+            {title === undefined && !told ? null : (
+                <div className="shelved">
+                    {title === undefined ? null : <h3 className="shh">{title}</h3>}
+                    {told ? <Untried /> : null}
+                </div>
+            )}
+            <div className="pgrid">
+                {entries.map((entry) => (
+                    <Carded entry={entry} every={every} key={entry.id} told={told} />
+                ))}
+            </div>
+        </>
     );
 }
 
@@ -91,8 +112,7 @@ function Paged({
         <>
             {Array.from(Map.groupBy(shown, shelfOf), ([title, files]) => (
                 <div className="collection" key={title}>
-                    <h3 className="shh">{title}</h3>
-                    <Grid entries={files} every={every} />
+                    <Grid entries={files} every={every} title={title} />
                 </div>
             ))}
             {rest > 0 ? (
@@ -112,6 +132,7 @@ function Paged({
 
 function ShelfOf({ every, one }: { readonly every: Galleried; readonly one: Shelf }): ReactElement {
     const { sector } = one;
+    const told = previews(one.entries);
     return (
         <div className={sector === undefined ? 'shelf all' : 'shelf'} style={spanOf(one.span)}>
             <h3 className="shh">
@@ -128,9 +149,10 @@ function ShelfOf({ every, one }: { readonly every: Galleried; readonly one: Shel
                         {sector}
                     </button>
                 )}
+                {told ? <Untried /> : null}
             </h3>
             {one.entries.map((entry) => (
-                <Carded entry={entry} every={every} job key={entry.id} />
+                <Carded entry={entry} every={every} job key={entry.id} told={told} />
             ))}
         </div>
     );

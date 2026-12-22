@@ -18,6 +18,8 @@ export type Carded = {
     readonly fit: Fit;
     readonly followers: number;
     readonly job?: boolean;
+    // value: its shelf says once that everything on it is a preview.
+    readonly told?: boolean;
     readonly open: () => void;
     readonly spawn: () => void;
     readonly single: boolean;
@@ -46,16 +48,18 @@ export function Tile({ entry }: { readonly entry: LibraryEntry }): ReactElement 
 function Marks({
     entry,
     followers,
+    told,
 }: {
     readonly entry: LibraryEntry;
     readonly followers: number;
+    readonly told: boolean;
 }): ReactElement {
     const licence = servedOf(entry.licence);
     return (
         <div className="ah">
             <Tile entry={entry} />
             <span className="sp" />
-            {servedOf(entry.proof) === 'preview' ? (
+            {servedOf(entry.proof) === 'preview' && !told ? (
                 <span
                     className="chip pv"
                     title={`Not proven by a real spawn yet${licence === undefined ? '' : `: needs ${licence.toLowerCase()}`}`}
@@ -113,6 +117,7 @@ export function Card({
     single,
     spawn,
     tagged,
+    told = false,
 }: Carded): ReactElement {
     const tags = freeTags(entry);
     const plain = servedOf(entry.shipped) === undefined;
@@ -131,7 +136,7 @@ export function Card({
             role="link"
             tabIndex={0}
         >
-            <Marks entry={entry} followers={followers} />
+            <Marks entry={entry} followers={followers} told={told} />
             {plain ? (
                 <div className="job-title">{identity(entry).title}</div>
             ) : (

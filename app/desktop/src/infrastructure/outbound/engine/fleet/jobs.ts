@@ -7,6 +7,7 @@ import type { Link } from '../watched.ts';
 import { aboutOf } from './about.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 import { defaultsOf, sizes } from './defaults.ts';
+import { foreseenOf } from './foreseen.ts';
 import type { Known } from './placed.ts';
 import { placedOf } from './placed.ts';
 
@@ -188,7 +189,10 @@ export function jobs(
     return {
         about: (file) => aboutOf(link, file),
         defaults: (file) => defaultsOf(link, file),
-        job: async (file) => await jobOf(link, file),
+        job: async (file) => {
+            const job = await jobOf(link, file);
+            return job && { ...job, foreseen: await foreseenOf(link, file, job.defaults.image) };
+        },
         verify: verifyOf(link, acting),
     };
 }

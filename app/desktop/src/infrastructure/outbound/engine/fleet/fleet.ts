@@ -10,7 +10,8 @@ import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, textOf } from './asked.ts';
-import { choicesOf, previewOf } from './choices.ts';
+import { choicesOf } from './choices.ts';
+import { plansOf } from './foreseen.ts';
 import { observed } from './devices.ts';
 import { extensionsOf, libraryOf, needsOf, operationOf, permissionsOf } from './documents.ts';
 import { accountsOf, awakeOf, networkOf, servingOf, storageOf } from './exposed.ts';
@@ -167,7 +168,7 @@ export function engineFleet(source: Link): Fleet {
             askedOnce(link, { call: 'settings.levels', what: 'plugin settings', read: choicesOf }),
         ),
         canReview: local,
-        preview: previewOf(link, (id) => targetsOf(gate.acting()).local(id)),
+        ...plansOf(link, (id) => targetsOf(gate.acting()).local(id)),
         built: gate.built,
         fresh: gate.fresh,
         device: askedOnce(link, { call: 'devices.show', read: thisDeviceOf, what: 'this device' }),

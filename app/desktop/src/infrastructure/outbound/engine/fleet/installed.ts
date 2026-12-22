@@ -77,7 +77,7 @@ function receipt(answer: unknown, machine: string): Evidence {
     const file = textOf(answer, 'file');
     const digest = textOf(answer, 'digest');
     const steps = everyOf(isObject(answer) ? answer.steps : undefined, (one) =>
-        textOf(one, 'key') === 'plugins' ? textOf(one, 'does') : undefined,
+        textOf(one, 'does'),
     );
     return file !== undefined && digest !== undefined && steps
         ? { applied: { file, digest, machine, steps } }

@@ -135,7 +135,7 @@ describe('arrival', () => {
 
         // Then - the window holds no secret and claims nothing before the check
         expect(calls).toStrictEqual(['terminal lab-2']);
-        expect(command).toContain('In the terminal, run claude auth login');
+        expect(command).toContain('Paste this in the terminal, press Return and follow what it says.claude auth login');
         expect(still).toContain('Claude');
         expect(after).toContain('Ready.');
     });
@@ -167,5 +167,17 @@ describe('arrival', () => {
         // Then - its usual page, with nothing left to continue
         expect(seen).toContain('Lab');
         expect(seen).not.toContain('Continue');
+    });
+
+    test('a computer being made already says what it will be able to do', async () => {
+        // Given - a start the engine has not answered yet
+        let seen = '';
+        await spawn('held', async (visitor) => {
+            await visitor.see(content('What it will be able to do'));
+            seen = document.querySelector('.crumbs')?.textContent ?? '';
+        });
+
+        // Then - under its own name in the path
+        expect(seen).toContain('Lab');
     });
 });

@@ -4,12 +4,43 @@ import type { ReactElement } from 'react';
 
 import type { SignIn } from '../../../../application/fleet/gateway.ts';
 import { Icon } from '../parts/icons.tsx';
+import { usePage } from '../shell/context.tsx';
 
 export type Again = {
     readonly busy: boolean;
     readonly run: () => void;
     readonly tried: boolean;
 };
+
+// value: the one line a sign-in needs. It says it was copied only once the clipboard took it.
+function Line({ command }: { readonly command: string }): ReactElement {
+    const { begin } = usePage();
+    const [copied, setCopied] = useState(false);
+    return (
+        <>
+            <span>Paste this in the terminal, press Return and follow what it says.</span>
+            <span className="line">
+                <code>{command}</code>
+                <Button
+                    label="Copy the command"
+                    press={() => {
+                        begin(async () => {
+                            try {
+                                await globalThis.navigator.clipboard.writeText(command);
+                            } catch {
+                                return;
+                            }
+                            setCopied(true);
+                        });
+                    }}
+                    weight="quiet"
+                >
+                    {copied ? 'Copied' : 'Copy'}
+                </Button>
+            </span>
+        </>
+    );
+}
 
 function Waits({
     again,
@@ -33,9 +64,7 @@ function Waits({
                 <b>{one.name}</b>
                 <span>{needed || (again.tried && opened) ? says : 'Signed out'}</span>
                 {opened && one.command !== undefined ? (
-                    <span>
-                        In the terminal, run <code>{one.command}</code>
-                    </span>
+                    <Line command={one.command} />
                 ) : null}
             </div>
             {opened ? (

@@ -10,7 +10,7 @@ type Simulated = ReturnType<typeof workstation>;
 
 export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 
-const READY = new Set(['', 'empty', 'only checks', 'sign-in']);
+const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in']);
 
 // invariant: the press is over when the page offers the next thing to do.
 async function rested(visitor: Visitor, fault: string): Promise<void> {

@@ -1,6 +1,7 @@
 import type { Guest, Job, Ran } from '../../../../application/fleet/gateway.ts';
+import { pressWord } from '../../../../application/fleet/foreseen.ts';
 import type { Call, Operation } from '../../../../application/fleet/model.ts';
-import { finishSetup, STAGES } from '../../../../application/fleet/setup.ts';
+import { finishSetup, imaged, STAGES } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
 import { opened, returned } from './focus.ts';
 import type { Creation } from './journey.tsx';
@@ -58,7 +59,7 @@ function track(around: Around, pending: ReturnType<typeof submitting>, of: Parti
 
 async function complete(
     around: Around,
-    job: Job,
+    { job, presses }: Pressed & { readonly job: Job },
     claims: ReadonlyMap<number, Creation>,
     guests: readonly Guest[],
 ) {
@@ -82,6 +83,7 @@ async function complete(
                     guest,
                     claim: operation,
                     name,
+                    press: presses[index],
                     alive: around.alive,
                     before: around.view,
                     tell,
@@ -107,6 +109,20 @@ function settle(around: Around, active: Creation, retry: ReturnType<typeof refus
     }
 }
 
+type Pressed = { readonly call: Call; readonly job: Job | undefined; readonly presses: readonly string[] };
+
+// invariant: the preview on screen is tied to the computer the press makes, one word for each. A part nobody could
+// invariant: read before it ties nothing.
+function tied(call: Call, shown: Job | undefined, count: number): Pressed {
+    const job = shown && imaged(shown, call.inputs.image);
+    const seen = job?.foreseen;
+    if (seen === undefined || seen.blocks) {
+        return { call, job, presses: [] };
+    }
+    const presses = Array.from({ length: count }, pressWord);
+    return { call: { ...call, inputs: { ...call.inputs, presses, preview: seen.digest } }, job, presses };
+}
+
 const moved = 'Spwn or this file changed since you opened it. Check the steps again.';
 
 // invariant: the press covers the steps on screen. Anything else read at the press goes back to the sheet.
@@ -121,7 +137,7 @@ export async function launch(
         if (!around.alive()) {
             return;
         }
-        if (now?.snapshot !== job.snapshot) {
+        if (now?.snapshot !== job.snapshot || now.foreseen?.digest !== job.foreseen?.digest) {
             const retry = {
                 ...refusedSpawn(pending, moved),
                 reread: { file: job.file, job: now },
@@ -132,15 +148,15 @@ export async function launch(
             return;
         }
     }
-    await create(around, pending, call, job);
+    await create(around, pending, tied(call, job, pending.count));
 }
 
 async function create(
     around: Around,
     pending: ReturnType<typeof submitting>,
-    call: Call,
-    job?: Job,
+    pressed: Pressed,
 ): Promise<void> {
+    const { call, job } = pressed;
     const { announce, fleet, shown } = around;
     const submission = track(around, pending, {
         file: pending.machinefile,
@@ -157,7 +173,7 @@ async function create(
                 ran.guests?.length === pending.count &&
                 claims.size === pending.count
             ) {
-                await complete(around, job, claims, ran.guests);
+                await complete(around, { ...pressed, job }, claims, ran.guests);
             } else {
                 submission.release();
                 around.record({ ...active, done: true });

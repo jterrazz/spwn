@@ -4,9 +4,10 @@ import type { ReactElement } from 'react';
 import type { Command } from '../../../../application/fleet/commands.ts';
 import type { CreationDefaults, Job } from '../../../../application/fleet/gateway.ts';
 import type { Device, LibraryEntry } from '../../../../application/fleet/model.ts';
-import { unlisted } from '../../../../application/fleet/setup.ts';
+import { asksAgain, imaged } from '../../../../application/fleet/setup.ts';
 import { CommandLine } from './command.tsx';
 import { NameFields, OnField } from './fields.tsx';
+import { Foretold } from './foretold.tsx';
 import { Head } from './notice.tsx';
 import { Hardware, Sizes } from './resources.tsx';
 import type { Spawning } from './spawn.tsx';
@@ -57,7 +58,7 @@ type Props = {
 
 function said(entry: LibraryEntry, job: Job | null | undefined): string {
     if (job) {
-        return unlisted(job).length > 0
+        return asksAgain(job)
             ? 'One click covers this. You then review the rest:'
             : 'One click covers this list. Spwn asks before anything else.';
     }
@@ -72,8 +73,9 @@ function said(entry: LibraryEntry, job: Job | null | undefined): string {
 type Detail = Props & { readonly known: CreationDefaults };
 
 export function JobDetail(props: Detail): ReactElement {
-    const { device, sheet, entry, go, job, known } = props;
+    const { device, sheet, entry, go, known } = props;
     const { change, spawn, view } = sheet;
+    const job = props.job && imaged(props.job, spawn.options?.image);
     const weighs = weighed(view, entry, spawn);
     const steps = stepsOf({
         count: spawn.count,
@@ -105,6 +107,7 @@ export function JobDetail(props: Detail): ReactElement {
                 {steps.some((one) => one.later) ? (
                     <Steps label="After your review" steps={steps.filter((one) => one.later)} />
                 ) : null}
+                {job?.foreseen === undefined ? null : <Foretold seen={job.foreseen} />}
             </div>
             <Details {...props} />
         </div>

@@ -140,10 +140,12 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "library.list",
             "library.show",
             "machinefile.apply",
+            "machinefile.covered",
             "machinefile.explain",
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
+            "machinefile.preview",
             "machines.create",
             "machines.delete",
             "machines.keep",
@@ -690,6 +692,18 @@ fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
             Some(format!("{call} is no call this desktop asks the engine")),
             "{call}"
         );
+    }
+}
+
+#[test]
+fn a_preview_is_read_of_a_file_of_the_library_alone() {
+    // Given - the sheet of a job
+    let ask = |file: &str| refusal("machinefile.preview", &json!({ "machinefile": file, "system": "ubuntu" }), &Word::default());
+
+    // Then - a path of this Mac stays outside this read
+    assert_eq!(ask("@spwn/developer"), None);
+    for file in ["", "/tmp/file", "../web", "@spwn/..", "@spwn/web/more", ".hidden", "machines/dev.yaml"] {
+        assert!(ask(file).is_some(), "{file}");
     }
 }
 

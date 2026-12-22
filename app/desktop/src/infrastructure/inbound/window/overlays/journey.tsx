@@ -6,6 +6,7 @@ import type { Setup } from '../../../../application/fleet/setup.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../application/routes/route.ts';
+import { Ahead } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
 import { Computer } from '../parts/computer.tsx';
 import { usePage } from '../shell/context.tsx';
@@ -158,6 +159,7 @@ function Progress({
         ) : null;
     const entry = view.library.find((one) => one.id === job.file);
     return (
+        <>
         <Computer
             actions={actions}
             life={pending ? 'waking' : 'asleep'}
@@ -170,6 +172,8 @@ function Progress({
             says={<span role="status">{message || statusOf(job, pending)}</span>}
             title={nameOf(job, pending)}
         />
+        {pending ? <Ahead file={job.file} library={view.library} /> : null}
+        </>
     );
 }
 
@@ -241,5 +245,14 @@ function GuestPage({
         >
             {children}
         </SetupHeader>
+    );
+}
+
+// value: the name of each computer still being made, by the address its page already has.
+export function creatingIn(journey: Journey): Readonly<Record<string, string>> {
+    return Object.fromEntries(
+        journey.jobs
+            .filter((job) => job.done !== true && job.operation.ended === undefined)
+            .map((job) => [job.operation.target, nameOf(job, true)]),
     );
 }

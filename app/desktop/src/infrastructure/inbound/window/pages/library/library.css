@@ -324,16 +324,21 @@
 .collection .pcard .pn {
     overflow-wrap: anywhere;
 }
-@container pg (min-width:800px) {
-    .collection .pgrid {
-        --c: 4;
-    }
-    .collection .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(n + 2) {
-        grid-column: span 1;
-    }
-    .collection .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(4n + 5) {
-        grid-column: span 2;
-    }
+.collection .pgrid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+.collection .pgrid:not(.spawn) > .pcard {
+    grid-column: auto;
+}
+.shelved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp2) var(--sp3);
+    margin-bottom: var(--sp3);
+}
+.shelved > .shh {
+    margin-bottom: 0;
 }
 
 .collection .htile {

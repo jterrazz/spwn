@@ -55,14 +55,21 @@ export function wantedBy(entry: LibraryEntry, about: About | undefined): readonl
     return keys.map((key) => serviceOf(key));
 }
 
+const HEADS = {
+    now: ['What it can do', 'What it comes with'],
+    soon: ['What it will be able to do', 'What it will come with'],
+} as const;
+
 // invariant: what a computer can do comes from its skills. Without them it is what the file names, each with its title
 // invariant: and its sentence in the Library, and nothing when neither is read.
 export function Can({
     about,
     library,
+    soon = false,
 }: {
     readonly about: About | undefined;
     readonly library: readonly LibraryEntry[];
+    readonly soon?: boolean;
 }): null | ReactElement {
     const skills = about?.skills ?? [];
     const named = (about?.names ?? []).flatMap(
@@ -74,7 +81,7 @@ export function Can({
     }
     return (
         <section>
-            <h2>{skills.length > 0 ? 'What it can do' : 'What it comes with'}</h2>
+            <h2>{HEADS[soon ? 'soon' : 'now'][skills.length > 0 ? 0 : 1]}</h2>
             <ul className="can">
                 {skills.map(({ name, summary }) => (
                     <li key={name}>
@@ -93,5 +100,22 @@ export function Can({
                       ))}
             </ul>
         </section>
+    );
+}
+
+// value: something to read while a computer is made: what it will be able to do, in the place it keeps once it is ready.
+export function Ahead({
+    file,
+    library,
+}: {
+    readonly file: string | undefined;
+    readonly library: readonly LibraryEntry[];
+}): ReactElement {
+    return (
+        <div className="two-up ahead">
+            <div>
+                <Can about={useAbout(file)} library={library} soon />
+            </div>
+        </div>
     );
 }

@@ -826,6 +826,12 @@
     font-weight: 500;
     color: var(--t1);
 }
+.signins .line {
+    display: flex;
+    align-items: center;
+    gap: var(--sp3);
+    margin-top: var(--sp1);
+}
 .signins code {
     font: var(--f-mono);
     color: var(--t1);
@@ -839,4 +845,37 @@
     margin-top: var(--sp3);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+}
+
+.exact li code {
+    display: block;
+    margin-top: var(--sp1);
+    color: var(--t3);
+}
+.unknowns {
+    display: grid;
+    gap: var(--sp1);
+    font: var(--f-label);
+    color: var(--t3);
+}
+.unknowns h3 {
+    font: inherit;
+    color: var(--t2);
+}
+.unknowns li::first-letter,
+.differs li::first-letter {
+    text-transform: uppercase;
+}
+.differs {
+    display: grid;
+    gap: var(--sp3);
+}
+.differs h2 {
+    font: var(--f-title);
+}
+.differs ul {
+    display: grid;
+    gap: var(--sp2);
+    color: var(--t2);
+    overflow-wrap: anywhere;
 }

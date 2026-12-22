@@ -12,6 +12,7 @@ import type { Voice } from './voice.ts';
 export function Composed({
     ask,
     clock,
+    creating,
     find,
     fleet,
     moved,
@@ -23,6 +24,7 @@ export function Composed({
 }: {
     readonly ask?: Ask;
     readonly clock: () => number;
+    readonly creating?: Readonly<Record<string, string>>;
     readonly find: () => void;
     readonly fleet: Fleet;
     readonly moved?: (at: string) => void;
@@ -43,7 +45,7 @@ export function Composed({
             pages={pages}
             {...(shell === undefined ? {} : { shell })}
             tabs={tabs}
-            view={view}
+            view={creating === undefined ? view : { ...view, creating }}
             {...(voice === undefined ? {} : { voice })}
             {...(work === undefined ? {} : { work })}
         />

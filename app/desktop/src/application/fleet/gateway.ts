@@ -1,3 +1,4 @@
+import type { Foreseen } from './foreseen.ts';
 import type { EngineLine } from '../gateway/engine.ts';
 import type {
     Account,
@@ -109,11 +110,23 @@ export type Job = {
     readonly defaults: CreationDefaults;
     readonly tools: readonly Tool[];
     readonly packs: readonly string[];
+    readonly foreseen?: Foreseen | undefined;
+};
+// value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
+export type Covered = {
+    readonly covered: boolean;
+    readonly differences: readonly string[];
+    readonly plan: Preview;
 };
 export type Progress = (operation: Operation, index: number) => void;
 export type Fleet = {
     readonly job?: (file: string) => Promise<Job | undefined>;
     readonly verify?: (job: Job, guest: Guest, claim: Operation) => Promise<boolean>;
+    readonly covered?: (
+        machine: string,
+        seen: { readonly digest: string; readonly press: string },
+        attempt?: Attempt,
+    ) => Promise<Covered>;
     readonly about?: (file: string) => Follow<About>;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
     readonly rulesFor?: (id: string) => Follow<Served<Rules>>;

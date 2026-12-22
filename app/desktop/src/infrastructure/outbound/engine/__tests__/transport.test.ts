@@ -7,7 +7,10 @@ import type { Attempt, Follow, Pending } from '../../../../application/fleet/rea
 import { nextEngine } from '../engine.ts';
 import { clock, FLEET, holding, line } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
-import { acts } from '../transport.ts';
+import { coveredOf, foreseenOf } from '../fleet/foreseen.ts';
+import { acts, waitsOf } from '../transport.ts';
+
+import type { Link } from '../watched.ts';
 
 const native = readFileSync(new URL('../../../../../native/src/next.rs', import.meta.url), 'utf8');
 const sources = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -40,6 +43,8 @@ const calls: Record<string, unknown> = {
     'journal.show': { lines: [] },
     'library.list': { sources: [] },
     'library.show': { names: [] },
+    'machinefile.covered': {},
+    'machinefile.preview': {},
     'machinefile.explain': { values: [{ key: 'size', value: { cpus: 4 } }] },
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
@@ -112,6 +117,15 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
 }
 
 function gesture(fleet: Fleet, call: string, see: (value: unknown) => void) {
+    return retried(async (attempt) => {
+        const inputs = call === 'checks.run' ? { machine: 'm1' } : { device: 'mini' };
+        return call === removal
+            ? await fleet.preview?.('m1', undefined, true, attempt)
+            : await fleet.run({ name: call, inputs }, { kind: 'yes' }, attempt);
+    }, see);
+}
+
+function retried(ask: (attempt: Attempt) => Promise<unknown>, see: (value: unknown) => void) {
     let owner: AbortController | undefined;
     async function run(): Promise<void> {
         owner?.abort();
@@ -123,11 +137,7 @@ function gesture(fleet: Fleet, call: string, see: (value: unknown) => void) {
             },
         };
         try {
-            const inputs = call === 'checks.run' ? { machine: 'm1' } : { device: 'mini' };
-            const result =
-                call === removal
-                    ? await fleet.preview?.('m1', undefined, true, attempt)
-                    : await fleet.run({ name: call, inputs }, { kind: 'yes' }, attempt);
+            const result = await ask(attempt);
             if (!attempt.signal.aborted) {
                 see(result);
             }
@@ -155,6 +165,7 @@ function exercise(call: string) {
         return () => undefined;
     };
     const fleet = engineFleet({ timer, transport });
+    const waits = waitsOf();
     const guide = nextEngine(transport, timer, 'Spwn');
     let pending: Pending | undefined;
     fleet.waiting?.((read) => {
@@ -174,6 +185,11 @@ function exercise(call: string) {
             });
         } else if ([removal, 'checks.run', 'devices.reach'].includes(call)) {
             stop = gesture(fleet, call, see);
+        } else if (['machinefile.covered', 'machinefile.preview'].includes(call)) {
+            waits.waiting((read) => {
+                pending = read;
+            });
+            stop = foreseeing({ timer, transport, waits }, call, see);
         }
         return () => {
             stop?.();
@@ -198,6 +214,16 @@ function replace(on: ReturnType<typeof exercise>) {
     press();
     press();
     return press;
+}
+
+// value: the two reads of a preview, which the window asks inside a press and never on their own.
+function foreseeing(link: Link, call: string, see: (value: unknown) => void) {
+    return retried(async (attempt) => {
+        const seen = { digest: 'sha256:1', press: '1' };
+        return call === 'machinefile.covered'
+            ? await coveredOf(link, () => true)('m1', seen, attempt)
+            : await foreseenOf(link, '@spwn/web', 'ubuntu', attempt);
+    }, see);
 }
 
 async function stall(on: ReturnType<typeof exercise>, expire: boolean) {

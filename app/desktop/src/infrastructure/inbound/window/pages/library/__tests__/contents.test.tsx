@@ -44,6 +44,32 @@ const answers =
             },
         ],
     }) ?? [];
+// value: how many times a shelf says preview, by the proof of each of its files.
+async function shelf(proofs: readonly string[]): Promise<number> {
+    const files = proofs.map((proof, at) => ({ name: `job-${String(at)}`, summary: 'A job', proof }));
+    const value =
+        libraryOf({ sources: [{ source: 'spwn', kinds: [{ kind: 'machinefile', files }] }] }) ??
+        [];
+    const route = { page: 'library', query: {} } as const;
+    const result = await component.render(
+        drawn(
+            <Overlaying seen={[]}>
+                <Page route={route} />
+            </Overlaying>,
+            {
+                ...fixture('real'),
+                library: (receive) => {
+                    receive({ kind: 'read', at: 1, kept: false, value });
+                    return () => undefined;
+                },
+            },
+            heard(),
+            route,
+        ),
+    );
+    return result.html.text.match(/class="chip pv"/gu)?.length ?? 0;
+}
+
 describe('contents', () => {
     test.each(['Command post', 'Library'])(
         '%s keeps titles and proof with their sources',
@@ -245,5 +271,12 @@ describe('contents', () => {
         expect(result.content.text).toContain('Sorts three. No account needed.');
         expect(result.content.text).toContain('Sign in to Claude once it is ready.');
         expect(result.content.text).not.toContain('unknown');
+    });
+
+    test('a shelf of previews says so once above its cards', async () => {
+        // Given - two jobs nobody ran yet, then one of them proven
+        // Then - one sign for all, and each its own once they differ
+        await expect(shelf(['preview', 'preview'])).resolves.toBe(1);
+        await expect(shelf(['preview', 'preview', 'proven'])).resolves.toBe(2);
     });
 });

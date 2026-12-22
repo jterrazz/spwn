@@ -32,10 +32,24 @@ function overview(machine: string): Route {
     return { machine, page: 'machine', tab: 'overview' };
 }
 
+// value: a computer still being made is on this Mac, under the name its owner gave it.
+function ofMaking(view: ShellView, machine: string, tab: string): readonly Crumb[] {
+    const name = view.creating?.[machine];
+    if (name === undefined) {
+        return [];
+    }
+    const here = view.devices.find((device) => device.local);
+    return [
+        ...(here === undefined ? [] : [{ label: here.name, to: overview(here.id) }]),
+        { label: name, to: overview(machine) },
+        { label: CORE_TABS[tab] ?? tabWord(tab) },
+    ];
+}
+
 function ofMachine(view: ShellView, machine: string, tab: string): readonly Crumb[] {
     const device = deviceOf(view, machine);
     if (device === undefined) {
-        return [];
+        return ofMaking(view, machine, tab);
     }
     const named = device.machines.find((each) => each.id === machine);
     const label = CORE_TABS[tab] ?? view.extensions[tab] ?? tabWord(tab);

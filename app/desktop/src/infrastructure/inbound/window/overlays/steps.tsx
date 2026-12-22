@@ -4,7 +4,7 @@ import type { CreationDefaults, Job } from '../../../../application/fleet/gatewa
 import type { Image, LibraryEntry } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { gb, plural } from '../../../../application/fleet/said.ts';
-import { unlisted } from '../../../../application/fleet/setup.ts';
+import { asksAgain, unlisted } from '../../../../application/fleet/setup.ts';
 import { shortName } from '../pages/library/title.ts';
 
 type Step = {
@@ -55,19 +55,30 @@ const tool = (
     return [title ?? short, version].filter(Boolean).join(' ');
 };
 
+const MOST = 4;
+
+// value: the tools of a job by name, the first few when it installs many. The rest are one press away, word for word.
+function toolsOf(job: Job, library: readonly LibraryEntry[]): Step {
+    const all = (job.foreseen?.plugins.map(({ name }) => ({ name })) ?? job.tools).map((each) =>
+        tool(each, library),
+    );
+    const names = all.length > MOST ? all.slice(0, MOST - 1) : all;
+    const more = all.length - names.length;
+    return {
+        does: `Install ${plural(all.length, 'tool')}`,
+        detail: names.join(' · ') + (more > 0 ? ` and ${String(more)} more` : ''),
+        named: true,
+    };
+}
+
 function after({ count, job, library }: Told): readonly Step[] {
     const one = count === 1;
     if (!job) {
         return job === null ? [{ does: `Leave ${one ? 'it' : 'them'} stopped` }] : [];
     }
-    const bundles = unlisted(job);
     const rest: readonly Step[] = [
-        {
-            does: `Install ${plural(job.tools.length, 'tool')}`,
-            detail: job.tools.map((each) => tool(each, library)).join(' · '),
-            named: true,
-        },
-        ...bundles.map((name) => ({
+        toolsOf(job, library),
+        ...unlisted(job).map((name) => ({
             does: `Install ${name.replace('@spwn/', '')}`,
             detail: 'Spwn can’t list what’s inside yet',
         })),
@@ -75,7 +86,7 @@ function after({ count, job, library }: Told): readonly Step[] {
     ];
     return [
         { does: one ? 'Start it' : 'Start them' },
-        ...(bundles.length > 0 ? rest.map((step) => ({ ...step, later: true as const })) : rest),
+        ...(asksAgain(job) ? rest.map((step) => ({ ...step, later: true as const })) : rest),
     ];
 }
 

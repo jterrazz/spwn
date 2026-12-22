@@ -32,6 +32,8 @@ export type TreeDevice = {
 export type Running = { readonly label: string; readonly target: string };
 
 export type ShellView = {
+    // value: the name of each computer still being made, by the id its page already has.
+    readonly creating?: Readonly<Record<string, string>>;
     // value: the devices kept while their list is read again or keeps failing, or a list never read that failed.
     readonly refreshing?: Read<unknown>;
     readonly devices: readonly TreeDevice[];

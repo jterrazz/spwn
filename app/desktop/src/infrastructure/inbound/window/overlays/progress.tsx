@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
+import { Ahead } from '../pages/library/offer.tsx';
 import { Sign } from '../pages/library/sign.tsx';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer } from '../parts/computer.tsx';
@@ -42,7 +43,8 @@ function statusOf(props: Props, state: ReturnType<typeof useResume>): Status {
     return settled(state, props);
 }
 
-const pausedBy = (setup?: Setup) => (setup?.review === true ? undefined : setup?.label);
+const pausedBy = (setup?: Setup) =>
+    setup?.review === true && setup.differs === undefined ? undefined : setup?.label;
 
 function settled({ setup, next, waits }: ReturnType<typeof useResume>, { job }: Props): Status {
     if (setup?.old === true) {
@@ -142,6 +144,42 @@ function Going({
     );
 }
 
+// invariant: what parts the real plan from the one shown is said in the engine's own sentences.
+function Differs({ lines }: { readonly lines: readonly string[] }): ReactNode {
+    return (
+        <section className="differs">
+            <h2>What is not as you saw it</h2>
+            <ul>
+                {lines.map((line) => (
+                    <li key={line}>{line}</li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+// value: what is there to read under a computer on its way: what parts its plan from the one shown, then what it will do.
+function Under({
+    file,
+    library,
+    setup,
+}: {
+    readonly file: string | undefined;
+    readonly library: readonly LibraryEntry[];
+    readonly setup: Setup | undefined;
+}): ReactNode {
+    if (setup === undefined) {
+        return null;
+    }
+    const lines = setup.differs ?? [];
+    return (
+        <>
+            {lines.length === 0 ? null : <Differs lines={lines} />}
+            <Ahead file={file} library={library} />
+        </>
+    );
+}
+
 // value: the usual page of a machine, with a way back into a setup that never ended.
 function Usual({
     props,
@@ -188,6 +226,7 @@ export function SetupHeader(props: Props): ReactNode {
             ) : (
                 <Going entry={entry} props={props} state={state} status={status} />
             )}
+            {status.ready === true ? null : <Under file={id} library={library} setup={setup} />}
             {setup ? null : children}
         </div>
     );

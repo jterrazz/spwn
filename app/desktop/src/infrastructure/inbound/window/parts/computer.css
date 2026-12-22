@@ -143,6 +143,13 @@
     grid-column: 2;
     color: var(--t3);
 }
+.ahead h2,
+.ahead .can b {
+    color: var(--t2);
+}
+.ahead .can {
+    color: var(--t3);
+}
 .quiet > summary {
     display: flex;
     align-items: center;
