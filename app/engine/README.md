@@ -107,7 +107,7 @@ An earlier conflicting request has priority. A timed-out or cancelled waiter
 leaves the queue. Actions on independent resources may overlap. Once quit
 or restart closes the turn, even an ordinary read can get `engine.busy`.
 
-Ordinary reads have a [30-second deadline](bounded.ts). The
+Ordinary reads have a [30-second deadline](bounded.ts), kept by the [read route](reading.ts). The
 [dispatcher](guarded.ts) checks the call declaration. For example,
 [`machinefile.plan`](../../core/machine/machinefile/contract/machinefile.ts)
 is marked `reads`, so its plan can time out. Handlers with `meta.plans`
