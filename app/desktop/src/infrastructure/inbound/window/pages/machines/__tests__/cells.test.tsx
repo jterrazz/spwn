@@ -28,8 +28,8 @@ describe('cells', () => {
             },
         );
 
-        // Then - the date on the Mac's row alone, and one mark for its three unknown figures
+        // Then - the date on the Mac's row alone, and one mark on each row for its three unknown figures
         expect(said).toStrictEqual(['Away since Dec 10', 'Away']);
-        expect(result.html.text.match(/title="Load, memory and disk: unknown"/gu)).toHaveLength(1);
+        expect(result.html.text.match(/title="Load, memory and disk: unknown"/gu)).toHaveLength(2);
     });
 });

@@ -18,6 +18,10 @@ export type StateWord = {
     readonly tone: Tone;
 };
 
+// invariant: what runs and waits for someone, by a need of now or a check that fails, is amber wherever its dot is.
+export const askingTone = (state: StateWord, asks: boolean): Tone =>
+    asks && state.tone === 'ok' ? 'warn' : state.tone;
+
 // invariant: a Mac that does not answer is said in one word with one date, the same on every page.
 export const awayOf = (device: Device): string => {
     const seen = servedOf(device.lastSeen);

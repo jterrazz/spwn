@@ -10,7 +10,7 @@ import { cardsOf, matches } from '../cards.ts';
 import { cpuOf } from '../load.ts';
 import type { Load } from '../load.ts';
 import { countOf, rowsOf } from '../rows.ts';
-import type { Seen } from '../rows.ts';
+import type { Seen } from '../seen.ts';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z');
 
@@ -30,6 +30,7 @@ function seenOf(variant: Variant): Seen {
         devices: once(fleet.devices) ?? [],
         health: once(fleet.health),
         library: once(fleet.library) ?? [],
+        needs: once(fleet.needs) ?? [],
         now: NOW,
         operations: once(fleet.operations) ?? [],
         usage: (id: string, metric: Metric): Series | undefined => {
@@ -119,6 +120,40 @@ describe('rows', () => {
             [undefined, undefined, `24 / 40${NB}GB`],
             [undefined, undefined, undefined],
         ]);
+    });
+
+    test('a figure kept from before a Mac went away is drawn neither in its row nor in the rows of its machines', () => {
+        // Given - the engine still hands the last disk of the old Mac mini and of the machine on it
+        const disk = { free: 17, total: 40 };
+        const kept: Series = { bars: [], disk, max: 16 };
+        const rows = rowsOf({ ...seenOf('drawn'), usage: () => kept });
+
+        // Then - nothing is drawn for either, while a machine stopped on a Mac that answers keeps its disk
+        const loads = ['mac-mini-old', 'studio-infrastructure', 'tmp-bench4'].map((id) =>
+            said(rows.find((row) => row.id === id)?.load),
+        );
+        expect(loads).toStrictEqual([
+            [undefined, undefined, undefined],
+            [undefined, undefined, undefined],
+            [undefined, undefined, `23 / 40${NB}GB`],
+        ]);
+    });
+
+    test('a machine that runs and asks for someone is amber and says why, though its checks are unread', () => {
+        // Given - the fleet as the engine answers it, no check served, then the same fleet asking for nothing
+        const seen = seenOf('unserved');
+        const tones = (from: Seen) =>
+            rowsOf(from)
+                .filter((row) => ['development-linux', 'development-macos'].includes(row.id))
+                .map((row) => [row.id, row.state.tone, row.why]);
+
+        // Then - the need alone turns the dot, as in the sidebar
+        expect(tones(seen)).toStrictEqual([
+            ['development-linux', 'warn', 'signed out of GitHub'],
+            ['development-macos', 'ok', undefined],
+        ]);
+        expect(tones({ ...seen, needs: [] }).map(([, tone]) => tone)).toStrictEqual(['ok', 'ok']);
+        expect(DRAWN.find((row) => row.id === 'development-macos')?.why).toBe('a check fails');
     });
 
     test('a meter turns amber past its threshold, as the demo draws it', () => {

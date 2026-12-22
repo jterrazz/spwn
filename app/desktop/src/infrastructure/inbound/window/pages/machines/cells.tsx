@@ -38,6 +38,7 @@ export function StateCell({
         <StateWord
             normal={!alone && row.state.key === 'running'}
             tone={row.state.tone}
+            why={row.why}
             word={word}
         />
     );
