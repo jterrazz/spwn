@@ -19,7 +19,7 @@ import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
 import { waitsOf } from './transport.ts';
 import { unreadTree } from './unread.ts';
 import { LINE_EVERY, TREE_EVERY, watched } from './watch.ts';
-import type { Acts, Link, Timer, Told, Transport, Word } from './watched.ts';
+import type { Acts, Line, Link, Timer, Told, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === 'object' && value !== null;
@@ -237,7 +237,7 @@ async function acked(
 }
 
 // invariant: navigation and status poll. Plans read once and approved calls never replay.
-export function nextEngine(transport: Transport, timer: Timer, app: string, acts?: Acts): Engine {
+export function nextEngine(transport: Line, timer: Timer, app: string, acts?: Acts): Engine {
     const link = { timer, transport, waits: waitsOf() };
     return {
         act: async (call, begun) => {
