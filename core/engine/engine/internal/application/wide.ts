@@ -36,8 +36,7 @@ function whyOf(error: unknown): string {
 // value: one machine as a choice for every machine leaves it, and what stood there before, none when it was not read.
 type Foreseen = { readonly before?: boolean | undefined; readonly one: Reached };
 
-// invariant: a machine that has its own choice, or whose file names the extension, is not reached by the one for every
-// machine.
+// invariant: a machine's own choice and its file are never reached.
 function reaches(from = ''): boolean {
     return from === 'all' || from === 'default';
 }
@@ -76,9 +75,7 @@ export class Widening {
             const [file] = await this.#given.switches.followed(context, machine);
             return `${file} names it there, and the file wins`;
         }
-        return reaches(next.from)
-            ? `by ${deciding(next.from)}`
-            : `${deciding(next.from)} is kept`;
+        return reaches(next.from) ? `by ${deciding(next.from)}` : `${deciding(next.from)} is kept`;
     }
 
     // invariant: one machine is read on its own: one that cannot be read is said so with why, and hides no other.
@@ -93,12 +90,13 @@ export class Widening {
             }
             const next = await switches.decided(context, machine, name, { level: 'all', on });
             const before = await this.#before(context, machine, name);
-            const now = { from: next.from, machine, state: word(next.on) };
+            const { from } = next;
+            const state = word(next.on);
             if (before !== next.on) {
-                return { before, one: { ...now, changes: true } };
+                return { before, one: { changes: true, from, machine, state } };
             }
             const says = await this.#kept(context, machine, next);
-            return { before, one: { ...now, changes: false, says } };
+            return { before, one: { changes: false, from, machine, says, state } };
         } catch (error) {
             return { one: { changes: false, machine, says: whyOf(error), state: 'unread' } };
         }

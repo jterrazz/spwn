@@ -1,6 +1,5 @@
-import { ask, bindPlan } from '../../../../kernel/call/call.ts';
+import { ask, bindPlan, reading } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
-import { reading } from '../../../../kernel/call/meta.ts';
 import type { Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { list } from '../../../device/contract/device.ts';
