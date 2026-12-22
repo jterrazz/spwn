@@ -8,3 +8,9 @@ export type Transport = {
     readonly greet: (context: Context, greeting: Uint8Array) => Promise<Uint8Array>;
     readonly send: (context: Context, frame: Uint8Array) => Promise<Uint8Array>;
 };
+
+// value: a frame that left with no answer to it: the asker went, or the way was cut, so nobody here knows whether the
+// far Mac ran what it asked. A refusal of the far door is never one.
+export class UnansweredError extends Error {
+    override readonly name = 'UnansweredError';
+}

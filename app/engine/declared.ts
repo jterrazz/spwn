@@ -57,6 +57,14 @@ export function declaredActs(kernel: Grounds['kernel'], door: Door = refused): r
     return declaring(kernel, door, extensions).acts;
 }
 
+// value: the memory of the whole program, where every store the program declares can be named: what reads it with no
+// engine and what opens it, each in the folder it is handed.
+export function declaredCore(
+    kernel: Grounds['kernel'],
+): Pick<ReturnType<typeof compose>, 'recall' | 'remember'> {
+    return declaring(kernel, refused, extensions);
+}
+
 // invariant: the program as the shipped engine declares it in a project, the composition `composing` makes (the core,
 // the journal and the Library beside it, the extensions the program lists), composed over grounds whose doors refuse
 // and never opened: its calls are the one list the differential, the replay, the ledger and a layer's gate read as the

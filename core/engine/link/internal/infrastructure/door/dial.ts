@@ -3,6 +3,7 @@ import { Client } from 'ssh2';
 import type { Channel, ChannelError, ClientConfig, Dialer } from 'ssh2';
 
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { UnansweredError } from '../../application/gateway/transport.ts';
 import type { Transport } from '../../application/gateway/transport.ts';
 import { agreed, algorithms, Enclave, signer, signing } from './key.ts';
 import type { Key } from './key.ts';
@@ -123,9 +124,13 @@ export class Way implements Transport {
                 throw new Error('the context ended');
             }
             this.#channel.write(write(op, body));
-            const next = await this.#replies.next();
+            const next = await this.#answer();
             if (next.done === true) {
-                throw new Error('the channel ended before a reply');
+                throw new UnansweredError(
+                    context.signal.aborted
+                        ? 'the context ended before a reply'
+                        : 'the channel ended before a reply',
+                );
             }
             const reply = readReply(next.value);
             if (
@@ -138,6 +143,15 @@ export class Way implements Transport {
         } finally {
             context.signal.removeEventListener('abort', cut);
             done.resolve(undefined);
+        }
+    }
+
+    // value: the next reply, or what broke the channel while one was waited for, which leaves the ask unanswered.
+    async #answer(): Promise<IteratorResult<Message>> {
+        try {
+            return await this.#replies.next();
+        } catch (error) {
+            throw new UnansweredError(error instanceof Error ? error.message : String(error));
         }
     }
 

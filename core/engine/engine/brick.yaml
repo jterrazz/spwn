@@ -42,6 +42,8 @@ publishes:
         - engine.notices
         - preferences.show
     plans:
+        - extensions.on
+        - extensions.off
         - engine.quit
         - engine.restart
         - engine.upgrade
@@ -126,6 +128,7 @@ publishes:
                 engine.no-machine-named,
                 engine.declared,
                 engine.bad-switches,
+                engine.not-let-go,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]
