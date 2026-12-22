@@ -170,7 +170,7 @@ describe('gate', () => {
         show(false);
         show(true);
         const early = last(reads);
-        timer.pass(30_000);
+        timer.pass(32_000);
         const expired = last(reads);
         const late = engine.of('machines.watch')[1];
         late?.tell(line({ each: FLEET }));
@@ -231,6 +231,25 @@ describe('gate', () => {
         const result = await fleet.run(call, { kind: 'yes' });
         expect(result.kind).toBe('refused');
         expect(engine.of('machines.start')).toHaveLength(0);
+    });
+
+    test('a hidden window waits for its list without a limit', async () => {
+        // Given - a list to read again, and a window hidden for a minute before it comes back
+        const { acts, fleet, engine, show, timer } = windowed();
+        heard(fleet.devices);
+        engine.of('machines.watch')[0]?.tell(line({ each: FLEET }));
+        acts.answered();
+        const fresh = fleet.fresh?.();
+        show(false);
+        timer.pass(60_000);
+        show(true);
+        engine
+            .of('machines.watch')
+            .at(-1)
+            ?.tell(line({ each: FLEET }));
+
+        // Then - being out of sight is no failure
+        await expect(fresh).resolves.toBe(true);
     });
 
     test('a broken reply after suspension cannot revalidate a missing machine', () => {

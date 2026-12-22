@@ -17,13 +17,13 @@ export default defineConfig({
             accounts: 'an extension: sign a machine in to the services its tools need',
             activity: 'an extension: see how hard a machine works, now and over the last hours',
             automations:
-                'an extension: see what a machine runs with no window, and remove what should not',
+                'an extension: see what runs on a Mac with no window, and remove it from a guest Mac',
             awake: 'an extension: keep a machine from sleeping while work runs on it, and say when it is kept',
             example:
                 'an extension: the smallest one that gives one of everything, which the proofs of the core use',
             ports: 'an extension: see what listens on a machine, and share a port beyond it',
             servers:
-                'an extension: make a machine a server, one that is kept, reached from outside and brought back when it stops',
+                'an extension: mark a machine as a server, and check that it answers each time its servers are listed',
             storage:
                 'an extension: see what a machine keeps, free what it can rebuild, and erase or move what This Mac keeps',
         },

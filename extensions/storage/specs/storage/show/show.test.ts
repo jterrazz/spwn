@@ -89,6 +89,7 @@ describe('show', () => {
                 'printenv HOME',
                 `du -skPx ${home}/${xcode}`,
                 `du -skPx ${home}/${npm}`,
+                `du -skPx ${home}/.cache`,
             ]),
         );
     });
@@ -110,11 +111,9 @@ describe('show', () => {
         const planned = await plan(context, mac(), { free: 4000 });
         const found = await nearlyFull(context, mac());
 
-        // Then - each reads the data volume: 19,456 MB used, 1,024 free, a step to free, and nearly full
+        // Then - each reads the data volume: 19,456 MB used, 1,024 free, a step for each folder, and nearly full
         expect(shownThere).toMatchObject({ free: 1024, used: 19_456 });
-        expect(planned.map((step) => step.does())).toStrictEqual([
-            'free the caches of dev: 1024 MB free, 4000 wanted',
-        ]);
+        expect(planned.map((step) => step.run().at(-1))).toStrictEqual([xcode, npm, '.cache']);
         expect(found.map((one) => one.says)).toStrictEqual([
             'dev is nearly full: 1024 MB free of 20480',
         ]);
@@ -195,7 +194,7 @@ describe('show', () => {
         // When - it is read
         const answered = await shown(dev, passed);
 
-        // Then - both caches are named too slow, and the read answers
+        // Then - every cache is named too slow, and the read answers
         expect(answered).toStrictEqual({
             ...read,
             ...volumeOf(macos)[1],
@@ -203,11 +202,12 @@ describe('show', () => {
             unread: [
                 { folder: xcode, why: 'too-slow' },
                 { folder: npm, why: 'too-slow' },
+                { folder: '.cache', why: 'too-slow' },
             ],
         });
     });
 
-    test('testTheKeyAndTheCheckReadTheSameDisk: the key plans one step under what is wanted free, and the check finds a disk under a tenth free', async () => {
+    test('testTheKeyAndTheCheckReadTheSameDisk: the key plans a step for each folder under what is wanted free, and the check finds a disk under a tenth free', async () => {
         // Given - a machine whose disk of 10 GiB has 740 MB free
         const tight = devOn(full(ubuntu));
 
@@ -217,10 +217,8 @@ describe('show', () => {
         const found = await nearlyFull(context, tight);
         const relaxed = await nearlyFull(context, tight.configure('nearly-full', '5'));
 
-        // Then - one step frees the caches, none when there is enough, and the check says the command that repairs it
-        expect(planned.map((step) => step.does())).toStrictEqual([
-            'free the caches of dev: 740 MB free, 2000 wanted',
-        ]);
+        // Then - one step a folder frees the caches, none when there is enough, and the check says the command that repairs it
+        expect(planned.map((step) => step.run().at(-1))).toStrictEqual([xcode, npm, '.cache']);
         expect(enough).toStrictEqual([]);
         expect(found).toStrictEqual([
             {

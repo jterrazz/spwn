@@ -48,8 +48,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Update from this Machinefile?',
     },
     'machines.cleanup': {
-        detail: 'What the machines no longer use is removed.',
-        loses: 'What is removed, which is kept nowhere else.',
+        detail: 'Every stopped throwaway machine is deleted, or only those named.',
+        loses: 'Their disks, and everything on them that is nowhere else.',
         title: 'Clean up these machines?',
     },
     'machines.delete': {
@@ -108,13 +108,13 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Turn off this rule?',
     },
     'servers.disable': {
-        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
-        loses: 'Being started again and watched; its check is kept for the next enable.',
+        detail: 'The machine keeps running and nothing is deleted; its check is no longer asked.',
+        loses: 'Its mark as a server; its check is kept for the next enable.',
         title: 'Disable this server?',
     },
     'servers.enable': {
-        detail: 'Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
-        loses: 'Nothing: what the machine exposes widens, and `servers disable` takes it back.',
+        detail: 'Spwn marks it, and asks its check each time its servers are listed. It neither starts it, brings it back nor protects it from a stop.',
+        loses: 'Nothing: `servers disable` takes the mark back.',
         title: 'Make this machine a server?',
     },
     'settings.unset': {
@@ -123,13 +123,13 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Take this setting back?',
     },
     'storage.erase': {
-        detail: 'What the plugin keeps in the home of This Mac is deleted.',
+        detail: 'What the plugin keeps in the home of the machine is deleted.',
         loses: 'Its data, which nothing rebuilds.',
         title: 'Erase the data of this plugin?',
     },
     'storage.free': {
-        detail: 'What the machine can rebuild is deleted from its disk.',
-        loses: 'Caches and downloads, which are fetched or built again.',
+        detail: 'With no folder typed, everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted. With .cache typed, that folder alone is, and on This Mac it is the only one.',
+        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache.',
         title: 'Free this space?',
     },
     'storage.move': {

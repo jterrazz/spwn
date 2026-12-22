@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Shell } from '../../application/gateway/shell.ts';
 import { working } from '../../application/gateway/work.ts';
+import { lined } from '../../infrastructure/outbound/engine/fleet/__tests__/bench.ts';
 import { guidedAt, keeping, keptOf, launched, openedAt, stepsOn, walking } from '../launch.ts';
 
 describe('launch', () => {
@@ -90,10 +91,10 @@ describe('launch', () => {
         const asked: string[] = [];
         const engine = stepsOn({
             shell,
-            transport: (call) => {
+            transport: lined((call) => {
                 asked.push(call);
                 return () => undefined;
-            },
+            }),
             work: working(() => undefined),
         });
 
@@ -144,7 +145,7 @@ describe('launch', () => {
         const work = working(() => undefined);
         const engine = stepsOn({
             shell,
-            transport: () => () => undefined,
+            transport: lined(() => () => undefined),
             work,
         });
         let badge: unknown;

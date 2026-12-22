@@ -7,10 +7,11 @@ import type { Attempt, Follow, Pending } from '../../../../application/fleet/rea
 import { working } from '../../../../application/gateway/work.ts';
 import { request } from '../deadline.ts';
 import { nextEngine } from '../engine.ts';
-import { clock, FLEET, holding, line } from '../fleet/__tests__/bench.ts';
+import { clock, FLEET, holding, line, lined } from '../fleet/__tests__/bench.ts';
 import { engineFleet } from '../fleet/fleet.ts';
+import { coveredOf, foreseenOf } from '../fleet/foreseen.ts';
 import { tauriTransport } from '../tauri.ts';
-import { acts } from '../transport.ts';
+import { acts, waitsOf } from '../transport.ts';
 import type { Link } from '../watched.ts';
 
 const native = readFileSync(new URL('../../../../../native/src/next.rs', import.meta.url), 'utf8');
@@ -43,6 +44,9 @@ const calls: Record<string, unknown> = {
     'images.list': { images: [] },
     'journal.show': { lines: [] },
     'library.list': { sources: [] },
+    'library.show': { names: [] },
+    'machinefile.covered': {},
+    'machinefile.preview': {},
     'machinefile.explain': { values: [{ key: 'size', value: { cpus: 4 } }] },
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
@@ -69,6 +73,7 @@ const failure = {
 };
 // value: a source that asks several at once is stalled on this one alone.
 const one: Record<string, readonly [string, string]> = {
+    'library.show': ['name', 'web'],
     'machinefile.explain': ['key', 'size'],
     'machines.show': ['name', 'm1'],
 };
@@ -88,6 +93,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
         'hypervisor.show': fleet.hypervisor,
         'journal.show': fleet.journal,
         'library.list': fleet.library,
+        'library.show': fleet.about?.('web'),
         'needs.list': fleet.needs,
         'rules.list': fleet.rules,
         'operations.list': fleet.operations,
@@ -113,6 +119,15 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
 }
 
 function gesture(fleet: Fleet, call: string, see: (value: unknown) => void) {
+    return retried(async (attempt) => {
+        const inputs = call === 'checks.run' ? { machine: 'm1' } : { device: 'mini' };
+        return call === removal
+            ? await fleet.preview?.('m1', undefined, true, attempt)
+            : await fleet.run({ name: call, inputs }, { kind: 'yes' }, attempt);
+    }, see);
+}
+
+function retried(ask: (attempt: Attempt) => Promise<unknown>, see: (value: unknown) => void) {
     let owner: AbortController | undefined;
     async function run(): Promise<void> {
         owner?.abort();
@@ -124,11 +139,7 @@ function gesture(fleet: Fleet, call: string, see: (value: unknown) => void) {
             },
         };
         try {
-            const inputs = call === 'checks.run' ? { machine: 'm1' } : { device: 'mini' };
-            const result =
-                call === removal
-                    ? await fleet.preview?.('m1', undefined, true, attempt)
-                    : await fleet.run({ name: call, inputs }, { kind: 'yes' }, attempt);
+            const result = await ask(attempt);
             if (!attempt.signal.aborted) {
                 see(result);
             }
@@ -147,15 +158,16 @@ function gesture(fleet: Fleet, call: string, see: (value: unknown) => void) {
 function exercise(call: string) {
     const timer = clock();
     const engine = holding();
-    const transport: typeof engine.transport = (name, input, tell, word) => {
+    const transport = lined((name, input, tell, word) => {
         const [key, value] = one[call] ?? [];
         if (name === call && (key === undefined || input[key] === value)) {
             return engine.transport(name, input, tell, word);
         }
         tell(answer(name));
         return () => undefined;
-    };
+    });
     const fleet = engineFleet({ timer, transport });
+    const waits = waitsOf();
     const guide = nextEngine(transport, timer, 'Spwn');
     let pending: Pending | undefined;
     fleet.waiting?.((read) => {
@@ -175,6 +187,11 @@ function exercise(call: string) {
             });
         } else if ([removal, 'checks.run', 'devices.reach'].includes(call)) {
             stop = gesture(fleet, call, see);
+        } else if (['machinefile.covered', 'machinefile.preview'].includes(call)) {
+            waits.waiting((read) => {
+                pending = read;
+            });
+            stop = foreseeing({ timer, transport, waits }, call, see);
         }
         return () => {
             stop?.();
@@ -201,6 +218,16 @@ function replace(on: ReturnType<typeof exercise>) {
     return press;
 }
 
+// value: the two reads of a preview, which the window asks inside a press and never on their own.
+function foreseeing(link: Link, call: string, see: (value: unknown) => void) {
+    return retried(async (attempt) => {
+        const seen = { digest: 'sha256:1', press: '1' };
+        return call === 'machinefile.covered'
+            ? await coveredOf(link, () => true)('m1', seen, attempt)
+            : await foreseenOf(link, '@spwn/web', 'ubuntu', attempt);
+    }, see);
+}
+
 async function stall(on: ReturnType<typeof exercise>, expire: boolean) {
     const stop = on.start();
     const stale = latest(on);
@@ -209,7 +236,7 @@ async function stall(on: ReturnType<typeof exercise>, expire: boolean) {
     on.timer.pass(1);
     const slow = on.notice();
     if (expire) {
-        on.timer.pass(26_000);
+        on.timer.pass(28_000);
     }
     const expired = on.notice()?.kind;
     const cancelled = stale.hung();
@@ -278,7 +305,7 @@ describe('transport', () => {
     });
 
     test('no module can call the line it holds, or build one, or silence a read', () => {
-        // Given - the four ways round the reader, each refused by the compiler
+        // Given - the ways round the reader, each refused by the compiler
         const link: Link = { timer: clock(), transport: holding().transport };
         const { transport: send } = link;
         const ways = [
@@ -300,10 +327,17 @@ describe('transport', () => {
                 // @ts-expect-error -- and only the watch of operations may stay silent
                 request(link, asked, nothing, { quiet: true });
             },
+            () => {
+                if (typeof send === 'function') {
+                    // @ts-expect-error -- nor once it is asked whether it is a function
+                    send('journal.show', {}, nothing);
+                }
+            },
         ];
 
-        // Then - each is a compile error, which the lint reads
-        expect(ways).toHaveLength(4);
+        // Then - each is a compile error, which the lint reads, and what a module holds is no function
+        expect(ways).toHaveLength(5);
+        expect(tauriTransport(working(nothing))).toBeTypeOf('object');
     });
 
     test('every native action stays outside the retry policy', () => {

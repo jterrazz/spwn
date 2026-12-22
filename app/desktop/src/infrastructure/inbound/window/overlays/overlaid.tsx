@@ -26,7 +26,7 @@ import type { Layering, MenuAt, Overlays } from './held.ts';
 import { useActing, useLayering, useOpener } from './held.ts';
 import type { Doing } from './items.ts';
 import { menuOf } from './items.ts';
-import { JourneyGiven, useJourneys } from './journey.tsx';
+import { JourneyGiven, makingIn, useJourneys } from './journey.tsx';
 import { Layered } from './layered.tsx';
 import { Menu } from './menu.tsx';
 import { Palette } from './palette.tsx';
@@ -230,17 +230,16 @@ function useWindow(props: Drawn) {
     };
     return {
         children,
-        app,
+        app: { ...app, pages },
         clock,
         fleet,
-        result,
+        result: result(acting.perform),
         voice,
         acting,
         palette,
         overlays,
         openers,
         journey,
-        pages,
         ovl,
         layer,
         layered,
@@ -258,7 +257,7 @@ function useWindow(props: Drawn) {
 
 export function Overlaid(props: Drawn): ReactElement {
     const drawn = useWindow(props);
-    const { app, clock, fleet, voice, acting, palette, pages } = drawn;
+    const { app, clock, fleet, voice, acting, palette } = drawn;
     const { children, overlays, openers, journey, ovl, layer, layered, menued } = drawn;
     const { around, doing, layering, paletted, opener, shut, result, toasts, withdraw } = drawn;
     return (
@@ -272,7 +271,7 @@ export function Overlaid(props: Drawn): ReactElement {
                             clock={clock}
                             find={palette}
                             fleet={fleet}
-                            pages={pages}
+                            making={makingIn(journey)}
                             voice={voice}
                         />
                     </Withdrawing.Provider>

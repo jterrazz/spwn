@@ -276,7 +276,7 @@ describe('pairing', () => {
         // Then - the answer is the public line and its fingerprint, the one shown, and holds no word of the private half
         assertShown(shown.out);
         expect(error).toBeUndefined();
-        expect(out).toStrictEqual({ fingerprint: shown.out.fingerprint, key: own });
+        expect(out).toStrictEqual({ fingerprint: shown.out.fingerprint, key: own, made: false });
         expect(own.startsWith('ecdsa-sha2-nistp256 ')).toBe(true);
         expect([secrets.length > 2, secrets.filter((one) => said.includes(one))]).toStrictEqual([
             true,

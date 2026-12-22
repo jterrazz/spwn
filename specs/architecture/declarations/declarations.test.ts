@@ -253,7 +253,36 @@ const fixturesL21: readonly Fixture[] = [
     },
 ];
 
-const fixtures = [...fixturesW03, ...fixturesL21];
+const plannedFile = 'specs/architecture/__setup__/declared/planned.ts';
+
+const fixturesW05: readonly Fixture[] = [
+    {
+        breaks: 'a call that destroys, asks its word and answers no plan',
+        program: changed('machines.delete', { mark: 'confirm' }),
+        rule: 'W-05',
+        says: [
+            'core/machine/machine/contract/machines.ts#remove: the call `machines.delete` changes something and answers no plan: mark it plans and bind it with its plan, or write why its command says enough in `unplanned`',
+        ],
+    },
+    {
+        breaks: 'a call that acts with no word and no plan',
+        program: changed('machines.start', { mark: 'acts' }),
+        rule: 'W-05',
+        says: [
+            'core/machine/machine/contract/machines.ts#start: the call `machines.start` changes something and answers no plan: mark it plans and bind it with its plan, or write why its command says enough in `unplanned`',
+        ],
+    },
+    {
+        breaks: 'a written reason for a call that answers its plan',
+        program: changed('ports.declare', { mark: 'plans' }),
+        rule: 'W-05',
+        says: [
+            `${plannedFile}: exempts ports.declare, which is no call that changes something with no plan: remove its line`,
+        ],
+    },
+];
+
+const fixtures = [...fixturesW03, ...fixturesL21, ...fixturesW05];
 
 describe('declarations', () => {
     test('the sound program is refused by no rule of the declarations', () => {

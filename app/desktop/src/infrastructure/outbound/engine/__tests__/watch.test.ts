@@ -125,7 +125,7 @@ describe('watch', () => {
                 },
             }),
         );
-        timer.pass(30_000);
+        timer.pass(32_000);
         // Then - only this detail retries
         expect(cores()).toBeUndefined();
         const read = last(devices);
@@ -150,7 +150,7 @@ describe('watch', () => {
         timer.pass(4000);
         // Then - neither a late answer nor just one good half can reinstate ready
         const slow = last(lines);
-        timer.pass(26_000);
+        timer.pass(28_000);
         answer(1);
         expect([slow, last(lines)]).toMatchObject([
             { kind: 'waiting' },
@@ -180,7 +180,7 @@ describe('watch', () => {
             const request = engine.of(
                 mode === 'removal' ? 'machinefile.apply' : 'machinefile.plan',
             )[0];
-            timer.pass(30_000);
+            timer.pass(32_000);
             // Then - never ask to approve it or advance to the next machine
             expect(request?.word).toStrictEqual({});
             expect(request?.hung()).toBe(true);
@@ -228,7 +228,7 @@ describe('watch', () => {
         );
         timer.pass(4000);
         const slow = waits.at(-1);
-        timer.pass(26_000);
+        timer.pass(28_000);
         const long = waits.at(-1);
         const act = engine.of('machinefile.apply')[0];
         const open = act?.hung() === false;
@@ -265,7 +265,7 @@ describe('watch', () => {
                           frame.push(value);
                       });
             const first = read();
-            timer.pass(30_000);
+            timer.pass(32_000);
             const late = engine.asked[0];
             const good = line({
                 answer: plan ? { digest: 'one', steps: [] } : { name: 'Tart', trust: 'trusted' },

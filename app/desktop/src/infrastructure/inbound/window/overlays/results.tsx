@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Answer, Fleet, Ran } from '../../../../application/fleet/gateway.ts';
+import type { Answer, Fleet, Offer, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import { working } from '../../../../application/gateway/work.ts';
+import { Offered } from './offered.tsx';
 
+type Report = (said: string, offer?: Offer) => void;
+type Told = { readonly offer?: Offer; readonly said: string };
 type Asked = { readonly answer: Answer; readonly call: Call };
 
 // invariant: each check has its own request, so none ends another and leaving a page ends none. One asked again
@@ -46,17 +49,31 @@ function checksOf(source: Fleet, begin: (work: () => Promise<void>) => void) {
     return { left, run };
 }
 
-function Result({
-    dismiss,
-    said,
+// value: what the last act became, with the act that leads on from it when there is one.
+function Notice({
+    perform,
+    show,
+    source,
+    told: { offer, said },
 }: {
-    readonly dismiss: () => void;
-    readonly said: string;
-}): ReactElement {
-    return (
+    readonly perform: (call: Call) => void;
+    readonly show: Report;
+    readonly source: Fleet;
+    readonly told: Told;
+}): null | ReactElement {
+    return said === '' ? null : (
         <aside aria-label="Action result" className="act-result">
             <span>{said}</span>
-            <button className="btn sm" onClick={dismiss} type="button">
+            {offer === undefined ? null : (
+                <Offered offer={offer} perform={perform} show={show} source={source} />
+            )}
+            <button
+                className="btn sm"
+                onClick={() => {
+                    show('');
+                }}
+                type="button"
+            >
                 Dismiss
             </button>
         </aside>
@@ -67,17 +84,25 @@ function Result({
 // belongs to the next question. The Spawn sheet shows its refusal with retry details.
 export function useResults(
     source: Fleet,
-): readonly [Fleet, null | ReactElement, (message: string) => void, (message: string) => void] {
-    const [said, show] = useState('');
+): readonly [
+    Fleet,
+    (perform: (call: Call) => void) => ReactElement,
+    Report,
+    (message: string) => void,
+] {
+    const [told, setTold] = useState<Told>({ said: '' });
+    const show = useCallback<Report>((said, offer) => {
+        setTold({ said, ...(offer === undefined ? {} : { offer }) });
+    }, []);
     const withdraw = useCallback((message: string) => {
-        show((now) => (now === message ? '' : now));
+        setTold((now) => (now.said === message ? { said: '' } : now));
     }, []);
     const { begin } = useMemo(
         () =>
             working((error) => {
                 show(error instanceof Error ? error.message : String(error));
             }),
-        [],
+        [show],
     );
     const checks = useMemo(() => checksOf(source, begin), [begin, source]);
     useEffect(() => {
@@ -101,23 +126,16 @@ export function useResults(
                     ran.kind === 'done' ||
                     (ran.seen === undefined && call.name !== 'machines.create')
                 ) {
-                    show(ran.said);
+                    show(ran.said, ran.offer);
                 }
                 return ran;
             },
         }),
-        [checks, source],
+        [checks, show, source],
     );
     return [
         fleet,
-        said === '' ? null : (
-            <Result
-                dismiss={() => {
-                    show('');
-                }}
-                said={said}
-            />
-        ),
+        (perform) => <Notice perform={perform} show={show} source={source} told={told} />,
         show,
         withdraw,
     ];
