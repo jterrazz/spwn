@@ -292,4 +292,24 @@ describe('guests', () => {
             byHand,
         ]);
     });
+
+    test('an image proved once its name is typed is asked about again', async () => {
+        // Given - macos shown to a person while its identity could not be read
+        const { images, technology } = await ground('macos', 'same');
+        const read = technology.identity.bind(technology);
+        technology.identity = unread;
+        const seen = await shownBy(images.delete(context, { image: 'macos' }));
+        technology.identity = read;
+
+        // When - its name is typed for the doubt
+        const word = typedAs(shownAs(context, seen), 'macos');
+        const said = await ended(images.delete(word, { image: 'macos' }));
+
+        // Then - nothing went on an answer to another question
+        expect([seen === '', said, await listed(technology)]).toStrictEqual([
+            false,
+            'confirmation.changed',
+            ['macos', 'neighbor'],
+        ]);
+    });
 });
