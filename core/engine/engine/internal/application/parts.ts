@@ -1,5 +1,5 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import { bind, bindPlan } from '../../../../kernel/call/call.ts';
+import { bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -11,11 +11,9 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
-import { extensionOf, extensionsOf } from '../../contract/extensions.ts';
 import { off, on } from '../../contract/switches.ts';
 import { gateOf, leaving } from './active.ts';
 import type { Told } from './active.ts';
-import { build, shownExtension } from './build.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
 import { linesCheck } from './entries.ts';
@@ -41,6 +39,7 @@ import {
 import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
+import { shownCalls } from './state.ts';
 import { openSwitches, Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
 
@@ -51,6 +50,8 @@ import type { Declared } from './switches.ts';
 export type Parts = {
     readonly calls: readonly Handler[];
     readonly wake?: (() => void) | undefined;
+    // value: the creation of the machine a word names (`Fleet.creation`).
+    readonly creation: (context: Context, machine: string) => Promise<string>;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
@@ -223,12 +224,11 @@ export function composeParts(given: Holding): Parts {
                 leaving(switches.turn(false), parts, opened, gateOf(known, switches)),
                 switches.foretold(false),
             ),
-            bind(extensionsOf, async () => await Promise.resolve(build(held))),
-            bind(
-                extensionOf,
-                async (_context, input) =>
-                    await Promise.resolve(shownExtension(held, input.extension)),
-            ),
+            ...shownCalls(held, {
+                gate: gateOf(known, switches),
+                locate: reachedOf(() => settled.fleet).locate,
+                switches,
+            }),
             ...(given.spaces?.calls?.(keys) ?? []),
             ...parts.flatMap((part) => calls(part, open(part), settled.here)),
         ],
@@ -237,6 +237,7 @@ export function composeParts(given: Holding): Parts {
             linesCheck(async (context, machine) => await switches.declared(context, machine)),
         ],
         configuration,
+        creation: keys.creation,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
         ...namedOf(() => settled.fleet),

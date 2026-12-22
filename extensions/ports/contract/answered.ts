@@ -31,10 +31,11 @@ export type Owed = {
     readonly to: string;
 };
 
-// value: the ports of a machine: whether its private shares are served over https or plain http; the shares, each with
-// its audience and its link; the ports declared public by something outside Spwn; each entry of the private network the
-// network did not take back yet, which Spwn asks it to remove again at every beat; and every other port a program
-// listens on, by who reaches it, which `ports.list` alone reads and every other call answers empty.
+// value: the ports of a machine: whether its private shares are served over https or plain http; the shares, each
+// with its audience and its link; the ports declared public by something outside Spwn; each entry of the private
+// network the network did not take back yet, which Spwn asks it to remove again at every beat; and every other port
+// a program listens on, by who reaches it, which `ports.list` alone reads and every other call answers empty; and
+// `at`, which `ports.list` alone says, when that reading began, by the engine's clock.
 export type Ports = {
     readonly declared: readonly Declared[];
     readonly https: boolean;
@@ -42,6 +43,7 @@ export type Ports = {
     readonly machine: string;
     readonly owed: readonly Owed[];
     readonly shares: readonly Shared[];
+    readonly at?: string;
 };
 
 const sharedDocument = wire.document('', {
@@ -80,4 +82,5 @@ export const portsDocument = wire.document('', {
     declared: wire.list(declaredDocument),
     owed: wire.list(owedDocument),
     listening: wire.list(listeningDocument),
+    at: wire.sometimes(wire.text()),
 });

@@ -6,6 +6,7 @@ use crate::verbs::Answer;
 // value: the statuses of the Security framework the door answers by itself, each as a refusal: a keychain act is
 // answered by the status negated, so the program reads the framework's own number, below zero.
 pub const PARAM: c_int = 50;
+const DECODE: c_int = 26275;
 
 // invariant: a keychain is named by a whole path, with no `.` or `..` in it and no link at its end, and an item by a
 // name of its own: no act reaches the keychains a search list names, or a file another name points to, and no item is
@@ -40,7 +41,7 @@ mod acts {
         Err(UNIMPLEMENTED)
     }
 
-    pub fn keep(path: &str, item: &str, _value: &[u8]) -> Answer<()> {
+    pub fn keep(path: &str, item: &str, _value: &[u8], _fresh: bool) -> Answer<()> {
         sound(path, Some(item))?;
         Err(UNIMPLEMENTED)
     }
@@ -97,10 +98,9 @@ mod acts {
     // whole. No act takes another, a class other than a generic password, or any attribute but the account of an item.
     const SERVICE: &str = env!("SPWN_ID");
 
-    // value: errSecItemNotFound, errSecDecode and errSecAuthFailed negated; and
+    // value: errSecItemNotFound and errSecAuthFailed negated; and
     // errSecNoAccessForItem negated, which the door answers for an item whose access does not name this program.
     const NOT_FOUND: c_int = 25300;
-    const DECODE: c_int = 26275;
     const AUTH_FAILED: c_int = 25293;
     pub const NO_ACCESS: c_int = 25243;
 
@@ -200,18 +200,18 @@ mod acts {
         })
     }
 
-    // invariant: a value is kept by changing the item of its account when there is one, else by adding it, labelled
-    // by its account, to the one keychain named.
-    pub fn keep(path: &str, item: &str, value: &[u8]) -> Answer<()> {
+    // invariant: a value is kept by changing the item of its account when there is one, never when it is `fresh`, else
+    // by adding it, labelled by its account, to the one keychain named.
+    pub fn keep(path: &str, item: &str, value: &[u8], fresh: bool) -> Answer<()> {
         if value.is_empty() {
             return Err(PARAM);
         }
         let data = data(value)?;
         asked(path, Some(item), &[], |query, keychain| {
             let changed = dictionary(&[(unsafe { kSecValueData }, data.0)])?;
-            match unsafe { SecItemUpdate(query, changed.0) } {
-                told if told == -NOT_FOUND => {}
-                told => return status(told),
+            let told = if fresh { -NOT_FOUND } else { unsafe { SecItemUpdate(query, changed.0) } };
+            if told != -NOT_FOUND {
+                return status(told);
             }
             let service = text(SERVICE)?;
             let account = text(item)?;
@@ -254,7 +254,17 @@ mod acts {
             Ok(deleted)
         })
     }
+}
 
+// invariant: an item already there is never changed (errSecDuplicateItem), and one added is read back and compared here:
+// what the keychain does not hold as it was handed answers errSecDecode, and the bytes read never leave the door.
+pub fn add(path: &str, item: &str, value: &[u8]) -> Answer<()> {
+    keep(path, item, value, true)?;
+    let mut read = find(path, item).map_err(|_| DECODE)?;
+    let unlike = read.iter().zip(value).fold(0, |all, (one, other)| all | (one ^ other));
+    let same = read.len() == value.len() && unlike == 0;
+    read.iter_mut().for_each(|byte| unsafe { core::ptr::write_volatile(byte, 0) });
+    if same { Ok(()) } else { Err(DECODE) }
 }
 
 pub use acts::{delete, find, forget, keep};

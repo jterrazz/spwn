@@ -656,6 +656,12 @@
             "minLength": 1,
             "type": "string",
             "x-spwn-role": "label"
+        },
+        "title": {
+            "description": "The name a person reads, when the file name is not it.",
+            "minLength": 1,
+            "type": "string",
+            "x-spwn-role": "label"
         }
     },
     "required": ["kind", "summary"],

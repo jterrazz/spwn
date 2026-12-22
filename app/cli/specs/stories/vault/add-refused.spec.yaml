@@ -25,8 +25,8 @@ runs:
     - command: vault add deploy-token --from-sign-in github
       exit: 1
       stderr: |
-          this Mac holds no sign-in to that service that Spwn can read, so nothing was kept: github
-            repair: sign this Mac in to the service, or add the secret by typing it
+          no build of Spwn reads a sign-in yet, so nothing was kept: github
+            repair: add the secret by typing it
     - command: vault --json
       exit: 0
       stdout: |
