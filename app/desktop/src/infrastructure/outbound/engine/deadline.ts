@@ -194,6 +194,9 @@ function channel(link: Link, asked: Request, options: Options) {
             }
             first = false;
             receive(told);
+            if (told.kind === 'absent' || told.kind === 'lost') {
+                link.waits?.broke();
+            }
         };
         hang = link.transport(asked.call, asked.input, hear, asked.word);
         if (closed) {

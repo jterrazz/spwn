@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { working } from '../../../../application/gateway/work.ts';
+import { clock } from '../../engine/fleet/__tests__/bench.ts';
 import { windowVisibility } from '../visibility.ts';
 
 describe('visibility', () => {
@@ -88,5 +89,51 @@ describe('visibility', () => {
         expect(classes.has('window-paused')).toBe(false);
         visibility.close();
         expect(changes).toStrictEqual([true]);
+    });
+
+    test('a sleep no event reported hides then shows the window once, and a hidden one keeps no clock', async () => {
+        // Given - a seen window on a clock that a sleep moves without running its waits
+        const base = clock();
+        let slept = 0;
+        let beats = 0;
+        const timer = {
+            after: (ms: number, then: () => void) => {
+                beats += 1;
+                return base.after(ms, then);
+            },
+            now: () => new Date((base.now?.().getTime() ?? 0) + slept),
+        };
+        const page = Object.assign(new EventTarget(), { hidden: false });
+        const observed = new Set<(shown: boolean) => void>();
+        const observe = async (report: (shown: boolean) => void) => {
+            observed.add(report);
+            return await Promise.resolve(() => undefined);
+        };
+        const work = working(() => undefined);
+        const visibility = await windowVisibility(page, work, observe, timer);
+        const changes: boolean[] = [];
+        visibility.listen((shown) => {
+            changes.push(shown);
+        });
+        const pass = (seconds: number) => {
+            for (let second = 0; second < seconds; second += 1) {
+                base.pass(1000);
+            }
+            return changes.length;
+        };
+        const [native] = observed;
+        native?.(true);
+        const awake = pass(60);
+        slept = 3_600_000;
+        const woken = pass(4);
+        const later = pass(60);
+        native?.(false);
+        const kept = beats;
+        pass(60);
+        visibility.close();
+
+        // Then - what a reveal reads again is read again on this wake, once
+        expect([awake, woken, later, beats - kept]).toStrictEqual([1, 3, 3, 0]);
+        expect(changes).toStrictEqual([true, false, true, false]);
     });
 });

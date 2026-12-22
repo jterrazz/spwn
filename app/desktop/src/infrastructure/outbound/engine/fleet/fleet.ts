@@ -195,8 +195,11 @@ export function engineFleet(source: Link): Fleet {
             if (gate.held(call)) {
                 return { kind: 'refused', said: 'Refresh the machines before acting on one.' };
             }
+            const sent = gate.built(call.name, call);
             const ran = await run(link, gate.acting(), call, { answer, attempt });
-            link.acts?.answered();
+            if (sent) {
+                link.acts?.answered();
+            }
             return ran;
         },
         source: 'engine',
