@@ -15,13 +15,26 @@ shared module as it loads runs only for the first file that imports it. Rule
 
 ## What if a run is killed?
 
-The next run sweeps the folder of any run whose process is gone.
+The next run sweeps the folder of any run whose process is gone. It asks the mark a run writes inside, `.run`. A
+folder that only bears such a name stays. A folder a test closed by its mode is opened again first. What still cannot
+be removed is named on stderr and left. It never fails the run.
+
+## What is not watched?
+
+The check reads the folder of the run and nothing else. It does not see:
+
+- a folder made anywhere else: `/var/tmp`, the home, the repository, or `/tmp` by a path that does not come from
+  `tmpdir()`. R-08 refuses only a literal `/tmp` handed to `mkdtemp`;
+- what a story of the command line leaves. Its [stand-in](../../../app/cli/specs/__setup__/stand-in.ts) removes its own
+  short home and looks nowhere else;
+- the suites of a cell, of a guest and of the desktop.
 
 ## Which programs of the computer may a proof start?
 
 On Linux `make test` runs the Bun suites under a [guard](guard.c) that asks the kernel to be told of every start. Only
 the programs of [`reach.txt`](../route/reach.txt) start, and the files the proofs write themselves. Any other one is
-refused, and the run fails and names it, even when the proof hid the refusal. Each story of the command line runs
+refused, and the run fails and names it, even when the proof hid the refusal. A script is judged with the program its
+first line names. What a run leaves behind is judged for one more second, then killed. Each story of the command line runs
 under the same guard with a [shorter list](../../../app/cli/specs/__setup__/bounded.ts).
 
 - Put a double of the program on the PATH of the proof.
