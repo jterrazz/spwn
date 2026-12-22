@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { rebuilt } from '../../../contract/acts.ts';
 import { storage } from '../../../extension.ts';
+import { clearing, mountedIn } from '../../../internal/domain/clearing.ts';
 import {
     broken,
     brokenLeaving,
@@ -25,9 +26,6 @@ const xcode = 'Library/Developer/Xcode/DerivedData';
 
 const half =
     'Filesystem 1024-blocks    Used Available Capacity Mounted on\n/dev/disk1   10485760 5242880   5242880      50% /\n';
-
-// value: the command a free runs, as its machine is told what it prints.
-const swept = ['sh', '-c', 'for folder; do rm -rf -- "$HOME/$folder"; done', 'sh', ...rebuilt];
 
 // value: a home whose `.npm` is a link to a folder outside it, which holds what the link would lose.
 function linked(e: Extension): Machine {
@@ -87,13 +85,22 @@ function shownOn(e: Extension): Machine {
         )
         .answer(`${home}\n`, 0, 'printenv', 'HOME')
         .answer(gone(xcode), 1, 'du', '-skPx', `${home}/${xcode}`)
-        .answer(gone(npm), 1, 'du', '-skPx', `${home}/${npm}`);
+        .answer(gone(npm), 1, 'du', '-skPx', `${home}/${npm}`)
+        .answer(gone('.cache'), 1, 'du', '-skPx', `${home}/.cache`);
+}
+
+// value: a machine that lets go every folder a free names, `.cache` ending as given.
+function swept(name: string, e: Extension, cache = 0): Machine {
+    const machine = newMachine(name, e, 'linux').answer(`${home}\n`, 0, 'printenv', 'HOME');
+    for (const folder of rebuilt) {
+        machine.answer('', folder === '.cache' ? cache : 0, ...clearing(home, folder));
+    }
+    return machine;
 }
 
 function reads(e: Extension): readonly Outcome[] {
-    const freed = newMachine('dev', e, 'linux')
-        .answer(half, 0, 'df', '-Pk', '/')
-        .answer('', 0, ...swept);
+    const freed = swept('dev', e).answer(half, 0, 'df', '-Pk', '/');
+    const all = rebuilt.map((folder) => `${home}/${folder}`);
     return [
         outcome(
             shownOn(e),
@@ -115,7 +122,7 @@ function reads(e: Extension): readonly Outcome[] {
             [
                 2,
                 '',
-                'confirmation.needed: the caches of the machine, which its tools rebuild at their next run',
+                'confirmation.needed: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache',
             ],
         ),
         outcome(
@@ -124,9 +131,22 @@ function reads(e: Extension): readonly Outcome[] {
             [0, '{"machine":"dev","free":5120}\n', ''],
         ),
         outcome(
-            newMachine('off', e),
-            ['free', '--on', 'off', '--yes'],
-            [1, '', 'storage.not-freed: off: exit 127'],
+            swept('mounted', e, mountedIn),
+            ['free', '--on', 'mounted', '--yes'],
+            [
+                1,
+                '',
+                `storage.not-freed: mounted: not cleared whole: ${home}/.cache (something is mounted in it); gone: ${home}/${xcode}, ${home}/${npm}`,
+            ],
+        ),
+        outcome(
+            newMachine('held', e, 'linux').answer(`${home}\n`, 0, 'printenv', 'HOME'),
+            ['free', '--on', 'held', '--yes'],
+            [
+                1,
+                '',
+                `storage.not-freed: held: not cleared whole: ${all.map((path) => `${path} (exit 127)`).join(', ')}; nothing else is gone`,
+            ],
         ),
         outcome(
             newMachine(mac, e),
@@ -138,9 +158,13 @@ function reads(e: Extension): readonly Outcome[] {
             ],
         ),
         outcome(
-            newMachine('mute', e, 'linux').answer('', 0, ...swept),
+            swept('mute', e),
             ['free', '--on', 'mute', '--yes'],
-            [1, '', 'storage.unreadable: mute: `df` answered exit 127'],
+            [
+                1,
+                '',
+                `storage.unreadable: mute: gone: ${all.join(', ')}; the space free after is not known: storage.unreadable: mute: \`df\` answered exit 127`,
+            ],
         ),
     ];
 }
