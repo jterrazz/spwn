@@ -54,8 +54,11 @@ const installers = new Map([
 ]);
 
 // value: the program each written script puts on the guest once it ran, by the address of its maker's script it
-// fetches: Bun's, which the store writes so its maker's script edits no startup file of the shell.
-const written = new Map([['https://bun.sh/install', 'bun']]);
+// fetches: Bun's and uv's, which the store writes so their makers' scripts edit no startup file of the shell.
+const written = new Map([
+    ['https://astral.sh/uv/install.sh', 'uv'],
+    ['https://bun.sh/install', 'bun'],
+]);
 
 // value: the program a script puts on the guest, by its served bytes, or by the address a written script fetches.
 function installedBy(body: string): string | undefined {
@@ -168,6 +171,31 @@ function bun(state: State, argv: readonly string[]): Ran | undefined {
         return done;
     }
     return undefined;
+}
+
+// value: what uv answers once it is on the guest: its version, a tool it is asked to install, which it holds, and the
+// list of its tools; with no uv, a shell finds no program `uv`.
+function uv(state: State, argv: readonly string[]): Ran | undefined {
+    if (argv[0] !== 'uv') {
+        return undefined;
+    }
+    if (!state.held.includes('uv')) {
+        return { exit: 127, output: 'uv: command not found\n' };
+    }
+    const line = argv.slice(1).join(' ');
+    if (line === '--version') {
+        return { exit: 0, output: 'uv 0.9.0\n' };
+    }
+    if (line === 'tool list') {
+        const listed = state.held.filter((one) => one.startsWith('uv:'));
+        return { exit: 0, output: listed.map((one) => `${one.slice('uv:'.length)}\n`).join('') };
+    }
+    const asked = /^tool install (?<name>[^\s=]+)==(?<version>\S+)$/u.exec(line)?.groups;
+    if (asked === undefined) {
+        return undefined;
+    }
+    state.held.push(`uv:${asked['name'] ?? ''} v${asked['version'] ?? ''}`);
+    return done;
 }
 
 // value: what Spwn's read of mise prints, as mise 2026.12.5 printed it on a bench (2026-12-14): Spwn's own file of
@@ -496,6 +524,7 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
     const told =
         fixed(state).get(line) ??
         bun(state, argv) ??
+        uv(state, argv) ??
         mise(state, argv) ??
         miseUse(state, argv) ??
         apt(state, argv) ??
