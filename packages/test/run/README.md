@@ -49,3 +49,13 @@ under the same guard with a [shorter list](../../../app/cli/specs/__setup__/boun
   is fetched under a size limit that its step measures with `du`, and that proof runs the whole step in its scratch
   home. `du` only reads sizes.
 - A Mac offers no such guard. Nothing is held there.
+
+## Why does a suite with a browser not hear of the network?
+
+Chromium drops every load that is opening its connection when an address of the computer changes
+(`net::ERR_NETWORK_CHANGED`), a load from localhost too. On Linux a container that lives two seconds changes one as it
+starts and one as it ends. A spec file loaded at that moment fails with `Failed to fetch dynamically imported module`,
+and none of its tests run. The suites of the [window](../../../app/desktop/package.json) and of the
+[components](../../../ui/components/package/package.json) therefore start through [`unmoved.ts`](unmoved.ts), which
+refuses their processes the one socket that brings this news. A file that does not load for another cause still fails
+the run and is named.
