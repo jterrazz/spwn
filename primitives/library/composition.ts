@@ -13,6 +13,7 @@ import { Clones } from './internal/infrastructure/git/clones.ts';
 import { Copies } from './internal/infrastructure/git/copies.ts';
 import { Followed } from './internal/infrastructure/memory/followed.ts';
 
+export { unread } from './contract/library.ts';
 export type {
     Clone,
     Copies,

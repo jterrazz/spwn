@@ -36,18 +36,18 @@ publishes:
         - engine.restart
         - engine.doctor
         - engine.logs
-        - engine.upgrade
         - engine.uninstall
         - extensions.on
         - extensions.off
+        - extensions.unset
         - engine.notices
         - preferences.show
     plans:
         - extensions.on
         - extensions.off
+        - extensions.unset
         - engine.quit
         - engine.restart
-        - engine.upgrade
         - engine.uninstall
     confirms:
         - engine.quit
@@ -71,9 +71,6 @@ publishes:
         engine.quit:
             - { name: stop-machines, as: switch }
         engine.restart: []
-        engine.upgrade:
-            - { name: check, as: switch }
-            - { name: channel, as: option, takes: text, grammar: name }
         engine.doctor:
             - { name: path, as: option, takes: text, grammar: free }
         engine.logs:
@@ -89,9 +86,15 @@ publishes:
         extensions.on:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
+            - { name: all, as: switch }
         extensions.off:
             - { name: extension, as: argument, of: extensions, required: true, subject: true }
             - { name: machine, as: option, of: machines, short: m }
+            - { name: all, as: switch }
+        extensions.unset:
+            - { name: extension, as: argument, of: extensions, required: true, subject: true }
+            - { name: machine, as: option, of: machines, short: m }
+            - { name: all, as: switch }
         preferences.show: []
     refuses:
         extensions.list: []
@@ -106,20 +109,6 @@ publishes:
                 extension.machine-unreachable,
             ]
         engine.restart: []
-        engine.upgrade:
-            [
-                engine.dev-build,
-                engine.asking-off,
-                engine.bad-channel,
-                engine.releases-unread,
-                engine.ask-cut,
-                engine.not-installed,
-                engine.unfinished,
-                engine.unverified,
-                engine.unsigned,
-                engine.rolled-back,
-                engine.rollback-failed,
-            ]
         engine.doctor: []
         engine.notices: []
         engine.logs: [engine.bad-lines, engine.bad-since, engine.logs-unread]
@@ -131,6 +120,7 @@ publishes:
             [
                 engine.no-extension,
                 engine.no-machine-named,
+                engine.bad-scope,
                 engine.declared,
                 engine.bad-switches,
                 engine.not-let-go,
@@ -141,8 +131,19 @@ publishes:
             [
                 engine.no-extension,
                 engine.no-machine-named,
+                engine.bad-scope,
                 engine.declared,
                 engine.bad-switches,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
+        extensions.unset:
+            [
+                engine.no-extension,
+                engine.no-machine-named,
+                engine.bad-scope,
+                engine.bad-switches,
+                engine.not-let-go,
                 extension.no-machine,
                 extension.machine-unreachable,
             ]

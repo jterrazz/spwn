@@ -214,13 +214,13 @@ export const folderInput = {
 export const free = {
     answers: freed,
     confirm: (input: FolderInput) => ({
-        consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}`,
+        consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}; close what uses it first`,
     }),
     errors: [unreadable, notFreed, homeCache],
     example: 'storage free --on dev --yes',
     here: (input: FolderInput) => input.folder !== '',
     inputs: folderInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'storage.free',
     summary: 'Free what a machine can rebuild, and answer what is free after.',
 } as const;
@@ -233,7 +233,7 @@ export const erase = {
     errors: [noData, linked, homeless, notErased],
     example: 'storage erase npm --confirm npm',
     inputs: pluginInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'storage.erase',
     names: 'plugin',
     summary:
@@ -248,7 +248,7 @@ export const move = {
     errors: [notLeft, linked, homeless, unsaid, held, notMoved],
     example: 'storage move npm --confirm npm',
     inputs: leftInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'storage.move',
     names: 'plugin',
     summary:

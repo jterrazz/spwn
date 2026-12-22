@@ -58,6 +58,7 @@ commands:
     - { name: extensions state, group: spwn }
     - { name: extensions on, group: spwn }
     - { name: extensions off, group: spwn }
+    - { name: extensions unset, group: spwn }
     - { name: needs list, group: spwn, bare: true }
     - { name: needs show, group: spwn }
     - { name: needs fix, group: spwn }
@@ -218,12 +219,6 @@ commands:
           group: internal,
           closed: true,
           because: 'the process that holds the composed core while the program is open: the desktop app starts it',
-      }
-    - {
-          name: internal guest,
-          group: internal,
-          closed: true,
-          because: 'the same program inside a machine, which answers one call at a time for the engine of its Mac',
       }
     - {
           name: internal pipe,

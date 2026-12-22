@@ -3,9 +3,8 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { unnamedIn } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf, Book as Stored } from '../../../../kernel/record/record.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
-import { presentedBy } from '../../../device/contract/presented.ts';
-import { blank, duplicate, far, noKeychain, notGranted, unknown } from '../../contract/modes.ts';
-import { undelivered } from '../../contract/vault.ts';
+import { blank, duplicate, noKeychain, notGranted, unknown } from '../../contract/modes.ts';
+import { add, grant, revoke, undelivered } from '../../contract/vault.ts';
 import type {
     AddInput,
     BookDocument,
@@ -22,6 +21,7 @@ import type {
 import { Book, fromDocument, kind, named } from '../domain/book.ts';
 import { approved, askable, grantedNow, living } from './access.ts';
 import type { Machines } from './access.ts';
+import { here, noted } from './bounds.ts';
 import { unnamed } from './carried.ts';
 import { entered, supportedInput } from './entry.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
@@ -73,6 +73,7 @@ export class Vault {
     }
 
     async list(context: Context): Promise<Listing> {
+        here(context, 'the secrets');
         const book = await this.#read(context);
         const secrets: Row[] = [];
         for (const entry of book.secrets) {
@@ -83,6 +84,7 @@ export class Vault {
     }
 
     async #adding(context: Context, input: AddInput): Promise<string> {
+        here(context, 'a new secret');
         named(input.name);
         const chosen = kind(input.kind);
         const book = await this.#read(context);
@@ -120,6 +122,7 @@ export class Vault {
             if (value.empty()) {
                 throw blank.of(input.name);
             }
+            noted(context, add.name, input.name);
             await this.#items.keep(context, input.name, value);
             const book = await this.#read(context);
             const entry: Entry = {
@@ -134,7 +137,7 @@ export class Vault {
             } catch {
                 throw noKeychain.of(
                     input.name,
-                    'check the listing before retrying or removing this name',
+                    `\`spwn vault list\` before you add or remove ${input.name} again`,
                 );
             }
             return rowOf(next.find(input.name) ?? entry);
@@ -142,6 +145,7 @@ export class Vault {
     }
 
     async removePlan(context: Context, input: RemoveInput): Promise<Plan> {
+        here(context, 'a secret to remove');
         const book = await this.#read(context);
         const entry = await this.#items.removal(context, book, input.secret);
         return {
@@ -157,6 +161,7 @@ export class Vault {
     }
 
     async remove(context: Context, input: RemoveInput): Promise<Removed> {
+        here(context, 'a secret to remove');
         return await this.#alone(async () => {
             const book = await this.#read(context);
             return await this.#items.remove(context, book, input.secret);
@@ -167,12 +172,14 @@ export class Vault {
         context: Context,
         input: GrantInput,
     ): Promise<{ readonly creation: string; readonly next: Book }> {
+        here(context, 'a grant');
         const book = await this.#read(context);
         if (!book.holds(input.secret)) {
             throw unknown.of(input.secret);
         }
         askable(context, input);
         const creation = await living(this.#given, context, input.to);
+        noted(context, grant.name, input.secret, input.to);
         const next = book.grant(input.secret, creation);
         await this.#items.grantable(context, input.secret);
         return { creation, next };
@@ -207,6 +214,7 @@ export class Vault {
     }
 
     async revokePlan(context: Context, input: RevokeInput): Promise<Plan> {
+        here(context, 'a grant to revoke');
         const book = await this.#read(context);
         book.revoke(input.secret, input.from);
         return {
@@ -218,9 +226,11 @@ export class Vault {
     }
 
     async revoke(context: Context, input: RevokeInput): Promise<Revoked> {
+        here(context, 'a grant to revoke');
         return await this.#alone(async () => {
             const book = await this.#read(context);
             const next = book.revoke(input.secret, input.from);
+            noted(context, revoke.name, input.secret, input.from);
             await this.#write(context, next);
             return { secret: input.secret, from: input.from };
         });
@@ -230,9 +240,7 @@ export class Vault {
     // says how many went; the book is left, since it lies in the memory the uninstall takes away. It is asked by this
     // Mac's own engine alone: asked through the link, it is refused before the keychain is reached.
     async forget(context: Context): Promise<number> {
-        if (presentedBy(context) !== undefined) {
-            throw far.of('the items of Spwn');
-        }
+        here(context, 'the items of Spwn');
         return await this.#alone(async () => {
             try {
                 return await this.#given.keychain.forget(context);
@@ -256,9 +264,7 @@ export class Vault {
     // invariant: a delivery and a change of the vault never cross, and the machine is known by its creation before and
     // after its secret is read, so a grant revoked or a machine replaced meanwhile delivers nothing.
     async deliver(context: Context, machine: string, name: string): Promise<Value> {
-        if (presentedBy(context) !== undefined) {
-            throw far.of(`${name} to ${machine}`);
-        }
+        here(context, `${name} to ${machine}`);
         return await this.#alone(async () => {
             const creation = await living(this.#given, context, machine);
             const book = await this.#read(context);

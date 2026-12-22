@@ -1,6 +1,5 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
-import { presentedBy } from '../../../device/contract/presented.ts';
 import { noField, noKeychain, noSignIn } from '../../contract/modes.ts';
 import type { AddInput } from '../../contract/vault.ts';
 import type { Field, Keychain, SignIns } from './gateway/gateway.ts';
@@ -26,10 +25,9 @@ export async function supportedInput(
 ): Promise<void> {
     const { field, signIns, keychain } = given;
     const service = input['from-sign-in'];
-    const local = presentedBy(context) === undefined && !context.signal.aborted;
     const asked = async (): Promise<boolean> =>
         service === '' ? await field.available() : signIns.available(service);
-    if (!local || !(await supported(asked))) {
+    if (context.signal.aborted || !(await supported(asked))) {
         throw service === '' ? noField.of('this Mac') : noSignIn.of(service);
     }
     if (!(await supported(() => keychain.available?.() ?? true))) {

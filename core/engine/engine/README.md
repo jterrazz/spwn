@@ -129,13 +129,18 @@ The program lists the few jobs that only let a hold go (`World.releasing`).
 They run while the switch is off or unread too, so a kept Mac still ends its
 hold on a low battery. An extension cannot claim this for its own job.
 
-### Which of the three decided?
+### What decided it?
 
 `extensions state --machine <machine>` says for each extension whether it is on,
-off, absent on that kind of machine, or not read, and whether the file, the
-owner's switch or the default decided it. It names the file the machine follows
-and each line of it that is not read. It says when the machine is stopped, since
-an extension that is on then runs only once the machine starts.
+off, absent on that kind of machine, or not read. A machine whose system nobody
+knows is never told absent for that reason. `from` is what decided it: the
+file, the owner's choice or the default. `choices` holds each choice made, even
+one a file covers. `off` is what turning it off there would do. The text keeps
+both for one extension: `extensions state <extension> --machine <machine>`.
+
+It names the file the machine follows and each line of it that is not read. It
+says when the machine is stopped, since an extension that is on then runs only
+once the machine starts.
 
 It changes no switch and no file. The first time a machine is asked since it
 started, one command reads which system it is, and the memory keeps the answer.
@@ -148,6 +153,30 @@ reached and what would change, and writes nothing.
 After an off write, [cleanup](internal/application/active.ts) can fail with
 `engine.not-let-go`. The switch stays off. The same `extensions off` tries
 the cleanup again.
+
+### Which choice wins?
+
+The followed file, then the machine's own choice, then the one for every machine
+of this engine (`--all`), This Mac among them, then the default. A choice made
+on This Mac alone stays there. `--with-machines` belongs to
+[settings](../../machine/setting/README.md#which-choice-wins): here it would
+reach the same machines as `--all`.
+
+A choice for several machines is [one row](internal/application/chosen.ts). It
+never touches a machine's own choice or a file. The answer, and `--plan` before
+it, name each machine that changes and each that keeps what it has, with why.
+A linked Mac is listed as left out, since its own engine keeps its choices. A
+Mac that is only paired to reach this one is not told apart from a phone, so it
+is not listed. A machine whose extension could not let go is off all the same,
+and the answer ends well: `held` says why, beside what changed on the others.
+The text says `still holds` on its row, and ends with the command to ask again.
+
+### How do I take a choice back?
+
+`extensions unset` removes the choice made for one machine, or the one
+for every machine with `--all`. What stands beneath decides again, and `from` says
+what it is. If that leaves the extension off, it lets go as `extensions off`
+does. Where the file names the extension, the file still decides.
 
 ## When does the process stop?
 

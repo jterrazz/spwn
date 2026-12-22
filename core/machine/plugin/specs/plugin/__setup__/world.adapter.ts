@@ -43,6 +43,7 @@ const said: ReadonlyMap<string, ReadonlyMap<string, Ran>> = new Map([
         new Map<string, Ran>([
             ['uname -s', { exit: 0, output: 'Linux\n' }],
             [archiveRead.update, { exit: 0, output: archiveRead.current }],
+            [archiveRead.anew, { exit: 0, output: archiveRead.current }],
             ['apt-get update -qq', { exit: 0, output: '' }],
         ]),
     ],
@@ -197,7 +198,7 @@ function managerAnswers(state: Held, argv: readonly string[]): Ran | undefined {
     return (
         batchAnswers(state, argv) ??
         versionOf(state.held, argv) ??
-        (argv[0] === 'bun' ? bunAnswers(state, argv) : undefined) ??
+        bunAnswers(state, argv) ??
         brewAnswers(state, argv) ??
         aptAnswers(state, argv) ??
         indexAnswers(argv) ??

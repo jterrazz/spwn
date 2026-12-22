@@ -55,17 +55,11 @@ export const unplanned: Readonly<Record<string, string>> = {
     'rules.enable': 'one switch, and its sentence says what the rule will do',
     'servers.disable': 'one switch: the machine keeps running, and nothing is deleted',
     'servers.enable': 'owed: what starts with the Mac, and what is watched',
-    'settings.refresh': 'owed: the level it applies and the one there',
-    'settings.set': 'owed: the value there, the value written and what restarts',
-    'settings.unset': 'owed: the value it gives back',
     'sources.add':
         'the command writes the name and the address it follows, and `sources remove` takes it back',
     'sources.remove':
         'its sentence names the source; nothing is deleted, and `sources add` follows it again',
     'sources.update': 'owed: the files that would change, each as added, changed or gone',
-    'storage.erase': 'owed: the folders it erases and their size',
-    'storage.free': 'owed: what it frees, by its size',
-    'storage.move': 'owed: the folder it moves and where',
     'upkeep.set': 'one hour, which the command writes',
 };
 

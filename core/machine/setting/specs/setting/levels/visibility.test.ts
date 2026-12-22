@@ -1,6 +1,6 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { Library } from '../../../internal/infrastructure/library/library.ts';
-import { fleet } from './__setup__/fleet.ts';
+import { fleet } from '../__setup__/fleet.ts';
 
 async function hidden(): Promise<void> {
     const { mac, values, files, memory } = fleet();

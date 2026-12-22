@@ -181,7 +181,7 @@ describe('living', () => {
             code(planned.error),
             ...refused.map((one) => code(one.error)),
             mac.presence.asked,
-        ]).toStrictEqual(['', 'vault.no-presence', 'vault.no-presence', []]);
+        ]).toStrictEqual(['', 'vault.far', 'vault.no-presence', []]);
     });
 
     test('a locked keychain says so to a grant, and never that the secret is unknown', async () => {
@@ -193,6 +193,6 @@ describe('living', () => {
         const { error } = await asked(mac, 'vault.grant', grant);
 
         // Then - the keychain is what refused, before the owner was asked
-        expect([code(error), mac.presence.asked]).toStrictEqual(['vault.no-keychain', []]);
+        expect([code(error), mac.presence.asked]).toStrictEqual(['keychain.locked', []]);
     });
 });

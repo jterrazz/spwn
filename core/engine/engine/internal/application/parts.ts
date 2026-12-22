@@ -1,5 +1,4 @@
 import type { Extension } from '../../../../extension/extension.ts';
-import { bindPlan } from '../../../../kernel/call/call.ts';
 import type { Handler, Router } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -11,8 +10,7 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import { calls, hold, noMachine, scoped, section, validate } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
-import { off, on } from '../../contract/switches.ts';
-import { gateOf, leaving } from './active.ts';
+import { gateOf } from './active.ts';
 import type { Told } from './active.ts';
 import { resolved } from './configuration.ts';
 import type { Resolved } from './configuration.ts';
@@ -22,6 +20,7 @@ import type { Sections } from './gateway/configuration.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
+import type { Looking } from './looked.ts';
 import { namedOf } from './named.ts';
 import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
@@ -38,10 +37,12 @@ import {
 } from './planned.ts';
 import type { Check } from './planned.ts';
 import { readsOf } from './reads.ts';
+import { openSwitches } from './rows.ts';
 import type { Given, Pinned, Reach, Settle, Sized, Spaces } from './spaces.ts';
 import { shownCalls } from './state.ts';
-import { openSwitches, Switches } from './switches.ts';
+import { Switches } from './switches.ts';
 import type { Declared } from './switches.ts';
+import { turningOf } from './turns.ts';
 
 // value: the parts the engine holds over its spaces: the calls of the switches and of every part, the parts in the
 // order they are judged, the names of the machines that are there, the pages of the parts for the tree, none when no
@@ -49,6 +50,7 @@ import type { Declared } from './switches.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
+    readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;
@@ -211,15 +213,14 @@ export function composeParts(given: Holding): Parts {
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     return {
-        wake: settled.fleet.wake,
         calls: [
             ...(settled.fleet.calls ?? []),
-            bindPlan(on, switches.turn(true), switches.foretold(true)),
-            bindPlan(
-                off,
-                leaving(switches.turn(false), parts, opened, gateOf(known, switches)),
-                switches.foretold(false),
-            ),
+            ...turningOf(given.peers, settled, {
+                gate: gateOf(known, switches),
+                opened,
+                parts,
+                switches,
+            }),
             ...shownCalls(held, {
                 gate: gateOf(known, switches),
                 locate: reachedOf(() => settled.fleet).locate,
@@ -258,8 +259,13 @@ function judged(parts: readonly Extension[]): readonly Extension[] {
     return parts;
 }
 
-function ledOf({ settle: act, unled }: Settled['fleet']): Pick<Parts, 'settle' | 'unled'> {
-    return { settle: act, unled };
+function ledOf({
+    looking,
+    settle: act,
+    unled,
+    wake,
+}: Settled['fleet']): Pick<Parts, 'looking' | 'settle' | 'unled' | 'wake'> {
+    return { looking, settle: act, unled, wake };
 }
 
 function targets(
