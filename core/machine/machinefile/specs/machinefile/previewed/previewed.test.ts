@@ -4,6 +4,7 @@ import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { Foreseeing } from '../../../internal/application/foreseeing.ts';
 import { Presses } from '../../../internal/application/presses.ts';
+import { projectOf as doorOf, sourced } from '../../../internal/infrastructure/files/files.ts';
 import { projectOf, words } from '../__setup__/proofs.ts';
 
 describe('previewed', () => {
@@ -13,7 +14,7 @@ describe('previewed', () => {
         // Given - a file, and what a preview is read with, whose blank guest counts each time it is asked for
         const project = await projectOf({ Machinefile: 'words: [hi]\n' });
         let asked = 0;
-        const foreseen = new Foreseeing(project.files, [words], {
+        const foreseen = new Foreseeing(sourced(doorOf(project.files)), [words], {
             blank: () => {
                 asked += 1;
                 throw new Error('a guest was asked for');
