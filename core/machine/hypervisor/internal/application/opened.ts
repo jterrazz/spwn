@@ -2,7 +2,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import { behind, bridged } from '../../contract/hypervisor.ts';
-import type { Lockdown } from '../../contract/hypervisor.ts';
+import type { Lockdown, Stopped } from '../../contract/hypervisor.ts';
 import { unbooted, unbridged } from '../../contract/modes.ts';
 import type { Technology } from './gateway/technology.ts';
 
@@ -81,4 +81,36 @@ export async function unread(
     } catch {
         return notRead;
     }
+}
+
+// invariant: this explicit check is for guests known to be on the network. A pending private boot is never proof of
+// that, so such a guest is left to its owner's stop and holds back no other guest's check.
+export async function checked(
+    context: Context,
+    onNetwork: readonly string[],
+    lockdown: Lockdown | undefined,
+    host: {
+        readonly technology: Technology;
+        readonly found: (name: string) => void;
+        readonly stop: (asked: Context, name: string) => Promise<void>;
+    },
+): Promise<readonly Stopped[]> {
+    const guests = await host.technology.guests(context);
+    const stopped: Stopped[] = [];
+    for (const guest of guests) {
+        if (!guest.running || !onNetwork.includes(guest.name)) {
+            continue;
+        }
+        if ((await host.technology.pending?.held(context, guest.name)) === true) {
+            continue;
+        }
+        host.found(guest.name);
+        const why = await unread(host.technology, context, guest.name, lockdown);
+        if (why === '') {
+            continue;
+        }
+        await host.stop(withoutCancel(context), guest.name);
+        stopped.push({ cause: why, name: guest.name });
+    }
+    return stopped;
 }

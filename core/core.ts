@@ -24,6 +24,7 @@ import { leaseOf } from './machine/hypervisor/contract/hypervisor.ts';
 import {
     store as images,
     keyOf,
+    knows,
     locks,
     own as ownImages,
     reclaimable,
@@ -228,12 +229,19 @@ type ListedFleet = Fleet &
     Required<Pick<Fleet, 'calls' | 'names' | 'place'>>;
 
 type Fleeted = { readonly builds: Builds; readonly root: Parameters<typeof own>[0]['root'] };
+
+function buildsOf({ by }: Builds, owned: ReturnType<typeof own>) {
+    const { holds, mark, seal, unmark } = owned;
+    return { ...(by && { bake: by.bake }), holds, mark, seal: hereAlone(seal), unmark };
+}
+
 function ownOn(grounds: Grounds, reach: Reach, given: Fleeted, open: ReturnType<typeof opener>) {
     return own({
         clock: reach.now,
         forget: forgettingEach([forgetting(grounds.settings), reach.forget]),
         home: homeOf(grounds.home),
         key: reach.own,
+        knows: knows(reach.shelf),
         locks: locks(reach.shelf),
         machinefiles: given.builds.by?.instances,
         monotonic: grounds.kernel.clock.monotonic,
@@ -256,15 +264,9 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
     const macs = pairedMacs({ paired: reach.paired, state: grounds.state, tell: reach.tell });
     const fleet = owned.reaching(grounds.project.path);
     const { now: clock, shelf } = reach;
-    const { by, recipes } = fleeted.builds;
-    const builds = {
-        ...(by === undefined ? {} : { bake: by.bake }),
-        mark: owned.mark,
-        seal: hereAlone(owned.seal),
-        unmark: owned.unmark,
-    };
-    const imageCalls = ownImages({ builds, clock, open, recipes, shelf });
-    const disks = reclaimable({ builds, clock, open, recipes, shelf });
+    const builds = buildsOf(fleeted.builds, owned);
+    const imageCalls = ownImages({ builds, clock, open, recipes: fleeted.builds.recipes, shelf });
+    const disks = reclaimable({ builds, clock, open, recipes: fleeted.builds.recipes, shelf });
     const creation = creationOf(reach.shelf);
     fleeted.builds.upkeep.connect(owned.benches, disks, creation);
     const { find: located, run: ranOn } = thisMacBeside(grounds, fleet);

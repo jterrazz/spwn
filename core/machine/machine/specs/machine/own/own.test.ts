@@ -149,6 +149,7 @@ describe('own', () => {
         // When - a build's guest is marked, both names are marked again, and the build's is taken back
         await host.mark(context, 'build-dev', 'ghcr.io/cirruslabs/ubuntu@sha256:2222');
         const marked = await host.made(context, 'build-dev');
+        await technology.create(context, 'build-dev', 'byhand');
         const again = [
             await code(host.mark(context, 'build-dev', 'base')),
             await code(host.mark(context, 'byhand', 'base')),
@@ -163,7 +164,7 @@ describe('own', () => {
             [taken.code, taken.code],
             false,
             false,
-            [],
+            ['create build-dev byhand'],
         ]);
     });
 

@@ -14,6 +14,7 @@ import {
     none,
     sumName,
 } from '../../../../hypervisor/specs/hypervisor/__setup__/told.ts';
+import { nameHeld, occupied } from '../../../contract/modes.ts';
 import { Images } from '../../../internal/application/images.ts';
 import { fetched } from '../../../internal/domain/image.ts';
 import { Images as Store } from '../../../internal/infrastructure/own/store.ts';
@@ -100,7 +101,12 @@ async function setup(destination: string, fault: string, cancel: () => void) {
         }
         return { cause: '', message: '' };
     }
-    return { book, built, folder, run, runner };
+    async function free() {
+        const image = destination === 'macos' ? destination : 'dev';
+        await images.delete(background(), { image }).catch(() => undefined);
+        return folder.there(drive(destination));
+    }
+    return { book, built, folder, free, run, runner };
 }
 
 describe('dispatch', () => {
@@ -113,7 +119,7 @@ describe('dispatch', () => {
         async ({ fault, name }) => {
             // Given - clone writes the destination before cancellation or a nonzero exit
             const [context, cancel] = withCancel(background());
-            const { book, built, folder, run, runner } = await setup(name, fault, cancel);
+            const { book, built, folder, free, run, runner } = await setup(name, fault, cancel);
 
             // When - the application reports the failure and the same request is made again
             const first = await run(context);
@@ -125,12 +131,13 @@ describe('dispatch', () => {
             const changes = argsOf(runner)
                 .filter(([verb]) => verb !== 'list')
                 .map(([verb]) => verb);
+            const left = await free();
             const reason =
                 fault === 'cancel'
                     ? 'system.interrupted'
                     : 'tart clone: I/O error after writing the disk';
 
-            // Then - the first failure retains the original error and names the actual destination for manual review
+            // Then - the first failure retains the original error and names the actual destination, and images delete removes only a pinned name's
             expect([
                 first.message.includes(
                     `Check ${name} manually before trying again. Its guest may remain.`,
@@ -140,9 +147,10 @@ describe('dispatch', () => {
                 new TextDecoder().decode(before.bytes),
                 marked,
                 recorded,
-                second.message.includes(`hypervisor.taken: ${name}`),
+                second.message.includes(name === 'macos' ? occupied.code : nameHeld.code),
                 new TextDecoder().decode(after.bytes),
                 changes,
+                left,
             ]).toStrictEqual([
                 true,
                 true,
@@ -153,6 +161,7 @@ describe('dispatch', () => {
                 true,
                 `bytes of ${name}`,
                 name === 'dev' ? ['clone', 'set', 'run', 'stop', 'clone', 'delete'] : ['clone'],
+                name !== 'macos',
             ]);
         },
     );

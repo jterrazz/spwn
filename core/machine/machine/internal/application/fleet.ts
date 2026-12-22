@@ -1,4 +1,4 @@
-import { bind, bindWatch } from '../../../../kernel/call/call.ts';
+import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
@@ -27,8 +27,9 @@ import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
 import type { Host, Machinefiles } from './gateway/host.ts';
-import { instance } from './instance.ts';
+import { instance, resolved } from './instance.ts';
 import { Machines } from './machines.ts';
+import { creation, starting } from './plans.ts';
 import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
@@ -115,10 +116,29 @@ function retention(machines: Machines): readonly Handler[] {
 }
 
 function making(machines: Machines, given: Given): Handler {
-    return bind(create, async (context, input) => {
-        await notThisMac(context, given.thisMac, input.name);
-        return await instance(machines, given.machinefiles, context, input);
-    });
+    return bindPlan(
+        create,
+        async (context, input) => {
+            await notThisMac(context, given.thisMac, input.name);
+            return await instance(machines, given.machinefiles, context, input);
+        },
+        async (context, input) => {
+            await notThisMac(context, given.thisMac, input.name);
+            return await creation(
+                machines,
+                context,
+                await resolved(given.machinefiles, context, input),
+            );
+        },
+    );
+}
+
+function booting(machines: Machines): Handler {
+    return bindPlan(
+        start,
+        async (context, input) => await machines.start(context, input),
+        async (context, input) => await starting(machines, context, input),
+    );
 }
 
 function editing(machines: Machines, thisMac: Given['thisMac']): Handler {
@@ -191,7 +211,7 @@ function fleetOf(
     const guests = given.guests ?? undialed;
     const made = given.made ?? unmade;
     const machines: Machines = new Machines({
-        host: silenced(host, given.clock),
+        host,
         pages,
         unshared,
         ...(given.reaching === undefined ? {} : { reaching: given.reaching }),
@@ -210,7 +230,7 @@ function fleetOf(
             bind(read, async (context, input) => await machines.read(context, input)),
             making(machines, given),
             ...retention(machines),
-            bind(start, async (context, input) => await machines.start(context, input)),
+            booting(machines),
             bind(stop, async (context, input) => await machines.halt(context, input)),
             bind(remove, async (context, input) => await machines.delete(context, input)),
             editing(machines, given.thisMac),
@@ -243,12 +263,12 @@ function fleetOf(
 
 // value: the fleet over a host, as the composition composes it: a start keeps the program this build ships.
 export function over(host: Host, pages: readonly Page[], given: Given): Fleet {
-    return fleetOf(host, pages, given, undefined);
+    return fleetOf(silenced(host, given.clock), pages, given, undefined);
 }
 
 // value: the fleet whose start keeps what a proof hands; the proofs alone import it.
 export function kept(host: Host, pages: readonly Page[], given: Given, keep: Keep): Fleet {
-    return fleetOf(host, pages, given, keep);
+    return fleetOf(silenced(host, given.clock), pages, given, keep);
 }
 
 async function idOf(machines: Machines, context: Context, name: string): Promise<string> {

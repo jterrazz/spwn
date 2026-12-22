@@ -2,6 +2,12 @@
 // kept from then on.
 export const backoff = [2000, 5000, 15_000, 60_000] as const;
 
+// invariant: a Mac at its login window answers nothing until its owner logs in, so it is asked slowly and for as long
+// as it stays silent: once a minute at most from its second silence, which finds a login within a minute of it. A
+// probe is one word run by the guest's agent. It offers no password, so it uses none of the ten attempts macOS
+// allows at its login window after a start, however long it goes on.
+export const slowly = [15_000, 60_000] as const;
+
 // value: a machine whose agent is silent: since when, how many times it was found so, and when it is asked again.
 export type Silence = { readonly since: Date; readonly times: number; readonly next: number };
 
@@ -30,12 +36,22 @@ export class Silences {
     }
 
     // value: the silence of a machine just found silent, its wait grown.
-    found(machine: string): Silence {
+    // An act that finds it silent before its wait has passed changes nothing of a slow one, so acts never bring the
+    // next reading sooner nor push it away.
+    found(machine: string, slow = false): Silence {
         const now = this.#clock();
         const was = this.#held.get(machine);
+        if (slow && was !== undefined && now.getTime() < was.next) {
+            return was;
+        }
         const times = (was?.times ?? 0) + 1;
-        const wait = backoff[Math.min(times, backoff.length) - 1] ?? 0;
-        const silence = { next: now.getTime() + wait, since: was?.since ?? now, times };
+        const waits = slow ? slowly : backoff;
+        const wait = waits[Math.min(times, waits.length) - 1] ?? 0;
+        const silence = {
+            next: now.getTime() + wait,
+            since: was?.since ?? now,
+            times,
+        };
         this.#held.set(machine, silence);
         return silence;
     }

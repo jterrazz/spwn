@@ -2,63 +2,16 @@ import { background, withCancel } from '../../../../../kernel/confirmation/conte
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { over } from '../../../composition.ts';
-import { Machines } from '../../../internal/application/machines.ts';
-import { Keeper } from '../../../internal/application/program.ts';
-import type { Program } from '../../../internal/application/program.ts';
-import { macOS, unshared } from '../../../internal/domain/machine.ts';
+import { macOS } from '../../../internal/domain/machine.ts';
 import { before, hello, programPath, sum, swap, write } from '../../../internal/domain/program.ts';
 import { built, Guest, shippedOf } from '../__setup__/guest.ts';
 import { Guests } from '../__setup__/guests.ts';
 import { Host } from '../__setup__/host.adapter.ts';
+import { codeOf, kept, pin, version } from './__setup__/kept.ts';
 
-const pin = 'SHA256:Zm9yLXRoZS1ndWVzdC1kZXYtb25seS10aGlzLXByaW50';
 const elsewhere = 'SHA256:YW5vdGhlci1tYWNoaW5lLWFuc3dlcnMtd2l0aC10aGlz';
-const version = '0.2.0';
 const older = 'spwn-next 0.1.0\n';
 const garbage = new TextEncoder().encode('garbage');
-
-// value: one machine of this Mac, running the system named, made by the engine as made says, its guest answering
-// under the print pinned for it, and a keeper of the program handed over them, this build's by default: bytes handed
-// are a program of this build recorded under their own sum.
-function kept(
-    system: string,
-    made: boolean,
-    guest: Guest,
-    given: Program | Uint8Array = built(version),
-): [Keeper, Guests] {
-    const program = given instanceof Uint8Array ? shippedOf(version, given) : given;
-    const host = new Host(
-        { name: 'dev', state: 'running', system },
-        { name: 'off', state: 'stopped', system },
-    );
-    const guests = new Guests(
-        new Map([
-            ['dev', pin],
-            ['off', pin],
-        ]),
-        new Map([
-            ['dev', guest],
-            ['off', guest],
-        ]),
-    );
-    const keeper = new Keeper({
-        guests: guests.port(),
-        machines: new Machines({ host, pages: [], unshared }),
-        made: async () => await Promise.resolve(made),
-        program,
-    });
-    return [keeper, guests];
-}
-
-// value: the code of the failure a keep threw, empty when it threw none.
-async function codeOf(act: () => Promise<unknown>): Promise<string> {
-    try {
-        await act();
-    } catch (error) {
-        return held(error)?.mode.code ?? `not a failure: ${String(error)}`;
-    }
-    return '';
-}
 
 function same(one: readonly string[], two: readonly string[]): boolean {
     return one.length === two.length && one.every((word, at) => word === two[at]);
@@ -95,8 +48,68 @@ describe('program', () => {
         // When - its program is kept
         const got = await keeper.keep(context, 'dev');
 
-        // Then - it was asked its version alone, and nothing was written
-        expect([got.written, guest.asked, guest.closed]).toStrictEqual([false, [hello()], 1]);
+        // Then - both the version and the installed bytes matched, and nothing was written
+        expect([got.written, guest.asked, guest.closed]).toStrictEqual([
+            false,
+            [hello(), ['sha256sum', programPath]],
+            1,
+        ]);
+    });
+
+    test.each([
+        { previous: 'dev first', system: 'linux' },
+        { previous: 'dev second damaged', system: macOS },
+    ])(
+        'a matching version cannot hide different bytes on $system',
+        async ({ previous, system }) => {
+            // Given - the previous program still answers dev, as does the new build
+            const guest = new Guest(pin).lay(programPath, built(previous)).lay('neighbor', garbage);
+            const program = shippedOf('dev', built('dev second'));
+            const [keeper] = kept(system, true, guest, program);
+
+            // When - an interrupted write is followed by a repair and a clean restart
+            guest.cut = true;
+            const cut = await codeOf(async () => await keeper.keep(context, 'dev'));
+            const untouched = guest.files();
+            guest.cut = false;
+            const repaired = await keeper.keep(context, 'dev');
+            const [reopened] = kept(system, true, guest, program);
+            const current = await reopened.keep(context, 'dev');
+
+            // Then - one successful replacement keeps the old bytes for rollback and an exact match needs no loan
+            const old = `spwn-next ${previous}\n`;
+            expect([
+                cut,
+                untouched,
+                repaired.written,
+                current.written,
+                program.reads(),
+                guest.files(),
+            ]).toStrictEqual([
+                'machine.unverified',
+                { [programPath]: old, neighbor: 'garbage' },
+                true,
+                false,
+                2,
+                { [programPath]: 'spwn-next dev second\n', [before]: old, neighbor: 'garbage' },
+            ]);
+        },
+    );
+
+    test('a failed same-version replacement restores the first development build', async () => {
+        // Given - the second build passes its sum check but does not answer
+        const guest = new Guest(pin).lay(programPath, built('dev first'));
+        const [keeper] = kept('linux', true, guest, shippedOf('dev', built('dev second')));
+        guest.mute = true;
+
+        // When - the new program fails its first run
+        const code = await codeOf(async () => await keeper.keep(context, 'dev'));
+
+        // Then - the first build is back in place
+        expect([code, guest.files()]).toStrictEqual([
+            'machine.rolled-back',
+            { [programPath]: 'spwn-next dev first\n' },
+        ]);
     });
 
     test.each([
