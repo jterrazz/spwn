@@ -62,7 +62,7 @@ export function foresees(fault: string, plan: () => object, machine: string) {
         return {};
     }
     let reads = 0;
-    const differences = fault === 'foreseen moved' ? [difference] : [];
+    const differences = fault.startsWith('foreseen moved') ? [difference] : [];
     return {
         'machinefile.preview': () => {
             reads += 1;

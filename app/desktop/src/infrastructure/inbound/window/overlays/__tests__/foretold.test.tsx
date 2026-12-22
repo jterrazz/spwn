@@ -62,6 +62,28 @@ describe('foretold', () => {
         expect(engine.of('machinefile.apply')).toHaveLength(0);
     });
 
+    test('what is left is asked as a sentence, after a wait said on the page itself', async () => {
+        // Given - an owner who continues while the list of software still comes
+        let [waiting, notices, asked, page] = ['', -1, '', ''];
+        await spawn('foreseen moved coming', async (visitor, { time }) => {
+            await visitor.click(button('Review the change…'));
+            await visitor.see(content("Now: Downloading Ubuntu's list of software"));
+            waiting = document.querySelector('main')?.textContent ?? '';
+            notices = document.querySelectorAll('.row.waiting').length;
+            time.pass(1000);
+            await visitor.see(button('Apply 3 steps', { exact: false }));
+            asked = document.querySelector('[role=alertdialog]')?.textContent ?? '';
+            page = document.querySelector('main')?.textContent ?? '';
+        });
+
+        // Then - one place to look at, then the page as it was under the question
+        expect(waiting).toMatch(/Preparing the installation.*This can take several minutes/u);
+        expect(notices).toBe(0);
+        expect(asked).toContain('Install the rest on Lab?');
+        expect(asked).toContain('Marked steps need administrator rights inside Lab');
+        expect(page).toContain('Something changed');
+    });
+
     test('a creation the engine never showed makes nothing and gives the list again', async () => {
         // Given - an engine that no longer holds the preview on screen
         let said = '';
@@ -129,7 +151,9 @@ describe('foretold', () => {
         });
 
         // Then - the sheet says so, and the press ties and installs nothing
-        expect(sheet).toMatch(/You then review the rest:.*Install 2 tools.*serves/u);
+        expect(sheet).toMatch(
+            /You then review the rest:.*Install 2 tools.*Runs a script from tools\.example.*Details.*serves/u,
+        );
         expect(page).toContain('could be read only once the computer was running');
         expect(engine.of('machines.create')[0]?.input).not.toHaveProperty('preview');
         expect(engine.of('machinefile.covered')).toHaveLength(0);

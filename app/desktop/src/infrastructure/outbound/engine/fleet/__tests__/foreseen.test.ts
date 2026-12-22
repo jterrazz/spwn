@@ -55,7 +55,7 @@ describe('foreseen', () => {
         expect(named.seen).toMatchObject({
             coverable: true,
             digest: 'sha256:1',
-            unknown: ['what the image already holds'],
+            unknown: [{ kind: 'held', says: 'what the image already holds' }],
         });
     });
 

@@ -4,10 +4,7 @@ import type { Link, Told } from './watched.ts';
 
 // value: what is said while Ubuntu's list of software comes to a new computer, how long that is waited for in all, and
 // value: the least time between two tries, each of which the engine holds for about fifteen seconds.
-const COMING: Pending = {
-    kind: 'waiting',
-    acting: "Downloading Ubuntu's list of software.",
-};
+export const COMING = "Downloading Ubuntu's list of software";
 const LONGEST = 30 * 60_000;
 const APART = 1000;
 
@@ -42,7 +39,6 @@ export function triesOf(link: Link, notice: Notice, ready: (() => boolean) | und
             return;
         }
         notice.hold();
-        notice.show(COMING);
         const rest = last + APART - now();
         if (rest > 0) {
             wake = link.timer.after(rest, start);

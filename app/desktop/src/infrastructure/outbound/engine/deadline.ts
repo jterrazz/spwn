@@ -1,5 +1,5 @@
-import type { Attempt, Pending } from '../../../application/fleet/read.ts';
-import { triesOf } from './coming.ts';
+import type { Attempt, Hearing, Pending } from '../../../application/fleet/read.ts';
+import { COMING, triesOf } from './coming.ts';
 import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import { acts } from './transport.ts';
 import type { Request } from './transport.ts';
@@ -24,6 +24,7 @@ type Options = {
     readonly operated?: ((operation: unknown) => void) | undefined;
     readonly expired?: (said: string) => void;
     readonly attempt?: Attempt | undefined;
+    readonly coming?: Hearing['coming'];
 };
 const nothing = () => undefined;
 
@@ -75,6 +76,11 @@ function notices(link: Link, asked: Request, options: Options) {
     // invariant: a list still coming is one line with no button, kept from one try to the next.
     const hold = () => {
         coming = true;
+        if (options.coming) {
+            options.coming(COMING);
+        } else {
+            show({ kind: 'waiting', acting: `${COMING}.` });
+        }
     };
     const held = () => coming;
     return { act, show, date, operated, hold, held, begin: act ? undefined : options.report };
@@ -183,10 +189,10 @@ export function request<const Call extends string>(
 export async function once(
     link: Link,
     asked: Request,
-    attempt?: Attempt,
+    attempt?: Attempt | Hearing,
     operated?: Options['operated'],
 ): Promise<Told> {
-    const owner = acts(asked) ? undefined : attempt;
+    const owner = acts(asked) || !attempt || !('signal' in attempt) ? undefined : attempt;
     return await new Promise((resolve) => {
         let stop: Stop = nothing;
         const lost = (said: string) => {
@@ -205,7 +211,12 @@ export async function once(
             owner?.signal.removeEventListener('abort', cancel);
             resolve(told);
         };
-        stop = request(link, asked, answer, { operated, attempt: owner, expired: lost });
+        stop = request(link, asked, answer, {
+            operated,
+            attempt: owner,
+            expired: lost,
+            ...(attempt?.coming ? { coming: attempt.coming } : {}),
+        });
     });
 }
 

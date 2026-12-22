@@ -23,23 +23,42 @@ const plan: Plan = {
 describe('plainly', () => {
     test('each thing a plan does is one plain line, with who runs a script and who needs an administrator', () => {
         // Given - a script of a plugin and a step that runs as root
-        const lines = plainly(plan);
+        const lines = plainly(plan, []);
 
         // Then - no address, no digest, no command
         expect(lines).toStrictEqual([
             { text: 'Install ruff with its own install script' },
-            { text: 'Open port 8080 · needs administrator rights', tone: 'warn' },
+            { note: 'needs administrator rights', text: 'Open port 8080', tone: 'warn' },
+        ]);
+    });
+
+    test('a program is called as the Library calls it, and a version nobody chose is the newest', () => {
+        // Given - a titled plugin, one with no title, and the same install with and without an administrator
+        const [entry] = engine.library;
+        const git = { plugin: '@spwn/git', says: 'x', version: 'chosen at install' };
+        const parts = [{ ...git, root: true as const }, git, { plugin: '@spwn/job-workspace', says: 'y' }];
+        const titled = entry && { ...entry, kind: 'plugin' as const, name: '@spwn/git', title: 'Git' };
+        const lines = plainly({ ...plan, steps: [], holds: { file: undefined, parts } }, titled ? [titled] : []);
+
+        // Then - each is a sentence, and the mark of an administrator is never folded into the other line
+        expect(lines).toStrictEqual([
+            { note: 'needs administrator rights', text: 'Install Git, newest version', tone: 'warn' },
+            { text: 'Install Git, newest version' },
+            { text: 'Install Job workspace' },
         ]);
     });
 
     test('a plan said only in sentences is left as the engine says it', () => {
         // Given - no parts, then fewer parts than steps
-        const none = plainly({ digest: '1', steps: ['a step'] });
-        const fewer = plainly({
-            digest: '1',
-            steps: ['a step', 'another'],
-            holds: { file: undefined, parts: [{ says: 'a step' }] },
-        });
+        const none = plainly({ digest: '1', steps: ['a step'] }, []);
+        const fewer = plainly(
+            {
+                digest: '1',
+                steps: ['a step', 'another'],
+                holds: { file: undefined, parts: [{ says: 'a step' }] },
+            },
+            [],
+        );
 
         // Then - nothing is summed up
         expect([none, fewer]).toStrictEqual([undefined, undefined]);
@@ -68,7 +87,10 @@ describe('plainly', () => {
 
         // Then - the name for the owner, the id for the call
         expect(act.title).toBe('Apply its Machinefile to The development-linux?');
-        expect(act.exact).toStrictEqual(plan.steps);
+        expect(act.body).toBe(
+            'Spwn runs these steps, and nothing else. Marked steps need administrator rights inside The development-linux, never on this Mac.',
+        );
+        expect([act.exact, act.file]).toStrictEqual([plan.steps, '@spwn/developer']);
         expect(act.call.inputs.machines).toStrictEqual(['development-linux']);
     });
 });

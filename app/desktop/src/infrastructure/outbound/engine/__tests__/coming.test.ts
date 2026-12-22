@@ -51,6 +51,30 @@ describe('coming', () => {
         expect(said.at(-1)).toBeUndefined();
     });
 
+    test('a reader that draws the wait itself is told it, and no other notice is', () => {
+        // Given - the page of a setup, which leaves nothing to ask again
+        const engine = holding();
+        const timer = clock();
+        const waits = waitsOf();
+        const [shared, own]: [(Pending | undefined)[], string[]] = [[], []];
+        waits.waiting((read) => {
+            shared.push(read);
+        });
+        void once(
+            { timer, transport: engine.transport, waits },
+            { call: CALL, input: { machine: 'lab' }, word: {} },
+            { coming: (says) => own.push(says) },
+        );
+        timer.pass(1500);
+        engine.of(CALL)[0]?.tell(coming);
+        timer.pass(5000);
+
+        // Then - it is said in one place
+        expect(own).toStrictEqual([WORDS.slice(0, -1)]);
+        expect(shared.filter(Boolean)).toStrictEqual([]);
+        expect(engine.of(CALL)).toHaveLength(2);
+    });
+
     test('an engine that answers at once is not asked in a loop', () => {
         // Given - a try refused with no wait
         const { asked, refuse, timer } = reading();

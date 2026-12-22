@@ -79,7 +79,11 @@ function Slow({
     return (
         <section className="differs">
             <p>This can take several minutes. Keep Spwn open.</p>
-            {doing === undefined ? null : <p className="t3">Now: {titled(library, doing)}</p>}
+            {doing === undefined ? null : (
+                <p className="t3" role="status">
+                    Now: {titled(library, doing)}
+                </p>
+            )}
         </section>
     );
 }

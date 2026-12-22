@@ -150,22 +150,26 @@ function several(view: View, machines: readonly string[]): Said {
 // invariant: an apply whose plan the engine read says that plan and nothing else: each step in the engine's words, in
 // its order, so what the owner confirms is what the digest handed to the apply names. Where they are said plainly, the
 // engine's own words stay one press away.
-function planned(target: string, name: string, plan: Plan): Said {
+function planned(view: View, target: string, name: string, plan: Plan): Said {
     const { steps } = plan;
-    const told = plainly(plan);
+    const told = plainly(plan, view.library);
+    const where = placed(view, target).machine ? `inside ${name}, never on this Mac` : `on ${name}`;
+    const marked = told?.some(({ note }) => note !== undefined)
+        ? ` Marked steps need administrator rights ${where}.`
+        : '';
     return plain(
         target,
         {
             body:
                 steps.length > 0
-                    ? 'Spwn runs these steps, and nothing else.'
+                    ? `Spwn runs these steps, and nothing else.${marked}`
                     : 'Its plan holds no step: nothing changes.',
             title: `Apply its Machinefile to ${name}?`,
             verb: steps.length > 0 ? `Apply ${plural(steps.length, 'step')}` : 'Apply',
         },
         {
             consequences: told ?? steps.map((step) => ({ text: step })),
-            ...(told === undefined ? {} : { exact: steps }),
+            ...(told === undefined ? {} : { exact: steps, ...(plan.holds?.file === undefined ? {} : { file: plan.holds.file }) }),
         },
     );
 }
@@ -175,7 +179,7 @@ function single(view: View, target: string, only: readonly string[]): Said {
     const name = placed(view, target).machine?.name ?? target;
     const plan = view.machinefiles?.[target]?.plan;
     if (plan !== undefined && only.length === 0) {
-        return planned(target, name, plan);
+        return planned(view, target, name, plan);
     }
     const all = driftOf(view, target);
     const chosen =

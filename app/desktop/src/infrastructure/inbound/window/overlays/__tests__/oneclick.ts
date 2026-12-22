@@ -1,6 +1,7 @@
 import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import refusals from '../../../../outbound/engine/fleet/refusals.generated.json' with { type: 'json' };
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
@@ -265,6 +266,9 @@ export function workstation(fault = '', seed = 1) {
             tell({ answer });
         }
     };
+    // value: the first plan of a computer whose list of software still comes.
+    const listless = () =>
+        fault.endsWith('coming') && engine.of('machinefile.plan').length === 1;
     const transport: typeof engine.transport = (call, input, heard, word) => {
         const stop = engine.transport(call, input, heard, word);
         const tell: Tell = (data) => {
@@ -277,6 +281,8 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
+            } else if (call === 'machinefile.plan' && listless()) {
+                tell({ failure: { code: refusals.listDownloading, when: 'not yet' } });
             } else {
                 tell({ answer: reply(call, String(input.key)) });
             }
