@@ -1303,6 +1303,7 @@ type Stated<I extends Inputs, Out> = Here<I> & {
     readonly far?: boolean;
     readonly inputs: I;
     readonly name: string;
+    readonly secret?: true;
     readonly summary: string;
 };
 type Worded = {
@@ -1371,6 +1372,7 @@ export type Meta = {
     readonly names: string;
     readonly plans: boolean;
     readonly reads: Wired<unknown>;
+    readonly secret?: true;
     readonly summary: string;
     readonly watch: boolean;
     readonly when: string;

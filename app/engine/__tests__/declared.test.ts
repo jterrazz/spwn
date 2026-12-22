@@ -116,6 +116,25 @@ describe('declared', () => {
         ).toStrictEqual([]);
     });
 
+    test('every act that takes the name of a secret, or changes the vault, is declared to name one', () => {
+        // Given - the acts of the whole program
+        const acts = declared(kernel)
+            .map((handler) => handler.meta())
+            .filter((meta) => meta.plans || meta.confirms || meta.acts);
+
+        // When - those that can name a secret are kept, then those declared to
+        const naming = acts.filter(
+            (meta) =>
+                meta.name.startsWith('vault.') ||
+                meta.inputs.some((one) => /secret/u.test(`${one.name} ${one.help}`)),
+        );
+        const said = acts.filter((meta) => meta.secret === true);
+
+        // Then - they are the same, so no line of a new one reaches another device with its names
+        expect(said.map((meta) => meta.name)).toStrictEqual(naming.map((meta) => meta.name));
+        expect(said.length).toBeGreaterThan(0);
+    });
+
     test('a declaration of the program opens nothing: no verb of its kernel and no door of its grounds is asked', async () => {
         // Given - a kernel and a door that record every verb and every door asked of them
         const opened: string[] = [];
