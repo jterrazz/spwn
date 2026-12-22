@@ -4,12 +4,11 @@ import type { Plan } from '../../../../kernel/call/meta.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { kept } from '../../../../kernel/secret/screen.ts';
 import { noExtension } from '../../contract/extensions.ts';
-import { notLetGo } from '../../contract/switches.ts';
 import type { Reached, Widely } from '../../contract/switches.ts';
 import type { Gate } from './active.ts';
-import { levels, word } from './chosen.ts';
-import type { Decided, Level } from './chosen.ts';
-import { deciding } from './foretold.ts';
+import { word } from './chosen.ts';
+import type { Decided } from './chosen.ts';
+import { deciding, widelyTurned } from './foretold.ts';
 import { standsOn } from './kind.ts';
 import type { Switches } from './switches.ts';
 
@@ -24,9 +23,8 @@ export type Around = {
     readonly switches: Switches;
 };
 
-// value: a choice for several machines: how far it reaches, the extension, and what it becomes, none for a removal.
+// value: a choice for every machine: the extension, and what it becomes, none for a removal.
 export type Wide = {
-    readonly level: Exclude<Level, 'switch'>;
     readonly name: string;
     readonly on: boolean | undefined;
 };
@@ -35,20 +33,25 @@ function whyOf(error: unknown): string {
     return kept(error instanceof Error ? error.message : String(error));
 }
 
-const nearestFirst: readonly string[] = levels;
+// value: one machine as a choice for every machine leaves it, and what stood there before, none when it was not read.
+type Foreseen = { readonly before?: boolean | undefined; readonly one: Reached };
 
-// invariant: a machine that has a nearer choice, or whose file names the extension, is not reached by a wider one.
-function reaches(level: Level, from = ''): boolean {
-    const at = nearestFirst.indexOf(from);
-    return from === 'default' || at >= nearestFirst.indexOf(level);
+// invariant: a machine's own choice and its file are never reached.
+function reaches(from = ''): boolean {
+    return from === 'all' || from === 'default';
 }
 
-function lineOf(name: string, one: Reached): string {
-    if (one.changes) {
-        return `${one.machine}: ${name} turns ${one.state}`;
+function lineOf(name: string, lets: boolean, { before, one }: Foreseen): string {
+    const { changes, from, machine, says, state } = one;
+    if (changes) {
+        return widelyTurned({ lets, machine, name, now: before, on: state === 'on' });
     }
-    const stays = one.state === 'on' || one.state === 'off' ? `stays ${one.state}` : one.state;
-    return `${one.machine}: ${stays}${one.says === undefined ? '' : `, ${one.says}`}`;
+    const stays = state === 'on' || state === 'off' ? `stays ${state}` : state;
+    const again =
+        lets && state === 'off' && reaches(from)
+            ? '; it is asked again to let go of anything it still keeps alive there'
+            : '';
+    return `${machine}: ${stays}${says === undefined ? '' : `, ${says}`}${again}`;
 }
 
 export class Widening {
@@ -67,103 +70,100 @@ export class Widening {
         }
     }
 
-    async #kept(context: Context, machine: string, wide: Wide, next: Decided): Promise<string> {
+    async #kept(context: Context, machine: string, next: Decided): Promise<string> {
         if (next.from === 'file') {
             const [file] = await this.#given.switches.followed(context, machine);
             return `${file} names it there, and the file wins`;
         }
-        return reaches(wide.level, next.from)
-            ? `by ${deciding(next.from)}`
-            : `${deciding(next.from)} is kept`;
+        return reaches(next.from) ? `by ${deciding(next.from)}` : `${deciding(next.from)} is kept`;
     }
 
     // invariant: one machine is read on its own: one that cannot be read is said so with why, and hides no other.
-    async #machine(context: Context, wide: Wide, machine: string): Promise<Reached> {
+    async #machine(context: Context, wide: Wide, machine: string): Promise<Foreseen> {
         const { gate, parts, switches } = this.#given;
-        const { level, name, on } = wide;
+        const { name, on } = wide;
         try {
             const part = parts.find((one) => one.name === name);
             if (part !== undefined && !(await standsOn(gate, context, part, machine))) {
                 const says = 'it does not run on that kind of machine';
-                return { changes: false, machine, says, state: 'absent' };
+                return { one: { changes: false, machine, says, state: 'absent' } };
             }
-            const next = await switches.decided(context, machine, name, { level, on });
-            const changes = (await this.#before(context, machine, name)) !== next.on;
+            const next = await switches.decided(context, machine, name, { level: 'all', on });
+            const before = await this.#before(context, machine, name);
             const { from } = next;
-            return changes
-                ? { changes, from, machine, state: word(next.on) }
-                : {
-                      changes,
-                      from,
-                      machine,
-                      says: await this.#kept(context, machine, wide, next),
-                      state: word(next.on),
-                  };
+            const state = word(next.on);
+            if (before !== next.on) {
+                return { before, one: { changes: true, from, machine, state } };
+            }
+            const says = await this.#kept(context, machine, next);
+            return { before, one: { changes: false, from, machine, says, state } };
         } catch (error) {
-            return { changes: false, machine, says: whyOf(error), state: 'unread' };
+            return { one: { changes: false, machine, says: whyOf(error), state: 'unread' } };
         }
     }
 
-    // value: what a choice for several machines does on each, This Mac first where this computer is one, and the linked Macs it leaves out.
-    async #foreseen(context: Context, wide: Wide): Promise<Widely> {
-        const { linked, machines, switches } = this.#given;
+    // value: what a choice for every machine does on each, This Mac first where this computer is one.
+    async #foreseen(context: Context, wide: Wide): Promise<readonly Foreseen[]> {
+        const { machines, switches } = this.#given;
         if (!switches.holds(wide.name)) {
             throw noExtension.of(wide.name);
         }
         const names = await machines(context);
-        const read = await Promise.all(
+        return await Promise.all(
             names.map(async (machine) => await this.#machine(context, wide, machine)),
         );
+    }
+
+    // value: the linked Macs a choice leaves out, or why they are not read.
+    async #beyond(context: Context): Promise<Pick<Widely, 'beyond' | 'says'>> {
         try {
-            return { beyond: [...(await linked(context))], machines: read };
+            return { beyond: [...(await this.#given.linked(context))] };
         } catch (error) {
-            return {
-                beyond: [],
-                machines: read,
-                says: `the linked Macs are not read: ${whyOf(error)}`,
-            };
+            return { beyond: [], says: `the linked Macs are not read: ${whyOf(error)}` };
         }
     }
 
     async foretold(context: Context, wide: Wide): Promise<Plan> {
-        const { beyond, machines, says } = await this.#foreseen(context, wide);
-        const { level, name, on } = wide;
+        const { name, on } = wide;
+        const foreseen = await this.#foreseen(context, wide);
+        const { beyond, says } = await this.#beyond(context);
+        const lets = this.#given.parts.some((one) => one.name === name && one.leaves !== undefined);
         return {
             steps: [
-                ...machines.map((one) => lineOf(name, one)),
+                ...foreseen.map((one) => lineOf(name, lets, one)),
                 ...beyond.map((mac) => `${mac}: left out, a linked Mac keeps its own choices`),
                 ...(says === undefined ? [] : [says]),
             ],
-            writes: [`${deciding(level)}, ${name}: ${on === undefined ? 'removed' : word(on)}`],
+            writes: [`${deciding('all')}, ${name}: ${on === undefined ? 'removed' : word(on)}`],
         };
     }
 
-    // invariant: a choice for several machines is one row, so no machine's own choice and no file is touched. What
-    // the extension keeps alive is then let go on each machine the choice leaves it off, each tried whatever the
-    // others did, and those that did not are named: the same ask tries them again.
+    // invariant: a machine the choice leaves off lets go of what the extension keeps alive there. One that could not is
+    // answered with why, as a change of a setting for every machine is, and hides nothing of the others.
+    async #letGo(context: Context, name: string, one: Reached): Promise<Reached> {
+        const part = this.#given.parts.find((held) => held.name === name);
+        if (part?.leaves === undefined || one.state !== 'off' || !reaches(one.from)) {
+            return one;
+        }
+        try {
+            await part.leaves(context, await this.#given.opened(part)(context, one.machine));
+            return one;
+        } catch (error) {
+            return { ...one, held: whyOf(error) };
+        }
+    }
+
+    // invariant: a choice for every machine is one row, so no machine's own choice and no file is touched. Each machine
+    // it leaves off is then asked to let go, in turn, whatever the others did.
     async choose(context: Context, wide: Wide): Promise<Widely> {
-        const answer = await this.#foreseen(context, wide);
-        const { level, name, on } = wide;
-        await this.#given.switches.chosen.keep(context, level, { machine: '', name }, on);
-        const part = this.#given.parts.find((one) => one.name === name);
-        const { leaves } = part ?? {};
-        if (part === undefined || leaves === undefined) {
-            return answer;
+        const { name, on } = wide;
+        const foreseen = await this.#foreseen(context, wide);
+        const beyond = await this.#beyond(context);
+        await this.#given.switches.chosen.keep(context, 'all', { machine: '', name }, on);
+        const machines: Reached[] = [];
+        for (const { one } of foreseen) {
+            machines.push(await this.#letGo(context, name, one));
         }
-        const failures: string[] = [];
-        for (const { from, machine, state } of answer.machines) {
-            if (state !== 'off' || !reaches(level, from)) {
-                continue;
-            }
-            try {
-                await leaves(context, await this.#given.opened(part)(context, machine));
-            } catch (error) {
-                failures.push(`${machine}: ${whyOf(error)}`);
-            }
-        }
-        if (failures.length > 0) {
-            throw notLetGo.because(name, new Error(failures.join('; ')));
-        }
-        return answer;
+        return { ...beyond, machines };
     }
 }
