@@ -163,8 +163,10 @@ Check the installed skills under `~/.claude/skills` before using private data.
 
 The [video job card](video-editor/job.yaml) is an example of what
 `library.list` reads from each built-in job's folder. The first tag selects
-the sector. The other tags help with search. A preview still needs verification
-on the target VM. Copying a Machinefile gives you just the file. The built-in
+the sector. The other tags help with search. `skills` names three to five of the
+skills the job installs, the ones a person is shown. Their sentences come from
+the plugins that install them, so write them there in plain words. A preview
+still needs verification on the target VM. Copying a Machinefile gives you just the file. The built-in
 proof status stays with the original.
 
 Account references describe what to connect. Listing, creating and applying

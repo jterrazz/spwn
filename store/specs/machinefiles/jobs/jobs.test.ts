@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const folder = join(import.meta.dirname, '../../../machinefiles');
@@ -41,8 +41,51 @@ function skills(name: string): unknown[] {
     return value.skills;
 }
 
+type Skill = { readonly name: string; readonly summary?: string };
+type Named = {
+    readonly packs?: readonly string[];
+    readonly plugins?: readonly string[];
+    readonly requires?: readonly string[];
+    readonly skills?: readonly Skill[];
+};
+
+function isNamed(value: unknown): value is Named {
+    return typeof value === 'object' && value !== null;
+}
+
+function base(name: string): string {
+    return name.replace('@spwn/', '');
+}
+
+// value: every skill a file of the store puts on a machine, through its packs and what each plugin requires.
+function installedBy(path: string, seen = new Set<string>()): readonly Skill[] {
+    const at = [`${path}.yaml`, `${path}/plugin.yaml`].find((one) =>
+        existsSync(join(folder, '..', one)),
+    );
+    if (at === undefined || seen.has(at)) {
+        return [];
+    }
+    seen.add(at);
+    const read = Bun.YAML.parse(readFileSync(join(folder, '..', at), 'utf8'));
+    if (!isNamed(read)) {
+        throw new Error(at);
+    }
+    return [
+        ...(read.packs ?? []).flatMap((name) => installedBy(`packs/${base(name)}`, seen)),
+        ...[...(read.plugins ?? []), ...(read.requires ?? [])].flatMap((name) =>
+            installedBy(`plugins/${base(name)}`, seen),
+        ),
+        ...(read.skills ?? []),
+    ];
+}
+
 type Start = { readonly sample: string; readonly waits: readonly string[] };
-type Card = { readonly icon: string; readonly start: Start; readonly title: string };
+type Card = {
+    readonly icon: string;
+    readonly skills: readonly string[];
+    readonly start: Start;
+    readonly title: string;
+};
 
 function isCard(value: unknown): value is Card {
     return typeof value === 'object' && value !== null && 'title' in value && 'icon' in value;
@@ -73,6 +116,24 @@ describe('jobs', () => {
         // Then - the sample is one sentence
         expect(start.waits).toStrictEqual(['claude']);
         expect(start.sample).toMatch(/^[A-Z][^.]+\.$/u);
+    });
+
+    // invariant: a person reads what a job can do in the words of the plugins it installs, so each skill of a job has a
+    // sentence, and the ones its card shows are written for them, never for an agent.
+    test.each(jobs)('%s shows three to five skills it installs, each in plain words', (name) => {
+        // Given - every skill the job installs, and the ones its card shows
+        const { skills: shows } = cardOf(name);
+        const every = installedBy(`machinefiles/${name}`);
+        const said = every.filter((one) => shows.includes(one.name)).map((one) => one.summary);
+
+        // Then - none is without a sentence or tells an agent when to use it, and those shown name no command
+        expect(
+            every.filter((one) => !/^(?!Use (?:when|this)\b)[A-Z].+\.$/u.test(one.summary ?? '')),
+        ).toStrictEqual([]);
+        expect(shows.length).toBeGreaterThanOrEqual(3);
+        expect(shows.length).toBeLessThanOrEqual(5);
+        expect(said).toHaveLength(shows.length);
+        expect(said.filter((one) => !/^[^`_.{}<>]{10,79}\.$/u.test(one ?? ''))).toStrictEqual([]);
     });
 
     test.each(jobs)(
