@@ -1,5 +1,6 @@
 import { button, component, content, field } from '@jterrazz/test';
 
+import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { module as library } from '../../pages/library/page.tsx';
 import { module as machine } from '../../pages/machine/page.tsx';
 import { Overlaid } from '../overlaid.tsx';
@@ -9,7 +10,16 @@ type Simulated = ReturnType<typeof workstation>;
 
 export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>[1]>>[0];
 
-const READY = new Set(['', 'empty', 'only checks']);
+const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in']);
+
+const REVIEWED = new Set(['command', 'foreseen open', 'packs', 'packs met', 'root', 'script']);
+
+function next(fault: string): string {
+    if (READY.has(fault)) {
+        return 'Open terminal';
+    }
+    return REVIEWED.has(fault) ? 'Review the plan…' : 'Continue';
+}
 
 // invariant: the press is over when the page offers the next thing to do.
 async function rested(visitor: Visitor, fault: string): Promise<void> {
@@ -17,7 +27,7 @@ async function rested(visitor: Visitor, fault: string): Promise<void> {
         await visitor.see(content('Starting'));
         return;
     }
-    await visitor.see(button(READY.has(fault) ? 'Open terminal' : 'Continue'));
+    await visitor.see(button(next(fault)));
 }
 
 // value: the sheet opened from the Library, its press, then what the page of the guest shows.
@@ -25,6 +35,7 @@ export async function spawn(
     fault: string,
     then?: (visitor: Visitor, simulated: Simulated) => Promise<void>,
     seed?: number,
+    shell?: Shell,
 ) {
     const simulated = workstation(fault, seed);
     const { fleet, engine } = simulated;
@@ -34,7 +45,13 @@ export async function spawn(
     let list = false;
     let line: null | string | undefined;
     await component.render(
-        <Overlaid clock={() => 0} fleet={fleet} pages={[library, machine]} tabs={[]} />,
+        <Overlaid
+            clock={() => 0}
+            fleet={fleet}
+            pages={[library, machine]}
+            tabs={[]}
+            {...(shell === undefined ? {} : { shell })}
+        />,
         async (visitor) => {
             await visitor.hover(content('Build software.'));
             await visitor.click(button('Spawn'));
@@ -42,6 +59,7 @@ export async function spawn(
             await visitor.see(
                 fault === 'unread' ? button('Create only') : button('Spawn it', { exact: false }),
             );
+            await visitor.gone(content('Reading the tools in this file…'));
             sheet = document.querySelector('.spw')?.textContent ?? '';
             list = Boolean(document.querySelector('.spw .lst'));
             if (fault.startsWith('batch')) {

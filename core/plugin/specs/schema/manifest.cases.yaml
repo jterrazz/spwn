@@ -1259,6 +1259,14 @@
       summary: 'A check.'
       checks:
           - {name: a, summary: 'A.', read: [tool], values: {}, fix: 'Mend a.'}
+- does: 'a check that names an empty value'
+  proves: ['checks.values empty-text']
+  given: |
+      kind: plugin
+      summary: 'A check.'
+      checks:
+          - {name: a, summary: 'A.', read: [tool], values: {'': none}, fix: 'Mend a.'}
+  says: ['4:55: `checks[0].values` names an empty key']
 - does: 'checks written as a text'
   proves: ['checks wrong-type']
   given: |

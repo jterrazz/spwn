@@ -1,10 +1,11 @@
+import { seated } from '@spwn/core';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
-import { seated } from '@spwn/core/machine/machine';
 
 import type { Answer } from '../gateway/engine.ts';
 import type { Output } from '../gateway/output.ts';
 import { asksHelp } from './local.ts';
 import { field, reachedOf, words } from './reach.ts';
+import { say } from './refused.ts';
 import type { Run } from './run.ts';
 
 // value: the call a person answers at their terminal, and the switch that says one is there.
@@ -22,31 +23,9 @@ function sitting(run: Run, out: Output): boolean {
     return out === drawn && ssh !== '' && seat?.here() === true;
 }
 
-// invariant: a script that says a person is at the terminal, where none is, is refused before the engine is asked.
-export function vouched(run: Run, out: Output, args: readonly string[]): boolean {
-    return (
-        signsIn(run, args) &&
-        !sitting(run, out) &&
-        args.some((word) => word === there || word.startsWith(`${there}=`))
-    );
-}
-
-// value: the words of a sign-in with a person at this terminal said to be there; none for any other words, whose
-// answer opens nothing.
-export function attending(
-    run: Run,
-    out: Output,
-    args: readonly string[],
-): readonly string[] | undefined {
-    if (!signsIn(run, args) || !sitting(run, out)) {
-        return undefined;
-    }
-    return args.includes(there) ? args : [...args, there];
-}
-
-// value: a sign-in to open at this terminal, as the engine answered it: the machine, the service by its key and its name, and the
-// words of the entry that declares it.
-export type Opening = {
+// value: a sign-in to open at this terminal, as the engine answered it: the machine, the service by its key and its
+// name, and the words of the entry that declares it.
+type Opening = {
     readonly key: string;
     readonly machine: string;
     readonly service: string;
@@ -54,7 +33,7 @@ export type Opening = {
 };
 
 // value: the sign-in an answer asks this terminal to open; none for any other answer.
-export function openingOf(answer: Answer): Opening | undefined {
+function openingOf(answer: Answer): Opening | undefined {
     const { call, document } = answer;
     const session = words(document, 'session');
     return call !== signInCall || session.length === 0
@@ -71,8 +50,8 @@ export function openingOf(answer: Answer): Opening | undefined {
 // own ssh as `machines exec` does, so a machine that stopped, was deleted or is not pinned is refused by the engine
 // before ssh runs, and what the service says and is told passes between the machine and this terminal alone. The exit
 // is the service's, and the last sentence never says it signed in.
-export async function signed(run: Run, context: Context, opening: Opening): Promise<number> {
-    const { seat, tell } = run.composed;
+async function signed(run: Run, context: Context, opening: Opening): Promise<number> {
+    const { seat } = run.composed;
     const got = await reachedOf(run, context, [
         'machines',
         'exec',
@@ -82,10 +61,54 @@ export async function signed(run: Run, context: Context, opening: Opening): Prom
     ]);
     const [program = '', ...rest] = seated(got, opening.words);
     const { key, machine, service } = opening;
-    tell?.(`Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`);
+    seat?.tell(
+        `Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`,
+    );
     const exit = (await seat?.session(context, program, rest)) ?? 1;
-    tell?.(
+    seat?.tell(
         `${service} closed its sign-in. To know how it ended, go back to the window or run: accounts list --service ${key} --on ${machine}`,
     );
     return exit;
+}
+
+// invariant: a sign-in typed by a person at this terminal says so to the engine, and one the engine answers with words
+// to run opens here; typed by nobody, or read by a program, it is asked as any other command and opens nothing. A
+// script that says a person is at the terminal, where none is, is refused before the engine is asked.
+export async function signing(
+    run: Run,
+    context: Context,
+    out: Output,
+    args: readonly string[],
+): Promise<number | undefined> {
+    if (!signsIn(run, args)) {
+        return undefined;
+    }
+    const said = args.some((word) => word === there || word.startsWith(`${there}=`));
+    if (!sitting(run, out)) {
+        return said ? say(out, run.composed.needsTerminal, 'refused') : undefined;
+    }
+    const openings: Opening[] = [];
+    const holding: Output = {
+        answer: (one) => {
+            const found = openingOf(one);
+            if (found === undefined) {
+                out.answer(one);
+                return;
+            }
+            openings.push(found);
+        },
+        refuse: (refusal) => {
+            out.refuse(refusal);
+        },
+    };
+    const exit = await run.asked(context, holding, said ? args : [...args, there]);
+    const [opening] = openings;
+    if (opening === undefined || exit !== 0) {
+        return exit;
+    }
+    try {
+        return await signed(run, context, opening);
+    } catch (error) {
+        return run.ended(context, out, error);
+    }
 }

@@ -35,7 +35,7 @@ export async function reviewed(
 export function reviewedPlans(
     plans: ReadonlyMap<string, Plan>,
     view: View,
-    fleet: Fleet,
+    fleet: Pick<Fleet, 'built'>,
 ): Act | undefined {
     const machines: string[] = [];
     const machinefiles: Record<string, MachineMachinefile> = {};

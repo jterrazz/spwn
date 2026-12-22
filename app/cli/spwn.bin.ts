@@ -284,10 +284,6 @@ async function runOf(): Promise<Run> {
             scripts: lists.scripts,
         }),
         ssh: '/usr/bin/ssh',
-        tell: (sentence) => {
-            err.write(`${sentence}
-`);
-        },
     });
 }
 

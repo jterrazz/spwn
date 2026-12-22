@@ -59,7 +59,6 @@ async function signIn(
     const { data, drawn: out, errors, out: written } = drawn(said, pipe);
     const person = new Person({ exits: 7, here: given.here });
     const asked: string[][] = [];
-    const told: string[] = [];
     const run = new Run({
         data,
         drawn: out,
@@ -72,12 +71,9 @@ async function signIn(
         needsTerminal: said['needs-terminal'],
         seat: person,
         ssh: '/usr/bin/ssh',
-        tell: (sentence) => {
-            told.push(sentence);
-        },
     });
     const exit = await run.do(background(), args);
-    return { asked, err: errors.said, exit, out: written.said, ran: person.ran, told };
+    return { asked, err: errors.said, exit, out: written.said, ran: person.ran, told: person.told };
 }
 
 describe('signing', () => {
