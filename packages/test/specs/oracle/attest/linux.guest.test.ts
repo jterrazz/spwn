@@ -142,6 +142,27 @@ describe('linux.guest', () => {
         });
     });
 
+    test('Ubuntu has the commands the store says bat and fd bring, in a login shell and in a plain one', () => {
+        // Given - the two plugins of the store, and the packages of apt they name
+        const store = resolve(import.meta.dir, '../../../../../store/plugins');
+        const provided = ['bat', 'fd'].flatMap((name) => {
+            const text = readFileSync(join(store, `${name}.yaml`), 'utf8');
+            return /^provides:\n(?<listed>(?: +- .*\n)+)/mu.exec(text)?.groups?.listed?.match(/[a-z]+/gu);
+        });
+
+        // When - each command, and the name a person knows it by, is looked for as the ordinary user
+        const found = [['bash', '-lc'], ['sh', '-c']].map((shell) =>
+            [...provided, 'bat', 'fd'].map((name) =>
+                here().inside([...shell, `command -v ${name ?? ''}`]).stdout.trim(),
+            ),
+        );
+
+        // Then - Debian's own names are there, and only them
+        const there = ['/usr/bin/batcat', '/usr/bin/fdfind', '', ''];
+        expect(provided).toStrictEqual(['batcat', 'fdfind']);
+        expect(found).toStrictEqual([there, there]);
+    });
+
     test('a run killed midway takes its container away', async () => {
         // Given - another run, killed outright once its container stands
         const run = Bun.spawn(['bun', join(import.meta.dir, '__setup__/held.ts')], {
