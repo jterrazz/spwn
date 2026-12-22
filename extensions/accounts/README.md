@@ -57,13 +57,14 @@ An entry with `terminal: true` waits for a person, so its program never runs
 inside the call. [Claude](store/sign-in/claude.yaml) is the one shipped.
 At a terminal, `spwn accounts sign-in claude --on dev` checks the status,
 then opens the declared words on `dev` and hands you the session. What you
-type goes to the service alone. The journal says that the sign-in was
-opened, never that it succeeded. Read the account again to know.
+type goes to the service alone. The journal says that the sign-in was asked
+for, never that it opened or succeeded. Read the account again to know.
 
 - With nobody at the terminal, under `--json` or from an apply, it is refused.
   The command line adds `--attended` itself. Leave it out.
 - It is offered on machines Spwn runs, never on This Mac.
 - A machine that is off, holds no Claude or is already signed in opens nothing.
+- When `ssh` ends without reaching the machine, the last line says so.
 
 GitHub and npm keep the call above. A plugin's check can name an entry under
 [`sign-in`](../../core/plugin/check.ts), so its row serves the entry's key.

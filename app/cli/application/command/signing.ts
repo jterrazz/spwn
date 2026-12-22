@@ -12,6 +12,13 @@ import type { Run } from './run.ts';
 const signInCall = 'accounts.sign-in';
 const there = '--attended';
 
+// value: the exit ssh keeps for itself: it reached no machine, or lost it. A program run by `login` never ends so.
+const unreached = 255;
+
+function says(word: string): boolean {
+    return word === there || word.startsWith(`${there}=`);
+}
+
 function signsIn(run: Run, args: readonly string[]): boolean {
     const [call, found] = run.composed.named?.(args) ?? ['', false];
     return found && call === signInCall && !asksHelp(args);
@@ -65,10 +72,40 @@ async function signed(run: Run, context: Context, opening: Held): Promise<number
         `Signing ${machine} in to ${service}. Answer it here: nothing of what is said is kept.`,
     );
     const exit = (await seat?.session(context, program, rest)) ?? 1;
+    if (exit === unreached) {
+        seat?.tell(
+            `ssh did not reach ${machine}, or lost it before the sign-in to ${service} ended. Once the machine answers, run it again: ${name} accounts sign-in ${key} --on ${machine}`,
+        );
+        return exit;
+    }
     seat?.tell(
         `The sign-in to ${service} is over. To know how it ended, go back to the window or run: ${name} accounts list --service ${key} --on ${machine}`,
     );
     return exit;
+}
+
+// invariant: with a person at the terminal and `--json`, what keeps a sign-in from opening is `--json`, whose answer a
+// program reads, and the refusal says so; any other refusal is told as it is.
+function telling(run: Run, out: Output): Output {
+    const { questions = [] } = run.composed;
+    return {
+        answer: (one) => {
+            out.answer(one);
+        },
+        refuse: (refusal) => {
+            out.refuse(
+                questions.some(
+                    (one) => one.call === signInCall && one.refused.code === refusal.code,
+                )
+                    ? {
+                          ...refusal,
+                          repair: 'run it again without --json',
+                          when: 'this service asks its questions of a person, and --json gives the answer to a program',
+                      }
+                    : refusal,
+            );
+        },
+    };
 }
 
 // invariant: a sign-in is asked as any other command, and one that needs a person is refused by the engine and asked
@@ -84,10 +121,16 @@ export async function signing(
     if (!signsIn(run, args)) {
         return undefined;
     }
+    const { data, needsTerminal, seat } = run.composed;
+    if (out === data && seat?.here() === true) {
+        return await run.asked(
+            context,
+            telling(run, out),
+            args.filter((word) => !says(word)),
+        );
+    }
     if (!sitting(run, out)) {
-        return args.some((word) => word === there || word.startsWith(`${there}=`))
-            ? say(out, run.composed.needsTerminal, 'refused')
-            : undefined;
+        return args.some(says) ? say(out, needsTerminal, 'refused') : undefined;
     }
     const openings: Held[] = [];
     const holding: Output = {

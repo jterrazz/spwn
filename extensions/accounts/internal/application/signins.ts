@@ -174,7 +174,7 @@ type Started = {
 // invariant: a sign-in held at a terminal runs nothing here: with a person there it answers the words its entry
 // declares, which the command line opens on the machine, and with none it is refused before the machine is asked
 // anything. Nothing the service will ask or print passes through this call, so none of it can be kept, and the journal
-// says the sign-in was opened, never that it succeeded.
+// says the sign-in was asked for, never that it opened, which only the terminal knows, nor that it succeeded.
 export async function signIn(
     context: Context,
     machine: Machine,
@@ -193,7 +193,7 @@ export async function signIn(
         if (found.state === unread) {
             throw machineFailed.of(`${machine.name()}: ${found.why}`);
         }
-        noted(context, `sign-in to ${wanted.name} opened on ${machine.name()}`);
+        noted(context, `sign-in to ${wanted.name} asked for on ${machine.name()}`);
         return {
             machine: machine.name(),
             provider: wanted.name,

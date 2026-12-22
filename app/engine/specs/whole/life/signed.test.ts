@@ -5,7 +5,7 @@ import { accounts } from '@spwn/extensions/accounts';
 describe('signed', () => {
     // invariant: a sign-in held at a terminal leaves one sentence in the journal: that it was opened, for which service
     // and on which machine, never that it succeeded, and nothing of what the service printed.
-    test('the journal says a sign-in was opened, and nothing the service said', async () => {
+    test('the journal says a sign-in was asked for, and nothing the service said', async () => {
         // Given - an act the journal records, on a machine whose Claude names an account of the past
         const dev = newMachine('dev', accounts())
             .hosted()
@@ -30,6 +30,9 @@ describe('signed', () => {
         );
 
         // Then - one sentence is kept
-        expect([exit, recordedOutput(act)]).toStrictEqual([0, 'sign-in to claude opened on dev']);
+        expect([exit, recordedOutput(act)]).toStrictEqual([
+            0,
+            'sign-in to claude asked for on dev',
+        ]);
     });
 });
