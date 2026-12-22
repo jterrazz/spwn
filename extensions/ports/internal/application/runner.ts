@@ -15,6 +15,8 @@ import { ended, firstLine, noProgram, off, served, set, status, without } from '
 // for each run, and the bound as the refusal says it.
 export type Bound = { readonly after: () => AbortSignal; readonly spoken: string };
 
+export type Found = 'gone' | 'other' | 'served' | 'unread';
+
 // value: what the ports run on a machine, each program bounded: Tailscale's status, what it serves, a share and a
 // take-back, and the listeners.
 export class Runner {
@@ -82,6 +84,20 @@ export class Runner {
             throw unreadable.of(`${mac.name()}: \`ifconfig\` answered exit ${String(ran.exit)}`);
         }
         return bridgesOf(ran.output);
+    }
+
+    // value: what the network of a machine says of an entry now: served as Spwn set it, gone, its port given to
+    // something else, or not read.
+    async found(context: Context, machine: Machine, entry: Entry): Promise<Found> {
+        try {
+            const net = await this.tailnet(context, machine);
+            if (net.has(entry)) {
+                return 'served';
+            }
+            return net.holds(entry.served) ? 'other' : 'gone';
+        } catch {
+            return 'unread';
+        }
     }
 
     async tailnet(context: Context, machine: Machine): Promise<Tailnet> {

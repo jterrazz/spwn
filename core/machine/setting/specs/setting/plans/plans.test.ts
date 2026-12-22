@@ -257,7 +257,7 @@ describe('plans', () => {
         });
         expect(after).toStrictEqual(before);
         expect(JSON.parse(done)).toMatchObject({
-            machines: [{ status: 'set' }, { status: 'not reached' }, { status: 'unchanged' }],
+            machines: [{ status: 'set' }, { status: 'stopped' }, { status: 'unchanged' }],
         });
     });
 

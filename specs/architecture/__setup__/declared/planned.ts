@@ -42,10 +42,7 @@ export const unplanned: Readonly<Record<string, string>> = {
     'plugins.update': 'owed: the plugins it moves, each with its two versions',
     'ports.declare':
         'it lists a route something else opened, opens none, and `undeclare` takes it back',
-    'ports.https': 'owed: the links it changes',
-    'ports.share': 'owed: who reaches the port, and by which link',
     'ports.undeclare': 'it takes one line off a list and closes nothing',
-    'ports.unshare': 'owed: the links it closes',
     'preferences.edit': 'it opens the editor of the person on their own file, and writes nothing',
     'rules.choose': 'one rule at the value the command writes',
     'rules.disable': 'one switch, and its sentence says what the rule no longer does',

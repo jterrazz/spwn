@@ -11,6 +11,17 @@ export const kept: Added = 'kept';
 export const taken: Added = 'taken';
 export const unread: Added = 'unread';
 
+// value: a refusal of the keychain by a number of the Security framework Spwn has no words for.
+export class StatusError extends Error {
+    override readonly name = 'StatusError';
+    readonly status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.status = status;
+    }
+}
+
 // value: this Mac's keychain, where the vault keeps each value under an item of its own, named by the program's own
 // service and the item's name alone. A locked keychain is an error, never an empty item, to keep and open; it still
 // lets an item go, as macOS deletes from a locked keychain. A keychain that is not there is an error to every act,

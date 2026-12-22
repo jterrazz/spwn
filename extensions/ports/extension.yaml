@@ -119,6 +119,7 @@ commands:
       refuses:
           - ports.unknown-scheme
           - ports.no-tailscale
+          - ports.taken
           - ports.still-shared
           - ports.refused
           - ports.unreadable

@@ -86,10 +86,17 @@ const managed: readonly (readonly [RegExp, (names: readonly string[]) => string]
     ],
 ];
 
+// value: what a guest says it is when the engine asks its facts: a Linux names itself as Ubuntu 24.04 does.
+const facts = 'uname -s; uname -m; cat /etc/os-release 2>/dev/null; sw_vers 2>/dev/null; true';
+const ubuntu = 'Linux\naarch64\nID=ubuntu\nID_LIKE=debian\nVERSION_ID="24.04"\n';
+
 // value: what every guest answers alike, by its words: its kernel, and what its managers hold.
 function fixed(state: State): ReadonlyMap<string, Ran> {
     return new Map<string, Ran>([
         ['uname -s', { exit: 0, output: state.system === 'linux' ? 'Linux\n' : 'Darwin\n' }],
+        ...(state.system === 'linux'
+            ? [[`sh -c ${facts}`, { exit: 0, output: ubuntu }] as const]
+            : []),
         ['apt-get update -qq', done],
         ['brew list --cask', done],
         ['brew list --formula', done],
