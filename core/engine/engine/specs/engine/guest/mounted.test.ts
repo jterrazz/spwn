@@ -100,6 +100,30 @@ describe('mounted', () => {
         ]);
     });
 
+    test('a move copies nothing of a folder with a mount in it, and keeps the source of one mounted in since', async () => {
+        // Given - a mount in the folder, then one made in it once its copy landed
+        const { at, list } = home();
+        writeFileSync(list, root + mountedAt(join(at, '.npm/mnt')));
+        const copy = '/bin/cp -Rp -- "$f" "$n"';
+        const copying = listing(at, list, [copy, `echo copied > "$h/copied"; ${copy}`]);
+        const landed = '/usr/bin/diff -r -- "$f" "$t" > /dev/null || exit 81';
+        const mount = mountedAt('$f/mnt').trim();
+        const late = listing(at, list, [landed, `${landed}; echo "${mount}" >> '${list}'`]);
+
+        // When - it is moved under each
+        const first = await refusal(copying.move(context, '.npm', 'moved'));
+        const copied = existsSync(join(at, 'copied'));
+        writeFileSync(list, root);
+        const second = await refusal(late.move(context, '.npm', 'moved'));
+
+        // Then - nothing was copied under the first, and the second kept the source whole
+        expect([first, copied]).toStrictEqual([inMoved, false]);
+        expect([second, textOf(at, '.npm/mnt/theirs')]).toStrictEqual([
+            'system.changed: dev: .npm moved',
+            'theirs',
+        ]);
+    });
+
     test('an erase that stops midway names what is left and the way out', async () => {
         // Given - a removal that fails
         const { at, list } = home();
