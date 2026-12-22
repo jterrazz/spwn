@@ -13,6 +13,7 @@ import {
     many,
     moving,
     planted,
+    swapped,
     textOf,
 } from './__setup__/guest.ts';
 
@@ -107,6 +108,23 @@ describe('hostile', () => {
             existsSync(join(home, 'moved')),
             moving(home, '.'),
         ]).toStrictEqual(['system.changed', 'x', false, []]);
+    });
+
+    test('an erase takes the folder it judged and no other: one put at its name meanwhile is refused and kept', async () => {
+        // Given - a folder, and another put at its name once the erase judged it
+        const home = madeHome();
+        laid(home, { '.npm/a': 'x' });
+
+        // When - it is erased
+        const said = await ended(swapped(home).erase(background(), '.npm'));
+
+        // Then - refused as changed, both folders whole, and nothing left aside
+        expect([said, textOf(home, '.npm/b'), textOf(home, '.npm.first/a')]).toStrictEqual([
+            'system.changed',
+            'other\n',
+            'x',
+        ]);
+        expect(readdirSync(home).filter((name) => name.includes('.erased.'))).toStrictEqual([]);
     });
 
     test('a move whose source changes after its copy landed keeps the source', async () => {
