@@ -85,8 +85,11 @@ local state can establish.
   `~/Applications` when its executable resolves to the bundle’s
   `Contents/Resources/bin/spwn`. This works before first launch.
 - An uninstall removes the app only when its signature holds and names
-  this channel. Otherwise it stays with its command link, listed under
-  `left`. A copy in both folders refuses the uninstall and its plan. An
+  this channel, and its folder and contents belong to this account.
+  `/Applications` belongs to the system, so an app there is kept: move it
+  to the Trash in Finder. An app kept stays with its command link, listed
+  under `left`. A signature not read within 30 seconds proves nothing.
+- A copy in both folders refuses the uninstall and its plan. An
   app moved elsewhere or renamed can remain even when state and caches
   are removed. A command link pointing elsewhere stays in place. Machine
   disks and preferences are kept. Inspect both `removed` and `left` and

@@ -2,6 +2,7 @@ import { realKernel, unsigned } from '@spwn/core/engine/system';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import {
+    chmodSync,
     existsSync,
     lstatSync,
     mkdirSync,
@@ -28,13 +29,14 @@ const app = 'Spwn Next.app';
 const inside = 'Contents/Resources/bin/spwn';
 
 // value: a Mac of the proof's own: the folder of the apps every account shares, the home and its own folder of apps,
-// the identifier each app is validly signed as, and the link of the command.
+// the identifier each app is validly signed as, the paths that belong to another account, and the link of the command.
 type Mac = {
+    readonly foreign: Set<string>;
     readonly home: string;
     readonly link: string;
     readonly own: string;
     readonly shared: string;
-    readonly signed: Map<string, Error | string>;
+    readonly signed: Map<string, Error | Promise<string> | string>;
 };
 
 function macOf(): Mac {
@@ -45,7 +47,31 @@ function macOf(): Mac {
     mkdirSync(join(home, 'Applications'), { mode: 0o700, recursive: true });
     mkdirSync(dirname(link), { mode: 0o700, recursive: true });
     const own = join(home, 'Applications');
-    return { home, link, own, shared: join(root, 'Applications'), signed: new Map() };
+    const shared = join(root, 'Applications');
+    return { foreign: new Set(), home, link, own, shared, signed: new Map() };
+}
+
+// value: the kernel of that Mac: a path of another account is said to be the system's, and no wait passes 50 ms.
+function kernelOf(mac: Mac): typeof kernel {
+    const { boot, clock } = kernel;
+    return {
+        ...kernel,
+        boot: {
+            ...boot,
+            lstat: async (path) => {
+                const told = await boot.lstat(path);
+                return 'value' in told && mac.foreign.has(path)
+                    ? { value: { ...told.value, uid: 0 } }
+                    : told;
+            },
+        },
+        clock: {
+            ...clock,
+            timer: async (at, cancelled) => {
+                await clock.timer(Math.min(at, clock.now() + 50), cancelled);
+            },
+        },
+    };
 }
 
 // value: an app laid in a folder, signed as `identifier` when one is given, and the command line inside it.
@@ -70,7 +96,7 @@ async function uninstalled(
         cwd: mac.home,
         executable,
         home: mac.home,
-        kernel,
+        kernel: kernelOf(mac),
         mac: true,
         signatures: {
             identifier: async (_context, path) => {
@@ -81,7 +107,7 @@ async function uninstalled(
                 if (identifier === undefined) {
                     throw unsigned.of(`${path}: code object is not signed at all`);
                 }
-                return await Promise.resolve(identifier);
+                return await identifier;
             },
         },
     });
@@ -177,11 +203,14 @@ describe('placed', () => {
         expect([there(cli), there(mac.link)]).toStrictEqual([false, false]);
     });
 
-    test('a signature that cannot be read is no proof: the app and its link are kept and said, and the rest goes', async () => {
-        // Given - the app linked, what Spwn keeps in the home, and a Mac whose reader of signatures does not run
+    test.each([
+        ['cannot be read', new Error('codesign: no such file or directory')],
+        ['is never answered', new Promise<string>(() => {})],
+    ])('a signature that %s is no proof: the app and its link are kept and said, and the rest goes', async (_said, answer) => {
+        // Given - the app linked, what Spwn keeps in the home, and a Mac whose reader of signatures gives no answer
         const mac = macOf();
         const cli = laid(mac, mac.shared);
-        mac.signed.set(join(mac.shared, app), new Error('codesign: no such file or directory'));
+        mac.signed.set(join(mac.shared, app), answer);
         const state = join(mac.home, '.local/state/spwn-next');
         mkdirSync(state, { mode: 0o700, recursive: true });
         symlinkSync(cli, mac.link);
@@ -195,6 +224,43 @@ describe('placed', () => {
         expect(run.said).toContain(join(mac.shared, app));
         expect([cli, mac.link, state].map(there)).toStrictEqual([true, true, false]);
     });
+
+    test.each([
+        ['whose folder belongs to the system', '.', undefined],
+        ['holding a file of another account', join(app, inside), undefined],
+        ['whose folder this account cannot write', '.', 0o500],
+        ['whose folder every account can write', '.', 0o777],
+        ['holding a folder its owner cannot write', join(app, 'Contents'), 0o500],
+    ])(
+        'an app %s is kept with its link before anything goes, said with the gesture that works, and the rest goes',
+        async (_said, part, mode) => {
+            // Given - Spwn's own app, which this account cannot take away, linked, and what Spwn keeps in the home
+            const mac = macOf();
+            const cli = laid(mac, mac.shared, 'sh.spwn.next');
+            const state = join(mac.home, '.local/state/spwn-next');
+            mkdirSync(state, { mode: 0o700, recursive: true });
+            symlinkSync(cli, mac.link);
+            const closed = join(mac.shared, part);
+            if (mode === undefined) {
+                mac.foreign.add(closed);
+            } else {
+                chmodSync(closed, mode);
+            }
+
+            // When - it is planned, then confirmed
+            const plan = await uninstalled(mac, mac.link, '--plan');
+            const run = await uninstalled(mac, mac.link, ...confirmed);
+            chmodSync(closed, 0o700);
+
+            // Then - both say the app stays and how to remove it; it stands whole with its link, and the state is gone
+            const at = join(mac.shared, app);
+            expect([plan.exit, run.exit]).toStrictEqual([0, 0]);
+            expect(plan.said).toContain(`leave ${at}: `);
+            expect(plan.said).not.toContain('take away the app');
+            expect(run.said).toMatch(/Move Spwn Next to the Trash in Finder"\s*\}\s*\]\s*\}\s*$/u);
+            expect([cli, mac.link, state].map(there)).toStrictEqual([true, true, false]);
+        },
+    );
 
     test("another program's app under the same name in the other folder is no copy, and is never touched", async () => {
         // Given - Spwn's app, and an app of its name another program validly signed
@@ -232,11 +298,9 @@ describe('placed', () => {
         // Then - the plan takes neither and says the app stays, and the run leaves both and says where the app is
         const at = join(mac.shared, app);
         expect([plan.exit, run.exit]).toStrictEqual([0, 0]);
-        const { steps, writes } = JSON.parse(plan.said) as Record<string, readonly string[]>;
-        expect(writes).not.toContain(at);
-        expect(writes).not.toContain(mac.link);
-        expect(steps?.filter((step) => step.startsWith('take away the app'))).toStrictEqual([]);
-        expect(steps?.filter((step) => step.startsWith(`leave ${at}`))).toHaveLength(1);
+        const taken = [`"${at}"`, `"${mac.link}"`, 'take away the app', 'take away the link'];
+        expect(taken.filter((words) => plan.said.includes(words))).toStrictEqual([]);
+        expect(plan.said).toContain(`leave ${at}: `);
         expect(JSON.parse(run.said)).toMatchObject({
             left: expect.arrayContaining([
                 expect.objectContaining({ path: at }) as unknown,

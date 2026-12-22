@@ -218,7 +218,7 @@ async function sound(context: Context, install: Install): Promise<void> {
 // the program's alone, by an exact list: the link of its command when it points into the app, its state, its caches,
 // its app, its block in the owner's ssh configuration and the items of its service in the keychain. A part already gone
 // is skipped, and a part a killed run left half discarded is finished, so a run again finishes what a run cut short
-// began. No link is followed out of the home or the folder of the apps; the disks of the machines and the owner's
+// began. An app kept is said last, so what its owner still has to do is what they read last. No link is followed out of the home or the folder of the apps; the disks of the machines and the owner's
 // preferences are never touched, and are said where they are.
 export async function uninstall(context: Context, found: Install): Promise<Uninstall> {
     if (found.answers()) {
@@ -227,7 +227,6 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
     await sound(context, found);
     const { left, own: install } = await owned(context, found);
     const taken = new Taken();
-    taken.left.push(...left);
     await local(context, install, taken);
     if (install.apps !== undefined) {
         const said = `${install.at}/${install.app}`;
@@ -236,13 +235,13 @@ export async function uninstall(context: Context, found: Install): Promise<Unins
     }
     await unled(context, install, taken);
     await forgotten(context, install, taken);
-    return { removed: taken.removed, left: taken.left };
+    return { removed: taken.removed, left: [...taken.left, ...left] };
 }
 
-// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away; whose the app is
-// is all it reads.
+// invariant: the plan of an uninstall is the uninstall said in its order, with what it may take away: a step takes the
+// app or its command only where the writes name them, and an app kept is said. Whose the app is is all it reads.
 export async function uninstallPlan(context: Context, found: Install): Promise<Plan> {
-    const { own: install } = await owned(context, found);
+    const { left, own: install } = await owned(context, found);
     const writes: string[] = [];
     if (install.home !== undefined) {
         if (install.apps !== undefined) {
@@ -260,13 +259,16 @@ export async function uninstallPlan(context: Context, found: Install): Promise<P
     return {
         steps: [
             'refuse while Spwn is open',
-            'take away the link of the command on PATH, only when it points into the app',
+            ...(install.apps === undefined
+                ? []
+                : ['take away the link of the command on PATH, only when it points into the app']),
             'take away the folder of what Spwn keeps for itself: its memory, its log and its socket',
             "take away Spwn's caches",
-            'take away the app',
+            ...(install.apps === undefined ? [] : ['take away the app']),
             "take Spwn's block back from your ssh configuration, when it holds what Spwn wrote; say when it is left",
             `take away the items Spwn keeps in this Mac's keychain, under ${service}; say when they are left`,
             'leave the disks of your machines and your preferences, and say where they are',
+            ...left.map(({ path, why }) => `leave ${path}: ${why}`),
         ],
         writes,
     };

@@ -76,6 +76,7 @@ describe('alone', () => {
             mkdirSync(state, { mode: 0o700, recursive: true });
         }
         const calls = await alone({
+            applications: join(home, 'Shared'),
             cwd: home,
             executable: link,
             home,
@@ -114,7 +115,14 @@ describe('alone', () => {
             mkdirSync(join(home, '.local/state/spwn-next'), { mode: 0o700, recursive: true });
 
             // When - the CLI prepares its uninstall plan
-            const calls = await alone({ cwd: home, executable, home, kernel, mac: true });
+            const calls = await alone({
+                applications: join(home, 'Shared'),
+                cwd: home,
+                executable,
+                home,
+                kernel,
+                mac: true,
+            });
             const program = new Program({ calls, name: 'spwn-next' });
             const [exit, plan] = await program.told(background(), [
                 'engine',

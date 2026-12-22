@@ -77,6 +77,27 @@ describe('signatures', () => {
         ]);
     });
 
+    test.each([
+        ['whose display names two identifiers', 0, 'Identifier=sh.spwn.next\nIdentifier=com.other\n'],
+        ['whose signature does not hold but whose display names one', 1, 'Identifier=sh.spwn.next\n'],
+    ])('code %s has no identifier', async (_said, exit, shown) => {
+        // Given - codesign that answers its verification by that exit, and its display by those lines
+        const runner = new Recorded({
+            [at]: (command) =>
+                command.args?.[0] === '--verify'
+                    ? { errors: '', exit, output: '' }
+                    : { errors: shown, exit: 0, output: '' },
+        });
+
+        // When - its identifier is read
+        const read = await code(
+            async () => await codesign(runner).identifier(context, '/Applications/Spwn Next.app'),
+        );
+
+        // Then - it is unsigned
+        expect(read).toBe(unsigned.code);
+    });
+
     test('testCodeWithNoTeamIsUnsigned', async () => {
         // Given - code not signed, code signed with no team, and paths that are not from the root and clean
         const runner = new Recorded({ [at]: signed({ '/Applications/Adhoc.app': '' }) });
