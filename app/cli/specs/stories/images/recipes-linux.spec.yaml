@@ -1,0 +1,20 @@
+description: a build needs a readable recipe and an immutable base
+
+fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/recipes/]
+
+runs:
+    - command: images show ghost --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"image.no-image","type":"not-found","subject":"ghost","when":"this build knows no image of that name, or this Mac does not hold it","repair":"name an image as `spwn images list` names it"}}
+      stderr: ''
+    - command: images build missing.yaml --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"image.no-recipe","type":"refused","subject":"missing.yaml","when":"Spwn could not read an image recipe from this Machinefile","repair":"check the path under `machines/` and set `vm.image.from` to a base image pinned by digest","cause":"machinefile.unreadable: missing.yaml"}}
+      stderr: ''
+    - command: images build machines/lab.yaml --json
+      exit: 2
+      stdout: |
+          {"error":{"code":"image.unpinned","type":"refused","subject":"machines/lab.yaml: example.test/base:latest","when":"the base a Machinefile's `vm.image.from` names is no `<repository>@sha256:<digest>`, so nothing is fetched","repair":"name the base by its digest, never by a tag that moves","cause":"hypervisor.unpinned: example.test/base:latest"}}
+      stderr: ''

@@ -30,7 +30,7 @@ async function ran(
 const applied = ['machinefile', 'apply', '--on', 'dev'];
 
 const followsRepair =
-    'apply the file it follows, or make it follow this one first with `spwn machinefile follow <file>`';
+    'use the followed file or review the new file and its schedule before switching with `spwn machinefile follow <file> --on <machine>`';
 const followsWhen =
     'the machine follows another file, and only the file it follows is applied to it';
 

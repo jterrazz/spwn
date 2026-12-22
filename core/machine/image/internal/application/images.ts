@@ -6,6 +6,7 @@ import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
+import { imagePath } from '../../../machinefile/contract/machinefile.ts';
 import type { Built, Deleted, Image, Images as Listed, Updated } from '../../contract/documents.ts';
 import type { BuildInput, ImageInput, NoInput, UpdateInput } from '../../contract/inputs.ts';
 import {
@@ -265,7 +266,7 @@ export class Images {
         try {
             declared = await this.recipes(context, file);
         } catch (error) {
-            throw noRecipe.because(file, error);
+            throw noRecipe.because(imagePath(file), error);
         }
         return recipeOf(file, declared.get(key), digest(declared));
     }
