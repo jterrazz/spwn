@@ -1,6 +1,9 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { sharedOf } from '../../../../kernel/confirmation/sharing.ts';
+import type { Shared } from '../../../../kernel/confirmation/sharing.ts';
 import { stepFailed } from '../../contract/modes.ts';
+import { readsOf } from './reads.ts';
 
 // value: the lists a manager is asked from: the machine's own, as they stand, or apt's archive as it stands now, read
 // into a folder of the plan's own (`archive`); `options` are the words that point apt at them, none for the machine's.
@@ -47,18 +50,46 @@ async function made(context: Context, machine: Machine, plugin: string): Promise
     return at;
 }
 
+// value: the lists the keys of a plan share, kept with what else they read of the machine.
+function sharedLists(context: Context, machine: Machine, plan: Shared): Lists {
+    const reads = readsOf(context, machine);
+    if (reads.lists !== undefined) {
+        return reads.lists;
+    }
+    let folder: Promise<string> | undefined;
+    plan.ending(async () => {
+        const at = await folder?.catch(() => undefined);
+        if (at !== undefined) {
+            await removed(context, machine, at);
+        }
+    });
+    const lists: Lists = {
+        options: async (asking, plugin) => {
+            folder ??= made(asking, machine, plugin);
+            return optionsOf(await folder);
+        },
+    };
+    reads.lists = lists;
+    return lists;
+}
+
 // invariant: a plan reads the version apt's archive holds now, never the machine's lists as the image left them,
 // without root and without touching those lists: apt runs as the user, its lists and its cache in a folder of the
 // plan's own that `mktemp -d` makes, refreshed there once (`apt-get update`), then asked each name; the folder is
 // removed once the plan is read, however the read ended. So the version a plan shows is the one the carry, which
 // refreshes the machine's lists as root then pins it, installs; one that moves between the two is still refused at the
 // carry (`still`; QA-FINAL's N2, plan amendment 156). An archive that cannot be read so refuses the plan as
-// `plugins.step-failed`. A plan that asks apt nothing makes no folder.
+// `plugins.step-failed`. A plan that asks apt nothing makes no folder. The keys of one file read one archive, removed
+// once the last of them is planned (`sharedLists`).
 export async function reading<T>(
     context: Context,
     machine: Machine,
     read: (lists: Lists) => Promise<T>,
 ): Promise<T> {
+    const plan = sharedOf(context);
+    if (plan !== undefined) {
+        return await read(sharedLists(context, machine, plan));
+    }
     let folder: Promise<string> | undefined;
     const lists: Lists = {
         options: async (asking, plugin) => {
