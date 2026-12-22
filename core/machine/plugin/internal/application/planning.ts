@@ -138,11 +138,7 @@ async function requirements(
     const planned = shared(record, earlier);
     return {
         method: retry ? { ...method, names: missing } : method,
-        record: {
-            ...record,
-            before: heldBefore(record, at, inventory),
-            begun: true,
-        },
+        record: { ...record, before: heldBefore(record, at, inventory), begun: true },
         ...(inventory
             ? {
                   fresh: (name: string) => !planned(name) && !inventory.known(name),
