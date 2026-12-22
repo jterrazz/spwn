@@ -262,7 +262,7 @@ export type Releasable = { readonly fd: number } | { readonly listener: Listener
 // leaves the list at that moment, so the number, given to another file, is never closed again, and no listener is let
 // go twice. A signal is told to a handler that returns nothing, so it can await nothing before it ends the process;
 // `signalled` is handed the signals its handler is told, every other left to the system's own way, and answers the
-// handler's removal.
+// handler's removal. `shown` writes to the terminal the process runs in, wherever its streams go: ENXIO in none.
 export type KernelSelf = {
     readonly executable: string;
     readonly exit: (code: number) => never;
@@ -270,6 +270,7 @@ export type KernelSelf = {
     readonly held: () => Hold;
     readonly pid: number;
     readonly releaseAtExit: (handle: Releasable) => void;
+    readonly shown: (bytes: Uint8Array) => Answer<undefined>;
     readonly signalled: <Told extends Signal>(
         among: readonly Told[],
         handler: (signal: Told) => void,

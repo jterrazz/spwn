@@ -20,6 +20,7 @@ import {
     escalates,
     heldForbidden,
     libraryUnread,
+    listDownloading,
     managerForbidden,
     noManager,
     noMethod,
@@ -60,6 +61,7 @@ const reading = [
     noSystem,
     silent,
     recordUnreadable,
+    listDownloading,
     stepFailed,
 ];
 

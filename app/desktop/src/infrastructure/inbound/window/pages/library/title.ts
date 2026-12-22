@@ -4,10 +4,16 @@ import { iconNamed } from './acted.ts';
 
 export const shortName = (entry: LibraryEntry): string => entry.name.replace(/^@spwn\//u, '');
 
+// value: a job's word nobody can say is a set of initials: « sdr » is SDR, never Sdr. A program keeps its own spelling.
+const spelled = (word: string): string =>
+    /^[b-df-hj-np-tv-xz]{2,4}$/u.test(word) ? word.toUpperCase() : word;
+
 export function identity(entry: LibraryEntry) {
     const words = entry.name
         .replace(/^@[^/]+\//u, '')
-        .replaceAll(/[-_]+/gu, ' ')
+        .split(/[-_]+/u)
+        .map((word) => (entry.kind === 'machinefile' ? spelled(word) : word))
+        .join(' ')
         .trim();
     const title =
         entry.title ?? (words ? words.charAt(0).toUpperCase() + words.slice(1) : entry.name);
