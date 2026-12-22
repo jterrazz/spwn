@@ -6,7 +6,12 @@ import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import { unreadAgain } from '../../../../application/fleet/setup.ts';
-import { awaiting, checkedSetup, failedSetup, STAGES } from '../../../../application/fleet/stage.ts';
+import {
+    awaiting,
+    checkedSetup,
+    failedSetup,
+    STAGES,
+} from '../../../../application/fleet/stage.ts';
 import type { Setup } from '../../../../application/fleet/stage.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { useAttempt } from '../parts/review.ts';

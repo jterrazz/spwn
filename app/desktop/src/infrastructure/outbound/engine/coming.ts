@@ -25,17 +25,20 @@ export function triesOf(link: Link, notice: Notice, ready: (() => boolean) | und
     let first: number | undefined;
     let last = 0;
     let wake: Stop | undefined;
-    function begin(): void {
+    // value: whether a try may be made now.
+    function begin(): boolean {
         last = now();
         first ??= last;
+        if (ready?.() === false) {
+            notice.show();
+            return false;
+        }
+        return true;
     }
     function heard(told: Told, start: Stop, answer: (told: Told) => void): void {
         const comes = told.kind === 'failure' && told.failure.code === refusals.listDownloading;
         if (!comes || notice.act || now() - (first ?? last) >= LONGEST) {
             answer(told);
-            return;
-        }
-        if (ready?.() === false) {
             return;
         }
         notice.hold();
@@ -47,9 +50,12 @@ export function triesOf(link: Link, notice: Notice, ready: (() => boolean) | und
             start();
         }
     }
-    function leave(): void {
-        wake?.();
-        notice.show();
-    }
-    return { begin, heard, leave };
+    const leaving =
+        (stop: Stop): Stop =>
+        () => {
+            wake?.();
+            notice.show();
+            stop();
+        };
+    return { begin, heard, leaving };
 }

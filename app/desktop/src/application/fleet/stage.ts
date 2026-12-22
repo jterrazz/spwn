@@ -37,10 +37,7 @@ const STOPPED: Readonly<Record<string, string>> = {
 };
 
 // value: a setup an act stopped. An act never sent, on an old list, failed at nothing.
-export function failedSetup(
-    act: string,
-    { old, said }: Extract<Ran, { kind: 'refused' }>,
-): Setup {
+export function failedSetup(act: string, { old, said }: Extract<Ran, { kind: 'refused' }>): Setup {
     const label = STOPPED[act];
     const check = act === 'checks.run' ? { check: true as const } : {};
     return old === true || label === undefined
@@ -65,7 +62,7 @@ export function checkedSetup(result: Ran, id: string, tools: readonly string[] =
     if (result.kind === 'refused') {
         return failedSetup('checks.run', result);
     }
-    if ( result.checks?.machine === id && result.checks.ready) {
+    if (result.checks?.machine === id && result.checks.ready) {
         return {
             label: 'Ready',
             ready: true,

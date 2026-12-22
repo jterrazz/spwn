@@ -12,7 +12,15 @@ export type Visitor = Parameters<NonNullable<Parameters<typeof component.render>
 
 const READY = new Set(['', 'empty', 'foreseen', 'only checks', 'sign-in']);
 
-const REVIEWED = new Set(['command', 'foreseen image', 'foreseen open', 'packs', 'packs met', 'root', 'script']);
+const REVIEWED = new Set([
+    'command',
+    'foreseen image',
+    'foreseen open',
+    'packs',
+    'packs met',
+    'root',
+    'script',
+]);
 
 function next(fault: string): string {
     if (READY.has(fault)) {

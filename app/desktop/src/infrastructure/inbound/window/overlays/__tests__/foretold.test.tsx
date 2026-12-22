@@ -1,4 +1,4 @@
-import { button, content, dialog, field, within } from '@jterrazz/test';
+import { button, content, dialog, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
@@ -90,9 +90,9 @@ describe('foretold', () => {
 
         // Then - only the list read again is pressed
         expect(made).toBe(0);
-        expect(engine.of('machines.create').map((one) => textOf(one.input, 'preview'))).toStrictEqual(
-            ['sha256:later'],
-        );
+        expect(
+            engine.of('machines.create').map((one) => textOf(one.input, 'preview')),
+        ).toStrictEqual(['sha256:later']);
     });
 
     test('an image the owner types is created with no preview, and reviewed', async () => {

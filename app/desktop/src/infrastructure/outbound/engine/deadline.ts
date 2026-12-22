@@ -44,13 +44,16 @@ function notices(link: Link, asked: Request, options: Options) {
         }
         options.operated?.(operation);
     }
+    function dated(read: Pending): Pending {
+        const last = waits?.dates.get(key);
+        return { ...read, call, ...(last === undefined ? {} : { last }) };
+    }
     function show(read?: Pending) {
         coming &&= read?.kind !== 'unread';
         if (followed) {
             return;
         }
-        const last = waits?.dates.get(key);
-        const pending = read && { ...read, call, ...(last === undefined ? {} : { last }) };
+        const pending = read && dated(read);
         waits?.update(id, options.attempt ? id : group, pending);
         options.attempt?.report?.(pending);
         if (pending) {
@@ -126,11 +129,10 @@ export function request<const Call extends string>(
     let stop: Stop = nothing;
     const tries = triesOf(link, notice, options.ready);
     function start(): void {
-        if (options.ready?.() === false) {
+        if (!tries.begin()) {
             return;
         }
         let waiting = options.quiet !== true;
-        tries.begin();
         let resume: Stop = nothing;
         const { open, close } = channel(link, asked, { ...options, operated: notice.operated });
         function retry() {
@@ -173,10 +175,9 @@ export function request<const Call extends string>(
         }, expire);
     }
     start();
-    return () => {
-        tries.leave();
+    return tries.leaving(() => {
         stop();
-    };
+    });
 }
 
 export async function once(
