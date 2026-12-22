@@ -1,5 +1,7 @@
 import {
     asArgument,
+    asOption,
+    asSwitch,
     defineCall,
     defineExtension,
     defineKey,
@@ -26,11 +28,13 @@ import {
     signOut as signingOut,
 } from './internal/application/signins.ts';
 import { signIns } from './internal/domain/page.ts';
+import claude from './store/sign-in/claude.yaml' with { type: 'text' };
 import gh from './store/sign-in/gh.yaml' with { type: 'text' };
 import npm from './store/sign-in/npm.yaml' with { type: 'text' };
 
 // value: the entries the extension ships under `store/sign-in/`, each file by its name there.
 const shipped: ReadonlyMap<string, Uint8Array> = new Map([
+    ['claude.yaml', new TextEncoder().encode(String(claude))],
     ['gh.yaml', new TextEncoder().encode(String(gh))],
     ['npm.yaml', new TextEncoder().encode(String(npm))],
 ]);
@@ -45,7 +49,13 @@ const service: Input = {
 
 function listCall(): Call {
     return defineCall({
-        command: { bare: true, far: true, on: onMachine, refuses: ['accounts.machine-failed'] },
+        command: {
+            bare: true,
+            far: true,
+            inputs: [{ as: asOption, grammar: nameGrammar, name: 'service', takes: takesText }],
+            on: onMachine,
+            refuses: ['accounts.no-provider', 'accounts.machine-failed'],
+        },
         declaration: list,
         run: listed,
     });
@@ -54,12 +64,13 @@ function listCall(): Call {
 function signInCall(): Call {
     return defineCall({
         command: {
-            inputs: [service],
+            inputs: [service, { as: asSwitch, name: 'attended' }],
             on: onMachine,
             plans: true,
             refuses: [
                 'accounts.no-provider',
                 'accounts.already-signed-in',
+                'accounts.needs-terminal',
                 'accounts.machine-failed',
             ],
             terminal: true,

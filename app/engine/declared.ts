@@ -10,6 +10,8 @@ import { extensions } from './extensions.ts';
 import { program } from './program.ts';
 import { store } from './stored.ts';
 
+export { standing } from './extensions.ts';
+
 // value: a door of the grounds a declaration composes over, asked by its name: one that refuses, or a proof's recorder.
 export type Door = (name: string) => Promise<never>;
 
