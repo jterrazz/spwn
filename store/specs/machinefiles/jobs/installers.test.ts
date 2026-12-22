@@ -42,6 +42,9 @@ function partsOf(script: string): readonly [string, string] {
     return [script.slice(script.indexOf('names='), place), script.slice(place)];
 }
 
+// value: how a script opens the folders it looks for commands in, the system's before the home's.
+const system = 'export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"\n';
+
 const empty = `printf '#!/bin/sh\\nexit 0\\n' >`;
 
 // value: the downloads, archives and package managers a script asks, each laying the files the real one lays.
@@ -62,7 +65,8 @@ for one in bin/node bin/npm uv uvx rtk duckdb; do ${empty} "$2/$one"; chmod +x "
     unzip: `while [ "$1" != -d ]; do shift; done
 mkdir -p "$2/chrome-linux"
 for one in chrome-linux/headless_shell bun; do ${empty} "$2/$one"; chmod +x "$2/$one"; done`,
-    uv: `for last; do :; done
+    uv: `test "$UV_PYTHON_PREFERENCE" = only-managed
+for last; do :; done
 if [ "$1" = venv ]; then
     mkdir -p "$last/bin"
     ${empty} "$last/bin/python"
@@ -96,24 +100,27 @@ function guest() {
     const env = {
         HOME: home,
         NODE_OPTIONS: '--require=hostile.js',
-        PATH: `${stubs}:/usr/bin:/bin`,
+        PATH: `${bin}:/usr/bin:/bin`,
         PYTHONPATH: home,
         XDG_CONFIG_HOME: join(home, '.config'),
     };
-    const run = (script: string) => Bun.spawnSync(['sh', '-c', script], { env }).exitCode;
+    // value: the script with the doubles in the first folder of the system it looks in.
+    const doubled = (script: string) => script.replace('PATH="/usr/local/bin:', `PATH="${stubs}:`);
+    const run = (script: string) => Bun.spawnSync(['sh', '-c', doubled(script)], { env }).exitCode;
     const lastWord = (script: string) =>
-        Bun.spawnSync(['sh', '-c', script], { env })
+        Bun.spawnSync(['sh', '-c', doubled(script)], { env })
             .stderr.toString()
             .trimEnd()
             .split('\n')
             .at(-1) ?? '';
     const stopped = (script: string, at: number) =>
-        Bun.spawnSync(['bash', '-c', cut + script], { env: { ...env, STOP: String(at) } }).exitCode;
+        Bun.spawnSync(['bash', '-c', cut + doubled(script)], { env: { ...env, STOP: String(at) } })
+            .exitCode;
     const downloads = () => {
         const log = join(home, 'downloads');
         return existsSync(log) ? readFileSync(log, 'utf8').split('\n').length - 1 : 0;
     };
-    return { bin, downloads, home, lastWord, run, share, stopped };
+    return { bin, downloads, env, home, lastWord, run, share, stopped };
 }
 
 // value: where each command leads, relative to the folder of the home's tools.
@@ -299,6 +306,45 @@ describe('installers', () => {
         // value: curl looks for its settings in the home of the account too, whatever home it is given.
         expect(scriptOf(name).match(/^ +curl (?!-q )/gmu)).toBeNull();
         expect(notes.filter((line) => !line.endsWith(` ${scratch} `))).toStrictEqual([]);
+    });
+
+    // value: the commands a script or a sample could take from the home of a person who has their own.
+    const shadows = ['cat', 'env', 'ln', 'mkdir', 'mktemp', 'mv', 'readlink', 'rm', 'sync', 'tar'];
+
+    function shadowed(at: ReturnType<typeof guest>): string {
+        const witness = join(at.home, 'witness');
+        mkdirSync(at.bin, { recursive: true });
+        for (const name of shadows) {
+            writeFileSync(join(at.bin, name), `#!/bin/sh\necho ${name} >> ${witness}\nexit 1\n`, {
+                mode: 0o755,
+            });
+        }
+        return witness;
+    }
+
+    test.each(installers)('%s takes a command of the system before one of the person', (name) => {
+        // Given - a person whose own commands come first on their PATH
+        const at = guest();
+        const witness = shadowed(at);
+
+        // Then - the script installs and none of theirs ran
+        expect(scriptOf(name)).toContain(system);
+        expect(at.run(scriptOf(name))).toBe(0);
+        expect(existsSync(witness)).toBe(false);
+    });
+
+    test('the sample starts with no command of the person', () => {
+        // Given - the command the job installs, in front of a sample that says it ran
+        const at = guest();
+        expect(at.run(scriptOf('job-workspace'))).toBe(0);
+        const witness = shadowed(at);
+        mkdirSync(join(at.share, 'job-sample'));
+        writeFileSync(join(at.share, 'job-sample/run.sh'), 'echo made\n');
+
+        // Then - it runs, and none of theirs did
+        const ran = Bun.spawnSync([join(at.bin, 'job-sample')], { env: at.env });
+        expect(ran.stdout.toString()).toBe('made\n');
+        expect(existsSync(witness)).toBe(false);
     });
 
     test.each(installers)('%s stops at a download that does not match its sum', (name) => {

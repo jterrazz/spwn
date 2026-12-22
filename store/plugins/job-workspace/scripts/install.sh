@@ -1,7 +1,9 @@
 set -eu
 umask 077
+# invariant: a command is the system's before it is one in the home, where only the job's own tools are looked for.
+export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"
 test "$(uname -m)" = aarch64
-root=job-workspace-2.1.352-1.4.0-576426a3
+root=job-workspace-2.1.352-1.4.0-568e1caf
 names='claude rtk job-check job-sample'
 fetch() {
     curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
@@ -39,7 +41,8 @@ umask 077
 export PATH=/usr/local/bin:/usr/bin:/bin
 bin="$HOME/.local/bin"
 room=$(mktemp -d /tmp/job-check.XXXXXX) || exit 1
-trap 'rm -rf -- "$room"' EXIT
+aside=
+trap 'rm -rf -- "$room" ${aside:+"$aside"}' EXIT
 trap 'exit 1' HUP INT TERM
 cd "$room" || exit 1
 under() {
@@ -67,7 +70,12 @@ works() {
 #include <stdio.h>
 int main(void) { return puts("42") < 0; }
 CODE
-            alone gcc answer.c -o answer && says 42 ./answer
+            alone gcc answer.c -o answer || return 1
+            says 42 ./answer && return 0
+            # invariant: a machine may forbid programs in /tmp. The build then runs beside the tools of the job, where
+            # programs do run, so only a compiler that builds wrong is said broken.
+            aside=$(mktemp -d "$HOME/.local/share/.job-check.XXXXXX") || return 1
+            cp answer "$aside/answer" && says 42 "$aside/answer"
             ;;
         docker-daemon)
             said=$(alone docker version --format '{{.Server.Version}}') || return 1
@@ -136,7 +144,7 @@ LAUNCH
     cat > tools/bin/job-sample <<'LAUNCH'
 #!/bin/sh
 set -eu
-exec env -i HOME="$HOME" LANG=C.UTF-8 PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"     sh "$HOME/.local/share/job-sample/run.sh"
+exec /usr/bin/env -i HOME="$HOME" LANG=C.UTF-8 PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.local/bin"     sh "$HOME/.local/share/job-sample/run.sh"
 LAUNCH
     chmod 700 tools/bin/job-check tools/bin/job-sample
 }
