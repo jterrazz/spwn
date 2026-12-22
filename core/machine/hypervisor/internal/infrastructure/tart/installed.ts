@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
 import type { Installed, Installs } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { held as failure } from '../../../../../kernel/failure/failure.ts';
 import { tartMissing, tartUntrusted } from '../../../contract/modes.ts';
 
 // value: the system the engine runs on, by the word Go's `runtime.GOOS` says it with.
@@ -72,8 +73,8 @@ function untrusted(found: Installed, on: On, at: string): string {
 
 // invariant: `tart` is never looked for by its name on a PATH, nor where Homebrew installs it, so a script put first on
 // the PATH, or a program the admin group can change, is never run. The engine runs its own copy alone, at its place,
-// by its absolute path, and only when that path is the file itself and the file is trusted. Nothing there is
-// `tartMissing`; anything else there is `tartUntrusted`. What is answered is the file as it was read, with the device
+// by its absolute path, and only when that path is the file itself and the file is trusted. Nothing there, or an
+// empty file, which nobody can run, is `tartMissing`; anything else there is `tartUntrusted`. What is answered is the file as it was read, with the device
 // and inode of the file and of its folder, which every run is held to.
 export async function find(
     context: Context,
@@ -87,7 +88,7 @@ export async function find(
     } catch (error) {
         throw tartUntrusted.because(at, error);
     }
-    if (found === undefined) {
+    if (found === undefined || found.head.length === 0) {
         throw tartMissing.of(at);
     }
     const why = untrusted(found, on, at);
@@ -95,6 +96,21 @@ export async function find(
         throw tartUntrusted.of(`${at}: ${why}`);
     }
     return found;
+}
+
+// value: whether nothing that can be run stands at the place; a file there that is refused is not nothing.
+export async function gone(
+    context: Context,
+    installs: Installs,
+    on: On,
+    at: string,
+): Promise<boolean> {
+    try {
+        await find(context, installs, on, at);
+        return false;
+    } catch (error) {
+        return failure(error)?.mode.code === tartMissing.code;
+    }
 }
 
 // invariant: before each run the file at its place is read again, and it is run only when it is still the one `find`
