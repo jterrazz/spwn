@@ -39,9 +39,6 @@ const dead = [
     '',
 ].join('\n');
 
-// value: the update of tool on dev, with no word given.
-const updates = ['plugins', 'update', '--on', 'dev', 'tool'];
-
 // value: whether each of the two refreshes ran: the one of a plan, then the one that asks a silent server again.
 function refreshes(ran: readonly string[]): readonly boolean[] {
     return [archiveRead.update, archiveRead.anew].map((line) => ran.includes(line));
@@ -192,45 +189,41 @@ describe('silent', () => {
         );
     });
 
-    test('an update asks a silent server again, and neither the plan of an install nor its own does', async () => {
+    test('an update and its plan ask a silent server again, and the plan of an install does not', async () => {
         // Given - dev, with tool installed, then the plan of its update
         const { dev } = bench();
         await dev.command(...installing('tool'));
         const before = dev.ran.length;
-        await dev.command(...updates, '--plan');
+        await dev.command('plugins', 'update', '--on', 'dev', 'tool', '--plan');
         const planned = dev.ran.length;
 
         // When - its update is asked
         await dev.command(...updating('tool'));
 
-        // Then - both plans passed over what is silent, and the update did not
+        // Then - the plan of the install passed over what is silent; the update asked it, as its plan had
         expect([
             refreshes(dev.ran.slice(0, before)),
             refreshes(dev.ran.slice(before, planned)),
             refreshes(dev.ran.slice(planned)),
         ]).toStrictEqual([
             [true, false],
-            [true, false],
+            [false, true],
             [false, true],
         ]);
     });
 
-    test.each([
-        ['an update', updates],
-        ['a switch of manager', ['plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt']],
-    ])('the plan of %s names once a server it did not ask', async (_, words) => {
+    test('the plan of a switch of manager names once a server it did not ask', async () => {
         // Given - tool installed, one more package asked by its plugin, and a server passed over
         const { dev, root } = bench();
         await dev.command(...installing('tool'));
-        if (words !== updates) {
-            const wanted = root.library.get('tool') ?? '';
-            root.library.set('tool', wanted.replace('git]', 'git, other]'));
-        }
+        const wanted = root.library.get('tool') ?? '';
+        root.library.set('tool', wanted.replace('git]', 'git, other]'));
         const over = 'Over:720 https://ppa.example\n';
         readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${ubuntu}${over}`);
 
-        // When - the act is asked for its plan
-        const [exit, plan, refused] = await dev.command(...words, '--plan');
+        // When - the switch is asked for its plan
+        const words = ['plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt', '--plan'];
+        const [exit, plan, refused] = await dev.command(...words);
 
         // Then - it says who, since when, until when and what asks now
         const says =

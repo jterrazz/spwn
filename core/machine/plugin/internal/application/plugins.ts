@@ -177,7 +177,7 @@ export class Plugins {
         return withAgreed(await settled(context, at, carried), { ...yes, besides: plan.besides });
     }
 
-    async #updating(context: Context, machine: Machine, input: UpdateInput, plans = false) {
+    async #updating(context: Context, machine: Machine, input: UpdateInput) {
         const records = await recordsOf(context, this.#handed, machine);
         const only = recordNamed(records, words(input.plugin ?? ''));
         recorded(records, only);
@@ -188,7 +188,7 @@ export class Plugins {
                 (keys.length === 0 || keys.includes(record.way)),
         );
         updatable(await followedPolicies(context, this.#handed, machine), chosen);
-        const at = { handed: this.#handed, machine, plans };
+        const at = { handed: this.#handed, machine };
         const { here, left: gone } = await unlessGone(context, this.#handed, machine, chosen);
         const { acts, besides, left } = await updatedAll(
             context,
@@ -291,7 +291,7 @@ export class Plugins {
                 return await told(context, acts, says);
             },
             update: async (context, input) => {
-                const { acts, left, says } = await this.#updating(context, machine, input, true);
+                const { acts, left, says } = await this.#updating(context, machine, input);
                 const stays = await saidLeft(context, machine, left);
                 return await told(context, refreshed(acts), [...says, ...stays]);
             },
