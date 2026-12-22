@@ -31,6 +31,14 @@ function asks(ran: readonly string[], name: string): number {
 
 const names = ['tool', 'tool-data', 'git'];
 
+// value: the bench of a machine that holds none of them yet.
+function bare(): ReturnType<typeof bench> {
+    const made = bench();
+    made.root.hold('git', false);
+    made.root.hold('tool-data', false);
+    return made;
+}
+
 describe('pinned', () => {
     afterEach(settled);
 
@@ -79,8 +87,8 @@ describe('pinned', () => {
     });
 
     test('an update names each package at the version apt answers, and its root step upgrades to that very version', async () => {
-        // Given - tool installed
-        const { dev, root } = bench();
+        // Given - tool and all it needs installed by Spwn
+        const { dev, root } = bare();
         await dev.command(...installing('tool'));
 
         // When - it is updated
@@ -140,8 +148,8 @@ describe('pinned', () => {
     });
 
     test('an update asks apt again for every name its record holds once its lists are refreshed, before an upgrade runs', async () => {
-        // Given - tool installed, then apt's lists moved tool-data to 2.0 when they are refreshed for the update
-        const { dev, root } = bench();
+        // Given - tool and all it needs installed by Spwn, then apt's lists moved tool-data to 2.0 when they are refreshed for the update
+        const { dev, root } = bare();
         await dev.command(...installing('tool'));
         root.ran.splice(0);
         root.refreshing = () => {

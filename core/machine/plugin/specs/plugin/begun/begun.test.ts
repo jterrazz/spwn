@@ -238,11 +238,11 @@ describe('begun', () => {
         const told = await dev.command(...removal('plain'));
         const record = await recordOf(shelf, context, 'plain');
 
-        // Then - nothing was simulated or removed, and the record is gone
+        // Then - nothing was removed, only the advice was simulated, and the record is gone
         expect([
             told[0],
             root.asked,
-            dev.ran.filter((line) => line.startsWith('apt-get ')),
+            dev.ran.filter((line) => /^apt-get (?!-s )/u.test(line)),
             record,
         ]).toStrictEqual([0, [], [], undefined]);
     });

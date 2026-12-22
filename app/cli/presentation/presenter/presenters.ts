@@ -4,6 +4,7 @@ import { keyed } from './devices.ts';
 import { drawn } from './document.ts';
 import { stood } from './extensions.ts';
 import { covered, previewed } from './foreseen.ts';
+import { isForetold } from './foretold.ts';
 import { shown } from './journal.ts';
 import { applied, plan, validated } from './machinefile.ts';
 import { fleet, machine } from './machines.ts';
@@ -67,7 +68,8 @@ export function shortened(call: string): readonly string[] {
 }
 
 // invariant: a document of blocks is drawn by the one generic presenter, whoever answered it, a brick or an extension;
-// a document of a call of the table by its presenter; any other document as it is, key by key, so the text of a
+// a plan is drawn as a plan before the presenter of its call is looked up, its steps then what it writes; a document of
+// a call of the table is drawn by its presenter; any other document as it is, key by key, so the text of a
 // command never prints the JSON of `--json`. No document at all is not drawn here. A command the presenter writes
 // itself is named by the program a person runs.
 export function present(call: string, document: unknown, program = 'spwn'): undefined | View {
@@ -76,6 +78,9 @@ export function present(call: string, document: unknown, program = 'spwn'): unde
     }
     if (!isDocument(document)) {
         return undefined;
+    }
+    if (isForetold(document)) {
+        return drawn(document);
     }
     return (presenters[call] ?? drawn)(document, program);
 }

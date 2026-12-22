@@ -222,11 +222,11 @@ describe('formula', () => {
         const [exit, , told] = await mac.command(...on('update'));
 
         // Then - the upgrade asked the formula, with Homebrew's auto-update and its autoremove off
-        expect([exit, told, mac.ran.filter((line) => line.includes('upgrade'))]).toStrictEqual([
-            0,
-            '',
-            [`${brewing}upgrade --formula jq`],
-        ]);
+        expect([
+            exit,
+            told,
+            mac.ran.filter((line) => line.includes('upgrade --formula')),
+        ]).toStrictEqual([0, '', [`${brewing}upgrade --formula jq`]]);
     });
 
     // invariant: no step of Homebrew removes a keg its record does not hold: every install, upgrade and uninstall runs

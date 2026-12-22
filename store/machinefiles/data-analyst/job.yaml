@@ -9,3 +9,9 @@ accounts:
 start:
     waits: [claude]
     sample: 'Turns a small sales file into a table and a chart.'
+skills:
+    - explore-data
+    - write-query
+    - statistical-analysis
+    - data-visualization
+    - validate-data

@@ -2,6 +2,7 @@ import { button, component, content, heading } from '@jterrazz/test';
 import type { ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
 
+import type { Ran } from '../../../../../application/fleet/gateway.ts';
 import type { Shell } from '../../../../../application/gateway/shell.ts';
 import { working } from '../../../../../application/gateway/work.ts';
 import type { Work } from '../../../../../application/gateway/work.ts';
@@ -57,7 +58,7 @@ function Failing(): ReactElement {
     );
 }
 
-const rows = () => Array.from(document.querySelectorAll('.row.waiting'), (one) => one.textContent);
+const rows = () => Array.from(document.querySelectorAll('.notice'), (one) => one.textContent);
 
 function composed(
     Page: () => ReactElement,
@@ -100,7 +101,7 @@ describe('context', () => {
                 await visitor.see(heading('1 devices at 7 on machines in no app'));
                 const page = document.querySelector('main h1');
                 acts.answered();
-                timer.pass(30_000);
+                timer.pass(32_000);
                 await visitor.see(button('Try again'));
                 states.push(page?.closest('[inert]') !== null, fleet.built('machines.start'));
                 await visitor.click(button('Try again'));
@@ -153,7 +154,7 @@ describe('context', () => {
         expect(result.errors.text).toBe('');
     });
 
-    test('an act that lasts and a read that fails are two notices, and the button names the read', async () => {
+    test('an act that lasts and a read that fails are one line, the read behind a count', async () => {
         // Given - the devices read, an act sent, and one read of the page that never answers
         globalThis.history.replaceState(null, '', '#/machines');
         const timer = fakeClock();
@@ -178,10 +179,14 @@ describe('context', () => {
                 heard(fleet.extensions);
                 void fleet.run({ inputs: { at: '03:00' }, name: 'upkeep.set' }, { kind: 'yes' });
                 timer.pass(4000);
+                await visitor.click(button('1 more'));
                 await visitor.see(button('Read again'));
                 drawn.push(rows());
-                timer.pass(26_000);
-                await visitor.see(content('No response.', { exact: false }));
+                timer.pass(28_000);
+                await visitor.see(content('The engine did not answer', { exact: false }));
+                drawn.push(rows());
+                await visitor.click(button('1 more'));
+                await visitor.gone(button('Read again'));
                 drawn.push(rows());
             },
         );
@@ -189,14 +194,47 @@ describe('context', () => {
         // Then - nothing offers to try again beside the words of the act
         expect(drawn).toStrictEqual([
             [
-                'Waiting for the engine to finish.',
+                'Waiting for the engine to finish.1 more',
                 'This page is taking longer than usual to read.Read again',
             ],
             [
-                'Still waiting. The action may be running. Do not repeat it.',
-                'This page could not be read in full. No response.Read again',
+                'Still waiting. The action may be running. Do not repeat it.1 more',
+                'The engine did not answer for all of this page.Read again',
             ],
+            ['Still waiting. The action may be running. Do not repeat it.1 more'],
         ]);
+    });
+
+    test('a sign-in that never ends can be left from its notice', async () => {
+        // Given - the devices read, and a sign-in whose service waits for an answer
+        globalThis.history.replaceState(null, '', '#/machines');
+        const timer = fakeClock();
+        const engine = holding();
+        const fleet = engineFleet({ acts: actsOf(), timer, transport: engine.transport });
+        const inputs = { account: 'npm', on: 'm1' };
+        const left: Ran[] = [];
+        await component.render(
+            <Composed
+                clock={() => 7}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[{ Page: Reading, routes: ['machines'] }]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                engine.of('machines.watch')[0]?.tell(line({ each: listed }));
+                await visitor.see(heading('1 devices at 7 on machines in no app'));
+                const run = fleet.run({ inputs, name: 'accounts.sign-in' }, { kind: 'yes' });
+                timer.pass(32_000);
+                await visitor.click(button('Stop waiting'));
+                left.push(await run);
+                await visitor.gone(button('Stop waiting'));
+            },
+        );
+
+        // Then - it is over for the window, and said to be running still
+        expect(left[0]?.said).toContain('It may still be running there.');
+        expect(engine.of('accounts.sign-in')[0]?.hung()).toBe(true);
     });
 
     test('a list of the other devices that fails says so, and never that the machines did', async () => {
