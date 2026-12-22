@@ -97,7 +97,7 @@ async function install(
         busy: true,
         at: STAGES.install,
     });
-    const applied = await fleet.run(act.call, { kind: 'yes' }, (operation) => {
+    const applied = await fleet.run(act.call, { kind: 'yes' }, undefined, (operation) => {
         if (operation.target === id && operation.steps.length === count && operation.step < count) {
             tell({
                 label: `Installing ${String(operation.step + 1)} of ${String(count)}`,
@@ -141,6 +141,7 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     const start = await fleet.run(
         { name: 'machines.start', inputs: { name: id } },
         { kind: 'yes' },
+        undefined,
         () => undefined,
     );
     if (start.kind === 'refused') {
@@ -166,6 +167,7 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     const checks = await fleet.run(
         { name: 'checks.run', inputs: { machine: id } },
         { kind: 'yes' },
+        undefined,
         () => undefined,
     );
     return checkedSetup(

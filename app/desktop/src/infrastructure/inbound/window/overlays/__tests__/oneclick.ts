@@ -139,10 +139,9 @@ export function workstation(fault = '') {
                 tell(
                     line({
                         each: {
-                            machines:
-                                ['existing', 'expired', 'settled'].includes(fault)
-                                    ? [{ ...guest, name: 'Previous' }]
-                                    : [],
+                            machines: ['existing', 'expired', 'settled'].includes(fault)
+                                ? [{ ...guest, name: 'Previous' }]
+                                : [],
                         },
                     }),
                 );

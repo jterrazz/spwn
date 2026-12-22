@@ -1,0 +1,2 @@
+{"kind":"install","machine":"dev@20261201T000000Z","plugin":"@spwn/git","way":"apt","names":["git"],"added":["git"],"source":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+{"kind":"install","machine":"dev@20261201T000000Z","plugin":"@spwn/jq","way":"brew","names":["jq"],"added":["jq"],"source":"sha256:1111111111111111111111111111111111111111111111111111111111111111"}

@@ -1,9 +1,9 @@
 import type { Fleet, Guest, Job, Tool } from '../../../../application/fleet/gateway.ts';
 import type { Operation } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { bounded, oneRead } from '../deadline.ts';
+import { once } from '../deadline.ts';
 import { operationOf } from '../operation.ts';
-import type { Link, Told } from '../watched.ts';
+import type { Link } from '../watched.ts';
 import { everyOf, isObject, textOf } from './asked.ts';
 import { sizes } from './defaults.ts';
 import type { Known } from './placed.ts';
@@ -12,16 +12,8 @@ import { placedOf } from './placed.ts';
 const builtIn = /^@spwn\/[a-z0-9][a-z0-9._-]*$/u;
 
 async function read(link: Link, call: string, input: Readonly<Record<string, string>> = {}) {
-    const told = await new Promise<Told | undefined>((resolve) => {
-        bounded(link.timer, oneRead(link.transport, { call, input, word: {} }), resolve, {
-            report: (reading) => {
-                if (reading.kind === 'unread') {
-                    resolve(undefined);
-                }
-            },
-        });
-    });
-    return told?.kind === 'answer' ? told.answer : undefined;
+    const told = await once(link, { call, input, word: {} });
+    return told.kind === 'answer' ? told.answer : undefined;
 }
 
 function plugin(value: unknown): Tool | undefined {

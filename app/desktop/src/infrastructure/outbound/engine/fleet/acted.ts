@@ -1,9 +1,10 @@
 import { ENGINE_ACTS, PAST, rebuildUnavailable } from '../../../../application/fleet/commands.ts';
 import type { Answer, Guest, Progress, Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
+import type { Attempt } from '../../../../application/fleet/read.ts';
+import { once } from '../deadline.ts';
 import { operationOf as readOperation } from '../operation.ts';
 import type { Failure, Link, Told, Word } from '../watched.ts';
-import { heardOnce } from '../watched.ts';
 import { everyOf, isObject, textOf, unreadOf } from './asked.ts';
 import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
@@ -30,27 +31,22 @@ function keptMachine(asking: Asking, code: string): boolean {
     return asking.call === 'machines.create' && code === create.unfollowed;
 }
 
-async function askOnce(
-    link: Link,
-    asking: Asking,
-    answer: Answer,
-    progress: (one: Parameters<Progress>[0]) => void,
-): Promise<Told> {
-    const { call, input } = asking;
-    return await new Promise((resolve) => {
-        heardOnce(link.transport, { call, input, word: wordOf(answer, asking) }, resolve, (raw) => {
-            const operation = readOperation(raw);
-            if (
-                operation?.call === call &&
-                operation.target.kind === 'machine' &&
-                operation.id !== '' &&
-                operation.target.name !== ''
-            ) {
-                progress(operationOf(operation));
-            }
-        });
-    });
+function claimed(raw: unknown, call: string): ReturnType<typeof operationOf> | undefined {
+    const operation = readOperation(raw);
+    return operation?.call === call &&
+        operation.target.kind === 'machine' &&
+        operation.id !== '' &&
+        operation.target.name !== ''
+        ? operationOf(operation)
+        : undefined;
 }
+
+const claims = (asking: Asking, index: number, progress?: Progress) => (raw: unknown) => {
+    const operation = claimed(raw, asking.call);
+    if (operation) {
+        progress?.(operation, index);
+    }
+};
 
 // invariant: an act no contract of the engine carries, in the form the window gave it, or made on a machine this
 // device does not hold, is never asked; every other is asked once per target with the owner's word, and what it became is the engine's: done, said in the window's
@@ -59,7 +55,15 @@ export async function run(
     link: Link,
     known: Known,
     call: Call,
-    { answer, progress }: { readonly answer: Answer; readonly progress?: Progress | undefined },
+    {
+        answer,
+        attempt,
+        progress,
+    }: {
+        readonly answer: Answer;
+        readonly attempt?: Attempt | undefined;
+        readonly progress?: Progress | undefined;
+    },
 ): Promise<Ran> {
     if (call.name === 'machines.rebuild') {
         return { kind: 'refused', said: rebuildUnavailable };
@@ -84,9 +88,8 @@ export async function run(
             if (why !== undefined) {
                 return refused(why);
             }
-            const told = await askOnce(link, asking, answer, (operation) => {
-                progress?.(operation, done.length);
-            });
+            const asked = { call: asking.call, input: asking.input, word: wordOf(answer, asking) };
+            const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return failureOf(asking, told, done.length);
             }

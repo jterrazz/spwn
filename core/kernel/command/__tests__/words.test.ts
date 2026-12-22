@@ -169,7 +169,7 @@ const switched: readonly Case[] = [
 ];
 
 const holdUsage =
-    'command.bad-usage: demo specimen hold <for...> [--lid] [--voice <voice>] [--json]';
+    'command.bad-usage: missing <for...>. Usage: demo specimen hold <for...> [--lid] [--voice <voice>] [--json]';
 
 const held: readonly Case[] = [
     [

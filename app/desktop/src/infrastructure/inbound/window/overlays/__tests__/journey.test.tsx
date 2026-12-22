@@ -76,7 +76,7 @@ describe('journey', () => {
                 await visitor.click(button('Create only', { exact: false }));
                 const create = engine.of('machines.create')[0];
                 create?.tell(line({ operation: claim }));
-                await visitor.see(content('Creating Lab'));
+                await visitor.see(button('Cancel creation'));
                 create?.tell(
                     line({ failure: { code: 'machine.no-image', when: 'Image unavailable' } }),
                 );
@@ -115,7 +115,7 @@ describe('journey', () => {
                 ({ hash } = globalThis.location);
                 hung = create?.hung();
                 await visitor.gone(dialog('web'));
-                await visitor.see(content('Creating Lab'));
+                await visitor.see(button('Cancel creation'));
 
                 create?.tell(line({ answer: { id: 'lab-2', name: 'Lab', state: 'stopped' } }));
             },

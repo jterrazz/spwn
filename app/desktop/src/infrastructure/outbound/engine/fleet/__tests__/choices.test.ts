@@ -198,6 +198,9 @@ async function removing() {
 
 async function offline() {
     const { fleet, engine } = told();
+    engine
+        .of('devices.list')[0]
+        ?.tell(line({ answer: { devices: [], linked: [{ name: 'mini' }] } }));
     const reached = fleet.run(
         { name: 'devices.reach', inputs: { device: 'mini' } },
         { kind: 'yes' },

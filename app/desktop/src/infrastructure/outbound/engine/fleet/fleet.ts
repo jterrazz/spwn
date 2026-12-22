@@ -1,11 +1,12 @@
 import { ENGINE_ACTS } from '../../../../application/fleet/commands.ts';
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
-import type { Call, Image, Operation } from '../../../../application/fleet/model.ts';
+import type { Call, Operation } from '../../../../application/fleet/model.ts';
 import type { Follow, Served } from '../../../../application/fleet/read.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
-import { nextEngine } from '../engine.ts';
-import { imagesOf } from '../images.ts';
+import { engineLine } from '../engine.ts';
+import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
+import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
 import type { Link } from '../watched.ts';
 import { run } from './acted.ts';
@@ -26,9 +27,6 @@ import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
 import { wiredOf } from './wired.ts';
-
-// value: the name of the app the engine's sentences are said in.
-const APP = 'Spwn';
 
 function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
     return (heard) => {
@@ -66,32 +64,6 @@ function operationsFollowed(link: Link): Follow<readonly Operation[]> {
             heard,
         );
     };
-}
-
-function imagesFollowed(link: Link): Follow<readonly Image[]> {
-    return (heard) =>
-        imagesOf(
-            link,
-            heard,
-        )((images) => {
-            heard(
-                images === undefined
-                    ? {
-                          kind: 'unread',
-                          said: 'the engine answered images this desktop cannot read',
-                      }
-                    : {
-                          at: heardAt(link),
-                          kept: false,
-                          kind: 'read',
-                          value: images.map((one) => ({
-                              ...one,
-                              size: UNSERVED,
-                              usedBy: UNSERVED,
-                          })),
-                      },
-            );
-        });
 }
 
 // value: one read of what an extension exposes on a place: the call asked, what it takes beside its machine, whether
@@ -181,12 +153,15 @@ function exposed(
 // machines and the operations are followed, needs.list, machinefile.list and machinefile.plan are asked once per
 // subscription and never in a loop, the other reads (hypervisor.show and devices.show among them) once each, and every field no
 // engine call serves is unserved, never drawn from the fixture. It maps the contracts' documents and nothing else.
-export function engineFleet(link: Link): Fleet {
+export function engineFleet(source: Link): Fleet {
+    const waits = waitsOf();
+    const link = { ...source, waits };
     const known = { devices: undefined, pending: false };
     const devices = observed(link, known);
     const ready = (): boolean => !known.pending && link.visibility?.current() !== false;
     const { local } = targetsOf(known);
     return {
+        waiting: waits.waiting,
         ...exposed(link, known),
         ...reports(link),
         choices: renewed(
@@ -204,10 +179,7 @@ export function engineFleet(link: Link): Fleet {
         defaults: (file) => defaultsOf(link, file),
         devices,
         leftovers: leftoversOf(devices),
-        engine: (heard) =>
-            nextEngine(link.transport, link.timer, APP).follow((line) => {
-                heard({ at: heardAt(link), kept: false, kind: 'read', value: line });
-            }),
+        engine: shared(engineLine(link)),
         extensions: askedOnce(link, {
             call: 'extensions.list',
             read: extensionsOf,
@@ -218,7 +190,7 @@ export function engineFleet(link: Link): Fleet {
             read: hypervisorOf,
             what: 'the hypervisor',
         }),
-        images: imagesFollowed(link),
+        images: askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
         journal: journalOf(link),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
@@ -229,11 +201,11 @@ export function engineFleet(link: Link): Fleet {
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: async (call, answer, progress) => {
+        run: async (call, answer, attempt, progress) => {
             if (!ready()) {
                 return { kind: 'refused', said: 'Wait for the machines to refresh.' };
             }
-            const ran = await run(link, known, call, { answer, progress });
+            const ran = await run(link, known, call, { answer, attempt, progress });
             link.acts?.answered();
             return ran;
         },

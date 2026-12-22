@@ -1,7 +1,15 @@
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.ts';
-import { closed, preview, shown, textOn, visible, waitingFor } from './__setup__/drawn.ts';
+import {
+    closed,
+    diskShown,
+    preview,
+    shown,
+    textOn,
+    visible,
+    waitingFor,
+} from './__setup__/drawn.ts';
 
 afterAll(closed);
 const MAC = 'machine/This%20Mac/';
@@ -44,6 +52,35 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         expect(said).not.toMatch(absent);
         await page.context().close();
     });
+
+    test.each(['overview', 'machines', `${MAC}overview`])(
+        'an unread sample with an old disk clears the current disk on %s until recovery',
+        async (route) => {
+            // Given - the last good disk remains in the engine's next document
+            const page = await preview(website, engine, route, 'disk.gap');
+            const main = page.locator('main');
+            const meter = route === 'machines';
+            const disk = meter
+                ? main.locator('.bm[aria-label^="Disk 60"]')
+                : main.getByText(/40\s*GB free/u).first();
+            const figure = async () =>
+                meter ? await disk.getAttribute('aria-label') : await visible(main);
+            const amount = meter ? /60\s*\/\s*100\s*GB/u : /40\s*GB free/u;
+            await diskShown(page, meter, 'visible');
+            await expect(figure()).resolves.toMatch(amount);
+            await page.clock.fastForward(60_000);
+            // Then - one missing minute, then a good measurement
+            await diskShown(page, meter, 'hidden');
+            if (meter) {
+                await shown(page, '.bm[aria-label="Disk: unknown"]');
+            }
+            await expect(visible(main)).resolves.not.toMatch(amount);
+            await page.clock.fastForward(60_000);
+            await diskShown(page, meter, 'visible');
+            await expect(figure()).resolves.toMatch(amount);
+            await page.context().close();
+        },
+    );
 
     test('a single verdict leads into device readings', async () => {
         // Given - no declared checks
@@ -167,6 +204,8 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
     });
 
     test.each([
+        ['engine.status', 'settings', 'Engine ready'],
+        ['engine.judge', 'settings', 'Engine ready'],
         ['machines.watch', `${MAC}overview`, 'Mac Mini'],
         ['activity.show', `${MAC}usage`, 'more work than'],
         ['accounts.list', `${MAC}overview`, 'GitHub'],
@@ -191,6 +230,25 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await waitingFor(page, 'hidden');
         await textOn(page, ready ?? '');
         await expect(visible(page.locator('main'))).resolves.not.toContain('taking longer');
+        await page.context().close();
+    });
+
+    test('a silent engine status refresh withdraws Engine ready from Settings and the shell', async () => {
+        // Given - status succeeds once and the verdict keeps answering
+        const page = await preview(website, engine, 'settings', 'status.refresh');
+        await textOn(page, 'Engine ready');
+        await page.clock.fastForward(10_000);
+        await page.clock.fastForward(4000);
+        await waitingFor(page, 'visible');
+        // Then - no stale readiness, one dated retry and a fresh status after expiry
+        const body = page.locator('body');
+        await expect(visible(body)).resolves.not.toContain('Engine ready');
+        await expect(visible(body)).resolves.toContain('Last read at');
+        await page.clock.fastForward(26_000);
+        await textOn(page, 'No response.');
+        await page.getByRole('button', { name: 'Try again' }).click();
+        await waitingFor(page, 'hidden');
+        await textOn(page, 'Engine ready');
         await page.context().close();
     });
 

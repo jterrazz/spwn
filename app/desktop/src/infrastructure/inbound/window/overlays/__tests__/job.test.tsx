@@ -62,9 +62,7 @@ describe('job', () => {
 
         // Then - preview each step in order without a redundant picker or a guessed measurement
         expect(list).toBe(false);
-        expect(sheet).toContain('Developer');
-        expect(sheet).toContain('Build software.');
-        expect(sheet).toContain('ruff');
+        expect(sheet).toMatch(/Developer.*Build software\./u);
         expect(sheet).not.toContain('Free memory unknown');
         expect(sheet).toMatch(
             /Download ubuntu.*Create this computer.*2 CPUs.*Start it.*Install 1 tool.*ruff.*Check/u,

@@ -1,0 +1,17 @@
+description: the library distinguishes an unknown kind from a missing source
+
+fixture: ../__fixtures__/open/
+
+runs:
+    - command: library list --source missing --kind unknown
+      exit: 2
+      stdout: ''
+      stderr: |
+          the kind is none of the Library's: image, plugin, pack, template, machinefile: unknown
+            repair: give one of the kinds
+    - command: library list --source personal --kind plugin
+      exit: 2
+      stdout: ''
+      stderr: |
+          this Mac follows no shared source of that name: personal
+            repair: run `sources list` to read the names, or follow it with `sources add`

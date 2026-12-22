@@ -4,13 +4,17 @@ import type { ReactNode } from 'react';
 
 import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Machine, MachineMachinefile } from '../../../../application/fleet/model.ts';
+import type { Attempt } from '../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
 import { checkedSetup, STAGES } from '../../../../application/fleet/setup.ts';
 import type { Setup } from '../../../../application/fleet/setup.ts';
+import type { View } from '../../../../application/fleet/viewed.ts';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Icon } from '../parts/icons.tsx';
+import { useAttempt } from '../parts/review.ts';
 import { usePage } from '../shell/context.tsx';
+import type { PageContext } from '../shell/context.tsx';
 import type { Creation, Journey } from './journey.tsx';
 import { SetupLine } from './line.tsx';
 import { iconOf } from './listing.tsx';
@@ -80,8 +84,44 @@ function after(ran: Ran, call: Call, id: string): Setup {
     return call.name === 'machines.start' ? { label: running } : { label: installed, check: true };
 }
 
+type Stepping = Pick<PageContext, 'ask' | 'fleet'> & {
+    readonly alive: () => boolean;
+    readonly follows: boolean;
+    readonly id: string;
+    readonly label: string;
+    readonly step: (value: Setup) => void;
+    readonly view: View;
+};
+
+async function advance(
+    call: Call,
+    attempt: Attempt,
+    { alive, ask, fleet, follows, id, label, step, view }: Stepping,
+): Promise<Call | undefined> {
+    const act = await reviewed(call, view, fleet, attempt);
+    if (attempt.signal.aborted) {
+        return;
+    }
+    if (!act) {
+        step({ label: 'Nothing to install · Checks remain', check: true });
+        return checking(id);
+    }
+    const answer = await ask(act);
+    if (!answer || !alive()) {
+        return;
+    }
+    step(doing[call.name] ?? { label, busy: true });
+    const ran = await fleet.run(act.call, answer, undefined, () => undefined);
+    step(after(ran, call, id));
+    if (ran.kind === 'refused' || call.name === 'checks.run' || !follows) {
+        return;
+    }
+    return call.name === 'machines.start' ? applying(id) : checking(id);
+}
+
 function useResume({ job, journey, machine }: Props) {
     const { ask, begin, fleet } = usePage();
+    const { start } = useAttempt();
     const [busy, setBusy] = useState(false);
     const [local, setLocal] = useState<Setup>();
     const { view, shown, record } = journey;
@@ -96,23 +136,15 @@ function useResume({ job, journey, machine }: Props) {
             setLocal(value);
         }
     };
-    const advance = async (call: Call): Promise<Call | undefined> => {
-        const act = await reviewed(call, view, fleet);
-        if (!act) {
-            step({ label: 'Nothing to install · Checks remain', check: true });
-            return checking(id);
-        }
-        const answer = await ask(act);
-        if (!answer || !journey.alive()) {
-            return;
-        }
-        step(doing[call.name] ?? { label: next.label, busy: true });
-        const ran = await fleet.run(act.call, answer, () => undefined);
-        step(after(ran, call, id));
-        if (ran.kind === 'refused' || call.name === 'checks.run' || file?.follows === false) {
-            return;
-        }
-        return call.name === 'machines.start' ? applying(id) : checking(id);
+    const stepping = {
+        alive: journey.alive,
+        ask,
+        fleet,
+        follows: file?.follows !== false,
+        id,
+        label: next.label,
+        step,
+        view,
     };
     // invariant: Continue carries no approval. Each remaining step is read and asked again, and the first one declined,
     // invariant: refused or unread ends it.
@@ -122,17 +154,23 @@ function useResume({ job, journey, machine }: Props) {
             shown({ kind: 'machinefile', changing: { machine: id } });
             return;
         }
+        const attempt = start(resume);
         setBusy(true);
         begin(async () => {
             try {
                 let left: Call | undefined = call;
-                while (left) {
-                    left = await advance(left);
+                while (left && !attempt.signal.aborted) {
+                    left = await advance(left, attempt, stepping);
                 }
             } catch (error) {
+                if (attempt.signal.aborted) {
+                    return;
+                }
                 step({ label: error instanceof Error ? error.message : String(error) });
             } finally {
-                setBusy(false);
+                if (!attempt.signal.aborted) {
+                    setBusy(false);
+                }
             }
         });
     };

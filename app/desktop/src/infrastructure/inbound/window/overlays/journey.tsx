@@ -167,10 +167,7 @@ function Progress({
                 title={nameOf(job, pending)}
             />
             {pending && job.approved ? (
-                <SetupLine
-                    at={0}
-                    part={operation.step / Math.max(1, operation.steps.length)}
-                />
+                <SetupLine at={0} part={operation.step / Math.max(1, operation.steps.length)} />
             ) : null}
         </>
     );

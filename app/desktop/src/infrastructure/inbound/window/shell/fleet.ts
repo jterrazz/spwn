@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import type { Fleet } from '../../../../application/fleet/gateway.ts';
 import type {
@@ -11,11 +11,12 @@ import type {
     Operation,
 } from '../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../application/fleet/read.ts';
-import type { Follow, Read, Served } from '../../../../application/fleet/read.ts';
+import type { Read, Served } from '../../../../application/fleet/read.ts';
 import { engineName, ghostPose, machineState } from '../../../../application/fleet/rules.ts';
 import type { Pose } from '../../../../application/fleet/rules.ts';
 import type { EngineLine } from '../../../../application/gateway/engine.ts';
 import type { IconName } from '../parts/icons.tsx';
+import { useRead } from './context.tsx';
 import { tabOf } from './modules.ts';
 import type { ShellView, Spawning, TreeDevice, TreeMachine } from './view.ts';
 
@@ -182,20 +183,14 @@ export function shellOf(heard: Heard, now: number): ShellView {
     };
 }
 
-function useFollowed<T>(follow: Follow<T>): Read<T> {
-    const [read, setRead] = useState<Read<T>>({ kind: 'waiting' });
-    useEffect(() => follow(setRead), [follow]);
-    return read;
-}
-
 export function useShellView(fleet: Fleet, clock: () => number): ShellView {
-    const devices = useFollowed(fleet.devices);
-    const engine = useFollowed(fleet.engine);
-    const extensions = useFollowed(fleet.extensions);
-    const health = useFollowed(fleet.health);
-    const library = useFollowed(fleet.library);
-    const needs = useFollowed(fleet.needs);
-    const operations = useFollowed(fleet.operations);
+    const devices = useRead(fleet.devices);
+    const engine = useRead(fleet.engine);
+    const extensions = useRead(fleet.extensions);
+    const health = useRead(fleet.health);
+    const library = useRead(fleet.library);
+    const needs = useRead(fleet.needs);
+    const operations = useRead(fleet.operations);
     return useMemo(
         () => shellOf({ devices, engine, extensions, health, library, needs, operations }, clock()),
         [devices, engine, extensions, health, library, needs, operations, clock],

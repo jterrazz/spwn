@@ -29,7 +29,7 @@ export function useStep(view: View) {
                 }
                 tell('Waiting for the engine…');
                 const own = act.call.name === 'operations.cancel' ? () => undefined : undefined;
-                const result = await fleet.run(act.call, answer, own);
+                const result = await fleet.run(act.call, answer, undefined, own);
                 announce(result.said);
                 tell(result.said);
             } catch (error) {

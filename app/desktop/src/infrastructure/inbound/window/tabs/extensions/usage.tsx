@@ -6,8 +6,7 @@ import type { Metric, Series, Span } from '../../../../../application/fleet/mode
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
 import { threshold } from '../../parts/activity.ts';
-import { useRetry } from '../../parts/wait.tsx';
-import { useReading } from '../../shell/context.tsx';
+import { useRead } from '../../shell/context.tsx';
 import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { valueOf } from './source.tsx';
@@ -97,9 +96,9 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         () => fleet.usage(here.spot.id, 'memory', span),
         [fleet, here.spot.id, span],
     );
-    const [probed, slow] = useRetry(probe);
+    const probed = useRead(probe);
     const first = valueOf(probed);
-    const memory = servedOf(valueOf(useReading(ram).read));
+    const memory = servedOf(valueOf(useRead(ram)));
     const power = powerOf(here);
     if (power !== 'on') {
         return (
@@ -107,9 +106,6 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
                 sentence={`It is ${power === 'stopped' ? 'stopped' : 'unreachable'}: nothing to measure.`}
             />
         );
-    }
-    if (slow !== null) {
-        return slow;
     }
     if (probed.kind === 'unread') {
         return <Unread said={probed.said} />;

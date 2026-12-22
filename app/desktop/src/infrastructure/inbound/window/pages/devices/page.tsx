@@ -10,7 +10,7 @@ import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { identified, useActivity } from '../../parts/readings.ts';
-import { Bones, useRetry } from '../../parts/wait.tsx';
+import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
@@ -197,7 +197,7 @@ function useAdd(
 
 function Page(): ReactElement {
     const { fleet } = usePage();
-    const [devices, slow] = useRetry(fleet.devices);
+    const devices = useRead(fleet.devices);
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
     const info = useRead(fleet.device);
@@ -238,7 +238,7 @@ function Page(): ReactElement {
                 }
                 title="Devices"
             />
-            {devices.kind === 'waiting' || slow ? (slow ?? <Bones />) : <ReadNote read={devices} />}
+            {devices.kind === 'waiting' ? <Bones /> : <ReadNote read={devices} />}
             {adding ? (
                 <Pairing
                     close={() => {

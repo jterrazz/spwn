@@ -23,9 +23,20 @@ export function servedOf<T>(value: Served<T>): T | undefined {
 }
 
 // value: a first read or refresh in progress, or why it failed. A slow read offers its own retry.
-export type Pending =
+export type Attempt = {
+    readonly signal: AbortSignal;
+    readonly reopen: () => void;
+    readonly report?: (read?: Pending) => void;
+};
+export type Waiting = (heard: (read: Pending | undefined) => void) => () => void;
+export type Pending = (
     | { readonly kind: 'unread'; readonly said: string; readonly retry?: () => void }
-    | { readonly kind: 'waiting'; readonly retry?: () => void };
+    | { readonly kind: 'waiting'; readonly retry?: () => void }
+) & {
+    readonly last?: number;
+    readonly call?: string;
+    readonly acting?: string;
+};
 
 // value: a kept value is the last answer the source could give, dated at that answer.
 export type Read<T> =

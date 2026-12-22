@@ -76,6 +76,20 @@ async function complete(
     }
 }
 
+const broken = (error: unknown): Ran => ({
+    kind: 'refused',
+    said: error instanceof Error ? error.message : String(error),
+});
+
+function settle(around: Around, active: Creation, retry: ReturnType<typeof refusedSpawn>): void {
+    around.record({ ...active, retry, done: true });
+    around.announce(retry.refusal);
+    const id = encodeURIComponent(active.operation.target);
+    if (globalThis.location.hash !== `#/machine/${id}/overview`) {
+        around.report(retry.refusal);
+    }
+}
+
 export async function launch(
     around: Around,
     pending: ReturnType<typeof submitting>,
@@ -88,10 +102,7 @@ export async function launch(
         ...(job ? { approved: true } : {}),
     });
     const { accepted } = submission;
-    const ran: Ran = await fleet.run(call, { kind: 'yes' }, accepted).catch((error: unknown) => ({
-        kind: 'refused' as const,
-        said: error instanceof Error ? error.message : String(error),
-    }));
+    const ran = await fleet.run(call, { kind: 'yes' }, undefined, accepted).catch(broken);
     const { active, claims, changed } = submission.result();
     if (active) {
         if (ran.kind === 'done') {
@@ -107,12 +118,7 @@ export async function launch(
             }
         } else {
             const retry = refusedSpawn(pending, ran.said, ran.completed, ran.unfollowed);
-            around.record({ ...active, retry, done: true });
-            announce(retry.refusal);
-            const id = encodeURIComponent(active.operation.target);
-            if (globalThis.location.hash !== `#/machine/${id}/overview`) {
-                around.report(retry.refusal);
-            }
+            settle(around, active, retry);
         }
         return;
     }

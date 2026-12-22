@@ -2,11 +2,17 @@ import { actOf } from './acts.ts';
 import type { Act } from './acts.ts';
 import type { Fleet } from './gateway.ts';
 import type { Call, MachineMachinefile, Plan } from './model.ts';
+import type { Attempt } from './read.ts';
 import { UNSERVED } from './read.ts';
 import { list } from './viewed.ts';
 import type { View } from './viewed.ts';
 
-export async function reviewed(call: Call, view: View, fleet: Fleet): Promise<Act | undefined> {
+export async function reviewed(
+    call: Call,
+    view: View,
+    fleet: Fleet,
+    attempt?: Attempt,
+): Promise<Act | undefined> {
     const { preview } = fleet;
     if (
         call.name !== 'machinefile.apply' ||
@@ -18,7 +24,10 @@ export async function reviewed(call: Call, view: View, fleet: Fleet): Promise<Ac
     }
     const plans = new Map<string, Plan>();
     for (const machine of list(call, 'machines')) {
-        plans.set(machine, await preview(machine, undefined, false));
+        plans.set(machine, await preview(machine, undefined, false, attempt));
+        if (attempt?.signal.aborted === true) {
+            return undefined;
+        }
     }
     return reviewedPlans(plans, view, fleet);
 }
