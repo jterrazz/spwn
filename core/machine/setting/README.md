@@ -71,8 +71,14 @@ For a shared removal or a return to inheritance, read the
 the known and possibly affected machines. Repeat only with the same scope,
 `--seen <digest>` and bare `--yes`. A changed snapshot requires a new review.
 A confirmed removal can skip machines that remain unreadable.
-Check the per-machine results for `not reached`. Each affected machine
-can fall back to the nearest remaining choice or lose the setting.
+Each affected machine can fall back to the nearest remaining choice or
+lose the setting.
+
+A shared change answers for each machine: `set`, `unchanged`, `stopped` or
+`failed`. A `stopped` machine is off and was not tried. It is `pending`, and
+starting it applies nothing: start it, then run `settings refresh`. A
+`failed` machine could not be read or did not take the choice. Its `code` says why
+when the failure is a declared one. Solve it, then run the same refresh.
 Review the result of a watched refresh separately.
 A fallback to the same value can change ownership without rerunning the
 effect. Admin steps require an authorized Machinefile plan.
