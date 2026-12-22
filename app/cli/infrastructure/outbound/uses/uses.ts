@@ -6,7 +6,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { from } from '@spwn/core/kernel/failure/mode';
 import { isAbsolute, join, relative } from 'node:path';
 
-import { Broken, terminalName } from '../../../application/gateway/uses.ts';
+import { BrokenError, terminalName } from '../../../application/gateway/uses.ts';
 import type { Uses } from '../../../application/gateway/uses.ts';
 
 // value: the files below one folder, through the door.
@@ -36,13 +36,13 @@ function parsed(bytes: Uint8Array): unknown {
 function choiceOf(name: string, bytes: Uint8Array): Choice {
     const held = parsed(bytes);
     if (typeof held !== 'object' || held === null || Array.isArray(held)) {
-        throw unkept.because(name, new Broken('the file holds no whole choice'));
+        throw unkept.because(name, new BrokenError('the file holds no whole choice'));
     }
     const choice: Record<string, string> = {};
     for (const key of ['machine', 'before', 'since']) {
         const value: unknown = Reflect.get(held, key) ?? (Object.hasOwn(held, key) ? null : '');
         if (typeof value !== 'string') {
-            throw unkept.because(name, new Broken(`the file holds a \`${key}\` that is no text`));
+            throw unkept.because(name, new BrokenError(`the file holds a \`${key}\` that is no text`));
         }
         if (value !== '') {
             choice[key] = value;

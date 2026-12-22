@@ -13,7 +13,7 @@ import type { Context } from '@spwn/core/kernel/confirmation/context';
 import { held } from '@spwn/core/kernel/failure/failure';
 
 import type { Output } from '../gateway/output.ts';
-import { Broken, terminalName } from '../gateway/uses.ts';
+import { BrokenError, terminalName } from '../gateway/uses.ts';
 import type { Uses } from '../gateway/uses.ts';
 import { known } from './existing.ts';
 import { answeredHere } from './local.ts';
@@ -92,7 +92,7 @@ async function leaving(
     try {
         return { kept: await uses.read(context, terminal), lost: false };
     } catch (error) {
-        if (!(held(error)?.unwrap() instanceof Broken)) {
+        if (!(held(error)?.unwrap() instanceof BrokenError)) {
             throw error;
         }
         return { kept: undefined, lost: true };
