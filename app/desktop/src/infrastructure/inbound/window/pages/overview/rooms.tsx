@@ -86,7 +86,9 @@ function RoomHead({
             <span className="sp" />
             <span
                 className={quiet ? 't3' : 'mono'}
-                title={said === undefined && dated === undefined ? 'Free memory: unknown' : undefined}
+                title={
+                    said === undefined && dated === undefined ? 'Free memory: unknown' : undefined
+                }
             >
                 {said ?? dated ?? '—'}
             </span>

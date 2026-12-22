@@ -10,8 +10,16 @@ const PARTS: readonly Part[] = [
     ['ring', '.mfline .ring', '.mfline .ring'],
     ['line-verb', '.mfline .acts .btn', '.mfline .acts .btn'],
     ['area', '.in > .sx, .in > .held > .sx', '.in > .sx, .in > .held > .sx'],
-    ['area-head', '.in > .sx .sxh, .in > .held > .sx .sxh', '.in > .sx .sxh, .in > .held > .sx .sxh'],
-    ['area-block', '.in > .sx .blk, .in > .held > .sx .blk', '.in > .sx .blk, .in > .held > .sx .blk'],
+    [
+        'area-head',
+        '.in > .sx .sxh, .in > .held > .sx .sxh',
+        '.in > .sx .sxh, .in > .held > .sx .sxh',
+    ],
+    [
+        'area-block',
+        '.in > .sx .blk, .in > .held > .sx .blk',
+        '.in > .sx .blk, .in > .held > .sx .blk',
+    ],
     ['row', '.srow', '.srow'],
     ['name', '.srow .sn', '.srow .sn'],
     ['value', '.srow .sv', '.srow .sv'],
