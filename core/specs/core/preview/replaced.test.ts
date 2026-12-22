@@ -77,18 +77,21 @@ describe('replaced', () => {
     test.each([
         ['fails', 100],
         ['ends with no word', 0],
-    ])('a dry run that %s leaves the plan covered, its steps as they were and its doubt said', async (_how, exit) => {
-        // Given - the steps of the same press when apt answers
-        const { said: whole } = await pressed(0, replaces);
+    ])(
+        'a dry run that %s leaves the plan covered, its steps as they were and its doubt said',
+        async (_how, exit) => {
+            // Given - the steps of the same press when apt answers
+            const { said: whole } = await pressed(0, replaces);
 
-        // When - the dry run says nothing that can be read
-        const { said } = await pressed(exit, '');
+            // When - the dry run says nothing that can be read
+            const { said } = await pressed(exit, '');
 
-        // Then - it is covered by the same steps, and the doubt is said
-        expect([said.covered, said.differences]).toStrictEqual([true, []]);
-        expect(said.plan.steps).toStrictEqual(whole.plan.steps);
-        expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: doubt }]);
-    });
+            // Then - it is covered by the same steps, and the doubt is said
+            expect([said.covered, said.differences]).toStrictEqual([true, []]);
+            expect(said.plan.steps).toStrictEqual(whole.plan.steps);
+            expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: doubt }]);
+        },
+    );
 
     test('on a machine no preview made, the replaced package is said and is a difference', async () => {
         // Given - a machine made with no preview, whose apt would replace a package it holds

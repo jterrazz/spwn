@@ -190,10 +190,9 @@ export async function prepare(
         },
         removes: removesOf(left, taking.acts),
         steps: [...asking.acts, ...plan.installs].map((act) => act.step),
-        notices: [
-            ...saidOf(planned, plan.installs, theirs),
-            ...taking.notices,
-        ].map((notice) => notice.says),
+        notices: [...saidOf(planned, plan.installs, theirs), ...taking.notices].map(
+            (notice) => notice.says,
+        ),
     };
     return { dropped, plan: prepared };
 }
