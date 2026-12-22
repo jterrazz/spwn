@@ -107,6 +107,8 @@ async function seatedMaking(
 
 afterEach(cleared);
 
+const nothing = async () => await Promise.resolve({});
+
 describe('terminal', () => {
     // invariant: `preferences edit` with the folder of the file missing makes that folder, and only it, closed to
     // others (mode 0700), through the door of the home before the editor is opened, and never the file: none is there
@@ -193,7 +195,6 @@ describe('terminal', () => {
     // by, with the flags they read, then `--json` and `--help`.
     test('testTheCommandsTypedAreTheCallsBoundButTheHidden', () => {
         // Given - a program of two calls the command line binds, then the same with one of them hidden
-        const nothing = async () => await Promise.resolve({});
         const calls = [bind(completionOf, nothing), bind(editOf, nothing)];
         const shown = typed(new Program({ calls, name: 'spwn-next' }));
         const hidden = typed(

@@ -24,6 +24,7 @@ needs:
     - core/engine/link
     - core/machine/machine
     - core/machine/machinefile
+    - core/machine/setup
     - primitives/journal
     - primitives/library
     - ui/components

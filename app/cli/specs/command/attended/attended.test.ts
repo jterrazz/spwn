@@ -80,7 +80,8 @@ describe('attended', () => {
             0,
             `-w ${join(home, place)}\n: [ not yaml\n`,
         ]);
-        expect(statSync(dirname(join(home, place))).mode % 0o1000).toBe(0o700);
+        const folder = dirname(join(home, place));
+        expect(statSync(folder).mode % 0o1000).toBe(0o700);
     });
 
     test.each([
@@ -185,7 +186,7 @@ describe('attended', () => {
 
             // Then - it is refused before any ssh, by the sentence of a closed app
             expect(exit).toBe(3);
-            expect(seat.shown()).toContain('is not open');
+            await expect(seat.showing('is not open')).resolves.toContain('is not open');
         },
     );
 

@@ -282,8 +282,9 @@ if (!versioned(words, { build, version }, out, data)) {
     process.once('SIGINT', cancel);
     process.exitCode = await run.do(context, words);
     process.removeListener('SIGINT', cancel);
-    // invariant: a question interrupted leaves its line unread, and that read never keeps the process.
-    if (context.signal.aborted) {
+    // invariant: the input a question took is held open once its line is read, or for ever when it was interrupted, and
+    // never keeps the process: at a terminal, whose writes are done as they are asked, it is ended here.
+    if (context.signal.aborted || run.composed.seat?.here() === true) {
         process.exit();
     }
 }
