@@ -31,6 +31,8 @@ export const switches = {
     'with-machines': { how: 'switch', help: 'change the level for the device and its machines' },
 } as const;
 
+// value: `set`, `unchanged`, `stopped` for a machine that is off, whose choice waits for a watched refresh once it runs,
+// or `failed` for one that could not be read or did not take it, with its `code` when the failure is a declared one.
 export const changes = wire.list(
     wire.document('LevelChange', {
         machine: wire.text(),

@@ -3,7 +3,10 @@ import { describe, expect, test } from 'vitest';
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { MachineMachinefile } from '../../../../../application/fleet/model.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { waitsOf } from '../../transport.ts';
 import { engineFleet } from '../fleet.ts';
+import { machinefileFollowed } from '../planned.ts';
+import refusals from '../refusals.generated.json' with { type: 'json' };
 import { ABSENT, clock, FLEET, heard, holding, last, line, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
@@ -196,5 +199,31 @@ describe('planned', () => {
             kind: 'refused',
         });
         expect(engine.of('machinefile.apply')).toStrictEqual([]);
+    });
+
+    test('a plan that waits for the list of software says so beside the file, and nowhere else', () => {
+        // Given - a machine whose list of software still comes
+        const engine = holding();
+        const timer = clock();
+        const waits = waitsOf();
+        const shared: unknown[] = [];
+        waits.waiting((read) => {
+            shared.push(read);
+        });
+        const link = { timer, transport: engine.transport, waits };
+        const reads = heard(machinefileFollowed(link, DEV, () => true));
+        engine.of('machinefile.list')[0]?.tell(LISTED);
+        timer.pass(1500);
+        const failure = { code: refusals.listDownloading, type: 'failed', when: 'not yet' };
+        engine.of('machinefile.plan')[0]?.tell(line({ failure }));
+        const waiting = last(reads);
+        engine.of('machinefile.plan')[1]?.tell(PLANNED);
+
+        // Then - the plan comes by itself
+        expect(waiting).toMatchObject({
+            refresh: { acting: "Downloading Ubuntu's list of software." },
+        });
+        expect(last(reads)).toMatchObject({ value: { plan: { digest: '6f5fd6b874e3a3ad' } } });
+        expect(shared.filter(Boolean)).toStrictEqual([]);
     });
 });

@@ -14,7 +14,7 @@ const PARTS: readonly Part[] = [
     ['divider', '.tabs .tdiv', '.tabs .tdiv'],
     ['arrow', '.tabwrap .tarr', '.tabwrap .tarr'],
     ['underline', '.tabs .uline', '.tabs .uline'],
-    ['operation', '.in > .op', '.in > .op'],
+    ['operation', '.in > .op', '.in > .op, .in > .held > .op'],
     ['need', '.sx .row.need', '.sx .row.need'],
     ['widget', '.wgrid .wg', '.wgrid .wg'],
     ['figure', '.wg .fig', '.wg .fig'],
