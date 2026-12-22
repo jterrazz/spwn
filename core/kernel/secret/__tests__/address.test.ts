@@ -71,14 +71,19 @@ describe('address', () => {
         );
     });
 
-    test('a tool that names an ordinary platform, version or word of the query is repeated as it said it', () => {
-        // Given - an address that asks for a platform, and a tool that refuses it in the same words
-        const address = `https://${place}?platform=linux-arm64&architecture=x86_64-unknown-linux-gnu&version=2.39.1-beta.2&channel=nightly&universal&signature=${planted}`;
-        const said = `unsupported platform: this architecture needs glibc 2.39.1-beta.2 on linux-arm64 or x86_64-unknown-linux-gnu, nightly, universal, signature`;
+    test.each(['?', '#'])(
+        'what an address asks a build by, after %s, is repeated as the tool said it',
+        (mark) => {
+            // Given - an address that asks for a platform, and a tool that refuses it in the same words
+            const asked = 'platform=linux-arm64&os_version=sunshine-24.04&channel=nightly-builds';
+            const said = `no ${asked}: linux-arm64 on sunshine-24.04, nightly-builds, no signature`;
+            const signed = `https://${place}${mark}${asked}&signature=${planted}`;
 
-        // Then - it is repeated whole, and the one value that may be a secret is not
-        expect(withoutAddress(`${said} ${planted}`, address)).toBe(`${said} withheld`);
-    });
+            // Then - it is repeated whole, and the one value that may be a secret is not
+            expect(withoutAddress(`${said} ${planted}`, signed)).toBe(`${said} withheld`);
+            expect(withoutAddress(said, `https://${place}${mark}${asked}`)).toBe(said);
+        },
+    );
 
     test.each([
         [
@@ -86,15 +91,24 @@ describe('address', () => {
             'https://a.example/i?password=production',
             'production',
         ],
-        [
-            'a word no platform nor channel is named by',
-            'https://a.example/i?channel=sunshine',
-            'sunshine',
-        ],
-        ['a number that is no version', 'https://a.example/i?v=8472910365', '8472910365'],
+        ['a number under a letter', 'https://a.example/i?v=8472910365', '8472910365'],
         ['a query that is one word', 'https://a.example/i?production', 'production'],
         ['a user', 'https://production@a.example/i', 'production'],
         ['a fragment', 'https://a.example/i#production', 'production'],
+        [
+            'a name that asks more than a build',
+            'https://a.example/i?os-key=production',
+            'production',
+        ],
+        ['a word beside pairs', 'https://a.example/i?os=linux&deadbeefcafe', 'deadbeefcafe'],
+        ...['pass', 'pwd', 'key', 'auth', 'sig', 'x-amz-signature', 'code', 'license', 'ref'].map(
+            (name) =>
+                [
+                    `a version under ${name}`,
+                    `https://a.example/i?${name}=2024.12.25`,
+                    '2024.12.25',
+                ] as const,
+        ),
     ])('when in doubt it is hidden: %s', (_what, address, value) => {
         // Given - a tool that repeats the value alone
 
@@ -115,6 +129,19 @@ describe('address', () => {
         // Then - the host it reaches is named
         expect(userPart(address)).toBe(
             ` (what stands before the @ is a user part, not the host: the host is ${host})`,
+        );
+    });
+
+    test.each([
+        ['an escape', `ev${String.fromCodePoint(27)}[31mil.example`],
+        ['a line break', 'evil.example\nplugins: done'],
+        ['a letter of another alphabet', 'gеt.example'],
+    ])('a host that holds %s is not repeated beside its user part', (_what, host) => {
+        // Given - an address with a user part before it
+
+        // Then - the user part is said, and nothing of the host
+        expect(userPart(`https://me@${host}/i.sh`)).toBe(
+            ' (what stands before the @ is a user part, not the host)',
         );
     });
 
