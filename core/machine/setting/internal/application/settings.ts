@@ -36,7 +36,7 @@ export function here(machine: Machine, given: Effect | undefined): void {
 
 // invariant: an admin step runs only through the rights a Machinefile's plan was given for it (`root`), never through
 // the handle; a call that holds none, `settings set` or `settings unset`, is refused before any step of the value runs.
-function rooted(name: string, steps: readonly Step[], root: AsRoot | undefined): void {
+export function rooted(name: string, steps: readonly Step[], root: AsRoot | undefined): void {
     if (root === undefined && steps.some((step) => step.root())) {
         throw adminStep.of(name);
     }

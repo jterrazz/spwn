@@ -1,4 +1,4 @@
-import { confirmed, fleet, seen } from './__setup__/fleet.ts';
+import { confirmed, fleet, seen } from '../__setup__/fleet.ts';
 
 async function checkResult(): Promise<void> {
     const { mac, dev, values } = fleet();

@@ -1,7 +1,8 @@
 import { interrupted } from '@spwn/core/engine/engine/contract';
 import type { Operation, Step, Target } from '@spwn/core/engine/engine/contract/operations';
-import { unanswered } from '@spwn/core/engine/link/contract';
+import { answered, unanswered } from '@spwn/core/engine/link/contract';
 import type { Measure } from '@spwn/core/kernel/call/progress';
+import { FailureError } from '@spwn/core/kernel/failure/failure';
 import { from } from '@spwn/core/kernel/failure/mode';
 
 // value: why an operation's work ended: it returned, it threw, it threw once a cancel was asked, or it threw because
@@ -28,10 +29,25 @@ export function stepsEnded(steps: readonly Step[], state: string): readonly Step
     return steps.map((one) => (one.state === 'running' ? { ...one, state } : one));
 }
 
+// value: whether an error holds, however deep, the word of a far Mac that did not end the work by the cancel.
+function beyond(error: unknown): boolean {
+    for (let at = error; at instanceof Error;) {
+        if (!(at instanceof FailureError)) {
+            at = at.cause;
+        } else if (at.mode.code === unanswered.code || at.mode.code === answered.code) {
+            return true;
+        } else {
+            at = at.unwrap();
+        }
+    }
+    return false;
+}
+
 // invariant: the state an operation ends in: `done` when its work returned; `cancelled` only when it threw once its
-// cancel was asked, and never when a far Mac may have gone on with it; `interrupted` when it threw because the engine ended; `failed` otherwise, with its code. A cancel
-// asked of a work that then returned changes nothing: what was made reads `done`. A failure keeps its words beside its
-// code, as the engine tells them, its subject after them, then its cause.
+// cancel was asked, and never when a far Mac may have gone on with it or failed by itself; `interrupted` when it threw
+// because the engine ended; `failed` otherwise, with its code. A cancel asked of a work that then returned changes
+// nothing: what was made reads `done`. A failure keeps its words beside its code, as the engine tells them, its subject
+// after them, then its cause.
 export function endedAs(one: Operation, end: End, ended: number): Operation {
     if (end.kind === 'returned') {
         return { ...one, ended, state: 'done', steps: stepsEnded(one.steps, 'done') };
@@ -40,7 +56,7 @@ export function endedAs(one: Operation, end: End, ended: number): Operation {
     if (end.by === 'engine' || from(end.error).mode.code === interrupted.code) {
         return { ...one, ended, state: 'interrupted', steps };
     }
-    if (one.state === 'cancelling' && from(end.error).mode.code !== unanswered.code) {
+    if (one.state === 'cancelling' && !beyond(end.error)) {
         return { ...one, ended, state: 'cancelled', steps };
     }
     const failure = from(end.error);

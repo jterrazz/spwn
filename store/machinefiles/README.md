@@ -195,14 +195,11 @@ fetched too.
 ### When a sentence may change
 
 Once a release has shipped a file of the store, its sentences stay as they are
-until what it does changes too. A machine records the sum of the whole file, so
-a new word alone would install the plugin again. The
-[sums of the last release](../specs/plugins/worded/shipped.json) hold this. At a
-release, once its version is committed, record them again:
-
-```sh
-pnpm --filter @spwn/store record <commit of the release>
-```
+until what it does changes too. So do the comments of a script it ships, such as
+a plugin's `scripts/install.sh`. A machine records the sum of each whole file,
+so a new word alone would install the plugin again. The
+[sums of the last release](../specs/plugins/worded/shipped.json) hold this. They
+are recorded again [at each release](../../docs/guides/release.md#how-do-i-prepare-the-commit).
 
 ## What stays on the host?
 
