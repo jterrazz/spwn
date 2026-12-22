@@ -1,0 +1,110 @@
+import type { Machine, Ran, Traits } from '../../../../extension/machine.ts';
+import { unmade } from '../../../../extension/told.ts';
+import { noMachine } from '../../../host/host.ts';
+import { providers } from '../domain/providers/registry.ts';
+import { emptyHome } from './agentry.ts';
+
+// value: the version a blank guest's manager answers of every name: a version as a manager prints one, which stands in
+// the words of a step for the one the real guest's manager answers.
+export const unchosen = 'chosen-at-install';
+
+// value: a guest that does not exist yet, and every read of it that only the guest itself could answer.
+export type Blank = { readonly machine: Machine; readonly unanswered: () => readonly string[] };
+
+const done: Ran = { exit: 0, output: '' };
+const absent: Ran = { exit: 1, output: '' };
+const missing: Ran = { exit: 127, output: '' };
+
+const folder = '/tmp/spwn-preview';
+
+// value: the probes a fresh guest answers alike, whatever its image: a program no image is taken to hold.
+const detected = new Set(
+    [...providers.values()].flatMap((one) =>
+        [one.detect, one.globals?.asks ?? []].map((words) => words.join('\u0000')),
+    ),
+);
+detected.add(['brew', 'list', '--cask'].join('\u0000'));
+
+function archive(command: readonly string[]): Ran | undefined {
+    const [program, ...args] = command;
+    if (command.join(' ') === 'mktemp -d') {
+        return { exit: 0, output: `${folder}\n` };
+    }
+    const own = args.some((word) => word.includes(folder));
+    if (own && (program === 'mkdir' || program === 'rm')) {
+        return done;
+    }
+    if (own && program === 'apt-get' && args.at(-1) === 'update') {
+        return done;
+    }
+    const at = args.indexOf('--no-all-versions');
+    if (program === 'apt-cache' && at !== -1) {
+        const stanzas = args.slice(at + 1).map((name) => `Package: ${name}\nVersion: ${unchosen}\n`);
+        return { exit: 0, output: stanzas.join('\n') };
+    }
+    return program === 'dpkg-query' ? absent : undefined;
+}
+
+// value: what stands for the body of a script fetched from its address: a comment, which is no body a maker serves, so a
+// step that holds it says what it waits for and never matches the step of the guest that read the address.
+function served(command: readonly string[]): Ran | undefined {
+    const at = command.at(-1) ?? '';
+    return command[0] === 'curl' && command.includes('--proto-redir')
+        ? { exit: 0, output: `# the script ${at} serves, read once the machine exists` }
+        : undefined;
+}
+
+// value: the two reads of whether a program or a path is there, on a guest that holds neither.
+const probes = new Set(['command -v "$1"', 'test -e "$HOME/$1"']);
+
+function presence(command: readonly string[]): Ran | undefined {
+    const [program, flag, line = ''] = command;
+    const shell = program === '/bin/sh' && flag === '-c';
+    return (program === 'test' && flag === '-e') || (shell && probes.has(line))
+        ? absent
+        : undefined;
+}
+
+// invariant: a blank guest answers from this closed table alone, and touches nothing: no guest, no hypervisor and no
+// network is asked. It answers what makes a plan say the most: nothing is installed, no file is in its home, and `git`
+// and `jq` are there, since a plan that lacks them leaves steps out. A read outside the table is answered as a program
+// the guest lacks and kept as unanswered, so what only the guest knows is named and never guessed.
+export function blank(facts: Traits): Blank {
+    const unanswered = new Set<string>();
+    const nowhere = async (): Promise<never> => await Promise.reject(noMachine.of('a new guest'));
+    const machine: Machine = {
+        address: async () => await Promise.resolve(''),
+        configuration: () => new Map(),
+        engine: () => 0,
+        entries: async () => await Promise.resolve([]),
+        facts: () => facts,
+        guest: () => true,
+        history: async () => await Promise.resolve([]),
+        home: nowhere,
+        installed: nowhere,
+        name: () => unmade,
+        read: nowhere,
+        remember: nowhere,
+        remove: nowhere,
+        root: nowhere,
+        run: async (_context, ...command) => {
+            const body = served(command);
+            if (body !== undefined) {
+                unanswered.add(`the script ${command.at(-1) ?? ''} serves`);
+                return await Promise.resolve(body);
+            }
+            const answered =
+                archive(command) ??
+                presence(command) ??
+                emptyHome(command) ??
+                (detected.has(command.join('\u0000')) ? missing : undefined);
+            if (answered === undefined) {
+                unanswered.add(`what the command ${command.join(' ').slice(0, 120)} answers`);
+            }
+            return await Promise.resolve(answered ?? missing);
+        },
+        turn: nowhere,
+        turnedOn: async () => await Promise.resolve(false),
+    };
+    return { machine, unanswered: () => [...unanswered] };
+}

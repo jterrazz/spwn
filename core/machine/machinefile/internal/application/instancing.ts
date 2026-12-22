@@ -1,0 +1,94 @@
+import { defineCall } from '../../../../extension/command.ts';
+import type { Call } from '../../../../extension/command.ts';
+import type { Key } from '../../../../extension/key.ts';
+import type { Machine } from '../../../../extension/machine.ts';
+import { bind } from '../../../../kernel/call/call.ts';
+import type { Handler } from '../../../../kernel/call/call.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { covered, previewOf } from '../../contract/preview.ts';
+import { followable } from './followable.ts';
+import { Foreseeing } from './foreseeing.ts';
+import type { Seer } from './foreseeing.ts';
+import type { Files } from './gateway/files.ts';
+import type { Foresee } from './gateway/foresee.ts';
+import type { Root } from './gateway/root.ts';
+import { Machinefiles } from './machinefile.ts';
+import { ownersOf } from './planning.ts';
+import { pressed, Presses } from './presses.ts';
+
+// value: what previews are read with, and the memory of the machines created with one, which the calls of this brick and
+// the create of a machine share; none with no creation to tell a machine by.
+export function foreseeing(
+    given: Pick<Foresee, 'blank' | 'unchosen'>,
+    creation: Foresee['creation'] | undefined,
+    now: Foresee['now'],
+): Seer | undefined {
+    return creation && { ...given, creation, now, presses: new Presses() };
+}
+
+// value: the call that holds a machine's plan to its preview; none for a program handed nothing to read one with.
+export function coveredBy(
+    files: Files,
+    keys: readonly Key[],
+    seer: Seer | undefined,
+): readonly Call[] {
+    if (seer === undefined) {
+        return [];
+    }
+    const foreseen = new Foreseeing(files, keys, seer);
+    return [
+        defineCall({
+            declaration: covered,
+            run: async (context, machine, input) => await foreseen.covered(context, machine, input),
+        }),
+    ];
+}
+
+// value: the preview of a file, asked of no machine; none for a program handed nothing to read one with.
+export function previewing(
+    files: Files,
+    keys: readonly Key[],
+    seer: Seer | undefined,
+): readonly Handler[] {
+    if (seer === undefined) {
+        return [];
+    }
+    const foreseen = new Foreseeing(files, keys, seer);
+    return [bind(previewOf, async (context, input) => await foreseen.preview(context, input))];
+}
+
+// value: what a create follows a file with: the keys and the port of root of an apply, `open`, which answers the handle
+// of this brick on a machine, and what previews are read with.
+export type Followed = {
+    readonly keys: readonly Key[];
+    readonly open: (context: Context, machine: string) => Promise<Machine>;
+    readonly root: Root | undefined;
+    readonly seer?: Seer | undefined;
+};
+
+// value: what a create `--from` a file is handed (ADR-029, I1), over what an image build is handed, read as `compose`
+// reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read, the file
+// refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
+// made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as
+// the machine had it.
+export function instancing(files: Files, given: Followed): {
+    readonly follow: (
+        context: Context,
+        machine: string,
+        file: string,
+        press?: { readonly preview: string; readonly word: string },
+    ) => Promise<void>;
+    readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
+} {
+    const machinefiles = new Machinefiles(files, given.keys, given.root);
+    return {
+        follow: async (context, machine, file, press = { preview: '', word: '' }) => {
+            const opened = await given.open(context, machine);
+            const input = { machinefile: file, nightly: null, 'no-nightly': '' };
+            await machinefiles.follow(context, opened, input);
+            await pressed(context, given.seer, opened, { file, ...press });
+        },
+        resolved: async (context, file) =>
+            followable(await machinefiles.resolved(context, file), ownersOf(given.keys)),
+    };
+}

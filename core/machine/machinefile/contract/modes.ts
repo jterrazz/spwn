@@ -175,3 +175,10 @@ export const needsRow = new Mode({
     type: refused,
     when: 'a selected row waits for a step outside the selection',
 });
+
+export const noTarget = new Mode({
+    code: 'machinefile.no-target',
+    repair: 'name a system Spwn makes machines of: `--system ubuntu`, `debian`, `linux` or `macos`',
+    type: refused,
+    when: 'the preview names a system this build plans for no machine',
+});

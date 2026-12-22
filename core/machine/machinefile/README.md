@@ -81,6 +81,8 @@ restricted reader.
 | Where does the machine differ? | `machinefile.diff` gives rows by key. `--files` describes writes at file level. |
 | What work would run?           | `machinefile.plan` shows the steps and digest for an ordinary apply.            |
 | What may run now?              | `machinefile.apply` checks the target, selection, digest and consent.           |
+| What would a new machine get?  | `machinefile.preview` plans the file for a system with no machine.              |
+| Is that what it gets?          | `machinefile.covered` holds a new machine's plan to its preview.                |
 
 `machinefile explain` reads file values and their origins without
 calling the owners. It adds no machine values or defaults. A free-text
@@ -100,6 +102,31 @@ reports read errors, unknown keys, rejected values and
 `machinefile.key-refused` from planning. Reported failures give a
 nonzero exit. Other planning failures can pass validation. Read the
 actual plan before applying.
+
+### What does a preview promise?
+
+[A preview](internal/application/foreseeing.ts) reads the plan itself,
+by the same owners in the same order, on a guest that does not exist.
+It starts nothing and asks no network. The guest answers from one
+[closed table](../plugin/internal/application/blank.ts). What only the
+machine can say is listed under `unknown`: a version its manager picks,
+a script fetched from its address, a key planned on the machine alone.
+
+`machines create --from <file> --preview <digest>` ties the preview to
+the machine it makes, in this engine's memory. A word given once with
+`--press` tells that create from another of the same preview. `machinefile covered
+<digest>` then reads the machine's plan. It is covered only when every
+source has the bytes the preview read and every step is one it showed,
+in its order, to the letter but for the version left to the manager.
+Otherwise each difference is named. An apply, an update, a follow or an
+unfollow ends the tie, whatever it did. So do an hour, a new machine
+under the name and an engine that started again.
+
+A preview grants nothing. `machinefile apply` still takes the digest of
+the plan and the word it asks. A paired Mac can ask neither call. An
+agent's or a night's apply keeps its rules. Coverage compares what the
+machine's own commands answer. It cannot see a guest replaced by another
+program under the same record.
 
 [Listing](internal/application/rowed.ts) shows the followed path, source
 label, schedule and matching status. A bare Library name can have the

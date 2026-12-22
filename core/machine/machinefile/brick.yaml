@@ -19,6 +19,7 @@ handed:
     - open
     - project
     - root
+    - seer
 publishes:
     calls:
         - machinefile.plan
@@ -30,6 +31,8 @@ publishes:
         - machinefile.validate
         - machinefile.explain
         - machinefile.list
+        - machinefile.preview
+        - machinefile.covered
     far:
         - machinefile.plan
         - machinefile.apply
@@ -80,6 +83,14 @@ publishes:
             - { name: no-nightly, as: switch }
         machinefile.unfollow: []
         machinefile.list: []
+        machinefile.preview:
+            - { name: machinefile, as: argument, of: machinefile, required: true }
+            - { name: system, as: option, takes: text, grammar: name }
+            - { name: release, as: option, takes: text, grammar: free }
+            - { name: arch, as: option, takes: text, grammar: name }
+        machinefile.covered:
+            - { name: preview, as: argument, takes: text, grammar: name, required: true }
+            - { name: press, as: option, takes: text, grammar: name }
         machinefile.explain:
             - { name: key, as: argument, takes: text, grammar: free }
             - { name: file, as: option, of: machinefile }
@@ -87,6 +98,30 @@ publishes:
             - { name: machinefile, as: argument, of: machinefile, required: true, many: true }
     refuses:
         machinefile.list: []
+        machinefile.preview:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.unknown-key,
+                machinefile.key-refused,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
+                machinefile.no-target,
+            ]
+        machinefile.covered:
+            [
+                machinefile.no-file,
+                machinefile.bad-file,
+                machinefile.unreadable,
+                machinefile.unknown-key,
+                machinefile.key-refused,
+                machinefile.follows-none,
+                machinefile.waits-on-itself,
+                machinefile.bad-extends,
+                extension.no-machine,
+                extension.machine-unreachable,
+            ]
         machinefile.explain:
             [
                 machinefile.no-file,

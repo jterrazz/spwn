@@ -16,6 +16,7 @@ import { agentActs, agentTakings, manifestOf } from './giving.ts';
 import { created, forbids, heldOf } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
+import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { Policies } from './resolving.ts';
@@ -227,6 +228,7 @@ export async function installs(
         });
         acts.push(...agented.acts);
         notices.push(...agented.notices);
+        noted(context, chosen, acts);
         return { acts, needed, notices, records };
     });
 }

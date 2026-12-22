@@ -31,7 +31,8 @@ export async function instance(
     const defaults = defaultsOf(declared);
     const made = await machines.create(context, overridden(input, defaults));
     try {
-        await machinefiles.follow(context, made.id, file);
+        const preview = input.image === '' ? input.preview : '';
+        await machinefiles.follow(context, made.id, file, { preview, word: input.press });
     } catch (error) {
         throw unfollowed.because(`${made.id} was made, and follows no ${file}`, error);
     }

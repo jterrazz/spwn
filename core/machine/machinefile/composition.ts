@@ -8,6 +8,7 @@ import type { Key } from '../../extension/key.ts';
 import type { Machine } from '../../extension/machine.ts';
 import { checklistIcon, object } from '../../extension/page.ts';
 import { bindPlan } from '../../kernel/call/call.ts';
+import type { Handler } from '../../kernel/call/call.ts';
 import { withheld } from '../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import { applies, follows, nights } from './contract/documents.ts';
@@ -23,17 +24,19 @@ import {
     validate,
 } from './contract/machinefile.ts';
 import { followsNone } from './contract/modes.ts';
-import { followable } from './internal/application/followable.ts';
+import type { Seer } from './internal/application/foreseeing.ts';
 import type { Judges } from './internal/application/gateway/judges.ts';
 import type { Root } from './internal/application/gateway/root.ts';
 import { unfollowed } from './internal/application/history.ts';
+import { coveredBy, instancing, previewing } from './internal/application/instancing.ts';
 import { Machinefiles } from './internal/application/machinefile.ts';
-import { ownersOf } from './internal/application/planning.ts';
+import { ending } from './internal/application/presses.ts';
 import { rowed } from './internal/application/rowed.ts';
 import { imaging, projectOf, recipeFile, sourced } from './internal/infrastructure/files/files.ts';
 import type { Library } from './internal/infrastructure/files/files.ts';
 import { plan } from './internal/infrastructure/page/plan.ts';
 
+export { foreseeing } from './internal/application/instancing.ts';
 export { placed } from './internal/infrastructure/files/files.ts';
 export type { Library } from './internal/infrastructure/files/files.ts';
 export type { Root } from './internal/application/gateway/root.ts';
@@ -126,6 +129,7 @@ export type Composed = {
     readonly root: Root | undefined;
     readonly library?: Library | undefined;
     readonly judges?: Judges | undefined;
+    readonly seer?: Seer | undefined;
 };
 
 // invariant: the brick gives its calls through the same API an extension does, and reaches for nothing it is not
@@ -133,13 +137,17 @@ export type Composed = {
 // Library a Library name is no file. Handed the read of a machine's rows, `machinefile list` carries them and their
 // verdict; with none it carries neither.
 export function composed(given: Composed): Extension {
-    const { judges, keys, library, project, root } = given;
-    const machinefiles = new Machinefiles(sourced(projectOf(project), library), keys, root);
+    const { judges, keys, library, project, root, seer } = given;
+    const files = sourced(projectOf(project), library);
+    const machinefiles = new Machinefiles(files, keys, root);
     return {
         name: 'machinefile',
         summary: 'The file that declares a machine, read key by key, planned and applied.',
         grants: [runOnMachine],
-        calls: callsOf(machinefiles, judges),
+        calls: [
+            ...ending(callsOf(machinefiles, judges), seer?.presses),
+            ...coveredBy(files, keys, seer),
+        ],
         pages: [
             {
                 id: 'machinefile',
@@ -201,6 +209,7 @@ export type Bake = {
     readonly keys: readonly Key[];
     readonly root: Root | undefined;
     readonly open: Open;
+    readonly seer?: Seer | undefined;
 };
 
 // value: the image phase of a file carried out on a machine: its plan read and run at once, its admin steps authorized
@@ -214,28 +223,6 @@ export function baked(
         const machinefiles = new Machinefiles(files, given.keys, given.root);
         const opened = await given.open(context, machine);
         await machinefiles.bake(context, opened, path);
-    };
-}
-
-// value: what a create `--from` a file is handed (ADR-029, I1), over what an image build is handed, read as `compose`
-// reads: each key the file declares, its chain resolved with no machine in mind, where its defaults are read, the file
-// refused there when the machine could not follow it, so it makes nothing; and the file followed by the machine once
-// made, as `machinefile follow` follows it, through the handle `open` answers, the hour of its nightly update left as
-// the machine had it.
-function instancing(given: Bake): {
-    readonly follow: (context: Context, machine: string, file: string) => Promise<void>;
-    readonly resolved: (context: Context, file: string) => Promise<ReadonlyMap<string, string>>;
-} {
-    const files = sourced(projectOf(given.project), given.library);
-    const machinefiles = new Machinefiles(files, given.keys, given.root);
-    return {
-        follow: async (context, machine, file) => {
-            const opened = await given.open(context, machine);
-            const input = { machinefile: file, nightly: null, 'no-nightly': '' };
-            await machinefiles.follow(context, opened, input);
-        },
-        resolved: async (context, file) =>
-            followable(await machinefiles.resolved(context, file), ownersOf(given.keys)),
     };
 }
 
@@ -274,7 +261,14 @@ export function followed(
 // value: what the fleet is handed of the brick: an image's bake, and what a create `--from` a file reads.
 export function forFleet(given: Bake): {
     readonly bake: ReturnType<typeof baked>;
+    readonly calls: readonly Handler[];
     readonly instances: ReturnType<typeof instancing>;
 } {
-    return { bake: baked(given), instances: instancing(given) };
+    const files = sourced(projectOf(given.project), given.library);
+    const { keys, seer } = given;
+    return {
+        bake: baked(given),
+        calls: previewing(files, keys, seer),
+        instances: instancing(files, given),
+    };
 }

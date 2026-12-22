@@ -13,6 +13,7 @@ import type { Carry, Shelf } from '../../kernel/record/record.ts';
 import { installDocument, listed as wanted } from './contract/documents.ts';
 import type { Standing } from './contract/documents.ts';
 import { importOf, installOf, list, move, plan, remove, show, update } from './contract/plugins.ts';
+import { blank, unchosen } from './internal/application/blank.ts';
 import type { Declared } from './internal/application/followed.ts';
 import type { Root } from './internal/application/gateway/gateway.ts';
 import { importing } from './internal/application/importing.ts';
@@ -192,7 +193,11 @@ export type Standings = (context: Context, machine: Machine) => Promise<readonly
 // handed; with no port of root, a plan with an admin step is refused before anything runs, and with no guard, so is a
 // plan with any other step; with no confinement, so is a plan with a script on a Mac; with no reader of the store's
 // files, so is a plugin that takes one; with no home or no door, so is an import, before it reads anything.
-export function composed(given: Given): { readonly part: Extension; readonly standing: Standings } {
+export function composed(given: Given): {
+    readonly blanks: { readonly blank: typeof blank; readonly unchosen: string };
+    readonly part: Extension;
+    readonly standing: Standings;
+} {
     const handed = handedOf(given);
     const plugins = new Plugins(handed);
     const drafted = { drafts: drafts(given.home), handed };
@@ -246,6 +251,7 @@ export function composed(given: Given): { readonly part: Extension; readonly sta
         keys: keysOf(handed),
     };
     return {
+        blanks: { blank, unchosen },
         part,
         standing: async (context, machine) => await standings(context, handed, machine),
     };

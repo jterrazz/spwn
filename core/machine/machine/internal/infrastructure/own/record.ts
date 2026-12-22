@@ -1,4 +1,5 @@
 import { thisMac } from '../../../../../extension/machine.ts';
+import { unmade } from '../../../../../extension/told.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../../kernel/record/forgotten.ts';
 import { declare, kept, open } from '../../../../../kernel/record/record.ts';
@@ -170,12 +171,16 @@ export function takenOn(shelf: Shelf): (context: Context, name: string) => Promi
 
 // invariant: the creation of a machine the engine made, by its name or its id: its id, an `@`, then the digits of when
 // its record was written, which a machine made again under the same name never shares and a rename keeps (plan
-// amendment 202). This Mac, which no record makes, is `this-mac`, with no `@`; a word no record holds is no machine.
+// amendment 202). This Mac, which no record makes, is `this-mac`, with no `@`, and a guest that
+// does not exist yet is its own name; a word no record holds is no machine.
 export function creationOf(shelf: Shelf): (context: Context, machine: string) => Promise<string> {
     const book = open(store, document, shelf);
     return async (context, machine) => {
         if (machine === thisMac) {
             return thisMacCreation;
+        }
+        if (machine === unmade) {
+            return unmade;
         }
         const [rows] = await book.list(context);
         const found = rows

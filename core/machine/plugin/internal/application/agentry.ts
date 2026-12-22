@@ -1,4 +1,4 @@
-import type { Machine } from '../../../../extension/machine.ts';
+import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { sourceOf } from '../../../../plugin/contents.ts';
@@ -90,6 +90,20 @@ export async function homeOf(
         }
     }
     return { at, git: found.has('git'), jq: found.has('jq') };
+}
+
+// value: what the one read of the home answers on a machine whose home holds nothing yet, `jq` and `git` on its PATH;
+// none for any other command.
+export function emptyHome(command: readonly string[]): Ran | undefined {
+    if (command[2] !== reading) {
+        return undefined;
+    }
+    const paths = command.slice(4).filter((path) => !path.includes('*'));
+    const parts = [
+        ...paths.map((path) => `${record}${path} none\n`),
+        ...tools.map((tool) => `${record}${tool} file\n`),
+    ];
+    return { exit: 0, output: parts.join('') };
 }
 
 // value: every path of the home a plan of these plugins reads for these agents: each skill's folder and mark, every

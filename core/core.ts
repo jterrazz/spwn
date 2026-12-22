@@ -49,6 +49,7 @@ import { badName, noMachine } from './machine/machine/contract/modes.ts';
 import {
     followed,
     forFleet,
+    foreseeing,
     composed as machinefile,
     placed,
     resolved,
@@ -176,6 +177,7 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         denied: upkeep.denied,
         calls: (given) => [
             ...(upkeep.rules?.calls ?? []),
+            ...(builds.by?.calls ?? []),
             listing(observing(given)),
             ...showing({ ...grounds, installs: grounds.system.installs }),
             ...setup(setupOf(grounds, given)),
@@ -187,12 +189,12 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
         lists: grounds.lists ?? [],
         parts: (given): readonly Extension[] => {
             const root = port(given.made);
-            const { images: shelf, library, journal } = besides(given);
+            const { born, images: shelf, library, journal } = besides(given);
             upkeep.setup(given, journal);
             builds.recipes = { images: shelf, read: resolved(project, library, grounds.folder) };
             const declared = declaredBy(given);
             const prefs = setting(project, given.effects, besides(given), { ...given, declared });
-            const { part: plugins, standing: items } = plugin({
+            const { blanks, part: plugins, standing: items } = plugin({
                 ...besides(given),
                 confine: confined,
                 declared,
@@ -210,10 +212,9 @@ function spaced(grounds: Grounds, clock: World['clock']): Spaces {
                 ...[plugins, prefs, read].flatMap((part) => part.keys ?? []),
                 ...(plugins.keys ?? []).filter((key) => key.name === 'plugins').map(keyOf),
             ];
-            const judges = judging(reads.checked);
-            const files = machinefile({ judges, keys, library, project, root });
-            const { folder } = grounds;
-            builds.by = forFleet({ folder, keys, library, open: given.open(files), project, root });
+            const of = { keys, library, project, root, seer: foreseeing(blanks, born, given.now) };
+            const files = machinefile({ ...of, judges: judging(reads.checked) });
+            builds.by = forFleet({ ...of, folder: grounds.folder, open: given.open(files) });
             const inspect = judging({ ...besides(given), declared, clock: given.now });
             const checked = checks({ ...observing(given), judges: inspect });
             return [read, prefs, upkeep.maintain(files, declared), plugins, checked];

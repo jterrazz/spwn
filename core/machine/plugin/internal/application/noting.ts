@@ -1,0 +1,44 @@
+import { witnessOf } from '../../../../extension/told.ts';
+import type { Asked } from '../../../../extension/told.ts';
+import type { Context } from '../../../../kernel/confirmation/context.ts';
+import { way } from '../domain/method.ts';
+import { managerOf } from './exact.ts';
+import type { Act } from './planning.ts';
+import type { Chosen } from './reading.ts';
+
+// value: an address a step's words name, up to the first character no address holds unquoted.
+const address = /https:\/\/[^\s"'`\\$(){}<>|;,]+/gu;
+
+function askedBy(act: Act): Asked | undefined {
+    return act.exact ?? (act.later && { name: act.later.name, way: act.later.way });
+}
+
+// invariant: what a plan resolved is told to the witness of its context and to nobody else, and changes nothing of the
+// plan: every plugin in the order it installs, with the sum of what the Library gave of it, and the name each step asks
+// its manager for, by the very step the plan carries.
+export function noted(context: Context, chosen: readonly Chosen[], acts: readonly Act[]): void {
+    const witness = witnessOf(context);
+    if (witness === undefined) {
+        return;
+    }
+    for (const act of acts) {
+        const asked = askedBy(act);
+        if (asked !== undefined) {
+            witness.step(act.step, asked);
+        }
+    }
+    for (const { manifest, method, name, source } of chosen) {
+        const own = acts.filter((act) => act.plugin === name);
+        const words = own.flatMap((act) => act.step.run());
+        witness.source({ digest: source, kind: 'plugin', name });
+        witness.plugin({
+            admin: own.some((act) => act.step.root()),
+            fetches: [...new Set(words.flatMap((word) => word.match(address) ?? []))],
+            manager: method === undefined ? '' : managerOf(way(method)),
+            name,
+            packages: own.flatMap((act) => askedBy(act) ?? []),
+            requires: manifest.requires ?? [],
+            summary: manifest.summary,
+        });
+    }
+}
