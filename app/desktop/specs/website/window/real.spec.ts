@@ -6,6 +6,7 @@ import {
     diskShown,
     preview,
     shown,
+    stalled,
     textOn,
     visible,
     waitingFor,
@@ -222,7 +223,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
             await page.getByRole('button', { name: '6 min' }).click();
         }
         const bones = await page.locator('main .bones').count();
-        await page.waitForLoadState('load');
+        await stalled(page);
         await page.clock.fastForward(6000);
         await waitingFor(page, 'visible');
         // Then - a retry replaces the subscription and the page recovers
@@ -240,6 +241,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         const page = await preview(website, engine, 'settings', 'status.refresh');
         await textOn(page, 'Engine ready');
         await page.clock.fastForward(10_000);
+        await stalled(page);
         await page.clock.fastForward(4000);
         await waitingFor(page, 'visible');
         // Then - no stale readiness, one dated retry and a fresh status after expiry
@@ -261,6 +263,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await main.getByRole('button', { name: '6 min' }).click();
         await shown(page, 'main .chart', 1);
         await page.clock.fastForward(60_000);
+        await stalled(page);
         await page.clock.fastForward(4000);
         await waitingFor(page, 'visible');
 
@@ -281,6 +284,7 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         const page = await preview(website, engine, 'machines', 'activity.refresh');
         await textOn(page, /113\s*%/u);
         await page.clock.fastForward(60_000);
+        await stalled(page);
         await page.clock.fastForward(32_000);
 
         // Then - no stale values remain, and polling resumes

@@ -273,7 +273,7 @@ function fleetOf(grounds: Grounds, reach: Reach, fleeted: Fleeted): Fleet {
         watching: fleet.watching,
         looking: owned.looking,
         wake: owned.wake,
-        broken: standing(tartOf(grounds)),
+        ...standing(tartOf(grounds), open),
         address: async (context, name) => await leaseOf(open, context, name),
         resolve: async (context, name) =>
             grounds.mac === true && name === thisMac

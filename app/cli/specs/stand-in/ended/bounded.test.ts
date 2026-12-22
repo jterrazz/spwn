@@ -99,6 +99,15 @@ function startedByFile(): 'no guard' | null | number {
     return spawnSync(guard, ['--alone', join(at, 'open')]).status;
 }
 
+// value: what a program says that asks for the networks of the computer, as it is or under the guard that hides them.
+function networks(guard?: string): string {
+    const asks =
+        "try { require('os').networkInterfaces(); console.log('told') } catch { console.log('not told') }";
+    const asked = [process.execPath, '-e', asks];
+    const start = guard === undefined ? asked : [guard, '--unmoved', ...asked];
+    return spawnSync('/usr/bin/env', start, { encoding: 'utf8' }).stdout;
+}
+
 describe('bounded', () => {
     test.each([
         ['by its path', '/usr/bin/id', '/usr/bin/id'],
@@ -141,6 +150,15 @@ describe('bounded', () => {
 
         // Then - the start is refused where a guard stands, and the program goes on
         expect(status).toBe(process.platform === 'linux' ? 7 : 'no guard');
+    });
+
+    test('tells a program nothing of the networks of the computer where it is asked to', () => {
+        // Given - a program that asks for them, as it is and under the guard that hides them
+        const guard = guardAt(GUARD);
+
+        // Then - it is told as it is, and refused under the guard; it goes on in both
+        expect(networks()).toBe('told\n');
+        expect(networks(guard)).toBe(guard === undefined ? 'told\n' : 'not told\n');
     });
 
     test('lets a ground start the one program it names, and no other', () => {
