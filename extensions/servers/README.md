@@ -23,11 +23,11 @@ To keep `dev`, run `spwn machines keep dev` and check its status.
 
 These are three separate facts.
 
-| Fact                              | Where to read it        | What the server mark changes |
-| --------------------------------- | ----------------------- | ---------------------------- |
-| The machine runs                  | `spwn machines list`    | Nothing                      |
-| The machine and its check answer  | `spwn servers list`     | The check is asked and shown |
-| Its disk is kept from upkeep      | `spwn machines keep`    | Nothing                      |
+| Fact                             | Where to read it     | What the server mark changes |
+| -------------------------------- | -------------------- | ---------------------------- |
+| The machine runs                 | `spwn machines list` | Nothing                      |
+| The machine and its check answer | `spwn servers list`  | The check is asked and shown |
+| Its disk is kept from upkeep     | `spwn machines keep` | Nothing                      |
 
 The question asked by `servers enable` says so before a throwaway is marked.
 

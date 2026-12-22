@@ -51,11 +51,11 @@ gives their sizes first. It can list a folder it could not size, which
 the cleanup still empties. The [Storage page](internal/application/page.ts)
 offers no Free action on This Mac.
 
-| Command                                     | Folders emptied under that user's home                              |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| `storage free --on dev --yes`               | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
-| `storage free --on dev --folder .cache --yes` | `.cache` alone                                                    |
-| `storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused        |
+| Command                                          | Folders emptied under that user's home                              |
+| ------------------------------------------------ | ------------------------------------------------------------------- |
+| `storage free --on dev --yes`                    | `.cache`, `.npm/_cacache` and `Library/Developer/Xcode/DerivedData` |
+| `storage free --on dev --folder .cache --yes`    | `.cache` alone                                                      |
+| `storage free --folder .cache --yes` on This Mac | `.cache` alone. Without `--folder .cache` it is refused             |
 
 `.cache` is shared by every program of the user, not only the ones Spwn knows.
 

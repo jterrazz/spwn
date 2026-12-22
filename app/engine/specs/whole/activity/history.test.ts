@@ -153,7 +153,7 @@ describe('history', () => {
             await beat(place);
             rmSync(join(programs(place), 'cat'));
             await beat(place);
-            writeFileSync(join(programs(place), 'cat'), inside['cat'] ?? '', { mode: 0o700 });
+            writeFileSync(join(programs(place), 'cat'), inside.cat ?? '', { mode: 0o700 });
             return await sampled(place);
         });
         await Bun.sleep(3000);

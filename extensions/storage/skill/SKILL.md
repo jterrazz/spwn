@@ -11,7 +11,7 @@ Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and
 
 ## storage show
 
-Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.
+Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.
 
 ```sh
 spwn-next storage show dev
@@ -38,13 +38,13 @@ spwn-next storage free --on dev --yes
 Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `--folder`: the folder of the home a free empties, `.cache`: typed on This Mac, whose .cache holds every program of the owner
+- `--folder`: the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `storage.unreadable` (failed, exit 1): the disk of the machine, or the folder of its images, could not be read. Repair: check that the machine is running, then run it again.
-- `storage.not-freed` (failed, exit 1): the machine did not let its caches go. Repair: check what holds them on the machine, then run it again.
+- `storage.not-freed` (failed, exit 1): a cache folder was not cleared whole, so no space is said freed. Repair: check each folder it names on the machine, then run it again.
 - `storage.home-cache` (refused, exit 2): on This Mac a free empties the home's .cache only when the owner types --folder .cache, never on a yes alone. Repair: run it again with --folder .cache and --yes to empty it whole.
 - `extension.no-machine` (not-found, exit 2): this host has no machine of that name. Repair: run `machines list` to read the names.
 - `extension.machine-unreachable` (failed, exit 1): the machine could not be reached, so nothing was asked of it. Repair: check that `machines list` shows it running, then run it again.

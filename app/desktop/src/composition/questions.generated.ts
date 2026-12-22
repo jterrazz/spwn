@@ -108,13 +108,13 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Turn off this rule?',
     },
     'servers.disable': {
-        detail: 'The machine keeps running and nothing is deleted; Spwn no longer starts it with its Mac nor watches its health.',
-        loses: 'Being started again and watched; its check is kept for the next enable.',
+        detail: 'The machine keeps running and nothing is deleted; its check is no longer asked.',
+        loses: 'Its mark as a server; its check is kept for the next enable.',
         title: 'Disable this server?',
     },
     'servers.enable': {
-        detail: 'Spwn starts it with its Mac, watches its health, and asks before anything stops it.',
-        loses: 'Nothing: what the machine exposes widens, and `servers disable` takes it back.',
+        detail: 'Its check is asked each time it is read. Spwn does not start it, bring it back or keep its disk.',
+        loses: 'Nothing: `servers disable` takes it back. A throwaway stays one until `machines keep` keeps it.',
         title: 'Make this machine a server?',
     },
     'settings.unset': {
@@ -128,8 +128,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Erase the data of this plugin?',
     },
     'storage.free': {
-        detail: 'What the machine can rebuild is deleted from its disk.',
-        loses: 'Caches and downloads, which are fetched or built again.',
+        detail: 'Everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home is deleted.',
+        loses: 'Caches and downloads, which tools fetch or build again. Every program of the user shares .cache.',
         title: 'Free this space?',
     },
     'storage.move': {

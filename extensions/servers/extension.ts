@@ -89,7 +89,6 @@ export function servers(): Extension {
             },
         ],
         space: machineSpace,
-        summary:
-            'Mark a machine as a server, and read whether it and its check answer.',
+        summary: 'Mark a machine as a server, and read whether it and its check answer.',
     });
 }

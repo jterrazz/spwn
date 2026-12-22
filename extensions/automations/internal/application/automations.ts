@@ -204,13 +204,17 @@ export async function remove(
     }
     const held = await fileOf(context, machine, label, name);
     if (labelled(new TextDecoder().decode(held)) !== label) {
-        throw outside.of(`${machine.name()}: ${label}: ${folder}/${name} is the file of another job`);
+        throw outside.of(
+            `${machine.name()}: ${label}: ${folder}/${name} is the file of another job`,
+        );
     }
     const uid = await said(context, machine, numbered);
     await ran(context, machine, 'launchctl', 'bootout', `gui/${uid}/${label}`);
     try {
         if (!same(held, await machine.read(context, folder, name))) {
-            throw new Error('the job is stopped, and its file changed since it was read, so the file stays');
+            throw new Error(
+                'the job is stopped, and its file changed since it was read, so the file stays',
+            );
         }
         await machine.remove(context, folder, name);
     } catch (error) {

@@ -17,7 +17,7 @@ import {
     shellOf,
     unlocked,
     xcodeFolder,
-} from '../__setup__/shell.adapter.ts';
+} from './__setup__/shell.adapter.ts';
 
 function on(home: string, name = 'dev', disk?: string): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home, disk));
@@ -110,7 +110,14 @@ describe('clear', () => {
         const home = cachesHome();
 
         // When - it is asked with .cache typed and no yes, then with the yes
-        const asked = await on(home).command('storage', 'free', '--on', 'dev', '--folder', '.cache');
+        const asked = await on(home).command(
+            'storage',
+            'free',
+            '--on',
+            'dev',
+            '--folder',
+            '.cache',
+        );
         const said = await freed(home, '--folder', '.cache');
 
         // Then - the question names .cache alone, and it alone went
@@ -127,9 +134,11 @@ describe('clear', () => {
         const [exit] = await freed(home);
 
         // Then - it ends well, and the home is as it was
-        expect([exit, existsSync(join(home, 'mine')), existsSync(join(home, '.npm'))]).toStrictEqual(
-            [0, true, true],
-        );
+        expect([
+            exit,
+            existsSync(join(home, 'mine')),
+            existsSync(join(home, '.npm')),
+        ]).toStrictEqual([0, true, true]);
     });
 
     test('a disk that cannot be read once the folders went is said so, with what went', async () => {
