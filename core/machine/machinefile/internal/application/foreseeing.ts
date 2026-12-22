@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 
 import { noMachine } from '../../../../engine/host/host.ts';
+import { Witness, witnessed } from '../../../../engine/host/told.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Machine, Traits } from '../../../../extension/machine.ts';
-import { Witness, witnessed } from '../../../../engine/host/told.ts';
 import { marshal } from '../../../../kernel/call/json.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
