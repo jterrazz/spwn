@@ -19,6 +19,7 @@ import {
     benchDenied,
     blank,
     duplicate,
+    far,
     noField,
     noKeychain,
     noPresence,
@@ -146,7 +147,7 @@ export const bookOf = new Document({
 
 export const list: Reads<typeof listInput, Listing> = {
     answers: listing,
-    errors: [],
+    errors: [far],
     example: 'vault list',
     inputs: listInput,
     mark: 'reads',
@@ -156,11 +157,12 @@ export const list: Reads<typeof listInput, Listing> = {
 
 export const add: Plans<typeof addInput, Row> = {
     answers: row,
-    errors: [badName, badKind, duplicate, appeared, blank, noField, noSignIn, noKeychain],
+    errors: [far, badName, badKind, duplicate, appeared, blank, noField, noSignIn, noKeychain],
     example: 'vault add deploy-token --kind token',
     inputs: addInput,
     mark: 'plans',
     name: 'vault.add',
+    secret: true,
     summary: "Keep a secret in this Mac's vault: its value is typed in a field this Mac shows.",
 };
 
@@ -169,17 +171,19 @@ export const remove: Plans<typeof removeInput, Removed> = {
     confirm: (input) => ({
         consequence: `the secret ${input.secret}, kept nowhere else, and every grant made from it`,
     }),
-    errors: [unknown, noKeychain],
+    errors: [far, unknown, noKeychain],
     example: 'vault remove deploy-token --yes',
     inputs: removeInput,
     mark: 'plans',
     name: 'vault.remove',
+    secret: true,
     summary: 'Remove a secret from the vault, with every grant made from it.',
 };
 
 export const grant: Plans<typeof grantInput, Granted> = {
     answers: granted,
     errors: [
+        far,
         unknown,
         unknownMachine,
         benchDenied,
@@ -192,6 +196,7 @@ export const grant: Plans<typeof grantInput, Granted> = {
     inputs: grantInput,
     mark: 'plans',
     name: 'vault.grant',
+    secret: true,
     summary: `Record your approval for one of this Mac's machines to use a secret, until revoked; you are asked at this Mac every time, and ${undelivered}.`,
 };
 
@@ -200,11 +205,12 @@ export const revoke: Plans<typeof revokeInput, Revoked> = {
     confirm: (input) => ({
         consequence: `your approval for ${input.from} to use ${input.secret}, until you grant it again`,
     }),
-    errors: [unknown, notGranted],
+    errors: [far, unknown, notGranted],
     example: 'vault revoke deploy-token --from build --yes',
     inputs: revokeInput,
     mark: 'plans',
     name: 'vault.revoke',
+    secret: true,
     summary:
         'Take back your approval for a machine to use a secret; the secret stays in the vault.',
 };

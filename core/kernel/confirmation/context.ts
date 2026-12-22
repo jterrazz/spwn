@@ -1,3 +1,4 @@
+import { hidden } from '../secret/hidden.ts';
 import { managerText } from '../secret/screen.ts';
 // value: what a call is asked in, handed by hand where Go hands a `context.Context`: the signal that ends it, and the
 // values the kernel's bricks put in it, each under a key of its own brick. A context is never changed: each value
@@ -72,16 +73,19 @@ const limit = 16_384;
 
 class Transcript {
     readonly call: string | undefined;
+    readonly secret: boolean;
     target?: null | string;
     text = '';
 
-    constructor(call: string | undefined) {
+    constructor(call: string | undefined, secret: boolean) {
         this.call = call;
+        this.secret = secret;
     }
 }
 
-export function recording(context: Context, call?: string): Context {
-    return withValue(context, transcript, new Transcript(call));
+// value: a context that keeps what an act says for its line; `secret` for a call declared to name one.
+export function recording(context: Context, call?: string, secret = false): Context {
+    return withValue(context, transcript, new Transcript(call, secret));
 }
 
 // invariant: only the journaled act may name its target. Conflicting names leave it permanently absent.
@@ -89,6 +93,23 @@ export function recordTarget(context: Context, call: string, name: string): void
     const held = value(context, transcript);
     if (held instanceof Transcript && held.call === call) {
         held.target = held.target === undefined || held.target === name ? name : null;
+    }
+}
+
+// invariant: the name of a secret, and of the machine approved for it, are recorded for a call declared to name one
+// alone: that declaration is what hides both from every other device. Any other call records that they are hidden.
+export function recordSecret(
+    context: Context,
+    call: string,
+    named: { readonly machine?: string | undefined; readonly secret: string },
+): void {
+    const held = value(context, transcript);
+    if (!(held instanceof Transcript) || held.call !== call) {
+        return;
+    }
+    managerOutput(context, { output: held.secret ? named.secret : hidden });
+    if (held.secret && named.machine !== undefined) {
+        recordTarget(context, call, named.machine);
     }
 }
 
