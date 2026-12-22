@@ -3,7 +3,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { night as nightDocument, nights } from '../../contract/documents.ts';
-import type { Followed, Night, Notice, Plan } from '../../contract/documents.ts';
+import type { Applied, Followed, Night, Notice, Plan } from '../../contract/documents.ts';
 import {
     nightCut,
     nightEnded,
@@ -34,9 +34,8 @@ export type Once = { readonly same?: Same };
 
 export type Hour = (last: Followed) => Promise<string>;
 
-// value: the acts of a night on one file: the update, which answers whether the whole chain is shared at verified
-// commits; what a person said of the night applying that chain, and that word given for an association from before it was
-// kept; the plan, and its apply.
+// value: the acts of a night on one file: the update, which answers whether the whole chain is shared at verified commits;
+// what a person said of the night applying it, and that word given for a follow from before it was kept; plan and apply.
 export type Nights = {
     readonly hour: Hour;
     readonly update: (
@@ -47,7 +46,7 @@ export type Nights = {
     readonly word: (file: string) => Promise<Word>;
     readonly allow: (file: string) => Promise<void>;
     readonly plan: (file: string) => Promise<Plan>;
-    readonly apply: (file: string, same: Same, seen: string) => Promise<readonly Notice[]>;
+    readonly apply: (file: string, same: Same, seen: string) => Promise<Applied>;
     readonly tell: Tell;
 };
 
@@ -156,7 +155,8 @@ async function applied(
         left.push(...admin.map(adminLeft));
         throw nightRefused.of(`${plan.file} on ${machine.name()}`);
     }
-    left.push(...(await nightsOf.apply(file, same, plan.digest)));
+    const { notices = [] } = await nightsOf.apply(file, same, plan.digest);
+    left.push(...notices);
     return undefined;
 }
 

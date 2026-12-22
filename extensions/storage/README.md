@@ -105,9 +105,13 @@ there.
 
 **A file that is closed is not seen.** A program can use a cache without
 holding it open at that moment, as a browser between two pages. A program of
-another user, or inside a container, is not looked for. When you say yes
+another user is not looked for, in a container or not. When you say yes
 yourself, a program that starts after the question is not seen either. If you
 are not sure, look inside `.cache` first.
+
+On Linux, a container that runs under your own user number hides its files.
+Spwn then cannot tell, and a scheduled apply leaves the folder for as long as
+the container runs.
 
 ### What does a Machinefile do?
 

@@ -10,6 +10,7 @@ import { leftWhole, usedBy, useOf } from '../../../internal/domain/using.ts';
 import { mac } from '../__setup__/homes.ts';
 import { context } from '../__setup__/said.ts';
 import {
+    alone,
     blinded,
     cachesHome,
     hiding,
@@ -22,7 +23,7 @@ import {
 
 const held = '.cache/tool/a';
 
-function on(home: string, name = 'dev', path?: string): Machine {
+function on(home: string, name = 'dev', path = alone()): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home, undefined, path));
 }
 
@@ -107,14 +108,17 @@ describe('used', () => {
         await hiding(join(hidden, held));
 
         // When - the night runs its step on the first, then on the second with that program ended
-        const first = await nightly(on(hidden));
+        const first = await nightly(on(hidden, 'dev', '/usr/bin:/bin'));
         await released();
         working(join(worked, '.cache/tool'));
         const second = await nightly(on(worked));
 
         // Then - both folders are whole, and the night says what it could tell
         expect([first, second]).toStrictEqual([
-            [0, `Spwn cannot tell whether a program is using ${hidden}/.cache, so it was left whole`],
+            [
+                0,
+                `Spwn cannot tell whether a program is using ${hidden}/.cache, so it was left whole`,
+            ],
             [0, `sleep is using ${worked}/.cache, so it was left whole`],
         ]);
         expect([existsSync(join(hidden, held)), existsSync(join(worked, held))]).toStrictEqual([
