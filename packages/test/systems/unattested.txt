@@ -37,7 +37,6 @@ ubuntu-24.04: cat /proc/diskstats
 ubuntu-24.04: cat /proc/loadavg
 ubuntu-24.04: cat /proc/meminfo
 ubuntu-24.04: cat /proc/net/dev
-ubuntu-24.04: curl -fsS -o /dev/null --max-time 5 -- <url>
 ubuntu-24.04: df -Pk /
 ubuntu-24.04: gh api user --jq .login
 ubuntu-24.04: npm whoami --logs-max=0

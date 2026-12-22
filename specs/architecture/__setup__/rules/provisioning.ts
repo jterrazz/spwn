@@ -1,0 +1,197 @@
+import { deepStrictEqual, equal, ok } from 'node:assert/strict';
+import { rmSync } from 'node:fs';
+
+import { filesAt } from '../../../../core/engine/specs/extensiontest/__setup__/home.ts';
+import { newMachine } from '../../../../core/engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { withDocuments } from '../../../../core/extension/filed.ts';
+import { given } from '../../../../core/kernel/confirmation/confirmation.ts';
+import { background } from '../../../../core/kernel/confirmation/context.ts';
+import {
+    judgedBy,
+    onlyOf,
+} from '../../../../core/machine/overview/specs/overview/__setup__/checked.ts';
+import { source } from '../../../../core/machine/plugin/internal/application/source.ts';
+import { resolve, unruled } from '../../../../core/machine/plugin/internal/domain/resolution.ts';
+import {
+    installing,
+    recordOf,
+    updating,
+} from '../../../../core/machine/plugin/specs/plugin/__setup__/bench.ts';
+import { shell } from '../../../../core/machine/plugin/specs/plugin/__setup__/shell.ts';
+import { inWorld } from '../../../../core/machine/plugin/specs/plugin/__setup__/store.ts';
+import { roots, run } from '../../../../core/machine/plugin/specs/plugin/files/__setup__/home.ts';
+import {
+    mac as fakeMac,
+    held,
+    pathOf,
+} from '../../../../core/machine/plugin/specs/plugin/files/__setup__/macos.ts';
+import { compose as settings } from '../../../../core/machine/setting/composition.ts';
+import { folder } from '../../../../core/machine/setting/specs/setting/__setup__/proofs.ts';
+import { document as manifest } from '../../../../core/plugin/manifest.ts';
+import { worker } from '../../../../core/plugin/specs/schema/provision/__setup__/batch.ts';
+import {
+    files,
+    formula,
+    name,
+    pkg,
+} from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
+import type {
+    Ground,
+    Machine,
+    Setting,
+} from '../../../../core/plugin/specs/schema/provision/__setup__/machine.ts';
+
+// value: the file the ledger runs its provisioning cases by, in a process of its own.
+export const machineFile: string = import.meta.path;
+
+const context = given(background());
+
+const bytes = (raw: string): Uint8Array => new TextEncoder().encode(raw);
+
+export function origin(text: string, ...contents: readonly string[]): string {
+    return source(bytes(text), contents.map(bytes));
+}
+
+function prepared(text: string, ground: Ground) {
+    const beside = new Map([[name, text]]);
+    if (ground.manager === true) {
+        beside.set('@case/tool', formula);
+    }
+    const dev = inWorld(ground.system ?? 'linux', { beside, files, store: false });
+    dev.packages.add(pkg);
+    for (const item of ground.held ?? []) {
+        dev.held.add(item);
+    }
+    dev.homeFiles.set('.claude.json', '{"theme":"dark","mcpServers":{"mine":{"command":"mine"}}}');
+    dev.homeFiles.set('.gitconfig', '[user]\n\tname = Ada\n');
+    dev.homeFiles.set('.claude/settings.json', '{"theme":"dark"}\n');
+    return dev;
+}
+
+// invariant: the defaults of a plugin run in a home of the proofs, by a `defaults` first on its PATH. The restart that
+// follows them is recorded and never run, so no process of this computer ends.
+function preferred(argv: readonly string[]): boolean {
+    const line = argv[2] ?? '';
+    return line.startsWith('act=default-') || line.includes('==spwn-default==');
+}
+
+function recording(
+    dev: ReturnType<typeof prepared>,
+    ground: Ground,
+    mac: string | undefined,
+): string[][] {
+    const asked: string[][] = [];
+    const answer = dev.run.bind(dev);
+    const execute: typeof dev.run = async (call, ...argv) => {
+        asked.push([...argv]);
+        if (ground.home !== undefined && argv[2]?.startsWith('act=file-') === true) {
+            deepStrictEqual([argv[0], argv[1], argv[3]], ['/bin/sh', '-c', 'sh']);
+            const paths = argv.slice(4, 6);
+            ok(paths.every((part) => !part.startsWith('/') && !part.split('/').includes('..')));
+            return { exit: run(ground.home, argv), output: '' };
+        }
+        if (mac !== undefined && preferred(argv)) {
+            return await shell(mac, pathOf(mac)).run(call, ...argv);
+        }
+        if (mac !== undefined && argv[2]?.startsWith('killall ') === true) {
+            return { exit: 0, output: '' };
+        }
+        return await answer(call, ...argv);
+    };
+    Object.defineProperty(dev, 'run', { value: execute });
+    return asked;
+}
+
+// value: the settings of the plugin, set on dev as a person sets one and planned as a Machinefile does, over the
+// Library the engine reads and values kept in a folder of the proofs.
+async function setting(text: string): Promise<Setting> {
+    const part = settings(await filesAt(folder()), [], onlyOf(name, text));
+    const dev = newMachine('dev', part);
+    const filing = part.keys?.find((one) => one.name === 'settings');
+    return {
+        command: async (...words) => await dev.command('settings', ...words),
+        file: async (values) => {
+            ok(filing?.prepare);
+            const plan = await filing.prepare(context, dev, JSON.stringify(values), []);
+            ok(plan.carry);
+            const [, failed] = await plan.carry(context, async () => {
+                throw await Promise.resolve(new Error('no setting of the case runs as root'));
+            });
+            if (failed !== undefined) {
+                throw failed;
+            }
+            return plan.steps.map((step) => step.does());
+        },
+    };
+}
+
+const machine: Machine = (text, ground = {}) => {
+    const dev = prepared(text, ground);
+    const key = dev.part.keys?.find((one) => one.name === 'plugins');
+    const wanted = JSON.stringify([ground.manager === true ? '@case/tool' : name]);
+    const filed = withDocuments(context, new Map([['plugins', wanted]]), new Map());
+    const mac = ground.mac === true ? fakeMac() : undefined;
+    const asked = recording(dev, ground, mac);
+    const prepare = async () => {
+        ok(key?.prepare);
+        return await key.prepare(filed, dev, wanted, []);
+    };
+    const install = async () => {
+        const plan = await prepare();
+        const admin: string[][] = [];
+        const before = asked.length;
+        ok(plan.carry);
+        const [done, failed] = await plan.carry(context, async (call, step) => {
+            admin.push(step.run());
+            return await dev.run(call, ...step.run());
+        });
+        if (failed !== undefined) {
+            throw failed;
+        }
+        const steps = plan.steps.map((step) => step.run());
+        const privileged = plan.steps.filter((step) => step.root()).map((step) => step.run());
+        deepStrictEqual(admin, privileged);
+        equal(done.length, steps.length);
+        const record = await recordOf(dev.shelf, context, name);
+        return { admin, ran: asked.slice(before), record, steps };
+    };
+    const update = async (...words: readonly string[]) => {
+        const line = words.length === 0 ? updating(name) : [...updating(), ...words];
+        const [exit, , error] = await dev.command(...line);
+        deepStrictEqual([exit, error], [0, '']);
+    };
+    const refuse = async () => {
+        const told = await dev.command(...installing(name));
+        deepStrictEqual([...(await dev.shelf.rows(context))], []);
+        return told;
+    };
+    const elsewhere = () => {
+        const [parsed] = manifest.parse('clock', text);
+        ok(parsed?.app);
+        const system = { families: ['linux'], os: 'linux', ways: [] };
+        resolve(name, parsed.app, { named: [], system }, unruled);
+    };
+    return {
+        asked,
+        dev,
+        install,
+        prepare,
+        refuse,
+        elsewhere,
+        origin,
+        update,
+        held: (...at) => held(mac ?? '', ...at),
+        judged: async (...asking) => await judgedBy(text, ...asking),
+        setting: async () => await setting(text),
+    };
+};
+
+if (import.meta.main) {
+    try {
+        await worker(machine);
+    } finally {
+        for (const root of roots) {
+            rmSync(root, { force: true, recursive: true });
+        }
+    }
+}

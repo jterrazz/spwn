@@ -166,7 +166,7 @@ export const recordUnwritten = new Mode({
     code: 'plugins.record-unwritten',
     repair: 'read the reason, then install the plugin again',
     type: failed,
-    when: 'the record of what an install adds could not be written, so its manager was not run',
+    when: 'the plugin record could not be saved. Some package steps may already have run',
 });
 
 export const rootRefused = new Mode({
@@ -185,9 +185,9 @@ export const rootKept = new Mode({
 
 export const rootUnsupervised = new Mode({
     code: 'plugins.root-unsupervised',
-    repair: 'look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then install or remove the plugin again: its record still holds all the step may have added',
+    repair: 'look for what the step started with `ps -U 0` in a terminal on the machine, end it with `sudo kill`, then inspect the packages before retrying. An interrupted step can leave a package without a receipt',
     type: failed,
-    when: 'the guard of an admin step was killed before it ended what the step started, so some of it may still run as root; no step of the plan ran after it, the rights were given back, and no record of the plan was read against the machine',
+    when: 'the guard of an admin step was killed. Some work may still run as root. Further steps and final verification were stopped',
 });
 
 export const stepFailed = new Mode({

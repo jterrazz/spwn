@@ -1,0 +1,19 @@
+[
+  {
+    "argv": [
+      "tailscale",
+      "status"
+    ],
+    "exit": 0,
+    "output": "100.64.0.10 dev ada@ linux -\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 127
+  }
+]

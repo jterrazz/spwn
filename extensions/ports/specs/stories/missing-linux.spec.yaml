@@ -1,0 +1,11 @@
+description: the guest loses its client after the successful status check
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/missing/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          sharing beyond the machine goes through Tailscale, which the machine does not have: dev
+            repair: add the plugin tailscale to the machine, sign it in, then share the port again

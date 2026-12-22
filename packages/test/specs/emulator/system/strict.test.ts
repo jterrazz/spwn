@@ -62,8 +62,22 @@ describe('strict', () => {
     });
 
     test('a scenario is attested on a system only when every case that runs it there is', () => {
-        // Given - curl on Ubuntu, whose unresolved host a real run attested and whose healthy server none did
-        const linux = ubuntu(packageData()).boot({});
+        // Given - only the unresolved case has a row, though both exercise the same scenario
+        const missing = 'programs/curl/cases/unresolved-on-linux.spec.yaml';
+        const healthy = 'programs/curl/cases/healthy-on-linux.spec.yaml';
+        const first = system.read('programs/curl/cases/unresolved.spec.yaml') ?? '';
+        const data = memoryPackageData(
+            {
+                [missing]: first,
+                [healthy]: system.read('programs/curl/cases/healthy.spec.yaml') ?? '',
+                'attested/ubuntu-24.04.yaml': row(first, missing),
+                'pending.txt': healthy,
+                'unattested.txt': 'ubuntu-24.04: curl -fsS -o /dev/null --max-time 5 -- <url>',
+            },
+            'two curl cases',
+        );
+        const held = attestation(mapTree(data.files));
+        const linux = ubuntu(data).boot({});
         const unresolved = linux.run([
             'curl',
             '-fsS',
@@ -76,6 +90,8 @@ describe('strict', () => {
         ]);
 
         // Then - its answer is not attested, and is counted
+        expect(held.rows.map((item) => item.case)).toStrictEqual([missing]);
+        expect(held.pending).toStrictEqual([healthy]);
         expect([unresolved.exit, unresolved.attested, linux.unattested]).toStrictEqual([
             6,
             false,

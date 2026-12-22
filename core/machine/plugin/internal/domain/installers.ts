@@ -15,6 +15,9 @@ export function withInstallers(
     if (app === undefined || install?.script === undefined) {
         return manifest;
     }
+    if (install.script.every(({ from }) => from === undefined)) {
+        return manifest;
+    }
     const script = install.script.map((entry) => {
         const { from } = entry;
         if (from === undefined) {

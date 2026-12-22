@@ -70,6 +70,7 @@ export type Applied = {
     readonly machine: string;
     readonly file: string;
     readonly steps: readonly Done[];
+    readonly notices?: readonly Notice[];
     readonly digest: string;
 };
 
@@ -77,6 +78,7 @@ export const applied = wire.document('Applied', {
     machine: wire.text(),
     file: wire.text(),
     steps: wire.list(done),
+    notices: wire.sometimes(wire.list(notice)),
     digest: wire.text(),
 });
 

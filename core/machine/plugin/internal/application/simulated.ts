@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { stepFailed, stillRequired, widens } from '../../contract/modes.ts';
 import { needing, simulation, users, widened } from '../domain/simulation.ts';
+import type { Exact } from './exact.ts';
 
 async function asked(
     context: Context,
@@ -44,4 +45,26 @@ export async function simulated(
             );
         }
     }
+}
+
+// invariant: apt installs or upgrades nothing that needs another package removed. Asked again as the user, it names
+// what stands in the way.
+export async function inTheWay(
+    context: Context,
+    machine: Machine,
+    act: { readonly plugin: string; readonly exact?: Exact },
+): Promise<Error | undefined> {
+    if (act.exact?.way !== 'apt') {
+        return undefined;
+    }
+    const { name, version } = act.exact;
+    const ran = await machine
+        .run(context, 'apt-get', '-s', 'install', `${name}=${version}`)
+        .catch(() => undefined);
+    const wider = widened(ran?.output ?? '', [name]).join(', ');
+    return wider === ''
+        ? undefined
+        : stepFailed.of(
+              `${act.plugin}: nothing was installed for ${name}, because apt would have to remove ${wider}. Remove it yourself first if you no longer want it`,
+          );
 }
