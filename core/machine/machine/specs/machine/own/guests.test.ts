@@ -72,6 +72,13 @@ async function refusal(asked: Promise<unknown>) {
     return { code: mode?.code ?? '', repair, seen, subject };
 }
 
+// value: the mark of the doubt a machine shown holds, empty when it holds none.
+function shownBy(answer: unknown): { readonly doubt: string } {
+    const doubt =
+        typeof answer === 'object' && answer !== null && 'doubt' in answer ? answer.doubt : '';
+    return { doubt: typeof doubt === 'string' ? doubt : '' };
+}
+
 // invariant: no guest that is not proved to be the one Spwn made goes with nothing typed for that very guest.
 describe('guests', () => {
     test.each(rows)('machines delete of %s', async (_what, { guest, kept, takes }) => {
@@ -175,6 +182,27 @@ describe('guests', () => {
         expect(first.code).toBe(
             proof === 'other' || proof === 'proved' ? codes[proof] : 'machine.unproved',
         );
+    });
+
+    test('the name typed for a doubt shown deletes that very guest, and never one put in its place', async () => {
+        // Given - two machines no identity was kept of, each shown, the second's guest then swapped
+        const [same, swapped] = [ground(spwns, undefined), ground(spwns, undefined)];
+        const asks = [];
+        for (const { ask } of [same, swapped]) {
+            const { doubt } = shownBy(await ask(read, context, { name: 'dev' }));
+            asks.push(async () => await refusal(ask(remove, word('Build Box', doubt), { name: 'dev' })));
+        }
+        swapped.technology.identity = async () => await Promise.resolve('else/1/12/1/22');
+
+        // When - the name is typed for each, with the mark it was shown by
+        const ends = [];
+        for (const asked of asks) {
+            ends.push(await asked());
+        }
+
+        // Then - the first goes in one call, and the second is asked about again
+        expect(ends.map((one) => one.code)).toStrictEqual(['', 'machine.unproved']);
+        expect([await same.stands(), await swapped.stands()]).toStrictEqual([false, true]);
     });
 
     test('a guest whose reading fails is shown unread, never proved', async () => {

@@ -8,6 +8,7 @@ import { running as active } from '../../../../hypervisor/contract/modes.ts';
 import type { Standing } from '../../../contract/documents.ts';
 import { strange, unproved } from '../../../contract/guests.ts';
 import { noMachine, running } from '../../../contract/modes.ts';
+import type { Judged } from '../../application/gateway/host.ts';
 import { deletable, find } from '../../domain/machine.ts';
 import type { Machine } from '../../domain/machine.ts';
 import { unheld } from '../../domain/name.ts';
@@ -37,6 +38,23 @@ function standing(kept: string, now: string): Standing {
     return proof === 'same' ? 'proved' : proof;
 }
 
+// value: a guest as a delete judges it: the identity it has now, whose it is, and the mark of a doubt about it.
+async function judged(
+    context: Context,
+    book: Book<Record>,
+    opened: Hypervisor,
+    { disk = 0, id, name }: Pick<Machine, 'disk' | 'id' | 'name'>,
+) {
+    const [kept] = await book.get(context, id);
+    const now = await identityOf(opened, context, id);
+    const guest = now === '' ? await stamped(context, opened, id) : now;
+    return {
+        mark: doubtOf(id, name, kept?.made ?? '', guest, String(disk)),
+        now,
+        proof: standing(kept?.guest ?? '', now),
+    };
+}
+
 // invariant: a guest whose identity is the one kept is deleted. One of another identity never is, whatever is typed. One
 // nothing can tell, as a machine made before identities were kept, goes only once a person typed its name for the guest
 // they were shown, here or at the terminal of a paired Mac, so neither a clean-up, a night nor a script takes it. It
@@ -47,14 +65,10 @@ async function owned(
     opened: Hypervisor,
     { disk = 0, id, name }: Machine,
 ): Promise<string | undefined> {
-    const [kept] = await host.book.get(context, id);
-    const now = await identityOf(opened, context, id);
-    const proof = standing(kept?.guest ?? '', now);
+    const { mark, now, proof } = await judged(context, host.book, opened, { disk, id, name });
     if (proof === 'other') {
         throw strange.of(name);
     }
-    const guest = now === '' ? await stamped(context, opened, id) : now;
-    const mark = doubtOf(id, name, kept?.made ?? '', guest, String(disk));
     const question =
         proof === 'proved' ? changed.asking(name, mark) : unproved.asking(asked(name, disk), mark);
     worded(context, question, [name, id]);
@@ -66,10 +80,10 @@ async function owned(
 export async function proofOf(
     host: Pick<Deleting, 'book' | 'open'>,
     context: Context,
-    id: string,
-): Promise<Standing> {
-    const [kept] = await host.book.get(context, id);
-    return standing(kept?.guest ?? '', await identityOf(await host.open(context), context, id));
+    machine: Machine,
+): Promise<Judged> {
+    const { mark, proof } = await judged(context, host.book, await host.open(context), machine);
+    return { proof, ...(proof === 'unproved' || proof === 'unread' ? { doubt: mark } : {}) };
 }
 
 // invariant: the word given for a doubt is the name or the id of the machine, for the guest it was asked about alone. A

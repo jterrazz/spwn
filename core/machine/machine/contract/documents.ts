@@ -117,6 +117,9 @@ export type Detail = {
     readonly pages: readonly Page[];
     // value: left out for a machine with no guest to prove, and by a host that proves none.
     readonly proof?: Standing;
+    // value: the mark of the doubt about its guest, unproved or unread, the one a delete's refusal carries: sent back as
+    // `seen` with its name typed, it deletes that very guest alone.
+    readonly doubt?: string;
     // value: the mark of this very machine under this name: sent back with a word typed, it refuses one renamed or made
     // again since. Left out for a machine whose make no record dates.
     readonly seen?: string;
@@ -132,6 +135,7 @@ export const detail = wire.document('Detail', {
     memory: wire.sometimes(wire.integer()),
     seen: wire.sometimes(wire.text()),
     proof: wire.sometimes(wire.words(...standings)),
+    doubt: wire.sometimes(wire.text()),
     pages: wire.list(page),
 });
 

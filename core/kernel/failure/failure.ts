@@ -94,10 +94,8 @@ export class FailureError extends Error {
     // mark of its question too, so it can still be answered.
     adding(more: string): FailureError {
         const subject = [this.subject, more].filter((said) => said !== '').join('; ');
-        return new FailureError(this.mode, subject, this.#cause, {
-            seen: this.seen,
-            ...(this.#suggestion === undefined ? {} : { suggestion: this.#suggestion }),
-        });
+        const own = this.#suggestion === undefined ? {} : { suggestion: this.#suggestion };
+        return new FailureError(this.mode, subject, this.#cause, { ...own, seen: this.seen });
     }
 
     error(): string {

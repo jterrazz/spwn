@@ -71,9 +71,11 @@ function removed(machine: Machine): readonly string[] {
 // value: whether a machine's guest is proved to be the one Spwn made; one never made whole has none to prove.
 async function proved(machines: Machines, context: Context, machine: Machine): Promise<Standing> {
     const { host } = machines;
-    return machine.state === 'not-made' || host.proof === undefined
-        ? 'proved'
-        : await hosting(machine.name, host.proof(context, machine.id));
+    if (machine.state === 'not-made' || host.proof === undefined) {
+        return 'proved';
+    }
+    const { proof } = await hosting(machine.name, host.proof(context, machine));
+    return proof;
 }
 
 // invariant: a deletion foretold is refused where the deletion is: a machine that is not there, one that runs, or one

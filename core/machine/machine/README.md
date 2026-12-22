@@ -342,6 +342,9 @@ the one Spwn made stays and is named in `left`. That alone is no failure.
 | `unread`   | An identity is kept but could not be read now   | Asks a person its name        |
 | `other`    | The guest is known to be another                | Is refused, whatever is typed |
 
+For `unproved` and `unread`, `doubt` holds the mark of that very guest. Sent
+back as `seen` with the name typed, it deletes that guest alone.
+
 It is a hint: the delete proves again. It takes one read of the record, two
 looks at the guest's files and one read of its mark, and no command of
 Tart. `machines list` leaves it out.

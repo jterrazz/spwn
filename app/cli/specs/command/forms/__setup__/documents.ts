@@ -159,6 +159,7 @@ export const documents: Readonly<Record<string, unknown>> = {
     },
     'machines.restart': { name: 'dev', state: 'running' },
     'machines.show': {
+        doubt: 'doubt:5e1f0c3a5e1f0c3a',
         name: 'dev',
         proof: 'unproved',
         seen: '5e1f0c3a5e1f0c3a',
