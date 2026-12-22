@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { actOf } from '../../../../../application/fleet/acts.ts';
 import type { Ask } from '../../../../../application/fleet/acts.ts';
@@ -192,6 +192,24 @@ function NoFile({ machine }: { readonly machine: string }): ReactElement {
     );
 }
 
+// value: the file by its name while it is read again, and what its plan waits for.
+function Reading({ file }: { readonly file: Read<MachineMachinefile> }): ReactNode {
+    if (file.kind !== 'read' || !file.refresh) {
+        return null;
+    }
+    const { acting } = file.refresh;
+    return (
+        <>
+            <p className="t2">{servedOf(file.value.file)}</p>
+            {acting === undefined ? null : (
+                <p className="t3" role="status">
+                    {acting}
+                </p>
+            )}
+        </>
+    );
+}
+
 function LocalTab({ machine }: { readonly machine: string }): ReactElement {
     const { announce, ask, begin, clock, fleet, open } = usePage();
     const { drawn, openers } = useOpeners();
@@ -225,14 +243,7 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             <style href="window-machinefile" precedence="tab">
                 {sheet}
             </style>
-            {file.kind === 'read' && file.refresh ? (
-                <p className="t2">{servedOf(file.value.file)}</p>
-            ) : null}
-            {file.kind === 'read' && file.refresh?.acting !== undefined ? (
-                <p className="t3" role="status">
-                    {file.refresh.acting}
-                </p>
-            ) : null}
+            <Reading file={file} />
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             {machinefile.kind === 'read' && machinefile.value.plan !== undefined ? (
                 <Selection

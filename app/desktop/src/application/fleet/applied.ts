@@ -154,9 +154,10 @@ function planned(view: View, target: string, name: string, plan: Plan): Said {
     const { steps } = plan;
     const told = plainly(plan, view.library);
     const where = placed(view, target).machine ? `inside ${name}, never on this Mac` : `on ${name}`;
-    const marked = told?.some(({ note }) => note !== undefined) === true
-        ? ` Marked steps need administrator rights ${where}.`
-        : '';
+    const marked =
+        told?.some(({ note }) => note !== undefined) === true
+            ? ` Marked steps need administrator rights ${where}.`
+            : '';
     return plain(
         target,
         {
