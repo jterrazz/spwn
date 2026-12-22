@@ -168,7 +168,11 @@ export async function updatedAll(
             const [all, unheard, copies] = await each(context, { ...at, lists }, records);
             const { acts, left } = await sifted(all);
             const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
-            return { acts, besides: [...unheard.map((one) => journaled(context, one)), ...beside], left: [...copies, ...left] };
+            return {
+                acts,
+                besides: [...unheard.map((one) => journaled(context, one)), ...beside],
+                left: [...copies, ...left],
+            };
         },
         refreshingAnew,
     );
