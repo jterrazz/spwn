@@ -90,6 +90,18 @@ function Waits({
     );
 }
 
+function Signed({ name }: { readonly name: string }): ReactElement {
+    return (
+        <li>
+            <Icon name="check" />
+            <div>
+                <b>{name}</b>
+                <span role="status">Signed in</span>
+            </div>
+        </li>
+    );
+}
+
 // invariant: a sign-in is the owner's own, done in the terminal of the computer. The window opens it, gives the
 // invariant: command the check itself gives where the engine cannot open the sign-in itself, and reads the check again.
 // invariant: It sees no password and no token.
@@ -142,13 +154,7 @@ export function SignIns({
                     </li>
                 ))}
                 {signed.map((name) => (
-                    <li key={name}>
-                        <Icon name="check" />
-                        <div>
-                            <b>{name}</b>
-                            <span role="status">Signed in</span>
-                        </div>
-                    </li>
+                    <Signed key={name} name={name} />
                 ))}
             </ul>
         </section>

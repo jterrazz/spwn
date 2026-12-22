@@ -128,7 +128,15 @@ function rowOf(row: unknown): Row | undefined {
         return;
     }
     const [have, want] = [textOf(row, 'have'), textOf(row, 'want')];
-    return { item, state, kind, have, want, fix: textOf(row, 'fix') ?? '', signin: textOf(row, 'signin') };
+    return {
+        item,
+        state,
+        kind,
+        have,
+        want,
+        fix: textOf(row, 'fix') ?? '',
+        signin: textOf(row, 'signin'),
+    };
 }
 
 const inPlace = ({ kind, state }: Row): boolean =>

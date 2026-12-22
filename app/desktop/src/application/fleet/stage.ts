@@ -69,24 +69,32 @@ type Before = Pick<Setup, 'installed' | 'signed' | 'waits'>;
 
 // invariant: an account is signed in only when a check reads it so. One waited for that nobody could read still waits.
 function accountsOf(
-    { signed: read = [], unread = [], waits = [] }: NonNullable<Extract<Ran, { kind: 'done' }>['checks']>,
+    {
+        signed: read = [],
+        unread = [],
+        waits = [],
+    }: NonNullable<Extract<Ran, { kind: 'done' }>['checks']>,
     before: Before,
 ): Pick<Setup, 'signed' | 'waits'> {
     const asked = before.waits ?? [];
     const lost = asked
         .filter(({ name }) => unread.includes(name))
         .map((one) => ({ ...one, unknown: true as const }));
-    const known = [...(before.signed ?? []), ...asked.map(({ name }) => name)];
+    const known = new Set([...(before.signed ?? []), ...asked.map(({ name }) => name)]);
     return {
-        signed: read.filter((name) => known.includes(name)),
+        signed: read.filter((name) => known.has(name)),
         waits: [...waits, ...lost],
     };
 }
 
 // invariant: a check nobody could read keeps a computer ready only for an account it already waited for.
-function readyBut({ ready, unread = [] }: { readonly ready: boolean; readonly unread?: readonly string[] }, { waits = [] }: Before): boolean {
+function readyBut(
+    { ready, unread = [] }: { readonly ready: boolean; readonly unread?: readonly string[] },
+    { waits = [] }: Before,
+): boolean {
     return (
-        ready || (unread.length > 0 && unread.every((name) => waits.some((one) => one.name === name)))
+        ready ||
+        (unread.length > 0 && unread.every((name) => waits.some((one) => one.name === name)))
     );
 }
 

@@ -138,6 +138,22 @@ function Rest({ setup, step }: Pick<Arrived, 'setup' | 'step'>): ReactElement {
     );
 }
 
+// value: that the computer is ready, and what it can do first: `free` while that needs no account and others wait.
+function Ready({
+    free,
+    sentence,
+}: {
+    readonly free: boolean;
+    readonly sentence: string | undefined;
+}): ReactElement {
+    return (
+        <>
+            <span role="status">Ready.</span> {sentence}
+            {free ? ' No account needed.' : null}
+        </>
+    );
+}
+
 // value: the first minute in a computer: alive, with its first act, what it can do and what waits for the owner.
 export function Arrival(props: Arrived): ReactElement {
     const { entry, file, library, machine, more, setup, step } = props;
@@ -166,10 +182,10 @@ export function Arrival(props: Arrived): ReactElement {
                 life="live"
                 mark={<Sign entry={entry} />}
                 says={
-                    <>
-                        <span role="status">Ready.</span> {about?.sample ?? entry?.sentence}
-                        {lead === 'sample' && waits.length > 0 ? ' No account needed.' : null}
-                    </>
+                    <Ready
+                        free={lead === 'sample' && waits.length > 0}
+                        sentence={about?.sample ?? entry?.sentence}
+                    />
                 }
                 title={machine.name}
             />
