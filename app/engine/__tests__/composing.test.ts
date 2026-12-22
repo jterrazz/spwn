@@ -1,16 +1,9 @@
 import { createSystem, realKernel } from '@spwn/core/engine/system';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import { FailureError } from '@spwn/core/kernel/failure/failure';
-import {
-    chmodSync,
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    realpathSync,
-    rmSync,
-    statSync,
-    writeFileSync,
-} from 'node:fs';
+import { guardAt } from '@spwn/test/guard';
+import { heldFolder } from '@spwn/test/run';
+import { chmodSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { settingsOf } from '../composing.ts';
@@ -39,9 +32,9 @@ function settledSync(work: () => unknown): string {
     }
 }
 
-// invariant: a home of the proof's own under `/tmp` resolved, so the engine's socket path stays under 104 bytes.
+// invariant: a home of the proof's own under the short folder of the run, so the engine's socket path stays under 104 bytes.
 function homed(): string {
-    const home = realpathSync(mkdtempSync('/tmp/c'));
+    const home = heldFolder('c');
     homes.push(home);
     return home;
 }
@@ -50,14 +43,27 @@ function homed(): string {
 function ranFrom(
     home: string,
     args: readonly string[] = [],
+    under: readonly string[] = [],
 ): { code: number; err: string; out: string } {
-    const run = Bun.spawnSync([process.execPath, entry, ...args], {
+    const run = Bun.spawnSync([...under, process.execPath, entry, ...args], {
         cwd: home,
         env: { HOME: home },
         stdin: new Uint8Array(),
         timeout: 10_000,
     });
     return { code: run.exitCode, err: run.stderr.toString(), out: run.stdout.toString() };
+}
+
+// value: what a program is started under so it cannot start the sudo of the computer that runs the proof.
+function withoutSudo(home: string): readonly string[] {
+    const guard = guardAt(join(home, 'guard'));
+    return guard === undefined
+        ? [
+              '/usr/bin/sandbox-exec',
+              '-p',
+              '(version 1)(allow default)(deny process-exec (literal "/usr/bin/sudo"))',
+          ]
+        : [guard, '--alone'];
 }
 
 // value: whether a socket at that path takes a connection within ten seconds, asked again every 50 milliseconds.
@@ -173,15 +179,15 @@ describe('composing', () => {
     test('internal root-plan is the child of one plan: it reads the engine on its input, ends with it, and opens no engine', () => {
         // Given - the entry run as `internal root-plan` in a home, its input ended at once
         const home = homed();
-        const run = ranFrom(home, ['internal', 'root-plan']);
+        const run = ranFrom(home, ['internal', 'root-plan'], withoutSudo(home));
 
-        // Then - it read no request and said so as the oracle's child does, and no folder of an engine's state was made
+        // Then - it read no request, asked sudo to forget its ticket and said it could not, and made no folder of an engine's state
         expect([
             run.code,
             run.out,
             run.err,
             existsSync(join(home, '.local', 'state')),
-        ]).toStrictEqual([1, '', 'error: EOF\n', false]);
+        ]).toStrictEqual([1, '', 'error: system.root-kept: /usr/bin/sudo: EOF\n', false]);
     });
 
     test('internal engine is the engine the app starts: it opens its folder of state, and ends with its input', () => {

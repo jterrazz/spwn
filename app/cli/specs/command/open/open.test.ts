@@ -10,6 +10,7 @@ import {
     rmSync,
     writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -28,7 +29,7 @@ const declared = fileURLToPath(
 const made: string[] = [];
 
 function folderOf(): string {
-    const folder = mkdtempSync('/tmp/spwn-open-');
+    const folder = mkdtempSync(join(tmpdir(), 'spwn-open-'));
     made.push(folder);
     return folder;
 }

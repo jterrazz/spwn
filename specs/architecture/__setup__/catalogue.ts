@@ -21,6 +21,7 @@ import { hostAwaited } from './rules/hosted.ts';
 import { iconed } from './rules/iconed.ts';
 import { kernelDocuments } from './rules/kernel.ts';
 import { layers, purity, vocabulary } from './rules/layers.ts';
+import { leavesNothing } from './rules/leftovers.ts';
 import { manifests } from './rules/manifests.ts';
 import { nouns } from './rules/nouns.ts';
 import { unnamed } from './rules/oldprogram.ts';
@@ -108,6 +109,7 @@ export const rules: readonly Rule[] = [
     declaresOnly,
     namedOnce,
     foldersFromTheBox,
+    leavesNothing,
     markedOnce,
     unread,
     words,

@@ -91,13 +91,13 @@ describe('surface', () => {
         expect(twins.filter((one) => !one.same).map((one) => one.name)).toStrictEqual([...kept]);
     }, 60_000);
 
-    test('twins.txt only shrinks from the base branch: a line the base does not list is refused', () => {
-        // Given - the list here, and the one of the base branch once it has one, a clone without the base a failure
+    test('twins.txt only shrinks from main: a line main does not list is refused', () => {
+        // Given - the list here, and the one of main once it has one
         const kept = listed(readFileSync(join(root, twinsFile), 'utf8'));
         const shown = onBase(twinsFile);
         const base = shown === undefined ? kept : listed(shown);
 
-        // Then - each line here is a line of the base
+        // Then - each line here is a line of main's
         expect(kept.filter((name) => !base.includes(name))).toStrictEqual([]);
     });
 });

@@ -59,6 +59,20 @@ function optionsOf(): ts.CompilerOptions {
     return { ...parsed.options, declaration: true, emitDeclarationOnly: true, noEmit: false };
 }
 
+// invariant: a file of the disk is parsed once for every program of a run: each is built from the same options of
+// `core/tsconfig.json`, which alone say how a file is parsed and bound, and no proof writes in the tree it reads.
+const parsed = new Map<string, ts.SourceFile | undefined>();
+
+function parsedOnce(
+    path: string,
+    parse: () => ts.SourceFile | undefined,
+): ts.SourceFile | undefined {
+    if (!parsed.has(path)) {
+        parsed.set(path, parse());
+    }
+    return parsed.get(path);
+}
+
 function hostOf(options: ts.CompilerOptions, overlay: Overlay): ts.CompilerHost {
     const host = ts.createCompilerHost(options, true);
     const laid = new Map(Object.entries(overlay).map(([path, text]) => [join(root, path), text]));
@@ -68,7 +82,7 @@ function hostOf(options: ts.CompilerOptions, overlay: Overlay): ts.CompilerHost 
         getSourceFile: (path, version) => {
             const text = laid.get(path);
             return text === undefined
-                ? host.getSourceFile(path, version)
+                ? parsedOnce(path, () => host.getSourceFile(path, version))
                 : ts.createSourceFile(path, text, version, true);
         },
         readFile: (path) => laid.get(path) ?? host.readFile(path),

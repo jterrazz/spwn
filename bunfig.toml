@@ -1,0 +1,4 @@
+# invariant: every `bun test` stands in one folder of its own, removed when it ends, and fails when a test left
+# something in it (packages/test/run/README.md).
+[test]
+preload = ["./packages/test/specs/__setup__/preload.ts"]

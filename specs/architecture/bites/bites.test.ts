@@ -72,6 +72,7 @@ import {
     fixturesR05,
     fixturesR06,
     fixturesR07,
+    fixturesR08,
 } from './__fixtures__/sandbox.ts';
 import { fixturesI37 } from './__fixtures__/specifications.ts';
 import { fixturesE03 } from './__fixtures__/specified.ts';
@@ -141,6 +142,7 @@ const fixtures: readonly Fixture[] = [
     ...fixturesR05,
     ...fixturesR06,
     ...fixturesR07,
+    ...fixturesR08,
     ...fixturesA03,
     ...fixturesA04,
     ...fixturesA07,

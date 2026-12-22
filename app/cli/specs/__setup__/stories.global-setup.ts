@@ -1,10 +1,12 @@
+import { guardAt } from '@spwn/test/guard';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, renameSync } from 'node:fs';
 
-import { BINARY, ENGINE, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
+import { BINARY, ENGINE, GUARD, LOST, OPENED, ROOT, TART, TART_SUM } from './built.js';
 import { placed } from './placed.js';
 import { standIn } from './stand-in.js';
+import { swept } from './swept.js';
 
 // invariant: an engine that stops answering in the middle of a call: it holds the socket, takes each connection, and
 // closes it on the first line it reads, before any answer.
@@ -73,7 +75,8 @@ if (args[0] === 'list') {
 // hand their stories a whole program. The stand-in hands the engine a short copy of the runner's home, never a link to
 // it: it refuses a folder of its state reached through a link, and the runner's home is too deep for the socket's path
 // to hold under its bound.
-export default function setup(): void {
+export default function setup(): () => void {
+    swept();
     for (const [built, entry] of [
         [BINARY, 'app/cli/spwn.bin.ts'],
         [ENGINE, 'app/engine/engine.bin.ts'],
@@ -102,6 +105,7 @@ export default function setup(): void {
         OPENED,
         standIn({
             engine: LOST,
+            guard: guardAt(GUARD),
             node: process.execPath,
             opening: { engine: ENGINE, home: 'copied', opens: `'${ENGINE}'` },
             program: BINARY,
@@ -109,4 +113,7 @@ export default function setup(): void {
         }),
         0o755,
     );
+    return () => {
+        swept();
+    };
 }

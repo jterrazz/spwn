@@ -47,8 +47,6 @@ jobs:
               with:
                   fetch-depth: 0
                   persist-credentials: false
-            - name: Restore the ledger baseline from the merged head of PR 55
-              run: git fetch . aca877433d5c51ed40b5d5eb48bfe0cdb94a1de2:refs/remotes/origin/rework/skeleton
             - run: bash .github/release/setup.sh
             - run: bash .github/release/packages.sh
             - run: pnpm install --frozen-lockfile
