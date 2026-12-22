@@ -66,10 +66,20 @@ different `via` can block work there with `plugins.held-forbidden`.
 A forbidden move gives `plugins.manager-forbidden`. Changing a preference
 does not move the item. Switching may require removal and a new apply.
 
-**`plugins move` can remove the old copy before installation fails.**
-The [operation](internal/application/plugins.ts) needs a record and a compatible target method
-that records package names. It has no typed confirmation or automatic
-rollback. Check both managers after a failure.
+`plugins move` [installs the new copy first](internal/application/switching.ts).
+It needs a record and a compatible target method that records package names.
+
+1. Judge the removal. If the old manager would take another package with
+   it, the move stops before anything runs.
+2. Install and verify the new copy, then record it. A failure here leaves
+   the old copy and its record as they were. A new copy already installed then
+   counts as one that was there, so a later removal leaves it to you.
+3. Check the old copy's receipt again, then remove that copy.
+
+A failure at step 3 leaves both copies and says so. The record then names
+the new manager. Remove the old copy yourself with its manager. A copy
+you installed again under the same name stays, and the answer names it.
+A move has no typed confirmation.
 
 ## What does a direct plugin plan cover?
 
@@ -77,7 +87,7 @@ rollback. Check both managers after a failure.
 name and the ordered steps as displayed. On `plugins install`, `--confirm @spwn/git`
 gives consent by name. Add `--seen` with the digest to compare the new plan
 before any install step runs. Without it, a confirmed install can run the
-plan it computes now. The comparison excludes notices.
+plan it computes now. The comparison includes the bytes of a script fetched from its address and excludes notices.
 
 A [file installer](../../plugin/README.md#how-do-i-add-an-installer-file) shows
 its path, the plugin sum and every line of the command. The reader checks all
@@ -100,8 +110,10 @@ commands. A legacy inline `run` still works and shows the plugin sum and its lin
 
 When an installer fails, the answer ends with the last lines it wrote to standard
 error, in text, under `cause` with `--json` and in the journal. They are screened,
-cut to five lines and 600 characters, and control characters are escaped. The
-shell's own trace of the script is left out. Its standard output is not shown.
+cut to five lines and 600 characters, and control characters are escaped. The shell's own trace of the script is left out, with the values it carries,
+also under a custom `PS4`. A line the script itself writes stays, even one that
+starts with `+ `, and its last sentence comes before the output of its tools.
+Its standard output is not shown.
 Write the path and the next action there, for example "move it aside, then plan again".
 
 Direct install and removal take the requested plugin name or names
@@ -111,10 +123,10 @@ An unnamed update can reach all eligible records. Check any manager
 filter before approving.
 
 **Trust the publisher of a script URL before confirming.** [Planning](internal/application/plugins.ts)
-shows the URL and the plugin sum without fetching the script. The source check
-covers the plugin file and files it references in the store. It does not cover
-the response from the URL. An install can run different bytes at the same
-address under the same digest. A [direct update](internal/application/updating.ts)
+fetches the script without running it, shows its SHA-256 and covers its
+bytes with the plan digest. An install with `--seen` refuses if the
+address now serves other bytes. Without `--seen` a confirmed install
+runs what the address serves then. A [direct update](internal/application/updating.ts)
 fetches and trusts the script again. Inline scripts and local installer files have no such update step.
 
 A confirmed install can [download](internal/application/fetching.ts) the
@@ -199,7 +211,7 @@ Another download at the same version can contain different bytes.
 A direct install or update normally rechecks exact answers before
 starting its records or running package steps. APT can refresh lists
 first as root. The Machinefile update runner can check the version
-before refreshing. A move can fail its recheck after removal.
+before refreshing. A move rechecks before it installs, while the old copy still stands.
 
 If the same plan installs a non-APT manager, a [deferred step](internal/application/later.ts)
 can show no version. The engine asks after the manager is installed.
@@ -246,7 +258,8 @@ fail authorization because its approved words lacked that version.
   on macOS, looks up the version with `mas info` and installs by id as
   root. It does not sign in or buy apps. An explicit signed-out answer
   from `mas account` stops the plan. No answer can defer failure to
-  installation. `mas list` can detect the app. Updates belong to the
+  installation. An app `mas list` names is not planned again. If the list
+  fails, the plan asks for the app and mas leaves a present one alone. Updates belong to the
   App Store. Neither the plugin updater nor a scheduled update moves it.
 
 ## What does a record prove?
@@ -304,6 +317,21 @@ names it.
   Avoid running another installer at the same time. The check and the
   manager command are separate operations. So are an install and the
   reading of its receipt.
+- If you remove a plugin while another still needs its package, the plugin
+  leaves the list at once and its [receipt passes on](internal/application/inheriting.ts)
+  to the other plugin. Removing that one last removes the package. The
+  receipt still has to match the copy on the machine.
+- What Spwn reads of a manager is asked in [one language](internal/domain/spoken.ts),
+  whatever the machine speaks. A read runs with `LC_ALL=C`. An install sets
+  `LC_MESSAGES=C` alone, because the package's own scripts run under it and
+  choose the encoding and sort order of a new database from the rest. Scripts,
+  removals and list refreshes keep the machine's language. macOS may word an
+  App Store refusal itself, so a Mac in another language can report it as a
+  failed step.
+- While another program holds dpkg's lock, the step fails. Plan again once it ends.
+- An update that fails after APT unpacked the new version leaves the old
+  receipt, which no longer matches. A record from before receipts never gains
+  one. In both cases the package is left to you.
 - A Spwn update renews a matching receipt. An outside upgrade, a reinstall
   of the same version or leftovers from an interrupted removal can leave
   packages for you to review. An older record with only an `added` list
@@ -338,8 +366,7 @@ key. Merely listing a pack for apply does not bake its plugins.
   withholds consent. A changed plugin can block its key with
   `plugins.source-changed` while independent keys run.
   [Plugin updates](internal/application/moving.ts) depend on the followed
-  file, completed records and a declared `plugins` key. For exact steps
-  they compare available and recorded versions for inequality.
+  file, completed records and a declared `plugins` key. For APT they ask whether the archive's version [orders after](internal/domain/ordering.ts) the recorded one, as dpkg does. Homebrew's differing version counts as newer. An unknown version never does.
   Changed or forbidden installs can be skipped with notices. At night
   a script update and a plugin update with any admin step are left out.
 - The [pack record](internal/application/packs.ts) can retain dropped
@@ -438,8 +465,7 @@ install steps and changes no install records. The engine writes `machinefile.yam
 and `to-sort.yaml` for review **under its own account's home**, even when reading
 a guest. Use a clean path below that home. The adapter checks the
 location before querying the machine. An existing draft blocks the
-write. Files are created in sequence at `0600`. If the second fails,
-the first can remain and block a retry.
+write. Files are created in sequence at `0600`. If the second fails, the first is taken back unless you changed it, so the same import can run again. A run cut short between the two can still leave the first.
 
 The [importer](internal/application/importing.ts) asks as the user.
 It skips managers it cannot detect. A failed listing after detection

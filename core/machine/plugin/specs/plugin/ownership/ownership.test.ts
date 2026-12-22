@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { installing, recordOf } from '../__setup__/bench.ts';
 import { holding } from '../__setup__/keyed.ts';
@@ -115,7 +116,7 @@ describe('ownership', () => {
         let failed = false;
         Object.defineProperty(dev, 'run', {
             value: async (...args: Parameters<typeof run>) => {
-                const [, ...words] = args;
+                const words = wordsOf(args);
                 if (!failed && words.join(' ') === 'brew list --cask') {
                     failed = true;
                     return { exit: 100, output: '' };

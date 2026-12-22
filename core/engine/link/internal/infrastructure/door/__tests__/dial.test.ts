@@ -1,6 +1,13 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { background, withCancel } from '../../../../../../kernel/confirmation/context.ts';
+import { UnansweredError } from '../../../application/gateway/transport.ts';
+import { dial } from '../dial.ts';
+import { answer } from '../door.ts';
+import type { Door } from '../door.ts';
+import { book, Held, outcome, pair } from './__setup__/held.ts';
+
 // value: a folder of the proof's own under the short temporary folder, so a socket's path stays under 104 bytes.
 function scratch(): string {
     return mkdtempSync('/tmp/link-apart-');
@@ -63,5 +70,44 @@ describe('dial', () => {
             'done reached refused',
             0,
         ]);
+    });
+
+    // invariant: cancelling an ask ends the connection, and nothing on it says so to the far Mac: what it asked runs
+    // on there, so the asker is told its answer never came, and is never told it was refused.
+    test('a send cancelled while the far door works is unanswered, and the work it asked goes on to its end', async () => {
+        // Given - a door whose one act waits to be let on, and a dialed link that asks it
+        const context = background();
+        const mini = new Held();
+        const studio = new Held();
+        const began = Promise.withResolvers<undefined>();
+        const on = Promise.withResolvers<undefined>();
+        const did: string[] = [];
+        const door: Door = {
+            key: mini.key,
+            recognize: book(studio),
+            serve: async () => {
+                began.resolve(undefined);
+                await on.promise;
+                did.push('done');
+                return Buffer.from('done');
+            },
+        };
+        const [near, far] = await pair();
+        const answered = outcome(answer(door, context, far));
+        const way = await dial(context, near, studio.key, mini.fingerprint);
+        const [asking, cancel] = withCancel(context);
+        const sent = outcome(way.send(asking, Buffer.from('an act')));
+        await began.promise;
+
+        // When - the asker cancels while the act runs, then the act is let on
+        cancel();
+        const said = await sent;
+        const before = [...did];
+        on.resolve(undefined);
+        await answered;
+
+        // Then - the ask is unanswered, not refused, and the act the far Mac began was done
+        expect(said).toBeInstanceOf(UnansweredError);
+        expect([before, did]).toStrictEqual([[], ['done']]);
     });
 });

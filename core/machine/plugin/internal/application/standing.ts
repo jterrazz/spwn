@@ -3,6 +3,7 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install, Standing } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import { newer } from '../domain/ordering.ts';
 import { providerOf } from '../domain/providers/registry.ts';
 import { managed } from '../domain/steps.ts';
 import { own } from './archive.ts';
@@ -58,7 +59,7 @@ async function latestOf(
 }
 
 // value: an app a record of the machine holds, read against the plugin the file names now, with the newest version its
-// manager names when it is another than the one held (`latest`).
+// manager names when it is newer than the one held (`latest`).
 function held(one: Chosen, at: Install, latest: Latest): Standing {
     const now = latest.get(at.plugin);
     return {
@@ -68,7 +69,7 @@ function held(one: Chosen, at: Install, latest: Latest): Standing {
         ...(at.begun === true ? { begun: true } : {}),
         ...(one.moves === undefined ? {} : { moves: one.moves }),
         ...(at.source === one.source ? {} : { rewritten: true }),
-        ...(now === undefined || now === '' || now === keptOf(at).version ? {} : { latest: now }),
+        ...(newer(at.way, keptOf(at).version, now) ? { latest: now ?? '' } : {}),
     };
 }
 

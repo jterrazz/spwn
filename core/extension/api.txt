@@ -696,6 +696,7 @@ export type History = {
     readonly name: string;
     readonly description: string;
     readonly keeps: number;
+    readonly owes?: (document: string) => string | undefined;
 };
 export type Job = {
     readonly name: string;

@@ -2,7 +2,14 @@ import { keychain as service } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { refillable } from '../../../../kernel/record/record.ts';
 import type { Shelf, Store } from '../../../../kernel/record/record.ts';
-import { closed, fresher, keychainKept, noStore } from '../../contract/memory.ts';
+import {
+    closed,
+    fresher,
+    halfFresh,
+    keychainKept,
+    noStore,
+    unsettled,
+} from '../../contract/memory.ts';
 import type { Dump, Reset } from '../../contract/memory.ts';
 
 const valid = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -73,20 +80,32 @@ function byBytes(one: string, other: string): number {
     return Buffer.compare(Buffer.from(one), Buffer.from(other));
 }
 
+// value: a store that holds the last word on something that stands, by its name, and what one of its rows says is still
+// to be taken back outside the memory: nothing when it owes nothing, or when the store never does.
+export type Lasting = {
+    readonly owes?:
+        | ((row: { readonly document: Uint8Array; readonly key: string }) => string | undefined)
+        | undefined;
+    readonly store: string;
+};
+
 // value: the memory as its calls answer it: the stores the program declared, and the shelf once the engine opened it.
 export class Memory {
     readonly stores: readonly Store[];
     readonly shelf: Shelf;
     readonly #forget: ((context: Context) => Promise<number>) | undefined;
+    readonly #lasting: readonly Lasting[];
 
     constructor(
         stores: readonly Store[],
         shelf: Shelf,
         forget?: (context: Context) => Promise<number>,
+        lasting: readonly Lasting[] = [],
     ) {
         this.stores = stores;
         this.shelf = shelf;
         this.#forget = forget;
+        this.#lasting = lasting;
     }
 
     // invariant: the dump prints every row the memory holds, whichever brick declared its store, sorted by store then
@@ -110,17 +129,37 @@ export class Memory {
     }
 
     // invariant: a reset empties, in one step, every store declared as filled again by the program, and reaches no
-    // store that is kept and no row of a store the program does not declare.
+    // store that is kept, none that holds the last word on something that stands, and no row of a store the program
+    // does not declare.
     async reset(context: Context, input: { readonly fresh: string }): Promise<Reset> {
         if (fresher(input.fresh)) {
             return await this.#fresh(context);
         }
         const emptied = this.stores
-            .filter((store) => store.keeping === refillable)
+            .filter(
+                (store) =>
+                    store.keeping === refillable &&
+                    !this.#lasting.some((one) => one.store === store.name),
+            )
             .map((store) => store.name)
             .toSorted(byBytes);
         await this.shelf.empty(context, ...emptied);
         return { emptied };
+    }
+
+    // invariant: a fresh start is refused, before the keychain is asked anything, while a record says something is
+    // still to be taken back outside the memory: once the record is gone, nothing knows how to.
+    async #settled(context: Context): Promise<void> {
+        const owed: string[] = [];
+        for (const { owes, store } of this.#lasting) {
+            if (owes !== undefined) {
+                const rows = await this.shelf.list(context, store);
+                owed.push(...rows.flatMap((row) => owes(row) ?? []));
+            }
+        }
+        if (owed.length > 0) {
+            throw unsettled.of(owed.join('; '));
+        }
     }
 
     // invariant: a fresh start takes the program's items from the keychain first, through the vault's forgetting it is
@@ -128,6 +167,7 @@ export class Memory {
     // or refuses empties nothing. Each step is whole and a run again does what it finds left, so a run killed between
     // the two is finished by the next. Nothing else is reached: no file, and no disk of a machine.
     async #fresh(context: Context): Promise<Reset> {
+        await this.#settled(context);
         let forgotten = 0;
         if (this.#forget !== undefined) {
             try {
@@ -136,6 +176,15 @@ export class Memory {
                 throw keychainKept.because(service, error);
             }
         }
+        try {
+            const emptied = await this.#emptied(context);
+            return { emptied: forgotten > 0 ? [...emptied, `keychain: ${service}`] : emptied };
+        } catch (error) {
+            throw forgotten > 0 ? halfFresh.because(service, error) : error;
+        }
+    }
+
+    async #emptied(context: Context): Promise<readonly string[]> {
         const held = await this.shelf.all(context);
         const emptied = [
             ...new Set([
@@ -144,7 +193,7 @@ export class Memory {
             ]),
         ].toSorted(byBytes);
         await this.shelf.empty(context, ...emptied);
-        return { emptied: forgotten > 0 ? [...emptied, `keychain: ${service}`] : emptied };
+        return emptied;
     }
 }
 

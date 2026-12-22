@@ -11,6 +11,7 @@ import { wire } from '../../../../../kernel/schema/schema.ts';
 import { noMachine } from '../../../../host/host.ts';
 import { over } from '../../../composition.ts';
 import type { Sections, Spaces, World } from '../../../composition.ts';
+import { awake } from '../__setup__/opened.ts';
 
 const started = { pid: 0, since: '', socket: '' };
 
@@ -90,7 +91,7 @@ async function told(
     parts: readonly Extension[],
     ...args: readonly string[]
 ): Promise<readonly [number, string, string]> {
-    const core = over({ started, ...world }, spaces, ...parts);
+    const core = await awake(over({ started, ...world }, spaces, ...parts));
     const [exit, answered, refused] = await new Program({ calls: core.calls, name: 'spwn' }).told(
         background(),
         args,

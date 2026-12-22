@@ -7,7 +7,7 @@ import type { Document } from '../../../../kernel/page/document.ts';
 import { every, offers, reads } from '../../../host/host.ts';
 import type { Open } from '../../../host/host.ts';
 import type { Page as Shown } from '../../../navigation/composition.ts';
-import { active } from './active.ts';
+import { listable } from './active.ts';
 import type { Told } from './active.ts';
 import type { Switches } from './switches.ts';
 
@@ -66,7 +66,7 @@ function whole(list: List, peers: Router): Shown['whole'] {
     };
 }
 
-// invariant: a page is listed on a machine where its part is active, by the one gate (`active.ts`); a part that no
+// invariant: a page is listed on a machine where its part is active, or its switch unread, by the one gate (`active.ts`); a part that no
 // switch turns and that adapts nothing is listed everywhere.
 function switched(
     switches: Switches,
@@ -77,7 +77,7 @@ function switched(
         return {};
     }
     return {
-        on: async (context, machine) => await active({ switches, told }, context, part, machine),
+        on: async (context, machine) => await listable({ switches, told }, context, part, machine),
     };
 }
 

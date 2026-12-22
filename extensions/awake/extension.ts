@@ -17,7 +17,7 @@ import {
 import type { AdminPlan, Command, Extension, History } from '@spwn/core/extension';
 
 import { followsItsMac, keep, notAMac, off, show } from './contract/awake.ts';
-import { Awake, ends, freeLid, holdLid, lid } from './internal/application/awake.ts';
+import { Awake, ends, freeLid, holdLid, lid, lidOwed } from './internal/application/awake.ts';
 import { awake as drawn } from './internal/application/page.ts';
 
 // value: why the writes of `pmset` cannot be said: macOS keeps the power settings of the system in a file it names.
@@ -81,7 +81,13 @@ const ending: Omit<Command, 'call'> = {
     far: true,
     on: onMachine,
     plans: true,
-    refuses: ['awake.follows-its-mac', 'awake.not-kept', 'awake.not-a-mac', 'awake.unreadable'],
+    refuses: [
+        'awake.follows-its-mac',
+        'awake.not-kept',
+        'awake.lid-still-held',
+        'awake.not-a-mac',
+        'awake.unreadable',
+    ],
 };
 
 const histories: readonly History[] = [
@@ -90,6 +96,7 @@ const histories: readonly History[] = [
         description: 'Whether a hold of the lid may still be set, its last word alone.',
         keeps: 1,
         name: lid,
+        owes: lidOwed,
     },
 ];
 

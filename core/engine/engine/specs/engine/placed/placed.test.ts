@@ -189,6 +189,32 @@ describe('placed', () => {
         ]);
     });
 
+    test('an extension whose switch cannot be read is a card with no switch, and the rest of the home is drawn', async () => {
+        // Given - storage off, and accounts whose switch refuses to be read
+        const home = homeOf(
+            given({
+                turnedOn: async (_context, _machine, name) =>
+                    await (name === 'accounts'
+                        ? Promise.reject(new Error('the memory is closed'))
+                        : Promise.resolve(false)),
+            }),
+        );
+
+        // When - its home is read
+        const document = await home?.(background(), 'dev');
+
+        // Then - accounts says it was not read and offers no press, and storage keeps its switch
+        const block = document?.blocks.find((one) => one.kind === 'cards');
+        expect(
+            block?.kind === 'cards'
+                ? block.cards.map((one) => [one.label, one.line, one.switch?.on])
+                : [],
+        ).toMatchObject([
+            ['Accounts', 'on or off: not read', undefined],
+            ['Storage', expect.stringMatching(/^off · /u), false],
+        ]);
+    });
+
     test('only an extension of the Machine space with a page is a card: a brick of the core and a page-less extension are none', async () => {
         // Given - the extensions of the program: two of the Machine space, one with no page, one of no space
         const home = homeOf(given());

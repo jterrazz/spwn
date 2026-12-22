@@ -66,6 +66,9 @@ function counting(asked: string[]): Folder {
         create: async () => {
             await Promise.resolve();
         },
+        createEntry: async () => {
+            await Promise.resolve();
+        },
         list: async () => await Promise.resolve([]),
         read: async (_context, name) => {
             asked.push(name);

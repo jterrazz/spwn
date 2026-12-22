@@ -1,5 +1,6 @@
 import { noFile, noFolder, tooLarge } from '../../../../../engine/system/contract/errors.ts';
 import type { Files } from '../../../../../engine/system/contract/files.ts';
+import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { from as failureOf } from '../../../../../kernel/failure/mode.ts';
 import { draftOutside, draftThere, draftUnwritten } from '../../../contract/modes.ts';
 import type { Drafts } from '../../application/gateway/gateway.ts';
@@ -58,6 +59,36 @@ function below(home: string, folder: string): string {
     return named.slice(homed.length).join('/');
 }
 
+// invariant: the files of a draft land together. When one cannot be written, each one this call wrote is taken back
+// while it still holds what was written, so the same import can be asked again; a file edited since stays.
+async function together(
+    context: Context,
+    door: Files,
+    folder: string,
+    files: ReadonlyMap<string, string>,
+): Promise<void> {
+    const written: (readonly [name: string, data: Uint8Array])[] = [];
+    try {
+        for (const [name, text] of files) {
+            const data = encoder.encode(text);
+            await door.write(context, `${folder}/${name}`, { data, mode: 0o600, seen: none });
+            written.push([`${folder}/${name}`, data]);
+        }
+    } catch (error) {
+        for (const [name, data] of written) {
+            await door
+                .read(context, name, data.length)
+                .then(async ({ bytes, seen }) => {
+                    if (Buffer.compare(bytes, data) === 0) {
+                        await door.remove(context, name, seen);
+                    }
+                })
+                .catch(() => undefined);
+        }
+        throw error;
+    }
+}
+
 // value: the home of the account the engine runs in, by its path, and the one door a folder is opened through.
 export type Home = {
     readonly path: string;
@@ -91,13 +122,7 @@ export function drafts(home: Home | undefined): Drafts {
                     }
                 }
                 await door.make(context, relative);
-                for (const [name, text] of files) {
-                    await door.write(context, `${relative}/${name}`, {
-                        data: encoder.encode(text),
-                        mode: 0o600,
-                        seen: none,
-                    });
-                }
+                await together(context, door, relative, files);
             } catch (error) {
                 if (failureOf(error).mode === draftThere) {
                     throw error;

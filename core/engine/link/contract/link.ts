@@ -1,4 +1,4 @@
-import { refused as refusedType } from '../../../kernel/failure/failure.ts';
+import { failed, refused as refusedType } from '../../../kernel/failure/failure.ts';
 import { Mode } from '../../../kernel/failure/mode.ts';
 
 export const refused = new Mode({
@@ -62,4 +62,12 @@ export const answered = new Mode({
     repair: "do what the far Mac's refusal says, on that Mac",
     type: refusedType,
     when: 'the far Mac refused the call, and said why after the colon',
+});
+
+// invariant: a frame that left and was not answered is never said as refused: an act it asked may be done.
+export const unanswered = new Mode({
+    code: 'link.unanswered',
+    repair: 'look on the far Mac at what the call changes before asking it again: it may still be running there, or be done',
+    type: failed,
+    when: 'the far Mac was sent the call, and the link ended before its answer came',
 });

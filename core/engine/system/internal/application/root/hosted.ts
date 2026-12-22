@@ -21,6 +21,11 @@ async function caught(act: () => Promise<void>): Promise<unknown[]> {
     }
 }
 
+// value: a step as its failure names it: its program, or every word when `env` runs the program.
+function named(step: Command): string {
+    return step.program === 'env' ? [step.program, ...(step.args ?? [])].join(' ') : step.program;
+}
+
 // value: the authorization of one plan on a host, held by the plan's child and by the host's one hold on root.
 export class HostRoot implements Authorized {
     readonly #child: Child;
@@ -82,7 +87,7 @@ export class HostRoot implements Authorized {
             throw rootRefused.of(command.program);
         }
         if (told.unsupervised === true) {
-            throw rootUnsupervised.of(command.program);
+            throw rootUnsupervised.of(named(command));
         }
         return { errors: told.errors ?? '', exit: told.exit ?? 0, output: told.output ?? '' };
     }

@@ -7,6 +7,7 @@ import { draftOf, sorted, toSortOf } from '../domain/drafted.ts';
 import type { Held } from '../domain/drafted.ts';
 import type { System } from '../domain/method.ts';
 import { providers } from '../domain/providers/registry.ts';
+import { inC } from '../domain/spoken.ts';
 import type { Drafts } from './gateway/gateway.ts';
 import { allOf } from './managed.ts';
 import type { Handed } from './reading.ts';
@@ -48,7 +49,7 @@ async function dumped(context: Context, machine: Machine, system: System): Promi
             absent.push(key);
             continue;
         }
-        const ran = await machine.run(context, ...dump.asks).catch((error: unknown) => {
+        const ran = await machine.run(context, ...inC(dump.asks)).catch((error: unknown) => {
             throw dumpUnread.because(`${key}: ${dump.asks.join(' ')}`, error);
         });
         if (ran.exit !== 0) {

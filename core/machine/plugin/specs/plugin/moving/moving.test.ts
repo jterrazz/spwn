@@ -65,8 +65,7 @@ function world(
     };
 }
 
-// value: the record of an install of a plugin on dev, by the way given, of the names given at the version given, and
-// still begun when said.
+// value: the record of an install on dev, by the way and of the names given, still begun when said.
 function record(
     plugin: string,
     text: string,
@@ -209,6 +208,27 @@ describe('moving', () => {
                 : [2, ['update tool (1.1) with apt for @fleet/tool', true], true, []],
         );
     });
+
+    // invariant: APT refuses to go back, so an archive older than what is held names no update, by day or at night.
+    test.each([false, true])(
+        'a package held newer than its archive is not behind, at night: %s',
+        async (night) => {
+            // Given - the tool recorded at 1.10, its archive at 1.9
+            const { dev, shelf, standing, update } = world('linux', ['@fleet/tool']);
+            dev.held.add('apt:tool');
+            dev.archive.set('tool', '1.9');
+            const now = { names: ['tool'], version: '1.10', way: 'apt' };
+            shelf.lay('@fleet/tool on dev', record('@fleet/tool', tool, now));
+
+            // When - the update is planned
+            const plan = await update(night ? withheld(background()) : given(background()));
+
+            // Then - nothing newer is named, planned or said
+            const [listed] = await standing();
+            expect(listed?.latest).toBeUndefined();
+            expect(said(plan)).toStrictEqual({ notices: [], steps: [] });
+        },
+    );
 
     // invariant: a script fetched from its address is fetched again and run by day (`plugins update` of a fetched
     // script, DECISIONS of 2026-12-14); at night nothing of it is fetched, and it is said behind.

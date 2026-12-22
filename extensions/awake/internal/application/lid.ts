@@ -9,6 +9,13 @@ export const lid = 'lid';
 export const lidHeld = '{"held":true}';
 const lidFree = '{"held":false}';
 
+// value: what the record of the lid still owes: a lid that may be held is let sleep by nobody once it is gone.
+export function lidOwed(document: string): string | undefined {
+    return document === lidFree
+        ? undefined
+        : 'the Mac may still not sleep when its lid closes (`awake off` lets it)';
+}
+
 // value: the plans of admin steps the extension declares, which the engine alone runs, each asked and given back on
 // its own: the one that holds the lid, and the one that lets it sleep again.
 export const holdLid = 'hold-lid';
