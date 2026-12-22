@@ -14,6 +14,7 @@ import {
     serve,
     simulates,
     updating,
+    simulating,
 } from '../__setup__/bench.ts';
 
 const context = background();
@@ -57,7 +58,11 @@ describe('planned', () => {
             root.asked,
             dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('/bin/sh ')),
             record,
-        ]).toStrictEqual([[], [archiveRead.update], undefined]);
+        ]).toStrictEqual([
+            [],
+            [archiveRead.update, simulating('tool=1.0', 'tool-data=1.0', 'git=1.0')],
+            undefined,
+        ]);
     });
 
     test('a plan is the plan its install then carries, step for step', async () => {
@@ -123,7 +128,16 @@ describe('planned', () => {
             root.asked,
             dev.ran.filter((line) => line.startsWith('apt-get ') || line.startsWith('/bin/sh ')),
             record,
-        ]).toStrictEqual([[], [archiveRead.update, archiveRead.update], undefined]);
+        ]).toStrictEqual([
+            [],
+            [
+                archiveRead.update,
+                simulating('tool=1.0', 'tool-data=1.0', 'git=1.0'),
+                archiveRead.update,
+                simulating('tool=1.1', 'tool-data=1.0', 'git=1.0'),
+            ],
+            undefined,
+        ]);
     });
 
     test('an install handed a digest that names no plan of it is refused before anything runs', async () => {
