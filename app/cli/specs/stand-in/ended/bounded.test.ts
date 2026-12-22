@@ -1,6 +1,14 @@
 import { guardAt } from '@spwn/test/guard';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    mkdtempSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -32,6 +40,7 @@ function ran(lines: string, reach = '') {
     const own = join(cwd, 'own');
     writeFileSync(own, '#!/bin/sh\necho the ground answers\n');
     chmodSync(own, 0o755);
+    writeFileSync(join(cwd, 'led'), '#! /usr/bin/id -u\n', { mode: 0o755 });
     const program = join(folder('program'), 'spwn');
     writeFileSync(program, `#!/bin/sh\n${lines}\n`, { mode: 0o755 });
     const script = join(folder('script'), 'spwn-opened');
@@ -55,6 +64,41 @@ function reached(stdout: string, ...programs: readonly string[]) {
         : { said: [''], status: 0, stdout };
 }
 
+// value: whether a process still ran when it was asked to end.
+function ended(pid: number): boolean {
+    try {
+        return process.kill(pid, 'SIGKILL');
+    } catch {
+        return false;
+    }
+}
+
+const compiler = 'cc';
+
+// value: how a program ended, under the guard that lets it start nothing, that starts `true` by the file it opened.
+function startedByFile(): 'no guard' | null | number {
+    const guard = guardAt(GUARD);
+    if (guard === undefined) {
+        return 'no guard';
+    }
+    const at = folder('alone');
+    const source = [
+        '#define _GNU_SOURCE',
+        '#include <fcntl.h>',
+        '#include <unistd.h>',
+        'extern char **environ;',
+        'int main(void) {',
+        '    char *args[] = {"true", 0};',
+        '    fexecve(open("/usr/bin/true", O_RDONLY), args, environ);',
+        '    return 7;',
+        '}',
+        '',
+    ].join('\n');
+    writeFileSync(join(at, 'open.c'), source);
+    spawnSync(compiler, [join(at, 'open.c'), '-o', join(at, 'open')], { stdio: 'inherit' });
+    return spawnSync(guard, ['--alone', join(at, 'open')]).status;
+}
+
 describe('bounded', () => {
     test.each([
         ['by its path', '/usr/bin/id', '/usr/bin/id'],
@@ -62,6 +106,8 @@ describe('bounded', () => {
         ['through a shell', "sh -c 'exec /usr/bin/id'", '/usr/bin/id'],
         ['from a child of a child', "sh -c 'sh -c id; true'", '/usr/bin/id'],
         ['through a link of the ground', '"$1/linked"', '$1/linked'],
+        ['by the first line of a script of the ground', '"$1/led"', '/usr/bin/id'],
+        ['once the program ended', "sh -c 'sleep 0.2; id' > /dev/null 2>&1 &", '/usr/bin/id'],
     ])('fails a story that reaches for a program of the computer %s', (_, line, asked) => {
         // Given - a program that asks it, hides the refusal and ends well
         const run = ran(`${line} > /dev/null 2>&1\necho all is well\nexit 0`);
@@ -76,6 +122,25 @@ describe('bounded', () => {
 
         // Then - the run ends as its program did
         expect(run).toStrictEqual({ said: [''], status: 3, stdout: 'the ground answers\n' });
+    });
+
+    test('leaves nothing running that could start a program later', () => {
+        // Given - a program that ends well and leaves a child to sleep for a minute
+        const pid = join(folder('pid'), 'pid');
+        const run = ran(`sleep 60 > /dev/null 2>&1 &\necho $! > ${pid}\nexit 0`);
+
+        // Then - the story passes, and the child is gone with it where a guard stands
+        expect(run).toStrictEqual({ said: [''], status: 0, stdout: '' });
+        const child = Number(readFileSync(pid, 'utf8'));
+        expect(ended(child)).toBe(process.platform !== 'linux');
+    });
+
+    test('lets a program that may start nothing start none by its open file either', () => {
+        // Given - a program that starts `true` by the file it opened, and answers 7 when it could not
+        const status = startedByFile();
+
+        // Then - the start is refused where a guard stands, and the program goes on
+        expect(status).toBe(process.platform === 'linux' ? 7 : 'no guard');
     });
 
     test('lets a ground start the one program it names, and no other', () => {
