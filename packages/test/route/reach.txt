@@ -37,6 +37,7 @@ perl
 printf
 ps
 pwd
+python3
 readlink
 rm
 rmdir
@@ -46,9 +47,11 @@ sha256sum
 shasum
 sleep
 sort
+sync
 tail
 tar
 tee
+timeout
 touch
 tr
 true

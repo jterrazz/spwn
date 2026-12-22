@@ -62,11 +62,7 @@ describe('readiness', () => {
             },
             'closed only: option start --wait, told by no run with Spwn open',
         ],
-        [
-            'a story no list counts',
-            { tracked: [uncounted] },
-            `unselected: ${uncounted}`,
-        ],
+        ['a story no list counts', { tracked: [uncounted] }, `unselected: ${uncounted}`],
         [
             'a proof of another host no report holds',
             { ran: new Set<string>() },

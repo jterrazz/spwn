@@ -1,6 +1,6 @@
 import type { Files } from '../../../__setup__/files.ts';
+import { tells } from '../../../__setup__/stories.ts';
 import { notOpenSentence } from '../../../__setup__/told.ts';
-import { tells } from '../../../port/__setup__/stories.ts';
 import type { Measured } from '../../__setup__/ceilings.ts';
 import {
     droppedCases,
