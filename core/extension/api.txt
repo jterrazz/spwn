@@ -368,10 +368,10 @@ type Answers<I extends Inputs, Out> = {
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
 };
-type CallDefinition<I extends Inputs, Out> = Foretold<I, Out> | (Answers<I, Out> & {
+type CallDefinition<I extends Inputs, Out> = (Answers<I, Out> & {
     readonly declaration: Unplanned<I, Out>;
     readonly plan?: never;
-});
+}) | Foretold<I, Out>;
 type ConfigurationDefinition<F extends Fields> = {
     readonly fields: F;
     readonly summary: string;
