@@ -56,6 +56,7 @@ export type Last = {
     readonly failed: number;
 };
 export type Rule = {
+    readonly inherited?: boolean;
     readonly id: Id;
     readonly sentence: string;
     readonly caveat?: string;
@@ -78,10 +79,19 @@ const rule = wire.document('Rule', {
     caveat: wire.sometimes(wire.text()),
     kind: wire.words('reports', 'acts', 'blocks'),
     on: wire.bool(),
+    inherited: wire.sometimes(wire.bool()),
     last: wire.sometimes(last),
 });
 const upkeep = wire.document('Upkeep', { at: wire.text() });
+const scope = {
+    machine: { how: 'flag', help: 'a local guest for difference, security or accounts' },
+} as const;
 const input = { rule: { how: 'argument', help: 'the rule id from rules list' } } as const;
+const selected = {
+    ...input,
+    ...scope,
+    choice: { how: 'flag', help: 'on, off or inherit the fleet default' },
+} as const;
 const time = { at: { how: 'flag', help: 'local time as HH:MM' } } as const;
 export const unknown = new Mode({
     code: 'rules.unknown',
@@ -102,12 +112,12 @@ export function named(id: string): (typeof catalogue)[number] {
     }
     return found;
 }
-export const list: Reads<Record<never, never>, Rules> = {
+export const list: Reads<typeof scope, Rules> = {
     answers: wire.document('Rules', { rules: wire.list(rule), upkeep: wire.text() }),
-    errors: [],
+    errors: [unknown],
     example: 'rules list',
     far: true,
-    inputs: {},
+    inputs: scope,
     mark: 'reads',
     name: 'rules.list',
     summary: 'List the rules, their latest runs and the upkeep hour.',
@@ -145,6 +155,21 @@ export const disable: Confirms<typeof input, Rule> = {
         consequence: id === '' ? 'Turn off this rule' : named(id).sentence,
     }),
 };
+
+export const choose: Confirms<typeof selected, Rule> = {
+    answers: rule,
+    errors: [unknown],
+    example: 'rules choose difference --machine dev --choice inherit --yes',
+    inputs: selected,
+    mark: 'confirm',
+    name: 'rules.choose',
+    summary: 'Set a local guest rule to on, off or inherit.',
+    confirm: ({ rule: id, machine, choice: mode }) => ({
+        consequence:
+            id === '' ? 'Change a guest rule' : [machine, named(id).sentence, mode].join(' · '),
+    }),
+};
+
 export const show: Reads<Record<never, never>, Upkeep> = {
     answers: upkeep,
     errors: [],
@@ -183,7 +208,9 @@ export const choice = new Document<{ readonly on: boolean }>({
         on: required(enabled, 'the owner enabled it', label),
     }),
 });
-export const switches = declare('rules.switches', kept, choice);
+export const switches = declare('rules.switches', kept, choice, (key) =>
+    key.slice(0, Math.max(0, key.indexOf('/'))),
+);
 export const day = new Document<{ readonly date: string }>({
     address: 'core/engine/rules/README.md',
     kind: 'rule-night',

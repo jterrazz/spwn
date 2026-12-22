@@ -36,6 +36,8 @@ export type Transport = (
 
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
 export type Failure = {
+    readonly holds?: Failure;
+    readonly said?: string;
     readonly code: string;
     readonly repair?: string;
     readonly refused?: boolean;
@@ -143,7 +145,7 @@ function refusedIn(failure: unknown): boolean {
     return false;
 }
 
-function failureOf(failure: unknown): Told {
+function failureOf(failure: unknown, depth = 0): Told {
     if (
         typeof failure !== 'object' ||
         failure === null ||
@@ -156,6 +158,12 @@ function failureOf(failure: unknown): Told {
     if (typeof code !== 'string' || typeof when !== 'string') {
         return { kind: 'lost', said: SAID };
     }
+    return details({ code, when }, failure, depth);
+}
+
+function details({ code, when }: Failure, failure: object, depth: number): Told {
+    const held = depth < 8 ? failureOf(Reflect.get(failure, 'holds'), depth + 1) : undefined;
+    const said = 'said' in failure ? failure.said : undefined;
     const subject = 'subject' in failure ? failure.subject : undefined;
     const repair = 'repair' in failure ? failure.repair : undefined;
     return {
@@ -163,6 +171,8 @@ function failureOf(failure: unknown): Told {
             code,
             when,
             refused: refusedIn(failure),
+            ...(held?.kind === 'failure' ? { holds: held.failure } : {}),
+            ...(provided(said) ? { said } : {}),
             ...(provided(subject) ? { subject } : {}),
             ...(provided(repair) ? { repair } : {}),
         },

@@ -45,9 +45,24 @@ function usable(opener: HTMLElement | null): opener is HTMLElement {
     return !(opener instanceof HTMLButtonElement && opener.disabled);
 }
 
+// invariant: a layer still open, or opened by the answer to the last one, keeps the focus: the page behind never takes it.
+function kept(): boolean {
+    const layer = document.querySelector<HTMLElement>(':is(#ovl, #pal) [aria-modal="true"]');
+    if (layer === null) {
+        return false;
+    }
+    if (!layer.contains(document.activeElement)) {
+        layer.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    }
+    return true;
+}
+
 // invariant: a closed overlay gives the focus back to its opener; an opener gone or closed hands it to the page's h1.
 export function returned(opener: HTMLElement | null): void {
     globalThis.setTimeout(() => {
+        if (kept()) {
+            return;
+        }
         if (usable(opener)) {
             opener.focus({ preventScroll: true });
             return;

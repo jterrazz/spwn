@@ -174,9 +174,12 @@ const kernel = realKernel((code) => {
     throw new Error('the process was asked to end', { cause: code });
 });
 
+// value: the keys of a file and the lines of the overview, as the engine hands them to a space.
+type Handed = Pick<Parameters<NonNullable<Spaces['parts']>>[0], 'briefs' | 'keys'>;
+
 // value: the space the proofs hand the engine: one machine, `dev`, This Mac found beside it, and the file it follows
 // as the ground says.
-function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
+function spacesOf(on: Ground, handed: (given: Handed) => void): Spaces {
     return {
         declared: () => async (_context, _machine, key) =>
             await Promise.resolve(
@@ -194,25 +197,29 @@ function spacesOf(on: Ground, keys: (given: readonly Key[]) => void): Spaces {
             names: async () => await Promise.resolve(['dev']),
         }),
         parts: (given) => {
-            keys(given.keys);
+            handed(given);
             return [];
         },
     };
 }
 
 // invariant: the engine is composed over the specimen, the probe and the chosen probe, its memory opened in a folder
-// of the proof's own, and asked as the command line asks it.
-export async function composed(on: Ground): Promise<{
+// of the proof's own, and asked as the command line asks it; `more` are the parts a proof adds.
+export async function composed(
+    on: Ground,
+    ...more: readonly Extension[]
+): Promise<{
     readonly beats: Core['beats'];
+    readonly briefs: () => Handed['briefs'];
     readonly calls: readonly Handler[];
     readonly key: () => Key;
     readonly run: Run;
 }> {
-    let keys: readonly Key[] = [];
+    let handed: Handed = { briefs: [], keys: [] };
     const core = over(
         { started: { pid: 0, since: '', socket: '' } },
         spacesOf(on, (given) => {
-            keys = given;
+            handed = given;
         }),
         example(),
         probe(),
@@ -220,6 +227,7 @@ export async function composed(on: Ground): Promise<{
         reach(),
         local(),
         watcher(),
+        ...more,
     );
     watched.splice(0);
     holds(false);
@@ -237,19 +245,19 @@ export async function composed(on: Ground): Promise<{
     }
     opened.push(await core.remember(folder, told.local.uid));
     const program = new Program({ calls: core.calls, name: 'spwn' });
-    const context = background();
     return {
         beats: core.beats,
+        briefs: () => handed.briefs,
         calls: core.calls,
         key: () => {
-            const found = keys.find((one) => one.name === 'extensions');
+            const found = handed.keys.find((one) => one.name === 'extensions');
             if (found === undefined) {
                 throw new Error('the engine gives no key `extensions` to the file');
             }
             return found;
         },
         run: async (...args) => {
-            const [exit, answered, refused] = await program.told(context, args);
+            const [exit, answered, refused] = await program.told(background(), args);
             return [exit, answered.trim(), refused] as const;
         },
     };

@@ -7,11 +7,11 @@ import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
 import { plural } from '../../../../application/fleet/said.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { placed } from '../../../../application/fleet/viewed.ts';
+import { identity } from '../pages/library/title.ts';
 import { Icon } from '../parts/icons.tsx';
 import { CommandLine } from './command.tsx';
-import { iconOf } from './listing.tsx';
 import { Cancel, Refused, Sheet } from './sheet.tsx';
-import { spawnable } from './spawning.ts';
+import { spawnable, targetOf } from './spawning.ts';
 
 export type Changing = {
     readonly machine: string;
@@ -92,10 +92,10 @@ function Choices({
                                 width: 16,
                             }}
                         >
-                            <Icon name={iconOf(one)} />
+                            <Icon name={identity(one).icon} />
                         </span>
                         <span className="tx">
-                            <b>{one.name}</b>
+                            <b>{targetOf(one)}</b>
                         </span>
                         <span className="t3 small">
                             {programs === undefined ? '—' : plural(programs.length, 'program')}

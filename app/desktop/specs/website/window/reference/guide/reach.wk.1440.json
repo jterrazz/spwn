@@ -68,9 +68,9 @@
         "preview01.y": 478,
         "preview01.w": 304,
         "preview01.h": 148,
-        "asked01.x": 662.2,
+        "asked01.x": 663.91,
         "asked01.y": 494,
-        "asked01.w": 91.59,
+        "asked01.w": 88.17,
         "asked01.h": 12,
         "prompt01.x": 572,
         "prompt01.y": 514,
@@ -117,5 +117,5 @@
         "height": 876,
         "width": 1416
     },
-    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines macOS asks once. Choose Allow: your machines answer over the local network. macOS will ask “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow No prompt, or refused before? Open System Settings ← Back Skip Allow Local Network Nothing here is forced. Skip any step and Spwn still runs."
+    "text": "z z Macbook Needed to reach your machines Let Spwn reach your machines Access is unknown. Check it here and choose Allow if macOS asks. macOS may ask “Spwn” would like to find and connect to devices on your local network. Don’t Allow Allow No prompt, or refused before? Open System Settings ← Back Skip Allow Local Network Nothing here is forced. Skip any step and Spwn still runs."
 }
