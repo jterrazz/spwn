@@ -3,6 +3,7 @@ import type { Standing } from './asked.ts';
 import { attest } from './attest.ts';
 import type { Ask, Marks } from './attest.ts';
 import { fixture, read, treeOf } from './case.ts';
+import type { Case } from './case.ts';
 import type { Folder } from './data.ts';
 
 // value: a home of one case's own, with the files it starts from, where its programs run; `remove` takes it away.
@@ -11,9 +12,16 @@ export interface Home {
     readonly remove: () => void;
 }
 
+// value: what a case starts from: the files of its home, its variables, and the listeners that answer meanwhile.
+export interface Ground {
+    readonly env: readonly string[];
+    readonly files: Readonly<Record<string, string>>;
+    readonly serve: Case['serve'];
+}
+
 // value: the computer a real run stands on: how it lays a home for a case, and what it says of itself.
 export interface Host {
-    readonly home: (files: Readonly<Record<string, string>>, env: readonly string[]) => Home;
+    readonly home: (ground: Ground) => Home;
     readonly marks: () => Marks;
 }
 
@@ -36,7 +44,7 @@ export function attesting(folder: Folder, standing: Standing, host: Host): Attes
     const done = requested(standing.request).map((path) => {
         const one = cases[path];
         const files = fixture(tree, path.slice(0, path.lastIndexOf('/')), one?.fixture ?? '');
-        const home = host.home(files, one?.env ?? []);
+        const home = host.home({ env: one?.env ?? [], files, serve: one?.serve ?? [] });
         try {
             return attest(folder, path, home.ask, marks);
         } finally {
