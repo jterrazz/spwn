@@ -114,8 +114,8 @@ A `tart` whose program is gone or was emptied counts as not placed, in an
 engine that opened it too. The next request [places it again](internal/infrastructure/tart/owned.ts)
 from the same release, held to the same sum, and trades it for the folder left:
 
-- Only a folder that is empty, or holds `LICENSE`, `tart.app` and a recorded
-  sum alone, [is replaced](internal/infrastructure/tart/vacant.ts). Any other
+- Only a folder that is empty, or holds at any depth nothing but the files of
+  the release and a recorded sum, [is replaced](internal/infrastructure/tart/vacant.ts). Any other
   file there refuses with `hypervisor.tart-untrusted`, and the folder stays.
 - While a run of that `tart` holds a machine, nothing is placed. The answer is
   `hypervisor.tart-held` until the machine stops.

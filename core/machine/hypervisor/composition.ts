@@ -34,13 +34,26 @@ export type Opening = Omit<Given, 'files'> & {
     readonly folder: (root: string) => Promise<Given['files']>;
 };
 
+// value: what opens the engine's own hypervisor, and whether it is placing its `tart` now, told without waiting for it.
+export type Opener = ((context: Context) => Promise<Contract>) & {
+    readonly placing: (context: Context) => Promise<boolean>;
+};
+
 // invariant: the engine's own hypervisor is opened once, at the first call that needs it, on the engine's folder of
 // data and its own `tart`; a hypervisor that could not be opened is asked again at the next call. One whose program is
-// gone since is opened again, once for all who ask, and only one that opens takes its place.
-export function opener(given: Opening): (context: Context) => Promise<Contract> {
+// gone since is opened again, once for all who ask, who wait for it until it is open, and only one that opens takes its place.
+export function opener(given: Opening): Opener {
     const { data, hosting, installs, runner } = given;
-    const opened = async (context: Context): Promise<Contract> =>
-        await tart(context, { data, files: await given.folder(data), hosting, installs, runner });
+    let pending = 0;
+    const opened = async (context: Context): Promise<Contract> => {
+        pending += 1;
+        try {
+            const files = await given.folder(data);
+            return await tart(context, { data, files, hosting, installs, runner });
+        } finally {
+            pending -= 1;
+        }
+    };
     let opening: Promise<Contract> | undefined;
     let again: Promise<Contract> | undefined;
     const reopened = async (context: Context): Promise<Contract> => {
@@ -50,7 +63,7 @@ export function opener(given: Opening): (context: Context) => Promise<Contract> 
             again = undefined;
         }
     };
-    return async (context) => {
+    const open = async (context: Context): Promise<Contract> => {
         if (isPlanning(context)) {
             return over(await own(context, { ...given, files: await given.folder(given.data) }));
         }
@@ -62,13 +75,19 @@ export function opener(given: Opening): (context: Context) => Promise<Contract> 
             opening = undefined;
             throw error;
         }
-        if (opening === current && (await gone(context, installs, hosting.on, place(data)))) {
+        const lost = await gone(context, installs, hosting.on, place(data));
+        if (opening === current && (lost || again !== undefined)) {
             again ??= reopened(context);
             const fresh = await again;
             opening = Promise.resolve(fresh);
         }
         return await opening;
     };
+    const placing = async (context: Context): Promise<boolean> =>
+        pending > 0 &&
+        hosting.on === 'darwin' &&
+        (await gone(context, installs, hosting.on, place(data)));
+    return Object.assign(open, { placing });
 }
 
 // value: why the machines cannot be read when the engine's own `tart` is not placed, and how it is brought back, from

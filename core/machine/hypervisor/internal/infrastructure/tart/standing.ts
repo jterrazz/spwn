@@ -1,3 +1,4 @@
+import { app } from '../../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../../kernel/failure/failure.ts';
@@ -16,9 +17,11 @@ function stateOf(error: FailureError): string | undefined {
         case tartHeld.code: {
             return 'is missing, and waits for a machine to stop before it is placed again';
         }
-        case tartMissing.code:
-        case unplaced.code: {
+        case tartMissing.code: {
             return 'is missing';
+        }
+        case unplaced.code: {
+            return 'could not be put in place';
         }
         case tartUntrusted.code: {
             return error.unwrap() === undefined ? 'is not trusted' : 'cannot be read';
@@ -49,6 +52,15 @@ type Placed = Omit<Given, 'files'> & {
     readonly folder: (root: string) => Promise<Given['files']>;
 };
 
+// value: whether the engine is placing its `tart` now.
+type Placer = { readonly placing: (context: Context) => Promise<boolean> };
+
+// value: what the doctor asks of the `tart`: why it runs no machine, and what is said while the engine still places it.
+type Standing = {
+    readonly broken: (context: Context, refused?: unknown) => Promise<Broken | undefined>;
+    readonly preparing: (context: Context) => Promise<string | undefined>;
+};
+
 // value: why the copy at its place would not be run, none when it would: on a Mac, one that is gone while a machine still
 // runs waits for that machine.
 async function faultOf(context: Context, given: Placed): Promise<unknown> {
@@ -71,11 +83,15 @@ async function faultOf(context: Context, given: Placed): Promise<unknown> {
 
 // invariant: nothing is placed or swept to tell it, and no program but the one that lists the runs is run. With no refusal
 // handed the copy is looked for at its place; its sum is left to the run that listed the machines just before.
-export function standing(
-    given: Placed,
-): (context: Context, refused?: unknown) => Promise<Broken | undefined> {
-    return async (context, refused) => {
-        const why = refused ?? (await faultOf(context, given));
-        return toldOf(why);
+export function standing(given: Placed, { placing }: Placer): Standing {
+    return {
+        broken: async (context, refused) => {
+            const why = refused ?? (await faultOf(context, given));
+            return toldOf(why);
+        },
+        preparing: async (context) =>
+            (await placing(context))
+                ? `${app} is still preparing Tart. Try again in a moment.`
+                : undefined,
     };
 }
