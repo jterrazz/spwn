@@ -64,9 +64,41 @@ function explanation(key: string, fault: string, changed: boolean) {
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }
 
+// value: the computers whose owner signed in to Claude in their terminal.
+export const signedIn = new Set<string>();
+
+// value: how the engine says a job, its sample and its skills, and an older one that serves only what it names.
+function shown(fault: string) {
+    const names = ['@spwn/ruff'];
+    return fault === 'sign-in'
+        ? {
+              names,
+              start: { waits: ['claude'], sample: 'Fixes a small program.' },
+              skills: [{ name: 'review', summary: 'Review a change before it ships.' }],
+          }
+        : { names };
+}
+
+const claude = {
+    kind: 'check',
+    item: 'claude-auth',
+    state: 'needs a look',
+    have: 'signed-out',
+    want: 'signed-in',
+    fix: 'In the machine run `claude auth login`.',
+};
+
 function checks(fault: string, machine: string) {
     if (fault === 'unverified') {
         return { machine, rows: [], verdict: { says: '1 not read', differ: 0, unread: 1 } };
+    }
+    if (fault === 'sign-in') {
+        const says = signedIn.has(machine) ? 'In order' : '1 differs';
+        const rows = [
+            { kind: 'item', item: 'ruff', state: 'present' },
+            ...(signedIn.has(machine) ? [] : [claude]),
+        ];
+        return { machine, rows, verdict: { says, differ: rows.length - 1, unread: 0 } };
     }
     const item =
         fault === 'only checks'
@@ -94,6 +126,7 @@ function replyTo(fault: string) {
     let reads = 0;
     const info: Record<string, () => unknown> = {
         'library.list': () => ({ sources: [{ source: 'spwn', kinds }] }),
+        'library.show': () => shown(fault),
         'devices.list': () => ({ devices: [] }),
         'engine.status': () => (fault === 'relaunch' && created ? { ...status, pid: 88 } : status),
         'images.list': () => ({ images: [{ name: 'ubuntu', system: 'linux', state: 'absent' }] }),

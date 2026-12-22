@@ -59,7 +59,7 @@ describe('job', () => {
             { seen: digest },
         ]);
         expect(engine.of('checks.run')).toHaveLength(1);
-        expect(header).toContain('Ready · Installed ruff');
+        expect(header).toContain('Ready.');
     });
 
     test('declining a step stops the rest and keeps Continue', async () => {
@@ -101,7 +101,7 @@ describe('job', () => {
         expect(engine.of('checks.run').map((one) => one.input)).toStrictEqual([
             { machine: 'lab-2' },
         ]);
-        expect(header).toContain('Ready · Installed ruffOpen terminal');
+        expect(header).toMatch(/Ready\. Build software\.Open terminal/u);
     });
 
     test.each([
@@ -179,11 +179,15 @@ describe('job', () => {
 
     test('the completed steps still name the installed programs when checks only report tests', async () => {
         // Given - the engine returned a receipt and check rows
-        const { header } = await spawn('only checks');
+        let page = '';
+        await spawn('only checks', async (visitor) => {
+            await visitor.see(button('Open terminal'));
+            page = document.querySelector('main')?.textContent ?? '';
+        });
 
         // Then - show what was installed without inferring an install from a test
-        expect(header).toContain('Ready');
-        expect(header).toContain('ruff');
+        expect(page).toContain('Ready');
+        expect(page).toContain('Installedruff');
     });
 
     test('a guest outlives the creation operation', async () => {

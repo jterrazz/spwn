@@ -1,0 +1,206 @@
+/* invariant: one object seen at every moment of its life. Asleep in the Library, breathing while it is made, lit once
+   it runs. Its dots alone carry the accent. */
+.computer {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--sp5) var(--sp6);
+    min-height: 280px;
+    padding: 36px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--edge);
+}
+.computer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(circle, var(--t4) 0.8px, transparent 1.1px);
+    background-size: 9px 9px;
+    opacity: 0.55;
+    mask-image: linear-gradient(215deg, #000, transparent 52%);
+}
+.computer[data-life='waking']::before {
+    opacity: 0.8;
+}
+.computer[data-life='live']::before {
+    background-image: radial-gradient(circle, var(--place) 1px, transparent 1.3px);
+    opacity: 0.75;
+}
+.computer-main {
+    display: grid;
+    justify-items: start;
+    align-self: end;
+    gap: var(--sp4);
+    min-width: 0;
+}
+.entry-mark {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 15px;
+    color: var(--t1);
+    background: linear-gradient(145deg, var(--s3), var(--s1));
+    box-shadow: inset 0 0 0 1px var(--edge);
+}
+.entry-mark b {
+    font: 600 24px/28px var(--font);
+}
+.entry-mark svg {
+    width: 27px;
+    height: 27px;
+}
+.computer h1 {
+    font: 600 32px/38px var(--font);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+.computer p {
+    max-width: 44ch;
+    font: 16px/24px var(--font);
+    color: var(--t2);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+.computer p > .dot {
+    display: inline-block;
+    margin-right: var(--sp2);
+    vertical-align: 1px;
+}
+.computer-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp3);
+    min-height: var(--ctl);
+    color: var(--t3);
+}
+.computer .setup-line {
+    grid-column: 1/-1;
+}
+.vitals {
+    display: grid;
+    gap: var(--sp4);
+    width: 230px;
+}
+.vitals div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    font: var(--f-label);
+    color: var(--t2);
+}
+.vitals svg {
+    width: 100%;
+    height: 32px;
+    margin-top: var(--sp1);
+    color: var(--t1);
+}
+.two-up {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+}
+.two-up > div,
+.two-up section {
+    display: grid;
+    gap: var(--sp3);
+    align-content: start;
+}
+.two-up > div {
+    gap: var(--sp6);
+}
+.two-up h2 {
+    font: var(--f-title);
+}
+.can {
+    display: grid;
+    gap: var(--sp3);
+    color: var(--t2);
+}
+.can li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 0 10px;
+}
+.can svg {
+    width: 14px;
+    height: 14px;
+    margin-top: 3px;
+    color: var(--t3);
+}
+.can b {
+    font-weight: 500;
+    color: var(--t1);
+}
+.can b + span {
+    grid-column: 2;
+    color: var(--t3);
+}
+.quiet > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--sp2);
+    width: max-content;
+    color: var(--t3);
+    cursor: pointer;
+}
+.quiet > summary::-webkit-details-marker {
+    display: none;
+}
+.quiet > summary svg {
+    width: 12px;
+    height: 12px;
+}
+.quiet[open] > summary svg {
+    transform: rotate(90deg);
+}
+.quiet > summary:hover {
+    color: var(--t1);
+}
+.quiet[open] > summary {
+    margin-bottom: var(--sp4);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .computer[data-life='waking']::before {
+        animation: waking 2.4s ease-in-out infinite alternate;
+    }
+}
+@keyframes waking {
+    from {
+        opacity: 0.35;
+    }
+    to {
+        opacity: 0.95;
+    }
+}
+@container pg (max-width: 720px) {
+    .computer {
+        min-height: 240px;
+        padding: 28px;
+    }
+    .vitals {
+        width: 140px;
+    }
+    .two-up {
+        gap: 28px;
+    }
+}
+@container pg (max-width: 560px) {
+    .computer,
+    .two-up {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .computer {
+        padding: var(--sp5);
+    }
+    .vitals {
+        width: 100%;
+    }
+}

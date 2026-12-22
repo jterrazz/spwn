@@ -782,17 +782,61 @@
 .setup-overview > .op {
     display: none;
 }
-.setup-overview > .ph p {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-/* invariant: the line takes no room of its own, so the page holds still when it goes. */
 .setup-line {
-    position: relative;
-    top: calc(-1 * var(--sp4));
     height: 3px;
-    margin-bottom: calc(-3px - var(--stack));
 }
 .setup-line .now {
     background: color-mix(in srgb, var(--busy) 45%, var(--s3));
+}
+.sampled {
+    display: grid;
+    gap: var(--sp3);
+}
+.sampled pre {
+    max-height: 240px;
+    overflow: auto;
+    padding: var(--sp4);
+    border-radius: var(--r-card);
+    box-shadow: inset 0 0 0 1px var(--hair);
+    font: var(--f-mono);
+    color: var(--t2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.signins {
+    display: grid;
+    gap: var(--sp4);
+}
+.signins li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp3);
+}
+.signins svg {
+    width: 16px;
+    height: 16px;
+}
+.signins li > div {
+    display: grid;
+    gap: 2px;
+    color: var(--t3);
+}
+.signins b {
+    font-weight: 500;
+    color: var(--t1);
+}
+.signins code {
+    font: var(--f-mono);
+    color: var(--t1);
+    user-select: all;
+}
+.exact > summary {
+    width: max-content;
+    cursor: pointer;
+}
+.exact > .conseq {
+    margin-top: var(--sp3);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }

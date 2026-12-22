@@ -1,5 +1,6 @@
 @import '@spwn/components/graphite.css';
 @import '../parts/parts.css';
+@import '../parts/computer.css';
 .window-paused *,
 .window-paused *::before,
 .window-paused *::after {

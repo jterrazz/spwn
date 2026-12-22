@@ -10,6 +10,7 @@ import { Requirements } from './contents.tsx';
 import { systemName } from './declared.ts';
 import type { Fit } from './placed.ts';
 import { freeTags, jobName } from './shelved.ts';
+import { Sign } from './sign.tsx';
 import { identity, shortName } from './title.ts';
 
 export type Carded = {
@@ -30,13 +31,14 @@ const held = (event: MouseEvent): void => {
 const titleOf = shortName;
 function labelOf(entry: LibraryEntry, preview: boolean): string {
     const system = servedOf(entry.system);
-    return `${titleOf(entry)}${system === undefined ? '' : `, ${systemName(system)}`}${preview ? ', preview' : ''}`;
+    const name = servedOf(entry.shipped) === undefined ? identity(entry).title : titleOf(entry);
+    return `${name}${system === undefined ? '' : `, ${systemName(system)}`}${preview ? ', preview' : ''}`;
 }
 
 export function Tile({ entry }: { readonly entry: LibraryEntry }): ReactElement {
     return (
         <span className="htile">
-            <Icon name={identity(entry).icon} />
+            <Sign entry={entry} />
         </span>
     );
 }
@@ -53,11 +55,6 @@ function Marks({
         <div className="ah">
             <Tile entry={entry} />
             <span className="sp" />
-            {servedOf(entry.shipped) === undefined &&
-            servedOf(entry.proof) === undefined &&
-            titleOf(entry) !== identity(entry).title ? (
-                <span className="pn">{titleOf(entry)}</span>
-            ) : null}
             {servedOf(entry.proof) === 'preview' ? (
                 <span
                     className="chip pv"

@@ -8,6 +8,7 @@ import { drawn, heard } from '../../../tabs/extensions/__tests__/drawn.tsx';
 import { Start } from '../../overview/start.tsx';
 import { module } from '../page.tsx';
 import { filterOf, matching, ordered } from '../shelved.ts';
+import { identity } from '../title.ts';
 
 const { Page } = module;
 const answers =
@@ -107,6 +108,18 @@ describe('contents', () => {
         },
     );
 
+    test.each([
+        ['@spwn/sdr', 'SDR'],
+        ['web-dev', 'Web dev'],
+        ['my_crm', 'My CRM'],
+    ])('%s is called %s when no engine gives it a title', (name, title) => {
+        // Given - a file with a name alone
+        const entry = answers.find((one) => one.kind === 'machinefile');
+
+        // Then - words, or the initials they are
+        expect(entry && identity({ ...entry, name }).title).toBe(title);
+    });
+
     test('search finds a job by its displayed name', () => {
         // Given - the words from the customer support card
         const hits = answers.filter(matching(filterOf({ q: 'customer support' })));
@@ -127,9 +140,9 @@ describe('contents', () => {
                 route,
             ),
         );
-        // Then - one prominent job title with its exact file alongside
+        // Then - one prominent job title, its exact file under the details
         expect(result.html.text).toMatch(/<h1[^>]*>Webdev<\/h1>/u);
-        expect(result.content.text).toContain('webdev');
+        expect(result.html.text).toContain('<dd class="mono">webdev</dd>');
     });
 
     test('reads optional service names and proof independently', () => {
@@ -176,11 +189,61 @@ describe('contents', () => {
                 await visitor.see(heading('Customer support'));
             },
         );
-        // Then - title, requirements and explicit evidence
-        expect(result.content.text).toContain('@spwn/customer-support');
+        // Then - the promise first, what it needs, then its name and proof on demand
         expect(result.content.text).toMatch(
-            /Customer support[\s\S]*Linux[\s\S]*Connect mail[\s\S]*browser[\s\S]*Preview/u,
+            /Customer support\s+The help desk\.\s+Spawn this computer\s*Linux[\s\S]*For your own work\s+It can use Mail\./u,
         );
+        expect(result.html.text).toMatch(
+            /File and details[\s\S]*@spwn\/customer-support<\/dd>[\s\S]*Preview, no verified run yet/u,
+        );
+        expect(result.html.text.match(/>Customer support</gu)).toHaveLength(1);
         expect(result.content.text).not.toContain('vault:');
+    });
+
+    test.each([
+        [
+            'its skills',
+            [{ name: 'triage', summary: 'Sort a ticket.' }],
+            /What it can do\s+Sort a ticket\./u,
+        ],
+        ['what it names', [], /What it comes with\s+Age\s*Install age/u],
+    ])('a job shows %s', async (_, skills, says) => {
+        // Given - what the engine says of one job
+        const route = { page: 'machinefile', id: '@spwn/customer-support' } as const;
+        const about = {
+            names: ['age', 'unknown'],
+            sample: 'Sorts three.',
+            skills,
+            waits: ['claude'],
+        };
+        const result = await component.render(
+            drawn(
+                <Overlaying seen={[]}>
+                    <Page route={route} />
+                </Overlaying>,
+                {
+                    ...fixture('real'),
+                    about: () => (receive) => {
+                        receive({ kind: 'read', at: 1, kept: false, value: about });
+                        return () => undefined;
+                    },
+                    library: (receive) => {
+                        receive({ kind: 'read', at: 1, kept: false, value: answers });
+                        return () => undefined;
+                    },
+                },
+                heard(),
+                route,
+            ),
+            async (visitor) => {
+                await visitor.see(heading('Works right away'));
+            },
+        );
+
+        // Then - real lines, the account its work waits for, and no name nobody can explain
+        expect(result.content.text).toMatch(says);
+        expect(result.content.text).toContain('Sorts three. No account needed.');
+        expect(result.content.text).toContain('Sign in to Claude once it is ready.');
+        expect(result.content.text).not.toContain('unknown');
     });
 });

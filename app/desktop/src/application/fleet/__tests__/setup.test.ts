@@ -1,0 +1,105 @@
+import { describe, expect, test } from 'vitest';
+
+import type { Job } from '../gateway.ts';
+import type { Operation } from '../model.ts';
+import { UNSERVED } from '../read.ts';
+import { checkedSetup, finishSetup } from '../setup.ts';
+import type { Engine, Setup } from '../setup.ts';
+import { engine } from './engine.ts';
+
+const guest = { id: 'lab-2', name: 'Lab', state: 'stopped' };
+const file = '@spwn/developer';
+const tool = { name: '@spwn/ruff', version: '1.0', via: 'uv' };
+const job: Job = { file, snapshot: '1', defaults: {}, tools: [tool], packs: [] };
+const digest = '0123456789abcdef';
+const does = 'install ruff (1.0) with uv for @spwn/ruff';
+const claim: Operation = {
+    cancellable: true,
+    id: 'creating',
+    label: 'Creating Lab',
+    spawn: true,
+    started: 1,
+    step: 0,
+    stepStarted: UNSERVED,
+    steps: [],
+    target: 'lab-2',
+};
+const waits = [{ name: 'Claude', command: 'claude auth login' }];
+
+// value: an engine whose list of computers gets old right after every look at what was approved.
+function moving() {
+    let old = false;
+    const ran: string[] = [];
+    const said: Setup[] = [];
+    const fleet: Engine = {
+        built: () => !old,
+        fresh: async () => {
+            old = false;
+            return await Promise.resolve(true);
+        },
+        preview: async () =>
+            await Promise.resolve({
+                digest,
+                steps: [does],
+                installation: { file, machine: 'lab-2', tools: [tool] },
+            }),
+        run: async ({ name }) => {
+            ran.push(name);
+            return await Promise.resolve({
+                kind: 'done',
+                said: 'In order',
+                guests: [{ ...guest, state: 'running' }],
+                applied: { digest, file, machine: 'lab-2', steps: [does] },
+                checks: { installed: ['ruff'], machine: 'lab-2', ready: true, waits },
+            });
+        },
+        verify: async () => {
+            await Promise.resolve();
+            old = true;
+            said.push({ label: 'looked' });
+            return true;
+        },
+    };
+    const approval = {
+        alive: () => true,
+        before: { ...engine, devices: [] },
+        claim,
+        guest,
+        job,
+        name: 'Lab',
+        tell: (step: Setup) => {
+            said.push(step);
+        },
+    };
+    return { approval, fleet, ran, said };
+}
+
+describe('setup', () => {
+    test('a list that gets old while the plan is looked at is waited for', async () => {
+        // Given - an act answered elsewhere between the last look and the installation
+        const { approval, fleet, ran } = moving();
+        const end = await finishSetup(fleet, approval);
+
+        // Then - the setup goes on, for nothing it was asked had changed
+        expect(end.label).toBe('Ready');
+        expect(ran).toStrictEqual(['machines.start', 'machinefile.apply', 'checks.run']);
+    });
+
+    test('a computer just created is said to start before anything is looked at', async () => {
+        // Given - a setup that begins
+        const { approval, fleet, said } = moving();
+        await finishSetup(fleet, approval);
+
+        // Then - no moment is left without a word
+        expect(said[0]?.label).toBe('Starting');
+    });
+
+    test('a computer that only waits for a sign-in is ready and says which', () => {
+        // Given - everything in place but one account
+        const checks = { installed: ['ruff'], machine: 'lab-2', ready: true, waits };
+        const setup = checkedSetup({ kind: 'done', said: '1 differs', checks }, 'lab-2');
+
+        // Then - it is ready, with what it waits for beside
+        expect(setup).toMatchObject({ label: 'Ready', ready: true, waits });
+    });
+});

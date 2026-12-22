@@ -123,7 +123,7 @@ async function retrySpawn(): Promise<void> {
         async (visitor) => {
             const spawnButton = button('Create only', { exact: false });
             const sheet = dialog('Webdev');
-            await visitor.hover(content('webdev'));
+            await visitor.hover(content('Webdev', { exact: true }));
             await visitor.click(button('Spawn'));
             await visitor.fill(field('Name', { exact: false }), 'first');
             await visitor.click(spawnButton);
@@ -161,7 +161,7 @@ async function retryBatch(): Promise<void> {
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
             const sheet = dialog('Web');
-            await visitor.hover(content('web'));
+            await visitor.hover(content('Web', { exact: true }));
             await visitor.click(button('Spawn'));
             await visitor.click(button('2'));
             await visitor.see(content('Creates web-1, web-2'));
@@ -202,7 +202,7 @@ async function continueBatch(): Promise<void> {
     await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            await visitor.hover(content('web'));
+            await visitor.hover(content('Web', { exact: true }));
             await visitor.click(button('Spawn'));
             await visitor.click(button('3'));
             await visitor.click(button('Spawn 3 machines', { exact: false }));
@@ -241,7 +241,7 @@ async function keptMachine(): Promise<void> {
     const result = await component.render(
         <Overlaid clock={() => 0} fleet={fleet} pages={[libraryPage, machinesPage]} tabs={[]} />,
         async (visitor) => {
-            await visitor.hover(content('web'));
+            await visitor.hover(content('Web', { exact: true }));
             await visitor.click(button('Spawn'));
             await visitor.click(button('Create only', { exact: false }));
             engine.of('machines.create')[0]?.tell(line({ failure: unfollowed }));

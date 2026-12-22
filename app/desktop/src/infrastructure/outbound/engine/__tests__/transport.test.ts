@@ -39,6 +39,7 @@ const calls: Record<string, unknown> = {
     'images.list': { images: [] },
     'journal.show': { lines: [] },
     'library.list': { sources: [] },
+    'library.show': { names: [] },
     'machinefile.explain': { values: [{ key: 'size', value: { cpus: 4 } }] },
     'machinefile.list': { files: [{ file: 'dev.yaml', matches: false, source: 'project' }] },
     'machinefile.plan': plan,
@@ -65,6 +66,7 @@ const failure = {
 };
 // value: a source that asks several at once is stalled on this one alone.
 const one: Record<string, readonly [string, string]> = {
+    'library.show': ['name', 'web'],
     'machinefile.explain': ['key', 'size'],
     'machines.show': ['name', 'm1'],
 };
@@ -84,6 +86,7 @@ function subscription(fleet: Fleet, call: string): Follow<unknown> | undefined {
         'hypervisor.show': fleet.hypervisor,
         'journal.show': fleet.journal,
         'library.list': fleet.library,
+        'library.show': fleet.about?.('web'),
         'needs.list': fleet.needs,
         'rules.list': fleet.rules,
         'operations.list': fleet.operations,

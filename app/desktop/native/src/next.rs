@@ -13,7 +13,7 @@ use tauri::State;
 // value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
 // and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 31] = [
+pub const ASKED: [&str; 32] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -33,6 +33,7 @@ pub const ASKED: [&str; 31] = [
     "hypervisor.show",
     "images.list",
     "library.list",
+    "library.show",
     "machinefile.explain",
     "machinefile.list",
     "machinefile.plan",

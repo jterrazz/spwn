@@ -336,28 +336,6 @@
     }
 }
 
-.entry-details {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: var(--sp7);
-    align-items: start;
-    overflow-wrap: anywhere;
-}
-.entry-facts,
-.entry-details > div {
-    display: grid;
-    gap: var(--sp3);
-    align-content: start;
-}
-.entry-facts h2 {
-    font: var(--f-page);
-    letter-spacing: -0.03em;
-}
-.entry-facts p {
-    font: 15px/23px var(--font);
-    max-width: 45ch;
-}
-.entry-mark,
 .collection .htile {
     display: grid;
     place-items: center;
@@ -368,34 +346,6 @@
     height: 38px;
     border-radius: 10px;
 }
-.entry-mark {
-    width: 56px;
-    height: 56px;
-    border-radius: 15px;
-}
-.entry-mark svg {
-    width: 27px;
-    height: 27px;
-}
-.entry-link {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-width: 0;
-    padding: 16px;
-    border-top: 1px solid var(--hair);
-    width: 100%;
-    overflow-wrap: anywhere;
-}
-.entry-link:hover {
-    background: var(--s2);
-}
-.entry-link > span {
-    display: grid;
-    flex: 1;
-    gap: 4px;
-}
-.entry-link svg,
 .job-info svg {
     width: 16px;
     height: 16px;
@@ -443,10 +393,6 @@
     color: var(--t2);
 }
 @container pg (max-width:650px) {
-    .entry-details {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-    }
     .collection .pcard {
         padding: 14px;
     }

@@ -1,4 +1,4 @@
-import type { Fleet, Guest, Job, Preview, Ran } from './gateway.ts';
+import type { Fleet, Guest, Job, Preview, Ran, SignIn } from './gateway.ts';
 import type { Operation } from './model.ts';
 import { reviewedPlans } from './reviewed.ts';
 import { surprises } from './surprise.ts';
@@ -14,6 +14,9 @@ export type Setup = {
     readonly installed?: readonly string[];
     readonly check?: true;
     readonly review?: true;
+    readonly waits?: readonly SignIn[];
+    readonly old?: true;
+    readonly left?: true;
 };
 
 export const awaiting = 'Running · Review the installation plan';
@@ -23,6 +26,9 @@ export const unlisted = (job: Job): readonly string[] => job.packs;
 
 // value: where a setup stands on its one line: created, then started, installed and checked.
 export const STAGES = { create: 0, start: 1, install: 2, check: 3 } as const;
+
+// value: all a setup asks of the fleet.
+export type Engine = Pick<Fleet, 'built' | 'fresh' | 'preview' | 'run' | 'verify'>;
 
 type Approval = {
     readonly job: Job;
@@ -57,6 +63,7 @@ export function checkedSetup(result: Ran, id: string, tools: readonly string[] =
             label: 'Ready',
             ready: true,
             installed: [...new Set([...tools, ...result.checks.installed])],
+            waits: result.checks.waits ?? [],
         };
     }
     const label =
@@ -71,10 +78,13 @@ const review = {
     label: 'Paused · Spwn could not confirm the file and computer are still the ones you approved',
 };
 
-const unread = { label: 'Paused · Spwn could not read the list of computers again' };
+const unread: Setup = {
+    label: 'Paused · Spwn could not read the list of computers again',
+    old: true,
+};
 
 // invariant: an act makes the list of computers old. Nothing is asked of a guest before it is read again.
-export async function unreadAgain(fleet: Fleet): Promise<Setup | undefined> {
+export async function unreadAgain(fleet: Engine): Promise<Setup | undefined> {
     return (await fleet.fresh?.()) === false ? unread : undefined;
 }
 
@@ -98,7 +108,7 @@ function confirmed(applied: Extract<Ran, { kind: 'done' }>['applied'], plan: Pre
 }
 
 async function install(
-    fleet: Fleet,
+    fleet: Engine,
     approval: Approval,
     plan: Preview,
 ): Promise<Setup | undefined> {
@@ -109,6 +119,11 @@ async function install(
     }
     if (!plan.steps.length) {
         return;
+    }
+    // invariant: a list may get old after the last look. It is waited for, never taken for a change.
+    const old = await unreadAgain(fleet);
+    if (old) {
+        return old;
     }
     const act = reviewedPlans(new Map([[id, plan]]), before, fleet);
     if (!alive() || !act || 'waits' in act.command) {
@@ -136,13 +151,13 @@ async function install(
     return confirmed(applied.applied, plan) ? undefined : review;
 }
 
-async function valid(fleet: Fleet, approval: Approval, target: Guest): Promise<boolean> {
+async function valid(fleet: Engine, approval: Approval, target: Guest): Promise<boolean> {
     const { alive, job, claim } = approval;
     return alive() && (await fleet.verify?.(job, target, claim)) === true && alive();
 }
 
 async function objection(
-    fleet: Fleet,
+    fleet: Engine,
     approval: Approval,
     target: Guest,
 ): Promise<Setup | undefined> {
@@ -162,13 +177,13 @@ function fresh({ before, guest, name }: Approval): boolean {
     return !placed(before, guest.id).device && guest.name === name && guest.state === 'stopped';
 }
 
-async function begun(fleet: Fleet, approval: Approval): Promise<Guest | Setup> {
+async function begun(fleet: Engine, approval: Approval): Promise<Guest | Setup> {
     const { guest, tell, alive, job } = approval;
+    tell({ label: 'Starting', busy: true, at: STAGES.start });
     const why = fresh(approval) ? await objection(fleet, approval, guest) : review;
     if (why) {
         return why;
     }
-    tell({ label: 'Starting', busy: true, at: STAGES.start });
     const start = await fleet.run(
         { name: 'machines.start', inputs: { name: guest.id } },
         { kind: 'yes' },
@@ -187,7 +202,7 @@ async function begun(fleet: Fleet, approval: Approval): Promise<Guest | Setup> {
 
 // invariant: the only path here is a live creation answer paired with its own operation.
 // invariant: a stopped chain hands back a status, never an approval or a stored plan.
-export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Setup> {
+export async function finishSetup(fleet: Engine, approval: Approval): Promise<Setup> {
     const { tell } = approval;
     const { id } = approval.guest;
     if (!fleet.preview) {

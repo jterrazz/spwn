@@ -80,6 +80,7 @@ export function JobDetail(props: Detail): ReactElement {
         device: device.name,
         images: view.images,
         job,
+        library: view.library,
         values: { ...known, ...spawn.options },
     });
     return (

@@ -315,17 +315,18 @@ describe.each(['cr', 'wk'] as const)('real — one Mac in %s', (engine) => {
         await shown(page, 'main .pcard');
         // Then - the first 24 cards are useful for starting a computer
         await expect(main.locator('.pcard').count()).resolves.toBe(24);
-        await expect(main.locator('.pcard .pn').first().textContent()).resolves.toBe('webdev');
+        await expect(main.locator('.pcard .job-title').first().textContent()).resolves.toBe('Webdev');
         await expect(visible(main)).resolves.toMatch(
             /Machinefiles[\s\S]*project[\s\S]*Templates[\s\S]*spwn/iu,
         );
         await page.locator('main').getByRole('button', { name: 'Show the other 125' }).click();
-        await expect(main.locator('.pcard .pn').last().textContent()).resolves.toBe('ubuntu-24.04');
+        await expect(main.locator('.pcard .job-title').last().textContent()).resolves.toBe('Ubuntu 24.04');
         await page
             .locator('main')
-            .getByRole('link', { name: 'agent-workspace', exact: true })
+            .getByRole('link', { name: 'Agent workspace', exact: true })
             .press('Enter');
         await shown(page, 'main h1:text-is("Agent workspace")');
+        await main.locator('summary').filter({ hasText: 'File and details' }).press('Enter');
         await shown(page, 'main dd:text-is("@spwn/agent-workspace")');
         await expect(visible(main)).resolves.not.toContain('What the agent gets');
         await page.context().close();

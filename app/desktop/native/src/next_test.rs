@@ -138,6 +138,7 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "images.update",
             "journal.show",
             "library.list",
+            "library.show",
             "machinefile.apply",
             "machinefile.explain",
             "machinefile.follow",
@@ -438,7 +439,7 @@ fn an_act_carries_its_word_to_the_engine() {
 }
 
 // value: the reads of the fleet the window asks, each of which carries no word.
-const FLEET_READS: [&str; 16] = [
+const FLEET_READS: [&str; 17] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -453,6 +454,7 @@ const FLEET_READS: [&str; 16] = [
     "devices.list",
     "devices.show",
     "library.list",
+    "library.show",
     "machinefile.list",
     "extensions.list",
     "permissions.list",
