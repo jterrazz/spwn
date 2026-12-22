@@ -97,6 +97,47 @@ export const activity = wire.document('Activity', {
     limit: wire.sometimes(wire.number()),
 });
 
+// value: a program that weighs on a machine: the name a person knows it by, never a path nor what it was started with;
+// the share of all the processors it uses, in percent; and how many processes it groups.
+export type Weighing = {
+    readonly name: string;
+    readonly processes: number;
+    readonly share: number;
+};
+
+export const weighing = wire.document('Weighing', {
+    name: wire.text(),
+    share: wire.integer(),
+    processes: wire.integer(),
+});
+
+// value: why a machine is overloaded: `programs`, the one to three that explain it, the heaviest first; `unexplained`,
+// when Spwn names none, with why: what overloaded it seems over, its work waits, many short programs, one with no name
+// to say, or it could not be told; `not-overloaded`, when nothing was read; or `not-known`, with why. `busy` is the
+// figure of the last sample, `used` the share of the processors in use over the `over` seconds the programs were read
+// for: three on Linux, from `at`, about the last sixty on a Mac.
+export type Cause = {
+    readonly machine: string;
+    readonly cause: 'not-known' | 'not-overloaded' | 'programs' | 'unexplained';
+    readonly at?: string;
+    readonly busy?: number;
+    readonly over?: number;
+    readonly used?: number;
+    readonly programs?: readonly Weighing[];
+    readonly why?: string;
+};
+
+export const caused = wire.document('Cause', {
+    machine: wire.text(),
+    cause: wire.words('programs', 'unexplained', 'not-overloaded', 'not-known'),
+    at: wire.sometimes(wire.text()),
+    busy: wire.sometimes(wire.integer()),
+    over: wire.sometimes(wire.integer()),
+    used: wire.sometimes(wire.integer()),
+    programs: wire.sometimes(wire.list(weighing)),
+    why: wire.sometimes(wire.text()),
+});
+
 // value: how the program runs this extension: its section of the configuration, set by the file of the project or by
 // `SPWN_ACTIVITY_EVERY` and `SPWN_ACTIVITY_OVERLOADED`.
 export const configuration = defineConfiguration({
@@ -146,4 +187,16 @@ export const read = {
     name: 'activity.show',
     summary:
         'Read how hard a machine works over a span of its samples: how busy it is, its memory, its disk and how fast it writes and receives, with the samples.',
+} as const;
+
+// invariant: it is answered on this Mac alone, never to a paired device, so it has no channel.
+export const cause = {
+    answers: caused,
+    errors: [unreadable],
+    example: 'activity cause dev',
+    inputs: {},
+    mark: 'reads',
+    name: 'activity.cause',
+    summary:
+        'Say which programs overload a machine, at most three by name, or why none is named. The machine is read only when it is overloaded, once per sample.',
 } as const;

@@ -116,12 +116,14 @@ unread, and the plan of such a preview is never covered.
 
 `machines create --from <file> --preview <digest> --press <word>` ties the
 preview to the machine it makes, in this engine's memory. It makes nothing
-when the file no longer reads as that preview, or when the word is missing
+when the file no longer reads as that preview, when that preview is not
+`coverable`, or when the word is missing
 or was given before. `machinefile covered <digest> --press <word>` then reads the machine's plan. It is covered only when every
 source has the bytes the preview read, every step is one it showed,
 in its order, to the letter but for the version left to the manager,
 and the plan says nothing the preview did not.
-Otherwise each difference is named. An apply, an update, a follow or an
+Otherwise each difference is named, and `changes` gives each one's kind
+and the plugin, the source or the machine it is about. An apply, an update, a follow or an
 unfollow ends the tie, whatever it did. So do an hour, a new machine
 under the name and an engine that started again.
 

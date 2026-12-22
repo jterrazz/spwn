@@ -16,6 +16,7 @@ needs:
     - core/machine/hypervisor
 handed:
     - clock
+    - follow
     - forget
     - home
     - key
@@ -175,6 +176,7 @@ publishes:
                 machine.no-image,
                 machine.bad-machinefile,
                 machine.preview-unread,
+                machine.preview-uncoverable,
                 machine.press-needed,
                 machine.unfollowed,
                 machine.host-failed,
@@ -264,5 +266,5 @@ publishes:
             loses: 'What runs on it and was not saved.'
         machines.cleanup:
             title: 'Clean up these machines?'
-            detail: 'What the machines no longer use is removed.'
-            loses: 'What is removed, which is kept nowhere else.'
+            detail: 'Every stopped throwaway machine is deleted, or only those named.'
+            loses: 'Their disks, and everything on them that is nowhere else.'

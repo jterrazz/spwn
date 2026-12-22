@@ -137,7 +137,7 @@ describe('dispatch', () => {
                     ? 'system.interrupted'
                     : 'tart clone: I/O error after writing the disk';
 
-            // Then - the first failure retains the original error and names the actual destination, and images delete removes only a pinned name's
+            // Then - the first failure retains the original error and names the actual destination, and images delete never takes a guest no record names
             expect([
                 first.message.includes(
                     `Check ${name} manually before trying again. Its guest may remain.`,
@@ -161,7 +161,7 @@ describe('dispatch', () => {
                 true,
                 `bytes of ${name}`,
                 name === 'dev' ? ['clone', 'set', 'run', 'stop', 'clone', 'delete'] : ['clone'],
-                name !== 'macos',
+                true,
             ]);
         },
     );
