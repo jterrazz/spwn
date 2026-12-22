@@ -7,11 +7,12 @@ fn an_unsound_path_or_item_is_refused_before_the_framework_is_asked() {
         keychain::find("/tmp/a\0b", "vault.a").err(),
         keychain::find("/tmp/proof.keychain-db", "").err(),
         keychain::find("/tmp/proof.keychain-db", "vault\0a").err(),
-        keychain::keep("/tmp/proof.keychain-db", &"k".repeat(256), b"v").err(),
+        keychain::keep("/tmp/proof.keychain-db", &"k".repeat(256), b"v", false).err(),
+        keychain::add("relative", "vault.a", b"v").err(),
         keychain::delete("relative", "vault.a").err(),
         keychain::forget("relative").err(),
     ];
-    assert_eq!(refused, [Some(PARAM); 7]);
+    assert_eq!(refused, [Some(PARAM); 8]);
 }
 
 #[test]
@@ -24,7 +25,7 @@ fn a_path_through_a_dot_or_ending_in_a_link_is_refused_before_the_framework_is_a
     let link = link.to_string_lossy().into_owned();
     let refused = [
         keychain::find(&link, "vault.a").err(),
-        keychain::keep(&link, "vault.a", b"v").err(),
+        keychain::keep(&link, "vault.a", b"v", false).err(),
         keychain::delete(&link, "vault.a").err(),
         keychain::forget(&link).err(),
         keychain::forget("/tmp/../tmp/proof.keychain-db").err(),
@@ -41,11 +42,12 @@ fn every_act_answers_unimplemented_where_no_keychain_is() {
     let path = "/tmp/proof.keychain-db";
     let answered = [
         keychain::find(path, "vault.a").map(|_| ()).err(),
-        keychain::keep(path, "vault.a", b"v").err(),
+        keychain::keep(path, "vault.a", b"v", false).err(),
+        keychain::add(path, "vault.a", b"v").err(),
         keychain::delete(path, "vault.a").err(),
         keychain::forget(path).map(|_| ()).err(),
     ];
-    assert_eq!(answered, [Some(keychain::UNIMPLEMENTED); 4]);
+    assert_eq!(answered, [Some(keychain::UNIMPLEMENTED); 5]);
 }
 
 #[cfg(target_os = "macos")]
@@ -61,6 +63,7 @@ mod mac {
 
     const SECURITY: &str = "/usr/bin/security";
     const NOT_FOUND: i32 = 25300;
+    const DUPLICATE: i32 = 25299;
     const AUTH_FAILED: i32 = 25293;
     const NO_SUCH_KEYCHAIN: i32 = 25294;
 
@@ -179,7 +182,7 @@ mod mac {
                             (0..25)
                                 .map(|at| {
                                     let value = format!("{item} {at}");
-                                    keychain::keep(&path, item, value.as_bytes())?;
+                                    keychain::keep(&path, item, value.as_bytes(), false)?;
                                     keychain::find(&path, item).map(|found| found == value.as_bytes())
                                 })
                                 .collect::<Vec<_>>()
@@ -201,9 +204,9 @@ mod mac {
         let every: Vec<u8> = (0..1500u32).map(|at| ((at * 89 + 7) % 256) as u8).collect();
 
         let unkept = keychain::find(path, "vault.a").err();
-        keychain::keep(path, "vault.a", b"first").expect("kept");
-        keychain::keep(path, "vault.a", b"second").expect("kept again");
-        keychain::keep(path, "vault.b", &every).expect("kept");
+        keychain::keep(path, "vault.a", b"first", false).expect("kept");
+        keychain::keep(path, "vault.a", b"second", false).expect("kept again");
+        keychain::keep(path, "vault.b", &every, false).expect("kept");
         let found = [keychain::find(path, "vault.a"), keychain::find(path, "vault.b")];
         let deleted = [keychain::delete(path, "vault.a").err(), keychain::delete(path, "vault.a").err()];
         let gone = keychain::find(path, "vault.a").err();
@@ -217,6 +220,21 @@ mod mac {
         assert_eq!(proof.lookalikes(), whole());
     }
 
+    #[test]
+    fn a_value_added_is_read_back_whole_and_never_takes_the_place_of_one_there() {
+        let _one = serial();
+        let proof = Proof::made();
+        let path = proof.path.as_str();
+        keychain::keep(path, "vault.a", b"there before", false).expect("kept");
+
+        let added = [keychain::add(path, "vault.a", b"typed"), keychain::add(path, "vault.b", b"typed")];
+        let found = [keychain::find(path, "vault.a"), keychain::find(path, "vault.b")];
+
+        assert_eq!(added, [Err(DUPLICATE), Ok(())]);
+        assert_eq!(found, [Ok(b"there before".to_vec()), Ok(b"typed".to_vec())]);
+        assert_eq!(proof.lookalikes(), whole());
+    }
+
     // invariant: a locked keychain answers errSecAuthFailed at once to a keep and a find, with the framework's user
     // interaction off, never a prompt that waits on a person, in a session with a screen too (T1-ENGINE-2B's proof);
     // it still lets spwn's items go, and the lookalikes stay whole.
@@ -225,14 +243,14 @@ mod mac {
         let _one = serial();
         let proof = Proof::made();
         let path = proof.path.as_str();
-        keychain::keep(path, "vault.a", b"mine").expect("kept");
-        keychain::keep(path, "vault.b", b"mine").expect("kept");
+        keychain::keep(path, "vault.a", b"mine", false).expect("kept");
+        keychain::keep(path, "vault.b", b"mine", false).expect("kept");
         assert_eq!(security(&["lock-keychain", path]).0, 0);
 
         let started = Instant::now();
         let refused = [
-            keychain::keep(path, "vault.c", b"v").err(),
-            keychain::keep(path, "vault.a", b"v").err(),
+            keychain::keep(path, "vault.c", b"v", false).err(),
+            keychain::keep(path, "vault.a", b"v", false).err(),
             keychain::find(path, "vault.a").map(|_| ()).err(),
         ];
         let deleted = keychain::delete(path, "vault.a");
@@ -262,7 +280,7 @@ mod mac {
             .map(|path| {
                 [
                     keychain::find(path, "vault.a").map(|_| ()).err(),
-                    keychain::keep(path, "vault.a", b"v").err(),
+                    keychain::keep(path, "vault.a", b"v", false).err(),
                     keychain::delete(path, "vault.a").err(),
                     keychain::forget(path).map(|_| ()).err(),
                 ]

@@ -18,6 +18,7 @@ const firstDev = 'dev@20261130T000000Z';
 
 // value: a keychain held in memory that keeps every item it is handed and opens it again.
 function keychain(): {
+    readonly add: (context: Context, item: string, value: Value) => Promise<'kept'>;
     readonly drop: (context: Context, item: string) => Promise<void>;
     readonly forget: (context: Context) => Promise<number>;
     readonly keep: (context: Context, item: string, value: Value) => Promise<void>;
@@ -30,6 +31,10 @@ function keychain(): {
             await Promise.resolve();
         },
         forget: async () => await Promise.resolve(items.size),
+        add: async (_context, item, value) => {
+            items.set(item, value.reveal() ?? new Uint8Array());
+            return await Promise.resolve('kept');
+        },
         keep: async (_context, item, value) => {
             items.set(item, value.reveal() ?? new Uint8Array());
             await Promise.resolve();
@@ -43,10 +48,12 @@ function keychain(): {
 async function engine(): Promise<{
     readonly grant: (to: string) => Promise<void>;
     readonly machines: string[];
+    readonly made: Map<string, string>;
     readonly reach: Reach;
     readonly refuseNext: () => void;
 }> {
     const machines = ['dev', 'lab'];
+    const made = new Map<string, string>();
     const refusing = { next: false };
     const holder: { reach?: Reach } = {};
     const core = over(
@@ -59,6 +66,10 @@ async function engine(): Promise<{
             fleet: (handed) => {
                 holder.reach = handed;
                 return {
+                    creation: async (_context, machine) =>
+                        await Promise.resolve(
+                            `${machine}@${made.get(machine) ?? '20261130T000000Z'}`,
+                        ),
                     names: async () => {
                         if (refusing.next) {
                             refusing.next = false;
@@ -96,6 +107,7 @@ async function engine(): Promise<{
             await granting?.invoke(given(context), marshal({ secret: 'token', to }));
         },
         machines,
+        made,
         reach,
         refuseNext: () => {
             refusing.next = true;
@@ -163,8 +175,22 @@ describe('forgotten', () => {
         expect([thrown, await named(reach)]).toStrictEqual([
             'the machines could not be listed',
             [
-                'vault.book: {"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["dev","lab"]}]}',
+                'vault.book: {"kind":"vault-book","secrets":[{"name":"token","kind":"token","added":"2026-11-30T00:00:00Z","granted":["dev@20261130T000000Z","lab@20261130T000000Z"]}]}',
             ],
         ]);
+    });
+
+    test('a machine made again under the id of one whose cleanup failed is refused through the engine, and lab is delivered', async () => {
+        // Given - the engine, token granted to dev and lab, dev made again with nothing forgotten of the first
+        const { grant, made, reach } = await engine();
+        await grant('dev');
+        await grant('lab');
+        made.set('dev', '20261201T000000Z');
+
+        // When - both are delivered
+        const after = [await delivered(reach, 'dev'), await delivered(reach, 'lab')];
+
+        // Then - the grant left in the book reaches the first dev alone
+        expect(after).toStrictEqual(['vault.not-granted', 's3cr3t']);
     });
 });
