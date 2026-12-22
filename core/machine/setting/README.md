@@ -145,7 +145,10 @@ the value asked plans nothing and is only said.
 A wrong value or an unknown name still refuses the whole file.
 
 The way out said for a file keeps every line of it. It never moves the
-file away, since `authorized_keys` may be what lets you sign in.
+file away, since `authorized_keys` may be what lets you sign in. A
+command it names can be run again. A file that is not UTF-8 is said by
+its line numbers, and a conversion is offered only when it would spoil
+no line. A disk that fills during the apply fails its setting alone.
 
 Taking a setting back leaves an edited or missing block as it is and
 stops managing it. A line left there without its markers still works,
@@ -185,7 +188,8 @@ can give `settings.deleted-block` until `settings unset` forgets it.
 
 The writer preserves surrounding text. A last line without a line end
 gets one before the block, and keeps it once the block is taken back. It
-uses the block's requested mode. The next write removes the copy a cut
+uses the block's requested mode. A read-only file is written too, and
+stays read-only. The next write removes the copy a cut
 one left. Files are written one at a time. [Rollback](internal/application/blocks.ts)
 can fail silently. Taking back leaves edited blocks alone and can
 leave the file, even empty, and its directory behind.

@@ -69,8 +69,9 @@ const acts = {
     ],
 } as const;
 
-// value: the statuses that say a mode shuts its own user out.
+// value: the statuses that say a mode shuts its own user out, or that the disk took no write.
 const shut = new Map([
+    [82, 'room'],
     [84, 'folder'],
     [85, 'file'],
 ] as const);
@@ -106,28 +107,33 @@ export function guestFiles(machine: string, run: Run, only?: readonly string[]):
         lines: readonly string[],
         ...words: readonly string[]
     ): Promise<string> => {
-        if (only?.some((file) => file === path || file.startsWith(`${path}/`)) === false) {
-            throw new Error(`a setting writes no ${path} in a machine, only ${only.join(', ')}`);
-        }
         const ran = await inHome(machine, run, context, { lines, paths: [path], words });
         if (ran.exit !== 0) {
             throw stopped(machine, path, ran.exit, ran.output);
         }
         return ran.output;
     };
+    // invariant: a file is read, written and removed by its very name alone; a folder on its way is only made.
+    const held = (path: string, allowed: (file: string) => boolean): void => {
+        if (only?.some(allowed) === false) {
+            throw new Error(`a setting writes no ${path} in a machine, only ${only.join(', ')}`);
+        }
+    };
     const was = (path: string, there: boolean, sum: string): string => {
-        const held = there ? seen.get(sum) : nothing;
-        if (held === undefined) {
+        const bytes = there ? seen.get(sum) : nothing;
+        if (bytes === undefined) {
             throw changed.of(`${machine}: ${path}`);
         }
-        return held;
+        return bytes;
     };
     return {
         make: async (context, folder) => {
+            held(folder, (file) => file.startsWith(`${folder}/`));
             await act(context, folder, [helpers, ...acts.make]);
         },
         most,
         read: async (context, path) => {
+            held(path, (file) => file === path);
             const said = await act(context, path, [helpers, ...acts.read]);
             const bytes = decoded(`${machine}: ${path}`, said);
             const sum = await sumOf(bytes);
@@ -135,15 +141,17 @@ export function guestFiles(machine: string, run: Run, only?: readonly string[]):
             return { bytes, seen: { sum, there: true } };
         },
         remove: async (context, path, { sum, there }) => {
+            held(path, (file) => file === path);
             await act(context, path, [helpers, ...acts.remove], was(path, there, sum));
         },
         write: async (context, path, { data, mode, seen: { sum, there } }) => {
+            held(path, (file) => file === path);
             if (data.byteLength > most) {
                 throw tooLarge.of(`${machine}: ${path}`);
             }
             const permission = mode.toString(8).padStart(4, '0');
-            const held = was(path, there, sum);
-            await act(context, path, [helpers, ...acts.write], held, encoded(data), permission);
+            const before = was(path, there, sum);
+            await act(context, path, [helpers, ...acts.write], before, encoded(data), permission);
         },
     };
 }
