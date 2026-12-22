@@ -45,7 +45,7 @@ export function is(error: unknown, mode: Mode): boolean {
 export function channel(at: At): GuestRun {
     return async (context, argv) => {
         const ran = await at.opened.exec(context, at.name, argv);
-        return { errors: '', exit: ran.exit, output: ran.output };
+        return { errors: ran.errors ?? '', exit: ran.exit, output: ran.output };
     };
 }
 

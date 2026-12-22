@@ -162,6 +162,99 @@ describe('planned', () => {
         ]);
     });
 
+    test('a reviewed file cannot change or disappear before the install', async () => {
+        // Given - a local installer reviewed on a fresh machine
+        const { dev, root, shelf } = bench();
+        const path = 'script/scripts/install.sh';
+        const inline = root.library.get('script') ?? '';
+        root.library.set('script', inline.replace('run: install-it', 'from: scripts/install.sh'));
+        root.files.set(path, 'install-it\n');
+        const shown = await dev.command(...planning('script'));
+        const digest = digestOf(shown);
+
+        // When - just the last newline changes, then the file disappears
+        root.files.set(path, 'install-it');
+        const changed = await dev.command(...seeing(digest, 'script'));
+        root.files.delete(path);
+        const missing = await dev.command(...seeing(digest, 'script'));
+
+        // Then - both fail before execution or recording and the plan shows what was reviewed
+        expect(changed).toStrictEqual([2, '', `plugins.plan-changed: ${digest}`]);
+        expect(missing[2]).toContain(
+            'plugins.unfit: script: cannot read installer "scripts/install.sh"',
+        );
+        expect([
+            root.asked,
+            dev.ran.includes('/bin/sh -c install-it'),
+            await recordOf(shelf, context, 'script'),
+        ]).toStrictEqual([[], false, undefined]);
+        expect(stepsOf(shown[1])[0]?.[0]).toMatch(
+            /scripts\/install\.sh.*sha256:[0-9a-f]{64}:\n\+install-it$/u,
+        );
+    });
+
+    test.each(['inline', 'file'])(
+        'plugins install --seen refuses an edited %s script after plugins plan and runs neither command',
+        async (kind) => {
+            // Given - the plan for the original command, with both commands available to run
+            const { dev, root, shelf } = bench();
+            const inline = root.library.get('script') ?? '';
+            const from = inline.replace('run: install-it', 'from: scripts/install.sh');
+            function set(command: string): void {
+                const text = kind === 'file' ? from : inline.replace('install-it', command);
+                root.library.set('script', text);
+                if (kind === 'file') {
+                    root.files.set('script/scripts/install.sh', command);
+                }
+            }
+            set('install-it');
+            dev.answer('', 0, '/bin/sh', '-c', 'different');
+            const digest = digestOf(await dev.command(...planning('script')));
+            expect(digest).toHaveLength(16);
+
+            // When - only the installer text changes after review
+            set('different');
+            const result = await dev.command(...seeing(digest, 'script'));
+
+            // Then - no installer ran, no administrator was asked and no record was started
+            expect(result).toStrictEqual([2, '', `plugins.plan-changed: ${digest}`]);
+            expect([
+                dev.ran.filter((line) => /^\/bin\/sh -c (?:different|install-it)$/u.test(line)),
+                root.asked,
+                await recordOf(shelf, context, 'script'),
+            ]).toStrictEqual([[], [], undefined]);
+        },
+    );
+
+    test('the administrator runs the exact reviewed bytes even if the file changes during authorization', async () => {
+        // Given - a script that changes after the plan comparison
+        const { dev, root, shelf } = bench();
+        const path = 'script/scripts/install.sh';
+        const body = "set -eu\nprintf 'café'\n";
+        root.library.set(
+            'script',
+            (root.library.get('script') ?? '').replace(
+                'run: install-it',
+                'sudo: true\n              from: scripts/install.sh',
+            ),
+        );
+        root.files.set(path, body);
+        const shown = await dev.command(...planning('script'));
+        root.authorizing = () => {
+            root.files.set(path, 'different');
+        };
+
+        // Then - the command authorized, executed and recorded is the one the plan described
+        const carried = await dev.command(...seeing(digestOf(shown), 'script'));
+        expect([carried[0], carried[2]]).toStrictEqual([0, '']);
+        const command = [`/bin/sh -c ${body}`];
+        expect([root.asked, root.ran]).toStrictEqual([[command], command]);
+        const recorded = await recordOf(shelf, context, 'script');
+        expect(recorded?.names).toStrictEqual([body]);
+        expect(shown[1]).toContain(recorded?.source ?? 'missing source');
+        expect(stepsOf(carried[1])).toStrictEqual(stepsOf(shown[1]));
+    });
+
     test('a plan of a script says it cannot say its writes, and runs nothing', async () => {
         // Given - dev, and the plugin that installs by a script of its own
         const { dev } = bench();

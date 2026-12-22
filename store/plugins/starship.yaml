@@ -7,11 +7,5 @@ app:
         brew: starship
         script:
             - family: linux
-              run: |
-                  set -eu
-                  d=$(mktemp -d)
-                  trap 'rm -rf "$d"' EXIT
-                  curl --proto '=https' --proto-redir '=https' -fsSL https://starship.rs/install.sh -o "$d/install.sh"
-                  mkdir -p "$HOME/.local/bin"
-                  sh "$d/install.sh" -y -b "$HOME/.local/bin"
+              from: scripts/install.sh
               installed-if: { path: ~/.local/bin/starship }
