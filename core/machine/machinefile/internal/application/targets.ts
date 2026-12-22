@@ -1,6 +1,7 @@
 import type { Traits } from '../../../../extension/machine.ts';
 import { chosen } from '../../contract/preview.ts';
-import type { Target, Unknown } from '../../contract/preview.ts';
+import type { Change, Target, Unknown } from '../../contract/preview.ts';
+import { changedOf } from '../domain/covering.ts';
 import type { Shown } from './presses.ts';
 
 const linux = { arch: '', role: 'guest', system: 'linux', version: '' } as const;
@@ -63,7 +64,7 @@ export function unspoken(
 }
 
 // value: how the machine and its file are not the ones previewed, each part said.
-export function elsewhere(seen: Shown, file: string, facts: Traits): readonly string[] {
+export function elsewhere(seen: Shown, file: string, facts: Traits): readonly Change[] {
     const { target } = seen;
     const asked = [
         ['system', target.system, facts.system],
@@ -72,12 +73,17 @@ export function elsewhere(seen: Shown, file: string, facts: Traits): readonly st
         ['architecture', target.arch, archOf(facts.arch)],
     ] as const;
     return [
-        ...(seen.file === file ? [] : [`the preview is of ${seen.file}, not of ${file}`]),
+        ...(seen.file === file
+            ? []
+            : changedOf('target', file, `the preview is of ${seen.file}, not of ${file}`)),
         ...asked
             .filter(([, wanted, is]) => wanted !== undefined && wanted !== is)
-            .map(
-                ([part, wanted = '', is]) =>
+            .flatMap(([part, wanted = '', is]) =>
+                changedOf(
+                    'target',
+                    part,
                     `the preview is for the ${part} ${wanted}, and the machine says ${is === '' ? 'none' : is}`,
+                ),
             ),
     ];
 }
