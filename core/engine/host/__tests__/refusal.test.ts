@@ -329,13 +329,7 @@ describe('refusal', () => {
         const twice = validate({ ...e, grants: [runOnMachine, runOnMachine] });
 
         // Then - the five grants are the API's, and the repeated one is refused with the mode of the host
-        expect(grants).toStrictEqual([
-            runOnMachine,
-            hostFiles,
-            runAsRoot,
-            homeFiles,
-            keepRunning,
-        ]);
+        expect(grants).toStrictEqual([runOnMachine, hostFiles, runAsRoot, homeFiles, keepRunning]);
         expect(twice?.mode).toBe(refused);
         expect(twice?.message).toContain('is unknown, or declared twice');
     });

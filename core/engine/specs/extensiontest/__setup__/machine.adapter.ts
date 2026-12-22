@@ -141,12 +141,6 @@ export class Machine implements Handle {
         return this;
     }
 
-    // value: a machine that is stopped, and what the engine says of how it keeps it.
-    stopped(up: Partial<Turning['up']> = {}): this {
-        this.turning.up = { ...this.turning.up, runs: false, ...up };
-        return this;
-    }
-
     // value: a choice its owner made for every machine, which the switch of this one stands over.
     chosenEverywhere(on: boolean): this {
         this.turning.everywhere = on;
@@ -201,8 +195,7 @@ export class Machine implements Handle {
     readonly turnedHere = async (): Promise<boolean> => await this.turning.here();
     readonly upheld: Handle['upheld'] = async (_, keep) => await this.turning.upheld(this.#of.opt, keep);
 
-    readonly turn = async (_context: Context, on: boolean): Promise<string> =>
-        await this.turning.turn(on);
+    readonly turn: Handle['turn'] = async (_, on) => await this.turning.turn(on);
 
     readonly configuration = (): Values => {
         const declared = section(this.#of);

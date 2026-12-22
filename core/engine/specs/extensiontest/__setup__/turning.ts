@@ -12,6 +12,11 @@ export class Turning {
     // value: how the engine would keep it, a machine that runs and of which nothing was asked until told.
     up: Omit<Upheld, 'asked'> = { next: '', runs: true, why: '', word: '' };
 
+    // value: the machine is stopped, and what the engine says of how it keeps it.
+    stopped(up: Partial<Turning['up']> = {}): void {
+        this.up = { ...this.up, runs: false, ...up };
+    }
+
     // invariant: the file wins, then the switch, then the choice for every machine, then on unless `opt`.
     async on(opt = false): Promise<boolean> {
         return await Promise.resolve(this.file?.on ?? this.own ?? this.everywhere ?? !opt);

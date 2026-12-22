@@ -1,5 +1,11 @@
 import type { Extension, Grant } from '../../extension/extension.ts';
-import { homeFiles, hostFiles, keepRunning, runAsRoot, runOnMachine } from '../../extension/extension.ts';
+import {
+    homeFiles,
+    hostFiles,
+    keepRunning,
+    runAsRoot,
+    runOnMachine,
+} from '../../extension/extension.ts';
 import type { Home, Machine } from '../../extension/machine.ts';
 import { thisMac } from '../../extension/machine.ts';
 import type { Values } from '../../extension/vocabulary.ts';

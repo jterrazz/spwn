@@ -15,7 +15,6 @@ import type { Call, Extension } from '@spwn/core/extension';
 
 import { disable, enable, list } from './contract/servers.ts';
 import { servers as drawn } from './internal/application/page.ts';
-import { silences, unanswered, watch, watched } from './internal/application/watched.ts';
 import {
     checks,
     disable as disabling,
@@ -23,6 +22,7 @@ import {
     enabling as foretold,
     list as listing,
 } from './internal/application/servers.ts';
+import { silences, unanswered, watch, watched } from './internal/application/watched.ts';
 
 function calls(): readonly Call[] {
     return [

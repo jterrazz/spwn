@@ -107,13 +107,13 @@ describe('foretold', () => {
             'machines.stop',
             { machine: 'Work' },
             ['Stop Work (dev), its disk kept; what runs on it and was not saved is lost'],
-            [],
+            ['machine.machines/dev'],
         ],
         [
             'machines.stop',
             { machine: 'Rest' },
             ['Leave Rest (rest) stopped, and settle what an interrupted start left on it'],
-            [],
+            ['machine.machines/rest'],
         ],
         ['machines.edit', { machine: 'Rest', name: 'Rest' }, ['Leave Rest (rest) as it is'], []],
         [

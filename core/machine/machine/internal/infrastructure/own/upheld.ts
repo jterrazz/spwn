@@ -2,7 +2,7 @@ import type { Runner } from '../../../../../engine/system/contract/local.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import type { Book } from '../../../../../kernel/record/record.ts';
 import { Upholding } from '../../application/upholding.ts';
-import type { Asked, Upholds } from '../../application/upholding.ts';
+import type { Asked, Upholds } from '../../application/upholds.ts';
 import type { Word } from '../../domain/upheld.ts';
 import { groundOf } from './ground.ts';
 import type { Host } from './host.ts';

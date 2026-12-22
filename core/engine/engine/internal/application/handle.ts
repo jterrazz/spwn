@@ -1,6 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import { thisMac } from '../../../../extension/machine.ts';
-import type { Home, Machine, Ran, Traits } from '../../../../extension/machine.ts';
+import type { Home, Machine, Ran, Traits, Upheld } from '../../../../extension/machine.ts';
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -151,16 +151,20 @@ export function handle(given: Handed): Machine {
         turn: async (context, on) => await given.switches.own(context, machine, of.name, on),
         fileNaming: async (context) => await given.switches.fileNaming(context, machine, of.name),
         turnedHere: async (context) => await given.switches.turnedHere(context, machine, of.name),
-        upheld: async (context, keep = false) =>
-            machine === thisMac
-                ? { ...unkept, asked: false }
-                : {
-                      ...(await fleet.upheld(context, machine, keep)),
-                      asked: await keptBy(given.switches, of.name)(context, machine),
-                  },
+        upheld: async (context, keep = false) => await upheldOf(context, given, keep),
         turnedOn: async (context) => await given.switches.turnedOn(context, machine, of.name),
     };
     return opened;
+}
+
+async function upheldOf(context: Context, given: Handed, keep: boolean): Promise<Upheld> {
+    const { fleet, machine, of, switches } = given;
+    return machine === thisMac
+        ? { ...unkept, asked: false }
+        : {
+              ...(await fleet.upheld(context, machine, keep)),
+              asked: await keptBy(switches, of.name)(context, machine),
+          };
 }
 
 // value: the machines when no space gave them: none is there, and nothing runs.

@@ -82,6 +82,7 @@ const beyond = new Set([
     'series',
     'setting',
     'share',
+    'keepRunning',
     'shares',
     'sketch',
     'sought',

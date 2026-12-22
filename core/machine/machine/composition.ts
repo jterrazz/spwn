@@ -1,8 +1,8 @@
+import type { Runner } from '../../engine/system/contract/local.ts';
 import { Key } from '../../extension/key.ts';
 import { refusal } from '../../extension/strict.ts';
 import { bind } from '../../kernel/call/call.ts';
 import type { Handler, Meta } from '../../kernel/call/call.ts';
-import type { Runner } from '../../engine/system/contract/local.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Hypervisor } from '../hypervisor/contract/hypervisor.ts';
@@ -13,11 +13,12 @@ import { badMount } from './contract/modes.ts';
 import { over as fleetOver } from './internal/application/fleet.ts';
 import type { Fleet, Given } from './internal/application/fleet.ts';
 import type { Host, Machinefiles } from './internal/application/gateway/host.ts';
-import type { Upholding, Upholds } from './internal/application/upholding.ts';
 import { unlock, wake } from './internal/application/macs.ts';
 import type { Macs } from './internal/application/macs.ts';
 import type { Program } from './internal/application/program.ts';
 import type { Reaching } from './internal/application/reaching.ts';
+import type { Upholding } from './internal/application/upholding.ts';
+import type { Upholds } from './internal/application/upholds.ts';
 import { imageKey, imageOf, sizeKey, sizeOf } from './internal/domain/defaults.ts';
 import { login as worded } from './internal/domain/login.ts';
 import { unshared as kept } from './internal/domain/machine.ts';
@@ -217,26 +218,30 @@ function commanding(...given: Parameters<typeof over>): Fleet {
     return again(over(...given));
 }
 
+// value: the host of the engine's own machines, with the parts of it that are given.
+function hosted(given: Owned): OwnHost {
+    const { follow, forget, home, key, knows, locks, reach, warn } = given;
+    return Object.assign(new OwnHost(given), {
+        forget: forget === undefined ? undefined : { forget, warn },
+        follow,
+        home,
+        knows,
+        locks,
+        ssh: given.ssh,
+        unshared,
+        ...(key !== undefined &&
+            reach !== undefined && { keys: new Keyed({ own: key, reach }), reach }),
+    });
+}
+
 // value: the machines the engine makes itself, each known by its record: with key and reach, this Mac's device key is
 // put in for `admin` and proved under the pin, else a lockdown refuses and nothing is dialed; a start's keep waits for
 // the guest's sshd within its boot, and for a machine booted onto the network, for an address of its own newer than
 // the boot within `reached` milliseconds after it, 90 s when none is given (plan amendment 210); with ssh, `machines ssh` and `machines exec` reach a machine through Spwn's own ssh
 // files. A rename writes the machine's new name alone, under its id.
 export function own(given: Owned): OwnFleet {
-    const { key, reach, ssh: files } = given;
-    const host = new OwnHost(given);
-    Object.assign(host, {
-        forget: given.forget === undefined ? undefined : { forget: given.forget, warn: given.warn },
-        follow: given.follow,
-        home: given.home,
-        knows: given.knows,
-        locks: given.locks,
-        ssh: files,
-        unshared,
-    });
-    if (key !== undefined && reach !== undefined) {
-        Object.assign(host, { keys: new Keyed({ own: key, reach }), reach });
-    }
+    const { ssh: files } = given;
+    const host = hosted(given);
     const pinned = async (context: Context, name: string): Promise<string> =>
         await host.pinned(context, name);
     const reaching: Reaching | undefined = files && {
@@ -256,9 +261,7 @@ export function own(given: Owned): OwnFleet {
         warn: given.warn,
     });
     const fleet: Fleet = commanding(host, given.pages ?? [], {
-        said: async (context, id, word) => {
-            await upholding.said(context, id, word);
-        },
+        said: upholding.said.bind(upholding),
         clock: given.clock,
         booted: {
             dial: async (context, name, print) => await host.dialBooted(context, name, print),

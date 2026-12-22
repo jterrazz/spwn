@@ -53,39 +53,35 @@ describe('upheld', () => {
         expect([isDue(tried, 0), isDue(tried, 24 * 60 * minute + 1)]).toStrictEqual([true, false]);
     });
 
-    test.each([
-        ['plugged in with room', { memory: 16_384, power: plugged }, [4096], 4096, undefined],
-        ['the last megabyte', { memory: 12_288, power: plugged }, [4096], 4096, undefined],
-        ['one megabyte short', { memory: 12_287, power: plugged }, [4096], 4096, 'too little memory'],
-        [
-            'on battery at 21%',
-            { memory: 16_384, power: { battery: true, percent: 21 } },
-            [],
-            4096,
-            undefined,
-        ],
-        [
-            'on battery at 20%',
-            { memory: 16_384, power: { battery: true, percent: 20 } },
-            [],
-            4096,
-            'this Mac is on its battery, at 20% or less',
-        ],
-        ['power unread', { memory: 16_384 }, [], 4096, 'whether this Mac is plugged in'],
-        ['memory unread', { power: plugged }, [], 4096, 'the memory of this Mac'],
-        [
-            'a running machine unread',
-            { memory: 16_384, power: plugged },
-            [undefined],
-            4096,
-            'the memory of this Mac',
-        ],
-    ])('testWhatAStartWaitsFor: %s', (_, ground, running, wanted, said) => {
-        // When - a start nobody watches is judged
-        const waits = waitsFor(ground, { running, wanted });
+    test('testWhatAStartWaitsFor: too little memory left, a low battery with no plug, or either unread', () => {
+        // Given - grounds of a Mac, each with the memory its running machines have, for a machine of 4 GB
+        const low = { battery: true, percent: 20 };
+        const grounds = [
+            [{ memory: 16_384, power: plugged }, [4096]],
+            [{ memory: 12_288, power: plugged }, [4096]],
+            [{ memory: 12_287, power: plugged }, [4096]],
+            [{ memory: 16_384, power: { ...low, percent: 21 } }, []],
+            [{ memory: 16_384, power: low }, []],
+            [{ memory: 16_384 }, []],
+            [{ power: plugged }, []],
+            [{ memory: 16_384, power: plugged }, [undefined]],
+        ] as const;
 
-        // Then - it waits for the one reason, or for none
-        expect(waits?.startsWith(said ?? '-')).toBe(said === undefined ? undefined : true);
+        // When - a start nobody watches is judged on each
+        const waits = grounds.map(([ground, running]) =>
+            waitsFor(ground, { running, wanted: 4096 }),
+        );
+
+        // Then - the last megabyte and 21% are enough, and each other ground says its own reason
+        const [room, exact, short, enough, battery, power, memory, machine] = waits;
+        expect([room, exact, enough]).toStrictEqual([undefined, undefined, undefined]);
+        expect(short).toStartWith('too little memory');
+        expect(battery).toStartWith('this Mac is on its battery, at 20% or less');
+        expect(power).toStartWith('whether this Mac is plugged in');
+        expect([memory, machine]).toStrictEqual([
+            'the memory of this Mac or of its machines could not be read',
+            'the memory of this Mac or of its machines could not be read',
+        ]);
     });
 
     test('testWhatTheMacSaysIsReadOrNotRead: the source, the charge and the memory, and nothing guessed', () => {

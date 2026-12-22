@@ -159,6 +159,10 @@ function keeping(name: string, { runs }: Upheld): string {
         : `Start nothing now: ${name} is stopped, and is kept running from its next start`;
 }
 
+function wording(name: string, { runs, word }: Upheld): readonly string[] {
+    return runs && word !== 'running' ? [`the last word on ${name}: run`] : [];
+}
+
 // invariant: an enable foretold is refused where the enable is: by a check that is none, and by a file that says off.
 // It asks nothing of the machine, and says when Spwn starts it.
 export async function enabling(
@@ -187,7 +191,7 @@ export async function enabling(
         ],
         writes: [
             ...(on && own ? [] : [`the switch of servers on ${name}: on`]),
-            ...(held.runs && held.word !== 'running' ? [`the last word on ${name}: run`] : []),
+            ...wording(name, held),
             ...(input.check === '' ? [] : [`servers.${checks}/${name}`]),
         ],
     };

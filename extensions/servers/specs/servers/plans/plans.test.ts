@@ -88,7 +88,8 @@ describe('plans', () => {
 
     test('a machine that is stopped is foretold left stopped, and kept from its next start', async () => {
         // Given - a machine that is stopped
-        const machine = newMachine('web', servers()).stopped();
+        const machine = newMachine('web', servers());
+        machine.turning.stopped();
 
         // When - an enable is foretold
         const plan = await planned(machine);

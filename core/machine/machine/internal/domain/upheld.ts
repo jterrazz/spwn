@@ -82,7 +82,10 @@ const gigabytes = (megabytes: number): string => `${String(Math.round(megabytes 
 // would leave the Mac less than its own share of memory, and while either could not be read. A wait is no try.
 export function waitsFor(
     ground: Ground,
-    given: { readonly running: readonly (number | undefined)[]; readonly wanted: number | undefined },
+    given: {
+        readonly running: readonly (number | undefined)[];
+        readonly wanted: number | undefined;
+    },
 ): string | undefined {
     const { memory, power } = ground;
     if (power === undefined) {

@@ -1,11 +1,11 @@
 import { background, withMaintenance } from '../../../../../kernel/confirmation/context.ts';
 import { Upholding } from '../../../internal/application/upholding.ts';
-import type { Asked, Upholds } from '../../../internal/application/upholding.ts';
+import type { Asked, Upholds } from '../../../internal/application/upholds.ts';
 import type { Word } from '../../../internal/domain/upheld.ts';
 
 const minute = 60_000;
 
-type Guest = { asked: boolean; id: string; memory: number; runs: boolean; word?: Word };
+type Guest = { asked: boolean; id: string; memory: number; runs: boolean; word?: undefined | Word };
 
 // value: a Mac of the proof: its clock, moved by hand, its machines, its memory, whether its engine is held by an act,
 // what each start does, and what was started, told and written.
@@ -30,9 +30,12 @@ class Bench {
         const given: Upholds = {
             asked: async () =>
                 await Promise.resolve(
-                    this.guests.map(
-                        ({ id, word }): Asked => ({ creation: `${id}@1`, id, name: id, word }),
-                    ),
+                    this.guests.map(({ id, word }): Asked => ({
+                        creation: `${id}@1`,
+                        id,
+                        name: id,
+                        word,
+                    })),
                 ),
             clock: () => new Date(this.at),
             ground: async () =>
@@ -86,13 +89,10 @@ class Bench {
         this.at += minutes * minute;
         const before = this.events.length;
         const context = withMaintenance(background(), (work) => {
-            if (this.busy) {
-                return undefined;
+            if (!this.busy) {
+                this.events.push(`turn ${String(work?.includes('kept running'))}`);
             }
-            this.events.push(`turn ${String(work?.includes('kept running'))}`);
-            return () => {
-                this.events.push('turn over');
-            };
+            return this.busy ? undefined : () => this.events.push('turn over');
         });
         await this.upholding.tick(
             context,

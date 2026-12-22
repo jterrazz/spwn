@@ -209,6 +209,13 @@ function fleetOf(
             return fleet.machines.filter((one) => !absent.has(one.state)).map((one) => one.id);
         },
         reaching: (project) => fleetOf(host, pages, { ...given, project }, proved),
+        ...running(machines),
+    };
+}
+
+// value: what the engine does of the running of one machine: a command run on it, its start, its stop, its system.
+function running(machines: Machines): Pick<Fleet, 'run' | 'start' | 'stop' | 'system'> {
+    return {
         run: async (context, name, command) => await machines.run(context, name, command),
         start: async (context, id) => {
             const started = await machines.starting(context, { name: id });

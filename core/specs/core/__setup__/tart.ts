@@ -71,7 +71,7 @@ function asks(double: Machine, args: readonly string[]): Ran {
 }
 
 // value: whether the double lists a machine, and running: its own word, whatever the proof's guests are.
-function listed(double: Machine, name: string): boolean | undefined {
+export function listed(double: Machine, name: string): boolean | undefined {
     const found: unknown = JSON.parse(asks(double, ['list', '--format', 'json']).output);
     if (!Array.isArray(found)) {
         return undefined;

@@ -21,40 +21,8 @@ import {
     untried,
     waitsFor,
 } from '../domain/upheld.ts';
-import type { Ground, Tried, Word } from '../domain/upheld.ts';
-
-// value: a machine as its record says it: its id, its name, its creation and the last word its owner said of it.
-export type Asked = {
-    readonly creation: string;
-    readonly id: string;
-    readonly name: string;
-    readonly word?: Word | undefined;
-};
-
-// value: what keeps machines running: the clock; the records; the machines as what runs them says them now; the memory
-// one is given, in megabytes; what this Mac says of its power and its memory; the start of one, the one its owner's own
-// start runs; the word said of one; the line of the journal; and the notice told its owner.
-export type Upholds = {
-    readonly asked: (context: Context) => Promise<readonly Asked[]>;
-    readonly clock: () => Date;
-    readonly ground: (context: Context) => Promise<Ground>;
-    readonly journal?:
-        | ((
-              context: Context,
-              name: string,
-              ended: unknown,
-              detail: { readonly actor: 'upkeep' },
-          ) => Promise<void>)
-        | undefined;
-    readonly machines: (context: Context) => Promise<readonly Machine[]>;
-    readonly say: (context: Context, id: string, word: Word) => Promise<void>;
-    readonly sized: (context: Context, id: string) => Promise<number | undefined>;
-    readonly start: (context: Context, id: string) => Promise<unknown>;
-    readonly warn?: ((title: string, body: string) => void) | undefined;
-};
-
-// value: whether an extension that may ask it keeps the machine of that id running, as its switch says there.
-export type Asks = (context: Context, id: string) => Promise<boolean>;
+import type { Tried, Word } from '../domain/upheld.ts';
+import type { Asked, Asks, Upholds } from './upholds.ts';
 
 type Found = { readonly repair: string; readonly says: string };
 type Tell = (said: string) => void;
@@ -174,7 +142,8 @@ export class Upholding {
         if (!there || !still.some((each) => each.creation === one.creation)) {
             return;
         }
-        const sized = async (id: string) => await this.#given.sized(context, id).catch(() => undefined);
+        const sized = async (id: string) =>
+            await this.#given.sized(context, id).catch(() => undefined);
         const waits = waitsFor(await this.#given.ground(context), {
             running: await Promise.all([...running].map(sized)),
             wanted: await sized(one.id),
@@ -218,7 +187,7 @@ export class Upholding {
             return;
         }
         this.#tried.set(one.creation, { ...tried, told: true });
-        this.#given.warn?.(`${one.name} does not stay up`, down(tried));
+        this.#given.warn?.(`${one.name} does not stay up`, unsteady(tried));
     }
 
     #of(one: Asked): Tried {
@@ -253,8 +222,11 @@ export class Upholding {
     // first tries are made.
     async down(context: Context, id: string): Promise<readonly Found[]> {
         const one = await this.#record(context, id);
-        const tried = one === undefined ? undefined : this.#tried.get(one.creation);
-        if (one === undefined || one.word !== 'running' || tried === undefined || tried.up !== undefined) {
+        if (one?.word !== 'running') {
+            return [];
+        }
+        const tried = this.#tried.get(one.creation);
+        if (tried === undefined || tried.up !== undefined) {
             return [];
         }
         if (tried.waits !== undefined) {
@@ -269,7 +241,7 @@ export class Upholding {
             ? [
                   {
                       repair: `next try at ${clockOf(new Date(tried.due))}; to repair it now, read \`spwn machines logs ${one.name}\`, then run \`spwn machines start ${one.name}\``,
-                      says: `it is kept running and does not stay up: ${down(tried)}`,
+                      says: `it is kept running and does not stay up: ${unsteady(tried)}`,
                   },
               ]
             : [];
@@ -294,6 +266,6 @@ function runningOf(machines: readonly Machine[]): ReadonlySet<string> {
     return new Set(machines.filter((one) => one.state === 'running').map((one) => one.id));
 }
 
-function down(tried: Tried): string {
+function unsteady(tried: Tried): string {
     return `${reasonOf(tried)}. Spwn goes on trying every hour`;
 }

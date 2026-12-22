@@ -269,10 +269,11 @@ describe('exposed', () => {
         // When - the tab is drawn, and its switch pressed
         const said: boolean[] = [];
         await component.render(
-            drawn(<Tab machine="web-server" />, fixture(), heard(), { shell }),
+            drawn(<Tab machine="web-server" />, fixture(), { ...heard(), shell }),
             async (visitor) => {
                 await visitor.see(content('Servers come back only while Spwn is open'));
                 said.push(true);
+                // testId: a switch has the role `switch`, which the visitor does not name
                 await visitor.click(testId('open-at-login'));
                 await visitor.see(content('once you log in'));
                 said.push(true);

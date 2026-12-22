@@ -1,9 +1,14 @@
-import { defineExtension } from '../../../extension/bind.ts';
-import { keepRunning } from '../../../extension/extension.ts';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { defineExtension, keepRunning } from '../../../extension/extension.ts';
+import { leaf } from '../../../kernel/configuration/place.ts';
 import { background, withMaintenance } from '../../../kernel/confirmation/context.ts';
+import { debian } from '../__setup__/library.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
 import { devAndLab } from '../__setup__/steps.ts';
+import { listed } from '../__setup__/tart.ts';
 
 const minute = 60_000;
 
@@ -25,6 +30,9 @@ const mac = (percent: number): ((line: string) => string | undefined) => {
         })[line];
 };
 
+// value: the configuration of a Linux guest of 4 GB, where the engine reads its size.
+const sized = '{"os":"linux","cpuCount":4,"memorySize":4294967296}';
+
 type Kept = { readonly on: Fleet; readonly tick: (minutes?: number) => Promise<void> };
 
 // value: `dev` running and `lab` stopped on a Mac of 64 GB, and a tick of the engine's beats on a clock moved by hand.
@@ -33,12 +41,16 @@ async function kept(percent = 100): Promise<Kept> {
     const on = await fleet(devAndLab, {
         extensions: [keeper],
         guests: {
-            answers: () => ({ errors: '', exit: 0, output: '' }),
-            boots: true,
+            ...debian([]),
             says: mac(percent),
         },
         world: { clock: { now: () => new Date(at) } },
     });
+    for (const { name } of devAndLab) {
+        const folder = join(on.home, leaf, 'vms/vms', name);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, 'config.json'), sized, { mode: 0o600 });
+    }
     return {
         on,
         tick: async (minutes = 1) => {
@@ -53,11 +65,9 @@ function crashed(on: Fleet, name: string): void {
     on.double.run({ argv: ['tart', 'stop', '--timeout', '0', name] });
 }
 
-async function running(on: Fleet): Promise<readonly string[]> {
-    const [, listed] = await on.run('machines', 'list', '--json');
-    const read = JSON.parse(listed) as { machines: { name: string; state: string }[] };
-    return read.machines.filter((one) => one.state === 'running').map((one) => one.name);
-}
+// value: the machines the hypervisor itself says run.
+const running = (on: Fleet): readonly string[] =>
+    devAndLab.map((one) => one.name).filter((name) => listed(on.double, name) === true);
 
 describe('upheld', () => {
     afterEach(released);
@@ -70,11 +80,11 @@ describe('upheld', () => {
 
         // When - it stops by itself, and the engine looks
         crashed(on, 'lab');
-        const down = await running(on);
+        const down = running(on);
         await tick();
 
         // Then - it runs again
-        expect([down, await running(on)]).toStrictEqual([['dev'], ['dev', 'lab']]);
+        expect([down, running(on)]).toStrictEqual([['dev'], ['dev', 'lab']]);
     });
 
     test('testAMachineItsOwnerStoppedStaysStopped: a stop is the last word, whatever time passes', async () => {
@@ -90,7 +100,7 @@ describe('upheld', () => {
         }
 
         // Then - it is still stopped
-        expect(await running(on)).toStrictEqual(['dev']);
+        expect(running(on)).toStrictEqual(['dev']);
     });
 
     test('testAMachineFromBeforeIsNotStartedByItself: a machine kept but never started since is left stopped', async () => {
@@ -102,7 +112,7 @@ describe('upheld', () => {
         await tick();
 
         // Then - nothing started it
-        expect(await running(on)).toStrictEqual(['dev']);
+        expect(running(on)).toStrictEqual(['dev']);
     });
 
     test('testAMachineNoSwitchKeepsIsLeft: a machine started and crashed, kept by nothing, stays stopped and is asked nothing', async () => {
@@ -115,7 +125,7 @@ describe('upheld', () => {
         await tick();
 
         // Then - it is left stopped
-        expect(await running(on)).toStrictEqual(['dev']);
+        expect(running(on)).toStrictEqual(['dev']);
     });
 
     test('testALowBatteryIsSaidAsANeed: a kept machine that waits is listed with what it waits for', async () => {
@@ -130,7 +140,7 @@ describe('upheld', () => {
         const [, needs] = await on.run('needs', 'list');
 
         // Then - it is stopped, and says why
-        expect([await running(on), needs.includes('this Mac is on its battery')]).toStrictEqual([
+        expect([running(on), needs.includes('this Mac is on its battery')]).toStrictEqual([
             ['dev'],
             true,
         ]);

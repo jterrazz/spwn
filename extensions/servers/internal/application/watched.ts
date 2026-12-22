@@ -22,7 +22,11 @@ export async function watch(context: Context, machine: Machine, at: Date): Promi
         return;
     }
     const health = await asked(context, machine, check);
-    await remember(context, machine, watched, { at: at.toISOString(), check: shown(check), health });
+    await remember(context, machine, watched, {
+        at: at.toISOString(),
+        check: shown(check),
+        health,
+    });
 }
 
 // invariant: one silent check is no need: the last three of the check it has now must all be silent, the newest of

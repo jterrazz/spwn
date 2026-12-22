@@ -186,8 +186,10 @@ describe('servers', () => {
         // Given - a server that is stopped, waiting for its next try, and one its owner stopped
         const next = '2026-12-22T14:05:00.000Z';
         const why = 'it started, then stopped again by itself';
-        const down = web().stopped({ next, why, word: 'running' });
-        const left = web().stopped({ word: 'stopped' });
+        const down = web();
+        down.turning.stopped({ next, why, word: 'running' });
+        const left = web();
+        left.turning.stopped({ word: 'stopped' });
         await enabled(down, '');
         await enabled(left, '');
 
@@ -230,7 +232,8 @@ describe('servers', () => {
         const found: number[] = [];
         const watch = async (): Promise<void> => {
             await job?.run(background(), machine, new Date(machine.now()));
-            found.push((await check?.read(background(), machine))?.length ?? -1);
+            const needs = await check?.read(background(), machine);
+            found.push(needs?.length ?? -1);
         };
 
         // When - it is asked three times, then given a check that answers and asked again

@@ -8,12 +8,14 @@ import type { Route } from '../../../../../../application/routes/route.ts';
 import { Waiting } from '../../../parts/wait.tsx';
 import { PageGiven } from '../../../shell/context.tsx';
 
-// value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said, the works that failed.
+// value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said, the works that failed;
+// value: and the shell of the app it is drawn in, none in a page alone.
 export type Heard = {
     readonly asked: Act[];
     readonly failed: unknown[];
     readonly opened: Route[];
     readonly said: string[];
+    readonly shell?: Shell;
 };
 
 export function heard(): Heard {
@@ -21,12 +23,7 @@ export function heard(): Heard {
 }
 
 // invariant: the fake answers with the name when asked to type it, otherwise with yes.
-export function drawn(
-    children: ReactNode,
-    fleet: Fleet,
-    got: Heard,
-    { route, shell }: { readonly route?: Route; readonly shell?: Shell } = {},
-): ReactElement {
+export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Route): ReactElement {
     const ask: Ask = async (act) => {
         got.asked.push(act);
         await Promise.resolve();
@@ -52,7 +49,7 @@ export function drawn(
                 open: routed,
                 route: route ?? { page: 'extensions' },
                 tabs: [],
-                ...(shell === undefined ? {} : { shell }),
+                ...(got.shell === undefined ? {} : { shell: got.shell }),
             }}
         >
             <Waiting />

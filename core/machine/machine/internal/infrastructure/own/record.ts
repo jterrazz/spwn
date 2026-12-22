@@ -51,7 +51,10 @@ const networks = enumOf(
 );
 
 const words = enumOf(
-    { says: 'that it run, so a machine kept running is started again when it stops', value: 'running' },
+    {
+        says: 'that it run, so a machine kept running is started again when it stops',
+        value: 'running',
+    },
     { says: 'that it be stopped, so nothing starts it but its owner', value: 'stopped' },
 );
 
