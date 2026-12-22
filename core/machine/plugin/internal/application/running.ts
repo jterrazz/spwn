@@ -23,6 +23,7 @@ import {
 import { brewed } from '../domain/method.ts';
 import { checked, signedOutStep, still } from './exact.ts';
 import { asUser, titleOf } from './guarding.ts';
+import { heard } from './hearing.ts';
 import type { Act } from './planning.ts';
 import { errorOf } from './reading.ts';
 import type { Handed } from './reading.ts';
@@ -94,13 +95,14 @@ function unsupervised(error: unknown): boolean {
 
 async function ranOf(context: Context, given: Execution, act: Act): Promise<Ran> {
     if (act.step.root()) {
-        return await given.root(context, act.step);
+        return heard(context, act, await given.root(context, act.step));
     }
     const { confine } = given.handed;
     if (given.mac && confined(act) && confine !== undefined) {
-        return await given.machine.run(context, ...confine(act.step.run()));
+        const words = confine(act.step.run());
+        return heard(context, act, await given.machine.run(context, ...words));
     }
-    return await given.machine.run(context, ...act.step.run());
+    return heard(context, act, await given.machine.run(context, ...act.step.run()));
 }
 
 // value: one step as an answer says it, a plan's and a step that ran alike: the words a person approves, whether it

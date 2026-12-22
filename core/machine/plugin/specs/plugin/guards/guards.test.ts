@@ -12,6 +12,7 @@ import {
     installing,
     recordOf,
     removal,
+    scriptSum,
     Shelf,
     simulates,
 } from '../__setup__/bench.ts';
@@ -326,7 +327,7 @@ describe('guards', () => {
             dev.ran.includes('/bin/sh -c install-it'),
             [...rows.keys()],
         ]).toStrictEqual([
-            'plugins.unknown-writes: script: run the install script of script: it runs a script, whose writes are not declared',
+            `plugins.unknown-writes: script: run the install script of script:\ninline command from plugin ${scriptSum}:\n+install-it: it runs a script, whose writes are not declared`,
             false,
             [],
         ]);

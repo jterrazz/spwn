@@ -10,16 +10,18 @@ import {
     object,
     optional,
     orOne,
+    pattern,
     required,
     rule,
+    string,
     unique,
 } from '../kernel/schema/schema.ts';
 import type { Type } from '../kernel/schema/schema.ts';
 import { filled } from './words.ts';
 
-// value: a script that installs an app: fetched from `url` or written as `run`, one of the two; a fetched one names
-// the shell it is written for, `sh` when it names none (plan amendment 203 (a)).
+// value: the installer comes from a URL, a file in the plugin or an inline command.
 export type Script = {
+    readonly from?: string;
     readonly url?: string;
     readonly run?: string;
     readonly shell?: 'bash' | 'sh' | undefined;
@@ -80,7 +82,13 @@ export type Manager = {
 // value: a key of `install:` a manager plugin may bring.
 export type Managed = 'apt' | 'brew' | 'bun' | 'cask' | 'mas' | 'mise' | 'uv';
 
-const source = exactlyOne('source', 'is fetched from a `url` or written as a `run`');
+const source = exactlyOne('source', 'uses a `url`, a file `from` the plugin or an inline `run`');
+const installer = string(
+    pattern(
+        '^scripts/install(-(macos|linux|debian))?[.]sh$',
+        'an install script such as `scripts/install.sh` or `scripts/install-linux.sh`',
+    ),
+);
 const seen = exactlyOne(
     'seen',
     'is seen by one `command` on the PATH, one `path` on the machine or one `script` that answers 0',
@@ -134,10 +142,16 @@ const scripted: Type<Scripted> = object(
             effect,
         ),
         url: arm(source, filled, 'The address the script is fetched from, then run.', effect),
+        from: arm(
+            source,
+            installer,
+            'A file in the plugin, read into the plan and run by `/bin/sh -c`. Use `scripts/install.sh` or add the system suffix `-linux`, `-debian` or `-macos` before `.sh`.',
+            effect,
+        ),
         run: arm(source, filled, 'The command line run as it is written.', effect),
         shell: optional(
             shells,
-            'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; a script written as `run` names none.',
+            'The shell a script fetched from its address is run by, handed its bytes: `sh` when none is named, or `bash`; omit this for `run` and `from`.',
             effect,
         ),
         'installed-if': required(

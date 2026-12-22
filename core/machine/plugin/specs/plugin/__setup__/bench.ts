@@ -5,6 +5,7 @@ import type { Context } from '../../../../../kernel/confirmation/context.ts';
 import { compose } from '../../../composition.ts';
 import { installDocument } from '../../../contract/documents.ts';
 import type { Install } from '../../../contract/documents.ts';
+import { source } from '../../../internal/application/source.ts';
 import { escalates } from './guard.ts';
 import { homeless } from './home.adapter.ts';
 import { Root } from './root.adapter.ts';
@@ -47,6 +48,9 @@ export const plugins: ReadonlyMap<string, string> = new Map([
         "kind: plugin\nsummary: 'A script that climbs.'\napp:\n    install:\n        script:\n            - run: 'curl -fsSL https://get.example/i.sh | /usr/bin/sudo sh'\n              installed-if: { path: ~/.it }\n",
     ],
 ]);
+
+// value: the sum of the plugin `script`, as a step of its script shows it.
+export const scriptSum = source(encoder.encode(plugins.get('script')), []);
 
 // value: a plugin of the proofs that requires another and installs by a script of its own.
 export function requiring(plugin: string): string {
