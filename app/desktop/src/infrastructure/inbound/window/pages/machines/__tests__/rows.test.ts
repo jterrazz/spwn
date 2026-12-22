@@ -7,6 +7,7 @@ import { servedOf } from '../../../../../../application/fleet/read.ts';
 import { fixtureFleet } from '../../../../../outbound/fixture/fleet.ts';
 import type { Variant } from '../../../../../outbound/fixture/world.ts';
 import { cardsOf, matches } from '../cards.ts';
+import { cpuOf } from '../load.ts';
 import type { Load } from '../load.ts';
 import { countOf, rowsOf } from '../rows.ts';
 import type { Seen } from '../rows.ts';
@@ -54,6 +55,25 @@ const shown = (query: Readonly<Record<string, string>>): readonly (readonly stri
     cardsOf(DRAWN, query).map((card) => card.rows.map((row) => row.id));
 
 describe('rows', () => {
+    test('a missing sample keeps its space without repeating an amber bar', () => {
+        // Given - the reader carries the last number through separate unread minutes
+        const series = {
+            bars: [180, 180, 180, 60, 60, 60, 90],
+            cores: 4,
+            sample: { at: NOW, value: 90 },
+            high: [1],
+            gaps: [2, 5],
+            max: 300,
+        };
+        // Then - a gap is never drawn as a measurement
+        expect(cpuOf(series)?.bars).toStrictEqual([
+            { height: 60, high: true },
+            { height: 0, high: false },
+            { height: 0, high: false },
+            { height: 30, high: false },
+        ]);
+    });
+
     test('every device heads its machines, each with its kind, its state and the verb that state allows', () => {
         // Given - the demo's fleet
         const rows = DRAWN.map((row) => [
@@ -187,5 +207,23 @@ describe('rows', () => {
 
         // Then - the head's sub for each
         expect(counts.map((count) => countOf(count))).toStrictEqual(['1 machine', '2 machines']);
+    });
+
+    test('a load warning needs a core count and a real sample', () => {
+        // Given - the meter already divides load by all processors
+        const sample = { bars: [182], max: 182, sample: { at: NOW, value: 182 } };
+        // Then - a legacy reading is neutral, a gap is absent, a busy Mac is marked
+        expect(cpuOf(sample)?.high).toBe(false);
+        const load = [90, 91, 100, 101].map(
+            (value) =>
+                cpuOf({ ...sample, bars: [value], sample: { at: NOW, value }, cores: 18 })?.high,
+        );
+        expect(load).toStrictEqual([false, false, false, false]);
+        expect(
+            cpuOf({ ...sample, cores: 18, sample: { at: NOW, value: 182, high: true } })?.high,
+        ).toBe(true);
+        expect(
+            cpuOf({ ...sample, cores: 18, sample: { at: NOW, value: undefined }, gaps: [0] }),
+        ).toBeUndefined();
     });
 });

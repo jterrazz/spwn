@@ -71,7 +71,7 @@ describe('page', () => {
         expect(
             result.html.text.match(/<th><span class="vh-only">Machine<\/span><\/th>/gu),
         ).toHaveLength(2);
-        expect(result.html.text).toContain('<th>Machine</th>');
+        expect(result.html.text).toMatch(/<th>Machine<\/th>[\s\S]*<span class="l">Load<\/span>/u);
         expect(result.errors.text).toBe('');
     });
 
@@ -226,5 +226,16 @@ describe('page', () => {
         expect(result.html.text).not.toContain('class="spark sm"');
         expect(result.html.text).not.toContain('class="hfrac"');
         expect(result.html.text).not.toContain('class="bm"');
+    });
+
+    test('explains the load next to the machine', async () => {
+        // Given - the only machine is the measuring Mac
+        at('#/machines');
+        const result = await component.render(machines(undefined, 'real'), async (visitor) => {
+            await visitor.see(heading('Machines'));
+        });
+        // Then - a load above capacity is explained
+        expect(result.content.text).toContain('Overloaded');
+        expect(result.content.text).toContain('100%');
     });
 });

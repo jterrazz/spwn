@@ -78,7 +78,12 @@ describe('key', () => {
             failedAgain,
             unknown,
         ]).toStrictEqual([
-            [['set motd to hi', ['.motd']]],
+            [
+                [
+                    'set motd to hi\n.motd\n+ # >>> spwn setting motd >>>\n+ hi\n+ # <<< spwn setting motd <<<',
+                    ['.motd'],
+                ],
+            ],
             '',
             `${his}# >>> spwn setting motd >>>\nhi\n# <<< spwn setting motd <<<\n`,
             [],
@@ -101,6 +106,7 @@ describe('key', () => {
         const { 1: stillKept } = await store.get('dev', 'motd');
 
         // Then - motd alone is taken back, and its file is his again
+        expect(prepared?.removes[0]?.steps[0]?.does()).toContain('- hi');
         expect([
             prepared?.removes.map((one) => one.item),
             failed,

@@ -146,7 +146,7 @@ describe('page', () => {
         const seen: string[] = [];
         await component.render(library(asked, 'drawn', seen), async (visitor) => {
             await visitor.see(content('Jobs · 12'));
-            await visitor.click(button('Spawn'));
+            await visitor.click(button("Spawn Software developer's computer"));
         });
 
         // Then - the spawn sheet is opened on that Machinefile, no act was asked, and the page stayed the Library
@@ -189,7 +189,7 @@ describe('page', () => {
 
         // Then - the act asked updates the macOS image, by the command its confirmation shows
         expect(lineOf(asked.acts[0])).toBe('spwn-next images update macos-tahoe-base');
-        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*Up to date\s*4.GB/u);
+        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*On this device\s*4.GB/u);
         expect(result.content.text).toContain('Nothing uses it');
     });
 
@@ -249,15 +249,9 @@ describe('page', () => {
         // Then - no plan, no check, no spec drawn from the fixture
         expect(result.content.text).not.toContain('Creates a Linux machine');
         expect(result.content.text).not.toContain('Disk encryption');
-        expect(result.content.text).toContain(
-            'Spwn does not read what this Machinefile installs yet.',
-        );
-        expect(result.content.text).toContain(
-            'Spwn does not read what this Machinefile checks yet.',
-        );
-        expect(result.content.text).toContain(
-            'Spwn does not read what this Machinefile asks of a machine yet.',
-        );
+        expect(result.content.text).toContain('Source');
+        expect(result.content.text).toContain('machinefile');
+        expect(result.content.text).not.toContain('What the agent gets');
     });
 
     test('a Library never answered draws bones under its head, never the empty state', async () => {

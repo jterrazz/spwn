@@ -1,8 +1,8 @@
-import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
+import { latest, sparkOf, through } from '../../parts/activity.ts';
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
@@ -15,47 +15,46 @@ export function lastSeen(around: Around): string | undefined {
         : undefined;
 }
 
-// value: a spark keeps every other bar of its series, each at least 6 % high, amber past 80 % of a CPU.
-function sparkOf(
-    series: Series,
-    high: boolean,
-): readonly { readonly height: number; readonly high: boolean }[] {
-    return series.bars
-        .filter((_, at) => at % 2 === 0)
-        .map((value) => ({
-            height: Math.max(6, (value / series.max) * 100),
-            high: high && value > 80,
-        }));
-}
-
 export const place = (seat: Seat) => (seat.kind === 'device' ? seat.device : seat.machine);
 
 export function cpuOf(around: Around): Body {
-    const cpus = servedOf(place(around.seat).cpus);
+    const cpus = around.cpu?.cores ?? servedOf(place(around.seat).cpus);
     const cores = cpus === undefined ? {} : { line: `${String(cpus)} cores` };
-    const last = around.cpu?.bars.at(-1);
+    const last = latest(around.cpu);
     if (!isRunning(around.seat) || around.state.key === 'silent') {
         const line = around.state.key === 'stopped' ? 'Stopped' : lastSeen(around);
         return { kind: 'figure', ...(line === undefined ? {} : { line }) };
     }
-    if (around.cpu === undefined || last === undefined) {
+    if (around.cpu === undefined) {
         return { kind: 'figure', ...cores };
     }
     return {
-        figure: String(Math.round(last)),
         kind: 'figure',
-        ...cores,
+        ...(last === undefined
+            ? { line: through(around.cpu, around.now) }
+            : {
+                  figure: String(Math.round(last)),
+                  ...(around.cpu.sample?.high === true ? { high: true } : {}),
+                  ...cores,
+              }),
         spark: sparkOf(around.cpu, true),
         unit: '%',
     };
 }
 
+function memorySize(around: Around) {
+    return (
+        servedOf(place(around.seat).memory) ??
+        (around.memory?.max === 0 ? undefined : around.memory?.max)
+    );
+}
+
 export function memoryOf(around: Around): Body {
-    const size = servedOf(place(around.seat).memory);
+    const size = memorySize(around);
     if (size === undefined) {
         return { kind: 'figure' };
     }
-    const last = around.memory?.bars.at(-1);
+    const last = latest(around.memory);
     if (!isRunning(around.seat)) {
         return {
             figure: String(size),
@@ -67,8 +66,13 @@ export function memoryOf(around: Around): Body {
     return {
         ...(last === undefined ? {} : { figure: num(Math.round(last)) }),
         kind: 'figure',
-        line: `held for it on ${around.seat.device.name}`,
-        ...(around.memory === undefined ? {} : { spark: sparkOf(around.memory, false) }),
+        line:
+            last === undefined && around.memory
+                ? through(around.memory, around.now)
+                : around.seat.kind === 'device'
+                  ? 'In use'
+                  : `held for it on ${around.seat.device.name}`,
+        ...(around.memory && around.memory.max > 0 ? { spark: sparkOf(around.memory, false) } : {}),
         unit: `of ${gb(size)}`,
     };
 }
@@ -78,8 +82,8 @@ const FULL = 0.85;
 
 export function diskOf(around: Around): Body {
     const [free, total] = [
-        servedOf(place(around.seat).diskFree),
-        servedOf(place(around.seat).disk),
+        around.cpu?.disk?.free ?? servedOf(place(around.seat).diskFree),
+        around.cpu?.disk?.total ?? servedOf(place(around.seat).disk),
     ];
     if (free === undefined || total === undefined) {
         const line = lastSeen(around);

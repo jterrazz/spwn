@@ -60,7 +60,7 @@ async function storageHere() {
     );
 
     expect(result.content.text).toContain(
-        'is not read yet: no engine call serves what its disk holds',
+        'Spwn could not read what its disk holds on development-linux.',
     );
     expect(result.content.text).not.toContain('spwn storage free');
     expect(result.content.text).not.toContain('spwn-next storage free');
@@ -105,7 +105,7 @@ describe('extension', () => {
 
         // Then - two charts of 60 bars, 24 h pressed, its setting below
         expect(result.html.text.match(/role="img"/gu)?.length).toBe(2);
-        expect(result.content.text.match(/24\sh ago/gu)?.length).toBe(2);
+        expect(result.content.text.match(/24\sh\s*max/gu)?.length).toBe(2);
         expect(result.html.text).toMatch(/aria-pressed="true"[^>]*>24 h</u);
         expect(result.content.text).toMatch(
             /max 100\s%[\s\S]*Every 2 s while watched, 60 s otherwise/u,
@@ -208,7 +208,7 @@ describe('extension', () => {
         storageHere,
     );
 
-    test('on the engine, Usage draws no chart and its setting is a dash', async () => {
+    test('no activity or settings are invented when both are unavailable', async () => {
         // Given - the fleet as the engine serves it
         const got = heard();
         const { Tab } = usage;
@@ -217,13 +217,13 @@ describe('extension', () => {
         const result = await component.render(
             drawn(<Tab machine="development-linux" />, fixture('unserved'), got),
             async (visitor) => {
-                await visitor.see(heading('Setting'));
+                await visitor.see(content('Activity is unavailable on development-linux.'));
             },
         );
 
         // Then - the empty state with its command, no bars
         expect(result.html.text).not.toContain('class="bars"');
-        expect(result.content.text).toContain('no engine call serves its series');
+        expect(result.content.text).not.toContain('Setting');
         expect(result.content.text).not.toContain('spwn usage');
         expect(result.content.text).not.toContain('spwn-next usage');
         expect(result.content.text).not.toContain('Every 2 s while watched');

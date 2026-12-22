@@ -20,9 +20,7 @@ async function listedCards() {
         },
     );
 
-    expect(result.content.text).toContain(
-        '8 installed · each one is also a tab on the machines it applies to',
-    );
+    expect(result.content.text).toContain('8 installed');
     expect(result.html.text.match(/class="ecard/gu)?.length).toBe(8);
     expect(result.html.text).toMatch(
         /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Network<\/b>/u,
@@ -139,7 +137,7 @@ describe('page', () => {
         expect(got.asked).toStrictEqual([]);
     });
 
-    test('on the engine, the levels are not served: each card keeps its sentence and the levels say so', async () => {
+    test('on the engine, the levels are not served: each card keeps its sentence and the button opens its tab', async () => {
         // Given - the fleet as the engine serves it
         const got = heard();
         const route = { id: 'network', page: 'extension' } as const;
@@ -154,7 +152,7 @@ describe('page', () => {
 
         // Then - no level is drawn from the fixture, and no command no call forms
         expect(result.content.text).not.toContain('Port 8080 shared on the tailnet');
-        expect(result.content.text).toContain('The levels of Network are not read yet');
+        expect(result.content.text).toContain('Open Network on Mac mini');
         expect(result.content.text).not.toContain('spwn settings');
         expect(result.content.text).not.toContain('spwn-next settings');
     });
@@ -197,5 +195,125 @@ describe('page', () => {
         // Then - the bones alone
         expect(result.html.text).toContain('aria-busy="true"');
         expect(result.html.text).not.toContain('data-tone="bad"');
+    });
+
+    test.each([
+        ['empty', 'No vault entries listed.'],
+        ['unread', SAID],
+    ])('keeps vault %s distinct', async (state, text) => {
+        // Given - a read on demand
+        const route = { id: 'accounts', page: 'extension' } as const;
+        const result = await component.render(
+            drawn(
+                <Page route={route} />,
+                {
+                    ...fixture('real'),
+                    passwords: () => (receive) => {
+                        receive(
+                            state === 'empty'
+                                ? { kind: 'read', at: 10, kept: false, value: [] }
+                                : { kind: 'unread', said: SAID },
+                        );
+                        return () => undefined;
+                    },
+                },
+                heard(),
+                route,
+            ),
+            async (visitor) => {
+                await visitor.click(button('Vault access'));
+            },
+        );
+        // Then - the answer stays with the right machine
+        expect(result.content.text).toContain(text);
+        expect(result.content.text).toContain('on Mac Mini');
+        expect(result.content.text).toContain('Signed in as alex');
+        expect(result.content.text).not.toMatch(/token stays|never copied|written to its disk/u);
+    });
+
+    test.each([
+        ['accounts', 'GitHub'],
+        ['activity', '113'],
+        ['awake', 'May sleep'],
+        ['automations', 'Known apps'],
+        ['ports', 'AirPlay'],
+        ['servers', 'not a server'],
+        ['storage', '392'],
+    ])('%s shows its own result', async (id, text) => {
+        // Given - an installed extension without levels
+        const route = { id, page: 'extension' } as const;
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture('real'), heard(), route),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+        // Then - a reading and a path to the Mac
+        expect(result.content.text).toContain(text);
+        expect(result.content.text).toContain('on Mac Mini');
+    });
+
+    test('connects the warning to unplanned network access', async () => {
+        // Given - the network listeners from the installed extension
+        const route = { id: 'ports', page: 'extension' } as const;
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture('real'), heard(), route),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+        // Then - an explanation, without claiming public accessibility
+        expect(result.content.text).toContain('Other devices may reach');
+        expect(result.content.text).toContain('30 local');
+    });
+
+    test('vault permissions open only on demand', async () => {
+        // Given - the Accounts view on the Mac
+        const route = { id: 'accounts', page: 'extension' } as const;
+        const fleet = fixture('real');
+        let before = 0;
+        let reads = 0;
+        const result = await component.render(
+            drawn(
+                <Page route={route} />,
+                {
+                    ...fleet,
+                    passwords: () => (receive) => {
+                        reads += 1;
+                        receive({
+                            kind: 'read',
+                            at: 10,
+                            kept: false,
+                            value: [{ name: 'Build bot', kind: 'token', purpose: 'Builds' }],
+                        });
+                        return () => undefined;
+                    },
+                },
+                heard(),
+                route,
+            ),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+                before = reads;
+                await visitor.click(button('Vault access'));
+            },
+        );
+        // Then - one scoped read for names and purpose
+        expect([before, reads]).toStrictEqual([0, 1]);
+        expect(result.content.text).toContain('Build bot');
+        expect(result.content.text).toContain('Builds');
+    });
+
+    test('a non-server offers no inert docs button', async () => {
+        // Given - the Mac is not serving
+        const route = { id: 'servers', page: 'extension' } as const;
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture('real'), heard(), route),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+        // Then - the answer stands on its own
+        expect(result.content.text).not.toContain('Docs');
     });
 });

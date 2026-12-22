@@ -8,10 +8,14 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import { freeMemory } from '../../../../../application/fleet/rules.ts';
 import { gb, plural } from '../../../../../application/fleet/said.ts';
 import { Pairing } from '../../overlays/pairing.tsx';
+import { useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
+import { identified, useActivity } from '../../parts/readings.ts';
+import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
 import { ReadNote } from '../journal/note.tsx';
+import { Capacity } from './capacity.tsx';
 
 import sheet from './devices.css?inline';
 
@@ -62,28 +66,36 @@ function Version({
         <>
             {version}
             {current !== undefined && version !== current ? (
-                <span className="t3">{' · updates when it is back'}</span>
+                <span className="t3">{' · different version'}</span>
             ) : null}
         </>
     );
 }
 
 // invariant: the memory of a device that does not answer is unmeasured, never the last value it answered.
-function freeOf(device: Device, operations: readonly Operation[]): ReactNode {
-    const free = servedOf(device.reach) === 'ok' ? freeMemory(device, operations) : undefined;
+function freeOf(
+    device: Device,
+    operations: readonly Operation[],
+    measured: number | undefined,
+): ReactNode {
+    const free =
+        servedOf(device.reach) === 'ok' ? (freeMemory(device, operations) ?? measured) : undefined;
     return free === undefined ? NONE : gb(free);
 }
 
 function Row({
     current,
+    versions,
     device,
     operations,
 }: {
     readonly current: string | undefined;
     readonly device: Device;
+    readonly versions: boolean;
     readonly operations: readonly Operation[];
 }): ReactElement {
     const { open } = usePage();
+    const { free, memory, cpu } = useActivity(device.id);
     const machines = servedOf(device.machines);
     const version = servedOf(device.version);
     const old = version !== undefined && current !== undefined && version !== current;
@@ -103,12 +115,22 @@ function Row({
             <td className="stc">
                 <Reach device={device} />
             </td>
-            <td className="t2">{hardwareOf(device) ?? NONE}</td>
-            <td className="num">{machines === undefined ? NONE : machines.length}</td>
-            <td className="num">{freeOf(device, operations)}</td>
-            <td className={old ? 'mono' : 'mono t2'}>
-                <Version current={current} device={device} />
+            <td className="t2">
+                {hardwareOf({
+                    ...device,
+                    memory:
+                        servedOf(device.memory) ??
+                        (memory === undefined || memory.max === 0 ? device.memory : memory.max),
+                    cpus: cpu?.cores ?? device.cpus,
+                }) ?? NONE}
             </td>
+            <td className="num">{machines === undefined ? NONE : machines.length}</td>
+            <td className="num">{freeOf(device, operations, free)}</td>
+            {versions ? (
+                <td className={old ? 'mono' : 'mono t2'}>
+                    <Version current={current} device={device} />
+                </td>
+            ) : null}
         </tr>
     );
 }
@@ -122,36 +144,43 @@ function Table({
     readonly devices: readonly Device[];
     readonly operations: readonly Operation[];
 }): ReactElement {
+    const versions = devices.some((one) => servedOf(one.version) !== undefined);
     return (
-        <Section
-            description="A device runs machines; its own page shows them, and its ⋯ menu unlinks it."
-            title="Your devices"
-        >
-            <div className="tscroll">
-                <table className="tbl dev">
-                    <thead>
-                        <tr>
-                            <th>Device</th>
-                            <th>State</th>
-                            <th>Hardware</th>
-                            <th className="n1 r">Machines</th>
-                            <th className="n1 r">Memory free</th>
-                            <th>Spwn</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {devices.map((device) => (
-                            <Row
-                                current={current}
-                                device={device}
-                                key={device.id}
-                                operations={operations}
-                            />
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </Section>
+        <>
+            <Section
+                description={versions ? 'Open a device to see its machines.' : undefined}
+                title="Your devices"
+            >
+                <div className="tscroll">
+                    <table className="tbl dev">
+                        <thead>
+                            <tr>
+                                <th>Device</th>
+                                <th>State</th>
+                                <th>Hardware</th>
+                                <th className="n1 r">Machines</th>
+                                <th className="n1 r">Memory free</th>
+                                {versions ? <th>Spwn</th> : null}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {devices.map((device) => (
+                                <Row
+                                    current={current}
+                                    device={device}
+                                    key={device.id}
+                                    operations={operations}
+                                    versions={versions}
+                                />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Section>
+            {devices.length === 1 && devices[0]?.reach === 'ok' ? (
+                <Capacity device={devices[0]} />
+            ) : null}
+        </>
     );
 }
 
@@ -178,7 +207,10 @@ function Page(): ReactElement {
     const devices = useRead(fleet.devices);
     const operations = useRead(fleet.operations);
     const engine = useRead(fleet.engine);
-    const listed = devices.kind === 'read' ? devices.value : [];
+    const info = useRead(fleet.device);
+    const now = useNow();
+    const listed =
+        devices.kind === 'read' ? devices.value.map((device) => identified(device, info, now)) : [];
     const running = operations.kind === 'read' ? operations.value : [];
     const current =
         engine.kind === 'read' && engine.value.state === 'running'
@@ -205,12 +237,12 @@ function Page(): ReactElement {
                 }
                 sub={
                     devices.kind === 'read'
-                        ? `${plural(listed.length, 'computer')} of yours run Spwn`
+                        ? `${plural(listed.length, 'computer')} listed`
                         : undefined
                 }
                 title="Devices"
             />
-            <ReadNote read={devices} />
+            {devices.kind === 'waiting' ? <Bones /> : <ReadNote read={devices} />}
             {adding ? (
                 <Pairing
                     close={() => {

@@ -132,6 +132,7 @@ export type Plan = {
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.
 export type MachineMachinefile = {
+    readonly follows?: boolean;
     readonly checked?: number;
     readonly checks: Served<readonly Check[]>;
     readonly drift: Served<readonly Drift[]>;
@@ -173,6 +174,8 @@ export type Rule = {
 export type Rules = { readonly rules: readonly Rule[]; readonly upkeep: string };
 
 export type JournalEntry = {
+    readonly call?: string;
+    readonly sentence?: string;
     readonly actor?: string;
     readonly took?: number;
     readonly output?: string;
@@ -186,9 +189,9 @@ export type JournalEntry = {
     readonly who: string;
 };
 
-// value: one Machinefile of the Library: what every source serves (its id, name, sentence, source and kind), then what
-// value: only the fixture invents.
+// value: a Library file, its source and any declared job details.
 export type LibraryEntry = {
+    readonly title?: string;
     readonly accounts: Served<readonly (readonly [id: string, name: string])[]>;
     readonly disk: Served<number>;
     readonly file: Served<string>;
@@ -230,17 +233,7 @@ export type Extension = {
     readonly tab: boolean;
 };
 
-export type Metric = 'cpu' | 'memory';
-
-export type Span = '1h' | '6m' | '24h';
-
-// value: a usage series: its bars, oldest first, and the top of its scale; `gaps` names the bars never measured, each
-// value: holding the measure nearest before it, so that none is ever read as a zero.
-export type Series = {
-    readonly bars: readonly number[];
-    readonly gaps?: readonly number[];
-    readonly max: number;
-};
+export type { Metric, Series, Span } from './series.ts';
 
 export type ImageState = 'absent' | 'fetching' | 'here' | 'older';
 
@@ -270,7 +263,14 @@ export type Hypervisor = {
 
 // value: this device as devices.show says it when no device is named: its key's fingerprint, never its key, and the
 // value: channels a device may be paired for.
-export type ThisDevice = { readonly channels: readonly string[]; readonly fingerprint: string };
+export type ThisDevice = {
+    readonly chip?: string;
+    readonly cores?: number;
+    readonly memoryBytes?: number;
+    readonly uptimeSeconds?: number;
+    readonly channels: readonly string[];
+    readonly fingerprint: string;
+};
 
 export type Permission = {
     readonly name: string;

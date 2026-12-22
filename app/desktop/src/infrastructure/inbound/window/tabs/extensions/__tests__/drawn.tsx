@@ -4,6 +4,7 @@ import type { Act, Ask } from '../../../../../../application/fleet/acts.ts';
 import type { Fleet } from '../../../../../../application/fleet/gateway.ts';
 import { working } from '../../../../../../application/gateway/work.ts';
 import type { Route } from '../../../../../../application/routes/route.ts';
+import { Waiting } from '../../../parts/wait.tsx';
 import { PageGiven } from '../../../shell/context.tsx';
 
 // value: what a drawing heard: the acts asked, the routes opened or filtered, the sentences said, the works that failed.
@@ -39,7 +40,7 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                 },
                 ask,
                 begin: work.begin,
-                clock: () => 0,
+                clock: () => Date.parse('2026-12-13T10:00:00Z'),
                 filter: routed,
                 fleet,
                 open: routed,
@@ -47,6 +48,7 @@ export function drawn(children: ReactNode, fleet: Fleet, got: Heard, route?: Rou
                 tabs: [],
             }}
         >
+            <Waiting />
             {children}
         </PageGiven.Provider>
     );

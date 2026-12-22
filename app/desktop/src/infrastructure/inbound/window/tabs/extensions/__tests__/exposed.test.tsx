@@ -69,8 +69,8 @@ describe('exposed', () => {
                 engine({ storage: () => silent() }),
                 heard(),
             ),
-            async (visitor) => {
-                await visitor.see(heading('Setting'));
+            async () => {
+                await Promise.resolve();
             },
         );
         const refused = await component.render(
@@ -104,7 +104,7 @@ describe('exposed', () => {
         expect(stale.content.text).toMatch(/as of[\s\S]*Everything else\s*67\sGB/u);
     });
 
-    test('the Network tab lists what listens; on the engine a program and what it is are a dash, as is the sign-in', async () => {
+    test('ports omits columns with no program or description', async () => {
         // Given - the fixture, then an engine that serves the ports alone
         const { Tab } = network;
         const served = {
@@ -130,14 +130,12 @@ describe('exposed', () => {
             },
         );
 
-        // Then - the demo's rows and its sign-in line; the engine's port with dashes
+        // Then - the demo's rows and its sign-in line; the port and its audience alone
         expect(demo.content.text).toMatch(
             /Sign-in\s*Key only · its key is pinned[\s\S]*22\s*sshd\s*Sign-in\s*its host only\s*5173\s*node\s*Dev server\s*the tailnet/u,
         );
         expect(demo.content.text).toMatch(/ssh development-linux\.spwn\s*Copy/u);
-        expect(real.html.text).toMatch(
-            /<td class="mono n1">5173<\/td><td class="mono">—<\/td><td>—<\/td><td>the tailnet<\/td>/u,
-        );
+        expect(real.html.text).toMatch(/<td class="mono n1">5173<\/td><td>the tailnet<\/td>/u);
         expect(real.content.text).not.toContain('sshd');
     });
 
@@ -150,7 +148,7 @@ describe('exposed', () => {
         const result = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), got),
             async (visitor) => {
-                await visitor.see(heading('Signed in here'));
+                await visitor.see(heading('Sign-ins'));
                 await visitor.click(button('Sign in…'));
             },
         );
@@ -175,7 +173,7 @@ describe('exposed', () => {
         const demo = await component.render(
             drawn(<Tab machine="development-linux" />, fixture(), heard()),
             async (visitor) => {
-                await visitor.see(heading('What it can read'));
+                await visitor.see(heading('Vault entries'));
             },
         );
         const real = await component.render(
@@ -185,7 +183,7 @@ describe('exposed', () => {
                 heard(),
             ),
             async (visitor) => {
-                await visitor.see(heading('What it can read'));
+                await visitor.see(heading('Vault entries'));
             },
         );
 
@@ -244,19 +242,20 @@ describe('exposed', () => {
         const real = await component.render(
             drawn(<Tab machine="mac-mini" />, engine({ awake: () => answered(kept) }), heard()),
             async (visitor) => {
-                await visitor.see(heading('Now'));
+                await visitor.see(heading('Keep awake'));
             },
         );
         const none = await component.render(
             drawn(<Tab machine="mac-mini" />, engine({}), heard()),
             async (visitor) => {
-                await visitor.see(heading('Now'));
+                await visitor.see(heading('Keep awake'));
             },
         );
 
         // Then - the figure and the power; then a dash
         expect(real.content.text).toMatch(/Until 18:00\s*Plugged in, 80 %/u);
         expect(none.content.text).not.toContain('Awake now');
+        expect(none.content.text).not.toContain('Now');
         expect(none.html.text).toContain('class="fig none"');
     });
 

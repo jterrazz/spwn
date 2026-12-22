@@ -1,4 +1,6 @@
 import type { Granting, Permissions, Reached } from '../../../application/gateway/shell.ts';
+import { request } from './deadline.ts';
+import { windowTimer } from './tauri.ts';
 import type { Transport } from './watched.ts';
 
 // value: each state the window reads of a permission, in the engine's word for it: one of its four, and `not-read`
@@ -27,13 +29,16 @@ const REACHED: Readonly<Record<Reached, string>> = {
 // the engine's to keep, and nothing waits for it.
 export function tellerOf(transport: Transport): (read: Permissions) => void {
     return (read) => {
-        transport(
-            'permissions.tell',
+        request(
+            { timer: windowTimer, transport },
             {
-                'local-network': REACHED[read['local-network']],
-                login: WORDS[read.login],
-                notifications: WORDS[read.notifications],
-                'touch-id': WORDS[read['touch-id']],
+                call: 'permissions.tell',
+                input: {
+                    'local-network': REACHED[read['local-network']],
+                    login: WORDS[read.login],
+                    notifications: WORDS[read.notifications],
+                    'touch-id': WORDS[read['touch-id']],
+                },
             },
             () => undefined,
         );

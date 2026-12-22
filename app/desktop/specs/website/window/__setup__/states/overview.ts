@@ -15,6 +15,8 @@ const POST_PARTS: readonly Part[] = [
     ['tile-bar', '.stile .sbar', '.stile .sbar'],
     ['device', '.caps .capc', '.caps .capc'],
     ['device-free', '.capc .hd .mono', '.capc .hd .mono'],
+    ['device-graph', '.capc .spark', '.capc .spark'],
+    ['device-disk', '.capc .room-info', '.capc .room-info'],
     ['device-bar', '.capc .share', '.capc .share'],
     ['device-share', '.capc .share i', '.capc .share i'],
     ['spawn', '.pgrid.spawn .pcard', '.pgrid.spawn .pcard'],
@@ -53,6 +55,7 @@ const RULES_PARTS: readonly Part[] = [
 export const STATES: readonly State[] = [
     {
         budget: 110,
+        source: 'built',
         decided: [],
         demo: '/overview',
         id: 'command-post',
@@ -63,6 +66,7 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 110,
+        source: 'built',
         decided: [],
         demo: '/overview?calm=1',
         id: 'calm',
@@ -73,6 +77,7 @@ export const STATES: readonly State[] = [
     },
     {
         budget: 80,
+        source: 'built',
         decided: [],
         demo: '/overview/health',
         id: 'health',
@@ -82,6 +87,7 @@ export const STATES: readonly State[] = [
         widths: [1440, 390],
     },
     {
+        source: 'built',
         decided: [],
         demo: '/overview/rules',
         id: 'rules',

@@ -17,6 +17,7 @@ import type { Timer } from '../engine/watched.ts';
 import { operationsOf, ran } from './acts.ts';
 import { accountsOf, awakeOf, networkOf, passwordsOf, serversOf, storageOf } from './exposed.ts';
 import { needsOf } from './needs.ts';
+import { realFleet } from './real.ts';
 import { seriesOf } from './series.ts';
 import { FIXED_NOW, fresh, instantsAt } from './state.ts';
 import type { Mutable } from './state.ts';
@@ -83,7 +84,7 @@ const PERMISSIONS: readonly Permission[] = [
     },
     {
         name: 'Notifications',
-        reason: 'For the two notices above.',
+        reason: 'For alerts from Spwn.',
         required: false,
         state: 'granted',
     },
@@ -144,26 +145,30 @@ type Held = {
     readonly state: Mutable;
 };
 
-function usageOf({ cached, devices, state }: Held, machine: string, metric: Metric): Series {
+function usageOf(
+    { cached, devices, state }: Held,
+    machine: string,
+    metric: Metric,
+    at: number,
+): Series {
     const key = `${machine}:${metric}`;
     const known = cached.get(key);
     if (known !== undefined) {
         return known;
     }
-    const series = seriesOf(
-        machine,
-        metric,
-        baseOf(state, devices, machine, metric),
-        metric === 'cpu' ? 100 : (state.machines[machine]?.mem ?? 0),
-    );
+    const series = seriesOf(machine, metric, {
+        base: baseOf(state, devices, machine, metric),
+        max: metric === 'cpu' ? 100 : (state.machines[machine]?.mem ?? 0),
+        at,
+    });
     cached.set(key, series);
     return series;
 }
 
-// invariant: the fixture is the demo's world in memory, on a fixed hour: every read answers at once and again at each
-// change an act makes, and its acts replay the demo's steps and durations on the clock it is handed. It holds no
-// engine and is never composed into a release.
 export function fixtureFleet(options: Options): Fleet {
+    return options.variant === 'real' ? realFleet(options.timer) : demoFleet(options);
+}
+function demoFleet(options: Options): Fleet {
     const variant = options.variant ?? 'drawn';
     const now = (): number => options.timer.now?.().getTime() ?? FIXED_NOW;
     const at = instantsAt(now());
@@ -176,6 +181,7 @@ export function fixtureFleet(options: Options): Fleet {
             follow(() => (variant === 'unserved' ? UNSERVED : read(place)));
     return {
         accounts: exposed((place) => accountsOf(state, place)),
+        automations: () => follow(() => UNSERVED),
         awake: exposed((place) => awakeOf(state, place)),
         built: (call) =>
             call !== 'machines.rebuild' && (variant !== 'unserved' || ENGINE_ACTS.has(call)),
@@ -215,6 +221,7 @@ export function fixtureFleet(options: Options): Fleet {
                           { cached, devices: devicesOf(state, variant, at), state },
                           machine,
                           metric,
+                          at.now,
                       ),
             ),
         usual: (call) => (variant === 'unserved' ? UNSERVED : (usualOf(call) ?? UNSERVED)),

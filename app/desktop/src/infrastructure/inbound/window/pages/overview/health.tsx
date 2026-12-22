@@ -3,11 +3,13 @@ import type { ReactElement } from 'react';
 
 import { healthOf } from '../../../../../application/fleet/rules.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { useNow } from '../../parts/aged.ts';
 import { Icon } from '../../parts/icons.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import { matrixOf } from './matrix.ts';
 import type { Column, Mark, Matrix, MatrixRow } from './matrix.ts';
 import { checkedAgo, lastCheck, served, valueOf } from './post.ts';
+import { Unchecked } from './untracked.tsx';
 
 function CellOf({
     cell,
@@ -68,7 +70,7 @@ function CheckName({
     if (!row.failing) {
         return (
             <span className="nbtn" title={row.declared}>
-                <Dot tone="ok" />
+                <Dot tone={row.unread ? 'off' : 'ok'} />
                 <span className="nm">{row.name}</span>
             </span>
         );
@@ -177,7 +179,8 @@ const LEGEND = (
 // invariant: Health says the fleet's checks by the counting rule the Checks tile shares; while no source serves them
 // it says so in words, never the fixture's figures.
 export function Health(): ReactElement {
-    const { clock, fleet, open } = usePage();
+    const { fleet, open } = usePage();
+    const now = useNow();
     const health = served(useRead(fleet.health));
     const devices = valueOf(useRead(fleet.devices)) ?? [];
     if (health === undefined) {
@@ -194,11 +197,19 @@ export function Health(): ReactElement {
             </>
         );
     }
+    if (health.every((row) => row.checks.length === 0)) {
+        return (
+            <>
+                <PageHead title="Health" />
+                <Unchecked health={health} />
+            </>
+        );
+    }
     const summed = healthOf(health);
     return (
         <>
             <PageHead
-                sub={`${summed.line} · checked ${checkedAgo(lastCheck(health), clock())}`}
+                sub={`${summed.line} · checked ${checkedAgo(lastCheck(health), now)}`}
                 title="Health"
             />
             <Section description={LEGEND} title="By check">

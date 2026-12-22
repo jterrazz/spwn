@@ -4,22 +4,21 @@ import type { Row } from '../../contract/rows.ts';
 import type { Giver } from './gateway/checks.ts';
 import type { Answered, Reading } from './reads/reading.ts';
 import { readings } from './reads/registry.ts';
+import { matched, problem } from './reads/tool.ts';
 
 // value: a check as a machine is asked it: the words it runs, each a read, and how their answers are judged against
 // the value a file expects.
 export type Asked = Pick<Reading, 'accepts' | 'asks' | 'meets' | 'value'>;
 
-// invariant: a check that names its read is read by the text each of its values prints, the first written whose text
-// was printed, on whatever status the program ended: a tool that says `disabled` and fails still said it. It meets
-// only the very value expected, and expects only a value it declares.
+// invariant: an unsuccessful tool can never establish a pass. Existing text diagnostics
+// can still report an explicit mismatch, while a structured value must match the complete result.
 function declared(read: readonly string[], values: Readonly<Record<string, string>>): Asked {
     const named = Object.keys(values);
     return {
         accepts: (want) => (named.includes(want) ? '' : `one of ${named.join(', ')}`),
         asks: [read],
         meets: (have, want) => have === want,
-        value: ([answer]) =>
-            named.find((one) => (answer?.output ?? '').includes(values[one] ?? '\u0000')),
+        value: ([answer]) => matched(answer, values),
     };
 }
 
@@ -123,15 +122,24 @@ export function judge(given: Check, want: string, answers: readonly Answered[], 
     const head = { item: given.name, kind: check, want };
     const asked = askedOf(given);
     const have = asked?.value(answers, at);
+    const why =
+        given.read === undefined
+            ? undefined
+            : problem(given.read, answers[0], have !== undefined && have !== want);
+    if (why !== undefined) {
+        return { ...head, state: unknown, why };
+    }
     if (asked === undefined || have === undefined) {
         const [first] = asked?.asks ?? [];
         return {
             ...head,
             state: unknown,
             why:
-                first === undefined
-                    ? 'this build holds no read for it'
-                    : `\`${first.join(' ')}\` did not say it`,
+                given.name === 'disk-encrypted'
+                    ? 'FileVault could not be verified on the host. Check host access.'
+                    : first === undefined
+                      ? 'this build holds no read for it'
+                      : `\`${first.join(' ')}\` did not say it`,
         };
     }
     return asked.meets(have, want, at)

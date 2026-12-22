@@ -106,7 +106,9 @@ export function Overview({
     readonly place: Parameters<typeof idOf>[0];
     readonly widgets: readonly Widget[];
 }): ReactElement {
+    const { fleet } = usePage();
     const id = idOf(place);
+    const target = fleet.source === 'engine' && place.kind === 'machine' ? place.machine.name : id;
     const here = needs.filter((one) => one.machine === id);
     return (
         <>
@@ -117,13 +119,25 @@ export function Overview({
                 <NeedsHere acting={acting} needs={here} operations={operations} />
             )}
             {widgets.length === 0 ? null : (
-                <div className="wgrid">
+                <div
+                    className="wgrid"
+                    data-histories={
+                        (widgets.length === 6 &&
+                            widgets.some((widget) => widget.title === 'Load')) ||
+                        undefined
+                    }
+                >
                     {widgets.map((widget) => (
                         <WidgetBox acting={acting} key={widget.key} place={id} widget={widget} />
                     ))}
                 </div>
             )}
-            <History journal={journal} now={now} place={id} />
+            <History
+                journal={journal}
+                local={place.kind === 'device' && place.device.local}
+                now={now}
+                place={target}
+            />
         </>
     );
 }

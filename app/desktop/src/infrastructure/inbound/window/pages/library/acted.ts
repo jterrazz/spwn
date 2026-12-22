@@ -26,6 +26,11 @@ export function useAct(view: () => View): (call: Call) => Promise<void> {
 
 // value: the icons a Machinefile may name; one the parts do not draw is the plain cube.
 const ICONS: Readonly<Record<string, IconName>> = {
+    template: 'file',
+    machinefile: 'host',
+    image: 'disk',
+    plugin: 'ext',
+    pack: 'stack',
     bug: 'bug',
     calc: 'calc',
     chart: 'chart',
@@ -44,5 +49,7 @@ const ICONS: Readonly<Record<string, IconName>> = {
     wrench: 'wrench',
 };
 
-export const iconNamed = (icon: string | undefined): IconName =>
-    (icon === undefined ? undefined : ICONS[icon]) ?? 'cube';
+export const iconNamed = (icon: string | undefined, kind: string): IconName =>
+    (icon !== undefined && Object.hasOwn(ICONS, icon) ? ICONS[icon] : undefined) ??
+    (Object.hasOwn(ICONS, kind) ? ICONS[kind] : undefined) ??
+    'cube';

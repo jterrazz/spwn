@@ -3,40 +3,87 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
+import { barStyle, loadState } from '../../parts/activity.ts';
+import { Reading } from '../../parts/number.tsx';
 import { usePage } from '../../shell/context.tsx';
 import type { Body, Widget } from './widgets.ts';
 
-function Figure({
-    acting,
+function Spark({
     body,
+    load,
 }: {
-    readonly acting: Acting;
     readonly body: Extract<Body, { kind: 'figure' }>;
+    readonly load: boolean;
+}): null | ReactElement {
+    return body.spark === undefined ? null : (
+        <div aria-hidden="true" className="spark">
+            {load ? (
+                <span className="scale-line" style={{ bottom: '33.333%' }}>
+                    <span>100%</span>
+                </span>
+            ) : null}
+            {body.spark.map((bar, at) => (
+                <i
+                    className={bar.height === 0 ? 'gap' : bar.high ? 'hi' : undefined}
+                    key={at}
+                    style={barStyle(bar.height)}
+                />
+            ))}
+        </div>
+    );
+}
+function Value({
+    body,
+    load,
+}: {
+    readonly body: Extract<Body, { kind: 'figure' }>;
+    readonly load: boolean;
 }): ReactElement {
-    const { act } = body;
+    const reading =
+        body.figure !== undefined && /^\d+$/u.test(body.figure) ? (
+            <Reading value={Number(body.figure)} />
+        ) : (
+            body.figure
+        );
     return (
         <>
             <div
                 className={body.figure === undefined ? 'fig none' : 'fig'}
                 style={body.verdict === true ? { font: 'var(--f-verdict)' } : undefined}
             >
-                {body.figure ?? '—'}
-                {body.unit === undefined || body.figure === undefined ? null : (
+                {load && body.figure !== undefined ? (
+                    <>
+                        {loadState(Number(body.figure), body.high)}
+                        <small>
+                            {reading}
+                            {body.unit}
+                        </small>
+                    </>
+                ) : (
+                    (reading ?? '—')
+                )}
+                {load || body.unit === undefined || body.figure === undefined ? null : (
                     <small>{body.unit}</small>
                 )}
             </div>
+        </>
+    );
+}
+function Figure({
+    load,
+    acting,
+    body,
+}: {
+    readonly acting: Acting;
+    readonly body: Extract<Body, { kind: 'figure' }>;
+    readonly load: boolean;
+}): ReactElement {
+    const { act } = body;
+    return (
+        <>
+            <Value body={body} load={load} />
             {body.line === undefined ? null : <div className="mt">{body.line}</div>}
-            {body.spark === undefined ? null : (
-                <div aria-hidden="true" className="spark">
-                    {body.spark.map((bar, at) => (
-                        <i
-                            className={bar.high ? 'hi' : undefined}
-                            key={at}
-                            style={{ height: `${String(bar.height)}%` }}
-                        />
-                    ))}
-                </div>
-            )}
+            <Spark body={body} load={load} />
             {body.bar === undefined ? null : (
                 <div className="share foot" style={{ height: '4px' }}>
                     <i
@@ -64,9 +111,17 @@ function Figure({
     );
 }
 
-function BodyOf({ acting, body }: { readonly acting: Acting; readonly body: Body }): ReactElement {
+function BodyOf({
+    acting,
+    body,
+    load,
+}: {
+    readonly acting: Acting;
+    readonly body: Body;
+    readonly load: boolean;
+}): ReactElement {
     if (body.kind === 'figure') {
-        return <Figure acting={acting} body={body} />;
+        return <Figure acting={acting} body={body} load={load} />;
     }
     if (body.kind === 'said') {
         return (
@@ -79,6 +134,10 @@ function BodyOf({ acting, body }: { readonly acting: Acting; readonly body: Body
             </>
         );
     }
+    return <Room body={body} />;
+}
+
+function Room({ body }: { readonly body: Extract<Body, { kind: 'room' }> }): ReactElement {
     const { kept } = body;
     return (
         <>
@@ -140,7 +199,12 @@ export function WidgetBox({
         '--wp': widget.wp,
     };
     return (
-        <section aria-label={widget.title} className={widget.figure ? 'wg fw' : 'wg'} style={spans}>
+        <section
+            aria-label={widget.title}
+            className={widget.figure ? 'wg fw' : 'wg'}
+            data-widget={widget.key}
+            style={spans}
+        >
             <div className="wgh">
                 <button
                     className="wt"
@@ -152,9 +216,11 @@ export function WidgetBox({
                 >
                     {widget.title}
                 </button>
-                {widget.by === undefined ? null : <span className="by">{widget.by}</span>}
+                {widget.by === undefined && widget.aged === undefined ? null : (
+                    <span className="by">{widget.aged ?? widget.by}</span>
+                )}
             </div>
-            <BodyOf acting={acting} body={widget.body} />
+            <BodyOf acting={acting} body={widget.body} load={widget.title === 'Load'} />
         </section>
     );
 }

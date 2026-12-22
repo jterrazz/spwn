@@ -4,31 +4,18 @@ import type { CSSProperties, ReactElement } from 'react';
 import type { Extension } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { EmptyState } from '../../parts/empty.tsx';
-import { Icon } from '../../parts/icons.tsx';
-import type { IconName } from '../../parts/icons.tsx';
+import { extensionIcon, Icon } from '../../parts/icons.tsx';
 import { usePage } from '../../shell/context.tsx';
+import { tabOf } from '../../shell/modules.ts';
 import type { PageModule } from '../../shell/modules.ts';
+import { bodyOf } from '../../tabs/extensions/bodies.tsx';
 import { useEditing } from '../../tabs/extensions/edit.tsx';
 import { Unread } from '../../tabs/extensions/here.tsx';
-import { treeOf } from '../../tabs/extensions/levels.ts';
+import { resolvedAt, spotsOf, treeOf } from '../../tabs/extensions/levels.ts';
 import type { TreeRow } from '../../tabs/extensions/levels.ts';
+import type { Held } from '../../tabs/extensions/source.tsx';
 import { useHeld, useSheet } from '../../tabs/extensions/source.tsx';
 import { Choices } from './choices.tsx';
-
-const ICONS: Readonly<Record<string, IconName>> = {
-    cube: 'cube',
-    disk: 'disk',
-    key: 'key',
-    lock: 'lock',
-    moon: 'moon',
-    net: 'net',
-    pulse: 'pulse',
-    save: 'save',
-    server: 'server',
-};
-
-const iconOf = (icon: string): IconName => ICONS[icon] ?? 'cube';
 
 const sentenceOf = (extension: Extension): string =>
     `${extension.summary}${servedOf(extension.deviceOnly) === true ? ' · devices only' : ''}`;
@@ -99,46 +86,93 @@ function Cards({
                     type="button"
                 >
                     <span className="htile">
-                        <Icon name={iconOf(one.icon)} />
+                        <Icon name={extensionIcon(one.icon) ?? 'cube'} />
                     </span>
                     <b>{one.name}</b>
-                    <span className="t2">{sentenceOf(one)}</span>
+                    <span className="vh-only">{sentenceOf(one)}</span>
                 </button>
             ))}
         </div>
     );
 }
 
-// invariant: each extension is a card that says where it is set, and an unread list counts a dash, never a zero; bones
-// invariant: only while the reads wait, the engine's sentence when one could not be read; the open one's levels sit
-// invariant: below, from All machines down to each machine, and every change goes through the edit sheet, then Ask.
+function Answers({
+    held,
+    extension,
+}: {
+    readonly held: Held;
+    readonly extension: Extension;
+}): ReactElement {
+    const { open, tabs } = usePage();
+    const id = tabOf(extension.id);
+    const Body = bodyOf(id);
+    const registered = tabs.find((tab) => tab.id === id);
+    const spots = spotsOf(held.devices ?? []).filter(
+        (spot) =>
+            (spot.isDevice || servedOf(extension.deviceOnly) !== true) &&
+            (registered?.applies({ id: spot.id, device: spot.isDevice }) ?? true),
+    );
+    if (!spots.length) {
+        return <p className="empty">No matching machines.</p>;
+    }
+    return (
+        <div className="answers">
+            {spots.map((spot) => {
+                const resolved = resolvedAt(extension, spot);
+                const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
+                return (
+                    <article className="answer" key={spot.id}>
+                        {extension.tab ? (
+                            <button
+                                className="open-place"
+                                onClick={() => {
+                                    open({ page: 'machine', machine: spot.id, tab: id });
+                                }}
+                                type="button"
+                            >
+                                <Icon name={spot.isDevice ? 'host' : 'cube'} />
+                                Open {extension.name} on {spot.name}
+                                <Icon name="chev" />
+                            </button>
+                        ) : (
+                            <b>{spot.name}</b>
+                        )}
+                        {unset ? (
+                            <span className="t3">Not set here</span>
+                        ) : Body ? (
+                            <Body here={{ held, spot, extension, resolved }} />
+                        ) : (
+                            <p className="t2">{resolved?.value ?? 'No reading available.'}</p>
+                        )}
+                    </article>
+                );
+            })}
+        </div>
+    );
+}
+
+function countOf(extensions: readonly Extension[] | undefined): string {
+    return extensions === undefined ? '—' : String(extensions.length);
+}
 function Extensions({ route }: { readonly route: Route }): ReactElement {
     useSheet();
     const held = useHeld();
-    const { announce: say, fleet } = usePage();
+    const { fleet } = usePage();
     const editing = useEditing(held);
     const extensions = held.extensions ?? [];
     const open = openOf(extensions, route);
+
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
-            <PageHead
-                sub={`${held.extensions === undefined ? '—' : held.extensions.length} installed · each one is also a tab on the machines it applies to`}
-                title="Extensions"
-            />
+            <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
             {held.standing.kind === 'unread' ? <Unread said={held.standing.said} /> : null}
             {held.standing.kind === 'read' ? <Cards extensions={extensions} open={open} /> : null}
             {open === undefined || held.standing.kind !== 'read' ? null : (
-                <Section description={sentenceOf(open)} id="ext-detail" title={open.name}>
-                    {rows.length === 0 ? (
-                        <EmptyState
-                            docs={() => {
-                                say('The docs open in your browser');
-                            }}
-                            sentence={`The levels of ${open.name} are not read yet: no engine call serves them.`}
-                        />
-                    ) : (
+                <Section bare description={sentenceOf(open)} id="ext-detail" title={open.name}>
+                    <Answers extension={open} held={held} key={open.id} />
+                    {rows.length === 0 ? null : (
                         <div className="tree">
                             {rows.map((row) => (
                                 <Level

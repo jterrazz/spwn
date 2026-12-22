@@ -2,17 +2,20 @@ import { Dot, PageHead, Section } from '@spwn/components/graphite';
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
 
-import type { Device, Need } from '../../../../../application/fleet/model.ts';
+import type { Device, MachineChecks, Need } from '../../../../../application/fleet/model.ts';
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
-import type { Read } from '../../../../../application/fleet/read.ts';
-import { stampOf } from '../../../../../application/fleet/said.ts';
+import type { Read, Served } from '../../../../../application/fleet/read.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { Ghost } from '../../parts/ghost.tsx';
+import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
-import { useAct, useView } from './acting.ts';
+import { useAct, usePost } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { everyOne, lastCheck, lastChecked, served, valueOf } from './post.ts';
+import { everyOne, lastChecked, lastRead, rulesTile, served, valueOf } from './post.ts';
+import { Recent, Start } from './start.tsx';
+import { Unchecked } from './untracked.tsx';
 
 function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
     const named: Record<string, string> = {};
@@ -42,18 +45,21 @@ function Needs({
     all,
     around,
     checked,
+    verified,
     needs,
     now,
 }: {
     readonly all: number;
     readonly around: Around;
     readonly checked: string;
+    readonly verified: boolean;
     readonly needs: Read<readonly Need[]>;
     readonly now: number;
 }): ReactElement {
     const list = valueOf(needs);
     const present = useMemo(() => list?.filter((one) => one.band === 'now'), [list]);
     const gone = useGone(present);
+    const stamp = agedOf(needs, now);
     if (needs.kind !== 'read') {
         return (
             <Section title="Needs you">
@@ -61,15 +67,14 @@ function Needs({
             </Section>
         );
     }
-    const stamp = stampOf(needs, now);
     const nowBand = present ?? [];
     if (nowBand.length === 0 && gone.length === 0) {
         const later = <Later around={around} needs={needs.value} />;
         return (
             <section aria-label="Needs you" className="sx calm">
                 <div className="calmart">
-                    <Ghost pose="sleep" size={120} />
-                    <p className="verdict">{inOrder(all)}</p>
+                    {verified ? <Ghost pose="sleep" size={120} /> : null}
+                    <p className="verdict">{verified ? inOrder(all) : 'Review checks'}</p>
                     <span className="t3">{checked}</span>
                 </div>
                 {needs.value.some((one) => one.band !== 'now') ? (
@@ -102,32 +107,110 @@ export function inOrder(all: number): string {
     return all === 1 ? 'Your machine is in order' : `All ${String(all)} in order`;
 }
 
+function current<T>(read: Read<T>) {
+    return read.kind === 'read' && !read.kept ? read.value : undefined;
+}
+
+function firstMac(all: number, unchecked: readonly MachineChecks[] | undefined) {
+    return all === 1 && unchecked?.[0]?.machinefile === '';
+}
+
+function statusOf(
+    results: Read<Served<readonly MachineChecks[]>>,
+    needs: Read<readonly Need[]>,
+    devices: Extract<Read<readonly Device[]>, { kind: 'read' }>,
+    all: number,
+) {
+    const health = current(results);
+    const rows = isUnserved(health) ? undefined : health;
+    const complete =
+        !devices.kept &&
+        all > 0 &&
+        current(needs)?.length === 0 &&
+        rows?.length === all &&
+        Object.keys(namesOf(devices.value)).every((id) => rows.some((row) => row.machine === id));
+    const verified =
+        complete &&
+        rows.every(
+            (row) => row.checks.length > 0 && row.checks.every((check) => check.state === 'pass'),
+        );
+    const unchecked = complete && rows.every((row) => row.checks.length === 0) ? rows : undefined;
+    return { unchecked, first: firstMac(all, unchecked), verified };
+}
+
+function checkedOf(
+    health: Served<readonly MachineChecks[]> | undefined,
+    needs: Read<readonly Need[]>,
+    now: number,
+): string {
+    return isUnserved(health) ? 'Checks unavailable' : lastChecked(lastRead(health, needs), now);
+}
+
 export function CommandPost(): ReactElement {
-    const { clock, fleet, open } = usePage();
-    const view = useView();
+    const { fleet, open } = usePage();
+    const { view, devices } = usePost();
     const act = useAct(view);
     const needs = useRead(fleet.needs);
-    const health = valueOf(useRead(fleet.health));
-    const rules = valueOf(useRead(fleet.rules));
+    const results = useRead(fleet.health);
+    const health = valueOf(results);
+    const ruled = useRead(fleet.rules);
+    const rules = valueOf(ruled);
     const journal = served(useRead(fleet.journal));
-    const now = clock();
+    const now = useNow();
+    const aged = { health: agedOf(results, now), rules: agedOf(ruled, now) };
+    if (devices.kind !== 'read') {
+        return <Waiting devices={devices} />;
+    }
     const all = everyOne(view.devices);
+    const { unchecked, first, verified } = statusOf(results, needs, devices, all);
+    const rooms = (
+        <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
+    );
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>
             <PageHead title="Command post" />
-            <Needs
-                all={all}
-                around={around}
-                checked={
-                    isUnserved(health) ? 'Checks unavailable' : lastChecked(lastCheck(health), now)
-                }
-                needs={needs}
-                now={now}
-            />
-            <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
-            <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
-            <Spawn library={view.library} open={open} />
+            {unchecked === undefined ? (
+                <Needs
+                    all={all}
+                    around={around}
+                    checked={checkedOf(health, needs, now)}
+                    needs={needs}
+                    now={now}
+                    verified={verified}
+                />
+            ) : (
+                <Unchecked health={unchecked} rules={rulesTile(rules, journal, now)} />
+            )}
+            {unchecked ? null : (
+                <Summary
+                    aged={aged}
+                    health={health}
+                    journal={journal}
+                    now={now}
+                    open={open}
+                    rules={rules}
+                />
+            )}
+            {first ? <Start library={view.library} /> : null}
+            {first ? (
+                <div className="first-look">
+                    {rooms}
+                    {journal === undefined ? null : <Recent entries={journal} now={now} />}
+                </div>
+            ) : (
+                rooms
+            )}
+            {unchecked ? null : <Spawn library={view.library} open={open} />}
+        </>
+    );
+}
+
+function Waiting({ devices }: Pick<ReturnType<typeof usePost>, 'devices'>): ReactElement {
+    return (
+        <>
+            <PageHead title="Command post" />
+            {devices.kind === 'unread' ? <Unread said={devices.said} /> : <Bones />}
         </>
     );
 }

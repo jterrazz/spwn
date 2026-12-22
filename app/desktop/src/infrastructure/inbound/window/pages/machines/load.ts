@@ -2,6 +2,7 @@ import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
+import { latest, sparkOf } from '../../parts/activity.ts';
 
 // value: a meter of the Load column: the share it fills, whether it is past its threshold, and the value its tooltip
 // value: says; none when the value is unmeasured, drawn as an empty track.
@@ -9,7 +10,7 @@ export type Gauge = { readonly high: boolean; readonly share: number; readonly t
 
 export type Bar = { readonly height: number; readonly high: boolean };
 
-export type Cpu = { readonly bars: readonly Bar[]; readonly value: number };
+export type Cpu = { readonly high: boolean; readonly bars: readonly Bar[]; readonly value: number };
 
 export type Load = {
     readonly cpu: Cpu | undefined;
@@ -18,7 +19,7 @@ export type Load = {
 };
 
 // value: the thresholds a meter turns amber past (UI-SPEC §5 meter; the disk at the need "its disk is 86 % full").
-export const CPU_HIGH = 80;
+
 export const MEMORY_HIGH = 0.9;
 const DISK_HIGH = 0.85;
 
@@ -45,15 +46,12 @@ export function gauge(
 }
 
 export function cpuOf(series: Series | undefined): Cpu | undefined {
-    const value = series?.bars.at(-1);
+    const value = latest(series);
     if (series === undefined || value === undefined) {
         return undefined;
     }
-    const bars = series.bars
-        .filter((_, at) => at % 2 === 0)
-        .slice(-SPARK_BARS)
-        .map((bar) => ({ height: Math.max(6, (bar / series.max) * 100), high: bar > CPU_HIGH }));
-    return { bars, value };
+    const bars = sparkOf(series, true).slice(-SPARK_BARS);
+    return { bars, value, high: series.sample?.high === true };
 }
 
 export function diskOf(disk: Served<number>, free: Served<number>): Gauge | undefined {

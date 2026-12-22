@@ -1,3 +1,6 @@
+import type { Waits } from './transport.ts';
+import type { Visibility } from './visible.ts';
+
 /**
  * What the process of the desktop tells of one call asked of the engine of this tree: a `line` the engine wrote, as
  * it wrote it; `absent`, nobody answers at its socket; `lost`, the engine stopped answering in the middle of the call;
@@ -32,14 +35,20 @@ export type Transport = (
 ) => () => void;
 
 /** A failure of the engine, as it crosses the wire: its code, its sentence, and what it is about when it says. */
-export type Failure = { readonly code: string; readonly subject?: string; readonly when: string };
+export type Failure = {
+    readonly code: string;
+    readonly repair?: string;
+    readonly refused?: boolean;
+    readonly subject?: string;
+    readonly when: string;
+};
 
 /**
  * What one asking of a watched call became: the engine's `answer`; its `failure`; or the engine `broke`, `absent`
  * when nobody answers, with where, or `lost` in the middle of the call, with what was said.
  */
 export type Told =
-    | { readonly answer: unknown; readonly kind: 'answer' }
+    | { readonly answer: unknown; readonly each?: true; readonly kind: 'answer' }
     | { readonly at: string; readonly kind: 'absent'; readonly said: string }
     | { readonly failure: Failure; readonly kind: 'failure' }
     | { readonly kind: 'lost'; readonly said: string };
@@ -54,6 +63,10 @@ export type Timer = {
 // value: after it, until the engine answers again.
 export const FIRST_BREAK = 1000;
 export const NEXT_BREAK = 2000;
+
+export function retryAfter(breaks: number): number {
+    return Math.min(60_000, FIRST_BREAK * 2 ** (breaks - 1));
+}
 
 const SAID = 'the engine wrote a line this desktop cannot read';
 
@@ -88,10 +101,28 @@ export function actsOf(): Acts {
 }
 
 /** What a watch asks through: the transport of its calls, the clock it waits on, and the acts its window runs. */
-export type Link = { readonly acts?: Acts; readonly timer: Timer; readonly transport: Transport };
+export type Link = {
+    readonly waits?: Waits;
+    readonly visibility?: Visibility;
+    readonly acts?: Acts;
+    readonly timer: Timer;
+    readonly transport: Transport;
+};
 
-// value: what is hung up and stopped before the first call is asked: nothing.
-const nothing = (): undefined => undefined;
+function provided(value: unknown): value is string {
+    return typeof value === 'string' && value.trim() !== '';
+}
+
+function refusedIn(failure: unknown): boolean {
+    let at = failure;
+    for (let depth = 0; depth < 8 && typeof at === 'object' && at !== null; depth += 1) {
+        if ('type' in at && at.type === 'refused') {
+            return true;
+        }
+        at = 'holds' in at ? at.holds : undefined;
+    }
+    return false;
+}
 
 function failureOf(failure: unknown): Told {
     if (
@@ -107,117 +138,49 @@ function failureOf(failure: unknown): Told {
         return { kind: 'lost', said: SAID };
     }
     const subject = 'subject' in failure ? failure.subject : undefined;
-    return typeof subject === 'string' && subject !== ''
-        ? { failure: { code, subject, when }, kind: 'failure' }
-        : { failure: { code, when }, kind: 'failure' };
+    const repair = 'repair' in failure ? failure.repair : undefined;
+    return {
+        failure: {
+            code,
+            when,
+            refused: refusedIn(failure),
+            ...(provided(subject) ? { subject } : {}),
+            ...(provided(repair) ? { repair } : {}),
+        },
+        kind: 'failure',
+    };
 }
 
-export function parsed(line: string): Told | undefined {
+export function parsed(
+    heard: Heard,
+    stream?: boolean,
+    operated?: (value: unknown) => void,
+): Told | undefined {
+    if (heard.kind !== 'line') {
+        return heard.kind === 'ended'
+            ? { kind: 'lost', said: 'the engine ended the call before it answered' }
+            : heard;
+    }
+    let value: unknown;
     try {
-        const value: unknown = JSON.parse(line);
-        if (typeof value !== 'object' || value === null) {
-            return { kind: 'lost', said: SAID };
-        }
-        if ('failure' in value) {
-            return failureOf(value.failure);
-        }
-        if ('answer' in value) {
-            return { answer: value.answer, kind: 'answer' };
-        }
-        return undefined;
+        value = JSON.parse(heard.line);
     } catch {
         return { kind: 'lost', said: SAID };
     }
-}
-
-// value: what an operation line of the engine holds, `{"operation": …}` (LONG-ACTIONS section 4); none for any other
-// value: line, an answer, a failure or a document of a watch among them.
-export function operationLine(line: string): undefined | { readonly operation: unknown } {
-    try {
-        const value: unknown = JSON.parse(line);
-        if (
-            typeof value !== 'object' ||
-            value === null ||
-            'answer' in value ||
-            'failure' in value ||
-            !('operation' in value)
-        ) {
-            return undefined;
-        }
-        return { operation: value.operation };
-    } catch {
-        return undefined;
+    if (typeof value !== 'object' || value === null) {
+        return { kind: 'lost', said: SAID };
     }
-}
-
-/** A call asked once, as a call that acts is, by `heardOnce`; what it became is what that tells. */
-export async function once(
-    transport: Transport,
-    call: string,
-    input: Readonly<Record<string, unknown>>,
-    word: Word,
-): Promise<Told> {
-    return await new Promise((resolve) => {
-        heardOnce(transport, { call, input, word }, resolve);
-    });
-}
-
-/**
- * A call asked once and never again, its outcome told to `told` once: its first answer, its failure, or the engine
- * absent or lost; a call ended before it answered is lost. Each operation line before it is told to `operated`, and
- * never ends the call. What it returns hangs the call up and tells nothing more.
- */
-export function heardOnce(
-    transport: Transport,
-    asked: {
-        readonly call: string;
-        readonly input: Readonly<Record<string, unknown>>;
-        readonly word: Word;
-    },
-    told: (told: Told) => void,
-    operated?: (operation: unknown) => void,
-): () => void {
-    const { call, input, word } = asked;
-    let ended = false;
-    let hang: () => void = nothing;
-    const end = (said: Told): void => {
-        if (!ended) {
-            ended = true;
-            told(said);
-            queueMicrotask(hang);
-        }
-    };
-    hang = transport(
-        call,
-        input,
-        (heard) => {
-            if (heard.kind === 'absent' || heard.kind === 'lost') {
-                end(heard);
-                return;
-            }
-            if (heard.kind === 'ended') {
-                end({ kind: 'lost', said: 'the engine ended the call before it answered' });
-                return;
-            }
-            const operation = operationLine(heard.line);
-            if (operation !== undefined) {
-                if (!ended) {
-                    operated?.(operation.operation);
-                }
-                return;
-            }
-            const line = parsed(heard.line);
-            if (line !== undefined) {
-                end(line);
-            }
-        },
-        word,
-    );
-    if (ended) {
-        hang();
+    if ('failure' in value) {
+        return failureOf(value.failure);
     }
-    return () => {
-        ended = true;
-        hang();
-    };
+    if ('answer' in value) {
+        return { answer: value.answer, kind: 'answer' };
+    }
+    if (stream === true && 'each' in value) {
+        return { answer: value.each, kind: 'answer', each: true };
+    }
+    if ('operation' in value) {
+        operated?.(value.operation);
+    }
+    return undefined;
 }

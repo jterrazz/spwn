@@ -128,6 +128,7 @@ export async function inspect(ports: Ports, context: Context, place: Place) {
         applied,
         interrupted: raw !== undefined,
         repair,
+        reviewed: { held: exists, last },
         write,
     };
 }

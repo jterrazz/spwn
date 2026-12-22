@@ -14,7 +14,10 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read, Served } from '../../../../../application/fleet/read.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
+import { agedOf, useNow } from '../../parts/aged.ts';
 import { EmptyState } from '../../parts/empty.tsx';
+import { identified, useActivity } from '../../parts/readings.ts';
+import { Bones } from '../../parts/wait.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule, TabModule } from '../../shell/modules.ts';
 import { ExtensionTab } from '../../tabs/extensions/extension.tsx';
@@ -69,12 +72,12 @@ function Gone(): ReactElement {
     );
 }
 
+const UNASKED_AWAKE: ReturnType<Fleet['awake']> = () => () => undefined;
 function OverviewOf({
     acting,
     extensions,
     fleet,
     needs,
-    now,
     operations,
     seat,
 }: {
@@ -82,19 +85,35 @@ function OverviewOf({
     readonly extensions: readonly Extension[];
     readonly fleet: Fleet;
     readonly needs: readonly Need[];
-    readonly now: number;
     readonly operations: readonly Operation[];
     readonly seat: Seat;
 }): ReactElement {
     const id = idOf(seat);
-    const cpu = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
-    const memory = useRead(useMemo(() => fleet.usage(id, 'memory', '1h'), [fleet, id]));
+    const { cpu, memory } = useActivity(id);
+    const accounts = useRead(useMemo(() => fleet.accounts(id), [fleet, id]));
+    const network = useRead(useMemo(() => fleet.network(id), [fleet, id]));
+    const awake = useRead(
+        useMemo(
+            () => (seat.kind === 'device' ? fleet.awake(id) : UNASKED_AWAKE),
+            [fleet, id, seat.kind],
+        ),
+    );
     const journal = useRead(fleet.journal);
     const state = stateOf(seat, runningOn(operations, id));
+    const now = useNow();
+    const aged = {
+        accounts: agedOf(accounts, now),
+        awake: agedOf(awake, now),
+        ports: agedOf(network, now),
+    };
     const widgets = widgetsOf({
-        cpu: seriesOf(cpu),
+        aged,
+        cpu,
+        accounts: seriesOf(accounts),
+        network: seriesOf(network),
+        awake: seriesOf(awake),
         extensions,
-        memory: seriesOf(memory),
+        memory,
         needs,
         now,
         operations,
@@ -159,7 +178,7 @@ function useAround(devices: readonly Device[], machine: string) {
         [devices, extensions, library, machinefiles, now, operations, fleet],
     );
     const acting = useActing(view);
-    return { acting, extensions, health, library, needs, now, operations };
+    return { acting, extensions, health, library, needs, operations };
 }
 
 // value: a listed tab: its own module's, or the generic one of an extension the fleet serves with no module.
@@ -191,11 +210,13 @@ function Placed({
 }): ReactElement {
     const { clock, fleet, tabs } = usePage();
     const { chosen } = usePicks();
-    const { acting, extensions, health, library, needs, now, operations } = useAround(
-        devices,
+    const { acting, extensions, health, library, needs, operations } = useAround(devices, machine);
+    const info = useRead(fleet.device);
+    const now = useNow();
+    const seat = seatOf(
+        devices.map((one) => identified(one, info, now)),
         machine,
     );
-    const seat = seatOf(devices, machine);
     if (seat === undefined) {
         return <Gone />;
     }
@@ -228,7 +249,6 @@ function Placed({
                     extensions={extensions}
                     fleet={fleet}
                     needs={needs}
-                    now={now}
                     operations={operations}
                     seat={seat}
                 />
@@ -243,11 +263,7 @@ function MachinePage({ route }: { readonly route: Route }): null | ReactElement 
     const { fleet } = usePage();
     const devices = useRead(fleet.devices);
     if (route.page !== 'machine' || devices.kind === 'waiting') {
-        return (
-            <style href="window-machine" precedence="page">
-                {sheet}
-            </style>
-        );
+        return <>{<Bones />}</>;
     }
     return (
         <>

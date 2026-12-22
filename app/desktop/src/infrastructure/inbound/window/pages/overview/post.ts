@@ -15,6 +15,7 @@ import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts'
 import { ago, day, gb, plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
+import { identity } from '../library/title.ts';
 import { capitalised, jobName, pct } from './said.ts';
 
 export function valueOf<T>(read: Read<T>): T | undefined {
@@ -44,12 +45,20 @@ export type Tile =
 // failing ones, its bar amber once one fails, and the machines that cannot be checked are said apart, in its line.
 export function checksTile(health: Served<readonly MachineChecks[]> | undefined): Tile {
     if (isUnserved(health)) {
-        return { measured: false, said: 'This engine does not report check results.' };
+        return { measured: false, said: 'Check results unavailable.' };
     }
     if (health === undefined) {
         return { measured: false, said: 'The checks are not read yet.' };
     }
     const summed = healthOf(health);
+    if (summed.total === 0) {
+        return {
+            measured: false,
+            said: health.some((one) => one.checks.length > 0)
+                ? 'No results available'
+                : 'No checks',
+        };
+    }
     return {
         high: summed.fail > 0,
         line: summed.line,
@@ -68,7 +77,7 @@ export function rulesTile(
     now: number,
 ): Tile {
     if (isUnserved(rules)) {
-        return { measured: false, said: 'This engine does not report rules.' };
+        return { measured: false, said: 'Rules unavailable.' };
     }
     if (rules === undefined) {
         return { measured: false, said: 'The rules are not read yet.' };
@@ -108,6 +117,15 @@ export function lastCheck(health: readonly MachineChecks[] | undefined): number 
         (one) => one.at ?? one.checks.map((check) => check.at).filter((at) => at > 0),
     );
     return instants.length === 0 ? undefined : Math.max(...instants);
+}
+
+// invariant: the calm verdict rests on the checks and on an empty list of needs: it is as old as the older of them.
+export function lastRead(
+    health: readonly MachineChecks[] | undefined,
+    needs: Read<unknown>,
+): number | undefined {
+    const checked = lastCheck(health);
+    return checked === undefined || needs.kind !== 'read' ? checked : Math.min(checked, needs.at);
 }
 
 export function checkedAgo(at: number | undefined, now: number): string {
@@ -203,7 +221,7 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const said = away
         ? `as of ${seen === undefined ? '—' : day(seen)}`
         : free === undefined
-          ? 'Memory not read yet'
+          ? 'Free memory unknown'
           : `${gb(free)} free`;
     return {
         free: said,
@@ -263,7 +281,10 @@ export function jobsOf(library: readonly LibraryEntry[]): readonly Job[] {
                 icon: iconOf(entry),
                 id: entry.id,
                 label: `${entry.name}${word}`,
-                name: jobName(entry.name),
+                name:
+                    servedOf(entry.shipped) === undefined
+                        ? identity(entry).title
+                        : jobName(entry.name),
             };
         });
 }

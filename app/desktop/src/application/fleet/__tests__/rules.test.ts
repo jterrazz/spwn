@@ -226,6 +226,24 @@ describe('rules', () => {
         expect(healthOf(fleet.slice(1, 2)).line).toBe('Every check passes');
     });
 
+    test.each(['unread', 'checking'] as const)(
+        'one %s check on a machine keeps the rest from being said to all pass',
+        (state) => {
+            // Given - a machine with one check passing and one with no result
+            const [, web] = fleet;
+            const [first, ...rest] = web?.checks ?? [];
+            if (web === undefined || first === undefined) {
+                throw new Error('the fixture holds a machine whose checks pass');
+            }
+            const partial = [{ ...web, checks: [{ ...first, state }, ...rest] }];
+
+            // Then - the missing result is counted apart, never as passed
+            const health = healthOf(partial);
+            expect(health.line).toBe('No check fails · 1 check has no result');
+            expect([health.pass, health.fail, health.unchecked]).toStrictEqual([1, 0, 0]);
+        },
+    );
+
     test('the now band first, then soon and can wait, folded into "and N later"', () => {
         // Given - needs in any order
         const listed = [need('a', 'wait'), need('b', 'now'), need('c', 'will'), need('d', 'now')];

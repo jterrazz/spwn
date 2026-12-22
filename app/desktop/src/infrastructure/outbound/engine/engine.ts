@@ -1,6 +1,7 @@
 import { mark } from '@spwn/core/extension/display';
 import type { Navigation, PageRead } from '@spwn/core/extension/display';
 
+import type { Follow, Pending } from '../../../application/fleet/read.ts';
 import type {
     Acted,
     Call,
@@ -9,14 +10,15 @@ import type {
     Space,
 } from '../../../application/gateway/engine.ts';
 import type { Operation } from '../../../application/operations/state.ts';
+import { once } from './deadline.ts';
 import { operationOf } from './operation.ts';
 import { fedOf } from './operations.ts';
 import { plannedOf } from './planned.ts';
 import { refusedOf } from './refused.ts';
 import { done, named, NAMING, unmade, UNSAVED } from './said.ts';
+import { waitsOf } from './transport.ts';
 import { unreadTree } from './unread.ts';
 import { LINE_EVERY, TREE_EVERY, watched } from './watch.ts';
-import { heardOnce, once } from './watched.ts';
 import type { Acts, Link, Timer, Told, Transport, Word } from './watched.ts';
 
 function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -98,36 +100,78 @@ function verdictOf(told: Told): undefined | Verdict {
         : { said: 'the engine answered a verdict this desktop cannot read', state: 'unread' };
 }
 
-// value: the line of the engine, said once each time it changes: its status, and the engine's verdict on the mark
-// value: of this desktop's build, which it is handed first.
-function following(link: Link, heard: (line: EngineLine) => void): () => void {
-    let status: EngineLine = { state: 'connecting' };
-    let verdict: undefined | Verdict;
-    let said = '';
-    const say = (): void => {
-        const line = judged(status, verdict);
-        const written = JSON.stringify(line);
-        if (written !== said) {
+// invariant: readiness requires two current answers. Neither poll can clear the other's wait.
+export function engineLine(link: Link): Follow<EngineLine> {
+    return (heard) => {
+        let status: EngineLine = { state: 'connecting' };
+        let verdict: undefined | Verdict;
+        const pending = new Map<string, Pending>();
+        let said = '';
+        const say = () => {
+            const { value: slow } = pending.values().next();
+            const value = judged(status, verdict);
+            // invariant: unchanged absence leaves the shell's refusal clock alone. Recovery always emits.
+            const written = slow ? '' : JSON.stringify(value);
+            if (written !== '' && written === said) {
+                return;
+            }
             said = written;
-            heard(line);
+            heard(
+                slow ?? {
+                    kind: 'read',
+                    value,
+                    kept: false,
+                    at: link.timer.now?.().getTime() ?? Date.now(),
+                },
+            );
+        };
+        function poll(
+            call: string,
+            input: Readonly<Record<string, unknown>>,
+            update: (told: Told) => void,
+        ) {
+            const answer = (told: Told) => {
+                pending.delete(call);
+                update(told);
+                say();
+            };
+            const report = (read: Pending) => {
+                if (read.retry) {
+                    pending.set(call, read);
+                    say();
+                }
+            };
+            return watched(link, { call, input }, answer, {
+                every: LINE_EVERY,
+                poll: true,
+                report,
+            });
         }
-    };
-    say();
-    const stops = [
-        watched(link, { call: 'engine.judge', every: LINE_EVERY, input: { mark } }, (told) => {
-            verdict = verdictOf(told) ?? verdict;
-            say();
-        }),
-        watched(link, { call: 'engine.status', every: LINE_EVERY, input: {} }, (told) => {
+        say();
+        const judge = poll('engine.judge', { mark }, (told) => {
+            verdict = verdictOf(told);
+        });
+        const check = poll('engine.status', {}, (told) => {
             status = lineOf(told);
-            say();
-        }),
-    ];
-    return () => {
-        for (const stop of stops) {
-            stop();
-        }
+        });
+        return () => {
+            judge();
+            check();
+        };
     };
+}
+
+function following(link: Link, heard: (line: EngineLine) => void) {
+    return engineLine(link)((read) => {
+        if (read.kind === 'read') {
+            heard(read.value);
+        } else {
+            heard({
+                state: 'unread',
+                said: read.kind === 'unread' ? read.said : 'Waiting for the engine.',
+            });
+        }
+    });
 }
 
 // invariant: what a call is made on is its target alone, and the owner's answer is its word, the yes or the name
@@ -173,49 +217,41 @@ function outcomeOf(call: Call, told: Told, app: string): Acted {
 // invariant: a call is asked once, and a call that lasts is acked at its first operation line, told `begun` once
 // invariant: (LONG-ACTIONS section 5.1, 2); it stays open for its outcome, which a hang-up would never cancel anyway.
 async function acked(
-    transport: Transport,
+    link: Link,
     call: Call,
     begun: ((operation: Operation) => void) | undefined,
 ): Promise<Told> {
     let told = false;
-    return await new Promise((resolve) => {
-        heardOnce(
-            transport,
-            { call: call.call, input: call.arguments, word: wordOf(call) },
-            resolve,
-            (value) => {
-                const operation = operationOf(value);
-                if (operation !== undefined && !told) {
-                    told = true;
-                    begun?.(operation);
-                }
-            },
-        );
-    });
+    return await once(
+        link,
+        { call: call.call, input: call.arguments, word: wordOf(call) },
+        undefined,
+        (value) => {
+            const operation = operationOf(value);
+            if (operation !== undefined && !told) {
+                told = true;
+                begun?.(operation);
+            }
+        },
+    );
 }
 
-/**
- * The engine of this tree, asked through its socket by the process of the desktop: its line is `engine.status`, under
- * the verdict `engine.judge` answers on the mark of this desktop's build, and its tree is `navigation.read`,
- * watched. No page is asked of the engine: one read here is unread, with why, and the list of the pages says nothing,
- * so neither `pages.read` nor `pages.list` ever leaves. A call a document declares is asked once, with its target and the word the
- * owner gave, and what it became is the engine's, said in the name of the `app` the window is drawn in; the plan a
- * call would carry is asked once, as a read.
- */
+// invariant: navigation and status poll. Plans read once and approved calls never replay.
 export function nextEngine(transport: Transport, timer: Timer, app: string, acts?: Acts): Engine {
-    const link = { timer, transport };
+    const link = { timer, transport, waits: waitsOf() };
     return {
         act: async (call, begun) => {
-            const told = await acked(transport, call, begun);
+            const told = await acked(link, call, begun);
             acts?.answered();
             return outcomeOf(call, told, app);
         },
         follow: (heard) => following(link, heard),
         operations: (heard) => fedOf(link, heard),
         list: () => nothing,
-        navigate: (heard) => {
+        navigate: (heard, pending) => {
             let read = false;
             const tree = (told: Told): void => {
+                pending?.(undefined);
                 if (told.kind === 'answer' && isNavigation(told.answer)) {
                     read = true;
                     heard(told.answer);
@@ -235,10 +271,15 @@ export function nextEngine(transport: Transport, timer: Timer, app: string, acts
                     });
                 }
             };
-            const asked = { call: 'navigation.read', every: TREE_EVERY, input: {} };
-            return watched(link, acts === undefined ? asked : { ...asked, acts }, tree);
+            return watched(link, { call: 'navigation.read', input: {} }, tree, {
+                every: TREE_EVERY,
+                poll: true,
+                report: pending,
+                ...(acts === undefined ? {} : { acts }),
+            });
         },
-        plan: async (call) => plannedOf(await once(transport, call.call, call.arguments, {})),
+        plan: async (call) =>
+            plannedOf(await once(link, { call: call.call, input: call.arguments, word: {} })),
         read: (_page, _asked, heard) => {
             heard(NO_PAGE);
             return nothing;

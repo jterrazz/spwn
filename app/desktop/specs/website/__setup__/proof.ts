@@ -19,7 +19,9 @@ import type {
     PageModule,
     TabModule,
 } from '../../../src/infrastructure/inbound/window/shell/modules.ts';
+import type { Timer, Transport } from '../../../src/infrastructure/outbound/engine/watched.ts';
 import { fixtureFleet } from '../../../src/infrastructure/outbound/fixture/fleet.ts';
+import { realFleet } from '../../../src/infrastructure/outbound/fixture/real.ts';
 import { foundation } from './foundation.ts';
 import { guided } from './guided.ts';
 
@@ -185,6 +187,51 @@ const TABS = import.meta.glob<TabModule>(
     },
 );
 
+// invariant: stall at the transport, below the shell and page's shared subscription.
+// invariant: recovery requires the reader to hang up the silent call.
+function held(transport: Transport): Transport {
+    const stall = ASKED.get('stall');
+    let samples = 0;
+    let ready = false;
+    const activity = stall === 'activity.refresh' || stall === 'activity.show';
+    const target = activity
+        ? 'activity.show'
+        : stall === 'status.refresh'
+          ? 'engine.status'
+          : stall;
+    let skip = stall === 'activity.refresh' || stall === 'status.refresh';
+    return (call, input, tell, word) => {
+        if (stall === 'disk.gap' && call === 'activity.show' && input.span === '1h') {
+            samples += 1;
+            const disk = { total: 100 * 1024 ** 3, used: 60 * 1024 ** 3 };
+            const at = new Date().toISOString();
+            const sample = {
+                at,
+                busy: 20,
+                memory: { used: 4 * 1024 ** 3, total: 16 * 1024 ** 3 },
+                disk,
+            };
+            const latest = samples === 2 ? { at, unread: 'not running' } : sample;
+            tell({
+                kind: 'line',
+                line: JSON.stringify({ answer: { disk, samples: [sample, latest] } }),
+            });
+            return () => undefined;
+        }
+        const span = location.hash === '#/machines' ? '1h' : '6m';
+        if (ready || call !== target || (activity && input.span !== span)) {
+            return transport(call, input, tell, word);
+        }
+        if (skip) {
+            skip = false;
+            return transport(call, input, tell, word);
+        }
+        return () => {
+            ready = true;
+        };
+    };
+}
+
 async function shell(page: Document): Promise<void> {
     const root = page.createElement('div');
     // value: the mount draws no box, so the frame fills the page as the demo's `.root` fills its body.
@@ -194,25 +241,33 @@ async function shell(page: Document): Promise<void> {
     // value: the demo's calm preview (`#/overview?calm=1`, F11 A) is the fleet when nothing is wrong: its fixture.
     const calm =
         new URLSearchParams(globalThis.location.hash.split('?')[1] ?? '').get('calm') === '1';
-    const fleet = fixtureFleet({
-        timer: {
-            after: (ms, then) => {
-                const waiting = globalThis.setTimeout(then, ms);
-                return () => {
-                    globalThis.clearTimeout(waiting);
-                };
-            },
-            now: () => new Date(),
+    const timer: Timer = {
+        after: (ms, then) => {
+            const waiting = globalThis.setTimeout(then, ms);
+            return () => {
+                globalThis.clearTimeout(waiting);
+            };
         },
-        variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
-    });
+        now: () => new Date(),
+    };
+    const fleet = ASKED.has('real')
+        ? realFleet(timer, { legacy: ASKED.has('legacy'), wrap: held })
+        : fixtureFleet({
+              timer,
+              variant: ASKED.has('unserved') ? 'unserved' : calm ? 'calm' : 'drawn',
+          });
     const guide = ASKED.has('guide') ? await guided(ASKED, fleet) : undefined;
     const work = working(globalThis.reportError);
     const over = guide === undefined ? null : createElement(Guide, { begin: work.begin, ...guide });
     createRoot(root).render(
         createElement(
             Overlaid,
-            { clock: () => Date.now(), fleet, pages: registered(PAGES), tabs: registered(TABS) },
+            {
+                clock: () => Date.now(),
+                fleet,
+                pages: registered(PAGES),
+                tabs: registered(TABS),
+            },
             over,
         ),
     );

@@ -335,6 +335,45 @@
         width: 112px;
     }
 }
+@media (min-width: 721px) {
+    @container pg (max-width: 760px) {
+        .blk.grp .tbl.fleet th.ldh {
+            width: 152px;
+        }
+        .blk.grp .tbl.fleet th:nth-last-child(3) {
+            width: 120px;
+        }
+        .blk.grp .tbl.fleet th:nth-last-child(2) {
+            width: 88px;
+        }
+        .blk.grp .tbl.fleet :is(td, th):not(.chk) {
+            padding-inline: var(--sp2);
+        }
+        .tbl.fleet .hfrac {
+            grid-template-columns: 32px 32px;
+        }
+        .tbl.fleet .load,
+        .tbl.fleet .cpus {
+            gap: var(--sp1);
+        }
+        .tbl.fleet .bm {
+            width: 22px;
+        }
+        .tbl.fleet .nbtn {
+            height: auto;
+            min-height: var(--ctl-sm);
+            padding-block: 4px;
+        }
+        .tbl.fleet .nbtn .nm {
+            overflow-wrap: anywhere;
+            white-space: normal;
+            text-align: left;
+        }
+        .tbl.fleet .kid .nbtn {
+            padding-left: var(--sp2);
+        }
+    }
+}
 .bulk.sticky {
     position: sticky;
     top: 0;
@@ -356,4 +395,63 @@
         justify-content: flex-start;
         width: 100%;
     }
+}
+
+.blk.grp .tbl.fleet td.name:has([aria-description]) {
+    overflow: visible;
+}
+.fleet td.name:has([aria-description]) {
+    position: relative;
+}
+.fleet tr:is(:hover, :focus-within) .nbtn[aria-description]::after {
+    content: attr(aria-description);
+    position: absolute;
+    inset: auto auto 75% 4px;
+    width: max-content;
+    max-width: min(350px, 60vw);
+    z-index: 3;
+    display: block;
+    padding: 4px 12px;
+    font: var(--f-label);
+    color: var(--t1);
+    background: var(--s2);
+    border-radius: var(--r-row);
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    pointer-events: none;
+    box-shadow: 0 0 0 1px var(--edge);
+}
+.fleet tr:first-child:not(:last-child) .nbtn[aria-description]::after {
+    top: 75%;
+    bottom: auto;
+}
+.in:has(> .load-note) {
+    max-width: 920px;
+}
+.load-note {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-size: 14px;
+}
+.load-note b {
+    font: var(--f-verdict);
+}
+.load-note svg {
+    width: 26px;
+    height: 26px;
+}
+.load-note p {
+    margin-top: 5px;
+}
+.in:has(> .load-note) .tbl.fleet td {
+    height: 80px;
+    font-size: 14px;
+}
+.in:has(> .load-note) .tbl.fleet .nbtn {
+    font: var(--f-title);
+}
+.in:has(> .load-note) .tbl.fleet .spark.sm {
+    height: 32px;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { engineFleet } from '../fleet.ts';
+import { thisDeviceOf } from '../shown.ts';
 import { ABSENT, clock, heard, holding, last, line, valueOf } from './bench.ts';
 
 const FINGERPRINT = 'SHA256:q3J4bNEo6gNTQ5zCe6v0C2mZ5N1fGx8YtE7k9rWb1aU';
@@ -128,5 +129,26 @@ describe('shown', () => {
             { kind: 'unread', said: 'the engine answered this device this desktop cannot read' },
             { kind: 'unread', said: 'the engine stopped' },
         ]);
+    });
+
+    test('optional hardware fields never stand in for absent measurements', () => {
+        // Given - legacy and current versions of devices.show
+        const answer = { this: true, channels: [], fingerprint: 'example' };
+        const hardware = {
+            chip: 'M4',
+            cores: 18,
+            memoryBytes: 64 * 1024 ** 3,
+            uptimeSeconds: 9000,
+        };
+        // Then - zero or invalid cores cannot enable a load warning
+        expect(thisDeviceOf({ ...answer, ...hardware })).toStrictEqual({
+            channels: [],
+            fingerprint: 'example',
+            ...hardware,
+        });
+        expect(thisDeviceOf({ ...answer, cores: 0 })).toStrictEqual({
+            channels: [],
+            fingerprint: 'example',
+        });
     });
 });
