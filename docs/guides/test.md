@@ -259,8 +259,8 @@ authorize a run. Leave the marker in place and stop on refusal.
 - `make attest` runs the named cases on the real programs of the guest.
   It [refuses](../../packages/test/systems/README.md#when-does-a-real-run-refuse-to-start)
   before any program starts when something is missing.
-- `make systems-real` exercises the Git identity case over SSH to an
-  Ubuntu container on a marked Linux guest. Check the
+- `make attest-linux` asks the real programs of an Ubuntu container it
+  makes itself. It needs Docker and no marked guest. Check the
   [pending cases](../../packages/test/systems/pending.txt) before
   relying on the model for another program or platform.
 

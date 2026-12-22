@@ -129,10 +129,24 @@ export function imageDeleted(image: string, view: View, unproved = false): Said 
     );
 }
 
+// value: whether an interrupted update left its whole new copy on this Mac, which the next one only puts in place.
+const copied = (image: string, view: View): boolean =>
+    view.images?.some(
+        (one) =>
+            one.name === `next-${image}` &&
+            one.state === 'interrupted' &&
+            one.repair?.includes(` images update ${image}`) === true,
+    ) === true;
+
 // invariant: an update replaces the guest under that name, so one Spwn may not have made is named by its person first.
-export function imageUpdated(image: string, unproved = false): Said {
-    const body = 'New machines will start from its latest version. No existing machine changes.';
-    const words = { title: `Update ${image}?`, verb: 'Update' };
+export function imageUpdated(image: string, view: View, unproved = false): Said {
+    const whole = copied(image, view);
+    const words = whole
+        ? { title: `Finish updating ${image}?`, verb: 'Finish' }
+        : { title: `Update ${image}?`, verb: 'Update' };
+    const body = whole
+        ? 'The new copy is already on this Mac; this puts it in place. New machines will start from it. No existing machine changes.'
+        : 'New machines will start from its latest version. No existing machine changes.';
     return unproved
         ? plain(
               image,

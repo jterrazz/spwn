@@ -697,6 +697,7 @@
     bottom: var(--sp4);
     z-index: 89;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     gap: var(--sp3);
     max-width: min(520px, calc(100vw - 32px));
@@ -710,10 +711,16 @@
 }
 
 .act-result span {
+    flex: 1 1 240px;
     max-height: 30vh;
     overflow: auto;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+}
+
+.act-result .cmdline {
+    flex: 1 1 100%;
+    min-width: 0;
 }
 
 .spw[data-solo] {
@@ -809,8 +816,8 @@
 }
 .signins li {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-columns: 16px minmax(0, 1fr);
+    align-items: start;
     gap: var(--sp3);
 }
 .signins svg {
@@ -833,10 +840,7 @@
     gap: var(--sp3);
     margin-top: var(--sp1);
 }
-.signins li:has(.line) {
-    align-items: start;
-}
-.signins li:has(.line) > .btn {
+.signins li > .btn {
     grid-column: 2;
     justify-self: start;
 }

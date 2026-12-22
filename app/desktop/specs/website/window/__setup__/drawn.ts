@@ -88,6 +88,11 @@ export async function textOn(page: Page, text: RegExp | string): Promise<void> {
     await page.locator('main').getByText(text).first().waitFor({ timeout: 3000 });
 }
 
+/** The read a page was asked to stall was made: only from there does its wait run. */
+export async function stalled(page: Page): Promise<void> {
+    await page.locator('html[data-stalled]').waitFor({ state: 'attached' });
+}
+
 export async function waitingFor(page: Page, state: 'hidden' | 'visible'): Promise<void> {
     await page.locator('main .notices').waitFor({ state, timeout: 3000 });
 }

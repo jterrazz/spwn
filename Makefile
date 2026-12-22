@@ -14,7 +14,7 @@ PROGRAMS    := engine:app/engine/engine.bin.ts spwn:app/cli/spwn.bin.ts
 # invariant: `bun test` runs the members on Bun, each named here; the members vitest runs are left to `pnpm -r run test`,
 # among them the ones nested in a zone of Bun, which `bun test` leaves by their paths, each as pnpm-workspace.yaml lists it.
 BUN_TESTS   := ./core ./primitives ./extensions ./store ./app/engine ./app/cli ./packages/test ./specs
-VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/git.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
+VITEST_ONLY := --path-ignore-patterns='packages/test/specs/oracle/attest/linux.guest.test.ts' --path-ignore-patterns='packages/test/cell/src/linux/__tests__/**' --path-ignore-patterns='specs/port/differential/**' --path-ignore-patterns='specs/port/hardened/**' --path-ignore-patterns='specs/port/ssh-settle/*.guest.test.ts' --path-ignore-patterns='specs/port/kernel/*.guest.test.ts' --path-ignore-patterns='specs/adapters/ssh-keygen/**' --path-ignore-patterns='specs/adapters/security/**' --path-ignore-patterns='specs/shipped/plist/bundle.test.ts' --path-ignore-patterns='app/cli/specs/stand-in/ended/bounded.test.ts'
 
 # invariant: the door is the one native code the engine loads, `native/door`, a Rust library built into an addon of
 # Node-API per system, which a program built by Bun embeds for its target alone. A Linux bench builds both: its own,
@@ -67,7 +67,7 @@ KERNEL_CASES := ./specs/port/kernel ./core/engine/system
 ROUTE        := bun packages/test/route/route.ts
 
 
-.PHONY: help install build bun door door-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential attest systems-real port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
+.PHONY: help install build bun door door-test guest-programs fix lint test stories check generate skeleton darwin sign sign-app mac mac-host mac-test mac-door mac-stories mac-native mac-menubar mac-bundle weight-host weight mac-weight guest-adapters kernel-cases kernel-fuzz-long real mac-real port-differential attest attest-linux port-ssh port-stories port-layer port-lots memory-released channeled readiness fleet-target library-target
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -400,12 +400,14 @@ port-differential: bun door ## In tmp-bench4 or tmp-desktop1-build alone: the po
 # invariant: a real run asked for by name never passes empty: it names what is missing and ends in failure before any
 # program starts, and `make test` never makes one.
 attest: bun ## In a marked throwaway guest alone: run the cases .artifacts/attest/ask.txt names on the real programs, and leave a row for each that agrees
-	@bun packages/test/specs/oracle/attest/__setup__/run.ts
+	@bun packages/test/specs/oracle/attest/__setup__/supervised.ts bun packages/test/specs/oracle/attest/__setup__/run.ts
 
-systems-real: bun ## Attest the git identity case over ssh to an Ubuntu container on a marked Linux bench
+# invariant: the container is made by the run itself, from a pinned image, with no network and nothing of its host in
+# it, so any Linux with Docker may hold it, marked or not; it is removed however the run ends.
+attest-linux: bun ## On any Linux with Docker: ask the real programs of an Ubuntu container the cases it can hold, and compare
 	test "$$(uname -s)" = Linux
-	mkdir -p .artifacts/attest
-	bash specs/port/ssh-settle/run.sh $(CURDIR)/.artifacts/attest/world.json bun test ./packages/test/specs/oracle/attest/git.guest.test.ts
+	bun packages/test/specs/oracle/attest/__setup__/image.ts
+	bun test ./packages/test/specs/oracle/attest/linux.guest.test.ts
 
 port-ssh: bun ## In tmp-bench4 or tmp-desktop1-build alone: ssh2 on Bun as the link's guest dial and agent against a real sshd, and its door and dial against ssh2's peers
 	mkdir -p .artifacts/port/ssh-settle
