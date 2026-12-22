@@ -104,6 +104,36 @@ describe('silent', () => {
             '',
             '',
         ],
+        [
+            'nothing of a server whose port refused, which is known at once',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not connect to ppa.example:80 (192.0.2.1). - connect (111: Connection refused)\n`,
+            '',
+            '',
+        ],
+        [
+            'nothing of a server whose name does not exist',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not resolve 'ppa.example'\n`,
+            '',
+            '',
+        ],
+        [
+            'nothing of a server no network leads to',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Cannot initiate the connection to ppa.example:80 (2001:db8::1). - connect (101: Network is unreachable)\n`,
+            '',
+            '',
+        ],
+        [
+            'a server one address of which refused and the other never answered',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not connect to ppa.example:80 (192.0.2.1). - connect (111: Connection refused) Could not connect to ppa.example:80 (192.0.2.2), connection timed out\n`,
+            '',
+            '5000 http ppa.example\n',
+        ],
+        [
+            'the second of one passed over, though this machine is what refused',
+            `${ubuntu}Err:2 http://ppa.example/u noble InRelease\n  Could not connect to 127.0.0.1:1 (127.0.0.1). - connect (111: Connection refused)\n`,
+            '4000 http ppa.example\n',
+            '4000 http ppa.example\n',
+        ],
         ['nothing of a server that answers again', ubuntu, '4000 https ppa.example\n', ''],
         [
             'nothing of a server that refused',
@@ -158,12 +188,12 @@ describe('silent', () => {
         ]);
     });
 
-    test('a silent server is heard at one address of its sources, which holds no password', () => {
+    test('a silent server is heard at its root, with no password and no path of its sources', () => {
         // Given - two servers to hear, one of them named by two sources, and a third that is not asked
         const again = '4000 https ppa.example\n4100 http b.example\n';
         const named = [
             'http://archive.ubuntu.com/ubuntu/',
-            'https://me:secret@ppa.example:8443/one/',
+            'https://me:secret@ppa.example:8443/priv/token/one/',
             'https://ppa.example/two/',
             'http://b.example/',
         ].join('\n');
@@ -173,7 +203,7 @@ describe('silent', () => {
 
         // Then - each has one, with its port
         expect(asked).toBe(
-            'https ppa.example https://ppa.example:8443/one/\nhttp b.example http://b.example/\n',
+            'https ppa.example https://ppa.example:8443/\nhttp b.example http://b.example/\n',
         );
     });
 

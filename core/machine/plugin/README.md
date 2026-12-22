@@ -283,8 +283,10 @@ fail authorization because its approved words lacked that version.
     others that do is passed over, and a plan says the age of its list once
     it is over a day.
 
-    A server apt could not connect to at all is not asked again for an hour,
-    so a dead one slows one plan and not each. Each plan of that hour names it
+    A server apt waited for in vain is not asked again for an hour, so a dead
+    one slows one plan and not each. One that refuses at once, or whose name
+    is not found, is asked each time: apt then tries it again for some
+    seconds. Each plan of that hour names it
     and says when it is asked again. So does the plan of a move.
     `spwn plugins update` and its plan ask it at once: one silent in the last
     ten minutes has [5 seconds](internal/application/silence.ts) for its first
