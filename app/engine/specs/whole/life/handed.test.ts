@@ -40,8 +40,9 @@ function stands(pid: number, engine: number): 'another' | 'engine' | 'gone' {
 async function building() {
     const place = placed();
     const file = join(homed(), 'work');
-    const kept = staying(fetching(join(homed(), 'tart-runs')));
-    ownTart(place, working(kept, file));
+    const runs = join(homed(), 'tart-runs');
+    const tart = working(staying(fetching(runs)), file);
+    ownTart(place, tart);
     mkdirSync(join(place.machines, 'vms'), { mode: 0o700, recursive: true });
     const engine = opened(place.home, env);
     await soon(async () => await answers(place.socket));
