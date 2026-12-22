@@ -104,8 +104,8 @@ describe('exact', () => {
             0,
             [
                 'install tool (2:1.4+dfsg-3~ubuntu1) with apt for tool',
-                'install tool-data (1.0) with apt for tool',
-                'install git (1.0) with apt for tool',
+                'set tool-data to 1.0 with apt for tool, already on the machine',
+                'set git to 1.0 with apt for tool, already on the machine',
             ],
         ]);
     });
@@ -243,15 +243,23 @@ describe('exact', () => {
     // invariant: Homebrew refreshes nothing of its own before a cask's update, as before its install: the upgrade runs
     // with its auto-update off (plan amendment 109, SMOKE-FIX's re-check finding 3).
     test('the update of a cask runs Homebrew with its auto-update off', async () => {
-        // Given - a Mac whose Homebrew holds zed, recorded as installed by its cask
+        // Given - a Mac whose Homebrew holds zed, recorded as installed by its cask, the copy still Spwn's
         const [mac, shelf] = aMac(confine);
+        const copy = String.raw`100\n7:1.000000001`;
         mac.answer('zed\n', 0, 'brew', 'list', '--cask')
             .answer('', 0, ...brewing, 'upgrade', '--cask', 'zed')
             .answer('', 0, 'brew', 'upgrade', '--cask', 'zed');
         shelf.lay(
             'zed on mac',
-            `{"kind":"install","machine":"mac","plugin":"zed","way":"cask","names":["zed"],"added":["zed"],"source":"${source(new TextEncoder().encode(zed), [])}"}`,
+            `{"kind":"install","machine":"mac","plugin":"zed","way":"cask","names":["zed"],"added":["zed"],"receipts":[{"name":"zed","copy":"${copy}"}],"source":"${source(new TextEncoder().encode(zed), [])}"}`,
         );
+        const { run } = mac;
+        Object.defineProperty(mac, 'run', {
+            value: async (...[ran, ...words]: Parameters<typeof run>) =>
+                words.at(-2) === 'cask' && words.at(-1) === 'zed'
+                    ? { exit: 0, output: '100\n7:1.000000001\n' }
+                    : await run(ran, ...words),
+        });
 
         // When - zed is updated
         const [exit, , told] = await mac.command(
@@ -265,7 +273,11 @@ describe('exact', () => {
         );
 
         // Then - the upgrade ran with Homebrew's auto-update off, and never bare
-        expect([exit, told, mac.ran.filter((line) => line.includes('upgrade'))]).toStrictEqual([
+        expect([
+            exit,
+            told,
+            mac.ran.filter((line) => line.includes('upgrade --cask')),
+        ]).toStrictEqual([
             0,
             '',
             ['env HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_AUTOREMOVE=1 brew upgrade --cask zed'],

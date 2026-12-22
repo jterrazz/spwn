@@ -190,6 +190,7 @@ publishes:
                 machine.bad-name,
                 machine.this-mac,
                 machine.no-machine,
+                machine.unasked,
                 machine.bad-size,
                 machine.small-disk,
                 machine.taken,

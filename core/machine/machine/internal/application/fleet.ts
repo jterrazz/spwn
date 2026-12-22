@@ -1,42 +1,33 @@
-import { bind, bindPlan, bindWatch } from '../../../../kernel/call/call.ts';
+import { bind, bindWatch } from '../../../../kernel/call/call.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Program as Kept, Page, Ran, Fleet as Snapshot } from '../../contract/documents.ts';
 import {
-    cleanup,
     copy,
-    create,
-    edit,
     exec as executing,
     list,
     logs,
     read,
-    remove,
-    restart,
     ssh as session,
-    start,
-    stop,
     watch,
 } from '../../contract/machines.ts';
-import { thisMacName } from '../../contract/modes.ts';
 import { rebuild, keep as retaining } from '../../contract/rebuild.ts';
 import { unshared } from '../domain/machine.ts';
-import { folded } from '../domain/name.ts';
 import { changedOnly } from './changed.ts';
 import { Copier } from './copy.ts';
 import type { Home } from './copy.ts';
 import type { Guests } from './gateway/guest.ts';
-import type { Host, Machinefiles } from './gateway/host.ts';
-import { instance, resolved } from './instance.ts';
+import type { Host } from './gateway/host.ts';
 import { Machines } from './machines.ts';
-import type { Unplaced } from './machines.ts';
-import { creation, starting } from './plans.ts';
+import { changing } from './planned.ts';
+import type { Making } from './planned.ts';
 import { Keeper } from './program.ts';
 import type { Program } from './program.ts';
 import { exec, ssh } from './reach.ts';
 import type { Reaching } from './reaching.ts';
 import { closed, retain } from './rebuild.ts';
 import { silenced } from './silenced.ts';
+import type { Unplaced } from './unplaced.ts';
 
 // value: what a fleet of the engine's own is composed with beside its host: the way into its machines and whether Spwn
 // made each, the owner's home a copy reaches, the folder a path of this Mac that is not absolute is read from, how the
@@ -44,19 +35,15 @@ import { silenced } from './silenced.ts';
 // given none of them pins, dials, reaches and keeps nothing. `booted` is the way in a start's keep dials through, the
 // first dial after a start, which waits for the guest's sshd; `guests` when none is given. `clock` dates a machine's
 // silence and its waits, the system's when none is given.
-export type Given = {
+export type Given = Making & {
     readonly booted?: Guests;
     readonly clock?: () => Date;
     readonly guests?: Guests;
     readonly home?: (context: Context) => Promise<Home>;
     readonly made?: (context: Context, name: string) => Promise<boolean>;
-    // value: the reader and the follow of a Machinefile a create `--from` is an instance of (ADR-029, I1).
-    readonly machinefiles?: Machinefiles | undefined;
     readonly programs?: ReadonlyMap<string, Program>;
     readonly project?: string;
     readonly reaching?: Reaching;
-    // value: the name This Mac's first run gave it, and whether it gave one; none where no first run names This Mac.
-    readonly thisMac?: (context: Context) => Promise<readonly [name: string, found: boolean]>;
     readonly unplaced?: undefined | Unplaced;
 };
 
@@ -93,61 +80,11 @@ export type Fleet = {
     readonly system: (context: Context, name: string) => Promise<string>;
 };
 
-// invariant: the name This Mac's first run gave it names This Mac in `--machine` (LA-L8 F7), so no machine is made or
-// renamed under it, its case aside: a machine of that name would take This Mac's calls while it stands, then hand them
-// back unasked once deleted (LA-L9 read finding 4). It is read only by a make or a rename that names one.
-async function notThisMac(
-    context: Context,
-    thisMac: Given['thisMac'],
-    typed: string,
-): Promise<void> {
-    if (thisMac === undefined || typed === '') {
-        return;
-    }
-    const [given, found] = await thisMac(context);
-    if (found && folded(given) === folded(typed)) {
-        throw thisMacName.of(typed);
-    }
-}
-
 function retention(machines: Machines): readonly Handler[] {
     return [
         bind(retaining, async (context, input) => await retain(context, machines, input.machine)),
         bind(rebuild, closed),
     ];
-}
-
-function making(machines: Machines, given: Given): Handler {
-    return bindPlan(
-        create,
-        async (context, input) => {
-            await notThisMac(context, given.thisMac, input.name);
-            return await instance(machines, given.machinefiles, context, input);
-        },
-        async (context, input) => {
-            await notThisMac(context, given.thisMac, input.name);
-            return await creation(
-                machines,
-                context,
-                await resolved(given.machinefiles, context, input),
-            );
-        },
-    );
-}
-
-function booting(machines: Machines): Handler {
-    return bindPlan(
-        start,
-        async (context, input) => await machines.start(context, input),
-        async (context, input) => await starting(machines, context, input),
-    );
-}
-
-function editing(machines: Machines, thisMac: Given['thisMac']): Handler {
-    return bind(edit, async (context, input) => {
-        await notThisMac(context, thisMac, input.name);
-        return await machines.edit(context, input);
-    });
 }
 
 // value: how a machine that just started is brought to the program this build ships for its system.
@@ -221,6 +158,7 @@ function fleetOf(
         ...withKeep(proved ?? keeping(given, () => machines)),
     });
     const watching = watchOver(machines);
+    const planned = changing(machines, given);
     const copier = new Copier({ guests, home: given.home, machines, project: given.project ?? '' });
     return {
         watching,
@@ -231,14 +169,14 @@ function fleetOf(
         calls: [
             bind(list, async (context, input) => await machines.list(context, input)),
             bind(read, async (context, input) => await machines.read(context, input)),
-            making(machines, given),
+            planned.create,
             ...retention(machines),
-            booting(machines),
-            bind(stop, async (context, input) => await machines.halt(context, input)),
-            bind(remove, async (context, input) => await machines.delete(context, input)),
-            editing(machines, given.thisMac),
-            bind(restart, async (context, input) => await machines.restart(context, input)),
-            bind(cleanup, async (context, input) => await machines.cleanup(context, input)),
+            planned.start,
+            planned.stop,
+            planned.remove,
+            planned.edit,
+            planned.restart,
+            planned.cleanup,
             watching(),
             bind(logs, async (context, input) => await machines.logs(context, input)),
             bind(session, async (context, input) => await ssh(machines, context, input)),

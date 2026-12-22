@@ -1,6 +1,6 @@
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Step } from '../../../../../kernel/step/step.ts';
-import type { Asking, Dumped, Exact, Provider } from '../../../contract/provider.ts';
+import type { Asking, Dry, Dumped, Exact, Moved, Provider } from '../../../contract/provider.ts';
 import { saidInC } from '../spoken.ts';
 import { exactly, held, lines, printed, text } from './read.ts';
 
@@ -150,12 +150,39 @@ function askedAlone({ apart, climbs, holds, one }: Kind): Asking {
     };
 }
 
+// value: what Homebrew says it would replace (`--dry-run`): a line `<name> <there> -> <to come>` for each package it was
+// asked for, for what they need and for what needs them. It may leave one of the last where it is.
+function moves(output: string): readonly Moved[] {
+    return lines(output).flatMap((line) => {
+        const { from, name, to } =
+            /^(?<name>\S+) (?<from>\S+) -> (?<to>\S+)/u.exec(line)?.groups ?? {};
+        return name === undefined || from === undefined || to === undefined
+            ? []
+            : [{ from, name, to }];
+    });
+}
+
+function dryOf(one: string): Dry {
+    return {
+        asks: (asked, { update }) => [
+            ...unrefreshed,
+            'brew',
+            update ? 'upgrade' : 'install',
+            '--dry-run',
+            `--${one}`,
+            ...asked.map((each) => each.name),
+        ],
+        moves,
+    };
+}
+
 function homebrew(kind: Kind): Provider {
     const { key, one, rank, written } = kind;
     return {
         answers: 'brew',
         can: { batch: false, behind: true, root: 'never', versions: 'latest' },
         detect: ['brew', 'list', `--${one}`],
+        dry: dryOf(one),
         dump: {
             asks: [
                 'env',

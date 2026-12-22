@@ -4,11 +4,11 @@ fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/]
 
 runs:
     - command: machines edit dev
-      exit: 0
-      stdout: |
-          name	dev
-          state	running
-      stderr: ''
+      exit: 2
+      stdout: ''
+      stderr: |
+          the edit gives the machine no name and no size, so it would change nothing: dev
+            repair: give at least one of `--name`, `--cpus`, `--memory` and `--disk`
     - command: machines edit dev --name dev
       exit: 0
       stdout: |

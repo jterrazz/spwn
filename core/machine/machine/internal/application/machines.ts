@@ -26,7 +26,7 @@ import { cleanup, create, remove, restart, stop } from '../../contract/machines.
 import { hostFailed, noMachine, resizeRunning } from '../../contract/modes.ts';
 import { acted } from '../domain/acted.ts';
 import { clean, disk, find, lines, room, runs, start } from '../domain/machine.ts';
-import type { Machine, Order } from '../domain/machine.ts';
+import type { Cleanup, Machine, Order } from '../domain/machine.ts';
 import { called, computerCalled, named, unheld } from '../domain/name.ts';
 import type { Host, Sized } from './gateway/host.ts';
 import { leftoverOf } from './leftover.ts';
@@ -34,16 +34,11 @@ import { measured } from './measured.ts';
 import { Names } from './names.ts';
 import { unreachable } from './reaching.ts';
 import type { Reaching } from './reaching.ts';
-import { asking, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import { asking, changes, hosting, ordered, resizeFailure, shown, sized, sizes } from './shown.ts';
+import type { Editing } from './shown.ts';
 import { unkept } from './unkept.ts';
-
-// value: why a host whose list was refused could read none of its machines, as each is then told; none when the refusal
-// itself is the answer.
-export type Unplaced = (error: unknown) => string | undefined;
-
-function listed(fleet: readonly Machine[]): readonly Shown[] {
-    return fleet.filter((one) => one.build !== true).map((one) => shown(one));
-}
+import { listed } from './unplaced.ts';
+import type { Unplaced } from './unplaced.ts';
 
 export class Machines {
     readonly host: Host;
@@ -104,19 +99,13 @@ export class Machines {
         }
     }
 
-    // invariant: a host whose tart is not placed lists the machines its memory holds, each unread and saying why, so an
-    // empty list says it holds none; any other refusal is said.
     async list(context: Context, _input: FleetInput): Promise<Fleet> {
-        try {
-            return { machines: listed(await this.fleet(context, '')) };
-        } catch (error) {
-            const note = this.#unplaced(error);
-            if (note === undefined || this.host.recorded === undefined) {
-                throw error;
-            }
-            const known = listed(await this.host.recorded(context));
-            return { machines: known.map((one) => ({ ...one, note })) };
-        }
+        return await listed(
+            this.host,
+            this.#unplaced,
+            context,
+            async () => await this.fleet(context, ''),
+        );
     }
 
     async edit(context: Context, input: EditInput): Promise<Shown> {
@@ -125,11 +114,11 @@ export class Machines {
 
     // invariant: a machine is resized only stopped, and its disk only grows; a rename changes its name alone, never its
     // id, so it is given running or stopped, under a name no other machine holds, their case aside. Everything asked is
-    // read before the host is asked anything, so a size or a name that does not read changes nothing; an
-    // edit that asks nothing answers the machine as it is.
-    private async edited(context: Context, input: EditInput): Promise<Shown> {
+    // read before the host is asked anything, so a size or a name that does not read changes nothing.
+    async editing(context: Context, input: EditInput): Promise<Editing> {
         const fleet = await this.fleet(context, input.machine);
         const machine = acted(fleet, called(input.machine));
+        changes(machine.name, input);
         const wanted = sized(input.cpus, input.memory, input.disk);
         const name = input.name === '' ? machine.name : named(input.name);
         unheld(fleet, name, machine.id);
@@ -137,11 +126,17 @@ export class Machines {
             ...wanted,
             disk: disk(machine.name, machine.system ?? '', machine.disk ?? 0, wanted.disk),
         };
+        const resizes = sizes(size) || input.name === '';
+        if (resizes && machine.state === 'running') {
+            throw resizeRunning.of(machine.name);
+        }
+        return { machine, name, resizes, size };
+    }
+
+    private async edited(context: Context, input: EditInput): Promise<Shown> {
+        const { machine, name, resizes, size } = await this.editing(context, input);
         let edited = machine;
-        if (sizes(size)) {
-            if (machine.state === 'running') {
-                throw resizeRunning.of(machine.name);
-            }
+        if (resizes) {
             try {
                 await this.host.resize(context, machine.id, size);
             } catch (error) {
@@ -164,16 +159,24 @@ export class Machines {
         return await this.start(context, { name: machine.id });
     }
 
-    // invariant: a cleanup deletes throwaways alone, the stopped ones, one at a time in the order of the names, and
-    // names the ones that run, which stay; a machine named that is kept refuses the whole cleanup before anything is
-    // deleted, and the first refusal of the host ends it.
+    // invariant: a cleanup deletes the stopped throwaways alone, in the order of their names, until the host refuses one.
     async cleanup(context: Context, input: CleanupInput): Promise<Cleaned> {
+        const [, selected] = await this.cleaning(context, input);
+        return await measured(context, this.host, selected);
+    }
+
+    // value: the fleet a cleanup reads, and what it chooses of it: the throwaways that run are named and stay, and a
+    // machine named that is kept refuses the whole cleanup before anything is deleted.
+    async cleaning(
+        context: Context,
+        input: CleanupInput,
+    ): Promise<readonly [fleet: readonly Machine[], chosen: Cleanup]> {
         const only =
             input.machine === ''
                 ? undefined
                 : await this.target(context, cleanup.name, input.machine);
-        const selected = clean(await this.fleet(context, ''), only === undefined ? [] : [only.id]);
-        return await measured(context, this.host, selected);
+        const fleet = await this.fleet(context, '');
+        return [fleet, clean(fleet, only === undefined ? [] : [only.id])];
     }
 
     async starting(context: Context, input: NameInput): Promise<Machine> {

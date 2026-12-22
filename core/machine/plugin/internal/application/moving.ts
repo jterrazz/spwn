@@ -4,6 +4,7 @@ import { isWithheld } from '../../../../kernel/confirmation/confirmation.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { newer } from '../domain/ordering.ts';
+import { waiting } from './confirming.ts';
 import { still } from './exact.ts';
 import { followedPolicies } from './followed.ts';
 import { forbiddenBy } from './managed.ts';
@@ -12,7 +13,10 @@ import { errorOf, read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, carry, onMac } from './running.ts';
+import type { Carried } from './running.ts';
+import { saidLeft } from './saying.ts';
 import { settled } from './settling.ts';
+import { rightful } from './sharing.ts';
 import { goneOf, updatedAll } from './updating.ts';
 
 // value: a record an update leaves where it is, and the sentence that says why, naming its plugin.
@@ -101,6 +105,26 @@ function done(carried: Awaited<ReturnType<typeof carry>>): readonly Done[] {
     }));
 }
 
+// value: the updates left to run: those a record is behind of, whose copies are still Spwn's, and at night those of no
+// plugin with an admin step, each such plugin kept in `rooted`.
+function sifting(
+    context: Context,
+    at: { readonly handed: Handed; readonly machine: Machine },
+    given: { readonly moving: readonly Install[]; readonly rooted: Set<string> },
+) {
+    const { moving, rooted } = given;
+    return async (updates: readonly Act[]) => {
+        const later = updates.filter((act) => behind(moving, act));
+        const mine = await rightful(context, at, moving, later);
+        for (const { plugin, step } of mine.acts) {
+            if (isWithheld(context) && step.root()) {
+                rooted.add(plugin);
+            }
+        }
+        return { ...mine, acts: mine.acts.filter((act) => !rooted.has(act.plugin)) };
+    };
+}
+
 // invariant: the update of the key `plugins` of a Machinefile moves what Spwn recorded of the plugins the file names,
 // each by the manager it was installed by, to the version that manager names now, and refreshes matching receipts
 // as `plugins update` does. At night, with the word withheld, it moves only what
@@ -113,19 +137,28 @@ export async function prepareUpdate(
     handed: Handed,
     machine: Machine,
 ): Promise<Prepared> {
+    const at = { handed, machine };
     const { left, moving } = await sorted(context, handed, machine);
-    const updates = await updatedAll(context, handed, machine, moving);
-    const all = updates.filter((act) => behind(moving, act));
-    const night = isWithheld(context);
-    const rooted = new Set(all.filter((act) => night && act.step.root()).map((act) => act.plugin));
-    const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
+    const rooted = new Set<string>();
+    const sift = sifting(context, at, { moving, rooted });
+    const { acts: all, besides, left: others } = await updatedAll(context, at, moving, sift);
+    const acts = refreshed(all);
     const notices = [
-        ...left.map((one) => one.says),
+        ...[...left, ...besides].map((one) => one.says),
+        ...(await saidLeft(context, machine, [
+            ...waiting(
+                moving,
+                moving.map((one) => one.plugin),
+            ),
+            ...others.filter((one) => one.why !== 'unsure'),
+        ])),
         ...[...rooted].map(
             (plugin) =>
                 `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,
         ),
     ];
+    const late = async (carrying: Context, carried: Carried) =>
+        await saidLeft(carrying, machine, carried.left.slice(others.length));
     const records = moving.filter((record) => acts.some((act) => act.plugin === record.plugin));
     return {
         carry: async (carrying: Context, root: AsRoot) => {
@@ -135,7 +168,7 @@ export async function prepareUpdate(
                 const mac = await onMac(carrying, handed, machine, acts);
                 const carried = await carry(
                     carrying,
-                    { handed, mac, machine, root, update: true },
+                    { handed, mac, machine, root, update: others },
                     acts,
                     records,
                 );
@@ -143,7 +176,7 @@ export async function prepareUpdate(
                     () => undefined,
                     errorOf,
                 );
-                return [done(carried), failed];
+                return [done(carried), failed, await late(carrying, carried)];
             } catch (error) {
                 return [[], errorOf(error)];
             }
