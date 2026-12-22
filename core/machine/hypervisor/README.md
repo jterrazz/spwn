@@ -108,8 +108,18 @@ sweep or execute Tart.
 The [opener](composition.ts) caches success and retries a failed open
 on the next request. On macOS, if Tart is missing, the engine tries to
 [place it](internal/infrastructure/tart/place.ts) under its data directory.
-It does not replace an occupied destination or upgrade a trusted copy
-when a later build changes the release URL.
+It does not upgrade a trusted copy when a later build changes the release URL.
+
+A `tart` whose program is gone or was emptied counts as not placed, in an
+engine that opened it too. The next request [places it again](internal/infrastructure/tart/owned.ts)
+from the same release, held to the same sum, and trades it for the folder left:
+
+- Only a folder that is empty, or holds `LICENSE`, `tart.app` and a recorded
+  sum alone, [is replaced](internal/infrastructure/tart/vacant.ts). Any other
+  file there refuses with `hypervisor.tart-untrusted`, and the folder stays.
+- While a run of that `tart` holds a machine, nothing is placed. The answer is
+  `hypervisor.tart-held` until the machine stops.
+- The folder of the machines is never touched. A failed fetch changes nothing.
 
 - This build pins the Tart 2.42.0 URL and the SHA-256 of `tart.tar.gz`
   from the [release checksums](https://github.com/openai/tart/releases/download/2.42.0/tart_2.42.0_checksums.txt).
