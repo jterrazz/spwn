@@ -43,7 +43,7 @@ function apart(names: readonly string[], output: string): ReadonlyMap<string, st
 }
 
 // value: apt, the home manager of a Debian guest: always on it, its installs run as root at the very version the
-// plan named (`<name>=<version>`), and a removal takes the names given alone, never what they pulled in.
+// plan named (`<name>=<version>`) and never by removing another package, and a removal takes the names given alone, never what they pulled in.
 export const apt: Provider = {
     can: { batch: true, behind: true, root: 'install', versions: 'names' },
     detect: ['apt-get', '--version'],
@@ -60,7 +60,7 @@ export const apt: Provider = {
     install: ({ pkg, plugin, version }) =>
         writes(
             `install ${exactly(pkg, version)} with apt for ${plugin}`,
-            ['apt-get', 'install', '-y', '-qq', `${pkg}=${version}`],
+            ['apt-get', 'install', '-y', '-qq', '--no-remove', `${pkg}=${version}`],
             ...written,
         ),
     key: 'apt',
@@ -83,7 +83,15 @@ export const apt: Provider = {
     update: ({ pkg, plugin, version }) =>
         writes(
             `update ${exactly(pkg, version)} with apt for ${plugin}`,
-            ['apt-get', 'install', '-y', '-qq', '--only-upgrade', `${pkg}=${version}`],
+            [
+                'apt-get',
+                'install',
+                '-y',
+                '-qq',
+                '--no-remove',
+                '--only-upgrade',
+                `${pkg}=${version}`,
+            ],
             ...written,
         ),
     writes: written,

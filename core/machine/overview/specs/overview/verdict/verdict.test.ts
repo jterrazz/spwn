@@ -7,7 +7,7 @@ function rows(...states: readonly string[]): readonly Row[] {
 
 describe('verdict', () => {
     test.each([
-        [[], { differ: 0, says: 'In order', unread: 0 }],
+        [[], { differ: 0, says: 'No observations', unread: 0 }],
         [['present', 'as expected'], { differ: 0, says: 'In order', unread: 0 }],
         [
             ['present', 'absent', 'outdated', 'changed', 'extra', 'needs a look'],

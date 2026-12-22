@@ -1,6 +1,7 @@
 import { Machine } from '../../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
 import type { Extension } from '../../../../../../extension/extension.ts';
 import type { Ran } from '../../../../../../extension/machine.ts';
+import { Copies, poured } from '../../__setup__/copies.adapter.ts';
 import { homeAnswers } from '../../__setup__/home.adapter.ts';
 
 const done: Ran = { exit: 0, output: '' };
@@ -29,6 +30,7 @@ function listed(held: Iterable<string>): Ran {
 // (`cmd/uninstall.rb:168`), or the periodic `brew cleanup` an install or an upgrade runs once it is due
 // (`install.rb:351`, `cleanup.rb:466`), due on this Mac. Every other command answers as it was told.
 export class Brewed extends Machine {
+    readonly #copies = new Copies();
     readonly kegs = new Set<string>();
     readonly casks = new Set<string>();
     readonly #poured = new Set<string>();
@@ -42,6 +44,7 @@ export class Brewed extends Machine {
                 const [, ...command] = given;
                 const line = command.join(' ');
                 const answered =
+                    this.#copies.receipt(command) ??
                     this.#listing(line) ??
                     this.#step(line) ??
                     (command[2]?.includes('==spwn-home==') === true
@@ -93,9 +96,21 @@ export class Brewed extends Machine {
                 output: `Error: Refusing to uninstall /opt/homebrew/Cellar/${name}/1.8.2\nbecause it is required by ${users.join(' and ')}, which is currently installed.\n`,
             };
         }
+        const had = (kind === 'cask' ? this.casks : this.kegs).has(name);
         this.#stepped(kind, verb, name);
         if (!env.includes('HOMEBREW_NO_AUTOREMOVE=1')) {
             this.#autoremove();
+        }
+        return this.#result(kind, name, verb, had);
+    }
+
+    #result(kind: string, name: string, verb: string, had: boolean): Ran {
+        const key = `${kind}:${name}`;
+        if (verb === 'uninstall') {
+            this.#copies.delete(key);
+        } else if (!had || verb === 'upgrade') {
+            this.#copies.add(key);
+            return poured(kind, name, verb);
         }
         return done;
     }

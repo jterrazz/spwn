@@ -1,8 +1,2 @@
-failure ports.no-funnel-port
-failure ports.no-tailscale
-failure ports.refused
 failure ports.released
 failure ports.signed-out
-failure ports.still-shared
-failure ports.taken
-failure ports.unreadable

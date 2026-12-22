@@ -2,6 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Page } from '../../../../extension/page.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Briefs, Line, Need, Overview } from '../../contract/overview.ts';
+import type { Verdict } from '../../contract/rows.ts';
 import { unsaid } from '../domain/line.ts';
 
 // value: what the needs brick read of a machine, ranked there.
@@ -21,11 +22,16 @@ export type Titled = (context: Context, machine: string) => Promise<string | und
 
 // value: what a read of a machine is handed beside its needs and its lines: the size what runs it holds now, none
 // saying none holds any, and the title it is shown by, none saying each is shown by its name.
-export type Reads = { readonly sized?: Reading; readonly titled?: Titled };
+export type Reads = {
+    readonly evidence?: (context: Context, machine: string) => Promise<undefined | Verdict>;
+    readonly sized?: Reading;
+    readonly titled?: Titled;
+};
 
 export class Overviews {
     // invariant: what a machine needs is the needs brick's, read on this Mac and ranked there; the overview reads no
     // check itself and orders nothing.
+    readonly #evidence: Reads['evidence'];
     readonly #needs: Needs;
     // invariant: every page that says a line says it on every reading, in the order the pages were given.
     readonly #briefs: readonly Page[];
@@ -37,6 +43,7 @@ export class Overviews {
     readonly #titled: Titled | undefined;
 
     constructor(needs: Needs, briefs: readonly Page[], stopped?: Stopped, reads: Reads = {}) {
+        this.#evidence = reads.evidence;
         this.#needs = needs;
         this.#briefs = briefs;
         this.#stopped = stopped;
@@ -60,8 +67,24 @@ export class Overviews {
         return lines;
     }
 
+    async #result(context: Context, machine: Machine): Promise<{ readonly verdict?: Verdict }> {
+        if (this.#evidence === undefined) {
+            return {};
+        }
+        try {
+            const verdict = await this.#evidence(context, machine.name());
+            return verdict === undefined ? {} : { verdict };
+        } catch {
+            return { verdict: { says: 'Checks unavailable', differ: 0, unread: 0 } };
+        }
+    }
+
     async brief(context: Context, machine: Machine): Promise<Briefs> {
-        return { machine: machine.name(), lines: await this.#lines(context, machine) };
+        return {
+            ...(await this.#result(context, machine)),
+            machine: machine.name(),
+            lines: await this.#lines(context, machine),
+        };
     }
 
     // invariant: a machine stopped is said stopped, beside the needs the needs brick read of it, which are none while
@@ -80,6 +103,7 @@ export class Overviews {
         return {
             machine: machine.name(),
             needs,
+            ...(await this.#result(context, machine)),
             lines: await this.#lines(context, machine),
             ...(stopped ? { stopped } : {}),
             ...(sized.cpus === undefined ? {} : { cpus: sized.cpus }),

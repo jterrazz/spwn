@@ -1,0 +1,17 @@
+description: npm cannot replace an occupied cache or erase files on another disk
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/occupied/]
+
+runs:
+    - command: storage move npm --on dev --confirm npm
+      exit: 2
+      stdout: ''
+      stderr: |
+          something is already where the tool keeps its folder now, which a move never replaces, so nothing moved: new-cache
+            repair: move or erase what is there yourself, then run it again
+    - command: storage erase npm --on dev --confirm npm
+      exit: 1
+      stdout: ''
+      stderr: |
+          the folder could not be erased whole: .npm: a folder under the one named is on another disk, which an erase or a move never crosses, so nothing changed: dev: .npm
+            repair: check what holds it, then run it again
