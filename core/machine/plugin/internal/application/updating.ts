@@ -4,7 +4,7 @@ import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { installs, names, updates } from '../domain/steps.ts';
-import { reading } from './archive.ts';
+import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
@@ -107,18 +107,23 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
 }
 
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
-// update's own (`reading`), removed once they are read.
+// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new.
 export async function updatedAll(
     context: Context,
     handed: Handed,
     machine: Machine,
     records: readonly Install[],
 ): Promise<readonly Act[]> {
-    return await reading(context, machine, async (lists) => {
-        const acts: Act[] = [];
-        for (const record of records) {
-            acts.push(...(await updated(context, { handed, lists, machine }, record)));
-        }
-        return acts;
-    });
+    return await reading(
+        context,
+        machine,
+        async (lists) => {
+            const acts: Act[] = [];
+            for (const record of records) {
+                acts.push(...(await updated(context, { handed, lists, machine }, record)));
+            }
+            return acts;
+        },
+        refreshingAnew,
+    );
 }

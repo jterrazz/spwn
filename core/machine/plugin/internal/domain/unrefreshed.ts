@@ -8,8 +8,23 @@ const asked = /^(?<how>Hit|Get|Err):\d+ (?<what>.+?)(?: \[[^\]]*\])?$/u;
 
 // value: the words apt gives, in the language of the script, when a source gave no answer of its own: a name with no
 // address, no connection, or a server in trouble (5xx). Any other reason is the word of a source that answered.
-const unanswered =
-    /^(?:5\d\d|Cannot initiate the connection|Connection (?:failed|timed out)|Could not (?:connect|resolve)|Something wicked happened resolving|System error resolving|Temporary failure resolving|Unable to connect)\b/u;
+// One alternative each, in the words JavaScript and awk read alike, as the refresh reads them on the machine too.
+export const silence = [
+    '5[0-9][0-9]',
+    'Cannot initiate the connection',
+    'Connection failed',
+    'Connection timed out',
+    'Could not connect',
+    'Could not resolve',
+    'Something wicked happened resolving',
+    'System error resolving',
+    'Temporary failure resolving',
+    'Unable to connect',
+].join('|');
+const unanswered = new RegExp(`^(?:${silence})\\b`, 'u');
+
+// value: the address a refresh gives a server found silent less than an hour ago: this machine, where nothing listens.
+export const nowhere = '127.0.0.1:1';
 
 type Line = { readonly how: string; readonly what: string; readonly reason: string };
 
@@ -32,6 +47,16 @@ function silentOf(lines: readonly Line[]): readonly Line[] {
     );
 }
 
+// value: the lost line that makes a refresh none: the first of a source that answered, or, when no source did, the first
+// of one that was asked rather than passed over.
+function countingOf(lines: readonly Line[], lost: readonly Line[]): Line | undefined {
+    if (lines.length === lost.length) {
+        return lost.find((line) => !line.reason.includes(nowhere)) ?? lost[0];
+    }
+    const silent = silentOf(lines);
+    return lost.find((line) => !silent.includes(line));
+}
+
 // invariant: why a refresh of apt's lists is no refresh, empty when it is one, in apt's own words. apt ends well (0) on an archive it
 // could not reach, or whose signature it refused, and keeps the old lists, so what it printed is read too: a refresh
 // that reached no source, one a source answered and apt refused, or one that lost a list, is a failure. A source that
@@ -40,9 +65,7 @@ function silentOf(lines: readonly Line[]): readonly Line[] {
 export function unrefreshed(exit: number, said: readonly string[]): string {
     const lines = linesOf(said);
     const lost = lines.filter((line) => line.how === 'Err');
-    const silent = silentOf(lines);
-    const reached = lines.some((line) => line.how !== 'Err');
-    const counts = lost.find((line) => !reached || !silent.includes(line));
+    const counts = countingOf(lines, lost);
     const why = counts === undefined ? '' : `${bare(counts.what)}: ${counts.reason}`;
     if (exit === 0) {
         return why;
@@ -83,14 +106,15 @@ export function agedOf(said: readonly string[], machine: string): string {
     const days = Math.floor(Math.max(...old.map((one) => one.ago)) / day);
     const age = days === 1 ? '1 day' : `${String(days)} days`;
     const names = old.map((one) => one.what).join(', ');
-    return `the package list of ${names} on ${machine} is ${age} old: it could not be refreshed`;
+    return `the package list of ${names} on ${machine} is ${age} old: it could not be refreshed. \`spwn plugins update --on ${machine}\` asks for it again`;
 }
 
 // value: how far apt says it is, from the last line of its progress (`dlstatus:25:36.5:Retrieving file 25 of 36`),
-// written after a machine's name; that it waits, while no source has answered.
+// written after a machine's name; that it waits, while no source has answered or nothing came yet: apt says 0 while it
+// waits for the last one, when the others had nothing new.
 export function progressOf(output: string): string {
     const percent = /^dlstatus:\d+:(?<percent>\d+)/mu.exec(output)?.groups?.percent;
-    return percent === undefined
-        ? ', waiting for the package server to answer'
+    return percent === undefined || percent === '0'
+        ? ', waiting for a package server to answer'
         : `, ${percent} % so far`;
 }

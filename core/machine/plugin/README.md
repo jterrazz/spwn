@@ -261,8 +261,8 @@ fail authorization because its approved words lacked that version.
   Planning [refreshes](internal/application/archive.ts) lists of its own,
   about 60 MB in `~/.cache/spwn/apt` on the machine (`spwn-next` for the
   Next channel), and never touches the system's. It runs as the user all
-  along, never as root. The folder is that user's alone (0700), or the
-  plan is refused. Installation asks for `name=version`. An install or
+  along, never as root. The folder is that user's alone (0700) and below
+  their home once every link is followed, or the plan is refused. Installation asks for `name=version`. An install or
   update that needs another package removed is refused when its step
   runs. The answer names that package.
 
@@ -272,7 +272,9 @@ fail authorization because its approved words lacked that version.
     A source that answers and is refused (its signature, its key, its dates,
     a 4xx) refuses the plan. One that does not answer, or answers 5xx, beside
     others that do is passed over, and a plan says the age of its list once
-    it is over a day. apt ignores a Release older than the one it holds: it
+    it is over a day. Its server is asked again after an hour, so a dead one
+    slows one plan and not each. `spwn plugins update` asks it again as soon
+    as a minute has passed. apt ignores a Release older than the one it holds: it
     keeps the newer list and says nothing, so the plan reads the newer.
 
 - [Homebrew](internal/domain/providers/homebrew.ts) checks `brew info`.
