@@ -2,7 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { wordsOf } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { strict } from '../../../../../extension/strict.ts';
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import { background, recordedOutput, recording } from '../../../../../kernel/confirmation/context.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { changed } from '../../../contract/documents.ts';
 import { digestOf, installing, planning, removal, updating } from '../__setup__/asked.ts';
@@ -138,7 +138,7 @@ describe('foretold', () => {
         { act: 'install', words: installing('@team/tool') },
         { act: 'update', words: updating('@team/tool') },
     ])(
-        'an $act names the copy of a person it replaces, in its plan and in its answer',
+        'an $act names the copy of a person it replaces, in its plan, its answer and the journal',
         async ({ act, words }) => {
             // Given - a machine whose apt would replace a package Spwn did not install
             const dev = moving();
@@ -149,13 +149,16 @@ describe('foretold', () => {
 
             // When - the act is asked for its plan, then runs
             const plan = await dev.command(...planOf(words));
+            const journaled = recording(context, `plugins.${act}`);
+            dev.commandContext = journaled;
             const done = await dev.command(...words);
 
-            // Then - both name the package, with both versions
+            // Then - each names the package once, with both versions
             const says = `apt can also replace libtool 1.0 with 2.0: what this ${act} brings needs it, and Spwn did not install it`;
             expect([plan[0], done[0]]).toStrictEqual([0, 0]);
             expect(strict(plan[1], foretold).steps.at(-1)).toBe(says);
             expect(strict(done[1], changed).notices).toStrictEqual([says]);
+            expect(recordedOutput(journaled).split(says)).toHaveLength(2);
         },
     );
 

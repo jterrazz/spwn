@@ -45,12 +45,18 @@ export function noted(context: Context, chosen: readonly Chosen[], acts: readonl
     }
 }
 
+// invariant: a sentence of a plan about what stands around its steps is kept in the journal of the act that reads it, so
+// what a person was told is not lost once the answer is.
+export function journaled(context: Context, notice: Notice): Notice {
+    managerOutput(context, { output: notice.says });
+    return notice;
+}
+
 // invariant: what a plan says of the sources that were not asked, or did not answer, is said by its kind to the witness of
-// the plan, and is kept in the journal of an act: the steps read from older lists stand beside the reason.
+// the plan: the steps read from older lists stand beside the reason.
 export function silences(context: Context, stale: readonly string[]): readonly Notice[] {
     return stale.map((says) => {
         witnessOf(context)?.silent(says);
-        managerOutput(context, { output: says });
-        return { plugin: '', says };
+        return journaled(context, { plugin: '', says });
     });
 }

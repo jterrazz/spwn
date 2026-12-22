@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 import { background, recordedOutput, recording } from '../../../../../kernel/confirmation/context.ts';
 import { reading } from '../../../internal/application/archive.ts';
-import { silences } from '../../../internal/application/noting.ts';
 import { silent, skipping, trusted } from '../../../internal/application/silence.ts';
 import { updating } from '../__setup__/asked.ts';
 import { archiveRead, bench, installing, readsTheArchive } from '../__setup__/bench.ts';
@@ -232,16 +231,20 @@ describe('silent', () => {
         expect([exit, refused, plan.split(says).length]).toStrictEqual([0, '', 2]);
     });
 
-    test('the journal of an act keeps what its plan said of a silent source', () => {
-        // Given - an act the journal records
+    test('the journal of an install keeps what its plan said of a silent source', async () => {
+        // Given - an install the journal records, on a machine one source of which is passed over
+        const { dev } = bench();
         const act = recording(background(), 'plugins.install');
+        dev.commandContext = act;
+        const over = 'Over:720 https://ppa.example\n';
+        readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${ubuntu}${over}`);
 
-        // When - its plan says a source was not asked
-        const notices = silences(act, ['https://ppa.example was not asked']);
+        // When - it runs
+        const [exit] = await dev.command(...installing('tool'));
 
-        // Then - the plan says it, and the journal keeps it
-        expect(notices).toStrictEqual([{ plugin: '', says: 'https://ppa.example was not asked' }]);
-        expect(recordedOutput(act)).toBe('https://ppa.example was not asked');
+        // Then - its line says the source was not asked
+        expect(exit).toBe(0);
+        expect(recordedOutput(act)).toContain('https://ppa.example was not asked for its package');
     });
 
     test('a home whose path has a space is read where it is', async () => {

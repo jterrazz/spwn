@@ -8,6 +8,7 @@ import type { At } from './alongside.ts';
 import type { Lists } from './archive.ts';
 import { managerOf } from './exact.ts';
 import type { Exact } from './exact.ts';
+import { journaled } from './noting.ts';
 import type { Act, Notice } from './planning.ts';
 import { recordsOf } from './reading.ts';
 
@@ -108,7 +109,8 @@ export async function saidBeside(
         const asked = own.map((one) => one.exact);
         const aside = await asideOf(context, at, asked, options);
         if (aside !== undefined) {
-            notices.push({ plugin: at.update ? plugin : '', says: aside.says });
+            const notice = { plugin: at.update ? plugin : '', says: aside.says };
+            notices.push(journaled(context, notice));
             if (aside.copies) {
                 witnessOf(context)?.replaces(aside.says);
             }
