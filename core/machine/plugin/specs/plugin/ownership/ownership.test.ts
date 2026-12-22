@@ -178,7 +178,9 @@ describe('ownership', () => {
     test.each(managers)('%s command success alone cannot certify installation', async (by) => {
         // Given - the manager reports success without supplying the requested package
         const calls = await control(by, 'install');
-        const at = calls.findIndex((line) => line.includes(' install '));
+        const at = calls.findIndex(
+            (line) => line.includes(' install ') && !/ -s | --dry-run /u.test(line),
+        );
 
         // Then - the final inventory refuses success
         expect(at).toBeGreaterThan(0);

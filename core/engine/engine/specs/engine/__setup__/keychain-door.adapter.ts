@@ -24,6 +24,13 @@ export class Keychain implements KeychainDoor {
         return await Promise.resolve({ value: held });
     }
 
+    async holds(_path: string, item: string): Promise<Kept<undefined>> {
+        if (this.locked) {
+            return await Promise.resolve(authFailed);
+        }
+        return await Promise.resolve(this.items.has(item) ? { value: undefined } : notFound);
+    }
+
     async keep(_path: string, item: string, value: Uint8Array): Promise<Kept<undefined>> {
         if (this.locked) {
             return await Promise.resolve(authFailed);

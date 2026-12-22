@@ -39,6 +39,9 @@ const dead = [
     '',
 ].join('\n');
 
+// value: the update of tool on dev, with no word given.
+const updates = ['plugins', 'update', '--on', 'dev', 'tool'];
+
 // value: whether each of the two refreshes ran: the one of a plan, then the one that asks a silent server again.
 function refreshes(ran: readonly string[]): readonly boolean[] {
     return [archiveRead.update, archiveRead.anew].map((line) => ran.includes(line));
@@ -189,23 +192,50 @@ describe('silent', () => {
         );
     });
 
-    test('an update asks a silent server again, and a plan does not', async () => {
-        // Given - dev, with tool installed
+    test('an update asks a silent server again, and neither the plan of an install nor its own does', async () => {
+        // Given - dev, with tool installed, then the plan of its update
         const { dev } = bench();
         await dev.command(...installing('tool'));
         const before = dev.ran.length;
+        await dev.command(...updates, '--plan');
+        const planned = dev.ran.length;
 
         // When - its update is asked
         await dev.command(...updating('tool'));
 
-        // Then - the plan of the install passed over what is silent, and the update did not
+        // Then - both plans passed over what is silent, and the update did not
         expect([
             refreshes(dev.ran.slice(0, before)),
-            refreshes(dev.ran.slice(before)),
+            refreshes(dev.ran.slice(before, planned)),
+            refreshes(dev.ran.slice(planned)),
         ]).toStrictEqual([
+            [true, false],
             [true, false],
             [false, true],
         ]);
+    });
+
+    test.each([
+        ['an update', updates],
+        ['a switch of manager', ['plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt']],
+    ])('the plan of %s names once a server it did not ask', async (_, words) => {
+        // Given - tool installed, one more package asked by its plugin, and a server passed over
+        const { dev, root } = bench();
+        await dev.command(...installing('tool'));
+        if (words !== updates) {
+            const wanted = root.library.get('tool') ?? '';
+            root.library.set('tool', wanted.replace('git]', 'git, other]'));
+        }
+        const over = 'Over:720 https://ppa.example\n';
+        readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${ubuntu}${over}`);
+
+        // When - the act is asked for its plan
+        const [exit, plan, refused] = await dev.command(...words, '--plan');
+
+        // Then - it says who, since when, until when and what asks now
+        const says =
+            'https://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn plugins update --on dev`';
+        expect([exit, refused, plan.split(says).length]).toStrictEqual([0, '', 2]);
     });
 
     test('a home whose path has a space is read where it is', async () => {

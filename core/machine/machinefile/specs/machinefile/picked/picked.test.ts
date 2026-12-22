@@ -112,7 +112,7 @@ describe('picked', () => {
         // Given - the same selection and total with a different command
         const { read, run, project, dev } = await ground();
         const before = await read('--only', 'words');
-        const preview = apply.confirm({
+        const preview = apply.confirm?.({
             machinefile: 'Machinefile',
             only: 'words',
             phase: '',
@@ -123,7 +123,7 @@ describe('picked', () => {
         const failed = refusedOf(await run('words', before.digest));
 
         // Then - only the count is known at preview and the changed work cannot run
-        expect(preview.consequence).toContain('1 selected row');
+        expect(preview?.consequence).toContain('1 selected row');
         expect(failed).toBe(`machinefile.plan-changed: ${before.digest}`);
         expect(dev.ran).toStrictEqual([]);
     });

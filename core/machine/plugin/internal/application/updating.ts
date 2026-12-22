@@ -5,7 +5,7 @@ import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { saidBeside } from './alongside.ts';
-import { reading, refreshingAnew } from './archive.ts';
+import { reading, refreshing, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
@@ -108,7 +108,8 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     });
 }
 
-// value: what an update runs, what it leaves, and what it says of the copies its steps replace besides their own.
+// value: what an update runs, what it leaves, and what it says besides: of the copies its steps replace that are not
+// their own, and, in its plan, of the sources it did not ask.
 type Updates = {
     readonly acts: readonly Act[];
     readonly besides: readonly Notice[];
@@ -116,12 +117,12 @@ type Updates = {
 };
 
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
-// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. The
-// archive is removed once they are read. Those the update runs (`sifted`) are asked of the same one for what else they
-// replace.
+// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. Its
+// plan alone (`plans`) reads as any plan does: it passes a silent source over, and says so. Those the update runs
+// (`sifted`) are asked of the same archive for what else they replace.
 export async function updatedAll(
     context: Context,
-    at: Pick<At, 'handed' | 'machine'>,
+    at: Pick<At, 'handed' | 'machine'> & { readonly plans?: boolean },
     records: readonly Install[],
     sifted: (acts: readonly Act[]) => Promise<Omit<Updates, 'besides'>>,
 ): Promise<Updates> {
@@ -134,8 +135,14 @@ export async function updatedAll(
                 all.push(...(await updated(context, { ...at, lists }, record)));
             }
             const { acts, left } = await sifted(all);
-            return { acts, besides: await saidBeside(context, { ...at, lists }, acts), left };
+            const beside = await saidBeside(context, { ...at, lists, update: true }, acts);
+            const stale = at.plans === true ? await lists.stale() : [];
+            return {
+                acts,
+                besides: [...beside, ...stale.map((says) => ({ plugin: '', says }))],
+                left,
+            };
         },
-        refreshingAnew,
+        at.plans === true ? refreshing : refreshingAnew,
     );
 }

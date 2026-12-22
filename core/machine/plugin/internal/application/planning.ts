@@ -8,11 +8,12 @@ import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
+import { saidBeside } from './alongside.ts';
 import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
 import type { Exact, Later } from './exact.ts';
-import { fetched } from './fetching.ts';
+import { bodyOf } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
 import { created, forbids, inventoryOf, lost } from './held.ts';
@@ -54,6 +55,8 @@ export type Planned = {
     readonly records: readonly Install[];
     readonly needed: readonly string[];
     readonly notices: readonly Notice[];
+    // value: the notices of the copies of a person an install replaces.
+    readonly besides?: readonly Notice[] | undefined;
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -75,19 +78,6 @@ type Against = {
     readonly fetches: boolean;
     readonly marks?: boolean;
 };
-
-async function bodyFor(
-    context: Context,
-    machine: Machine,
-    one: Apped,
-    against: Against,
-): Promise<string> {
-    const { script } = one.method;
-    if (way(one.method) !== 'script' || (script?.run ?? '') !== '') {
-        return '';
-    }
-    return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
-}
 
 type Requirements = {
     readonly record?: Install;
@@ -184,10 +174,8 @@ async function plannedOne(
     if (method === undefined) {
         return [[], record, left];
     }
-    const body = await bodyFor(context, machine, one, {
-        ...against,
-        fetches: against.fetches && fetchable(context, changed),
-    });
+    const fetches = against.fetches && fetchable(context, changed);
+    const body = await bodyOf(context, machine, one, fetches);
     const marked = changed === undefined ? {} : { changed };
     const given = { ...against, body, ...marked };
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
@@ -253,12 +241,14 @@ export async function installs(
             records: given.records,
             whole: await wholeOf(context, handed, reads.machine, { ...given, chosen }),
         });
+        const at = { handed, lists: archive, machine: reads.machine, update: false };
+        const besides = await saidBeside(context, at, acts);
+        notices.push(...besides, ...agented.notices);
         acts.push(...agented.acts);
-        notices.push(...agented.notices);
         const stale = await archive.stale();
         notices.push(...stale.map((says) => ({ plugin: '', says })));
         noted(context, chosen, acts);
-        return { acts, needed, notices, records };
+        return { acts, besides, needed, notices, records };
     });
 }
 

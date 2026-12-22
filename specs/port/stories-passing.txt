@@ -59,6 +59,7 @@ app/cli/specs/stories/machinefile/follow-without-schedule-linux.spec.yaml
 app/cli/specs/stories/machinefile/invalid-linux.spec.yaml
 app/cli/specs/stories/machinefile/plan-of-no-phase.spec.yaml
 app/cli/specs/stories/machinefile/plan-outside-its-project.spec.yaml
+app/cli/specs/stories/machinefile/plans-linux.spec.yaml
 app/cli/specs/stories/machinefile/review-update-linux.spec.yaml
 app/cli/specs/stories/machinefile/selection-linux.spec.yaml
 app/cli/specs/stories/machines/absent-target-linux.spec.yaml
@@ -106,6 +107,7 @@ app/cli/specs/stories/plugins/empty-linux.spec.yaml
 app/cli/specs/stories/plugins/import-unknown-machine.spec.yaml
 app/cli/specs/stories/plugins/inline-linux.spec.yaml
 app/cli/specs/stories/plugins/missing-library-entry-linux.spec.yaml
+app/cli/specs/stories/plugins/plans-linux.spec.yaml
 app/cli/specs/stories/plugins/unavailable-linux.spec.yaml
 app/cli/specs/stories/plugins/update-manager-linux.spec.yaml
 app/cli/specs/stories/preferences/edit-needs-a-terminal.spec.yaml

@@ -32,8 +32,15 @@ before you keep a real value.
 
 ## Where can a value go?
 
-Vault calls are local. The value is never an argument, an answer, a row of the
+Vault calls are local. Each refuses a caller of the link with `vault.far`,
+planned or run. The value is never an argument, an answer, a row of the
 memory or a line of the log. It goes from the field to the keychain.
+
+Adding, granting, revoking and removing each leave a line in the
+[journal](../../../primitives/journal/README.md) with the name of the secret and of
+the machine. A name the vault does not know is left out of it. A paired Mac
+that reads the journal sees the line, its time and how it ended. In place of
+both names it reads “a secret, named only on its own Mac”.
 
 The [field](internal/infrastructure/entry/entry.ts) is shown by the
 [native door](../../../native/door/README.md#how-does-local-entry-work) to the person at the
@@ -50,6 +57,8 @@ accepts `--from-sign-in`, refuses it with `vault.no-sign-in`, and no help offers
 The [door](../../../native/door/README.md#what-does-the-keychain-keep) reads the item back
 and compares it with what you typed before `vault add` reports success. The
 value read back stays in the door. A difference gives `vault.no-keychain`.
+So does an item that was added and could not be read back. The refusal names
+the item left in the keychain. Run `spwn vault remove <name> --yes` to clear it.
 An item that appeared under the name while you typed is left as it is and
 `vault.appeared` says so. Your value is not kept.
 
@@ -143,9 +152,9 @@ The [adapter](internal/infrastructure/keychain/keychain.ts) targets `Library/Key
 home. Each value is a generic password named `vault.<name>` under the
 channel's service. [Native access](../../../native/door/README.md#what-does-the-keychain-keep)
 passes the bytes in-process without asking to unlock the keychain.
-The field, the keychain and presence require macOS. The adapter looks
-for an existing item by reading it and clearing the returned buffer,
-including during a plan.
+The field, the keychain and presence require macOS. To learn whether an
+item exists, the adapter asks for a status and no data. No value is read
+for a plan, an approval or a removal.
 
 - Reads and writes can fail with `keychain.locked`. A lock need not
   prevent deletion. A missing item can count as removed. A missing
