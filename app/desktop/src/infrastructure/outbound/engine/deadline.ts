@@ -1,13 +1,24 @@
-import type { Attempt, Pending } from '../../../application/fleet/read.ts';
-import { triesOf } from './coming.ts';
+import type { Attempt, Hearing, Pending } from '../../../application/fleet/read.ts';
+import { sayComing, triesOf } from './coming.ts';
 import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import { acts } from './transport.ts';
 import type { Request } from './transport.ts';
 import { parsed } from './watched.ts';
-import type { Heard, Link, Told } from './watched.ts';
+import type { Failure, Heard, Link, Told, Transport } from './watched.ts';
 
-// value: how long a read is waited for before it is unread.
-export const DEADLINE = 30_000;
+// value: how long a read is waited for before it is unread: the 30 s the engine gives one (app/engine/bounded.ts,
+// value: `readWait`), and 2 s for its word to arrive, since it alone knows what it waited for.
+export const DEADLINE = 32_000;
+
+const OPEN: unique symbol = Symbol('line');
+
+// invariant: a transport as every other module holds it: a value to hand on. Its key is this module's own, so nothing
+// invariant: else can call it, name it or narrow it, and no call is asked without its alarms.
+export type Line = { readonly [OPEN]: Transport };
+
+export function sealed(transport: Transport): Line {
+    return { [OPEN]: transport };
+}
 
 type Stop = () => void;
 // value: the one stream that may stay silent for good: it tells changes, and there may be none.
@@ -24,8 +35,12 @@ type Options = {
     readonly operated?: ((operation: unknown) => void) | undefined;
     readonly expired?: (said: string) => void;
     readonly attempt?: Attempt | undefined;
+    readonly coming?: Hearing['coming'];
 };
 const nothing = () => undefined;
+
+const dated = (read: Pending, last: number | undefined): Pending =>
+    last === undefined ? read : { ...read, last };
 
 function notices(link: Link, asked: Request, options: Options) {
     const { call, input } = asked;
@@ -44,16 +59,12 @@ function notices(link: Link, asked: Request, options: Options) {
         }
         options.operated?.(operation);
     }
-    function dated(read: Pending): Pending {
-        const last = waits?.dates.get(key);
-        return { ...read, call, ...(last === undefined ? {} : { last }) };
-    }
     function show(read?: Pending) {
         coming &&= read?.kind !== 'unread';
         if (followed) {
             return;
         }
-        const pending = read && dated(read);
+        const pending = read && { ...dated(read, waits?.dates.get(key)), call };
         waits?.update(id, options.attempt ? id : group, pending);
         options.attempt?.report?.(pending);
         if (pending) {
@@ -75,9 +86,19 @@ function notices(link: Link, asked: Request, options: Options) {
     // invariant: a list still coming is one line with no button, kept from one try to the next.
     const hold = () => {
         coming = true;
+        sayComing(options.coming, show);
     };
     const held = () => coming;
-    return { act, show, date, operated, hold, held, begin: act ? undefined : options.report };
+    return {
+        act,
+        show,
+        date,
+        operated,
+        hold,
+        held,
+        stuck: asked.stuck,
+        begin: act ? undefined : options.report,
+    };
 }
 
 // invariant: the two alarms own the slow and unread states. An act keeps its only outcome channel.
@@ -87,7 +108,7 @@ function alarms(
     retry: Stop,
     expired: (said: string) => void,
 ) {
-    const { act, show } = notice;
+    const { act, show, stuck } = notice;
     if (!notice.held()) {
         notice.begin?.({ kind: 'waiting' });
     }
@@ -105,7 +126,14 @@ function alarms(
         if (act) {
             show({
                 kind: 'waiting',
-                acting: 'Still waiting. The action may be running. Do not repeat it.',
+                acting:
+                    stuck?.said ?? 'Still waiting. The action may be running. Do not repeat it.',
+                ...(stuck && {
+                    leave: () => {
+                        expired(stuck.left);
+                        stuck.away?.();
+                    },
+                }),
             });
         } else {
             expired('No response.');
@@ -183,10 +211,10 @@ export function request<const Call extends string>(
 export async function once(
     link: Link,
     asked: Request,
-    attempt?: Attempt,
+    attempt?: Attempt | Hearing,
     operated?: Options['operated'],
 ): Promise<Told> {
-    const owner = acts(asked) ? undefined : attempt;
+    const owner = acts(asked) || !attempt || !('signal' in attempt) ? undefined : attempt;
     return await new Promise((resolve) => {
         let stop: Stop = nothing;
         const lost = (said: string) => {
@@ -205,8 +233,19 @@ export async function once(
             owner?.signal.removeEventListener('abort', cancel);
             resolve(told);
         };
-        stop = request(link, asked, answer, { operated, attempt: owner, expired: lost });
+        stop = request(link, asked, answer, {
+            operated,
+            attempt: owner,
+            expired: lost,
+            ...(attempt?.coming ? { coming: attempt.coming } : {}),
+        });
     });
+}
+
+// value: a read the engine cut, in its words: the machine and the program it waited for, when it names them.
+function cutOf({ subject }: Failure): string {
+    const waited = subject?.split(' ms: ')[1]?.replaceAll('`', '');
+    return `The engine did not finish the read in time${waited === undefined ? '' : `: ${waited}`}.`;
 }
 
 // invariant: stopping the request silences even a synchronous reply during hang-up.
@@ -224,7 +263,7 @@ function channel(link: Link, asked: Request, options: Options) {
                 return;
             }
             if (first && told.kind === 'failure' && told.failure.code === refusals.readTimeout) {
-                expire('The engine did not finish the read in time.');
+                expire(cutOf(told.failure));
                 return;
             }
             first = false;
@@ -234,12 +273,7 @@ function channel(link: Link, asked: Request, options: Options) {
                 link.waits?.broke(link.timer);
             }
         };
-        const { transport } = link;
-        // invariant: this module alone opens a line, so every request has its alarms.
-        if (typeof transport !== 'function') {
-            throw new TypeError('This line asks nothing.');
-        }
-        hang = transport(asked.call, asked.input, hear, asked.word);
+        hang = link.transport[OPEN](asked.call, asked.input, hear, asked.word);
         if (closed) {
             close();
         }

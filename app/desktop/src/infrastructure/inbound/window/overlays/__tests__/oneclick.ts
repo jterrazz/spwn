@@ -1,7 +1,9 @@
 import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
+import refusals from '../../../../outbound/engine/fleet/refusals.generated.json' with { type: 'json' };
 import { actsOf } from '../../../../outbound/engine/watched.ts';
+import type { Transport } from '../../../../outbound/engine/watched.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
 
@@ -227,6 +229,11 @@ function pairOf(fault: string) {
     return { answer, machines };
 }
 
+// value: the computers whose list of software came.
+export const listed = new Set<string>();
+const unlisted = (fault: string, call: string, id: string): boolean =>
+    fault.endsWith('coming') && call === 'machinefile.plan' && !listed.has(id);
+
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
 export function workstation(fault = '', seed = 1) {
     const engine = holding();
@@ -265,7 +272,7 @@ export function workstation(fault = '', seed = 1) {
             tell({ answer });
         }
     };
-    const transport: typeof engine.transport = (call, input, heard, word) => {
+    const transport: Transport = (call, input, heard, word) => {
         const stop = engine.transport(call, input, heard, word);
         const tell: Tell = (data) => {
             heard(line(data));
@@ -277,6 +284,8 @@ export function workstation(fault = '', seed = 1) {
         } else if (call !== 'operations.watch' && pair?.answer(call, input, tell) !== true) {
             if (call === 'machines.create' || call === 'machines.start') {
                 act(call, tell);
+            } else if (unlisted(fault, call, guest.id)) {
+                tell({ failure: { code: refusals.listDownloading, when: 'not yet' } });
             } else {
                 tell({ answer: reply(call, String(input.key)) });
             }

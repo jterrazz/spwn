@@ -6,7 +6,7 @@ import type { Operation } from './model.ts';
 export type Failed = { readonly act: string; readonly said: string };
 
 // value: where a setup is, in words. `unseen`, a part of the job could be read only once its computer ran; `doing`, the
-// value: plugin or the step an installation is at; `differs`, how the plan parts from the one shown; `failed`, why it stopped.
+// value: plugin or the step an installation is at, or the list it waits for; `differs`, how the plan parts from the one shown; `failed`, why it stopped.
 export type Setup = {
     readonly label: string;
     readonly busy?: true;
@@ -29,6 +29,12 @@ export const awaiting = 'Running · Review the installation plan';
 
 // value: where a setup stands on its one line: created, then started, installed and checked.
 export const STAGES = { create: 0, start: 1, install: 2, check: 3 } as const;
+
+export const preparing: Setup = {
+    label: 'Preparing the installation',
+    busy: true,
+    at: STAGES.install,
+};
 
 const STOPPED: Readonly<Record<string, string>> = {
     'machines.start': 'The computer did not start',

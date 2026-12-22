@@ -1,5 +1,11 @@
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
+import { sealed } from '../../deadline.ts';
+import type { Line } from '../../deadline.ts';
 import type { Heard, Timer, Transport, Word } from '../../watched.ts';
+
+// value: a transport a proof both hands to the window and calls itself, which no module of the window can.
+export type Lined = Line & Transport;
+export const lined = (transport: Transport): Lined => Object.assign(transport, sealed(transport));
 
 // value: the calls asked of an engine that holds each until a proof tells it what to say.
 type Held = {
@@ -13,19 +19,19 @@ type Held = {
 export function holding(): {
     readonly asked: Held[];
     readonly of: (call: string) => Held[];
-    readonly transport: Transport;
+    readonly transport: Lined;
 } {
     const asked: Held[] = [];
     return {
         asked,
         of: (call) => asked.filter((one) => one.call === call),
-        transport: (call, input, tell, word) => {
+        transport: lined((call, input, tell, word) => {
             let hung = false;
             asked.push({ call, hung: () => hung, input, tell, word });
             return () => {
                 hung = true;
             };
-        },
+        }),
     };
 }
 

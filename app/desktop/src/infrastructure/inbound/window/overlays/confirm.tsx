@@ -25,6 +25,7 @@ function Consequences({
                 <li key={one.text}>
                     {one.tone === undefined ? null : <Dot tone={one.tone} />}
                     <span>{one.text}</span>
+                    {one.note === undefined ? null : <span className="vh-only">{one.note}</span>}
                     <span className="sp" />
                     {one.verb === undefined ? null : (
                         <button
@@ -119,6 +120,7 @@ function Exact({
                     </li>
                 ))}
             </ol>
+            {act.file === undefined ? null : <p className="hint">From {act.file}</p>}
             {command}
         </details>
     );

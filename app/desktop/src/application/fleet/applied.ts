@@ -10,6 +10,7 @@ import {
     driftOf,
     extrasOf,
     list,
+    machineName,
     placed,
     plain,
     servedDrift,
@@ -25,10 +26,16 @@ export function stopped(call: Call, view: View): Said {
     const names = list(call, 'names');
     const [only] = names;
     if (names.length === 1 && only !== undefined) {
+        const words = { title: `Stop ${machineName(view, only)}?`, verb: 'Stop' };
+        if (placed(view, only).machine?.power === 'stopped') {
+            const body =
+                'Spwn checks that it is stopped, so that it can start again. Its disk stays.';
+            return plain(only, { ...words, body });
+        }
         const body = `It shuts down cleanly. Its disk stays; ${hostOf(view, only)} gets ${size(view, only)} back while it is stopped.`;
         return plain(
             only,
-            { body, title: `Stop ${only}?`, verb: 'Stop' },
+            { ...words, body },
             { sentence: 'Its disk stays.', ...drawn(view, only, 'off') },
         );
     }
@@ -41,7 +48,7 @@ export function stopped(call: Call, view: View): Said {
         },
         {
             consequences: names.map((name) => ({
-                text: `${name} · ${hostOf(view, name)} gets ${size(view, name)} back`,
+                text: `${machineName(view, name)} · ${hostOf(view, name)} gets ${size(view, name)} back`,
             })),
         },
     );
@@ -150,22 +157,32 @@ function several(view: View, machines: readonly string[]): Said {
 // invariant: an apply whose plan the engine read says that plan and nothing else: each step in the engine's words, in
 // its order, so what the owner confirms is what the digest handed to the apply names. Where they are said plainly, the
 // engine's own words stay one press away.
-function planned(target: string, name: string, plan: Plan): Said {
+function planned(view: View, target: string, name: string, plan: Plan): Said {
     const { steps } = plan;
-    const told = plainly(plan);
+    const told = plainly(plan, view.library);
+    const where = placed(view, target).machine ? `inside ${name}, never on this Mac` : `on ${name}`;
+    const marked =
+        told?.some(({ note }) => note !== undefined) === true
+            ? ` Marked steps need administrator rights ${where}.`
+            : '';
     return plain(
         target,
         {
             body:
                 steps.length > 0
-                    ? 'Spwn runs these steps, and nothing else.'
+                    ? `Spwn runs these steps, and nothing else.${marked}`
                     : 'Its plan holds no step: nothing changes.',
             title: `Apply its Machinefile to ${name}?`,
             verb: steps.length > 0 ? `Apply ${plural(steps.length, 'step')}` : 'Apply',
         },
         {
             consequences: told ?? steps.map((step) => ({ text: step })),
-            ...(told === undefined ? {} : { exact: steps }),
+            ...(told === undefined
+                ? {}
+                : {
+                      exact: steps,
+                      ...(plan.holds?.file === undefined ? {} : { file: plan.holds.file }),
+                  }),
         },
     );
 }
@@ -175,7 +192,7 @@ function single(view: View, target: string, only: readonly string[]): Said {
     const name = placed(view, target).machine?.name ?? target;
     const plan = view.machinefiles?.[target]?.plan;
     if (plan !== undefined && only.length === 0) {
-        return planned(target, name, plan);
+        return planned(view, target, name, plan);
     }
     const all = driftOf(view, target);
     const chosen =

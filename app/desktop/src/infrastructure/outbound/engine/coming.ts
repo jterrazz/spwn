@@ -1,13 +1,10 @@
-import type { Pending } from '../../../application/fleet/read.ts';
+import type { Hearing, Pending } from '../../../application/fleet/read.ts';
 import refusals from './fleet/refusals.generated.json' with { type: 'json' };
 import type { Link, Told } from './watched.ts';
 
 // value: what is said while Ubuntu's list of software comes to a new computer, how long that is waited for in all, and
 // value: the least time between two tries, each of which the engine holds for about fifteen seconds.
-const COMING: Pending = {
-    kind: 'waiting',
-    acting: "Downloading Ubuntu's list of software.",
-};
+const COMING = "Downloading Ubuntu's list of software";
 const LONGEST = 30 * 60_000;
 const APART = 1000;
 
@@ -17,6 +14,15 @@ type Notice = {
     readonly hold: () => void;
     readonly show: (read?: Pending) => void;
 };
+
+// value: the wait told to the reader that draws it itself, else in the notice every read shares.
+export function sayComing(own: Hearing['coming'], show: Notice['show']): void {
+    if (own) {
+        own(COMING);
+    } else {
+        show({ kind: 'waiting', acting: `${COMING}.` });
+    }
+}
 
 // invariant: a plan that waits for the list of software is asked again by itself, one try at a time, until it passes,
 // invariant: fails for another reason, takes too long, or its reader leaves.
@@ -42,7 +48,6 @@ export function triesOf(link: Link, notice: Notice, ready: (() => boolean) | und
             return;
         }
         notice.hold();
-        notice.show(COMING);
         const rest = last + APART - now();
         if (rest > 0) {
             wake = link.timer.after(rest, start);

@@ -54,9 +54,9 @@ pub const ASKED: [&str; 34] = [
 pub const LIFE: [&str; 3] = ["machines.start", "machines.stop", "machines.delete"];
 
 // value: the acts of the desktop's own, which no part's page declares: an image fetched again, from the Library's
-// System images, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges each one, and asks of
+// System images, or deleted by its typed name, and this Mac named, from the Guide (plan amendment 140 (a)). The engine judges each one, and asks of
 // each the word its command line asks.
-pub const OWN: [&str; 2] = ["images.update", "setup.init"];
+pub const OWN: [&str; 3] = ["images.delete", "images.update", "setup.init"];
 
 // value: the calls of the operations the window follows and cancels (LONG-ACTIONS section 4): the list it starts from
 // and the watch it holds for its whole life, two reads that carry no word, and the cancel of one, an act the window
@@ -94,7 +94,7 @@ pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
 
 // value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
 // invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
-pub const HOLDS: [(&str, &[&str]); 27] = [
+pub const HOLDS: [(&str, &[&str]); 28] = [
     ("accounts.sign-in", &["service"]),
     ("awake.keep", &["for"]),
     ("awake.off", &[]),
@@ -102,7 +102,8 @@ pub const HOLDS: [(&str, &[&str]); 27] = [
     ("devices.forget", &["device"]),
     ("devices.link", &["name"]),
     ("devices.reach", &["device"]),
-    ("images.update", &["image"]),
+    ("images.delete", &["image", "unproved"]),
+    ("images.update", &["image", "unproved"]),
     ("machinefile.apply", &["machine", "only", "remove", "seen"]),
     ("machinefile.follow", &["machinefile"]),
     ("machines.create", &["cpus", "disk", "from", "image", "memory", "name", "press", "preview"]),
@@ -151,6 +152,12 @@ fn unasked(call: &str, input: &Value, word: &Word) -> Option<String> {
     if let (Some(machine), Some(target)) = (input["machine"].as_str(), word.target.as_deref()) {
         if machine != target {
             return Some(format!("{call} names two machines"));
+        }
+    }
+    if let Some(doubted) = input["unproved"].as_str() {
+        let image = input["image"].as_str().or(word.target.as_deref());
+        if image != Some(doubted) {
+            return Some(format!("{call} answers the doubt of another image"));
         }
     }
     None
@@ -329,6 +336,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         "devices.forget" => word.names(input, "device"),
         "awake.keep" => local(word) && input["for"].as_str().is_some_and(|term| TERMS.contains(&term)),
         "awake.off" => local(word),
+        "images.delete" => word.names(input, "image"),
         "machines.keep" => word.confirmed && word.typed.is_none() && word.target.as_deref().is_some_and(|target| {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),

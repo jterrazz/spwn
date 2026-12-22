@@ -10,3 +10,9 @@ accounts:
 start:
     waits: [claude]
     sample: 'Compares a made-up statement with its receipts.'
+skills:
+    - reconciliation
+    - journal-entry-prep
+    - close-management
+    - xlsx
+    - pdf

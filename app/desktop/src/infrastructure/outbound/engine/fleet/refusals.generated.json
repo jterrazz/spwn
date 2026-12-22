@@ -1,7 +1,14 @@
 {
     "badMachinefile": "machine.bad-machinefile",
+    "doubts": {
+        "unkept": true,
+        "unread": true
+    },
+    "interrupted": "machine.interrupted",
     "listDownloading": "plugins.list-downloading",
     "needed": "confirmation.needed",
+    "noRoom": "image.no-room",
     "readTimeout": "engine.read-timeout",
+    "unproved": "image.unproved",
     "unseen": "machinefile.unseen"
 }

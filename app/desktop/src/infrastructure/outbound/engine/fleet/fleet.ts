@@ -7,7 +7,7 @@ import { imagesIn } from '../images.ts';
 import { fedOf } from '../operations.ts';
 import { waitsOf } from '../transport.ts';
 import { shared } from '../visible.ts';
-import type { Link } from '../watched.ts';
+import type { Acts, Link } from '../watched.ts';
 import { run } from './acted.ts';
 import { answered, askedOnce, heardAt, takenAt, textOf } from './asked.ts';
 import { choicesOf } from './choices.ts';
@@ -18,28 +18,16 @@ import { plansOf } from './foreseen.ts';
 import { gateOf } from './gate.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
+import { lingering } from './lingering.ts';
 import { healthOf, rulesOf } from './observed.ts';
 import { goneOf, placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
+import { keeping, renewed, SIGNS } from './renewed.ts';
 import { jobsOf, journalOf } from './reports.ts';
 import { hypervisorOf, thisDeviceOf } from './shown.ts';
 import { usageOf } from './usage.ts';
 import { secretsOf } from './vault.ts';
-
-function renewed<T>(link: Link, follow: Follow<T>): Follow<T> {
-    return (heard) => {
-        let stop = follow(heard);
-        const off = link.acts?.heard(() => {
-            stop();
-            stop = follow(heard);
-        });
-        return () => {
-            off?.();
-            stop();
-        };
-    };
-}
 
 // value: the operations the engine feeds, from operations.list then operations.watch, each the last told of it.
 function operationsFollowed(link: Link): Follow<readonly Operation[]> {
@@ -108,6 +96,7 @@ function exposedOf<T>(
 function exposed(
     link: Link,
     known: Known,
+    left: Acts,
 ): Pick<
     Fleet,
     'accounts' | 'automations' | 'awake' | 'network' | 'passwords' | 'servers' | 'storage' | 'usage'
@@ -128,7 +117,10 @@ function exposed(
         what: 'servers',
     });
     return {
-        accounts: (place) => renewed(link, accounts(place)),
+        accounts: (place) => {
+            const signed = renewed(link, keeping(accounts(place)), SIGNS);
+            return renewed({ ...link, acts: left }, signed);
+        },
         automations: of({
             call: 'automations.list',
             input: { all: 'true' },
@@ -163,7 +155,18 @@ const OLD = {
 } as const;
 
 // invariant: an act on a list not read again, or on a machine no device lists, is refused in words and never sent.
-function running(link: Link, gate: ReturnType<typeof gateOf>, known: Known): Fleet['run'] {
+function running(
+    link: Link,
+    {
+        away,
+        gate,
+        known,
+    }: {
+        readonly away: () => void;
+        readonly gate: ReturnType<typeof gateOf>;
+        readonly known: Known;
+    },
+): Fleet['run'] {
     return async (call, answer, attempt, progress) => {
         if (gate.held(call)) {
             return OLD;
@@ -176,9 +179,9 @@ function running(link: Link, gate: ReturnType<typeof gateOf>, known: Known): Fle
             };
         }
         const sent = gate.built(call.name, call);
-        const ran = await run(link, gate.acting(), call, { answer, attempt, progress });
+        const ran = await run(link, gate.acting(), call, { answer, attempt, away, progress });
         if (sent) {
-            link.acts?.answered();
+            link.acts?.answered(call.name);
         }
         return ran;
     };
@@ -195,9 +198,10 @@ export function engineFleet(source: Link): Fleet {
     const devices = observed(link, known);
     const gate = gateOf(link, known, devices);
     const { local } = targetsOf(known);
+    const left = lingering(link);
     return {
         waiting: waits.waiting,
-        ...exposed(link, known),
+        ...exposed(link, known, left.acts),
         ...reports(link),
         choices: renewed(
             link,
@@ -212,33 +216,39 @@ export function engineFleet(source: Link): Fleet {
         devices,
         leftovers: leftoversOf(devices),
         engine: shared(engineLine(link)),
-        extensions: askedOnce(link, {
-            call: 'extensions.list',
-            read: extensionsOf,
-            what: 'extensions',
-        }),
+        ...listed(link),
         hypervisor: askedOnce(link, {
             call: 'hypervisor.show',
             read: hypervisorOf,
             what: 'the hypervisor',
         }),
-        images: askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' }),
         journal: journalOf(link),
         library: askedOnce(link, { call: 'library.list', read: libraryOf, what: 'a Library' }),
         machinefile: (machine) => renewed(link, machinefileFollowed(link, machine, local)),
         needs: askedOnce(link, { call: 'needs.list', read: needsOf, what: 'needs' }),
         operations: shared(operationsFollowed(link), link.visibility),
+        run: running(link, { away: left.away, gate, known }),
+        source: 'engine',
+        usual: () => UNSERVED,
+    };
+}
+// value: the extensions the engine has, and what each may do.
+function listed(link: Link): Pick<Fleet, 'extensions' | 'permissions'> {
+    return {
+        extensions: askedOnce(link, {
+            call: 'extensions.list',
+            read: extensionsOf,
+            what: 'extensions',
+        }),
         permissions: askedOnce(link, {
             call: 'permissions.list',
             read: permissionsOf,
             what: 'permissions',
         }),
-        run: running(link, gate, known),
-        source: 'engine',
-        usual: () => UNSERVED,
     };
 }
-function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'rulesFor' | 'upkeep'> {
+
+function reports(link: Link): Pick<Fleet, 'health' | 'images' | 'rules' | 'rulesFor' | 'upkeep'> {
     return {
         health: renewed(
             link,
@@ -248,6 +258,10 @@ function reports(link: Link): Pick<Fleet, 'health' | 'rules' | 'rulesFor' | 'upk
                 read: healthOf,
                 at: (answer) => Date.parse(textOf(answer, 'at') ?? ''),
             }),
+        ),
+        images: renewed(
+            link,
+            keeping(askedOnce(link, { call: 'images.list', read: imagesIn, what: 'images' })),
         ),
         rulesFor: (machine) =>
             renewed(

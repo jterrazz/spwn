@@ -19,6 +19,7 @@ import { gb } from './said.ts';
 // value: one line of what an act changes: what is kept, reset or erased, with its tone, and the verb that clears it
 // value: (a call, or a page to open) when there is one.
 export type Consequence = {
+    readonly note?: string;
     readonly call?: Call;
     readonly route?: string;
     readonly text: string;
@@ -50,7 +51,7 @@ export type Diagram = {
 
 // value: what a confirmation says (ADR-023): its verb and title, what it is made on, whether it is dangerous, the name
 // value: to type, whether something blocks it, its short sentence and its body, what it changes, the exact steps behind
-// value: it when those are said plainly, its drawing, and how long it usually takes.
+// value: it and their file when those are said plainly, its drawing, and how long it usually takes.
 export type Said = {
     readonly blocked: boolean;
     readonly body: string;
@@ -58,6 +59,7 @@ export type Said = {
     readonly danger: boolean;
     readonly diagram?: Diagram;
     readonly exact?: readonly string[];
+    readonly file?: string;
     readonly sentence: string;
     readonly target: string;
     readonly title: string;
@@ -159,6 +161,9 @@ export function placed(
 
 // value: the name of the device a machine runs on, or of the device itself.
 export const deviceName = (view: View, id: string): string => placed(view, id).device?.name ?? id;
+
+// value: a machine as its person calls it: the engine is asked by its id, which a question never says.
+export const machineName = (view: View, id: string): string => placed(view, id).machine?.name ?? id;
 
 export const running = (view: View, id: string): Operation | undefined =>
     view.operations.find((one) => one.target === id && one.ended === undefined);

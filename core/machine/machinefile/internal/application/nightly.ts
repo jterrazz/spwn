@@ -171,7 +171,7 @@ async function worked(context: Context, machine: Machine, work: Work): Promise<E
     let shared: boolean;
     try {
         shared = await nightsOf.update(came.file, same, (notices) => {
-            left.push(...notices);
+            left.push(...notices.filter((one) => !left.some((each) => each.says === one.says)));
         });
     } catch (error) {
         if (!byPerson(error)) {
