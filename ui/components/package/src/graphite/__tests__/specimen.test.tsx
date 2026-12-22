@@ -209,7 +209,9 @@ describe('specimen', () => {
             async (visitor) => {
                 await visitor.hover(button('Primary'));
                 const primary = document.querySelector('.btn.pri');
-                await Promise.all(primary?.getAnimations().map(async (one) => await one.finished) ?? []);
+                await Promise.all(
+                    primary?.getAnimations().map(async (one) => await one.finished) ?? [],
+                );
                 const style = primary === null ? undefined : getComputedStyle(primary);
                 drawn.push(style?.color ?? '', style?.backgroundColor ?? '');
             },
