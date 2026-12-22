@@ -123,15 +123,6 @@ export function sizes(size: Size): boolean {
     return size.cpus !== 0 || size.memory !== 0 || size.disk !== 0;
 }
 
-// value: an edit as it was read: the machine, the name and the size it is to have, and whether the host is asked for
-// that size.
-export type Editing = {
-    readonly machine: Machine;
-    readonly name: string;
-    readonly resizes: boolean;
-    readonly size: Size;
-};
-
 // invariant: an edit that gives no name and no size is refused, by its plan as by itself.
 export function changes(name: string, input: EditInput): void {
     if ([input.name, input.cpus, input.memory, input.disk].every((asked) => asked === '')) {
