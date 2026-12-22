@@ -1,0 +1,7 @@
+[
+  {
+    "argv": ["tailscale", "status"],
+    "exit": 1,
+    "output": "Logged out.\n"
+  }
+]

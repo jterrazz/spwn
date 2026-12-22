@@ -30,7 +30,7 @@ When it fails:
 
 ## ports share
 
-Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.
+Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.
 
 ```sh
 spwn-next ports share 3000 --on build --to public --confirm public
@@ -50,6 +50,7 @@ When it fails:
 - `ports.unknown-audience` (refused, exit 2): the audience is none of local, private and public. Repair: name one of local, private or public after --to.
 - `ports.no-tailscale` (refused, exit 2): sharing beyond the machine goes through Tailscale, which the machine does not have. Repair: add the plugin tailscale to the machine, sign it in, then share the port again.
 - `ports.signed-out` (refused, exit 2): Spwn could not confirm that Tailscale is signed in on this machine. Repair: run `tailscale status` on the machine and check the connection before sharing again.
+- `ports.tailscale-unclear` (refused, exit 2): Tailscale is on the machine and says neither signed in nor signed out, so nothing was shared. Repair: run `tailscale status` on the machine, then start Tailscale there and sign it in; for a guest to be shared through its Mac instead, sign it out there or remove it.
 - `ports.taken` (refused, exit 2): the private network already serves something on that port, which Spwn never takes from it, so nothing was shared. Repair: read `tailscale serve status` on the machine, take that entry back if it is yours, then share the port again.
 - `ports.no-funnel-port` (refused, exit 2): the internet reaches a machine on three ports alone, 443, 8443 and 10000, and each serves something already. Repair: unshare a public port of the machine, then share this one again.
 - `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone.

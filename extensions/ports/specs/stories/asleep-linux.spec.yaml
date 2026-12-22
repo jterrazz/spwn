@@ -1,0 +1,11 @@
+description: a guest whose Tailscale is stopped is refused in its own words, and shares nothing
+
+fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/, ./__fixtures__/asleep/]
+
+runs:
+    - command: ports share 8000 --on dev
+      exit: 2
+      stdout: ''
+      stderr: |
+          Tailscale is on the machine and says neither signed in nor signed out, so nothing was shared: dev: Tailscale is stopped.
+            repair: run `tailscale status` on the machine, then start Tailscale there and sign it in; for a guest to be shared through its Mac instead, sign it out there or remove it
