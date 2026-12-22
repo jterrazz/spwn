@@ -99,7 +99,7 @@ runs:
             automations list: List the jobs that run by themselves on a machine: failing first, then orphans, then Spwn's own, known apps', unknown.
             automations remove: Remove a job of the machine's user: stop it, then delete its file.
             ports list: List every listening port by who can reach it: needs you, public, private, this machine only.
-            ports share: Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens.
+            ports share: Reserve a machine's port and share it, with the private network unless another audience is named; the link is printed before anything listens. A guest with no Tailscale signed in is shared through its Mac, which the answer names.
             ports unshare: Stop sharing a port, and do not share it again until asked.
             ports declare: Say that a port is made public by something outside Spwn, so it is listed as such.
             ports undeclare: Take a declaration back.
