@@ -40,11 +40,11 @@ function held(socket: string, pid: string): string {
 
 // value: the subjects the system brick refuses a folder of the start with (`divergences.md`, "The engine's start").
 function rootRefused(place: Place): string {
-    return `${place.state}: refused: every folder that holds the engine's state is its user's or root's, and no one else may write in it, and ${place.root} is a link`;
+    return `${place.state}: ${place.root} is a link: every folder the engine's lies in must be yours or root's, and no one else may write in it`;
 }
 
 function doorRefused(state: string, what: string): string {
-    return `${state}: refused: the door is loaded from a folder of this user's alone, and ${state} is ${what}`;
+    return `${state}: ${state} is ${what}: the engine works in a folder of yours alone, at mode 0700`;
 }
 
 // value: another program's folder of state, laid beside the engine's under the root of state of the place.
@@ -80,7 +80,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         'the folder of its state, a link to another program state',
         (place) => {
             symlinkSync(besideOf(place), place.state);
-            return doorRefused(place.state, 'a link');
+            return doorRefused(place.state, 'a link, or no folder');
         },
     ],
     [
@@ -88,7 +88,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
         (place) => {
             besideOf(place);
             writeFileSync(place.state, 'mine\n', { mode: 0o600 });
-            return doorRefused(place.state, 'no folder');
+            return doorRefused(place.state, 'a link, or no folder');
         },
     ],
     [
@@ -156,7 +156,7 @@ const anothers: readonly (readonly [string, (place: Place) => string])[] = [
             mkdirSync(join(elsewhere, 'vms'), { mode: 0o700, recursive: true });
             mkdirSync(dirname(place.data), { mode: 0o700, recursive: true });
             symlinkSync(elsewhere, place.data);
-            return `${place.data}: refused: the engine works in a folder of its user's alone, at mode 0700, and ${place.data} is a link, or no folder`;
+            return `${place.data}: ${place.data} is a link, or no folder: the engine works in a folder of yours alone, at mode 0700`;
         },
     ],
     [

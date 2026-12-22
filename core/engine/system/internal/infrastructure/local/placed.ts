@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 import type { Carried, Described, Door, Kernel } from '../../../contract/kernel.ts';
+import { fault, noFolder, unowned } from './alone.ts';
 import { stayed, written } from './written.ts';
 
 // invariant: the door is loaded from a file this process wrote, never from one it finds. The system's temporary folder
@@ -22,43 +23,26 @@ const held = 'door';
 async function described(kernel: Kernel, path: string): Promise<Described | string> {
     const told = await kernel.boot.lstat(path);
     return 'errno' in told
-        ? `refused: the door is loaded from a folder of this user's alone, and ${path} cannot be read: ${kernel.named(told.errno)}`
+        ? unowned(path, `cannot be opened: ${kernel.named(told.errno)}`)
         : told.value;
 }
 
 // invariant: a folder is this user's alone when it is a folder, not a link to one, owned by the user this process runs
-// as, and nobody else may write in it; the door's own folder may not even be read or entered by anyone else.
-async function judged(
-    kernel: Kernel,
-    path: string,
-    alone: (permissions: number) => boolean,
-    repair = '',
-): Promise<string | undefined> {
+// as, and nobody else may read it, enter it or write in it.
+async function judged(kernel: Kernel, path: string, repair = ''): Promise<string | undefined> {
     const stat = await described(kernel, path);
     if (typeof stat === 'string') {
         return stat;
     }
-    const user = kernel.self.uid;
-    const permissions = stat.mode % 0o1000;
-    const said = (what: string): string =>
-        `refused: the door is loaded from a folder of this user's alone, and ${path} is ${what}`;
-    if (stat.kind === 'link') {
-        return said('a link');
-    }
     if (stat.kind !== 'folder') {
-        return said('no folder');
+        return unowned(path, noFolder);
     }
-    if (stat.uid !== user) {
-        return said(
-            `owned by user ${String(stat.uid)}, and this program runs as user ${String(user)}`,
-        );
+    const why = fault(stat, kernel.self.uid);
+    if (why === undefined) {
+        return undefined;
     }
-    return alone(permissions)
-        ? undefined
-        : said(`open to others, mode ${permissions.toString(8).padStart(4, '0')}${repair}`);
+    return `${unowned(path, why)}${stat.uid === kernel.self.uid ? repair : ''}`;
 }
-
-const sealed = (permissions: number): boolean => permissions === 0o700;
 
 async function made(kernel: Kernel, folder: string): Promise<string | undefined> {
     const told = await kernel.boot.mkdir(folder, 0o700);
@@ -137,14 +121,9 @@ export async function placed(
     const folder = join(state, held);
     const path = join(folder, `door-${hex(kernel.random(16))}`);
     const refused =
-        (await judged(kernel, state, sealed)) ??
+        (await judged(kernel, state)) ??
         (await made(kernel, folder)) ??
-        (await judged(
-            kernel,
-            folder,
-            sealed,
-            `: \`chmod 700 ${folder}\` makes it this user's alone`,
-        )) ??
+        (await judged(kernel, folder, `: \`chmod 700 ${folder}\` makes it yours alone`)) ??
         (await swept(kernel, folder, now));
     if (refused !== undefined) {
         return { refused };

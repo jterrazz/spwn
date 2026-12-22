@@ -57,15 +57,15 @@ export function opener(given: Opening): (context: Context) => Promise<Contract> 
     };
 }
 
-// invariant: a host where the engine's own `tart` is not placed, any system but macOS (`owned`), runs no machine of its
-// own, so it names none; any other refusal of the names is said.
-export function noneUnplaced(error: unknown): readonly string[] {
+// value: why the machines cannot be read when the engine's own `tart` is not placed, and how it is brought back, from
+// what refused their list; none for any other refusal.
+export function unplaced(error: unknown): string | undefined {
     for (let at = held(error); at !== undefined; at = held(at.unwrap())) {
         if (at.mode.code === tartMissing.code) {
-            return [];
+            return `${at.mode.when}: ${at.repair}`;
         }
     }
-    throw error;
+    return undefined;
 }
 
 // value: what the brick's one call reads the engine's own copy through: its folder of data, its system and its host.

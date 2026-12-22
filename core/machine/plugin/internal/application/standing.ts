@@ -25,7 +25,7 @@ type Latest = ReadonlyMap<string, string>;
 
 // invariant: the newest version of a recorded app is what its manager answers now, asked as the user from the
 // machine's own lists, never a refresh, in one read per manager for every app it holds (`newest`, RECONCILED 3.4): only
-// a manager that can say a newer version exists (`can.behind`) is asked, only for a record that holds a version of its
+// a manager that answers from this machine's own lists (`newest`) is asked, never one that asks its index over the network, only for a record that holds a version of its
 // name and is not begun, and an answer that cannot be read, or a manager that cannot be asked, says nothing, never a
 // version.
 async function latestOf(
@@ -37,7 +37,7 @@ async function latestOf(
         (at) =>
             keptOf(at).version !== undefined &&
             at.begun !== true &&
-            providerOf(at.way)?.can.behind === true,
+            providerOf(at.way)?.newest !== undefined,
     );
     const latest = new Map<string, string>();
     for (const manager of new Set(asked.map((at) => at.way))) {
