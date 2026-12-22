@@ -161,20 +161,43 @@ function MachinefileTab({ machine }: { readonly machine: string }): ReactElement
     );
 }
 
-function LocalTab({ machine }: { readonly machine: string }): ReactElement {
-    const { announce, ask, begin, clock, fleet, open } = usePage();
-    const { drawn, openers } = useOpeners();
-    const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
-    const file = useRead<MachineMachinefile>(listed);
+function useChecked(machine: string, file: Read<MachineMachinefile>): Read<MachineMachinefile> {
+    const { fleet } = usePage();
     const health = useRead(fleet.health);
     const last =
         health.kind === 'read'
             ? servedOf(health.value)?.find((one) => one.machine === machine)
             : undefined;
-    const machinefile =
-        file.kind === 'read' && last !== undefined && fleet.source === 'engine'
-            ? { ...file, value: { ...file.value, checks: last.checks, checked: last.at ?? 0 } }
-            : file;
+    return file.kind === 'read' && last !== undefined && fleet.source === 'engine'
+        ? { ...file, value: { ...file.value, checks: last.checks, checked: last.at ?? 0 } }
+        : file;
+}
+
+function NoFile({ machine }: { readonly machine: string }): ReactElement {
+    const { open } = usePage();
+    return (
+        <section className="unchecked">
+            <h2>{machine} follows no Machinefile.</h2>
+            <p className="t2">A Machinefile describes what to install and check.</p>
+            <button
+                className="btn"
+                onClick={() => {
+                    open({ page: 'library', query: {} });
+                }}
+                type="button"
+            >
+                Browse Machinefiles
+            </button>
+        </section>
+    );
+}
+
+function LocalTab({ machine }: { readonly machine: string }): ReactElement {
+    const { announce, ask, begin, clock, fleet, open } = usePage();
+    const { drawn, openers } = useOpeners();
+    const listed = useMemo(() => fleet.machinefile(machine), [fleet, machine]);
+    const file = useRead<MachineMachinefile>(listed);
+    const machinefile = useChecked(machine, file);
     const reads = useReads(fleet);
     const picks = usePicks();
     const chosen = picks.chosen(machine);
@@ -192,6 +215,9 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             await asked({ announce, ask, fleet }, call, view);
         });
     };
+    if (file.kind === 'read' && file.value.follows === false) {
+        return <NoFile machine={machine} />;
+    }
     const named = reads.library.find((one) => one.id === seen.library)?.name ?? '—';
     const pressed = pressedOf({ act, chosen, fleet, machine, named, open, openers, picks });
     return (
@@ -199,6 +225,9 @@ function LocalTab({ machine }: { readonly machine: string }): ReactElement {
             <style href="window-machinefile" precedence="tab">
                 {sheet}
             </style>
+            {file.kind === 'read' && file.refresh ? (
+                <p className="t2">{servedOf(file.value.file)}</p>
+            ) : null}
             <MachinefileBody pressed={pressed} seen={seen} unfolded={unfolded} />
             {machinefile.kind === 'read' && machinefile.value.plan !== undefined ? (
                 <Selection

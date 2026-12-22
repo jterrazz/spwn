@@ -3,6 +3,7 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Acting } from '../../pages/machine/acting.ts';
+import { barStyle } from '../../parts/activity.ts';
 import { usePage } from '../../shell/context.tsx';
 import type { Body, Widget } from './widgets.ts';
 
@@ -32,7 +33,7 @@ function Figure({
                         <i
                             className={bar.high ? 'hi' : undefined}
                             key={at}
-                            style={{ height: `${String(bar.height)}%` }}
+                            style={barStyle(bar.height)}
                         />
                     ))}
                 </div>

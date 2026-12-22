@@ -307,3 +307,31 @@
         width: 100%;
     }
 }
+
+.collection .shh {
+    font: var(--f-label);
+    color: var(--t2);
+    margin-bottom: var(--sp3);
+}
+.collection + .collection {
+    margin-top: var(--sp5);
+}
+
+.collection .pcard .pf .btn {
+    opacity: 1;
+    visibility: visible;
+}
+.collection .pcard .pn {
+    overflow-wrap: anywhere;
+}
+@container pg (min-width:800px) {
+    .collection .pgrid {
+        --c: 4;
+    }
+    .collection .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(n + 2) {
+        grid-column: span 1;
+    }
+    .collection .pgrid:not(.spawn) > .pcard:first-child:nth-last-child(4n + 5) {
+        grid-column: span 2;
+    }
+}

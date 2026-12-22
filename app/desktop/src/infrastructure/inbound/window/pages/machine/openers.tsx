@@ -21,13 +21,13 @@ export function useOpeners(): Openers {
         () =>
             provided ?? {
                 menu: () => {
-                    announce('The menu is not built yet.');
+                    announce('The menu is unavailable.');
                 },
                 spawn: () => {
-                    announce('The spawn sheet is not built yet.');
+                    announce('The spawn sheet is unavailable.');
                 },
                 terminal: () => {
-                    announce('Open terminal is not built yet.');
+                    announce('Open terminal is unavailable.');
                 },
             },
         [provided, announce],

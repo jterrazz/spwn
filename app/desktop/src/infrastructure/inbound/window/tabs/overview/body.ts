@@ -1,5 +1,6 @@
 import type { Tone } from '@spwn/components/graphite';
 
+import type { Account, Awake, Network } from '../../../../../application/fleet/exposed.ts';
 import type {
     Call,
     Extension,
@@ -42,6 +43,9 @@ export type Body =
 // value: what the widgets of a place are drawn from: the place and its state, the extensions with their levels, the
 // value: needs, the operations, its usage series as served, and the clock.
 export type Around = {
+    readonly accounts?: readonly Account[] | undefined;
+    readonly awake?: Awake | undefined;
+    readonly network?: Network | undefined;
     readonly cpu: Series | undefined;
     readonly extensions: readonly Extension[];
     readonly memory: Series | undefined;

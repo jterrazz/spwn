@@ -125,7 +125,7 @@ describe('page', () => {
 
         // Then - three computers, the local one says Local, the far one Remote, the lost one Unreachable
         const text = flat(result.content.text);
-        expect(text).toContain('3 computers of yours run Spwn');
+        expect(text).toContain('3 computers running Spwn');
         expect(text).toContain('Mac mini Local M4 Pro · 14 cores · 64 GB');
         expect(text).toContain('Mac mini (old) Unreachable M2 · 8 cores · 16 GB');
         expect(text.match(/1\.0\.0-beta\.\d(?<late> · updates when it is back)?/gu)).toStrictEqual([
