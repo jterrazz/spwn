@@ -107,31 +107,35 @@ export function inOrder(all: number): string {
     return all === 1 ? 'Your machine is in order' : `All ${String(all)} in order`;
 }
 
+function current<T>(read: Read<T>) {
+    return read.kind === 'read' && !read.kept ? read.value : undefined;
+}
+
+function firstMac(all: number, unchecked: readonly MachineChecks[] | undefined) {
+    return all === 1 && unchecked?.[0]?.machinefile === '';
+}
+
 function statusOf(
     results: Read<Served<readonly MachineChecks[]>>,
     needs: Read<readonly Need[]>,
     devices: Extract<Read<readonly Device[]>, { kind: 'read' }>,
     all: number,
 ) {
-    const health = valueOf(results);
+    const health = current(results);
     const rows = isUnserved(health) ? undefined : health;
-    const none = rows?.every((row) => row.checks.length === 0) === true;
-    const verified = (): boolean =>
-        all > 0 &&
+    const complete =
         !devices.kept &&
-        results.kind === 'read' &&
-        !results.kept &&
+        all > 0 &&
+        current(needs)?.length === 0 &&
         rows?.length === all &&
-        Object.keys(namesOf(devices.value)).every((id) => rows.some((row) => row.machine === id)) &&
+        Object.keys(namesOf(devices.value)).every((id) => rows.some((row) => row.machine === id));
+    const verified =
+        complete &&
         rows.every(
             (row) => row.checks.length > 0 && row.checks.every((check) => check.state === 'pass'),
-        ) &&
-        needs.kind === 'read' &&
-        !needs.kept &&
-        needs.value.length === 0;
-    const bare = none && needs.kind === 'read' && needs.value.length === 0 && rows !== undefined;
-    const first = bare && rows.length === 1 && rows[0]?.machinefile === '' && all === 1;
-    return { unchecked: bare ? rows : undefined, first, verified: verified() };
+        );
+    const unchecked = complete && rows.every((row) => row.checks.length === 0) ? rows : undefined;
+    return { unchecked, first: firstMac(all, unchecked), verified };
 }
 
 export function CommandPost(): ReactElement {

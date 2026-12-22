@@ -20,9 +20,7 @@ async function listedCards() {
         },
     );
 
-    expect(result.content.text).toContain(
-        '8 installed · each one is also a tab on the machines it applies to',
-    );
+    expect(result.content.text).toContain('8 installed');
     expect(result.html.text.match(/class="ecard/gu)?.length).toBe(8);
     expect(result.html.text).toMatch(
         /<button aria-pressed="true" class="ecard on"[^>]*>[\s\S]*?<b>Network<\/b>/u,
@@ -200,7 +198,7 @@ describe('page', () => {
     });
 
     test.each([
-        ['empty', 'Nothing of the vault.'],
+        ['empty', 'No vault entries listed.'],
         ['unread', SAID],
     ])('keeps vault %s distinct', async (state, text) => {
         // Given - a read on demand
@@ -229,6 +227,8 @@ describe('page', () => {
         // Then - the answer stays with the right machine
         expect(result.content.text).toContain(text);
         expect(result.content.text).toContain('on Mac Mini');
+        expect(result.content.text).toContain('Signed in as alex');
+        expect(result.content.text).not.toMatch(/token stays|never copied|written to its disk/u);
     });
 
     test.each([

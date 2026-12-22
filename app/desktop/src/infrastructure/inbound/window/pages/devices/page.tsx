@@ -65,7 +65,7 @@ function Version({
         <>
             {version}
             {current !== undefined && version !== current ? (
-                <span className="t3">{' · updates when it is back'}</span>
+                <span className="t3">{' · different version'}</span>
             ) : null}
         </>
     );
@@ -239,7 +239,7 @@ function Page(): ReactElement {
                 }
                 sub={
                     devices.kind === 'read'
-                        ? `${plural(listed.length, 'computer')} running Spwn`
+                        ? `${plural(listed.length, 'computer')} listed`
                         : undefined
                 }
                 title="Devices"

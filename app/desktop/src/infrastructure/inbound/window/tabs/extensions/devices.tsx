@@ -50,7 +50,7 @@ function Kept({
     const power = awake === undefined ? undefined : servedOf(awake.power);
     const rest = restOf(figure, awake?.kept, here.resolved?.value ?? '', power ?? '');
     return (
-        <Section pad title="Now">
+        <Section pad title="Keep awake">
             <span className="awake-mark">
                 <Icon name="sun" />
             </span>

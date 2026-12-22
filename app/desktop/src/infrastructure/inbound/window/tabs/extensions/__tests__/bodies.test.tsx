@@ -29,6 +29,32 @@ describe('bodies', () => {
         expect(result.content.text).not.toContain('Overloaded');
     });
 
+    test('an extension without a tab offers no navigation or promise of a tab', async () => {
+        // Given - the catalogue lists installed services without tabs
+        const base = fixture('real');
+        const result = await component.render(
+            hosted(module, '#/extensions/accounts', {
+                fleet: {
+                    ...base,
+                    extensions: (receive) =>
+                        base.extensions((read) => {
+                            receive(
+                                read.kind === 'read'
+                                    ? {
+                                          ...read,
+                                          value: read.value.map((one) => ({ ...one, tab: false })),
+                                      }
+                                    : read,
+                            );
+                        }),
+                },
+            }),
+        );
+        // Then - only the installation count remains
+        expect(result.content.text).toContain('7 installed');
+        expect(result.content.text).not.toMatch(/also a tab|Open Accounts on/u);
+    });
+
     test('an installed tab without a reader identifies the machine and has no invented answer', async () => {
         // Given - the only declared tab is a new extension
         const fleet = fixture('real');

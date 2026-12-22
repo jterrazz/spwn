@@ -88,8 +88,8 @@ function Foot({
             <span className="sp" />
             {fit.kind === 'device' ? null : (
                 <button
-                    aria-description={single ? identity(entry).title : undefined}
-                    aria-label={single ? undefined : `Spawn ${identity(entry).title}`}
+                    aria-description={single ? identity(entry).target : undefined}
+                    aria-label={single ? undefined : `Spawn ${identity(entry).target}`}
                     className="btn sm"
                     onClick={(event) => {
                         event.stopPropagation();

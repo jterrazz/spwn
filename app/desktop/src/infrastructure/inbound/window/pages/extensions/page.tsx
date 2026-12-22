@@ -165,10 +165,7 @@ function Extensions({ route }: { readonly route: Route }): ReactElement {
     const rows = open === undefined ? [] : treeOf(open, held.devices ?? []);
     return (
         <>
-            <PageHead
-                sub={`${countOf(held.extensions)} installed · each one is also a tab on the machines it applies to`}
-                title="Extensions"
-            />
+            <PageHead sub={`${countOf(held.extensions)} installed`} title="Extensions" />
             {held.standing.kind === 'waiting' ? <div aria-busy="true" className="bones" /> : null}
             {held.standing.kind === 'unread' ? <Unread said={held.standing.said} /> : null}
             {held.standing.kind === 'read' ? <Cards extensions={extensions} open={open} /> : null}

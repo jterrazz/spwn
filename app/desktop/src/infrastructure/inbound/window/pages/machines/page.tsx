@@ -215,7 +215,7 @@ function LoadNote({ rows }: { readonly rows: readonly Row[] }): null | ReactElem
         <div className="load-note">
             <Icon name="pulse" />
             <div>
-                <b>{loadState(cpu.value)}</b>
+                <b>{loadState(cpu.value, cpu.high)}</b>
                 <p className="t2">
                     Above 100% means more work than this machine can handle at once.
                 </p>

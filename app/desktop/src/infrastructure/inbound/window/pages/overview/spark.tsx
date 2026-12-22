@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 
 import type { Series } from '../../../../../application/fleet/model.ts';
-import { latest, loadState, threshold } from '../../parts/activity.ts';
+import { latest, loadState, through } from '../../parts/activity.ts';
 import { Reading } from '../../parts/number.tsx';
+import { usePage } from '../../shell/context.tsx';
 
 export function Spark({
     series,
@@ -11,13 +12,14 @@ export function Spark({
     readonly series: Series;
     readonly cpu: boolean;
 }): ReactElement {
+    const { clock } = usePage();
     const value = latest(series);
     return (
         <div className="reading">
             <span>{cpu ? 'Load' : 'Memory'}</span>
             <b>
                 {value === undefined ? (
-                    'Unavailable'
+                    <span className="t3">{through(series, clock())}</span>
                 ) : (
                     <Reading
                         suffix="%"
@@ -26,7 +28,7 @@ export function Spark({
                 )}
             </b>
             {cpu && series.max > 100 && value !== undefined ? (
-                <span className="load-state">{loadState(value)}</span>
+                <span className="load-state">{loadState(value, series.sample?.high)}</span>
             ) : null}
             <div aria-hidden="true" className="spark">
                 {cpu && series.max > 100 ? (
@@ -39,7 +41,7 @@ export function Spark({
                         className={
                             series.gaps?.includes(i) === true
                                 ? 'gap'
-                                : cpu && bar > threshold(series)
+                                : cpu && series.high?.includes(i) === true
                                   ? 'hi'
                                   : undefined
                         }

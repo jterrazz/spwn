@@ -15,6 +15,7 @@ import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts'
 import { ago, day, gb, plural } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
+import { identity } from '../library/title.ts';
 import { capitalised, jobName, pct } from './said.ts';
 
 export function valueOf<T>(read: Read<T>): T | undefined {
@@ -211,7 +212,7 @@ export function roomOf(device: Device, operations: readonly Operation[]): Room {
     const said = away
         ? `as of ${seen === undefined ? '—' : day(seen)}`
         : free === undefined
-          ? 'Memory not read yet'
+          ? 'Free memory unknown'
           : `${gb(free)} free`;
     return {
         free: said,
@@ -271,7 +272,10 @@ export function jobsOf(library: readonly LibraryEntry[]): readonly Job[] {
                 icon: iconOf(entry),
                 id: entry.id,
                 label: `${entry.name}${word}`,
-                name: jobName(entry.name),
+                name:
+                    servedOf(entry.shipped) === undefined
+                        ? identity(entry).title
+                        : jobName(entry.name),
             };
         });
 }

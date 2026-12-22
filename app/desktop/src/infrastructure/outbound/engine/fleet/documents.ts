@@ -150,7 +150,9 @@ function entryOf(
     { id, sentence, source, kind }: Pick<LibraryEntry, 'id' | 'kind' | 'sentence' | 'source'>,
     file: unknown,
 ): LibraryEntry {
+    const title = textOf(file, 'title')?.trim();
     return {
+        ...(title !== undefined && title !== '' ? { title } : {}),
         ...jobFacts(kind === 'machinefile' && source === 'spwn' ? file : undefined),
         disk: UNSERVED,
         file: id,

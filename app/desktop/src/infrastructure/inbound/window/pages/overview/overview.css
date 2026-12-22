@@ -433,7 +433,6 @@ button.mx:hover {
 }
 .starter .t3 {
     font: var(--f-label);
-    text-transform: capitalize;
 }
 .recent-actions > div {
     display: grid;

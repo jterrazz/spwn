@@ -11,13 +11,10 @@ import type {
 } from '../../../../../application/fleet/exposed.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, hm } from '../../../../../application/fleet/said.ts';
-import { latest, loadState } from '../../parts/activity.ts';
 import { Icon } from '../../parts/icons.tsx';
-import { Reading } from '../../parts/number.tsx';
-import { usePage, useReading } from '../../shell/context.tsx';
 import { Awake, Virtual } from './devices.tsx';
 import { DASH, Exposed } from './exposed.tsx';
-import { powerOf, Unserved } from './here.tsx';
+import { Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
 import { Jobs } from './jobs.tsx';
 import { Network } from './network.tsx';
@@ -77,10 +74,7 @@ function SignedIn({
     readonly here: Here;
 }): ReactElement {
     return (
-        <Section
-            description="Each token stays in the vault; none is written to its disk."
-            title="Signed in here"
-        >
+        <Section title="Sign-ins">
             {accounts.length === 0 ? (
                 <div className="empty">No account is offered here.</div>
             ) : null}
@@ -121,7 +115,7 @@ function Accounts({ here }: { readonly here: Here }): ReactElement {
     const none = /^None: (?<why>.+)$/u.exec(here.resolved?.value ?? '')?.groups?.why;
     if (none !== undefined) {
         return (
-            <Section title="Signed in here">
+            <Section title="Sign-ins">
                 <div className="empty">{`No account: ${none}.`}</div>
             </Section>
         );
@@ -161,11 +155,8 @@ const ROW_ICON: CSSProperties = { color: 'var(--t3)', display: 'flex', flex: 'no
 // invariant: else of it is drawn, and the window holds nothing else of it.
 function Readable({ secrets }: { readonly secrets: readonly Secret[] }): ReactElement {
     return (
-        <Section
-            description="Read from the vault when needed, never copied to its disk."
-            title="What it can read"
-        >
-            {secrets.length === 0 ? <div className="empty">Nothing of the vault.</div> : null}
+        <Section title="Vault entries">
+            {secrets.length === 0 ? <div className="empty">No vault entries listed.</div> : null}
             {secrets.map((one) => (
                 <div className="row" key={one.name}>
                     <span style={ROW_ICON}>
@@ -251,32 +242,6 @@ function Servers({ here }: { readonly here: Here }): ReactElement {
     );
 }
 
-function Current({ id }: { readonly id: string }): null | ReactElement {
-    const { fleet } = usePage();
-    const { read } = useReading(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
-    const cpu = read.kind === 'read' && !read.kept ? servedOf(read.value) : undefined;
-    const value = latest(cpu);
-    if (value === undefined) {
-        return null;
-    }
-    return (
-        <span className="current-load">
-            {loadState(value)} · <Reading value={Math.round(value)} />% now
-        </span>
-    );
-}
-
-function Activity({ here }: { readonly here: Here }): ReactElement {
-    return (
-        <>
-            {here.extension.id === 'activity' && powerOf(here) === 'on' ? (
-                <Current id={here.spot.id} />
-            ) : null}
-            <Usage here={here} />
-        </>
-    );
-}
-
 // value: what each extension exposes on its tab, by its id.
 const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> = {
     accounts: Accounts,
@@ -286,7 +251,7 @@ const BODIES: Readonly<Record<string, ComponentType<{ readonly here: Here }>>> =
     passwords: Passwords,
     servers: Servers,
     storage: Storage,
-    usage: Activity,
+    usage: Usage,
     virtual: Virtual,
 };
 

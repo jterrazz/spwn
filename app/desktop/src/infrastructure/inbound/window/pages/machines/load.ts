@@ -2,7 +2,7 @@ import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
-import { latest, sparkOf, threshold } from '../../parts/activity.ts';
+import { latest, sparkOf } from '../../parts/activity.ts';
 
 // value: a meter of the Load column: the share it fills, whether it is past its threshold, and the value its tooltip
 // value: says; none when the value is unmeasured, drawn as an empty track.
@@ -51,7 +51,7 @@ export function cpuOf(series: Series | undefined): Cpu | undefined {
         return undefined;
     }
     const bars = sparkOf(series, true).slice(-SPARK_BARS);
-    return { bars, value, high: value > threshold(series) };
+    return { bars, value, high: series.sample?.high === true };
 }
 
 export function diskOf(disk: Served<number>, free: Served<number>): Gauge | undefined {

@@ -25,6 +25,7 @@ export type Body =
           readonly act?: { readonly call: Call; readonly label: string };
           readonly bar?: { readonly warn: boolean; readonly width: number };
           readonly figure?: string;
+          readonly high?: boolean;
           readonly kind: 'figure';
           readonly line?: string;
           readonly spark?: readonly { readonly height: number; readonly high: boolean }[];

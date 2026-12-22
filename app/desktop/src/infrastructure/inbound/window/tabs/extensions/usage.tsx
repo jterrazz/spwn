@@ -3,14 +3,13 @@ import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Metric, Series, Span } from '../../../../../application/fleet/model.ts';
-import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import { gb, NB } from '../../../../../application/fleet/said.ts';
-import { threshold } from '../../parts/activity.ts';
+import { latest, loadState, observed, through } from '../../parts/activity.ts';
+import { Reading } from '../../parts/number.tsx';
 import { useRetry } from '../../parts/wait.tsx';
-import { useReading } from '../../shell/context.tsx';
+import { usePage, useReading } from '../../shell/context.tsx';
 import { powerOf, Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
-import { valueOf } from './source.tsx';
 
 const SPANS: readonly (readonly [Span, string])[] = [
     ['6m', '6 min'],
@@ -35,6 +34,7 @@ function UsageChart({
     readonly load?: boolean;
     readonly span: Span;
 }): ReactElement {
+    const { clock } = usePage();
     const said = SPANS.find((one) => one[0] === span)?.[1] ?? span;
     const cpu = metric === 'cpu';
     const gaps = new Set(served.gaps);
@@ -43,11 +43,11 @@ function UsageChart({
         : `max ${cpu ? percent(served.max) : gb(served.max)}`;
     const graph = (
         <Chart
-            axis={[`${said.replace(' ', NB)} ago`, middle, 'now']}
+            axis={[said.replace(' ', NB), middle, through(served, clock())]}
             label={`${axisName(load, cpu)} over ${said}`}
             max={served.max}
             say={(value) => (cpu ? percent(value) : gb(value))}
-            threshold={cpu ? threshold(served) : served.max * 0.9}
+            threshold={cpu ? (served.high ?? []) : served.max * 0.9}
             values={served.bars.map((bar, at) => (gaps.has(at) ? null : bar))}
         />
     );
@@ -98,8 +98,9 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
         [fleet, here.spot.id, span],
     );
     const [probed, slow] = useRetry(probe);
-    const first = valueOf(probed);
-    const memory = servedOf(valueOf(useReading(ram).read));
+    const { clock } = usePage();
+    const cpu = observed(probed, clock());
+    const memory = observed(useReading(ram).read, clock());
     const power = powerOf(here);
     if (power !== 'on') {
         return (
@@ -114,18 +115,40 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
     if (probed.kind === 'unread') {
         return <Unread said={probed.said} />;
     }
-    if (first === undefined) {
+    if (probed.kind === 'waiting') {
         return <div aria-busy="true" className="bones" />;
     }
-    if (isUnserved(first)) {
+    if (!cpu) {
         return <Unserved sentence={`Activity is unavailable on ${here.spot.name}.`} />;
     }
-    if (first.bars.length === 0) {
-        return <Unserved sentence={`No sample of ${here.spot.name} is kept yet.`} />;
+    if (cpu.bars.length === 0 && (memory?.bars.length ?? 0) === 0) {
+        return <Unserved sentence={`No measurements available for ${here.spot.name}.`} />;
     }
     const load = here.extension.id === 'activity';
+    return <Charts cpu={cpu} load={load} memory={memory} setSpan={setSpan} span={span} />;
+}
+
+function Charts({
+    cpu,
+    load,
+    memory,
+    span,
+    setSpan,
+}: {
+    readonly cpu: Series;
+    readonly memory: Series | undefined;
+    readonly span: Span;
+    readonly setSpan: (span: Span) => void;
+    readonly load: boolean;
+}): ReactElement {
+    const value = latest(cpu);
     return (
         <>
+            {load && value !== undefined ? (
+                <span className="current-load">
+                    {loadState(value, cpu.sample?.high)} · <Reading value={Math.round(value)} />%
+                </span>
+            ) : null}
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
@@ -136,16 +159,15 @@ export function Usage({ here }: { readonly here: Here }): ReactElement {
                 pad
                 title={load ? 'Load' : 'CPU'}
             >
-                <UsageChart load={load} metric="cpu" served={first} span={span} />
+                {cpu.bars.length ? (
+                    <UsageChart load={load} metric="cpu" served={cpu} span={span} />
+                ) : null}
             </Section>
             <Section pad title="Memory">
-                {memory === undefined ? null : (
+                {memory && memory.bars.length > 0 && memory.max > 0 ? (
                     <UsageChart metric="memory" served={memory} span={span} />
-                )}
+                ) : null}
             </Section>
         </>
     );
 }
-
-// value: the awake value read as the demo's widget says it: "Until 18:00" with the rest of the value under it, or
-// value: "Awake now" on a device that answers.

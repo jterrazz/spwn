@@ -189,7 +189,7 @@ describe('page', () => {
 
         // Then - the act asked updates the macOS image, by the command its confirmation shows
         expect(lineOf(asked.acts[0])).toBe('spwn-next images update macos-tahoe-base');
-        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*Up to date\s*4.GB/u);
+        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*On this device\s*4.GB/u);
         expect(result.content.text).toContain('Nothing uses it');
     });
 

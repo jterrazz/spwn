@@ -53,7 +53,7 @@ function Value({
             >
                 {load && body.figure !== undefined ? (
                     <>
-                        {loadState(Number(body.figure))}
+                        {loadState(Number(body.figure), body.high)}
                         <small>
                             {reading}
                             {body.unit}

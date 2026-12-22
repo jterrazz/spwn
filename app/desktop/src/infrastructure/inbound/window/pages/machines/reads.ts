@@ -13,6 +13,7 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../../application/fleet/reviewed.ts';
 import type { View } from '../../../../../application/fleet/viewed.ts';
+import { observed } from '../../parts/activity.ts';
 import { useRetry } from '../../parts/wait.tsx';
 import { listening, usePage, useRead } from '../../shell/context.tsx';
 import type { Seen } from './rows.ts';
@@ -26,7 +27,7 @@ function valueOf<T>(read: Read<T>): T | undefined {
 // value: the usage series of every machine shown, followed while the page shows, by `id:metric`; a series the source
 // value: does not serve is left out, and its meter draws unmeasured.
 function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
-    const { delayed, fleet } = usePage();
+    const { delayed, fleet, clock } = usePage();
     const [series, setSeries] = useState<ReadonlyMap<string, Series>>(new Map());
     const key = ids.map((id) => encodeURIComponent(id)).join('/');
     useEffect(() => {
@@ -38,10 +39,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
                     listening(
                         fleet.usage(id, metric, '1h'),
                         (read) => {
-                            const value =
-                                read.kind === 'read' && !read.kept
-                                    ? servedOf(read.value)
-                                    : undefined;
+                            const value = observed(read, clock());
                             setSeries((before) => {
                                 const next = new Map(before);
                                 if (value === undefined) {
@@ -61,7 +59,7 @@ function useUsage(ids: readonly string[]): ReadonlyMap<string, Series> {
                 stop();
             }
         };
-    }, [delayed, fleet, key]);
+    }, [clock, delayed, fleet, key]);
     return series;
 }
 

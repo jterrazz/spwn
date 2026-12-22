@@ -14,7 +14,7 @@ import { identity } from '../library/title.ts';
 function Starter({ entry }: { readonly entry: LibraryEntry }): ReactElement {
     const { open } = usePage();
     const overlays = useOverlays();
-    const { icon, title } = identity(entry);
+    const { icon, title, source, target } = identity(entry);
     const proof = servedOf(entry.proof);
     return (
         <article className="starter">
@@ -33,10 +33,14 @@ function Starter({ entry }: { readonly entry: LibraryEntry }): ReactElement {
             </button>
             <div>
                 <span className="t3">
-                    {proof === 'preview' ? 'Preview' : proof === 'proven' ? 'Proven' : entry.source}
+                    {proof === 'preview'
+                        ? 'Preview'
+                        : proof === 'proven'
+                          ? 'Proven'
+                          : `From ${source}`}
                 </span>
                 <button
-                    aria-label={`Spawn ${title}`}
+                    aria-label={`Spawn ${target}`}
                     className="btn sm"
                     onClick={(event) => {
                         overlays.spawn({ machinefile: entry.id }, event.currentTarget);

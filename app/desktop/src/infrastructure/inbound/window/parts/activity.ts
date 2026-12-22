@@ -1,16 +1,36 @@
 import type { Series } from '../../../../application/fleet/model.ts';
+import type { Read, Served } from '../../../../application/fleet/read.ts';
+import { servedOf } from '../../../../application/fleet/read.ts';
+import { stamp } from '../../../../application/fleet/said.ts';
 
-// invariant: busy already includes all processors. A gap at the end is no current reading.
-export function latest(series: Series | undefined): number | undefined {
-    return series === undefined || series.gaps?.includes(series.bars.length - 1) === true
-        ? undefined
-        : series.bars.at(-1);
+// value: two regular sampling intervals. A new receipt does not reset a sample's age.
+const FRESH = 120_000;
+
+export function observed(read: Read<Served<Series>>, now: number): Series | undefined {
+    if (read.kind !== 'read') {
+        return undefined;
+    }
+    const series = servedOf(read.value);
+    if (!series) {
+        return undefined;
+    }
+    const { sample, disk: _disk, ...chart } = series;
+    const at = sample?.at;
+    if (!read.kept && at !== undefined && now - at < FRESH && at <= now) {
+        return series;
+    }
+    return { ...chart, sample: { at, value: undefined } };
 }
 
-export const threshold = (series: Series): number => (series.cores === undefined ? Infinity : 100);
+export function through(series: Series, now: number) {
+    const at = series.sample?.at;
+    return at === undefined ? 'Undated' : stamp(at, now);
+}
 
-export function loadState(load: number): string {
-    return load > 100 ? 'Overloaded' : load >= 70 ? 'Busy' : 'Calm';
+export const latest = (series: Series | undefined) => series?.sample?.value;
+
+export function loadState(load: number, high = false): string {
+    return high ? 'Overloaded' : load >= 70 ? 'Busy' : 'Calm';
 }
 
 // invariant: each compact bar covers two samples. Leave a space if either sample was missing.
@@ -25,8 +45,13 @@ export function sparkOf(series: Series, load: boolean) {
         }
         return [
             {
-                height: Math.max(6, (value / series.max) * 100),
-                high: load && value > threshold(series),
+                height: Math.max(
+                    6,
+                    (Math.max(value, series.bars[at + 1] ?? value) / series.max) * 100,
+                ),
+                high:
+                    load &&
+                    (series.high?.some((index) => index === at || index === at + 1) ?? false),
             },
         ];
     });

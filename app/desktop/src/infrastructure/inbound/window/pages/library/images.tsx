@@ -26,15 +26,15 @@ export function stateOf(image: Image): readonly [Tone, string] {
         default: {
             return servedOf(image.usedBy)?.length === 0
                 ? ['off', 'Nothing uses it']
-                : ['ok', 'Up to date'];
+                : ['ok', 'On this device'];
         }
     }
 }
 
-// value: an image's system, or that it is known once the image is built when the source does not say it yet.
+// value: even a local image can lack a declared system.
 export function systemOf(image: Image): { readonly known: boolean; readonly said: string } {
     return image.system === ''
-        ? { known: false, said: 'Known once built' }
+        ? { known: false, said: 'Unknown' }
         : { known: true, said: image.system };
 }
 

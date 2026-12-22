@@ -692,9 +692,9 @@
         padding-top: 24px;
     }
 }
-.root[data-hidden] *,
-.root[data-hidden] *::before,
-.root[data-hidden] *::after {
+body:has(.root[data-hidden]) *,
+body:has(.root[data-hidden]) *::before,
+body:has(.root[data-hidden]) *::after {
     animation-play-state: paused !important;
     transition: none !important;
 }

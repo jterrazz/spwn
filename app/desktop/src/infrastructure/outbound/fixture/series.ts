@@ -48,7 +48,11 @@ function hashed(text: string): number {
 }
 
 // value: a series as the demo seeds it (data.js `series`), by the machine and its key: `cpu`, or `mem` for memory.
-export function seriesOf(id: string, metric: Metric, base: number, max: number): Series {
+export function seriesOf(
+    id: string,
+    metric: Metric,
+    { base, max, at }: { readonly base: number; readonly max: number; readonly at: number },
+): Series {
     const random = seeded(hashed(`${id}:${metric === 'cpu' ? 'cpu' : 'mem'}`));
     const bars: number[] = [];
     let value = base;
@@ -59,5 +63,5 @@ export function seriesOf(id: string, metric: Metric, base: number, max: number):
         }
         bars.push(Math.max(max * 0.01, Math.min(max, value)));
     }
-    return { bars, max };
+    return { bars, max, sample: { at, value: bars.at(-1) } };
 }

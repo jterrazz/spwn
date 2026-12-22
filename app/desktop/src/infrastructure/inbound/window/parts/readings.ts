@@ -1,18 +1,18 @@
 import { useMemo } from 'react';
 
 import type { Device, ThisDevice } from '../../../../application/fleet/model.ts';
-import { servedOf } from '../../../../application/fleet/read.ts';
 import { usePage, useRead } from '../shell/context.tsx';
-import { latest } from './activity.ts';
+import { latest, observed } from './activity.ts';
 
 export function useActivity(id: string) {
-    const { fleet } = usePage();
+    const { fleet, clock } = usePage();
     const cpu = useRead(useMemo(() => fleet.usage(id, 'cpu', '1h'), [fleet, id]));
     const memory = useRead(useMemo(() => fleet.usage(id, 'memory', '1h'), [fleet, id]));
-    const used = memory.kind === 'read' && !memory.kept ? servedOf(memory.value) : undefined;
+    const now = clock();
+    const used = observed(memory, now);
     const amount = latest(used);
     return {
-        cpu: cpu.kind === 'read' && !cpu.kept ? servedOf(cpu.value) : undefined,
+        cpu: observed(cpu, now),
         memory: used,
         free: used && amount !== undefined && amount <= used.max ? used.max - amount : undefined,
     };
