@@ -1,8 +1,8 @@
-import { busy, interrupted, readTimeout } from '@spwn/core/engine/engine/contract';
+import { busy, interrupted } from '@spwn/core/engine/engine/contract';
 import { cancelledOperation } from '@spwn/core/engine/engine/contract/operations';
 import { brick } from '@spwn/core/kernel/call/call';
-import type { Handler, Meta } from '@spwn/core/kernel/call/call';
-import { withCancel, withMaintenance } from '@spwn/core/kernel/confirmation/context';
+import type { Handler } from '@spwn/core/kernel/call/call';
+import { withMaintenance } from '@spwn/core/kernel/confirmation/context';
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
 import { logging, watched } from './answering.ts';
@@ -19,6 +19,7 @@ import { Locks } from './locks.ts';
 import type { Holder } from './locks.ts';
 import { operated, operationsCalls } from './operations.ts';
 import type { Operations } from './operations.ts';
+import { beside, reads } from './reading.ts';
 import { started } from './running.ts';
 import { write } from './serve.ts';
 import type { Logged } from './serve.ts';
@@ -213,30 +214,6 @@ function acted(
         keys: (input) => keys(meta.name, input),
         registry: operations,
     });
-}
-
-// invariant: a call marked `reads` acts on nothing, asks no word and answers no plan, as `metaOf` derives the three.
-function reads(meta: Meta): boolean {
-    return !meta.acts && !meta.confirms && !meta.plans;
-}
-
-function beside(handler: Handler, one: One, bound: Bound | undefined): Handler {
-    return {
-        invoke: async (context, input, each) =>
-            await one.beside(async () => {
-                if (bound === undefined) {
-                    return await handler.invoke(context, input, each);
-                }
-                const [asking, cancel] = withCancel(context);
-                const work = handler.invoke(asking, input, each);
-                if (!(await within(work, bound))) {
-                    cancel();
-                    throw readTimeout.of(`${handler.meta().name} after ${String(bound.grace)} ms`);
-                }
-                return await work;
-            }),
-        meta: () => handler.meta(),
-    };
 }
 
 // value: these calls also change state without a confirmation.

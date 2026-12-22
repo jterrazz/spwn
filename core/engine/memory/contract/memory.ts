@@ -123,6 +123,13 @@ export const readable = new Mode({
     when: 'the record can be read, and only one that cannot is dropped alone, so it was left',
 });
 
+export const twoResets = new Mode({
+    code: 'memory.two-resets',
+    repair: 'ask for one: `--record <record>` drops that record alone, `--fresh` empties everything',
+    type: refused,
+    when: '--fresh and --record are two different resets, so nothing was emptied',
+});
+
 export const halfFresh = new Mode({
     code: 'memory.half-fresh',
     repair: 'run the same fresh start again: it finishes what is left',
@@ -170,7 +177,7 @@ export function emptiedBy({ fresh, record }: Resets): string {
 export const empty: Plans<typeof resetInputs, Reset> = {
     answers: reset,
     confirm: (input) => ({ consequence: emptiedBy(input) }),
-    errors: [closed, keychainKept, unsettled, halfFresh, noRecord, readable],
+    errors: [closed, keychainKept, unsettled, halfFresh, noRecord, readable, twoResets],
     example: 'reset --confirm reset',
     inputs: resetInputs,
     mark: 'plans',
