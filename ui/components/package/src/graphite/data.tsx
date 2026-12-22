@@ -69,6 +69,11 @@ export function ShareBar({
 // value: a chart's value that was never measured is null, drawn as a gap and never as a zero.
 export type Measured = null | number;
 
+function barTone(threshold: number | readonly number[], value: number, index: number) {
+    const high = typeof threshold === 'number' ? value > threshold : threshold.includes(index);
+    return high ? 'hi' : undefined;
+}
+
 export function Chart({
     axis,
     label,
@@ -81,7 +86,7 @@ export function Chart({
     readonly label: string;
     readonly max: number;
     readonly say: (value: number) => string;
-    readonly threshold: number;
+    readonly threshold: number | readonly number[];
     readonly values: readonly Measured[];
 }): ReactElement {
     const [hovered, hover] = useState<null | number>(null);
@@ -101,7 +106,7 @@ export function Chart({
                         <i className="gap" key={at} />
                     ) : (
                         <i
-                            className={value > threshold ? 'hi' : undefined}
+                            className={barTone(threshold, value, at)}
                             key={at}
                             onMouseEnter={() => {
                                 hover(at);

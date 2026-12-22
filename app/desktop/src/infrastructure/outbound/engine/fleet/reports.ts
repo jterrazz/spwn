@@ -51,6 +51,12 @@ export function journalOf(link: Link): Fleet['journal'] {
     });
 }
 
+const names: Readonly<Record<string, string>> = {
+    spwn: 'Spwn',
+    known: 'Known apps',
+    unknown: 'Other jobs',
+};
+
 export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
     const visible = everyOf(isObject(answer) ? answer.automations : undefined, (one) => {
         const name = textOf(one, 'label');
@@ -79,7 +85,10 @@ export function jobsOf(answer: unknown): readonly BackgroundJob[] | undefined {
                 ? one.jobs
                 : undefined;
         return name !== undefined && count !== undefined
-            ? { name, state: String(count) }
+            ? {
+                  name: Object.hasOwn(names, name) ? (names[name] ?? name) : name,
+                  state: String(count),
+              }
             : undefined;
     });
     return visible && folded ? [...visible, ...folded] : undefined;

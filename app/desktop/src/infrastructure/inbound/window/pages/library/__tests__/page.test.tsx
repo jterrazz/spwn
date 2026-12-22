@@ -146,7 +146,7 @@ describe('page', () => {
         const seen: string[] = [];
         await component.render(library(asked, 'drawn', seen), async (visitor) => {
             await visitor.see(content('Jobs · 12'));
-            await visitor.click(button('Spawn'));
+            await visitor.click(button("Spawn Software developer's computer"));
         });
 
         // Then - the spawn sheet is opened on that Machinefile, no act was asked, and the page stayed the Library
@@ -189,7 +189,7 @@ describe('page', () => {
 
         // Then - the act asked updates the macOS image, by the command its confirmation shows
         expect(lineOf(asked.acts[0])).toBe('spwn-next images update macos-tahoe-base');
-        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*Up to date\s*4.GB/u);
+        expect(result.content.text).toMatch(/ubuntu-24\.04\s*Linux\s*On this device\s*4.GB/u);
         expect(result.content.text).toContain('Nothing uses it');
     });
 

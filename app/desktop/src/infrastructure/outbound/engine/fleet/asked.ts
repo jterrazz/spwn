@@ -1,4 +1,4 @@
-import type { Follow, Pending } from '../../../../application/fleet/read.ts';
+import type { Follow } from '../../../../application/fleet/read.ts';
 import { why } from '../unread.ts';
 import { watched as whenAvailable } from '../watch.ts';
 import type { Link, Told } from '../watched.ts';
@@ -49,24 +49,15 @@ export { whenAvailable };
 export function askedOnce<T>(link: Link, asked: Asked<T>): Follow<T> {
     const { call, input = {}, read, what, every, at } = asked;
     return (heard) => {
-        let held = false;
         const answer = (told: Told) => {
             const value = told.kind === 'answer' ? read(told.answer) : undefined;
-            held = value !== undefined && every !== undefined;
             if (value === undefined || told.kind !== 'answer') {
                 heard({ kind: 'unread', said: unreadOf(told, what) });
             } else {
                 heard({ at: at?.(told.answer) ?? heardAt(link), kept: false, kind: 'read', value });
             }
         };
-        // invariant: a poll in time leaves the dated answer before it in place; a slow one withdraws it.
-        const report = (wait: Pending) => {
-            if (!held || wait.retry) {
-                held = false;
-                heard(wait);
-            }
-        };
-        return whenAvailable(link, { call, input, word: {} }, answer, { report, every, at });
+        return whenAvailable(link, { call, input, word: {} }, answer, { report: heard, every, at });
     };
 }
 

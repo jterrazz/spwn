@@ -13,7 +13,6 @@ function buttonOf(read: Read<unknown> | undefined): () => void {
     return read.retry;
 }
 
-const START = Date.parse('2026-12-13T10:00:00Z');
 const settings = line({ answer: { settings: [] } });
 const activity = (busy: number) =>
     line({
@@ -185,20 +184,6 @@ describe('deadline', () => {
         expect(polls()[1]?.hung()).toBe(true);
     });
 
-    test('a poll answered in time replaces the figures with no gap between them', () => {
-        // Given - one chart over two answered minutes
-        const { fleet, engine, timer } = told();
-        const cpu = heard(fleet.usage('m1', 'cpu', '1h'));
-        const polls = () => engine.of('activity.show');
-        polls()[0]?.tell(activity(40));
-        timer.pass(60_000);
-        polls()[1]?.tell(activity(50));
-
-        // Then - never withdrawn once read
-        expect(cpu.map((one) => one.kind)).toStrictEqual(['waiting', 'read', 'read']);
-        expect(valueOf(last(cpu))).toMatchObject({ bars: [50] });
-    });
-
     test('a silent later poll retires the old sample and resumes on its own', () => {
         // Given - fresh figures and a second poll with no answer
         const { fleet, engine, timer } = told();
@@ -208,10 +193,9 @@ describe('deadline', () => {
         polls()[0]?.tell(activity(182));
         timer.pass(60_000);
         const count = polls().length;
-        const asked = last(cpu);
 
-        // Then - the dated figures stay until the poll is slow, and no metric stays current past it
-        expect([count, asked]).toMatchObject([2, { at: START, kept: false, kind: 'read' }]);
+        // Then - neither metric stays current, even for a later subscriber
+        expect([count, last(cpu)?.kind]).toStrictEqual([2, 'waiting']);
         timer.pass(4000);
         expect(buttonOf(last(cpu))).toBe(buttonOf(last(memory)));
         timer.pass(26_000);

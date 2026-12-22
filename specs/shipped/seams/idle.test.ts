@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const desktop = new URL('../../../app/desktop/', import.meta.url);
 
@@ -69,15 +69,32 @@ describe('idle', () => {
     test('a sleeping window stops its own motion, releases native watches and slows child checks', () => {
         // Given - a webview whose delivery can be suspended during a screen lock
         const shell = source('src/infrastructure/inbound/window/shell/shell.css');
-        const card = source('src/infrastructure/inbound/window/pages/machine/card.tsx');
         const bridge = source('native/src/menubar.rs');
         const child = source('native/src/engine_child.rs');
 
         // Then - even before a webview callback arrives, native work must respect the pause
         expect(shell).toMatch(/window-paused[^{}]*\{[^}]*animation-play-state: paused/u);
-        expect(card).toContain('spwn-window-change');
         expect(bridge).toContain('calls.visibility(');
         expect(child).toContain('engine.watch_interval()');
         expect(source('native/src/window.rs')).toContain('calls.current(');
+    });
+
+    test('every window module that ticks or animates by hand asks whether the window is seen', () => {
+        // Given - the sources of the window, their specs left out
+        const root = new URL('src/infrastructure/inbound/window/', desktop);
+        const moving = readdirSync(root, { recursive: true, encoding: 'utf8' })
+            .filter((name) => /\.tsx?$/u.test(name) && !name.includes('__tests__'))
+            .map((name) => ({ name, text: readFileSync(new URL(name, root), 'utf8') }))
+            .filter(({ text }) => /setInterval\(|requestAnimationFrame\(/u.test(text));
+
+        // Then - the known two, each through the one rule that also hears the native window
+        expect(moving.map(({ name }) => name).toSorted()).toStrictEqual([
+            'parts/aged.ts',
+            'parts/number.tsx',
+        ]);
+        expect(moving.filter(({ text }) => !/unseen\(\)[\s\S]*onSeen\(/u.test(text))).toStrictEqual([]);
+        expect(source('src/infrastructure/inbound/window/parts/unseen.ts')).toContain(
+            "addEventListener('spwn-window-change'",
+        );
     });
 });
