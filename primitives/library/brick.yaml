@@ -115,6 +115,9 @@ publishes:
         sources.update:
             [
                 library.not-followed,
+                library.taken,
+                library.bad-address,
+                library.signed-address,
                 library.unreachable,
                 library.clone-foreign,
                 library.unreadable,

@@ -1,7 +1,6 @@
 import type { Extension } from '../../../../extension/extension.ts';
 import type { Key } from '../../../../extension/key.ts';
 import type { Home, Machine } from '../../../../extension/machine.ts';
-import type { Page } from '../../../../extension/page.ts';
 import type { Handler } from '../../../../kernel/call/call.ts';
 import type { Section } from '../../../../kernel/configuration/configuration.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
@@ -14,6 +13,7 @@ import type { Need } from '../../../findings/contract/findings.ts';
 import type { Here } from '../../../host/host.ts';
 import type { Port, Fleet as Reached } from './handle.ts';
 import type { List } from './lists.ts';
+import type { Briefed } from './pages.ts';
 import type { Declared } from './switches.ts';
 
 // value: whether Spwn made the machine of that name, as the record the engine of this Mac keeps of it says.
@@ -88,7 +88,7 @@ export type Given = {
     readonly called: (context: Context) => Promise<string>;
     readonly listed: (context: Context) => Promise<readonly string[]>;
     readonly now: () => Date;
-    readonly briefs: readonly Page[];
+    readonly briefs: readonly Briefed[];
     readonly effects: readonly Effect[];
     readonly keys: readonly Key[];
     readonly made: Made;

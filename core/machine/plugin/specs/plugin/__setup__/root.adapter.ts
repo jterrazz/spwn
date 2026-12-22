@@ -1,4 +1,5 @@
 import type { Machine } from '../../../../../engine/specs/extensiontest/__setup__/machine.adapter.ts';
+import { spoken } from '../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { rootUnsupervised, tooLong } from '../../../../../engine/system/contract/errors.ts';
 import type { Command } from '../../../../../engine/system/contract/local.ts';
 import type { Admin, Authorized, RootPort } from '../../../../../engine/system/contract/root.ts';
@@ -14,7 +15,11 @@ const format = ['--showformat=$', String.raw`{Version}\n`].join('');
 const refresh = 'apt-get update -qq';
 
 function said(command: Command): string {
-    return [command.program, ...(command.args ?? [])].join(' ');
+    return spoken([command.program, ...(command.args ?? [])]).argv.join(' ');
+}
+
+function programOf(line: string): string {
+    return line.split(' ', 1).join('');
 }
 
 // value: the port of root of the proofs. What it runs changes what the machine holds, as dpkg-query reads it: an
@@ -98,14 +103,14 @@ export class Root implements RootPort {
         this.machine?.answer('1.0\n', held ? 0 : 1, 'dpkg-query', '--show', format, name);
     }
 
-    #apply(line: string, command: Command): void {
+    #apply(line: string): void {
         const name = /^apt-get install -y -qq --no-remove (?<name>[^ =]+)=/u.exec(line)?.groups
             ?.name;
         if (name !== undefined && name !== 'tool-data' && this.held.get(name) !== true) {
             this.hold(name, true);
         }
         if (line.startsWith('apt-get remove -y -qq ')) {
-            for (const pkg of (command.args ?? []).slice(3)) {
+            for (const pkg of line.split(' ').slice(4)) {
                 this.hold(pkg, false);
             }
         }
@@ -135,9 +140,9 @@ export class Root implements RootPort {
             return { errors: '', exit: 100, output: '' };
         }
         const output = this.#output(line, command);
-        this.#apply(line, command);
+        this.#apply(line);
         if (line === this.unsupervised) {
-            throw rootUnsupervised.of(command.program);
+            throw rootUnsupervised.of(programOf(line));
         }
         if (
             line.startsWith('apt-get install -y -qq --no-remove tool-data=') &&
@@ -146,7 +151,7 @@ export class Root implements RootPort {
             this.hold('tool-data', true);
         }
         if (line === this.tooLong) {
-            throw tooLong.of(command.program);
+            throw tooLong.of(programOf(line));
         }
         return { errors: '', exit: 0, output };
     }

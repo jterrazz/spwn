@@ -1,6 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
+import { inC } from '../domain/spoken.ts';
 import type { Exact } from './exact.ts';
 import type { Act, Notice } from './planning.ts';
 
@@ -61,7 +62,7 @@ export async function copyOf(
 ): Promise<string | undefined> {
     const script = way === 'apt' ? apt : homebrew;
     const ran = await machine
-        .run(context, '/bin/sh', '-ec', script, 'sh', way, name)
+        .run(context, ...inC(['/bin/sh', '-ec', script, 'sh', way, name]))
         .catch(() => undefined);
     const id = ran?.output.trim() ?? '';
     return ran?.exit === 0 && /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u.test(id) ? id : undefined;
@@ -81,7 +82,7 @@ function manual(way: string, name: string): string {
 }
 
 // value: the names the machine held before this plugin. An old record says it by leaving them out of what it added.
-function before(record: Install): readonly string[] {
+export function heldBy(record: Install): readonly string[] {
     const old = record.receipts === undefined && record.begun !== true;
     return record.before ?? (old ? record.names.filter((one) => !record.added.includes(one)) : []);
 }
@@ -94,7 +95,7 @@ export function heldBefore(
 ): readonly string[] {
     return names.filter((name) =>
         at?.way === way && at.names.includes(name)
-            ? before(at).includes(name)
+            ? heldBy(at).includes(name)
             : inventory?.installed(name) === true,
     );
 }
@@ -115,7 +116,7 @@ export async function leftBecause(
     name: string,
 ): Promise<string | undefined> {
     const receipt = record.receipts?.find((one) => one.name === name);
-    if (!receipt && before(record).includes(name)) {
+    if (!receipt && heldBy(record).includes(name)) {
         return 'it was already on the machine before this plugin';
     }
     if (!receipt) {

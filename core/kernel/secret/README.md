@@ -31,7 +31,8 @@ does not give a handler custody of a vault value.
 
 The screen replaces recognized private keys, authorization headers,
 URL credentials, selected query values, issuer-specific tokens and
-some long mixed strings. It deliberately leaves many paths, identifiers,
+some long mixed strings. It also hides the [value given to a name](assigned.ts)
+such as `PASSWORD=`, `API_KEY=`, `Cookie:` or `X-Api-Key:` and keeps the name. It deliberately leaves many paths, identifiers,
 digest strings and public key bodies visible. Short or unfamiliar secrets
 can pass through. Do not rely on screening to make private text safe.
 

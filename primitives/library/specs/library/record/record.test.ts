@@ -73,6 +73,9 @@ const bare: Folder = {
     create: async () => {
         await Promise.reject(new Error('permission denied'));
     },
+    createEntry: async () => {
+        await Promise.reject(new Error('permission denied'));
+    },
     list: async (_context, folder) => {
         if (folder === '.') {
             return await Promise.resolve([]);
@@ -94,6 +97,9 @@ async function standing(at: string): Promise<Folder> {
 function linted(read: string[]): Folder {
     return {
         create: async () => {
+            await Promise.reject(new Error('permission denied'));
+        },
+        createEntry: async () => {
             await Promise.reject(new Error('permission denied'));
         },
         list: async (_context, folder) => {

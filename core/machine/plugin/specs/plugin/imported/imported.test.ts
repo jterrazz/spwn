@@ -10,6 +10,7 @@ import { toSortOf } from '../../../internal/domain/drafted.ts';
 import { providers } from '../../../internal/domain/providers/registry.ts';
 import {
     asks,
+    failingOnce,
     home,
     imported,
     mac,
@@ -285,6 +286,37 @@ describe('imported', () => {
         expect(exit).not.toBe(0);
         expect(refused).toContain('plugins.draft-there');
         expect(tree(at)).toStrictEqual(before);
+    });
+
+    test('a second file that cannot be written takes the first back, and the same import then succeeds', async () => {
+        // Given - a door that fails once, at the list to sort
+        const at = home();
+        const before = tree(at);
+        const dev = mac(at, failingOnce('to-sort.yaml'));
+
+        // When - it is imported twice
+        const [failed, , refused] = await imported(dev, '~/spwn-import');
+        const left = tree(at);
+        const [exit, answered, again] = await imported(dev, '~/spwn-import');
+
+        // Then - the failure left the home as it was, and the retry writes both and names what it leaves out
+        expect([failed === 0, refused.includes('plugins.draft-unwritten'), left]).toStrictEqual([
+            false,
+            true,
+            before,
+        ]);
+        expect([exit, again]).toStrictEqual([0, '']);
+        const written = tree(join(at, 'spwn-import'));
+        expect(Object.keys(written).toSorted()).toStrictEqual(['machinefile.yaml', 'to-sort.yaml']);
+        expect(answered).toMatchObject({
+            absent: ['mas', 'uv', 'mise'],
+            unsorted: [
+                { package: 'ffmpeg' },
+                { package: 'brave-browser' },
+                { package: 'font-jetbrains-mono' },
+                { package: 'typescript' },
+            ],
+        });
     });
 
     test('a kept list to sort past the bytes read to know a file is there is a draft there all the same', async () => {

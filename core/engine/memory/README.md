@@ -123,9 +123,13 @@ or a [lid kept awake](../../../extensions/awake/README.md#what-happens-to-the-li
 While one does, the start is refused with `memory.unsettled` before the
 keychain is asked anything. A record that cannot be read counts as one.
 
+- `spwn reset --fresh --plan` names every store it would empty and what each
+  keeps, or what must be taken back first. It asks no word.
 - Take back what the refusal names, then start fresh again.
-- If it cannot be taken back, quit Spwn and move `memory.db` out of its
-  folder. The next start is fresh and the file keeps the record.
+- For a record that cannot be read, `spwn reset --record <store>/<key>` drops
+  that one alone. Spwn then no longer knows what it set outside for it, such
+  as a share in Tailscale or a lid kept awake. Take that back by hand. A
+  record that can be read is refused with `memory.readable`.
 - `memory.half-fresh` means the keychain items are gone and the rows are
   not. The same command finishes the work.
 - Record the [files each machine follows](../../machine/machinefile/README.md#when-is-a-file-followed).

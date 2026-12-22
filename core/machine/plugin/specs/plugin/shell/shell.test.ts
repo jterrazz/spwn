@@ -105,6 +105,7 @@ describe('shell', () => {
         // Given - two machines, one whose plugin runs its script by sh and one whose plugin runs it by bash
         const bySh = bench();
         bySh.root.library.set('fetched', fetchedPlugin);
+        serve(bySh.dev, body);
         const byBash = bench();
         byBash.root.library.set('fetched', bashPlugin);
         serve(byBash.dev, body);

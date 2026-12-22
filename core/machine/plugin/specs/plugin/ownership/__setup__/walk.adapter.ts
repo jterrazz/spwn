@@ -1,3 +1,4 @@
+import { wordsOf } from '../../../../../../engine/specs/extensiontest/__setup__/spoken.ts';
 import { given } from '../../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../../kernel/confirmation/context.ts';
 import { installing, plugins, removal, zed } from '../../__setup__/bench.ts';
@@ -94,7 +95,7 @@ function intercept(model: Model, call: (label: string) => Fault | undefined) {
     }
     Object.defineProperty(dev, 'run', {
         value: async (...args: Parameters<typeof run>) => {
-            const [, ...words] = args;
+            const words = wordsOf(args);
             const line = words.join(' ');
             const issue = call(line);
             if (issue === 'fail') {

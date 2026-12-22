@@ -64,7 +64,16 @@ export const remove: Confirms<typeof removeInput, Removed> = {
 
 export const update: Acts<typeof updateInput, Updated> = {
     answers: updated,
-    errors: [notFollowed, unreachable, cloneForeign, unreadable, unkept],
+    errors: [
+        notFollowed,
+        taken,
+        badAddress,
+        signedAddress,
+        unreachable,
+        cloneForeign,
+        unreadable,
+        unkept,
+    ],
     example: 'sources update studio',
     inputs: updateInput,
     mark: 'acts',

@@ -1,11 +1,22 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
 
+// value: an entry to make: its folder and the files in it by their paths below that folder, and the file beside the
+// folder, none for an entry whose manifest is inside.
+export type Laid = {
+    readonly beside?: { readonly data: Uint8Array; readonly name: string };
+    readonly files: ReadonlyMap<string, Uint8Array>;
+    readonly folder: string;
+};
+
 // value: a folder the Library reads and writes below, as the program hands it: held by the door of the files of this
 // computer, so a link is refused and never followed, and nothing outside it is reached.
 export type Folder = {
     // invariant: a file is made where nothing stands, whole or not at all, in a folder made with its parents first; a
     // path that holds anything is errExists and is left as it was.
     readonly create: (context: Context, name: string, data: Uint8Array) => Promise<void>;
+    // invariant: an entry of several files is made whole or not at all, its folder first and in one step, then the file
+    // beside it; a path of the two that holds anything is errExists, and nothing the call made is left behind.
+    readonly createEntry: (context: Context, entry: Laid) => Promise<void>;
     // value: the names right under a folder, sorted; errNoFolder when it is not there.
     readonly list: (context: Context, folder: string) => Promise<readonly string[]>;
     // value: the bytes of a file, at most `most`; errNoFile when it is not there.

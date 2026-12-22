@@ -37,7 +37,7 @@ export { errForged } from './internal/application/descent.ts';
 export type { Entry, Judge, Standing } from './contract/git.ts';
 export type { Cloning as Clone };
 export type { Files } from './contract/files.ts';
-export { changed, link, noFile, noFolder, notAFile, twoNames } from './contract/errors.ts';
+export { changed, link, noFile, noFolder, notAFile, taken, twoNames } from './contract/errors.ts';
 
 // invariant: the system is built over the kernel it is handed, and the one kernel this brick ships is the real one:
 // the folders of the state judged and the door loaded from them, by the local adapter alone; the programs run, and a

@@ -50,6 +50,7 @@ const emulated: readonly string[] = [
     'bun',
     'curl',
     'dpkg-query',
+    'env',
     'git',
 ];
 const emulatedMore: readonly string[] = ['mise', 'mkdir', 'mktemp', 'rm', 'sh', 'sudo', 'uname'];

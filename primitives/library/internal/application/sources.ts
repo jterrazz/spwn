@@ -1,4 +1,5 @@
 import type { Context } from '@spwn/core/kernel/confirmation/context';
+import { held as failureOf } from '@spwn/core/kernel/failure/failure';
 
 import type {
     Followed,
@@ -196,6 +197,17 @@ async function moved(sources: Sources, context: Context, one: Source): Promise<M
     return { name: one.name, from: one.commit, to: commit, changed };
 }
 
+// invariant: a failure says which sources were updated before it, since each one stands at its new commit.
+function partly(moves: readonly Moved[], name: string, error: unknown): unknown {
+    const mode = failureOf(error)?.mode;
+    return mode === undefined || moves.length === 0
+        ? error
+        : mode.because(
+              `${moves.map((one) => one.name).join(', ')} updated, ${name} not updated`,
+              error,
+          );
+}
+
 // invariant: an update moves a source only once its copy is whole: a source git cannot reach fails at once, and its
 // copy and its commit stay as they were.
 export async function updated(sources: Sources, context: Context, name: string): Promise<Updated> {
@@ -221,10 +233,14 @@ export async function updated(sources: Sources, context: Context, name: string):
     const moves: Moved[] = [];
     for (const one of followed) {
         const clone = clonedOf(one);
-        moves.push(
+        const moving =
             clone === undefined
-                ? await moved(sources, context, one)
-                : await movedClone(sources, context, clone),
+                ? moved(sources, context, one)
+                : movedClone(sources, context, clone);
+        moves.push(
+            await moving.catch((error: unknown) => {
+                throw partly(moves, one.name, error);
+            }),
         );
     }
     return { sources: moves };
