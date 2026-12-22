@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { structural } from '../../../../kernel/generator/__tests__/__setup__/around.ts';
+import { namesOf, writtenIn } from '../../../../kernel/generator/__tests__/__setup__/covered.ts';
 import { drawn } from '../../../../kernel/generator/__tests__/__setup__/drawn.ts';
 import { accepts, weakened } from '../../../../kernel/generator/__tests__/__setup__/judge.ts';
 import {
@@ -72,8 +73,13 @@ describe('judged', () => {
 
         // Then - neither side refuses one
         const refused = taken.filter(({ read, value }) => !read || !accepts(schema, value));
-        expect(taken.length).toBeGreaterThan(100);
         expect(refused.map((one) => one.value)).toStrictEqual([]);
+
+        // Then - no key and no word of either is left out
+        const wrote = new Set(taken.flatMap(({ value }) => writtenIn(described, value)));
+        const owed = [...namesOf(shipped), ...namesOf(described)];
+        expect(owed.length).toBeGreaterThan(0);
+        expect(owed.filter((one) => !wrote.has(one))).toStrictEqual([]);
     });
 
     test('both say the same of every manifest one change away', () => {
