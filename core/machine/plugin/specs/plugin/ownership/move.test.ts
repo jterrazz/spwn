@@ -144,9 +144,10 @@ describe('move', () => {
 
             // Then - the steps the move says it ran, the old copy untouched by the plan
             expect([exit, during, stood]).toStrictEqual([0, [], [true, false]]);
-            expect(JSON.parse(plan).steps).toStrictEqual(
-                strict(output, changed).steps.map((step) => `${step.plugin}: ${step.does}`),
+            const steps = strict(output, changed).steps.map(
+                (step) => `${step.plugin}: ${step.does}`,
             );
+            expect(JSON.parse(plan)).toMatchObject({ steps });
         },
     );
 

@@ -205,15 +205,13 @@ function changing(plugins: Plugins): readonly Call[] {
             declaration: update,
             plan: async (context, machine, input) =>
                 await plugins.foreseeing(machine).update(context, input),
-            run: async (context, machine, input) =>
-                await plugins.update(context, machine, input),
+            run: async (context, machine, input) => await plugins.update(context, machine, input),
         }),
         defineCall({
             declaration: remove,
             plan: async (context, machine, input) =>
                 await plugins.foreseeing(machine).remove(context, input),
-            run: async (context, machine, input) =>
-                await plugins.remove(context, machine, input),
+            run: async (context, machine, input) => await plugins.remove(context, machine, input),
         }),
         defineCall({
             declaration: move,

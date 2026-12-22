@@ -30,16 +30,23 @@ function installed(state: Apt, args: readonly string[]): Ran {
     return { exit: 0, output };
 }
 
+function changed(state: Apt, args: readonly string[]): Ran | undefined {
+    if (args[0] === 'install') {
+        return installed(state, args);
+    }
+    if (args[0] === '-s' && args[1] === 'remove') {
+        const output = args.slice(2).map((name) => `Remv ${name} [1.0]\n`);
+        return { exit: 0, output: output.join('') };
+    }
+    return undefined;
+}
+
 // value: what apt and dpkg answer of the packages the machine holds: an install at a version puts the package on it,
 // the simulation of a removal says the names given alone, and dpkg-query answers the status of each package it holds.
 export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
-    if (program === 'apt-get' && args[0] === 'install') {
-        return installed(state, args);
-    }
-    if (program === 'apt-get' && args[0] === '-s' && args[1] === 'remove') {
-        const output = args.slice(2).map((name) => `Remv ${name} [1.0]\n`);
-        return { exit: 0, output: output.join('') };
+    if (program === 'apt-get') {
+        return changed(state, args);
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format) {
         const output = [...state.held]
