@@ -1,7 +1,7 @@
 import type { Machine } from '../../../../extension/machine.ts';
 import { thisMac } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
-import { badLevel } from '../../contract/errors.ts';
+import { badLevel, stillWaits } from '../../contract/errors.ts';
 import type { Changes, Levels } from '../../contract/levels.ts';
 import { decide } from '../domain/level.ts';
 import type { Shared as Upper } from '../domain/level.ts';
@@ -83,7 +83,12 @@ export class Steps {
         // invariant: what becomes of one machine is decided once, by what was read alone, for the act and for its plan.
         const way = async (): Promise<Way> => {
             if (before !== undefined && !changed) {
-                return { kind: 'left' };
+                // invariant: the choice asked again never runs what an earlier change left: that is the refresh's, so
+                // a machine that takes a level asked about and does not have its value yet is said, and never called done.
+                if (upper.asked?.includes(row.from) !== true || state.current === value) {
+                    return { kind: 'left' };
+                }
+                return { kind: (await stopped(context, machine)) ? 'stopped' : 'waits' };
             }
             if (file !== undefined || state.current === value) {
                 return { kind: 'settled', repairs: state.interrupted };
@@ -101,6 +106,9 @@ export class Steps {
             const chosen = await way();
             if (chosen.kind === 'stopped') {
                 return { machine, status: 'stopped' };
+            }
+            if (chosen.kind === 'waits') {
+                throw stillWaits.of(name);
             }
             if (chosen.kind === 'settled') {
                 await state.repair();

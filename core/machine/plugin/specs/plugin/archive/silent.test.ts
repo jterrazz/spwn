@@ -3,7 +3,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { background } from '../../../../../kernel/confirmation/context.ts';
+import {
+    background,
+    recordedOutput,
+    recording,
+} from '../../../../../kernel/confirmation/context.ts';
 import { reading } from '../../../internal/application/archive.ts';
 import { silent, skipping, trusted } from '../../../internal/application/silence.ts';
 import { updating } from '../__setup__/asked.ts';
@@ -189,23 +193,62 @@ describe('silent', () => {
         );
     });
 
-    test('an update asks a silent server again, and a plan does not', async () => {
-        // Given - dev, with tool installed
+    test('an update and its plan ask a silent server again, and the plan of an install does not', async () => {
+        // Given - dev, with tool installed, then the plan of its update
         const { dev } = bench();
         await dev.command(...installing('tool'));
         const before = dev.ran.length;
+        await dev.command('plugins', 'update', '--on', 'dev', 'tool', '--plan');
+        const planned = dev.ran.length;
 
         // When - its update is asked
         await dev.command(...updating('tool'));
 
-        // Then - the plan of the install passed over what is silent, and the update did not
+        // Then - the plan of the install passed over what is silent; the update asked it, as its plan had
         expect([
             refreshes(dev.ran.slice(0, before)),
-            refreshes(dev.ran.slice(before)),
+            refreshes(dev.ran.slice(before, planned)),
+            refreshes(dev.ran.slice(planned)),
         ]).toStrictEqual([
             [true, false],
             [false, true],
+            [false, true],
         ]);
+    });
+
+    test('the plan of a switch of manager names once a server it did not ask', async () => {
+        // Given - tool installed, one more package asked by its plugin, and a server passed over
+        const { dev, root } = bench();
+        await dev.command(...installing('tool'));
+        const wanted = root.library.get('tool') ?? '';
+        root.library.set('tool', wanted.replace('git]', 'git, other]'));
+        const over = 'Over:720 https://ppa.example\n';
+        readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${ubuntu}${over}`);
+
+        // When - the switch is asked for its plan
+        const words = ['plugins', 'move', '--on', 'dev', 'tool', '--to', 'apt', '--plan'];
+        const [exit, plan, refused] = await dev.command(...words);
+
+        // Then - it says who, since when, until when and what asks now
+        const says =
+            'https://ppa.example was not asked for its package lists on dev: it did not answer 12 minutes ago. It is asked again in 48 minutes, or now by `spwn plugins update --on dev`';
+        expect([exit, refused, plan.split(says).length]).toStrictEqual([0, '', 2]);
+    });
+
+    test('the journal of an install keeps what its plan said of a silent source', async () => {
+        // Given - an install the journal records, on a machine one source of which is passed over
+        const { dev } = bench();
+        const act = recording(background(), 'plugins.install');
+        dev.commandContext = act;
+        const over = 'Over:720 https://ppa.example\n';
+        readsTheArchive(dev, `/home/me/.cache/spwn-next/apt\n${ubuntu}${over}`);
+
+        // When - it runs
+        const [exit] = await dev.command(...installing('tool'));
+
+        // Then - its line says the source was not asked
+        expect(exit).toBe(0);
+        expect(recordedOutput(act)).toContain('https://ppa.example was not asked for its package');
     });
 
     test('a home whose path has a space is read where it is', async () => {

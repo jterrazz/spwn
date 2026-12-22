@@ -5,28 +5,36 @@ function latest(spec: string): string {
     return spec.endsWith('@22') ? '22.24.0' : '24.1.0';
 }
 
-// value: the versions of each tool the machine holds by mise, `mise:<tool>@<version>` installed by Spwn's own file and
-// `mise-his:<tool>@<version>` pinned by the owner's own `config.toml`, by tool, in the order they came.
-function byTool(
-    held: ReadonlySet<string>,
-): ReadonlyMap<string, readonly (readonly [string, boolean])[]> {
-    const tools = new Map<string, (readonly [string, boolean])[]>();
+// value: who asks mise for a version: Spwn's own file, the owner's `config.toml` (`his`), or no file mise reads from the
+// root (`other`), as one a project asks for or one installed by hand.
+type Whose = 'his' | 'other' | 'spwn';
+type Tools = ReadonlyMap<string, readonly (readonly [string, Whose])[]>;
+
+function whose(mark: string | undefined): Whose {
+    return mark === 'his' || mark === 'other' ? mark : 'spwn';
+}
+
+// value: the versions of each tool the machine holds by mise, `mise:<tool>@<version>` installed by Spwn's own file,
+// `mise-his:<tool>@<version>` pinned by the owner's own `config.toml` and `mise-other:<tool>@<version>` by neither, by
+// tool, in the order they came.
+function byTool(held: ReadonlySet<string>): Tools {
+    const tools = new Map<string, (readonly [string, Whose])[]>();
     for (const one of held) {
-        const read = /^mise(?<his>-his)?:(?<tool>.+)@(?<version>[^@]+)$/u.exec(one)?.groups;
+        const read = /^mise(?:-(?<by>his|other))?:(?<tool>.+)@(?<version>[^@]+)$/u.exec(
+            one,
+        )?.groups;
         if (read?.tool !== undefined && read.version !== undefined) {
-            tools.set(read.tool, [
-                ...(tools.get(read.tool) ?? []),
-                [read.version, read.his !== undefined],
-            ]);
+            const versions = tools.get(read.tool) ?? [];
+            tools.set(read.tool, [...versions, [read.version, whose(read.by)]]);
         }
     }
     return tools;
 }
 
 // value: Spwn's own file of mise as `mise use --path` writes it: each tool at the last version Spwn asked of it.
-function spwnFile(tools: ReadonlyMap<string, readonly (readonly [string, boolean])[]>): string {
+function spwnFile(tools: Tools): string {
     const pins = [...tools].flatMap(([tool, versions]) => {
-        const ours = versions.findLast(([, his]) => !his);
+        const ours = versions.findLast(([, by]) => by === 'spwn');
         const key = /^[\w-]+$/u.test(tool) ? tool : `"${tool}"`;
         return ours === undefined ? [] : [`${key} = "${ours[0]}"\n`];
     });
@@ -37,13 +45,14 @@ function spwnFile(tools: ReadonlyMap<string, readonly (readonly [string, boolean
 // the version mise runs, the one the owner's own `config.toml` pins where it pins the tool, else the one Spwn's file
 // pins, with its `source` file and `active`; every other version installed with no `source` and not active, Spwn's
 // own version included where the owner's file wins.
-function listed(tools: ReadonlyMap<string, readonly (readonly [string, boolean])[]>): string {
+function listed(tools: Tools): string {
     const printed: Record<string, unknown[]> = {};
     for (const [tool, versions] of tools) {
-        const active = versions.find(([, his]) => his) ?? versions.findLast(([, his]) => !his);
-        printed[tool] = versions.map(([version, his]) => {
-            const file = his ? 'config.toml' : 'conf.d/spwn.toml';
-            return active?.[0] === version && active[1] === his
+        const active =
+            versions.find(([, by]) => by === 'his') ?? versions.findLast(([, by]) => by === 'spwn');
+        printed[tool] = versions.map(([version, by]) => {
+            const file = by === 'his' ? 'config.toml' : 'conf.d/spwn.toml';
+            return active?.[0] === version && active[1] === by
                 ? {
                       version,
                       requested_version: version,
@@ -58,7 +67,7 @@ function listed(tools: ReadonlyMap<string, readonly (readonly [string, boolean])
 }
 
 // value: how Spwn finds mise's folder of configuration, first in each of its shells that read or write its own file.
-const found = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { echo "mise names no folder of its configuration" >&2; exit 1; }`;
+const found = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }; w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}'); [ -z "$w" ] || w=": $w"; echo "mise could not read its configuration$w" >&2; exit 1; }`;
 
 // value: the words of Spwn's step that asks mise to install a tool into its own file.
 const using = `${found}; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;
@@ -70,20 +79,91 @@ const reading = `${found}; /bin/cat "$d/conf.d/spwn.toml" 2>/dev/null; echo '%% 
 // own file and of every version mise holds, and an install into Spwn's own file, which puts the tool on it at the version asked; with no mise, a shell
 // finds no program `mise`.
 export function miseAnswers(held: Set<string>, argv: readonly string[]): Ran | undefined {
-    const shell = argv[0] === '/bin/sh' && argv[1] === '-c';
-    const used = shell && argv[2] === using;
-    const read = shell && argv[2] === reading;
-    if (argv[0] !== 'mise' && !used && !read) {
+    const [program, flag, body = ''] = argv;
+    const words = program === '/bin/sh' && flag === '-c' ? body : '';
+    const used = words === using;
+    const moved = words.startsWith('t=$1; ');
+    const read = words === reading;
+    if (program !== 'mise' && ![used, moved, read].includes(true)) {
         return undefined;
     }
     if (!held.has('mise')) {
-        return { exit: 127, output: 'mise: command not found\n' };
+        return program === 'mise'
+            ? { exit: 127, output: 'mise: command not found\n' }
+            : { errors: 'the shell finds no mise on the machine\n', exit: 127, output: '' };
+    }
+    if (program !== 'mise' && held.has('mise-broken')) {
+        const why = '~/.config/mise/config.toml: TOML parse error at line 1, column 7';
+        const errors = `mise could not read its configuration: ${why}\n`;
+        return { errors, exit: 1, output: '' };
     }
     if (read) {
         const tools = byTool(held);
         return { exit: 0, output: `${spwnFile(tools)}%% mise ls --json\n${listed(tools)}` };
     }
-    return asked(held, argv, used);
+    return moved ? pinnedAnew(held, argv) : asked(held, argv, used);
+}
+
+// value: how the step that updates a tool finds the version it replaces in what mise prints, a field and its value a line.
+const tidying = String.raw`grep -qF "\"version\": \"$v\""`;
+
+// value: the other versions of a tool taken out with no version named, which mise removes with it.
+function prunedWhole(held: Set<string>, tool: string, body: string): void {
+    const others = [...held].filter((one) => one.startsWith(`mise-other:${tool}@`));
+    for (const one of body.endsWith(' "$t@$v"') ? [] : others) {
+        held.delete(one);
+    }
+}
+
+// value: what Spwn's steps that update and remove a tool do, as mise 2026.12.14 does in a real Ubuntu: the version its
+// file pinned goes, unless another file asks for it (`mise-asks:<tool>@<version>`) or the step says to keep it, and stays
+// then with no line of Spwn's. A tool taken out with no version named loses every version no file asks for.
+function pinnedAnew(held: Set<string>, argv: readonly string[]): Ran {
+    const [body = '', , tool = '', version] = argv.slice(2);
+    const old = [...held].findLast((one) => one.startsWith(`mise:${tool}@`));
+    const removes = / unuse (?:--no-prune )?--path /u.test(body);
+    if (old === undefined && removes) {
+        return { exit: Number(!body.includes('|| { exit 0; }')), output: '' };
+    }
+    if (removes) {
+        prunedWhole(held, tool, body);
+    }
+    const next = removes ? undefined : `mise:${tool}@${version ?? ''}`;
+    if (old !== undefined && old !== next) {
+        const spec = old.slice('mise:'.length);
+        held.delete(old);
+        if (stays(held, spec, body)) {
+            held.add(`mise-other:${spec}`);
+        }
+    }
+    if (next !== undefined) {
+        held.add(next);
+    }
+    return { exit: 0, output: '' };
+}
+
+// value: whether the version a step moves away from stays: another file asks for it, or the step never tidies it. A tool
+// tidied with no version named has two, the old and the new, and mise then refuses and removes none.
+function stays(held: ReadonlySet<string>, spec: string, body: string): boolean {
+    const tidies =
+        body.includes(' unuse --path ') ||
+        (body.includes(tidying) && body.includes(' uninstall "$t@$v"'));
+    return !tidies || held.has(`mise-asks:${spec}`);
+}
+
+// value: a tool pinned at a version in Spwn's file: the version pinned before stays on the machine, asked by no file.
+function pinnedAt(held: Set<string>, spec: string): Ran {
+    const tool = `mise:${spec.slice(0, spec.lastIndexOf('@') + 1)}`;
+    const next = `mise:${spec}`;
+    for (const one of [...held].filter((each) => each.startsWith(tool) && each !== next)) {
+        held.delete(one);
+        held.add(one.replace('mise:', 'mise-other:'));
+    }
+    held.delete(`mise-other:${spec}`);
+    if (!held.has(next)) {
+        held.add(next);
+    }
+    return { exit: 0, output: '' };
 }
 
 // value: what a mise on the machine answers of the words given, `used` when they are Spwn's step that installs.
@@ -93,15 +173,15 @@ function asked(held: Set<string>, argv: readonly string[], used: boolean): Ran {
         return { exit: 0, output: '2026.12.5 linux-arm64 (2026-12-07)\n' };
     }
     const resolved = /^mise -C \/ latest (?<spec>\S+)$/u.exec(line)?.groups?.spec;
+    if (resolved !== undefined && held.has('mise-offline')) {
+        const errors = 'mise WARN  HTTP GET failed (transient): error sending request\n';
+        return { errors, exit: 0, output: '' };
+    }
     if (resolved !== undefined) {
         return { exit: 0, output: `${latest(resolved)}\n` };
     }
     const spec = used ? (argv[4] ?? '') : '';
-    if (spec.includes('@')) {
-        held.add(`mise:${spec}`);
-        return { exit: 0, output: '' };
-    }
-    return { exit: 1, output: '' };
+    return spec.includes('@') ? pinnedAt(held, spec) : { exit: 1, output: '' };
 }
 
 // value: what macOS's `installer` does, run by Spwn's one admin step of an installer package: it installs what the

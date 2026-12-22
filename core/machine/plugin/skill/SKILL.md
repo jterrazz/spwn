@@ -74,11 +74,12 @@ Install plugins on a machine, with what each requires, saying each step and each
 spwn-next plugins install @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins install <plugin...> [--on <machine>] [--seen <seen>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
 - `--seen`: the digest of the plan you read; only that plan runs, and the install is refused when the plan is no longer that one
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -127,11 +128,12 @@ Update the plugins that have a newer version; bare, all of them, on the machine 
 spwn-next plugins update @spwn/git --confirm @spwn/git
 ```
 
-Usage: `spwn-next plugins update [<plugin...>] [--on <machine>] [--manager <manager>] [--confirm <plugin> | <machine>] [--json]`
+Usage: `spwn-next plugins update [<plugin...>] [--on <machine>] [--manager <manager>] [--plan] [--confirm <plugin> | <machine>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: only these
 - `--manager`: update everything one manager holds, every key it answers to: `brew` is formulae and casks, `cask` casks alone; not with names
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does, or the machine's name when no `<plugin>` is named. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -179,10 +181,11 @@ Uninstall plugins from a machine. What you changed by hand in their files stays.
 spwn-next plugins remove @spwn/zed --confirm @spwn/zed
 ```
 
-Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next plugins remove <plugin...> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin...>`: Library names
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -224,17 +227,18 @@ When it fails:
 
 ## plugins move
 
-Switch install methods. Spwn removes the old copy first. If installation fails, check both managers.
+Switch install methods. Spwn installs and checks the new copy, then removes the old one. If it stops, the answer names the copy left.
 
 ```sh
 spwn-next plugins move @spwn/git --to brew
 ```
 
-Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--json]`
+Usage: `spwn-next plugins move <plugin> [--on <machine>] [--to <to>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: a Library name
 - `--to`: the manager to move to, any key it answers to: `brew` is a formula or a cask, `cask` a cask alone
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

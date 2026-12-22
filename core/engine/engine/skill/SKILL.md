@@ -96,7 +96,7 @@ spwn-next quit --stop-machines --yes
 Usage: `spwn-next engine quit [--stop-machines] [--plan] [--yes] [--json]`
 
 - `--stop-machines`: stop every running machine first, its disk kept
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -117,7 +117,7 @@ spwn-next restart
 
 Usage: `spwn-next engine restart [--plan] [--json]`
 
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -169,12 +169,13 @@ spwn-next uninstall --confirm uninstall
 
 Usage: `spwn-next engine uninstall [--plan] [--confirm uninstall] [--json]`
 
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `uninstall` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
 
 - `engine.still-open` (refused, exit 2): Spwn is open, so nothing was taken away. Repair: quit Spwn, then run it again.
+- `engine.two-copies` (refused, exit 2): two copies of the app are on this Mac, so nothing was taken away. Repair: move the copy you do not use to the Trash, then run it again.
 - `engine.unremoved` (failed, exit 1): a part of Spwn could not be taken away; the parts before it are gone, and it stays with the parts after it. Repair: run it again: what is already gone is skipped.
 
 ## extensions on
@@ -190,7 +191,7 @@ Usage: `spwn-next extensions on <extension> [--machine|-m <machine>] [--all] [--
 - `<extension>`: the name of an extension of this build, as extensions list says it
 - `--machine`, `-m`: the machine to turn it for
 - `--all`: choose for every machine of this engine
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -215,7 +216,7 @@ Usage: `spwn-next extensions off <extension> [--machine|-m <machine>] [--all] [-
 - `<extension>`: the name of an extension of this build, as extensions list says it
 - `--machine`, `-m`: the machine to turn it for
 - `--all`: choose for every machine of this engine
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 

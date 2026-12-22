@@ -8,9 +8,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
+use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
 use crate::engine_child::{bundled_at, handed, FOLDER};
+use crate::next::{ask, socket_path, Heard, Word};
 
 // value: where the command line lies in the bundle, under the folder of its resources: `Contents/Resources/bin/spwn`,
 // value: beside the engine, `bin/spwn-engine`, which runs as nothing but the app's engine (QA-FINAL's N1).
@@ -38,6 +40,22 @@ name=$(basename -- \"$0\" .command)\n\
 { IFS= read -r program; IFS= read -r home; } < \"$here/program\"\n\
 export HOME=\"$home\"\n\
 exec \"$program\" machines ssh \"$name\"\n";
+
+// invariant: the opener of a sign-in is the same text for every machine and service: it reads both from its own name,
+// `<machine>.<service>.command`, neither of which holds a dot, and names the machine in full by `--on`, so a machine a
+// terminal remembers never takes its place. The words the service is signed in to by are its declaration's, which the
+// command line asks the engine for: none is written here, and none comes from the window.
+pub const SIGNER: &str = "#!/bin/sh\n\
+here=$(dirname -- \"$0\")\n\
+name=$(basename -- \"$0\" .command)\n\
+{ IFS= read -r program; IFS= read -r home; } < \"$here/program\"\n\
+export HOME=\"$home\"\n\
+exec \"$program\" accounts sign-in \"${name#*.}\" --on \"${name%%.*}\"\n";
+
+// value: the read the engine is asked before a sign-in opens, and how long it may take: it asks the service on the
+// machine who is signed in.
+const SIGN_INS: &str = "accounts.list";
+pub const SIGNED_WITHIN: Duration = Duration::from_secs(30);
 
 // value: how long a command run on a machine may take before it is ended, and the most of each of its outputs kept.
 pub const WITHIN: Duration = Duration::from_secs(120);
@@ -117,14 +135,37 @@ pub fn opener(under: &Path, program: &Path, home: &str, machine: &str) -> Result
     if !named(machine) {
         return Err(format!("{machine} is no name of a machine of this Mac"));
     }
+    laid(under, program, home, machine, OPENER)
+}
+
+// invariant: the opener of a sign-in is `<machine>.<service>.command`, the fixed `SIGNER`: a name that is no machine's
+// or no service's writes nothing.
+pub fn signer(under: &Path, program: &Path, home: &str, machine: &str, service: &str) -> Result<PathBuf, String> {
+    signs(machine, service)?;
+    laid(under, program, home, &format!("{machine}.{service}"), SIGNER)
+}
+
+// invariant: a sign-in is two names and never a command: a machine of this Mac, This Mac itself left out, and the key of
+// a service, both of the one grammar no shell and no option can be written in.
+pub fn signs(machine: &str, service: &str) -> Result<(), String> {
+    if !named(machine) {
+        return Err(format!("{machine} is no name of a machine of this Mac"));
+    }
+    if !named(service) {
+        return Err(format!("{service} is no name of a service"));
+    }
+    Ok(())
+}
+
+fn laid(under: &Path, program: &Path, home: &str, name: &str, text: &str) -> Result<PathBuf, String> {
     let program = program.to_str().ok_or_else(|| String::from("the bundle's command line has no path in words"))?;
     if program.contains('\n') || home.contains('\n') || !program.starts_with('/') {
         return Err(String::from("the bundle's command line or the HOME cannot be handed to a terminal"));
     }
     let folder = openers(under).map_err(|error| error.to_string())?;
     written(&folder.join(PROGRAM), &format!("{program}\n{home}\n")).map_err(|error| error.to_string())?;
-    let path = folder.join(format!("{machine}.command"));
-    written(&path, OPENER).map_err(|error| error.to_string())?;
+    let path = folder.join(format!("{name}.command"));
+    written(&path, text).map_err(|error| error.to_string())?;
     Ok(path)
 }
 
@@ -243,6 +284,10 @@ pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
         let program = program_of(&app)?;
         open_words(&opener(&std::env::temp_dir(), &program, &home, &machine)?)
     };
+    opened(&words)
+}
+
+fn opened(words: &[String]) -> Result<(), String> {
     let status = Command::new(OPEN)
         .args(words)
         .env_clear()
@@ -257,6 +302,69 @@ pub fn reach_terminal(app: AppHandle, machine: String) -> Result<(), String> {
     } else {
         Err(String::from("Terminal did not open"))
     }
+}
+
+fn sentence(read: &Value, at: &str) -> Option<String> {
+    read.pointer(at).and_then(Value::as_str).filter(|one| !one.is_empty()).map(str::to_owned)
+}
+
+// invariant: what the engine answered of one service on one machine opens a sign-in, or says why none is: the engine's
+// own refusal, a machine that is off or a service nothing declares among them, one already signed in, and one its
+// program leaves unread. Nothing the service printed is read.
+pub fn signable(line: &str, machine: &str, service: &str) -> Result<(), String> {
+    let read: Value = serde_json::from_str(line).unwrap_or_default();
+    if read.get("failure").is_some() {
+        let when = sentence(&read, "/failure/when")
+            .unwrap_or_else(|| format!("the sign-ins of {machine} could not be read"));
+        return Err(match sentence(&read, "/failure/subject") {
+            Some(subject) => format!("{when}: {subject}"),
+            None => when,
+        });
+    }
+    let found = read
+        .pointer("/answer/signins")
+        .and_then(Value::as_array)
+        .and_then(|all| all.iter().find(|one| sentence(one, "/provider").as_deref() == Some(service)))
+        .ok_or_else(|| format!("the sign-in to {service} on {machine} could not be read"))?;
+    let label = sentence(found, "/label").unwrap_or_else(|| service.to_owned());
+    match sentence(found, "/state").as_deref() {
+        Some("signed-out" | "expired") => Ok(()),
+        Some("signed-in") => Err(format!("{machine} is already signed in to {label}")),
+        _ => Err(sentence(found, "/why").unwrap_or_else(|| format!("{label} did not say who is signed in on {machine}"))),
+    }
+}
+
+// invariant: the engine says whether a sign-in may open, within `within`, and one that is not there, breaks or says
+// nothing in time opens none.
+pub fn asked(socket: &Path, machine: &str, service: &str, within: Duration) -> Result<(), String> {
+    signs(machine, service)?;
+    let silent = format!("the engine did not say in time who is signed in on {machine}");
+    let answered = std::sync::Mutex::new(Err(silent));
+    ask(socket, SIGN_INS, &json!({ "machine": machine, "service": service }), &Word::default(), &|heard| {
+        let said = match heard {
+            Heard::Line { line } => signable(&line, machine, service),
+            Heard::Absent { .. } => Err(String::from("the engine is not there to ask")),
+            Heard::Lost { .. } | Heard::Ended => return false,
+        };
+        if let Ok(mut held) = answered.lock() {
+            *held = said;
+        }
+        false
+    }, &|stream| {
+        let _ = stream.set_read_timeout(Some(within));
+    });
+    answered.into_inner().unwrap_or_else(|_| Err(format!("the sign-ins of {machine} could not be read")))
+}
+
+// invariant: a sign-in opens in Terminal by two names the window gives, read again by the engine at the press, so a
+// machine renamed, stopped or signed in under an open question opens nothing and says so. An answer says Terminal
+// opened and never that anyone signed in: only the check, read again, does.
+#[tauri::command(async)]
+pub fn reach_sign_in(app: AppHandle, machine: String, service: String) -> Result<(), String> {
+    asked(&socket_path(), &machine, &service, SIGNED_WITHIN)?;
+    let home = std::env::var("HOME").unwrap_or_default();
+    let program = program_of(&app)?;
+    opened(&open_words(&signer(&std::env::temp_dir(), &program, &home, &machine, &service)?))
 }
 
 // invariant: one command is run on a machine by the bundle's command line, `machines exec <machine> -- <words>`, off the

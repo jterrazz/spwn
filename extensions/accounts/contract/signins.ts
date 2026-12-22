@@ -16,12 +16,17 @@ export const signIns = wire.document('', {
     at: wire.sometimes(wire.text()),
 });
 
+const words = wire.list(wire.text());
+
 // value: a sign-in that has started: what the provider printed, which is the code it asks to be pasted when it asks
-// for one.
+// for one. A sign-in held at a terminal has printed nothing yet: it answers the service's name and the words of its
+// entry, which the command line opens on the machine at the terminal of the person who asked.
 export const started = wire.document('', {
     machine: wire.text(),
     provider: wire.text(),
     code: wire.text(),
+    label: wire.sometimes(wire.text()),
+    session: wire.sometimes(words),
 });
 
 export const signedOut = wire.document('', {
@@ -31,6 +36,18 @@ export const signedOut = wire.document('', {
 
 const serviceInput = {
     service: { help: 'the service, as accounts list names it', how: 'argument' },
+} as const;
+
+const listInput = {
+    service: { held: 'optional', help: 'read just this service by its name', how: 'flag' },
+} as const;
+
+const signInInput = {
+    ...serviceInput,
+    attended: {
+        help: 'a person is at this terminal to answer the service; the command line says it by itself',
+        how: 'switch',
+    },
 } as const;
 
 export const noProvider = new Mode({
@@ -54,6 +71,13 @@ export const notSignedIn = new Mode({
     when: 'nobody is signed in to this provider on the machine',
 });
 
+export const needsTerminal = new Mode({
+    code: 'accounts.needs-terminal',
+    repair: 'run `accounts sign-in <service> --on <machine>` in a terminal of your own',
+    type: refused,
+    when: 'this service asks its questions at a terminal, and no person was at one to answer',
+});
+
 export const machineFailed = new Mode({
     code: 'accounts.machine-failed',
     repair: 'check that the machine is running and holds the program, then run it again',
@@ -63,9 +87,9 @@ export const machineFailed = new Mode({
 
 export const list = {
     answers: signIns,
-    errors: [machineFailed],
+    errors: [noProvider, machineFailed],
     example: 'accounts list --on dev',
-    inputs: {},
+    inputs: listInput,
     mark: 'reads',
     name: 'accounts.list',
     summary: 'List the sign-ins a machine is offered, and who is signed in to each.',
@@ -73,12 +97,13 @@ export const list = {
 
 export const signIn = {
     answers: started,
-    errors: [noProvider, alreadySignedIn, machineFailed],
+    errors: [noProvider, alreadySignedIn, needsTerminal, machineFailed],
     example: 'accounts sign-in gh --on dev',
-    inputs: serviceInput,
+    inputs: signInInput,
     mark: 'acts',
     name: 'accounts.sign-in',
-    summary: 'Start a sign-in on a machine, and answer the code its provider asks to be pasted.',
+    summary:
+        'Start a sign-in on a machine: answer the code its provider asks to be pasted, or open its questions at this terminal.',
 } as const;
 
 export const signOut = {
@@ -89,7 +114,7 @@ export const signOut = {
     errors: [noProvider, notSignedIn, machineFailed],
     example: 'accounts sign-out gh --on dev --yes',
     inputs: serviceInput,
-    mark: 'confirm',
+    mark: 'plans',
     name: 'accounts.sign-out',
     summary: 'Sign a machine out of a provider.',
 } as const;

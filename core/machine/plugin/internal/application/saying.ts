@@ -2,9 +2,12 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { brewed } from '../domain/method.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { unsure } from '../domain/record.ts';
 import { needing, simulation, widened } from '../domain/simulation.ts';
 import { inC } from '../domain/spoken.ts';
+import type { Exact } from './exact.ts';
+import { inventoryOf } from './held.ts';
 import { byHand } from './identity.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Left, LeftCopy } from './receipts.ts';
@@ -14,6 +17,10 @@ const whys = {
     apart: [
         'the global packages of its manager and the files it keeps of them do not agree, so an update could touch the others',
         'the global packages of their manager and the files it keeps of them do not agree, so an update could touch the others',
+    ],
+    asked: [
+        'its manager kept it: another of its files asks for it, or a program still runs from it',
+        'their manager kept them: another of its files asks for them, or a program still runs from them',
     ],
     changed: ['the installed copy changed', 'the installed copies changed'],
     confirmed: ['it was confirmed for updates only', 'they were confirmed for updates only'],
@@ -83,6 +90,21 @@ async function widerOf(
     return [...wider];
 }
 
+// value: the names a command to remove by hand is given: a manager of several versions refuses a name it holds two
+// versions of, so each is named with every version that meets it.
+async function metBy(
+    context: Context,
+    machine: Machine,
+    way: string,
+    names: readonly string[],
+): Promise<readonly string[]> {
+    if (providerOf(way)?.globals?.meets === undefined) {
+        return names;
+    }
+    const held = await inventoryOf(context, machine, way).catch(() => undefined);
+    return names.flatMap((name) => held?.whole?.(name) ?? [name]);
+}
+
 // invariant: an advice never takes away more than it names: what else a removal would take is in its command and in its
 // words, and with no answer from the manager there is no command.
 async function removing(
@@ -100,7 +122,8 @@ async function removing(
     }
     const all = [...names, ...wider];
     if (wider.length === 0) {
-        return `${purpose}, run \`${byHand(way, names)?.repair ?? ''}\``;
+        const whole = await metBy(context, machine, way, names);
+        return `${purpose}, run \`${byHand(way, whole)?.repair ?? ''}\``;
     }
     const command = brewed(way) ? `brew uninstall ${all.join(' ')}` : byHand(way, all)?.repair;
     return `${purpose}, run \`${command ?? ''}\`, which also removes ${wider.join(', ')}`;
@@ -157,7 +180,7 @@ function waits(old: readonly LeftCopy[]): string {
 }
 
 // value: the reasons no command of Spwn's settles, which a person looks into.
-const unsettled: ReadonlySet<Why> = new Set(['apart', 'closed', 'crowded', 'unclear']);
+const unsettled: ReadonlySet<Why> = new Set(['apart', 'asked', 'closed', 'crowded', 'unclear']);
 
 // invariant: what an update leaves is said in one sentence for each manager and reason, however many copies it is.
 export async function saidLeft(
@@ -178,6 +201,14 @@ export async function saidLeft(
         );
     }
     return [...said, ...(old.length === 0 ? [] : [waits(old)])];
+}
+
+// invariant: what a plan and its install say of a version that was there before, which Spwn's file now names. An install
+// of Spwn's own that was cut short can have left it with no record, so nobody is named as its owner.
+export function alreadyThere(plugin: string, { name, version, way }: Exact): string {
+    const tool = name.replace(/(?<=.)@[^@/]+$/u, '');
+    const give = `To give it to Spwn, run \`${byHand(way, [`${tool}@${version}`])?.repair ?? ''}\`, then apply`;
+    return `${plugin}: ${tool} ${version} was already on the machine, and Spwn does not know who installed it, so Spwn uses it, and never updates or removes it. ${give}`;
 }
 
 const stays: ReadonlySet<Why> = new Set(['seen', 'confirmed', 'unfinished', 'unknown', 'unsure']);

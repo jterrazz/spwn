@@ -165,6 +165,48 @@ Use `error.code` in [JSON](infrastructure/outbound/data/json.ts) for matching.
 chooses the escapes, for a stream that is a terminal alone: a pipe, a file and `--json` hold none.
 Interactive operations can still require all three streams to be terminals.
 
+## What does a command for several machines end with?
+
+0 when nothing it was asked is left to do, 1 when a machine was not done. The
+other machines are tried all the same and the whole answer is written, so a
+script reads the status first and the answer second. The code is the same for
+one machine and for all.
+
+These are not failures, and end 0:
+
+- a machine that keeps its own choice, or the one its Machinefile makes
+- a machine or a linked Mac the command says it leaves out
+- a stopped machine that has the choice once it starts, as an extension does
+
+A setting does not reach a stopped machine when it starts. It waits there for
+[`settings refresh`](../../core/machine/setting/README.md#which-choice-wins), so
+that machine is not done and the command ends 1.
+
+With `--json` the one object holds `data` whole and `error` beside it. Its code
+is `call.some-not-done`, its `subject` the machines not done, its `repair` how
+to ask them again. Why each was not done is beside it in `data`. The
+[call](../../core/kernel/call/undone.ts) says which machines these are, and only
+the command line turns them into an error: the engine answers the document
+alone, so the window and a linked Mac read it as before. Text shows the same
+answer, says nothing more on stderr and ends 1.
+
+`settings set`, `settings unset`, `settings refresh`, `extensions on`, `extensions off` and
+`extensions unset` keep this rule for every machine.
+
+## What does a refusal say when a command did part of its work?
+
+A command that acts on several things, one after another, names in its refusal
+what is done and what is not:
+
+| Command                                                                            | When one fails                                                                                                                                              |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `images update`, `images build`, `sources update` with no name, `machines cleanup` | It tries the others, then fails once: what is done, what is not, and why for each. One of the first three interrupted halfway also names the ones not tried |
+| `quit --stop-machines`                                                             | It stops there, since Spwn stays open: it names the machines already stopped and the ones not asked                                                         |
+| `plugins install`, `plugins update` on one machine                                 | It stops there, since a later step can need the one that failed: it names the plugins not tried                                                             |
+
+Such a refusal exits by its own type: 1 when something failed, 2 when each was
+only refused.
+
 ## What should an example test?
 
 Exercise help, the ordinary answer and refusal. Keep stdout, stderr and the exit

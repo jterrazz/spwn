@@ -1,106 +1,16 @@
 import type { Handler } from '@spwn/core/kernel/call/call';
-import { byBytes } from '@spwn/core/kernel/call/json';
 import { Program } from '@spwn/core/kernel/command/command';
 import { background } from '@spwn/core/kernel/confirmation/context';
 import type { Exit } from '@spwn/core/kernel/failure/failure';
 
 import { over } from '../../../composition.ts';
-import { errNotExist } from '../../../contract/ports.ts';
-import type { Filesystem } from '../../../contract/ports.ts';
-import { errExists, errTaken } from '../../../internal/application/gateway/gateways.ts';
-import type { Followed, Source, Yours } from '../../../internal/application/gateway/gateways.ts';
+import type { Followed, Yours } from '../../../internal/application/gateway/gateways.ts';
 import { Library } from '../../../internal/application/library.ts';
-import { same } from '../../../internal/domain/address.ts';
-import { joined } from '../../../internal/domain/filesystem.ts';
 import { Clones } from '../__setup__/clones.adapter.ts';
 import { Copies } from '../__setup__/copies.adapter.ts';
 import { Mapped } from '../__setup__/filesystem.adapter.ts';
+import { followedOf, yoursOf } from '../__setup__/held.ts';
 import { gadgets, reachable, shipped, tools } from '../__setup__/sources.ts';
-
-// value: the failure a broken fake answers with.
-const errOnFire = new Error('the disk is on fire');
-
-// value: the owner's files in memory, rooted at `/yours`, with the folders he names. A write to a path that holds
-// anything is errExists, and the path is left as it was; broken fails every write.
-function yoursOf(files: Mapped, folders: ReadonlyMap<string, Filesystem>, broken: boolean): Yours {
-    return {
-        create: async (context, file, text) => {
-            if (broken) {
-                throw errOnFire;
-            }
-            const there = await files.stat(context, file).then(
-                () => true,
-                () => false,
-            );
-            if (there) {
-                throw errExists;
-            }
-            files.files.set(file, text.slice());
-        },
-        createEntry: async (context, entry) => {
-            if (broken) {
-                throw errOnFire;
-            }
-            const beside = entry.beside === undefined ? [] : [entry.beside];
-            const laid = [
-                ...beside.map(({ data, name }) => [name, data] as const),
-                ...[...entry.files].map(([at, data]) => [`${entry.folder}/${at}`, data] as const),
-            ];
-            const there = await files.stat(context, entry.folder).then(
-                () => true,
-                () => false,
-            );
-            if (there || laid.some(([at]) => files.files.has(at))) {
-                throw errExists;
-            }
-            for (const [at, data] of laid) {
-                files.files.set(at, data.slice());
-            }
-        },
-        folder: async (_context, path) => {
-            const named = folders.get(path);
-            if (named === undefined) {
-                throw errNotExist;
-            }
-            return await Promise.resolve(named);
-        },
-        tree: () => files,
-        where: (file) => joined('/yours', file),
-    };
-}
-
-// value: the sources followed, in memory, keyed by name; broken fails every read and write.
-function followedOf(held: readonly Source[], broken: boolean): Followed {
-    const sources = new Map(held.map((one) => [one.name, one]));
-    const holds = async (): Promise<void> => {
-        await (broken ? Promise.reject(errOnFire) : Promise.resolve());
-    };
-    return {
-        follow: async (_context, one) => {
-            await holds();
-            const before = sources.get(one.name);
-            if (before !== undefined && !same(before.address, one.address)) {
-                throw errTaken;
-            }
-            sources.set(one.name, one);
-        },
-        forget: async (_context, name) => {
-            await holds();
-            sources.delete(name);
-        },
-        get: async (_context, name) => {
-            await holds();
-            const one = sources.get(name);
-            return one === undefined
-                ? [{ address: '', commit: '', folder: '', name: '' }, false]
-                : [one, true];
-        },
-        list: async () => {
-            await holds();
-            return [...sources.keys()].toSorted(byBytes).flatMap((name) => sources.get(name) ?? []);
-        },
-    };
-}
 
 function callsOf(
     yours: Yours,
@@ -170,6 +80,11 @@ function worlds(mine: Mapped): Readonly<Record<string, readonly Handler[]>> {
         pathed: clonedWorld(['local', '/work/local', 'f0']),
         signed: clonedWorld(['signed', '/work/signed', 'f0']),
         rehomed: clonedWorld(['fleet', '/work/fleet', 'f0'], ['strange', '/work/strange', 'f0']),
+        split: clonedWorld(
+            ['astray', '/work/strange', 'f0'],
+            ['fleet', '/work/fleet', 'f0'],
+            ['gone', '/work/none', 'f1'],
+        ),
         theirs: clonedWorld(['theirs', '/work/theirs', 'f1']),
         world: callsOf(yoursOf(mine, broken, false), followedOf([], false), reachable(), kept()),
     };
@@ -252,6 +167,7 @@ const lines = [
     `sources.update | library.unreadable | gone | sources update | 1 |  | library.unreadable: fleet: /work/none: lay it again with \`git clone ${fleet} /work/none\`: /work/none is no clone`,
     `sources.update | library.taken | rehomed | sources update strange | 2 |  | library.taken: strange: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}`,
     `sources.update | library.taken, one updated before it | rehomed | sources update | 2 |  | library.taken: fleet updated, strange not updated: library.taken: strange: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}`,
+    `sources.update | library.unreadable, one updated between two that are not | split | sources update | 1 |  | library.unreadable: fleet updated, astray, gone not updated: a source of that name is already followed at another address, and a source is never written over: astray: /work/strange now comes from git@github.com:acme/strange.git, and it was followed from ${fleet}; the files of a source could not be read or written: gone: /work/none: lay it again with \`git clone ${fleet} /work/none\`: /work/none is no clone`,
     'sources.update | library.bad-address | pathed | sources update | 2 |  | library.bad-address: local: the origin of /work/local is no address over https or ssh',
     'sources.update | library.signed-address | signed | sources update | 2 |  | library.signed-address: signed: the origin of /work/signed carries a sign-in, which is never kept',
     'sources.update | done, a clone | moved | sources update fleet | 0 | {"sources":[{"name":"fleet","from":"f0","to":"f1","changed":["plugins/fmt.yaml"],"dirty":"not counted"}]} | ',

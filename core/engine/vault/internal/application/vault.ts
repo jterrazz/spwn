@@ -21,7 +21,7 @@ import type {
 import { Book, fromDocument, kind, named } from '../domain/book.ts';
 import { approved, askable, grantedNow, living } from './access.ts';
 import type { Machines } from './access.ts';
-import { here, noted } from './bounds.ts';
+import { here, local, noted } from './bounds.ts';
 import { unnamed } from './carried.ts';
 import { entered, supportedInput } from './entry.ts';
 import type { Clock, Field, Keychain, Presence, SignIns } from './gateway/gateway.ts';
@@ -240,7 +240,7 @@ export class Vault {
     // says how many went; the book is left, since it lies in the memory the uninstall takes away. It is asked by this
     // Mac's own engine alone: asked through the link, it is refused before the keychain is reached.
     async forget(context: Context): Promise<number> {
-        here(context, 'the items of Spwn');
+        local(context, 'the items of Spwn');
         return await this.#alone(async () => {
             try {
                 return await this.#given.keychain.forget(context);

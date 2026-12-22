@@ -62,7 +62,7 @@ Usage: `spwn-next machines create <name> [--from <from>] [--image <image>] [--ep
 - `--network`: nat, behind this Mac, or bridged, on your network, for a machine running macOS; nat when left out
 - `--preview`: with --from, the digest of the `machinefile preview` you read, which `machinefile covered` holds the plan to; none with an --image of your own
 - `--press`: with --preview, which needs it, a word of yours no other create was given; `machinefile covered` is then given it to tell this create from any other
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -99,7 +99,7 @@ spwn-next machines start dev
 Usage: `spwn-next machines start <name> [--plan] [--json]`
 
 - `<name>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -127,7 +127,7 @@ spwn-next machines stop dev --yes
 Usage: `spwn-next machines stop <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -182,7 +182,7 @@ spwn-next machines delete dev --confirm dev
 Usage: `spwn-next machines delete <name> [--plan] [--confirm <name>] [--json]`
 
 - `<name>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<name>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -207,7 +207,7 @@ Usage: `spwn-next machines edit <machine> [--name <name>] [--cpus <cpus>] [--mem
 - `--cpus`: processors; unchanged when left out
 - `--memory`: memory, like 16G; unchanged when left out
 - `--disk`: disk, like 300G; it only grows
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -232,7 +232,7 @@ spwn-next machines restart dev --yes
 Usage: `spwn-next machines restart <machine> [--plan] [--yes] [--json]`
 
 - `<machine>`: the machine, by its id or its name
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -253,7 +253,7 @@ spwn-next machines cleanup --yes
 Usage: `spwn-next machines cleanup [<machine>] [--plan] [--yes] [--json]`
 
 - `<machine>`: only this throwaway
-- `--plan`: say the steps it would take and the files it would write, and change nothing.
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -353,11 +353,12 @@ Copy a file or a folder between this Mac and a machine, or between two machines;
 spwn-next machines cp ./report.pdf build:~/Documents/
 ```
 
-Usage: `spwn-next machines cp <source> <destination> [--overwrite] [--json]`
+Usage: `spwn-next machines cp <source> <destination> [--overwrite] [--plan] [--json]`
 
 - `<source>`: what is copied: a file or a folder of this Mac, by its path, or of a machine, as <machine>:<path>
 - `<destination>`: where it goes: a path of this Mac or <machine>:<path>; a folder there takes it under its own name
 - `--overwrite`: replace what is already at the destination, a file or a folder, whole: a folder is never merged into the one there
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 
 When it fails:
 
@@ -372,7 +373,7 @@ When it fails:
 
 ## machines unlock
 
-Reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
+Not available yet: reach a paired Mac that waits for its disk's password after a power cut, so you type it into the Mac's own prompt.
 
 ```sh
 spwn-next machines unlock mini
@@ -390,7 +391,7 @@ When it fails:
 
 ## machines wake
 
-Wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
+Not available yet: wake a sleeping paired Mac over the local network; with --tell, be told the moment it answers again.
 
 ```sh
 spwn-next machines wake mini --tell

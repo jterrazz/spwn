@@ -2,7 +2,7 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Changed, Install } from '../../contract/documents.ts';
 import { recordUnwritten, stepFailed } from '../../contract/modes.ts';
-import { providerOf } from '../domain/providers/registry.ts';
+import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { withReceipts } from '../domain/record.ts';
 import { takesNone } from './beside.ts';
 import type { Exact } from './exact.ts';
@@ -12,6 +12,7 @@ import { inherited } from './inheriting.ts';
 import type { Act, Notice } from './planning.ts';
 import type { Handed } from './reading.ts';
 import { leftBecause } from './receipts.ts';
+import type { LeftCopy } from './receipts.ts';
 import type { Carried, Execution } from './running.ts';
 import { reasonOf, saidLeft } from './saying.ts';
 import { simulated } from './simulated.ts';
@@ -107,7 +108,8 @@ export async function before(
     const { way } = act.exact;
     const now = await inventoryOf(context, machine, way);
     await takesNone(context, machine, act.plugin, act.exact);
-    return ({ exact, fresh }) => exact?.way === way && fresh !== false && !now.known(exact.name);
+    return ({ exact, fresh }) =>
+        exact?.way === way && fresh !== false && !now.known(exact.name, exact.version);
 }
 
 // invariant: take the identity at the end of the successful command. Never adopt a later sighting at settlement.
@@ -117,13 +119,18 @@ export async function after(
     record: Install,
     { exact, capture }: { readonly exact: Exact; readonly capture: boolean },
 ): Promise<Install> {
-    const { name, version } = exact;
+    const { version } = exact;
+    const name = record.names.find((one) => sameName(record.way, one, exact.name)) ?? exact.name;
     const versions = new Map([
-        ...(record.versions ?? []).map((one) => [one.name, one.version] as const),
+        ...(record.versions ?? [])
+            .filter((one) => !sameName(record.way, one.name, name))
+            .map((one) => [one.name, one.version] as const),
         [name, version] as const,
     ]);
     const copy = capture ? await copyOf(context, machine, record.way, name) : undefined;
-    const receipts = (record.receipts ?? []).filter((one) => one.name !== name || !capture);
+    const receipts = (record.receipts ?? []).filter(
+        (one) => !sameName(record.way, one.name, name) || !capture,
+    );
     if (copy !== undefined) {
         const old = record.receipts?.find((one) => one.name === name);
         receipts.push({
@@ -141,6 +148,25 @@ export async function after(
     );
     await save(context, handed, next);
     return next;
+}
+
+// invariant: a manager of several versions keeps one that another of its files asks for, and ends its removal well: the
+// copy is looked for once more, and said when it stays.
+export async function stayed(
+    context: Context,
+    machine: Machine,
+    { plugin, taking }: Act,
+): Promise<readonly LeftCopy[]> {
+    const way = taking?.record.way ?? '';
+    if (taking === undefined || providerOf(way)?.globals?.there === undefined) {
+        return [];
+    }
+    const { known } = await inventoryOf(context, machine, way);
+    const versionOf = (name: string) =>
+        taking.record.versions?.find((one) => one.name === name)?.version;
+    return taking.names
+        .filter((name) => known(name, versionOf(name)))
+        .map((name) => ({ name, plugin, way, why: 'asked' }));
 }
 
 async function verify(
@@ -171,8 +197,17 @@ async function verify(
         : stepFailed.of(`${record.plugin}: missing ${absent.join(', ')}`);
 }
 
-function scriptRan(record: Install, changed: Changed): boolean {
-    return record.begun === true && changed.steps.some((step) => step.plugin === record.plugin);
+// invariant: a script that ran has its record written again, an update's too, so a record an older engine wrote with the
+// whole address of its script is replaced by the one read, which holds none of what that address hides.
+async function scripted(
+    context: Context,
+    handed: Handed,
+    record: Install,
+    changed: Changed,
+): Promise<void> {
+    if (changed.steps.some((step) => step.plugin === record.plugin)) {
+        await save(context, handed, record.begun === true ? { ...record, begun: false } : record);
+    }
 }
 
 type Removing = { readonly records: readonly Install[]; readonly notices: readonly Notice[] };
@@ -208,14 +243,14 @@ export async function settled(
         throw failed;
     }
     if (removing) {
-        return await left(context, at, changed, removing);
+        const kept = await saidLeft(context, at.machine, carried.left);
+        const notices = [...removing.notices, ...kept.map((says) => ({ plugin: '', says }))];
+        return await left(context, at, changed, { ...removing, notices });
     }
     let failure = failed;
     for (const record of carried.records) {
         if (record.way === 'script') {
-            if (scriptRan(record, changed)) {
-                await save(context, at.handed, { ...record, begun: false });
-            }
+            await scripted(context, at.handed, record, changed);
         } else {
             const outcome = { failed: failed !== undefined, left: carried.left };
             const missing = await verify(context, at, record, outcome).catch((error: unknown) => {

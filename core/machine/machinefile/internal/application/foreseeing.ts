@@ -75,6 +75,8 @@ function told(changes: readonly Change[]): Pick<Coverage, 'changes' | 'covered' 
     };
 }
 
+const none: ReadonlySet<string> = new Set();
+
 // value: what a preview needs beside its files and keys, and the memory its presses live in.
 export type Seer = Foresee & { readonly presses: Presses };
 
@@ -193,12 +195,13 @@ export class Foreseeing {
             stepsOf(keys, witness),
             this.#seer.unchosen,
         );
+        const usual = pressed.length === 0 ? witness.usual(strange.length === 0) : none;
         const changes = [
             ...pressed,
             ...elsewhere(seen, file, facts),
             ...moved(seen.sources, witness.sources()),
             ...strange,
-            ...unsaid(seen, plan.notices ?? []),
+            ...unsaid(seen, plan.notices ?? [], usual),
         ];
         return { ...told(changes), machine: machine.name(), preview, absent, plan };
     }

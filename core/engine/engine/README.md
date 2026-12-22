@@ -167,9 +167,11 @@ never touches a machine's own choice or a file. The answer, and `--plan` before
 it, name each machine that changes and each that keeps what it has, with why.
 A linked Mac is listed as left out, since its own engine keeps its choices. A
 Mac that is only paired to reach this one is not told apart from a phone, so it
-is not listed. A machine whose extension could not let go is off all the same,
-and the answer ends well: `held` says why, beside what changed on the others.
-The text says `still holds` on its row, and ends with the command to ask again.
+is not listed. A machine whose extension could not let go is off all the same:
+`held` says why, beside what changed on the others. That machine, or one whose
+file or choice could not be read, is
+[not done](../../../app/cli/README.md#what-does-a-command-for-several-machines-end-with),
+so the command ends 1. The text ends with the command to ask again.
 
 ### How do I take a choice back?
 
@@ -182,8 +184,9 @@ does. Where the file names the extension, the file still decides.
 
 A [plain quit](internal/application/life.ts) asks for no machine list.
 `--stop-machines` lists machines first and asks them to stop in name order.
-A refusal (`engine.machine-kept`) can leave Spwn open with some machines
-already stopped. There is no rollback. A competing end request can get
+A machine that refuses (`engine.machine-kept`) keeps Spwn open, so no other is
+asked: the refusal names the machines already stopped, which stay so, and the
+ones not asked. A competing end request can get
 `engine.busy`. Use `restart --plan` to inspect a restart. The
 [process](../../../app/engine/README.md) limits how long it drains work.
 

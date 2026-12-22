@@ -58,11 +58,15 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
         }),
         defineCall({
             declaration: apply,
+            plan: async (context, machine, input) =>
+                await machinefiles.foreseeing(machine).apply(context, input),
             run: async (context, machine, input) =>
                 await machinefiles.apply(context, machine, input),
         }),
         defineCall({
             declaration: update,
+            plan: async (context, machine, input) =>
+                await machinefiles.foreseeing(machine).update(context, input),
             run: async (context, machine, input) =>
                 await machinefiles.update(context, machine, input),
         }),
@@ -74,7 +78,7 @@ function callsOf(machinefiles: Machinefiles, judges: Judges | undefined): readon
         defineCall({
             declaration: follow,
             plan: async (context, machine, input) =>
-                await machinefiles.preview(context, machine, input),
+                await machinefiles.foreseeing(machine).follow(context, input),
             run: async (context, machine, input) =>
                 await machinefiles.follow(context, machine, input),
         }),

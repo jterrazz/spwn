@@ -30,16 +30,16 @@ import type { Load } from './packed.ts';
 export type Home = { readonly files: Files; readonly path: string };
 
 // value: one end of a copy: a machine and a path in it, or a path of this Mac below the home, the machine then empty.
-type End = { readonly machine: string; readonly path: string };
+export type End = { readonly machine: string; readonly path: string };
 
 const decoder = new TextDecoder();
 
-function words(said: Said): Error {
+export function words(said: Said): Error {
     return new Error(said.errors.trim());
 }
 
 // value: a command run in a machine through its shell: one that could not run is the machine unreached.
-async function ran(
+export async function ran(
     context: Context,
     shell: Shell,
     asked: {
@@ -150,18 +150,24 @@ export class Copier {
         this.project = given.project;
     }
 
-    async copy(context: Context, input: CopyInput): Promise<Copied> {
+    // value: the two ends of a copy, one of them a machine that runs.
+    async ends(context: Context, input: CopyInput): Promise<readonly [from: End, to: End]> {
         const from = await this.end(context, input.source);
         const to = await this.end(context, input.destination);
         if (from.machine === '' && to.machine === '') {
             throw badPath.of(`${input.destination}: a copy has a machine at one end`);
         }
+        return [from, to];
+    }
+
+    async copy(context: Context, input: CopyInput): Promise<Copied> {
+        const [from, to] = await this.ends(context, input);
         const read = await this.read(context, from);
         const destination = await this.write(context, to, read, input.overwrite === 'true');
         return { source: input.source, destination, bytes: read.size };
     }
 
-    async #opened(context: Context, raw: string): Promise<Home> {
+    async opened(context: Context, raw: string): Promise<Home> {
         if (this.home === undefined) {
             throw badPath.of(raw);
         }
@@ -185,7 +191,7 @@ export class Copier {
     }
 
     private async mac(context: Context, raw: string): Promise<End> {
-        const home = await this.#opened(context, raw);
+        const home = await this.opened(context, raw);
         const full = !isAbsolute(raw) && isAbsolute(this.project) ? joined(this.project, raw) : raw;
         const root = `${home.path.replace(/\/$/u, '')}/`;
         const cleaned = clean(full);
@@ -205,9 +211,9 @@ export class Copier {
         return { machine: '', path: below };
     }
 
-    private async read(context: Context, from: End): Promise<Load> {
+    async read(context: Context, from: End): Promise<Load> {
         if (from.machine === '') {
-            const home = await this.#opened(context, from.path);
+            const home = await this.opened(context, from.path);
             try {
                 return await packed(context, home.files, from.path);
             } catch (error) {
@@ -230,7 +236,7 @@ export class Copier {
         overwrite: boolean,
     ): Promise<string> {
         if (to.machine === '') {
-            const home = await this.#opened(context, to.path);
+            const home = await this.opened(context, to.path);
             const at = (await isFolder(context, home.files, to.path))
                 ? joined(to.path, carried.name)
                 : to.path;
@@ -273,7 +279,7 @@ export class Copier {
     }
 
     // invariant: a machine is dialed only under the host key pinned for it; one with none is `machine.unpinned`.
-    private async dial(context: Context, name: string): Promise<Shell> {
+    async dial(context: Context, name: string): Promise<Shell> {
         let pin: string;
         try {
             pin = await this.guests.pinned(context, name);
