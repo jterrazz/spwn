@@ -12,7 +12,10 @@ describe('declared', () => {
         const path = join(import.meta.dir, '../no-consumer.yaml');
         const declared = declarations(readFileSync(path, 'utf8'));
         // Then - every declaration is present and has its own reason
-        expect(manifest?.permissions).toStrictEqual(['accessibility']);
+        expect(manifest).toMatchObject({
+            permissions: ['accessibility'],
+            settings: [{ effect: true }],
+        });
         expect(manifest?.service).toStrictEqual({
             entry: ['clock'],
             cookies: { domains: ['example.org'], names: ['session'] },
@@ -33,6 +36,7 @@ describe('declared', () => {
             'service.cookies.domains effect',
             'service.cookies.names effect',
             'service.entry effect',
+            'settings.effect effect',
         ]);
     });
 });

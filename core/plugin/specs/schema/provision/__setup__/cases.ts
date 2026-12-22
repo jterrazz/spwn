@@ -122,13 +122,14 @@ type Claimed = {
 
 function faultsOf(run: null | Run, d: Described, one: Case, claimed: Claimed): readonly string[] {
     const { obligation, property, read } = claimed;
-    if (obligation === onASystem && run === null) {
+    const seen = one.run ?? run;
+    if (obligation === onASystem && seen === null) {
         return [
             `\`${onASystem}\` is proved by a run on the fake systems, and no run is handed the documents of \`${d.document.named()}\` yet`,
         ];
     }
-    if (obligation === onASystem && run !== null) {
-        return bites(property, one.given, one.run ?? run);
+    if (obligation === onASystem && seen !== null) {
+        return bites(property, one.given, seen);
     }
     const [root, refusals] = read;
     const fault = exercises(property, obligation, root, refusals);

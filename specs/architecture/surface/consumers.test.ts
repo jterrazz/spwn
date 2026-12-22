@@ -16,6 +16,7 @@ const owners = new Map([
     ['Manifest', ''],
     ['App', 'app.'],
     ['InstalledIf', 'app.install.script.installed-if.'],
+    ['Setting', 'settings.'],
     ['Service', 'service.'],
     ['Cookies', 'service.cookies.'],
 ]);
@@ -81,23 +82,73 @@ function keyOf(checker: ts.TypeChecker, key: ts.Node): string | undefined {
     return type.isStringLiteral() ? type.value : undefined;
 }
 
-// invariant: the reader checks for a service twice. Only an app-level script probe is refused here.
-function validation(file: string, node: ts.Node): boolean {
-    if (file === 'core/plugin/manifest.ts' && node.getText() === 'given.service') {
-        const rule = ts.findAncestor(node, ts.isCallExpression);
-        const name = rule?.arguments[0];
-        return (
-            rule?.expression.getText() === 'rule' &&
-            name !== undefined &&
-            ts.isStringLiteral(name) &&
-            ['holds-something', 'service-provides'].includes(name.text)
-        );
+// value: the calls that hand on every key a value holds, whichever it is.
+const whole = new Set([
+    'JSON.stringify',
+    'Object.assign',
+    'Object.entries',
+    'Object.getOwnPropertyDescriptors',
+    'Object.keys',
+    'Object.values',
+    'Reflect.ownKeys',
+    'structuredClone',
+]);
+
+function wholes(node: ts.Node): readonly ts.Node[] {
+    if (ts.isForInStatement(node)) {
+        return [node.expression];
     }
-    return (
-        file === 'core/machine/plugin/internal/domain/probes.ts' &&
-        node.getText() === 'sign?.script' &&
-        ts.findAncestor(node, ts.isFunctionDeclaration)?.name?.text === 'appSignSaid'
+    return ts.isCallExpression(node) && whole.has(node.expression.getText())
+        ? [...node.arguments]
+        : [];
+}
+
+// invariant: a type of its own that names a declared field takes the field out of this guard's sight, so handing it a
+// value of the plugin is a read of that field.
+function disguised(checker: ts.TypeChecker, node: ts.Node): readonly string[] {
+    const taken = ts.isVariableDeclaration(node.parent) && node.parent.type === undefined;
+    if (taken || !ts.isExpression(node) || ts.isObjectLiteralExpression(node)) {
+        return [];
+    }
+    const target = ts.isAsExpression(node.parent)
+        ? checker.getTypeFromTypeNode(node.parent.type)
+        : checker.getContextualType(node);
+    if (target === undefined) {
+        return [];
+    }
+    const wanted = checker.getNonNullableType(target);
+    return checker
+        .getNonNullableType(checker.getTypeAtLocation(node))
+        .getProperties()
+        .flatMap((symbol) => {
+            const claim = property(symbol);
+            const known = claim === undefined ? undefined : wanted.getProperty(symbol.name);
+            return claim !== undefined && known !== undefined && property(known) === undefined
+                ? [claim]
+                : [];
+        });
+}
+
+// value: each read that only validates, by its file, its words and the rule or the function it stands in.
+const validations = new Set([
+    "core/plugin/contents.ts given.effect 'administrator-needs-an-effect'",
+    "core/plugin/manifest.ts given.service 'holds-something'",
+    "core/plugin/manifest.ts given.service 'service-provides'",
+    'core/machine/plugin/internal/domain/probes.ts sign?.script appSignSaid',
+]);
+
+// invariant: a read of the reader's own rules is no consumer, and neither is the refusal of an app's script probe.
+function validation(file: string, node: ts.Node): boolean {
+    const rule = ts.findAncestor(
+        node,
+        (one): one is ts.CallExpression =>
+            ts.isCallExpression(one) && one.expression.getText() === 'rule',
     );
+    const place =
+        rule?.arguments[0]?.getText() ??
+        ts.findAncestor(node, ts.isFunctionDeclaration)?.name?.text ??
+        '';
+    return validations.has(`${file} ${node.getText()} ${place}`);
 }
 
 type Read = { readonly claim: string; readonly file: string; readonly line: number };
@@ -109,7 +160,12 @@ function claimsOf(
 ): readonly string[] {
     const pair = access(node);
     if (!pair) {
-        return [];
+        return wholes(node).flatMap((value) =>
+            checker
+                .getNonNullableType(checker.getTypeAtLocation(value))
+                .getProperties()
+                .flatMap((symbol) => property(symbol) ?? []),
+        );
     }
     const [target, key] = pair;
     const name = keyOf(checker, key);
@@ -139,8 +195,9 @@ function consumers(
         if (!source) {
             throw new Error(`unread production file ${file}`);
         }
+        const manifests = /manifest/iu.test(source.text);
         return nodesOf(source).flatMap((node) =>
-            claimsOf(checker, keys, node)
+            [...claimsOf(checker, keys, node), ...(manifests ? disguised(checker, node) : [])]
                 .filter((claim) => declared.has(claim) && !validation(file, node))
                 .map((claim) => ({ claim, file, line: lineOf(node) })),
         );
@@ -148,18 +205,46 @@ function consumers(
 }
 
 const sample = 'core/plugin/consumer.ts';
-const example = `import type { Manifest, Service, Cookies, InstalledIf } from './manifest.ts';
-export function consume(plugin: Manifest, service: Service, cookies: Cookies, probe: InstalledIf) {
+const example = `import type { Manifest, Service, Setting, Cookies, InstalledIf } from './manifest.ts';
+export function consume(plugin: Manifest, service: Service, cookies: Cookies, probe: InstalledIf, one: Setting) {
     const { permissions: needed } = plugin;
     const app = plugin.app;
     const key = 'updates';
     return [needed, app?.[key], app?.bundle, plugin.service, service.entry,
-        service['cookies'], cookies.domains, cookies.names, probe.script];
+        service['cookies'], cookies.domains, cookies.names, probe.script, one.effect];
 }
 export const unrelated = (item: { service: string }) => item.service;
 `;
 
+const aside = 'core/plugin/aside.ts';
+const hidden = `import type { Manifest, Setting } from './manifest.ts';
+type Mine = { readonly permissions?: readonly string[] };
+export function asked(manifest: Manifest) {
+    const mine: Mine = manifest;
+    return mine.permissions;
+}
+export const listed = (one: Setting) => Object.entries(one).filter(([key]) => key === 'effect');
+export const told = (manifest: Manifest) => JSON.stringify(manifest.service);
+`;
+
 describe('consumers', () => {
+    test('a field read through every key of a value, or through a type of its own, is still a read', () => {
+        // Given - a manifest held as another type, and two values handed on whole
+        const declared = declarations(readFileSync(join(root, declaredFile), 'utf8'));
+        const found = consumers([aside], { [aside]: hidden }, declared);
+
+        // Then - each line that takes the field out of sight is named
+        expect(found.map(({ claim, line }) => `${String(line)} ${claim}`).toSorted()).toStrictEqual(
+            [
+                '4 permissions effect',
+                '7 settings.effect effect',
+                '8 service effect',
+                '8 service.cookies effect',
+                '8 service.entry effect',
+            ],
+        );
+    });
+
     test('a new production read needs an effect case before its declaration can stand', () => {
         // Given - all production files and a reader outside the install and update paths
         const files = productFiles(load(filesOnDisk(root)));

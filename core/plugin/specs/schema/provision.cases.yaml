@@ -49,6 +49,7 @@
   given: |
       kind: plugin
       summary: A manager.
+      provides: [clock]
       manager: {keys: [brew]}
       app:
           install:
@@ -157,3 +158,40 @@
           - {from: clock.txt, to: ~/.config/clock, mode: '0700'}
           - {from: clock.ini, include-in: ~/.gitconfig}
           - {from: settings.json, merge-into: ~/.claude/settings.json}
+- does: Install a runtime at the version its manager names
+  proves: [app effect, app.install effect, app.install.mise effect]
+  given: |
+      kind: plugin
+      summary: A runtime.
+      app: {install: {mise: node}}
+- does: Write a default of the Dock and restart it
+  proves:
+      - defaults effect
+      - defaults.domain effect
+      - defaults.key effect
+      - defaults.type effect
+      - defaults.value effect
+      - defaults.restarts effect
+  given: |
+      kind: plugin
+      summary: The Dock hides itself.
+      defaults:
+          - {domain: com.apple.dock, key: autohide, type: bool, value: 'true', restarts: Dock}
+- does: Read each state of the disk as the value whose text it prints
+  proves: [checks effect, checks.read effect, checks.values effect]
+  given: |
+      kind: plugin
+      summary: A check that the disk is encrypted.
+      checks:
+          - name: filevault
+            summary: Whether FileVault encrypts the disk.
+            read: [fdesetup, status]
+            values: {'on': FileVault is On, 'off': FileVault is Off}
+            fix: Turn FileVault on.
+- does: Keep a listed value and refuse any other
+  proves: [settings effect, settings.values effect]
+  given: |
+      kind: plugin
+      summary: A clock.
+      app: {install: {apt: clock}}
+      settings: [{name: zone, summary: The zone., values: [local, utc]}]

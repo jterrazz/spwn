@@ -15,7 +15,7 @@ const path = ['/bin/sh', '-c', 'test -e "$HOME/$1"', 'sh', '.clock'];
 
 type Action = readonly string[];
 
-type Input = { readonly machine: Machine; readonly text: string };
+export type Input = { readonly machine: Machine; readonly text: string };
 async function installed(
     { machine, text }: Input,
     ground: Ground & { readonly root?: boolean },
@@ -106,7 +106,7 @@ async function packaged({ machine, text }: Input): Promise<void> {
 }
 
 async function manager({ machine, text }: Input): Promise<void> {
-    const { dev, install } = machine(text, { manager: true, system: 'bare macos' });
+    const { asked, dev, install, update } = machine(text, { manager: true, system: 'bare macos' });
     const { admin, ran, steps } = await install();
     const script = [
         '/bin/sh',
@@ -124,6 +124,13 @@ async function manager({ machine, text }: Input): Promise<void> {
         ['brew', 'list', '--formula'],
     ]);
     deepStrictEqual([...dev.held], ['brew', 'formula:clock']);
+    // invariant: the word names the plugin's command, so only the keys the file gives it reach the formula's record.
+    const start = asked.length;
+    await update('--manager', 'clock');
+    deepStrictEqual(
+        asked.slice(start).filter((argv) => argv.includes('upgrade')),
+        [[...brew.slice(0, -1), 'upgrade', '--formula', 'clock']],
+    );
 }
 
 async function selected({ machine, text }: Input, mac: boolean): Promise<void> {

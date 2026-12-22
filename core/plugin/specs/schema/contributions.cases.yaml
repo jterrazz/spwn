@@ -104,14 +104,6 @@
       app: {installed-if: {path: ''}}
   says:
       - '3:28: `app.installed-if.path` is empty'
-- does: 'A pinned runtime produces a versioned install step'
-  proves:
-      - 'app effect'
-      - 'app.install effect'
-  given: |
-      kind: plugin
-      summary: A clock.
-      app: {install: {mise: node}}
 - does: 'Settings and skills need lists'
   proves:
       - 'settings wrong-type'
@@ -219,11 +211,9 @@
   says:
       - '4:56: `settings[0].values` holds `local` twice'
       - '4:63: `settings[0].values[2]` is empty'
-- does: 'Git signing can be set and undone'
+- does: 'A setting that says it has an effect'
   proves:
       - 'settings.effect accepted'
-      - 'settings effect'
-      - 'settings.values effect'
   given: |
       kind: plugin
       summary: A clock.

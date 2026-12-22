@@ -7,3 +7,4 @@ service.entry: No host process starts the declared service.
 service.cookies: There is no browser session provider for plugin services.
 service.cookies.domains: No provider selects cookies by domain.
 service.cookies.names: No provider filters cookies by name.
+settings.effect: The engine finds an effect by the name of its setting. Only the repository rule that pairs a store plugin with its code reads the flag.

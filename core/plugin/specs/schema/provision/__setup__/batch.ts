@@ -5,6 +5,7 @@ import { FailureError } from '../../../../../kernel/failure/failure.ts';
 import { bites } from '../../../../../kernel/schema/schema.ts';
 import { document } from '../../../../manifest.ts';
 import { alternatives } from './alternatives.ts';
+import { bricks } from './bricks.ts';
 import type { Case } from './cases.ts';
 import { trials } from './install.ts';
 import type { Machine } from './machine.ts';
@@ -29,7 +30,7 @@ export async function worker(machine: Machine): Promise<void> {
     ok(Array.isArray(tasks) && tasks.every(task));
     const results: string[] = [];
     for (const { does, text } of tasks) {
-        const trial = trials.get(does);
+        const trial = trials.get(does) ?? bricks.get(does);
         ok(trial, `no provisioning trial for ${does}`);
         try {
             await trial({ machine, text });

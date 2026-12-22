@@ -18,6 +18,7 @@ export type Ground = {
     readonly held?: readonly string[];
     readonly manager?: boolean;
     readonly home?: string;
+    readonly mac?: boolean;
 };
 
 type Actions = readonly (readonly string[])[];
@@ -26,6 +27,11 @@ type Installed = {
     readonly admin: Actions;
     readonly ran: Actions;
     readonly record: undefined | { readonly names: readonly string[]; readonly source: string };
+};
+// value: the settings of the plugin on dev: a command of `settings`, and a Machinefile that sets them.
+export type Setting = {
+    readonly command: (...words: readonly string[]) => Promise<readonly unknown[]>;
+    readonly file: (wanted: Readonly<Record<string, string>>) => Promise<readonly string[]>;
 };
 export type Machine = (
     text: string,
@@ -37,7 +43,13 @@ export type Machine = (
         readonly homeFiles: ReadonlyMap<string, null | string>;
     };
     readonly install: () => Promise<Installed>;
-    readonly update: () => Promise<void>;
+    readonly held: (domain: string, key: string) => string;
+    readonly judged: (
+        read: readonly [string, readonly string[]],
+        wanted: string,
+    ) => Promise<readonly (readonly [string | undefined, string])[]>;
+    readonly setting: () => Promise<Setting>;
+    readonly update: (...words: readonly string[]) => Promise<void>;
     readonly prepare: () => Promise<unknown>;
     readonly refuse: () => Promise<readonly unknown[]>;
     readonly elsewhere: () => void;

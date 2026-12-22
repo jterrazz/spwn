@@ -8,6 +8,7 @@ summary: A clock.
 provides: [clock]
 permissions: [accessibility]
 service: {entry: [clock], cookies: {domains: [example.org], names: [session]}}
+settings: [{name: zone, summary: Zone, effect: true}]
 app:
     bundle: Clock
     updates: self
@@ -38,13 +39,15 @@ export async function unconsumed(machine: Machine): Promise<void> {
         const manifest = parsed[0];
         const app = manifest?.app;
         const sign = app?.install?.script?.[0]?.['installed-if'];
-        if (manifest && app && sign) {
+        const setting = manifest?.settings?.[0];
+        if (manifest && app && sign && setting) {
             guarded += 1;
             observe(manifest, 'service', reads);
             observe(manifest, 'permissions', reads);
             observe(app, 'bundle', reads);
             observe(app, 'updates', reads);
             observe(sign, 'script', reads);
+            observe(setting, 'effect', reads);
         }
         return parsed;
     };
@@ -52,7 +55,7 @@ export async function unconsumed(machine: Machine): Promise<void> {
     try {
         for (const system of ['linux', 'macos'] as const) {
             const before = guarded;
-            const { asked, install, update } = machine(description, { system });
+            const { asked, install, setting, update } = machine(description, { system });
             const { record, steps } = await install();
             deepStrictEqual(steps, [
                 ['/bin/sh', '-c', 'echo the installer served at https://example.org/clock.sh\n'],
@@ -73,6 +76,12 @@ export async function unconsumed(machine: Machine): Promise<void> {
                 ran.filter((argv) => argv.includes('/bin/sh')).map((argv) => argv.slice(-3)),
                 steps,
             );
+            const { command } = await setting();
+            deepStrictEqual(await command('set', '--on', 'dev', 'zone', 'utc'), [
+                0,
+                '{"machine":"dev","name":"zone","value":"utc","effect":"kept"}\n',
+                '',
+            ]);
             deepStrictEqual(reads, []);
         }
     } finally {
