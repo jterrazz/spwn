@@ -82,8 +82,7 @@ export class Witness {
         this.#silences.add(says);
     }
 
-    // value: the sentences that are no difference on a machine nobody used yet: those of copies, which came with its
-    // image, and, only while its steps are the ones previewed (`same`), those of the sources that were silent.
+    // value: the sentences that are no difference on a machine nobody used yet, its steps the `same` or not.
     usual(same: boolean): ReadonlySet<string> {
         return new Set([...this.#copies, ...(same ? this.#silences : [])]);
     }

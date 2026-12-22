@@ -277,8 +277,8 @@ fail authorization because its approved words lacked that version.
 
     A server apt could not connect to at all is not asked again for an hour,
     so a dead one slows one plan and not each. Each plan of that hour names it
-    and says when it is asked again. So does the plan of a move. `spwn plugins
-    update` and its plan ask it at once.
+    and says when it is asked again. So does the plan of a move.
+    `spwn plugins update` and its plan ask it at once.
     One that sent anything, even an error or too slowly, is asked each time.
     apt ignores a Release older than the one it holds: it
     keeps the newer list and says nothing, so the plan reads the newer.

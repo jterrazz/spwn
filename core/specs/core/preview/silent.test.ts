@@ -41,20 +41,29 @@ describe('silent', () => {
     test.each([
         ['was not asked', passedOver, notAsked],
         ['did not answer, its list old', old, aged],
-    ])('a source that %s leaves the plan covered, and the plan and the apply name it', async (_how, lists, says) => {
-        // Given - a machine just made with a preview, one source of which is silent
-        const { on, said } = await pressed(lists);
+    ])(
+        'a source that %s leaves the plan covered, and the plan and the apply name it',
+        async (_how, lists, says) => {
+            // Given - a machine just made with a preview, one source of which is silent
+            const { on, said } = await pressed(lists);
 
-        // When - the plan is applied by its own digest
-        const [exit, out] = await on.run(
-            ...['machinefile', 'apply', '--on', 'dev', '--seen', said.plan.digest, '--yes'],
-        );
+            // When - the plan is applied by its own digest
+            const [exit, out] = await on.run(
+                'machinefile',
+                'apply',
+                '--on',
+                'dev',
+                '--seen',
+                said.plan.digest,
+                '--yes',
+            );
 
-        // Then - it was covered with no difference, and both answers name the source
-        expect(said).toMatchObject({ changes: [], covered: true, differences: [] });
-        expect(said.plan.notices).toStrictEqual([{ key: 'packs', says }]);
-        expect([exit, out.includes(says)]).toStrictEqual([0, true]);
-    });
+            // Then - it was covered with no difference, and both answers name the source
+            expect(said).toMatchObject({ changes: [], covered: true, differences: [] });
+            expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says }]);
+            expect([exit, out.includes(says)]).toStrictEqual([0, true]);
+        },
+    );
 
     test('a plan with another step is not covered, and the silent source is one of its differences', async () => {
         // Given - a machine just made with a preview, whose plugin then runs another script
@@ -82,7 +91,7 @@ describe('silent', () => {
         const said = await covered(on, digest);
 
         // Then - the plan names it, and it is one of the differences
-        expect(said.plan.notices).toStrictEqual([{ key: 'packs', says: notAsked }]);
+        expect(said.plan.notices).toStrictEqual([{ key: 'plugins', says: notAsked }]);
         expect(said.changes.map((one) => one.kind)).toStrictEqual(['press', 'notice']);
         expect(said.covered).toBe(false);
     });

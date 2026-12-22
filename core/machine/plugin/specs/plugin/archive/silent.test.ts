@@ -3,7 +3,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { background, recordedOutput, recording } from '../../../../../kernel/confirmation/context.ts';
+import {
+    background,
+    recordedOutput,
+    recording,
+} from '../../../../../kernel/confirmation/context.ts';
 import { reading } from '../../../internal/application/archive.ts';
 import { silent, skipping, trusted } from '../../../internal/application/silence.ts';
 import { updating } from '../__setup__/asked.ts';
