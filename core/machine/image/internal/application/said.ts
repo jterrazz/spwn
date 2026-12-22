@@ -1,7 +1,9 @@
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held as failure } from '../../../../kernel/failure/failure.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
+import { from } from '../../../../kernel/failure/mode.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
+import { several } from '../../../../kernel/failure/several.ts';
 import {
     buildFailed,
     buildLeft,
@@ -53,32 +55,42 @@ export async function saying<T>(name: string, asked: Promise<T>): Promise<T> {
     }
 }
 
-// invariant: a bare call tries every image before it says the first it could not make, so one image that needs its
-// owner never holds back the others. A named one, or a call its caller ended, stops at once.
+// invariant: a bare call tries every image before it fails, so one image that needs its owner never holds back the
+// others, and says every one it could not make beside the ones it made. A named one, or a call its caller ended, stops
+// at once.
 export class Bare {
     readonly #bare: boolean;
     readonly #context: Context;
-    #first: undefined | { readonly error: unknown };
+    readonly #missed: { readonly error: unknown; readonly name: string }[] = [];
 
     constructor(context: Context, bare: boolean) {
         this.#bare = bare;
         this.#context = context;
     }
 
-    async tried(act: () => Promise<void>): Promise<void> {
+    async tried(name: string, act: () => Promise<void>): Promise<void> {
         try {
             await act();
         } catch (error) {
             if (!this.#bare || this.#context.signal.aborted) {
                 throw error;
             }
-            this.#first ??= { error };
+            this.#missed.push({ error, name });
         }
     }
 
-    ended(): void {
-        if (this.#first !== undefined) {
-            throw this.#first.error;
+    ended(made: readonly string[], done: 'built' | 'updated'): void {
+        const [first, ...more] = this.#missed;
+        if (first === undefined) {
+            return;
         }
+        if (more.length === 0 && made.length === 0) {
+            throw first.error;
+        }
+        const names = this.#missed.map((one) => one.name).join(', ');
+        throw several(
+            this.#missed.map((one) => from(one.error)),
+            `${made.length === 0 ? '' : `${made.join(', ')} ${done}, `}${names} not ${done}`,
+        );
     }
 }
