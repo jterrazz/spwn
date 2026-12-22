@@ -33,7 +33,7 @@ import type { Forgetting } from './forget.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';
-import { behindStart, lockedStart, networkFor } from './locked.ts';
+import { behindStart, lockedHere, lockedStart, networkFor } from './locked.ts';
 import { document, store, systemOf, verified } from './record.ts';
 import type { Record } from './record.ts';
 import { is } from './said.ts';
@@ -155,7 +155,7 @@ export class Host {
 
     async bootOf(context: Context, name: string) {
         const kept = await checked(context, this, name);
-        const locked = await lockedFor(context, name, kept.image, this.locks);
+        const locked = await lockedFor(context, name, kept, this.locks);
         const shared = await shares(context, this, kept.mounts ?? []);
         return { kept, locked, shared };
     }
@@ -170,6 +170,7 @@ export class Host {
         progressOf(context).step(`boot ${name}`);
         context.signal.throwIfAborted();
         if (locked) {
+            await lockedHere(context, this.book, kept);
             await lockedStart(context, this, at, { kept, shared });
             return;
         }

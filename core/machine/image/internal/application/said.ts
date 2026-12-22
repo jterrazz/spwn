@@ -4,14 +4,21 @@ import type { FailureError } from '../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../kernel/failure/mode.ts';
 import {
     buildFailed,
+    buildLeft,
     hostFailed,
     nameHeld,
     noImage,
     noRecipe,
+    noRoom,
     occupied,
     running,
     unpinned,
 } from '../../contract/modes.ts';
+
+// value: the words of a build, as Go's `strings.Fields` splits them.
+export function fieldsOf(words: string): readonly string[] {
+    return words.split(/\s+/u).filter((word) => word !== '');
+}
 
 // value: the refusals of this brick, said as they are.
 const own: readonly Mode[] = [
@@ -20,8 +27,10 @@ const own: readonly Mode[] = [
     nameHeld,
     noImage,
     noRecipe,
+    noRoom,
     unpinned,
     buildFailed,
+    buildLeft,
 ];
 
 // invariant: a refusal of this brick is said as it is; anything else is the host's failure, with its cause.

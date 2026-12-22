@@ -1,14 +1,5 @@
-import {
-    chmodSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    statSync,
-    writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { lastingFolder } from '@spwn/test/run';
+import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { filesAt } from '../../../../../engine/specs/extensiontest/__setup__/home.ts';
@@ -122,10 +113,7 @@ export const full: Values = {
 
 // value: a folder of the proofs, removed as the proof process exits.
 export function folder(): string {
-    const made = mkdtempSync(join(tmpdir(), 'setting-'));
-    process.once('exit', () => {
-        rmSync(made, { force: true, recursive: true });
-    });
+    const made = lastingFolder('setting');
     return made;
 }
 

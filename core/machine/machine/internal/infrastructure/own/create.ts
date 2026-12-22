@@ -192,6 +192,16 @@ async function sourced(
     }
 }
 
+// value: whether the image a machine is made from is locked down, as its record keeps it; nothing where no image says.
+async function policyOf(
+    context: Context,
+    host: Making,
+    image: string,
+): Promise<{ readonly lockdown?: boolean }> {
+    const lockdown = await host.locks?.(context, image);
+    return lockdown === undefined ? {} : { lockdown };
+}
+
 // invariant: the make's own phase: a record that no longer holds the make's token, one a delete took since its claim
 // or one another make wrote after it, makes no guest and is left whole (plan amendment 179), and an image still absent
 // once its fetch ended is refused as no image, once, never fetched again. The record's token goes once it is made.
@@ -229,19 +239,18 @@ async function guestMade(
             disk: given,
             memory: order.size.memory,
         });
+        const policy = await policyOf(context, host, image);
         const identity = order.ephemeral ? await identityOf(opened, context, id, true) : '';
         let finished: Record | undefined;
         await host.book.amend(context, id, (found) => {
             if (!claimedBy(found, token)) {
                 throw noMachine.of(name);
             }
-            const completed = found.ephemeral === true ? host.clock().toJSON() : null;
-            finished = {
-                ...found,
-                operation: '',
-                system,
-                ...(completed === null ? {} : { completed, guest: identity }),
-            };
+            const made = { ...found, operation: '', system, ...policy };
+            finished =
+                found.ephemeral === true
+                    ? { ...made, completed: host.clock().toJSON(), guest: identity }
+                    : made;
             return written(finished);
         });
         if (finished !== undefined) {

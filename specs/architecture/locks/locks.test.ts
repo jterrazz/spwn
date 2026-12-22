@@ -1,4 +1,4 @@
-import { buildGuestOf as built, idOf, pinned } from '@spwn/core';
+import { buildGuestOf as built, idOf, nextGuestOf as next, pinned } from '@spwn/core';
 import { join } from 'node:path';
 
 import { holds, keyed, turn, turned } from '../../../app/engine/held.ts';
@@ -33,26 +33,30 @@ async function resources(): Promise<readonly Resource[]> {
 // invariant: an image this build pins is never built, so the row of a build guest is no resource of its update.
 const samples = [pinned[0] ?? '', 'ubuntu-24.04'];
 
-// value: the guest a row names, of the sample's image: its own, or the one it is built in.
+// value: the guest a row names, of the sample's image: its own, the one it is built in, or its new copy's.
 function guestOf(cover: string, image: string): string {
+    if (cover === 'next') {
+        return next(image);
+    }
     return cover === 'build' ? built(image) : image;
 }
 
 // value: the input an act is read with for a row: the sample's image, and a make whose id is the row's guest of it.
 function sampleOf(row: Resource, image: string): Readonly<Record<string, string>> {
-    const name = guestOf(row.covers.includes('build') ? 'build' : 'guest', image);
+    const named = ['build', 'next'].find((cover) => row.covers.includes(cover)) ?? 'guest';
+    const name = guestOf(named, image);
     return { image, machine: name, machinefile: '', name };
 }
 
 // value: the engine's lock table, over the core's own names.
-const table = holds({ built, idOf, pinned });
+const table = holds({ built, idOf, next, pinned });
 
 // invariant: a writer covers a resource when it takes one of the keys the row names: the row's guest of the sample's
 // image in any way, or the image store exclusive where the row says `images!`.
 function covers(keys: readonly Key[], row: Resource, image: string): boolean {
     return row.covers.some((cover) =>
         keys.some((key) =>
-            cover === 'guest' || cover === 'build'
+            ['build', 'guest', 'next'].includes(cover)
                 ? key.name === `guest:${guestOf(cover, image)}`
                 : cover.endsWith('!')
                   ? key.name === cover.slice(0, -1) && !key.shared

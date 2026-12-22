@@ -5,6 +5,11 @@ import { kept } from '../../../../kernel/secret/screen.ts';
 import type { Doctor, Finding } from '../../contract/life.ts';
 import type { Process } from './gateway/process.ts';
 
+// value: what an engine that died left and Spwn could not settle by itself, each with its way out.
+export type Left = (
+    context: Context,
+) => Promise<readonly { readonly repair: string; readonly says: string }[]>;
+
 // value: a failure as a person reads it in a finding: its sentence, what it is about, then why, a cause that is a
 // failure itself told by its own sentence, and never by its code. Every word a tool or a caller wrote is screened.
 export function sentence(error: unknown): string {
@@ -83,15 +88,32 @@ async function unopened(running: Process): Promise<readonly Finding[]> {
     ];
 }
 
+async function unsettled(context: Context, left: Left | undefined): Promise<readonly Finding[]> {
+    try {
+        const all = (await left?.(context)) ?? [];
+        return all.map((one) => ({ check: 'images', ...one }));
+    } catch (error) {
+        return [
+            {
+                check: 'images',
+                says: `what an interrupted image build or update left could not be read: ${sentence(error)}`,
+                repair: 'run doctor again',
+            },
+        ];
+    }
+}
+
 // invariant: the doctor writes nothing, and starts no program but the one that runs the machines, asked to list them
 // by the engine alone: it reads the place of the program's state, the program the caller's terminal finds first by
 // its name in the PATH the caller sends, never the PATH of the process that answers, then, in the engine, whether the
-// program that runs the machines answers, and otherwise whether an engine answers. It says each thing that is wrong
+// program that runs the machines answers and what an interrupted build or update of an image left, and otherwise whether
+// an engine answers. It says each thing that is wrong
 // with its repair, in the order of the checks.
 export async function doctor(
     context: Context,
     input: { readonly path: string },
     given: {
+        readonly left?: Left | undefined;
         readonly names: (context: Context) => Promise<readonly string[]>;
         readonly process: Process;
     },
@@ -121,6 +143,7 @@ export async function doctor(
             says: `the program that runs the machines does not answer: ${sentence(error)}`,
             repair: 'check that the program that runs the machines is installed where it installs itself, and answers, then run doctor again',
         });
+        return { findings };
     }
-    return { findings };
+    return { findings: [...findings, ...(await unsettled(context, given.left))] };
 }

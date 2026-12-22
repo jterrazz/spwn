@@ -1,10 +1,12 @@
 import { wire } from '../../../kernel/schema/schema.ts';
 
 // value: one image this build knows, as this Mac holds it: its name, the system its machines run, where it is fetched
-// from, pinned by its digest, and whether it is here; when it was fetched, in UTC, left out when it is not here.
+// from, pinned by its digest, and whether it is here; when it was fetched, in UTC, left out when it is not here; and what
+// to run when an interrupted build or update left it unfinished.
 export type Image = {
     readonly fetched?: string;
     readonly name: string;
+    readonly repair?: string;
     readonly source: string;
     readonly state: string;
     readonly system: string;
@@ -16,6 +18,7 @@ export const image = wire.document('Image', {
     source: wire.text(),
     state: wire.text(),
     fetched: wire.sometimes(wire.text()),
+    repair: wire.sometimes(wire.text()),
 });
 
 export type Images = { readonly images: readonly Image[] };
