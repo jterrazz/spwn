@@ -50,6 +50,7 @@ export function vaultDoorsOf(
             await through(async (door) => await door.add(path, item, value)),
         delete: async (path, item) => await through(async (door) => await door.delete(path, item)),
         forget: async (path) => await through(async (door) => await door.forget(path)),
+        holds: async (path, item) => await through(async (door) => await door.holds(path, item)),
         keep: async (path, item, value) =>
             await through(async (door) => await door.keep(path, item, value)),
         read: async (path, item) => await through(async (door) => await door.read(path, item)),
