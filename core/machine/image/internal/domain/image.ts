@@ -1,7 +1,7 @@
 import { fold } from '../../../../kernel/call/json.ts';
 import { anImage } from '../../../hypervisor/contract/hypervisor.ts';
 import { imagePath } from '../../../machinefile/contract/machinefile.ts';
-import type { Image } from '../../contract/documents.ts';
+import type { Doubt, Image } from '../../contract/documents.ts';
 import { absent, here, older } from '../../contract/images.ts';
 import { buildFailed, noImage, noRecipe } from '../../contract/modes.ts';
 
@@ -48,6 +48,7 @@ export type Held = {
     readonly recipe: string;
     readonly source: string;
     readonly system: string;
+    readonly unproved?: Doubt;
 };
 
 // value: the key of a Machinefile an image is built from, and the two words of it a build reads: `vm.image.from`, the
@@ -280,8 +281,10 @@ export function find(known: readonly Known[], name: string): Known {
 // value: an image as this Mac holds it: here at the pinned digest, older at another, absent when it holds none; its
 // fields in the order Go writes them.
 export function shown(image: Known, held: Held, there: boolean): Image {
+    const doubt = held.unproved === undefined ? {} : { unproved: held.unproved };
     if (!there) {
-        return { name: image.name, system: image.system, source: image.source, state: absent };
+        const { name, source, system } = image;
+        return { name, system, source, state: absent, ...doubt };
     }
     return {
         name: image.name,
@@ -289,5 +292,6 @@ export function shown(image: Known, held: Held, there: boolean): Image {
         source: image.source,
         state: held.source === image.source ? here : older,
         fetched: held.fetched,
+        ...doubt,
     };
 }
