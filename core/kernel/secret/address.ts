@@ -42,7 +42,7 @@ export function userPart(address: string): string {
         return '';
     }
     const [host = ''] = place.split('/');
-    const named = /^[a-z0-9.-]+(?::\d+)?$/iu.test(host) ? `: the host is ${host}` : '';
+    const named = /^[A-Za-z0-9.-]+(?::\d+)?$/u.test(host) ? `: the host is ${host}` : '';
     return ` (what stands before the @ is a user part, not the host${named})`;
 }
 

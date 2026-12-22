@@ -13,6 +13,9 @@ const context = background();
 const planted = ['orchid', 'lantern\n', 'velvet'].join('-');
 const input = hold('', new TextEncoder().encode(planted));
 
+// value: a command that says it ran, by the shell, the one program a proof may start for it.
+const saying = ['sh', '-c', 'echo ran'];
+
 type Guest = {
     readonly reached: ReturnType<typeof thisMacBeside>;
     readonly words: string[];
@@ -89,13 +92,13 @@ describe('given', () => {
 
         // When - it is run with one
         const told = await refusal(
-            async () => await reached.run(context, 'dev', ['echo', 'ran'], input),
+            async () => await reached.run(context, 'dev', saying, input),
         );
-        const without = await reached.run(context, 'dev', ['echo', 'ran']);
+        const without = await reached.run(context, 'dev', saying);
 
         // Then - refused, asked once, never again with the input in a word; a command of no input still runs
         expect(told).toBe(`${noInput.code}: dev`);
-        expect(words.filter((word) => word === 'ran')).toHaveLength(2);
+        expect(words.filter((word) => word === 'echo ran')).toHaveLength(2);
         expect(words.join(' ')).not.toContain('orchid');
         expect(without.output).toBe('ran\n');
     });

@@ -4,6 +4,7 @@ import type { Home, Machine, Ran, Traits } from '../../../../extension/machine.t
 import type { Values } from '../../../../kernel/configuration/configuration.ts';
 import { clean } from '../../../../kernel/configuration/place.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import type { Value } from '../../../../kernel/secret/value.ts';
 import {
     entries,
@@ -54,6 +55,7 @@ export type Handed = {
     readonly histories: Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly machine: string;
+    readonly mark: Mark;
     readonly now: () => Date;
     readonly of: Extension;
     readonly port: Port | undefined;
@@ -128,6 +130,7 @@ export function handle(given: Handed): Machine {
             door === undefined
                 ? await Promise.reject(noDoor.of(machine))
                 : await door.installed(context, path),
+        mark: (input) => given.mark(input),
         name: () => machine,
         now: () => given.now().toISOString(),
         read: async (context, folder, name) =>

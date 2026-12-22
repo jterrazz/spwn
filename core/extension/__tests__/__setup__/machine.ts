@@ -1,8 +1,12 @@
+import { markedBy } from '../../../kernel/secret/mark.ts';
 import type { Entry, Machine } from '../../machine.ts';
 
 async function refused(): Promise<never> {
     throw new Error('the machine in memory reaches nothing else');
 }
+
+// value: the mark of an input, by a key every proof shares.
+export const mark = markedBy(() => new Uint8Array(32));
 
 // value: a machine a handler is called for, in memory: its entries by kind, the values of its section, and the
 // histories it is told to remember, each kept whole; every other reach of the handle is refused.
@@ -24,6 +28,7 @@ export function machineOf(
         history: async (_context, history) => [...(histories.get(history) ?? [])],
         home: refused,
         installed: refused,
+        mark,
         name: () => given.name ?? 'dev',
         now: () => '1970-01-01T00:00:00.000Z',
         read: refused,

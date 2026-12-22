@@ -1,9 +1,11 @@
 import { settled } from '@spwn/test/double';
 
+import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import type { Mode } from '../../../../../kernel/failure/mode.ts';
 import { planChanged } from '../../../contract/modes.ts';
-import { seenOf } from '../../../internal/application/seen.ts';
+import { digestOf, seenOf } from '../../../internal/application/seen.ts';
+import { addressed, addressIn } from '../../../internal/domain/bounded.ts';
 import { packaged } from '../../../internal/domain/providers/pkg.ts';
 import { address, bench, fetchedPlugin, fetchOf, installing } from '../__setup__/bench.ts';
 import { inWorld } from '../__setup__/store.ts';
@@ -35,7 +37,7 @@ describe('given', () => {
         const told = [whole, address].map((url) => {
             const steps = [{ plugin: 'app', step: packaged('app', { url }) }];
             return refusedMode(() => {
-                seenOf(digest, 'mac', steps);
+                seenOf(digest, machineOf(), steps);
             });
         });
 
@@ -72,5 +74,29 @@ describe('given', () => {
             [from, whole].map((one) => `url = "${one}"`).toSorted(),
         );
         expect(ran.map(([words]) => words).join(' ')).not.toContain(planted);
+    });
+
+    test('two plans that differ in the hidden part of an address alone are two plans', () => {
+        // Given - a package at one address, and at the same with another secret
+        const [once, twice, other] = [whole, whole, `${whole}s`].map((url) =>
+            digestOf(machineOf(), [{ plugin: 'app', step: packaged('app', { url }) }]),
+        );
+
+        // Then - each has its own digest, the same each time it is read
+        expect([once === twice, once === other]).toStrictEqual([true, false]);
+    });
+
+    test('an address that writes a quote, a backslash or a line stays one value of what curl reads', () => {
+        // Given - an address that would end its value and name an option of its own
+        const sly = `${address}?k="\\\n-o /tmp/taken`;
+
+        // When - it is made the input of curl
+        const input = addressed(sly);
+
+        // Then - one line, its quotes escaped, and the address is read back as it was written
+        expect(new TextDecoder().decode(input.reveal())).toBe(
+            `${String.raw`url = "${address}?k=\"\\\n-o /tmp/taken"`}\n`,
+        );
+        expect(addressIn(input)).toBe(sly);
     });
 });

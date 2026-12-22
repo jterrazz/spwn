@@ -8,9 +8,10 @@ const wire = 'core/engine/system/internal/application/root/wire.ts';
 const guardName = 'spwn-supervise';
 
 // value: the fields each type of the wire to the child holds, a closed list: a path for the guard has no field.
+// `input` is the bytes a step reads on its standard input, which no program is resolved from.
 const carries: Readonly<Record<string, readonly string[]>> = {
-    Request: ['askpass', 'run', 'steps'],
-    Step: ['does', 'run'],
+    Request: ['askpass', 'input', 'run', 'steps'],
+    Step: ['does', 'input', 'run'],
 };
 
 const named = `the guard is named by ${steps} alone`;

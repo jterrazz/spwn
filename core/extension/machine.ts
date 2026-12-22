@@ -100,6 +100,9 @@ export type Machine = {
         input: Secret,
         ...command: readonly string[]
     ) => Promise<Ran>;
+    // invariant: the word the engine names an input by in what a person is shown: the same for the same bytes, and no
+    // help to guess them, as it is taken with a key the engine drew and keeps nowhere, which ends with it.
+    readonly mark: (input: Secret) => string;
     // invariant: the entries of a kind this extension declares, the project's own before the ones it ships.
     readonly entries: (context: Context, kind: string) => Promise<readonly Entry[]>;
     // invariant: the values of the section this extension declares, and of no other.

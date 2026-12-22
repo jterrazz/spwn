@@ -4,6 +4,7 @@ import type { Home } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { thisMacCreation } from '../../../../kernel/record/forgotten.ts';
 import type { Shelf } from '../../../../kernel/record/record.ts';
+import type { Mark } from '../../../../kernel/secret/mark.ts';
 import { scoped } from '../../../host/host.ts';
 import type { Here, Open } from '../../../host/host.ts';
 import type { Resolved } from './configuration.ts';
@@ -21,6 +22,7 @@ export type Opening = {
     readonly histories: () => Histories;
     readonly homed: (() => Promise<Home>) | undefined;
     readonly now: () => Date;
+    readonly reach: { readonly mark: Mark };
     readonly process: number;
     readonly shelf: () => Shelf;
     readonly spaces: Spaces | undefined;
@@ -91,6 +93,7 @@ export function openers(given: Opening, settled: Settled, switches: Switches): O
                 histories: given.histories(),
                 homed: given.homed,
                 machine,
+                mark: given.reach.mark,
                 now: given.now,
                 of: part,
                 port,

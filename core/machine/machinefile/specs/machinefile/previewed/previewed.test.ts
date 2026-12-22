@@ -32,6 +32,7 @@ describe('previewed', () => {
                 throw new Error('a guest was asked for');
             },
             creation: async () => await Promise.resolve('one'),
+            mark: () => '',
             now: () => new Date(0),
             presses: new Presses(),
             told: async () => await Promise.reject(new Error('a machine was asked')),

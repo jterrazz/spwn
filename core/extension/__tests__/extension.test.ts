@@ -113,7 +113,8 @@ const beyond = new Set([
 // that vary by system or by role, `Extension.leaves`, what a switch turned off lets go, `Job.every`, `Job.acts`, and
 // `Machine.facts`, what a machine says it is (plan amendment 159, `design/EXTENSION-ADAPTERS.md`); `Machine.address`,
 // where This Mac's hypervisor runs a machine of its fleet (plan amendments 159 and 170); `Machine.now`, the
-// engine's clock, which dates a reading; `Machine.runGiven`, a command handed a secret on its input, never in its words; `Prepared.notices`, what a key's plan says with no step (the
+// engine's clock, which dates a reading; `Machine.runGiven`, a command handed a secret on its input, never in its words; `Machine.mark`,
+// how a digest names that input; `Prepared.notices`, what a key's plan says with no step (the
 // setup-architecture college's answers, SETUP-L2); `Key.notices` and `Key.left`, what a key whose steps the core runs
 // says beside them, and what a step says it left; and `History.owes`, what a fresh start must not forget.
 const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
@@ -122,7 +123,7 @@ const fieldsBeyond: ReadonlyMap<string, readonly string[]> = new Map([
     ['History', ['owes']],
     ['Job', ['acts', 'every']],
     ['Key', ['left', 'notices']],
-    ['Machine', ['address', 'facts', 'now', 'runGiven']],
+    ['Machine', ['address', 'facts', 'mark', 'now', 'runGiven']],
     ['Prepared', ['notices']],
 ]);
 // value: the types the port gives beyond the Go's (plan amendment 159): what a machine says it

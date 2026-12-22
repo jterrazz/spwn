@@ -169,6 +169,7 @@ export function signedInMac(): Mac {
         entries: machine.entries,
         facts: machine.facts,
         guest: () => false,
+        mark: machine.mark,
         now: () => '1970-01-01T00:00:00.000Z',
         history: machine.history,
         home: machine.home,

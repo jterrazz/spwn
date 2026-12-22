@@ -54,6 +54,7 @@ export function named(name: string): Machine {
         entries: unreached,
         facts: () => ({ arch: '', distro: '', like: [], role: 'guest', system: '', version: '' }),
         guest: () => true,
+        mark: () => '',
         now: () => '1970-01-01T00:00:00.000Z',
         history: unreached,
         home: unreached,

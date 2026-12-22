@@ -151,6 +151,10 @@ function tabled(command: readonly string[]): Ran | undefined {
 // value: one moment for every preview, so the same file read twice is the same preview.
 const never = '1970-01-01T00:00:00.000Z';
 
+function unmarked(): never {
+    throw noMachine.of('a new guest');
+}
+
 async function nowhere(): Promise<never> {
     return await Promise.reject(noMachine.of('a new guest'));
 }
@@ -171,6 +175,7 @@ export function blank(facts: Traits): Blank {
         history: async () => await Promise.resolve([]),
         home: nowhere,
         installed: nowhere,
+        mark: unmarked,
         name: () => unmade,
         now: () => {
             unanswered.set('the moment its plan is read', 'command');

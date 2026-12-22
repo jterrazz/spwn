@@ -6,7 +6,7 @@ import { writes } from '../../../../../kernel/step/step.ts';
 import { planChanged } from '../../../contract/modes.ts';
 import { digest, foretold } from '../shown.ts';
 
-const dev = { machine: 'dev', file: 'first.yaml' };
+const dev = { machine: machineOf(), file: 'first.yaml' };
 
 // value: the shared source `fleet` read at one commit.
 function at(commit: string): readonly { source: string; commit: string }[] {

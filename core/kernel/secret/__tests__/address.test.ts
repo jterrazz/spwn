@@ -136,6 +136,7 @@ describe('address', () => {
         ['an escape', `ev${String.fromCodePoint(27)}[31mil.example`],
         ['a line break', 'evil.example\nplugins: done'],
         ['a letter of another alphabet', 'gеt.example'],
+        ['a sign that folds to a letter', `boo${String.fromCodePoint(0x21_2a)}.example`],
     ])('a host that holds %s is not repeated beside its user part', (_what, host) => {
         // Given - an address with a user part before it
 

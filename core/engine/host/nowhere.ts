@@ -15,6 +15,7 @@ export const nowhere: Machine = {
     history: absent,
     home: absent,
     installed: absent,
+    mark: absent,
     name: absent,
     now: absent,
     read: absent,

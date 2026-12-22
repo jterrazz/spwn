@@ -1,5 +1,6 @@
 import { settled } from '@spwn/test/double';
 
+import { machineOf } from '../../../../../extension/__tests__/__setup__/machine.ts';
 import { Witness, witnessed } from '../../../../../engine/host/told.ts';
 import { withDocuments } from '../../../../../extension/filed.ts';
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
@@ -271,7 +272,7 @@ describe('address', () => {
         const { dev, root } = serving('');
         const before = await dev.command(...planning('fetched'));
         const packages = [whole, `${address}?k=other`].map((url) =>
-            stepsDigest('mac', [{ plugin: 'app', step: packaged('app', { url }) }]),
+            stepsDigest(machineOf(), [{ plugin: 'app', step: packaged('app', { url }) }]),
         );
 
         // When - the secret alone changes
