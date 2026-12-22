@@ -4,16 +4,17 @@ import { held } from '../../../../kernel/failure/failure.ts';
 import { shownWords } from '../../../../kernel/secret/address.ts';
 import type { Manifest } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { recordUnreadable, unknown } from '../../contract/modes.ts';
+import { noManager, recordUnreadable, unknown } from '../../contract/modes.ts';
 import { always, brings, way } from '../domain/method.ts';
 import type { Method, System } from '../domain/method.ts';
 import { order } from '../domain/order.ts';
 import { named } from '../domain/places.ts';
+import { unbrought } from '../domain/resolution.ts';
 import { quoted } from '../domain/written.ts';
 import type { Declared } from './followed.ts';
 import { foreseeHeld } from './foreseeing.ts';
 import type { Library, Records, Root } from './gateway/gateway.ts';
-import { allOf } from './managed.ts';
+import { allOf, bringersOf } from './managed.ts';
 import type { Listing } from './managed.ts';
 import { namedBy } from './named.ts';
 import { missingPlugin } from './naming.ts';
@@ -110,9 +111,10 @@ class Walking {
     }
 }
 
-// value: the plugin that gives the way of a method the machine lacks, from the listing once it is read.
+// invariant: the plugin that gives the way of a method the machine lacks, from the listing once it is read. A manager no
+// plugin brings refuses the plan by that, before anything is asked of it.
 function bringing(
-    one: { readonly method: Method; readonly seen: boolean },
+    one: { readonly method: Method; readonly name: string; readonly seen: boolean },
     walk: Walk,
     walking: Walking,
 ): readonly string[] {
@@ -130,7 +132,9 @@ function bringing(
     }
     const giving = brings(one.method, walk.system, walk.all.read);
     if (giving.length === 0) {
-        walking.failures.push(...walk.all.unread);
+        const none = `${one.name} on ${walk.system.os}: ${by}: ${unbrought}`;
+        const { unread } = walk.all;
+        walking.failures.push(...(unread.length === 0 ? [noManager.of(none)] : unread));
     }
     return giving;
 }
@@ -157,7 +161,7 @@ function requiresOf(
             ...(one.manifest.requires ?? []),
             ...(method === undefined
                 ? []
-                : bringing({ method, seen: one.seen ?? false }, walk, walking)),
+                : bringing({ method, name, seen: one.seen ?? false }, walk, walking)),
         ];
         return [walk.requiring ? needs : [], true];
     };
@@ -248,6 +252,7 @@ export async function read(
                 await loaded(context, library, next, {
                     ...kept,
                     machine,
+                    bringers: async () => await bringersOf(context, library),
                     named: managers,
                     policies: asked.policies,
                     recorded,
