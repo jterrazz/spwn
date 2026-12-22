@@ -1,5 +1,5 @@
 kind: plugin
-summary: Claude Code and RTK with telemetry off, a quick start and checks for job tools.
+summary: Claude Code and RTK with telemetry off, and checks for job tools.
 provides: [claude, rtk]
 requires:
     - '@spwn/git'
@@ -9,10 +9,7 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-093ef7a2/.whole }
-files:
-    - from: start.md
-      to: ~/work/start.md
+              installed-if: { path: ~/.local/share/job-workspace-2.1.352-1.4.0-4bca80e3/.whole }
 checks:
     - name: claude-auth
       summary: 'Whether Claude Code is signed in.'
@@ -23,7 +20,7 @@ checks:
           broken: 'claude-auth: broken'
       fix: 'In the machine run `claude auth login`. If Claude does not start, in the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-workspace-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/job-workspace --on <machine> --confirm @spwn/job-workspace`, then apply the job again.'
     - name: compiler-ready
-      summary: 'Whether the C compiler answers.'
+      summary: 'Whether the C compiler builds a program that runs.'
       read: [job-check, compiler-ready]
       values:
           ok: 'compiler-ready: works'
@@ -37,14 +34,14 @@ checks:
           unavailable: 'docker-daemon: broken'
       fix: 'In the machine run `sudo systemctl enable --now docker` and `sudo usermod -aG docker "$USER"`, then restart the machine.'
     - name: spreadsheet-ready
-      summary: 'Whether LibreOffice starts without a display.'
+      summary: 'Whether LibreOffice turns a sheet into a page without a display.'
       read: [job-check, spreadsheet-ready]
       values:
           ok: 'spreadsheet-ready: works'
           broken: 'spreadsheet-ready: broken'
       fix: 'In the machine run `sudo apt-get install --reinstall libreoffice-calc`, which puts Calc back.'
     - name: ocr-ready
-      summary: 'Whether the receipt reader answers.'
+      summary: 'Whether the receipt reader reads a number from a picture.'
       read: [job-check, ocr-ready]
       values:
           ok: 'ocr-ready: works'

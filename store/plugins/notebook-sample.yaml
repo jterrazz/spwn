@@ -1,5 +1,5 @@
 kind: plugin
-summary: DuckDB, JupyterLab and skills for working with tables and charts.
+summary: DuckDB, JupyterLab, Matplotlib and skills for working with tables and charts.
 provides: [jupyter-lab, duckdb]
 requires:
     - '@spwn/job-uv'
@@ -8,8 +8,10 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-notebook-2.0.1-4.7.0-8ddcc2da/.whole }
+              installed-if: { path: ~/.local/share/job-notebook-2.0.1-4.7.0-3.11.2-f4e1e87e/.whole }
 files:
+    - from: start.md
+      to: ~/work/start.md
     - from: notebook.sh
       to: ~/.local/share/job-sample/run.sh
 skills:
@@ -57,7 +59,7 @@ checks:
           broken: 'duckdb-answers: broken'
       fix: 'In the machine run `mkdir -p ~/set-aside && mv ~/.local/share/job-notebook-* ~/set-aside/`. On the Mac run `spwn plugins remove @spwn/notebook-sample --on <machine> --confirm @spwn/notebook-sample`, then apply the job again.'
     - name: jupyter-kernel
-      summary: 'Whether a Python notebook runs and gives the right answer.'
+      summary: 'Whether a Python notebook runs, draws a chart and gives the right answer.'
       read: [job-check, jupyter-kernel]
       values:
           python3: 'jupyter-kernel: works'

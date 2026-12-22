@@ -1,10 +1,10 @@
 set -eu
 umask 077
 test "$(uname -m)" = aarch64
-root=job-node-24.22.2-84b02393
+root=job-node-24.22.2-834ff324
 names='node npm'
 fetch() {
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
     echo "$2  $3" | sha256sum -c - > /dev/null 2>&1 || stop "The download from $1 is not the file this job expects. Nothing was installed. Apply the job again later."
 }
 build() {
@@ -39,9 +39,14 @@ fi
 trap 'rm -rf -- "$stage"' EXIT
 rm -rf -- "$stage"
 if ! whole "$share/$root"; then
-    mkdir -p "$stage/tools/bin"
+    mkdir -p "$stage/tools/bin" "$stage/home"
     cd "$stage"
+    # invariant: the package managers read no setting of the person's: their home is the scratch folder while they build.
+    person="$HOME"
+    unset BASH_ENV CURL_HOME ENV NODE_OPTIONS NODE_PATH PYTHONHOME PYTHONPATH XDG_CONFIG_HOME
+    export HOME="$stage/home"
     build
+    export HOME="$person"
     : > tools/.whole
     whole tools || stop "The downloaded tools are incomplete. Apply the job again."
     sync -f .

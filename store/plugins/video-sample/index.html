@@ -19,15 +19,13 @@
                 overflow: hidden;
             }
             section,
+            video,
             img {
                 position: absolute;
                 inset: 0;
             }
             img {
                 animation: drift 4s both linear;
-            }
-            section + section {
-                animation: cut 4s both steps(1);
             }
             h1,
             p {
@@ -51,15 +49,6 @@
                     transform: scale(1.12);
                 }
             }
-            @keyframes cut {
-                0% {
-                    opacity: 0;
-                }
-                50%,
-                100% {
-                    opacity: 1;
-                }
-            }
         </style>
     </head>
     <body>
@@ -71,12 +60,25 @@
             data-height="540"
             data-no-timeline
         >
-            <section>
+            <section id="dawn" class="clip" data-start="0" data-duration="1.5">
                 <img src="dawn.svg" alt="A sailboat at sunrise" />
                 <h1>06:30 / DEPARTURE</h1>
                 <p>We set sail at first light.</p>
             </section>
-            <section>
+            <video
+                id="water"
+                src="water.mp4"
+                data-start="1.5"
+                data-duration="1.25"
+                data-media-start="0.75"
+                muted
+                playsinline
+            ></video>
+            <section id="crossing" class="clip" data-start="1.5" data-duration="1.25">
+                <h1>13:00 / OPEN WATER</h1>
+                <p>Nothing but waves until evening.</p>
+            </section>
+            <section id="dusk" class="clip" data-start="2.75" data-duration="1.25">
                 <img src="dusk.svg" alt="A lighthouse at dusk" />
                 <h1>20:15 / RETURN</h1>
                 <p>The harbor light guides us home.</p>

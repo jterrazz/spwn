@@ -1,18 +1,20 @@
 set -eu
 umask 077
 test "$(uname -m)" = aarch64
-root=job-notebook-2.0.1-4.7.0-8ddcc2da
+root=job-notebook-2.0.1-4.7.0-3.11.2-f4e1e87e
 names='duckdb jupyter-lab'
 fetch() {
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
     echo "$2  $3" | sha256sum -c - > /dev/null 2>&1 || stop "The download from $1 is not the file this job expects. Nothing was installed. Apply the job again later."
 }
 build() {
     fetch https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-cli-linux-arm64.tar.gz 84e37891fcc45c887e30220f51a4914995cd8174139e87f8efd311ac83c956a7 archive
     tar -xzf archive -C tools/bin duckdb
     fetch https://files.pythonhosted.org/packages/5a/6c/0d41e03cfe2040eacdab390a7218a4d4e010c942ca67189be93cdec8b6bf/jupyterlab-4.7.0-py3-none-any.whl 90370f33a822029fb5729f40a392883088b416cad3ad4611f44893b87cd20f39 jupyterlab-4.7.0-py3-none-any.whl
-    uv venv --relocatable --python 3.12 tools/lab
-    uv pip install --python tools/lab/bin/python ./jupyterlab-4.7.0-py3-none-any.whl
+    fetch https://files.pythonhosted.org/packages/f4/84/32549e7a462dc311aed2ab62e5d2538028840b5c53a8be0195c789937c3d/matplotlib-3.11.2-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl 1b9a7ad579856284135e401ecc918c5f8a017ee30539298862a109f51b971710 matplotlib-3.11.2-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl
+    export UV_NO_CONFIG=1 UV_PYTHON_INSTALL_DIR="$share/uv/python"
+    uv venv --no-project --relocatable --python 3.12 tools/lab
+    uv pip install --python tools/lab/bin/python ./jupyterlab-4.7.0-py3-none-any.whl ./matplotlib-3.11.2-*.whl
     ln -s ../lab/bin/jupyter-lab tools/bin/jupyter-lab
 }
 # invariant: a folder is placed whole or not at all, and nothing on the way that is not of this job is touched.
@@ -43,9 +45,14 @@ fi
 trap 'rm -rf -- "$stage"' EXIT
 rm -rf -- "$stage"
 if ! whole "$share/$root"; then
-    mkdir -p "$stage/tools/bin"
+    mkdir -p "$stage/tools/bin" "$stage/home"
     cd "$stage"
+    # invariant: the package managers read no setting of the person's: their home is the scratch folder while they build.
+    person="$HOME"
+    unset BASH_ENV CURL_HOME ENV NODE_OPTIONS NODE_PATH PYTHONHOME PYTHONPATH XDG_CONFIG_HOME
+    export HOME="$stage/home"
     build
+    export HOME="$person"
     : > tools/.whole
     whole tools || stop "The downloaded tools are incomplete. Apply the job again."
     sync -f .

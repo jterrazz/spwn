@@ -8,4 +8,4 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-uv-0.14.0-af5a504b/.whole }
+              installed-if: { path: ~/.local/share/job-uv-0.14.0-0b58117d/.whole }

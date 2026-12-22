@@ -9,6 +9,12 @@ import { expecting } from './library.ts';
 // the fake machines a check that names its read is run on. A Mac's as macOS 26 prints them, gh's as gh 2 does, and
 // Linux's as Ubuntu 24.04 does, `ffmpeg -version` and `fc-list --format=present` read there (2026-12-15).
 type Print = string | { output: string; errors: string; exit: number };
+
+// value: what a run that printed it answers: a text alone is the output of a run that ended well.
+function ranOf(print: Print): Exclude<Print, string> {
+    return typeof print === 'string' ? { errors: '', exit: 0, output: print } : print;
+}
+
 const prints = new Map<string, readonly Print[]>([
     ['job-check browser-ready', ['browser-ready: works\n', 'browser-ready: broken\n']],
     [
@@ -67,9 +73,7 @@ export function unread(given: NonNullable<ReturnType<typeof askedOf>>, name: str
     if (states === undefined) {
         return `${name}: no fake machine holds \`${words.join(' ')}\``;
     }
-    const read = states.map((output) =>
-        given.value([typeof output === 'string' ? { exit: 0, output } : output], new Date(0)),
-    );
+    const read = states.map((state) => given.value([ranOf(state)], new Date(0)));
     if (read.includes(undefined)) {
         return `${name}: a state of \`${words.join(' ')}\` is read as none of its values`;
     }
@@ -99,8 +103,14 @@ export async function judgedBy(
 ): Promise<readonly (readonly [string | undefined, string])[]> {
     const judge = judging({ ...onlyOf('@spwn/case', text), declared: expecting({ [name]: want }) });
     const rows: (readonly [string | undefined, string])[] = [];
-    for (const output of prints.get(words.join(' ')) ?? []) {
-        const dev = newMachine('dev', compose(undefined, [])).answer(output, 0, ...words);
+    for (const print of prints.get(words.join(' ')) ?? []) {
+        const { errors, exit, output } = ranOf(print);
+        // value: a machine in memory answers both streams as one text, as its system's models do.
+        const dev = newMachine('dev', compose(undefined, [])).answer(
+            output + errors,
+            exit,
+            ...words,
+        );
         const { rows: read } = await judge(background(), dev);
         rows.push(...read.map((row) => [row.have, row.state] as const));
     }

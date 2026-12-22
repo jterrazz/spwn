@@ -9,10 +9,10 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/browser-shell-1208-828ec3f0/.whole }
+              installed-if: { path: ~/.local/share/browser-shell-1208-152a3893/.whole }
 checks:
     - name: browser-ready
-      summary: 'Whether the browser starts with its libraries.'
+      summary: 'Whether the browser opens a page and runs its script.'
       read: [job-check, browser-ready]
       values:
           ok: 'browser-ready: works'

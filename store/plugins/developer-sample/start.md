@@ -20,4 +20,9 @@ and the checks of this computer never look at it.
 
 Once Claude is signed in, open a terminal in the folder of your work and run
 `claude`. Read the skills in `~/.claude/skills` before using them on private
-files. Keep credentials out of `~/work`. Check a draft before it is sent.
+files. Keep credentials out of `~/work`.
+
+## Your code
+
+Sign in to GitHub with `gh auth login`, set your Git name and address, then
+clone a repository into `~/work`. Read each change before you push it.

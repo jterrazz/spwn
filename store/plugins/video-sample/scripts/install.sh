@@ -1,24 +1,32 @@
 set -eu
 umask 077
 test "$(uname -m)" = aarch64
-root=job-hyperframes-0.10.41-2b5451b6
+root=job-hyperframes-0.10.41-4d2e4c65
 names='hyperframes'
 fetch() {
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
+    curl -q --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$1" -o "$3"
     echo "$2  $3" | sha512sum -c - > /dev/null 2>&1 || stop "The download from $1 is not the file this job expects. Nothing was installed. Apply the job again later."
 }
 build() {
     export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
     fetch https://registry.npmjs.org/hyperframes/-/hyperframes-0.10.41.tgz 900c1683c42f4deaf6770c520ead051e6f5640fa2f2ac8d30c75a7ec889381e36b7b7e0566cfa0949da09f24b488e88c23c86655f93eb7bf7233c2da1dc02f80 hyperframes.tgz
     npm install --prefix tools --ignore-scripts --no-audit --no-fund ./hyperframes.tgz
-    tools/node_modules/.bin/hyperframes telemetry disable
+    HOME="$person" tools/node_modules/.bin/hyperframes telemetry disable
     cat > tools/bin/hyperframes <<'LAUNCH'
 #!/bin/sh
 set -eu
 here="$(dirname "$(dirname "$(readlink -f "$0")")")"
 export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_SKIP_SKILLS=1
-export HYPERFRAMES_BROWSER_PATH="$HOME/.local/bin/chromium"
-exec "$here/node_modules/.bin/hyperframes" "$@"
+bin="$(dirname "$(dirname "$here")")/bin"
+export HYPERFRAMES_BROWSER_PATH="$bin/chromium" PATH="$PATH:$bin"
+# invariant: Node looks for missing modules in every folder above a program, the home among them. A check or a sample
+# gives a room outside the home, and the program is started from there.
+if [ -n "${JOB_ROOM-}" ]; then
+    ln -sfnT "$here" "$JOB_ROOM/tools"
+    here="$JOB_ROOM/tools"
+    export NODE_OPTIONS='--preserve-symlinks --preserve-symlinks-main'
+fi
+exec "$bin/node" "$here/node_modules/hyperframes/bin/hyperframes.mjs" "$@"
 LAUNCH
     chmod 700 tools/bin/hyperframes
 }
@@ -50,9 +58,14 @@ fi
 trap 'rm -rf -- "$stage"' EXIT
 rm -rf -- "$stage"
 if ! whole "$share/$root"; then
-    mkdir -p "$stage/tools/bin"
+    mkdir -p "$stage/tools/bin" "$stage/home"
     cd "$stage"
+    # invariant: the package managers read no setting of the person's: their home is the scratch folder while they build.
+    person="$HOME"
+    unset BASH_ENV CURL_HOME ENV NODE_OPTIONS NODE_PATH PYTHONHOME PYTHONPATH XDG_CONFIG_HOME
+    export HOME="$stage/home"
     build
+    export HOME="$person"
     : > tools/.whole
     whole tools || stop "The downloaded tools are incomplete. Apply the job again."
     sync -f .

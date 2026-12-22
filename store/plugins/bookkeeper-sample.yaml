@@ -7,6 +7,8 @@ requires:
     - '@spwn/poppler'
     - '@spwn/tesseract'
 files:
+    - from: start.md
+      to: ~/work/start.md
     - from: run.sh
       to: ~/.local/share/job-sample/run.sh
 skills:

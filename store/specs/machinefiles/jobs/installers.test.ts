@@ -42,34 +42,34 @@ function partsOf(script: string): readonly [string, string] {
     return [script.slice(script.indexOf('names='), place), script.slice(place)];
 }
 
-const tool = `printf '#!/bin/sh\\nexit 0\\n' >`;
+const empty = `printf '#!/bin/sh\\nexit 0\\n' >`;
 
 // value: the downloads, archives and package managers a script asks, each laying the files the real one lays.
 const doubles: Readonly<Record<string, string>> = {
-    curl: `echo asked >> "$HOME/downloads"
+    curl: `echo asked >> "$(dirname "$0")/../downloads"
 while [ "$1" != -o ]; do shift; done
-${tool} "$2"`,
+${empty} "$2"`,
     npm: `while [ "$1" != --prefix ]; do shift; done
 mkdir -p "$2/node_modules/.bin"
-${tool} "$2/node_modules/.bin/hyperframes"
+${empty} "$2/node_modules/.bin/hyperframes"
 chmod +x "$2/node_modules/.bin/hyperframes"`,
     sha256sum: 'cat > /dev/null',
     sha512sum: 'cat > /dev/null',
     tar: `while [ "$1" != -C ]; do shift; done
 mkdir -p "$2/bin"
-for one in bin/node bin/npm uv uvx rtk duckdb; do ${tool} "$2/$one"; chmod +x "$2/$one"; done`,
+for one in bin/node bin/npm uv uvx rtk duckdb; do ${empty} "$2/$one"; chmod +x "$2/$one"; done`,
     uname: 'echo aarch64',
     unzip: `while [ "$1" != -d ]; do shift; done
 mkdir -p "$2/chrome-linux"
-for one in chrome-linux/headless_shell bun; do ${tool} "$2/$one"; chmod +x "$2/$one"; done`,
+for one in chrome-linux/headless_shell bun; do ${empty} "$2/$one"; chmod +x "$2/$one"; done`,
     uv: `for last; do :; done
 if [ "$1" = venv ]; then
     mkdir -p "$last/bin"
-    ${tool} "$last/bin/python"
+    ${empty} "$last/bin/python"
     chmod +x "$last/bin/python"
 else
     while [ "$1" != --python ]; do shift; done
-    ${tool} "$(dirname "$2")/jupyter-lab"
+    ${empty} "$(dirname "$2")/jupyter-lab"
     chmod +x "$(dirname "$2")/jupyter-lab"
 fi`,
 };
@@ -88,9 +88,18 @@ function guest() {
     const stubs = join(home, 'doubles');
     mkdirSync(stubs);
     for (const [name, text] of Object.entries(doubles)) {
-        writeFileSync(join(stubs, name), `#!/bin/sh\nset -eu\n${text}\n`, { mode: 0o755 });
+        const note = `echo "${name} $HOME \${NODE_OPTIONS-}\${PYTHONPATH-}\${XDG_CONFIG_HOME-}" >> "$(dirname "$0")/notes"`;
+        writeFileSync(join(stubs, name), `#!/bin/sh\nset -eu\n${note}\n${text}\n`, {
+            mode: 0o755,
+        });
     }
-    const env = { HOME: home, PATH: `${stubs}:/usr/bin:/bin` };
+    const env = {
+        HOME: home,
+        NODE_OPTIONS: '--require=hostile.js',
+        PATH: `${stubs}:/usr/bin:/bin`,
+        PYTHONPATH: home,
+        XDG_CONFIG_HOME: join(home, '.config'),
+    };
     const run = (script: string) => Bun.spawnSync(['sh', '-c', script], { env }).exitCode;
     const lastWord = (script: string) =>
         Bun.spawnSync(['sh', '-c', script], { env })
@@ -273,6 +282,23 @@ describe('installers', () => {
             readdirSync(join(folder.share, root)).join(','),
             readlinkSync(join(elsewhere.share, root)),
         ]).toStrictEqual(['owner', '/other', 'mine.txt', '/other']);
+    });
+
+    test.each(installers)('%s fetches and builds away from the settings of the person', (name) => {
+        // Given - a home whose settings and variables would reach the package managers
+        const at = guest();
+        expect(at.run(scriptOf(name))).toBe(0);
+        const notes = readFileSync(join(at.home, 'doubles/notes'), 'utf8')
+            .split('\n')
+            .filter((line) => line !== '' && !line.startsWith('uname '));
+
+        // Then - every program but the first question about the system was given the scratch folder as its home
+        const family = rootOf(scriptOf(name)).replace(/-\d.*$/u, '');
+        const scratch = join(at.share, `.${family}.part/home`);
+        expect(notes.length).toBeGreaterThan(1);
+        // value: curl looks for its settings in the home of the account too, whatever home it is given.
+        expect(scriptOf(name).match(/^ +curl (?!-q )/gmu)).toBeNull();
+        expect(notes.filter((line) => !line.endsWith(` ${scratch} `))).toStrictEqual([]);
     });
 
     test.each(installers)('%s stops at a download that does not match its sum', (name) => {

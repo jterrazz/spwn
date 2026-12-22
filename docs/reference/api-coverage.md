@@ -90,7 +90,7 @@ Top-level keys written in each [manifest](plugin-manifest.md), including identif
 | [job-agent-browser](../../store/plugins/job-agent-browser.yaml)             | `app`, `kind`, `provides`, `requires`, `skills`, `summary`                    |
 | [job-node](../../store/plugins/job-node.yaml)                               | `app`, `kind`, `provides`, `requires`, `summary`                              |
 | [job-uv](../../store/plugins/job-uv.yaml)                                   | `app`, `kind`, `provides`, `requires`, `summary`                              |
-| [job-workspace](../../store/plugins/job-workspace.yaml)                     | `app`, `checks`, `files`, `kind`, `provides`, `requires`, `summary`           |
+| [job-workspace](../../store/plugins/job-workspace.yaml)                     | `app`, `checks`, `kind`, `provides`, `requires`, `summary`                    |
 | [jq](../../store/plugins/jq.yaml)                                           | `app`, `kind`, `provides`, `summary`                                          |
 | [jump-desktop-connect](../../store/plugins/jump-desktop-connect.yaml)       | `app`, `kind`, `summary`                                                      |
 | [jump-desktop](../../store/plugins/jump-desktop.yaml)                       | `app`, `kind`, `summary`                                                      |

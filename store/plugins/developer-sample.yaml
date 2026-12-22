@@ -11,8 +11,10 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-developer-1.5.0-76c1b05d/.whole }
+              installed-if: { path: ~/.local/share/job-developer-1.5.0-d30ff5a0/.whole }
 files:
+    - from: start.md
+      to: ~/work/start.md
     - from: run.sh
       to: ~/.local/share/job-sample/run.sh
 skills:

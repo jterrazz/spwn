@@ -11,10 +11,10 @@ image. Each job includes Git, Claude Code, RTK and skills for the work.
 | Job                                       | What it is for                                                       | What its sample shows                                                                        | What needs a person                                                                                                                         |
 | ----------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Developer](developer.yaml)               | Write code, run its tests and review changes before they ship.       | A failing test is fixed and its one-line change is checked.                                  | Sign in to GitHub, set your Git identity and give your user access to Docker.                                                               |
-| [Customer support](customer-support.yaml) | Sort support tickets by urgency and draft replies for you to review. | Three made-up tickets are put in order and one reply is drafted from a template.             | Connect your help desk and review replies before sending.                                                                                   |
-| [Data analyst](data-analyst.yaml)         | Explore your data, answer questions and draw charts you can share.   | A small sales file becomes a table, a chart and a notebook.                                  | Check that access to your warehouse is read-only.                                                                                           |
+| [Customer support](customer-support.yaml) | Sort support tickets by urgency and draft replies for you to review. | Three made-up tickets are put in order and one reply is drafted from a template.             | Export the tickets to a file, or [connect your help desk](../plugins/support-sample/start.md). Review and send the replies yourself.        |
+| [Data analyst](data-analyst.yaml)         | Explore your data, answer questions and draw charts you can share.   | A small sales file becomes a table, a Matplotlib chart and a notebook.                       | Check that access to your warehouse is read-only.                                                                                           |
 | [Bookkeeper](bookkeeper.yaml)             | Match receipts to bank statements and list what does not add up.     | Two lists are compared. A PDF is also written and read back, without feeding the comparison. | Check host encryption and read-only access. Keep payments and filings with a person.                                                        |
-| [Video editor](video-editor.yaml)         | Turn pictures and clips into short videos with captions.             | Two drawings become a four-second video with captions.                                       | Check media rights and the [Remotion license](https://www.remotion.dev/docs/license). Your team may need a company license to use Remotion. |
+| [Video editor](video-editor.yaml)         | Turn pictures and clips into short videos with captions.             | Two drawings and a cut clip become a four-second video with captions.                        | Check media rights and the [Remotion license](https://www.remotion.dev/docs/license). Your team may need a company license to use Remotion. |
 
 Your own work waits for one thing: Claude signed in to your account.
 Until then `job-sample` shows the computer working, with made-up data.
@@ -35,7 +35,7 @@ spwn machinefile plan --on edit
 spwn machinefile plan --on edit --json
 ```
 
-Look for the Downloads line in the file preview. Inspect the JSON steps and
+Inspect the JSON steps and
 their `run` arguments for the actual scripts, URLs and expected checksums.
 The digest binds approval to the plan. It cannot authenticate a download.
 The installer checks the bytes of each pinned archive before using it.
@@ -50,16 +50,16 @@ SHA-256 values from the publisher manifest and GitHub release respectively.
 The job plugins install these versions directly and leave the general-purpose
 store installers alone.
 
-| Job              | Additional verified downloads                                              | Still selected during setup                                                                                     |
-| ---------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Developer        | Agent Browser 0.45.1, Chromium 1208, Node 24.22.2, Bun 1.5.0 and uv 0.14.0 | Ubuntu packages including the compiler, Docker and GitHub CLI                                                   |
-| Customer support | Agent Browser 0.45.1 and Chromium 1208                                     | Ubuntu packages including browser libraries                                                                     |
-| Data analyst     | uv 0.14.0, DuckDB 2.0.1 and JupyterLab 4.7.0                               | Ubuntu packages including PostgreSQL client, Python 3.12 patch release and JupyterLab dependencies chosen by uv |
-| Bookkeeper       | Agent Browser 0.45.1, Chromium 1208 and uv 0.14.0                          | Ubuntu packages including Calc, Poppler and Tesseract                                                           |
-| Video editor     | Node 24.22.2, Chromium 1208 and HyperFrames 0.10.41                        | Ubuntu packages including fonts and FFmpeg, plus npm dependencies of HyperFrames                                |
+| Job              | Additional verified downloads                                              | Still selected during setup                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Developer        | Agent Browser 0.45.1, Chromium 1208, Node 24.22.2, Bun 1.5.0 and uv 0.14.0 | Ubuntu packages including the compiler, Docker and GitHub CLI                                                                         |
+| Customer support | Agent Browser 0.45.1 and Chromium 1208                                     | Ubuntu packages including browser libraries                                                                                           |
+| Data analyst     | uv 0.14.0, DuckDB 2.0.1, JupyterLab 4.7.0 and Matplotlib 3.11.2            | Ubuntu packages including PostgreSQL client, Python 3.12 patch release and the dependencies of JupyterLab and Matplotlib chosen by uv |
+| Bookkeeper       | Agent Browser 0.45.1, Chromium 1208 and uv 0.14.0                          | Ubuntu packages including Calc, Poppler and Tesseract                                                                                 |
+| Video editor     | Node 24.22.2, Chromium 1208 and HyperFrames 0.10.41                        | Ubuntu packages including fonts and FFmpeg, plus npm dependencies of HyperFrames                                                      |
 
 Node uses the release SHA-256 list. The other pinned tools use GitHub
-release hashes, the PyPI wheel hash or npm's SHA-512 integrity value.
+release hashes, the PyPI wheel hashes or npm's SHA-512 integrity value.
 Trust in the publishing accounts, package indexes and dependency resolvers
 remains necessary. The Chromium hash comes from measuring the Playwright
 Linux arm64 archive. It detects later changes but supplies no independent
@@ -104,8 +104,8 @@ they had narrower terms, so a pin to an older commit needs its own reading.
 
 ## Try the sample
 
-[The first page](../plugins/job-workspace/start.md) is `~/work/start.md` in the
-machine. Run these commands **in the machine**. The sample uses made-up data,
+The first page of each job is `~/work/start.md` in the machine, such as
+[this one for support](../plugins/support-sample/start.md). Run these commands **in the machine**. The sample uses made-up data,
 needs no account and makes no model call.
 
 ```sh
@@ -121,14 +121,21 @@ like. Applying the job again leaves it deleted. `job-sample` makes it again.
 | ------------------------------------------------- | --------------------------------------------------------------------------- |
 | [Developer](../plugins/developer-sample/run.sh)   | `basket/`, `change.diff` and the scripted checks in `review.txt`            |
 | [Support](../plugins/support-sample/run.sh)       | `queue.json` and the unsent `draft.txt`                                     |
-| [Analyst](../plugins/notebook-sample/notebook.sh) | `table.csv`, `sales.ipynb` and `chart.svg`                                  |
+| [Analyst](../plugins/notebook-sample/notebook.sh) | `table.csv`, `sales.ipynb` and `chart.png`                                  |
 | [Bookkeeper](../plugins/bookkeeper-sample/run.sh) | `reconciliation.txt` in cents. `receipts.pdf` and `scanned.txt` stand alone |
 | [Video](../plugins/video-sample/render.sh)        | `preview.mp4`, four seconds at 24 frames per second, and `doctor.json`      |
 
 `spwn checks run --on edit` asks the tools themselves, through the `job-check`
-command the job installs. It never reads the sample. It starts a real Python
-notebook for the analyst and asks HyperFrames to examine itself for the video
-editor. It renders no video. Run `job-sample` to see one rendered.
+command the job installs. Each tool gets a small real task: a page to open,
+a program to build, a number to read from a picture, a notebook that draws a
+chart. HyperFrames examines itself and renders no video. Run `job-sample` to
+see one rendered.
+
+A check never reads the sample, and it runs none of your files. Each tool
+starts in an empty folder that is also its home, so a `json.py`, a startup
+file or an `.npmrc` of yours stays out. Claude alone sees your home, to say
+whether it is signed in. The sample and the installers work the same way.
+Docker is asked at its usual address, whatever context you chose.
 
 ## Privacy and sign-in
 

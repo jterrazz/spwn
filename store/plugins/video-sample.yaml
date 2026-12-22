@@ -1,5 +1,5 @@
 kind: plugin
-summary: HyperFrames, video skills and a captioned cut from two local pictures.
+summary: HyperFrames, video skills and a captioned cut from two pictures and a clip.
 provides: [hyperframes]
 requires:
     - '@spwn/job-node'
@@ -11,8 +11,10 @@ app:
         script:
             - family: linux
               from: scripts/install.sh
-              installed-if: { path: ~/.local/share/job-hyperframes-0.10.41-2b5451b6/.whole }
+              installed-if: { path: ~/.local/share/job-hyperframes-0.10.41-4d2e4c65/.whole }
 files:
+    - from: start.md
+      to: ~/work/start.md
     - from: index.html
       to: ~/.local/share/job-sample/example/index.html
     - from: dawn.svg
@@ -78,7 +80,7 @@ checks:
           'on': 'hyperframes-telemetry: broken'
       fix: 'In the machine run `hyperframes telemetry disable`.'
     - name: encoder-ready
-      summary: 'Whether FFmpeg and FFprobe answer.'
+      summary: 'Whether FFmpeg makes a film and FFprobe counts its frames.'
       read: [job-check, encoder-ready]
       values:
           ok: 'encoder-ready: works'

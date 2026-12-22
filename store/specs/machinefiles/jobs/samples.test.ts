@@ -23,6 +23,9 @@ function guest() {
     return { bin, fake, home, run, sample };
 }
 
+// value: an FFmpeg that writes the film it is asked for, and none when it only decodes one.
+const film = 'for last; do :; done; test "$last" = - || echo film > "$last"';
+
 function installer(name: string) {
     return readFileSync(join(plugins, name, 'scripts/install.sh'), 'utf8');
 }
@@ -40,7 +43,7 @@ describe('samples', () => {
         const script = readFileSync(join(plugins, 'video-sample/render.sh'), 'utf8');
         fake('hyperframes', 'touch preview.mp4; echo \'{"ok":true,"enabled":false}\'');
         fake('jq', 'cat >/dev/null');
-        fake('ffmpeg', 'exit 0');
+        fake('ffmpeg', film);
         fake('ffprobe', `echo ${String(frames)}`);
         const receipt = join(sample, 'frames.txt');
 
@@ -55,7 +58,7 @@ describe('samples', () => {
         const script = readFileSync(join(plugins, 'video-sample/render.sh'), 'utf8');
         fake('hyperframes', 'touch preview.mp4');
         fake('jq', 'exit 0');
-        fake('ffmpeg', 'exit 0');
+        fake('ffmpeg', film);
         fake('ffprobe', 'echo 96');
         const receipt = join(sample, 'frames.txt');
         expect(run(script)).toBe(0);
@@ -65,7 +68,7 @@ describe('samples', () => {
         // Then - a rerun cannot show stale success
         expect(run(script)).not.toBe(0);
         expect(existsSync(receipt)).toBe(false);
-        expect(existsSync(join(sample, 'preview.mp4'))).toBe(tool === 'ffmpeg');
+        expect(existsSync(join(sample, 'preview.mp4'))).toBe(false);
     });
 
     test('job commands disable telemetry without replacing settings', () => {
@@ -154,5 +157,39 @@ chmod +x "$2/rtk"`,
         // Then - nothing Spwn places is in the folder a person deletes, and the script makes that folder again
         expect(manifest).not.toContain('work/sample');
         expect(script).toContain('mkdir -p "$HOME/work/sample"');
+        expect(manifest).toContain('to: ~/work/start.md');
+    });
+
+    test.each([
+        ['developer', 'developer-sample/run.sh', 'git'],
+        ['customer-support', 'support-sample/run.sh', 'jq'],
+        ['data-analyst', 'notebook-sample/notebook.sh', 'duckdb'],
+        ['bookkeeper', 'bookkeeper-sample/run.sh', 'soffice'],
+        ['video-editor', 'video-sample/render.sh', 'ffmpeg'],
+    ])('the %s sample gives its tools a home of their own', (_job, path, first) => {
+        // Given - the first tool noting the home it is given, then stopping the sample
+        const { fake, home, run } = guest();
+        const notes = join(home, 'notes');
+        fake(first, `echo "$HOME" >> ${notes}; exit 1`);
+        fake('jupyter-lab', 'exit 0');
+
+        // Then - it is not shown the home of the person, and its own is gone at the end
+        const script = readFileSync(join(plugins, path), 'utf8');
+        expect(run(script)).not.toBe(0);
+        const given = readFileSync(notes, 'utf8').trim().split('\n');
+        expect(given.filter((one) => one.startsWith(home) || existsSync(one))).toStrictEqual([]);
+    });
+
+    test('every job opens on one page, with the same first steps and its own next ones', () => {
+        // Given - the first page of each job
+        const pages = ['developer', 'support', 'notebook', 'bookkeeper', 'video'].map((name) =>
+            readFileSync(join(plugins, `${name}-sample/start.md`), 'utf8').split('\n## '),
+        );
+
+        // Then - all say that own work waits for the sign-in and show the sample, then each has its part
+        expect(new Set(pages.map(([first = '']) => first.trim())).size).toBe(1);
+        expect(pages[0]?.[0]).toContain('Your own work waits for one thing: Claude signed in');
+        expect(pages[0]?.[0]).toContain('job-sample');
+        expect(new Set(pages.map(([, own]) => own)).size).toBe(5);
     });
 });

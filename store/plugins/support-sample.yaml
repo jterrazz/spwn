@@ -3,6 +3,8 @@ summary: Support skills and a local queue of three tickets.
 requires:
     - '@spwn/job-agent-browser'
 files:
+    - from: start.md
+      to: ~/work/start.md
     - from: run.sh
       to: ~/.local/share/job-sample/run.sh
 skills:

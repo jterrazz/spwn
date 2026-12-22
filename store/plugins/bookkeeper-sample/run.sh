@@ -2,6 +2,10 @@ set -eu
 umask 077
 mkdir -p "$HOME/work/sample"
 cd "$HOME/work/sample"
+# invariant: the tools of a sample are given a home of their own, so no setting or startup file of the person's is read.
+room=$(mktemp -d /tmp/job-sample.XXXXXX)
+trap 'rm -rf -- "$room"' EXIT
+export HOME="$room"
 printf '%s\n' 'Downloads: Ubuntu selects signed packages at plan time. The browser archive uses a locally pinned hash.'
 printf 'reference,cents\n101,1200\n102,750\n103,2000\n' > statement.csv
 printf 'reference,cents\n101,1200\n102,700\n104,500\n' > receipts.csv

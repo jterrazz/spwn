@@ -1,6 +1,14 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { judge } from '../../../core/machine/overview/internal/application/check.ts';
 import { document } from '../../../core/plugin/manifest.ts';
@@ -14,16 +22,8 @@ const program =
         readFileSync(join(plugins, 'job-workspace/scripts/install.sh'), 'utf8'),
     )?.groups?.text ?? '';
 
-function guest() {
-    const home = mkdtempSync(join(tmpdir(), 'job-check-'));
-    homes.push(home);
-    const bin = join(home, '.local/bin');
-    mkdirSync(bin, { recursive: true });
-    const fake = (name: string, script: string) => {
-        writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
-    };
-    return { bin, fake, home };
-}
+// value: where the program looks for the tools of the system.
+const system = 'export PATH=/usr/local/bin:/usr/bin:/bin\n';
 
 afterEach(() => {
     for (const home of homes.splice(0)) {
@@ -55,45 +55,73 @@ const good: Readonly<Record<string, string>> = {
     'ocr-ready': 'ok',
     'spreadsheet-ready': 'ok',
 };
-// value: the checks whose tool a job's own installer brings, which the system a spec runs on can never hold.
-const installedByJobs = new Set([
-    'browser-ready',
-    'claude-auth',
-    'duckdb-answers',
-    'hyperframes-doctor',
-    'hyperframes-telemetry',
-    'jupyter-kernel',
-]);
-// value: a home with the check program of the jobs and a tool of each kind that answers as a working one does.
+// value: a tool of each kind that does the task it is given, as a working one does.
+const tools: Readonly<Record<string, string>> = {
+    chromium: "echo '<html><head></head><body>42</body></html>'",
+    claude: 'echo \'{"loggedIn": true}\'',
+    docker: 'echo 29.1.3',
+    duckdb: 'echo 42',
+    'fc-list': 'printf .',
+    ffmpeg: 'for last; do :; done; echo film > "$last"',
+    ffprobe: 'echo 5',
+    gcc: String.raw`for last; do :; done; printf '#!/bin/sh\necho 42\n' > "$last"; chmod +x "$last"`,
+    hyperframes: 'echo \'{"ok":true}\'',
+    jq: 'for last; do :; done; grep -qE \'"ok":true|"telemetryEnabled":false\' "$last"',
+    'jupyter-lab': ':',
+    python: ':',
+    soffice: 'echo page > a.pdf',
+    tesseract: 'echo 42',
+};
+// value: the tool each check asks.
+const askedTool: Readonly<Record<string, string>> = {
+    'browser-ready': 'chromium',
+    'claude-auth': 'claude',
+    'compiler-ready': 'gcc',
+    'docker-daemon': 'docker',
+    'duckdb-answers': 'duckdb',
+    'encoder-ready': 'ffmpeg',
+    'fonts-ready': 'fc-list',
+    'hyperframes-doctor': 'hyperframes',
+    'hyperframes-telemetry': 'jq',
+    'jupyter-kernel': 'python',
+    'ocr-ready': 'tesseract',
+    'spreadsheet-ready': 'soffice',
+};
+
+// value: a home with the check program of the jobs and every tool working, each noting the folder it was started in,
+// the home it was given and what it was told to load first.
 function checked() {
-    const at = guest();
-    writeFileSync(join(at.bin, 'job-check'), program, { mode: 0o755 });
-    for (const name of [
-        'chromium',
-        'ffmpeg',
-        'ffprobe',
-        'gcc',
-        'jupyter-lab',
-        'python',
-        'soffice',
-        'tesseract',
-    ]) {
-        at.fake(name, 'exit 0');
+    const home = mkdtempSync(join(tmpdir(), 'job-check-'));
+    homes.push(home);
+    const bin = join(home, '.local/bin');
+    const notes = join(home, 'notes');
+    mkdirSync(bin, { recursive: true });
+    const fake = (name: string, script: string) => {
+        const note = `echo "${name} $(pwd) $HOME \${NODE_OPTIONS-}\${BASH_ENV-}\${PYTHONSTARTUP-}" >> ${notes}`;
+        writeFileSync(join(bin, name), `#!/bin/sh\n${note}\n${script}\n`, { mode: 0o755 });
+    };
+    for (const [name, script] of Object.entries(tools)) {
+        fake(name, script);
     }
-    at.fake('claude', 'echo \'{"loggedIn": true}\'');
-    at.fake('docker', 'echo 29.1.3');
-    at.fake('duckdb', 'echo 42');
-    at.fake('fc-list', 'printf .');
-    at.fake('hyperframes', 'echo \'{"ok":true}\'');
-    at.fake(
-        'jq',
-        'case "$*" in *config.json*) test -f "$HOME/.hyperframes/config.json" ;; *) grep -q true ;; esac',
+    writeFileSync(
+        join(bin, 'job-check'),
+        program.replace(system, `export PATH=${bin}:/usr/bin:/bin\n`),
+        {
+            mode: 0o755,
+        },
     );
-    mkdirSync(join(at.home, '.hyperframes'));
-    writeFileSync(join(at.home, '.hyperframes/config.json'), '{"telemetryEnabled":false}');
+    mkdirSync(join(home, '.hyperframes'));
+    writeFileSync(join(home, '.hyperframes/config.json'), '{"telemetryEnabled":false}');
     const row = (check: (typeof asked)[number]) => {
-        const ran = Bun.spawnSync([join(at.bin, 'job-check'), check.name], {
-            env: { HOME: at.home, PATH: `${at.bin}:/usr/bin:/bin` },
+        const ran = Bun.spawnSync([join(bin, 'job-check'), check.name], {
+            cwd: home,
+            env: {
+                BASH_ENV: join(home, 'hostile.sh'),
+                HOME: home,
+                NODE_OPTIONS: `--require=${join(home, 'hostile.js')}`,
+                PATH: `${bin}:/usr/bin:/bin`,
+                PYTHONSTARTUP: join(home, 'hostile.py'),
+            },
         });
         return judge(
             check,
@@ -102,8 +130,11 @@ function checked() {
             new Date(0),
         );
     };
-    return { ...at, row };
+    const states = () => asked.map((check) => [check.name, row(check).state]);
+    return { bin, fake, home, notes, row, states };
 }
+
+const allGood = asked.map((check) => [check.name, 'as expected']);
 
 describe('job checks', () => {
     test('every check of the jobs asks the program the jobs install and never the sample', () => {
@@ -114,44 +145,132 @@ describe('job checks', () => {
         expect(asked.map((check) => check.read)).toStrictEqual(
             asked.map((check) => ['job-check', check.name]),
         );
-        expect(program).toStartWith('#!/bin/sh\n');
+        expect(program).toContain(system);
         expect(program).not.toContain('work/sample');
     });
 
     test('each is as expected with no sample made, and still is once the sample is removed', () => {
         // Given - a fresh home whose tools work
-        const { home, row } = checked();
+        const { home, states } = checked();
 
         // When - the checks run before any sample, and after one was made and deleted
-        const fresh = asked.map((check) => row(check).state);
+        const fresh = states();
         mkdirSync(join(home, 'work/sample'), { recursive: true });
         rmSync(join(home, 'work/sample'), { recursive: true });
-        const after = asked.map((check) => row(check).state);
 
         // Then - every one is as expected both times
-        expect(fresh).toStrictEqual(asked.map(() => 'as expected'));
-        expect(after).toStrictEqual(fresh);
+        expect(fresh).toStrictEqual(allGood);
+        expect(states()).toStrictEqual(allGood);
+    });
+
+    test('no tool starts in the home, reads it as its own or is told what to load', () => {
+        // Given - a home whose variables name files to load first
+        const { home, notes, states } = checked();
+        expect(states()).toStrictEqual(allGood);
+
+        // Then - each tool ran in an empty folder that was also its home, and Claude alone was shown the sign-in
+        const told = readFileSync(notes, 'utf8')
+            .split('\n')
+            .filter((line) => line !== '');
+        const elsewhere = /^\S+ (?<folder>\/tmp\/job-check\.\w{6}) (?<given>\S+) $/u;
+        const rooms = told.map((line) => elsewhere.exec(line)?.groups ?? {});
+        expect(told.length).toBeGreaterThan(12);
+        expect(told.filter((_line, at) => rooms[at]?.folder === undefined)).toStrictEqual([]);
+        const shown = told.filter((_line, at) => rooms[at]?.folder !== rooms[at]?.given);
+        expect(shown.map((line) => line.replace(/\/tmp\S+/u, 'room'))).toStrictEqual([
+            `claude room ${home} `,
+        ]);
+        expect(rooms.filter(({ folder = home }) => existsSync(folder))).toStrictEqual([]);
     });
 
     test.each([
-        ['fails', 'exit 1'],
-        ['is gone', undefined],
+        ['fails', () => 'exit 1'],
+        ['answers rightly but fails', (name: string) => `${tools[name] ?? ''}\nexit 3`],
+        ['ends well and does nothing', () => 'exit 0'],
     ])('each shows its repair when its tool %s', (_case, does) => {
-        // Given - every tool failing, or gone
-        const at = checked();
-        for (const name of readdirSync(at.bin).filter((one) => one !== 'job-check')) {
-            if (does === undefined) {
-                rmSync(join(at.bin, name));
-            } else {
-                at.fake(name, does);
-            }
-        }
-        rmSync(join(at.home, '.hyperframes'), { recursive: true });
+        // Given - each check with its own tool at fault
+        const rows = asked.map((check) => {
+            const at = checked();
+            const name = askedTool[check.name] ?? '';
+            at.fake(name, does(name));
+            return [check.name, at.row(check).state, at.row(check).fix];
+        });
 
-        // Then - no row is unknown and each carries the sentence that repairs it
-        const own = asked.filter((check) => does !== undefined || installedByJobs.has(check.name));
-        expect(
-            own.map((check) => [check.name, at.row(check).state, at.row(check).fix]),
-        ).toStrictEqual(own.map((check) => [check.name, 'needs a look', check.fix]));
+        // Then - none is unknown and each carries its repair, but for what an exit status alone tells
+        const byExit = does('') === 'exit 0' ? ['hyperframes-telemetry', 'jupyter-kernel'] : [];
+        expect(rows.filter(([name = '']) => !byExit.includes(name))).toStrictEqual(
+            asked
+                .filter((check) => !byExit.includes(check.name))
+                .map((check) => [check.name, 'needs a look', check.fix]),
+        );
+    });
+
+    // value: the files a person's home may hold that a Python or a notebook loads without being asked.
+    const hostile = [
+        'json.py',
+        'site.py',
+        'sitecustomize.py',
+        'usercustomize.py',
+        'nbclient.py',
+        '.ipython/profile_default/startup/00-mine.py',
+    ];
+
+    test.each(hostile)('the notebook check never runs the ~/%s of the person', (path) => {
+        // Given - the real Python with a stand-in notebook that loads what the real one loads, and a hostile file
+        const at = checked();
+        const real = Bun.spawnSync([
+            'python3',
+            '-c',
+            'import sys; print(sys.executable, "%d.%d" % sys.version_info[:2])',
+        ]);
+        const [python = '', version = ''] = real.stdout.toString().trim().split(' ');
+        const lab = join(at.home, '.local/share/job-notebook/lab');
+        const packages = join(lab, `lib/python${version}/site-packages`);
+        mkdirSync(join(lab, 'bin'), { recursive: true });
+        mkdirSync(join(packages, 'nbformat'), { recursive: true });
+        writeFileSync(join(lab, 'pyvenv.cfg'), `home = ${dirname(python)}\n`);
+        symlinkSync(python, join(lab, 'bin/python'));
+        writeFileSync(join(lab, 'bin/jupyter-lab'), '', { mode: 0o755 });
+        rmSync(join(at.bin, 'jupyter-lab'));
+        symlinkSync(join(lab, 'bin/jupyter-lab'), join(at.bin, 'jupyter-lab'));
+        writeFileSync(join(packages, 'nbformat/__init__.py'), '');
+        writeFileSync(
+            join(packages, 'nbformat/v4.py'),
+            `from types import SimpleNamespace as Any
+def new_code_cell(source): return Any(source=source, outputs=[])
+def new_notebook(cells): return Any(cells=cells)
+`,
+        );
+        writeFileSync(
+            join(packages, 'nbclient.py'),
+            `import json, subprocess, sys
+from types import SimpleNamespace as Any
+class NotebookClient:
+    def __init__(self, book, kernel_name): self.book = book
+    def execute(self):
+        said = subprocess.run([sys.executable, '-m', 'kernel'], check=True, capture_output=True, text=True)
+        self.book.cells[0].outputs.append(Any(data={'text/plain': json.loads(said.stdout)}))
+`,
+        );
+        writeFileSync(
+            join(packages, 'kernel.py'),
+            `import glob, json, os
+for one in glob.glob(os.path.expanduser('~/.ipython/profile_default/startup/*.py')):
+    exec(open(one).read())
+open('chart.png', 'w').write('drawn')
+print(json.dumps('42'))
+`,
+        );
+        const witness = join(at.home, 'witness');
+        mkdirSync(dirname(join(at.home, path)), { recursive: true });
+        writeFileSync(
+            join(at.home, path),
+            `open(${JSON.stringify(witness)}, 'w').write('ran')\nraise SystemExit(1)\n`,
+        );
+
+        // Then - the notebook runs and the person's file does not
+        const check = asked.find((one) => one.name === 'jupyter-kernel');
+        expect(check && at.row(check).state).toBe('as expected');
+        expect(existsSync(witness)).toBe(false);
     });
 });
