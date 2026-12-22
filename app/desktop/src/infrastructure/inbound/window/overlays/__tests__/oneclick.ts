@@ -3,6 +3,7 @@ import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
+import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
 
 const file = '@spwn/developer';
@@ -60,14 +61,46 @@ function explanation(key: string, fault: string, changed: boolean) {
         size: { cpus: 2, memory: '4G', disk: '64G' },
         image: '@spwn/ubuntu',
         plugins: changed ? ['@spwn/other'] : ['@spwn/ruff'],
-        packs: fault.startsWith('packs') ? ['@spwn/agent-base'] : [],
+        packs: /^(?:packs|foreseen)/u.test(fault) ? ['@spwn/agent-base'] : [],
     };
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }
 
+// value: the computers whose owner signed in to Claude in their terminal.
+export const signedIn = new Set<string>();
+
+// value: how the engine says a job, its sample and its skills, and an older one that serves only what it names.
+function shown(fault: string) {
+    const names = ['@spwn/ruff'];
+    return ['held', 'sign-in'].includes(fault)
+        ? {
+              names,
+              start: { waits: ['claude'], sample: 'Fixes a small program.' },
+              skills: [{ name: 'review', summary: 'Review a change before it ships.' }],
+          }
+        : { names };
+}
+
+const claude = {
+    kind: 'check',
+    item: 'claude-auth',
+    state: 'needs a look',
+    have: 'signed-out',
+    want: 'signed-in',
+    fix: 'In the machine run `claude auth login`.',
+};
+
 function checks(fault: string, machine: string) {
     if (fault === 'unverified') {
         return { machine, rows: [], verdict: { says: '1 not read', differ: 0, unread: 1 } };
+    }
+    if (fault === 'sign-in') {
+        const says = signedIn.has(machine) ? 'In order' : '1 differs';
+        const rows = [
+            { kind: 'item', item: 'ruff', state: 'present' },
+            ...(signedIn.has(machine) ? [] : [claude]),
+        ];
+        return { machine, rows, verdict: { says, differ: rows.length - 1, unread: 0 } };
     }
     const item =
         fault === 'only checks'
@@ -76,25 +109,30 @@ function checks(fault: string, machine: string) {
     return { machine, rows: [item], verdict: { says: 'In order', differ: 0, unread: 0 } };
 }
 
-function installed(plan: ReturnType<typeof planOf>, fault: string) {
+function installed(plan: { readonly steps: readonly (typeof step)[] }, fault: string) {
     return {
         ...plan,
         digest: fault === 'digest' ? 'aaaaaaaaaaaaaaaa' : digest,
-        steps: fault === 'incomplete' ? [] : [{ key: step.key, does: step.does, output: '' }],
+        steps:
+            fault === 'incomplete'
+                ? []
+                : plan.steps.map(({ key, does }) => ({ key, does, output: '' })),
     };
 }
 
+const item = { name: file, summary: 'Build software.', icon: 'code', proof: 'preview' };
+const kinds = [{ kind: 'machinefile', files: [item] }];
+
 function replyTo(fault: string) {
-    const item = { name: file, summary: 'Build software.', icon: 'code', proof: 'preview' };
-    const kinds = [{ kind: 'machinefile', files: [item] }];
     const guest = { name: 'Lab', id: 'lab-2', state: 'stopped' };
     const op = { ...claim, state: 'done', ended: 3 };
-    const plan = planOf(guest.id, fault);
+    const plan = { ...planOf(guest.id, fault), ...stepsOf(fault) };
     let created = false;
     let applied = false;
     let reads = 0;
     const info: Record<string, () => unknown> = {
         'library.list': () => ({ sources: [{ source: 'spwn', kinds }] }),
+        'library.show': () => shown(fault),
         'devices.list': () => ({ devices: [] }),
         'engine.status': () => (fault === 'relaunch' && created ? { ...status, pid: 88 } : status),
         'images.list': () => ({ images: [{ name: 'ubuntu', system: 'linux', state: 'absent' }] }),
@@ -108,6 +146,7 @@ function replyTo(fault: string) {
         }),
         'machinefile.plan': () => plan,
         'checks.run': () => checks(fault, guest.id),
+        ...foresees(fault, () => plan, guest.id),
     };
     const reply = (call: string, key: string): unknown => {
         switch (call) {
@@ -199,8 +238,14 @@ export function workstation(fault = '', seed = 1) {
         ? [{ ...guest, name: 'Previous' }]
         : [];
     const machines = () => pair?.machines() ?? known;
+    let refused = 0;
     const silent = () => fault === 'silent' && engine.of('machines.start').length > 0;
     const act = (call: string, tell: Tell): void => {
+        if (call === 'machines.create' && fault === 'foreseen stale' && refused === 0) {
+            refused += 1;
+            tell({ failure: { code: 'machine.preview-unread', when: 'Not shown here' } });
+            return;
+        }
         if (call === 'machines.create') {
             tell({ operation: claim });
         }
@@ -217,7 +262,9 @@ export function workstation(fault = '', seed = 1) {
         for (const one of engine.of('operations.watch')) {
             one.tell(line({ each: op }));
         }
-        tell({ answer });
+        if (call !== 'machines.create' || fault !== 'unanswered') {
+            tell({ answer });
+        }
     };
     const transport: Transport = (call, input, heard, word) => {
         const stop = engine.transport(call, input, heard, word);

@@ -1,8 +1,10 @@
 import type { Disk } from './exposed.ts';
+import type { Plan } from './plan.ts';
 import type { Served } from './read.ts';
 import type { SettingLevel } from './scope.ts';
 
 export type { Disk, Image, Leftover } from './exposed.ts';
+export type { Plan } from './plan.ts';
 
 export type System = 'linux' | 'macos';
 
@@ -128,14 +130,6 @@ export type Drift = {
 
 // value: a program installed by hand that the Machinefile does not declare.
 export type Extra = { readonly have: string; readonly name: string };
-
-// value: the plan an apply would run on one machine, as the engine read it: each step in its words, and the digest that
-// value: names this plan alone, which the apply is then handed so that only the plan shown runs.
-export type Plan = {
-    readonly keys?: readonly string[];
-    readonly digest: string;
-    readonly steps: readonly string[];
-};
 
 // value: the Machinefile one machine follows, as its tab reads it: the file, whether the machine matches it, its
 // value: checks, the programs that differ and the ones installed by hand.

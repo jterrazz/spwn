@@ -1,6 +1,7 @@
 import { button, content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { checking } from '../next.ts';
 import { spawn } from './pressed.tsx';
 
@@ -14,7 +15,7 @@ describe('progress', () => {
             // Then - the whole list ran once
             const ran = ['machines.create', 'machines.start', 'machinefile.apply', 'checks.run'];
             expect(ran.map((call) => engine.of(call).length)).toStrictEqual([1, 1, 1, 1]);
-            expect(header).toContain('Ready · Installed ruff');
+            expect(header).toContain('Ready.');
         },
     );
 
@@ -52,17 +53,25 @@ describe('progress', () => {
     });
 
     test('a list that does not come back pauses in plain words and asks nothing of the guest', async () => {
-        // Given - an engine that starts the computer and then stops listing any
-        const { engine, header } = await spawn('silent', async (visitor, { time }) => {
+        // Given - an engine that starts the computer, stops listing any, then lists them again
+        let held = '';
+        const { engine, header } = await spawn('silent', async (visitor, { time, ...one }) => {
             await visitor.see(content('Preparing the installation'));
             time.pass(32_000);
+            await visitor.see(content('Paused', { exact: true }));
+            held = document.querySelector('main .setup-overview')?.textContent ?? '';
+            time.pass(1000);
+            const guest = { id: 'lab-2', name: 'Lab', state: 'running' };
+            one.engine
+                .of('machines.watch')
+                .at(-1)
+                ?.tell(line({ each: { machines: [guest] } }));
             await visitor.see(button('Continue'));
         });
 
-        // Then - no act on the old list
-        expect(header).toContain(
-            'Paused · Spwn could not read the list of computers againContinue',
-        );
+        // Then - the notice of the list has the one button until it is back, and no act used the old list
+        expect(held).not.toContain('Continue');
+        expect(header).toContain('Paused · The list of computers is backContinue');
         expect(engine.of('machinefile.apply')).toHaveLength(0);
         expect(engine.of('checks.run')).toHaveLength(0);
     });

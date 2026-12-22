@@ -13,7 +13,7 @@ use tauri::State;
 // value: the reads used by the Guide, fleet, extensions, checks, rules, upkeep, journal and linked routes.
 // invariant: this list is written by hand, name by name: a call is read here only once its contract is marked `reads`
 // and some code of the window asks it, and no pattern, prefix or generated list ever adds one.
-pub const ASKED: [&str; 31] = [
+pub const ASKED: [&str; 34] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -33,9 +33,12 @@ pub const ASKED: [&str; 31] = [
     "hypervisor.show",
     "images.list",
     "library.list",
+    "library.show",
+    "machinefile.covered",
     "machinefile.explain",
     "machinefile.list",
     "machinefile.plan",
+    "machinefile.preview",
     "machines.show",
     "machines.watch",
     "navigation.read",
@@ -103,7 +106,7 @@ pub const HOLDS: [(&str, &[&str]); 28] = [
     ("images.update", &["image", "unproved"]),
     ("machinefile.apply", &["machine", "only", "remove", "seen"]),
     ("machinefile.follow", &["machinefile"]),
-    ("machines.create", &["cpus", "disk", "from", "image", "memory", "name"]),
+    ("machines.create", &["cpus", "disk", "from", "image", "memory", "name", "press", "preview"]),
     ("machines.delete", &["name"]),
     ("machines.keep", &["machine"]),
     ("machines.restart", &[]),
@@ -221,6 +224,47 @@ pub fn socket_path() -> PathBuf {
     PathBuf::from(env::var_os("HOME").unwrap_or_default()).join(UNDER_HOME)
 }
 
+// invariant: a file the window names is one of the Library, `name` or `@source/name`, never a path of this Mac.
+fn in_library(file: &str) -> bool {
+    let mut names = file.split('/');
+    let first = names.next().unwrap_or_default();
+    let part = |name: &str| !name.is_empty() && !name.starts_with('.') && !name.contains('\\');
+    if let Some(source) = first.strip_prefix('@') {
+        part(source) && names.next().is_some_and(part) && names.next().is_none()
+    } else {
+        part(first) && names.next().is_none()
+    }
+}
+
+// invariant: an input holds every key it must, no key outside those it may, and no value that is empty or not a word.
+fn holds(input: &Value, must: &[&str], may: &[&str]) -> bool {
+    input.as_object().is_some_and(|fields| {
+        must.iter().all(|key| fields.contains_key(*key))
+            && fields.iter().all(|(key, value)| {
+                (must.contains(&key.as_str()) || may.contains(&key.as_str()))
+                    && value.as_str().is_some_and(|word| !word.trim().is_empty())
+            })
+    })
+}
+
+// value: the word of one press, as the window makes it: sixteen random bytes in hexadecimal.
+fn pressed(input: &Value) -> bool {
+    input["press"].as_str().is_some_and(|word| word.len() == 32 && word.bytes().all(|one| matches!(one, b'0'..=b'9' | b'a'..=b'f')))
+}
+
+// invariant: a machine is made of one image or one file of the Library, with the sizes the sheet drew. A preview goes
+// with the word of its press, and never with an image typed over the one it showed.
+fn created(input: &Value) -> bool {
+    let sizes = ["cpus", "memory", "disk"];
+    if input.get("preview").is_some() || input.get("press").is_some() {
+        return holds(input, &["name", "from", "preview", "press"], &sizes) && input["from"].as_str().is_some_and(in_library) && pressed(input);
+    }
+    match input.get("from") {
+        Some(from) => holds(input, &["name", "from"], &["image", "cpus", "memory", "disk"]) && from.as_str().is_some_and(in_library),
+        None => holds(input, &["name", "image"], &sizes),
+    }
+}
+
 // invariant: a call is asked only by one of the names of `ASKED`, `LIFE`, `OWN`, `OPERATIONS`, `TOLD`, `FLEET_ACTS`, or
 // `WINDOW_ACTS` while the pages of the program declare it in `ACTS`, with an input that is an object; a read and a tell
 // invariant: carry no word. Window acts take only the form of approval their contract permits.
@@ -248,16 +292,7 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         return Some(format!("the input of {call} is not an object"));
     }
     if call == "machinefile.explain" {
-        let library = input["file"].as_str().is_some_and(|file| {
-            let mut names = file.split('/');
-            let first = names.next().unwrap_or_default();
-            let part = |name: &str| !name.is_empty() && !name.starts_with('.') && !name.contains('\\');
-            if let Some(source) = first.strip_prefix('@') {
-                part(source) && names.next().is_some_and(part) && names.next().is_none()
-            } else {
-                part(first) && names.next().is_none()
-            }
-        });
+        let library = input["file"].as_str().is_some_and(in_library);
         let built_in = input["file"].as_str().is_some_and(|file| file.starts_with("@spwn/"));
         let preview = match input["key"].as_str() {
             Some("image" | "size") => true,
@@ -267,6 +302,14 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         if !library || input["machine"] != "This Mac" || !preview || input.as_object().is_none_or(|fields| fields.len() != 3) {
             return Some(String::from("Only Library sizes, images and built-in tool lists can be read"));
         }
+    }
+    if call == "machinefile.preview"
+        && !(input["machinefile"].as_str().is_some_and(in_library) && holds(input, &["machinefile", "system"], &["release"]))
+    {
+        return Some(String::from("Only a Machinefile of the Library can be previewed"));
+    }
+    if call == "machinefile.covered" && !(holds(input, &["machine", "preview", "press"], &[]) && pressed(input)) {
+        return Some(String::from("Only the preview of one press can be compared"));
     }
     if let Some(refused) = unasked(call, input, word) {
         return Some(refused);
@@ -284,6 +327,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
         }
         if word.target.is_some() {
             return Some(String::from("machines.create takes no target"));
+        }
+        if !created(input) {
+            return Some(String::from("machines.create takes only what the sheet showed"));
         }
     }
     let valid = match call {

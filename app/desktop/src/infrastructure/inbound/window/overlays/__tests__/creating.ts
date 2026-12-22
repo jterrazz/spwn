@@ -6,7 +6,7 @@ import { later } from './later.ts';
 export function libraryEngine(name: string) {
     const engine = holding();
     const second = Promise.withResolvers<undefined>();
-    const files = [{ name, summary: 'Web' }];
+    const files = [{ name, summary: 'A site to try' }];
     const sources = [{ source: 'yours', kinds: [{ kind: 'machinefile', files }] }];
     const fleet = engineFleet({
         acts: actsOf(),

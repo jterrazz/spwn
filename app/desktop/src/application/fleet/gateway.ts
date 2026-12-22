@@ -8,6 +8,7 @@ import type {
     Serving,
     Storage,
 } from './exposed.ts';
+import type { Foreseen } from './foreseen.ts';
 import type {
     Call,
     Device,
@@ -30,6 +31,18 @@ import type {
     ThisDevice,
 } from './model.ts';
 import type { Attempt, Follow, Served, Waiting } from './read.ts';
+
+// value: an account a computer is ready to use and nobody signed in to yet, with the command its own check gives.
+export type SignIn = { readonly name: string; readonly command?: string };
+
+// value: what the Library says of one file beyond its line: what it names, what it can do, the accounts its own work
+// value: waits for and what its sample does before any of them. An older engine leaves the last three out.
+export type About = {
+    readonly names: readonly string[];
+    readonly sample?: string;
+    readonly skills: readonly { readonly name: string; readonly summary: string }[];
+    readonly waits: readonly string[];
+};
 
 // value: what the owner answered a confirmation: the yes, or the name typed for an act that asks one.
 export type Answer = { readonly kind: 'typed'; readonly name: string } | { readonly kind: 'yes' };
@@ -55,6 +68,7 @@ export type Ran =
               readonly machine: string;
               readonly ready: boolean;
               readonly installed: readonly string[];
+              readonly waits?: readonly SignIn[];
           };
       }
     | {
@@ -62,6 +76,8 @@ export type Ran =
           readonly completed?: number;
           readonly unfollowed?: true;
           readonly offer?: Offer;
+          // value: nothing was made: what the owner was shown is not what the engine holds, and is read again.
+          readonly stale?: true;
           // value: refused before it was sent, on a list not read again: the same act may pass once it is.
           readonly old?: true;
           readonly kind: 'refused';
@@ -90,11 +106,7 @@ export type Choice = {
 export type CreationDefaults = Partial<Record<'cpus' | 'disk' | 'image' | 'memory', string>>;
 export type Guest = { readonly id: string; readonly name: string; readonly state: string };
 export type Tool = { readonly name: string; readonly version?: string; readonly via?: string };
-// value: what one step of a plan is for: the plugin it installs when it only installs one, and the engine's sentence.
-// invariant: words for the owner alone. Only `installation` can match what a press approved.
-export type Part = { readonly says: string; readonly plugin?: string; readonly version?: string };
 export type Preview = Plan & {
-    readonly holds?: { readonly file: string | undefined; readonly parts: readonly Part[] };
     readonly installation?: {
         readonly file: string;
         readonly machine: string;
@@ -107,11 +119,24 @@ export type Job = {
     readonly defaults: CreationDefaults;
     readonly tools: readonly Tool[];
     readonly packs: readonly string[];
+    readonly foreseen?: Foreseen | undefined;
+};
+// value: the real plan of a computer held to the preview it was created with, and each difference in the engine's words.
+export type Covered = {
+    readonly covered: boolean;
+    readonly differences: readonly string[];
+    readonly plan: Preview;
 };
 export type Progress = (operation: Operation, index: number) => void;
 export type Fleet = {
     readonly job?: (file: string) => Promise<Job | undefined>;
     readonly verify?: (job: Job, guest: Guest, claim: Operation) => Promise<boolean>;
+    readonly covered?: (
+        machine: string,
+        seen: { readonly digest: string; readonly press: string },
+        attempt?: Attempt,
+    ) => Promise<Covered>;
+    readonly about?: (file: string) => Follow<About>;
     readonly defaults?: (file: string) => Follow<CreationDefaults>;
     readonly rulesFor?: (id: string) => Follow<Served<Rules>>;
     readonly accounts: (place: string) => Follow<Served<readonly Account[]>>;

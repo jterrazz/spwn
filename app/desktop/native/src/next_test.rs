@@ -142,11 +142,14 @@ fn the_process_lets_through_exactly_the_calls_it_names() {
             "images.update",
             "journal.show",
             "library.list",
+            "library.show",
             "machinefile.apply",
+            "machinefile.covered",
             "machinefile.explain",
             "machinefile.follow",
             "machinefile.list",
             "machinefile.plan",
+            "machinefile.preview",
             "machines.create",
             "machines.delete",
             "machines.keep",
@@ -289,6 +292,40 @@ fn creation_needs_a_word_and_pairing_never_leaves() {
     assert_eq!(refusal("machines.create", &input, &Word::default()), Some(String::from("machines.create requires confirmation")));
     let typed = Word { confirmed: false, target: None, typed: Some(String::from("dev")) };
     assert_eq!(refusal("devices.pair", &json!({ "name": "dev" }), &typed), Some(String::from("devices.pair is no call this desktop asks the engine")));
+}
+
+// invariant: a creation leaves with what its sheet showed and nothing more.
+#[test]
+fn a_creation_carries_only_what_its_sheet_showed() {
+    let yes = Word { confirmed: true, target: None, typed: None };
+    let press = "0123456789abcdef0123456789abcdef";
+    let leaves = |input: Value| refusal("machines.create", &input, &yes).is_none();
+    assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "image": "ubuntu", "cpus": "2", "memory": "4G", "disk": "64G" })));
+    assert!(leaves(json!({ "name": "dev", "from": "@spwn/web", "memory": "8G", "preview": "sha256:1", "press": press })));
+    for input in [
+        json!({ "name": "dev" }),
+        json!({ "image": "ubuntu" }),
+        json!({ "name": "dev", "from": "/etc/web.yaml" }),
+        json!({ "name": "dev", "image": "ubuntu", "mount": "/Users" }),
+        json!({ "name": "dev", "image": "ubuntu", "network": "host" }),
+        json!({ "name": "dev", "image": "ubuntu", "cpus": 2 }),
+        json!({ "name": "dev", "from": "@spwn/web", "preview": "sha256:1" }),
+        json!({ "name": "dev", "from": "@spwn/web", "press": press }),
+        json!({ "name": "dev", "from": "@spwn/web", "preview": "sha256:1", "press": "again" }),
+        json!({ "name": "dev", "from": "@spwn/web", "image": "ubuntu", "preview": "sha256:1", "press": press }),
+    ] {
+        assert!(!leaves(input.clone()), "{input}");
+    }
+}
+
+// invariant: a comparison names one machine, one preview and the word of one press.
+#[test]
+fn a_comparison_names_one_press_alone() {
+    let ask = |input: Value| refusal("machinefile.covered", &input, &Word::default()).is_none();
+    let press = "0123456789abcdef0123456789abcdef";
+    assert!(ask(json!({ "machine": "dev", "preview": "sha256:1", "press": press })));
+    assert!(!ask(json!({ "machine": "dev", "preview": "sha256:1" })));
+    assert!(!ask(json!({ "machine": "dev", "preview": "sha256:1", "press": press, "device": "mini" })));
 }
 
 // invariant: the hypervisor the window's Settings and Guide draw is asked as a read: with no word, never with one.
@@ -448,7 +485,7 @@ fn an_act_carries_its_word_to_the_engine() {
 }
 
 // value: the reads of the fleet the window asks, each of which carries no word.
-const FLEET_READS: [&str; 16] = [
+const FLEET_READS: [&str; 17] = [
     "checks.list",
     "checks.run",
     "devices.reach",
@@ -463,6 +500,7 @@ const FLEET_READS: [&str; 16] = [
     "devices.list",
     "devices.show",
     "library.list",
+    "library.show",
     "machinefile.list",
     "extensions.list",
     "permissions.list",
@@ -519,7 +557,8 @@ fn fitting(act: &str) -> Value {
         "settings.refresh" | "settings.unset" => json!({ "name": "timezone" }),
         "settings.set" => json!({ "name": "timezone", "value": "off" }),
         "upkeep.set" => json!({ "at": "03:00" }),
-        "devices.link" | "machines.create" => json!({ "name": "dev" }),
+        "devices.link" => json!({ "name": "dev" }),
+        "machines.create" => json!({ "name": "dev", "image": "ubuntu" }),
         _ => json!({}),
     }
 }
@@ -779,6 +818,18 @@ fn no_act_of_an_exposed_noun_is_a_read_and_the_vault_is_only_listed() {
             Some(format!("{call} is no call this desktop asks the engine")),
             "{call}"
         );
+    }
+}
+
+#[test]
+fn a_preview_is_read_of_a_file_of_the_library_alone() {
+    // Given - the sheet of a job
+    let ask = |file: &str| refusal("machinefile.preview", &json!({ "machinefile": file, "system": "ubuntu" }), &Word::default());
+
+    // Then - a path of this Mac stays outside this read
+    assert_eq!(ask("@spwn/developer"), None);
+    for file in ["", "/tmp/file", "../web", "@spwn/..", "@spwn/web/more", ".hidden", "machines/dev.yaml"] {
+        assert!(ask(file).is_some(), "{file}");
     }
 }
 
