@@ -32,7 +32,13 @@ function Listening({ ports }: { readonly ports: Reached['ports'] }): ReactElemen
                                 <td className="mono">{servedOf(one.program) ?? 'Unknown'}</td>
                             ) : null}
                             {names ? <td>{servedOf(one.what) ?? 'Unknown'}</td> : null}
-                            <td>{one.reach}</td>
+                            <td>
+                                {one.reach === 'needs you' ? (
+                                    <span className="reach-review">Review access</span>
+                                ) : (
+                                    one.reach
+                                )}
+                            </td>
                         </tr>
                     ))}
                 </tbody>
@@ -46,6 +52,12 @@ function Listeners({ network }: { readonly network: Reached }): ReactElement {
     const other = network.ports.filter((one) => one.reach !== 'this machine only');
     return (
         <>
+            {other.some((one) => one.reach === 'needs you') ? (
+                <p className="reach-note">
+                    Other devices may reach these ports. Check whether each program should listen on
+                    the network.
+                </p>
+            ) : null}
             {other.length > 0 ? (
                 <Listening ports={other} />
             ) : (

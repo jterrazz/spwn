@@ -394,3 +394,184 @@
     flex: 1;
     border-top: 1px dashed var(--t2);
 }
+.in .egrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 1px solid var(--hair);
+    padding-bottom: 12px;
+}
+.in .egrid .ecard {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--r-row);
+    background: transparent;
+    box-shadow: none;
+    color: var(--t2);
+}
+.in .egrid .ecard .htile {
+    width: 18px;
+    height: 18px;
+    box-shadow: none;
+    background: none;
+}
+.in .egrid .ecard .htile svg {
+    width: 16px;
+    height: 16px;
+}
+.in .egrid .ecard:hover,
+.in .egrid .ecard.on {
+    background: var(--s2);
+    color: var(--t1);
+}
+.in .egrid .ecard.on .htile {
+    color: var(--place);
+}
+.answers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 395px), 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+    align-items: start;
+}
+.answer {
+    min-width: 0;
+    display: grid;
+    gap: 18px;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--edge);
+    background: var(--surface);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+.answer .sx {
+    min-width: 0;
+}
+.open-place {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--f-title);
+    justify-self: start;
+}
+.open-place svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--t3);
+}
+.open-place:hover {
+    text-decoration: underline;
+}
+.reach-note {
+    padding: 16px;
+    color: var(--t2);
+    border-bottom: 1px solid var(--hair);
+}
+.reach-review {
+    color: var(--warn);
+}
+.vault-access {
+    display: grid;
+    gap: 12px;
+}
+.xtab > .sx:not(:has(.chart, .wgrid, .tree)),
+.xtab > .empty,
+.xtab > .vault-access {
+    width: 100%;
+    max-width: 820px;
+}
+.xtab > .sx > .blk:has(.fig),
+.answer .blk:has(.fig) {
+    padding: 28px;
+    background: var(--surface);
+}
+.xtab > .sx .row,
+.answer .sx .row {
+    min-height: 56px;
+}
+.xtab > .empty,
+.answer > .empty {
+    padding: 32px;
+}
+@container pg (max-width:700px) {
+    .in .egrid .ecard {
+        padding: 6px 8px;
+    }
+    .answer {
+        padding: 16px;
+    }
+}
+.current-load {
+    font: var(--f-verdict);
+    font-variant-numeric: tabular-nums;
+}
+.job-states {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.job-states .row {
+    padding: 24px;
+    flex-direction: column;
+    align-items: start;
+    gap: 16px;
+    box-shadow: inset 1px 0 var(--hair);
+}
+.job-states .row:first-child {
+    box-shadow: none;
+}
+.job-states .row .t2 {
+    font: var(--f-page);
+    color: var(--t1);
+}
+.sign-state .val {
+    font: var(--f-title);
+}
+.sign-state .t3 {
+    margin-left: auto;
+}
+.sign-mark,
+.awake-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--s2);
+    color: var(--t2);
+}
+.sign-mark svg {
+    width: 16px;
+    height: 16px;
+}
+.awake-mark {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+}
+.awake-mark svg {
+    width: 24px;
+    height: 24px;
+}
+.xtab > .quiet-answer,
+.answer > .quiet-answer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 40px 12px;
+    font: var(--f-title);
+    color: var(--t2);
+    background: var(--surface);
+    border-radius: var(--r-card);
+}
+.quiet-answer svg {
+    color: var(--t3);
+    width: 40px;
+    height: 40px;
+    stroke-width: 1;
+}

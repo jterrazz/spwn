@@ -157,24 +157,38 @@ function poseOf(operations: readonly Operation[], needs: Read<readonly Need[]>):
     return needs.kind === 'read' || pose === 'fill' ? pose : 'breath';
 }
 
+function connection(heard: Heard, operations: readonly Operation[]): ShellView['engine'] {
+    const line = valueOf(heard.engine) ?? { state: 'connecting' };
+    const starting = line.state === 'running' && heard.devices.kind !== 'read';
+    return {
+        ...(line.state === 'absent' ? { absent: line } : {}),
+        pose: starting ? 'breath' : poseOf(operations, heard.needs),
+        said: starting
+            ? heard.devices.kind === 'unread'
+                ? heard.devices.said
+                : 'Reading machines'
+            : engineName(line, 0),
+    };
+}
+
 export function shellOf(heard: Heard, now: number): ShellView {
     const operations = valueOf(heard.operations) ?? [];
     const running = operations.filter((one) => one.ended === undefined);
     const needs = valueOf(heard.needs) ?? [];
     const around: Around = { failing: failingOf(heard.health), heard, now, running };
-    const line = valueOf(heard.engine) ?? { state: 'connecting' };
     return {
         ...(heard.devices.kind === 'read' && heard.devices.kept
             ? { refreshing: heard.devices }
             : {}),
         devices: (valueOf(heard.devices) ?? []).map((device) => deviceOf(device, around)),
-        engine: {
-            ...(line.state === 'absent' ? { absent: line } : {}),
-            pose: poseOf(operations, heard.needs),
-            said: engineName(line, 0),
-        },
+        engine: connection(heard, operations),
+        ...(heard.extensions.kind === 'waiting' && heard.devices.kind === 'read'
+            ? { readingExtensions: true as const }
+            : {}),
         extensions: namesOf(
-            (valueOf(heard.extensions) ?? []).map((one) => ({ ...one, id: tabOf(one.id) })),
+            (valueOf(heard.extensions) ?? [])
+                .filter((one) => one.tab)
+                .map((one) => ({ ...one, id: tabOf(one.id) })),
         ),
         machinefiles: namesOf(valueOf(heard.library) ?? []),
         // value: needs not yet read are unmeasured: the badge says a dash and the ghost's name claims no count.

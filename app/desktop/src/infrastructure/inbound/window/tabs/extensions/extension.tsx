@@ -9,7 +9,7 @@ import { EmptyState } from '../../parts/empty.tsx';
 import { usePage } from '../../shell/context.tsx';
 import { tabOf } from '../../shell/modules.ts';
 import type { Tabbed, TabModule } from '../../shell/modules.ts';
-import { BODIES } from './bodies.tsx';
+import { bodyOf } from './bodies.tsx';
 import { useEditing } from './edit.tsx';
 import { Unread, Unserved } from './here.tsx';
 import type { Here } from './here.tsx';
@@ -205,7 +205,11 @@ function Bones(): ReactElement {
 }
 
 function Undrawn({ here }: { readonly here: Here }): ReactElement {
-    return <Unserved sentence={`${here.extension.summary} Unavailable on ${here.spot.name}.`} />;
+    return (
+        <Section description={here.extension.summary} title={here.extension.name}>
+            <p className="empty">{`No reading available on ${here.spot.name}.`}</p>
+        </Section>
+    );
 }
 
 function missing(id: string, extension: Extension | undefined): string {
@@ -240,7 +244,7 @@ export function ExtensionTab({
         const edit = (opener: HTMLElement): void => {
             editing.open({ extension, level: ownLevel(spot, deviceOnly) }, opener);
         };
-        const Body = BODIES[id];
+        const Body = bodyOf(id);
         const here: Here = { extension, held, resolved, spot };
         const unset = servedOf(extension.levels) !== undefined && resolved === undefined;
         drawn = unset ? (

@@ -119,9 +119,17 @@ export async function nightOf(
     nightly: string,
 ): Promise<{ readonly nightly?: string; readonly left?: Notice[] }> {
     const kept = await historyOf(nightDocument, context, machine, nights);
-    const left = kept.at(-1)?.left ?? [];
+    const latest = kept.at(-1);
+    const left = [...(latest?.left ?? [])];
+    if (latest?.begun !== undefined) {
+        const says =
+            latest.begun === 1
+                ? 'Nightly work has not finished. An interrupted attempt can retry once.'
+                : 'The second attempt has not finished. Review pending changes by day.';
+        left.push({ key: '', says });
+    }
     return {
         ...(nightly === '' ? {} : { nightly }),
-        ...(left.length === 0 ? {} : { left: [...left] }),
+        ...(left.length === 0 ? {} : { left }),
     };
 }
