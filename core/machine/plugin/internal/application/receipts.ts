@@ -128,12 +128,16 @@ export function legacy(record: Install | undefined): readonly string[] {
     );
 }
 
-const first = 'it was there when this plugin was installed, and Spwn does not know who installed it';
+const first =
+    'it was there when this plugin was installed, and Spwn does not know who installed it';
 
 // value: why a copy cannot be said to be the one Spwn installed, as a sentence of one copy, then of several.
 const whys = {
     changed: ['the installed copy changed', 'the installed copies changed'],
-    first: [first, 'they were there before their plugins, and Spwn does not know who installed them'],
+    first: [
+        first,
+        'they were there before their plugins, and Spwn does not know who installed them',
+    ],
     unknown: [unknown, 'no receipt, so Spwn does not know who installed them'],
     unreadable: [
         'the installed copy is missing or its receipt is unreadable',

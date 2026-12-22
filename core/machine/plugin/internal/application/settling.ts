@@ -64,7 +64,11 @@ export async function before(
     context: Context,
     machine: Machine,
     act: Act,
-    { holder, record, update }: Readonly<Record<'holder' | 'record', Install | undefined>> & {
+    {
+        holder,
+        record,
+        update,
+    }: Readonly<Record<'holder' | 'record', Install | undefined>> & {
         readonly update: boolean;
     },
 ): Promise<(one: Act) => boolean> {
@@ -144,7 +148,12 @@ async function verify(
     const previous = record.versions ?? [];
     const versions = previous.filter((one) => installed(one.name));
     const begun = record.begun === true;
-    if (given.failed && begun && absent.length === record.names.length && record.added.length === 0) {
+    if (
+        given.failed &&
+        begun &&
+        absent.length === record.names.length &&
+        record.added.length === 0
+    ) {
         await save(context, at.handed, record, true);
     } else if (begun || versions.length !== previous.length) {
         await save(context, at.handed, { ...record, begun: begun && absent.length > 0, versions });
@@ -201,11 +210,9 @@ export async function settled(
             }
         } else {
             const outcome = { failed: failed !== undefined, left: carried.left };
-            const missing = await verify(context, at, record, outcome).catch(
-                (error: unknown) => {
-                    throw failed ?? error;
-                },
-            );
+            const missing = await verify(context, at, record, outcome).catch((error: unknown) => {
+                throw failed ?? error;
+            });
             failure ??= missing;
         }
     }

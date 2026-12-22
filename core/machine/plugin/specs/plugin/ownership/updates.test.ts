@@ -134,8 +134,7 @@ describe('updates', () => {
     test.each(managers)('%s leaves a copy whose receipt cannot be read', async (by) => {
         // Given - a machine whose metadata answers nothing
         const { name, one } = await seeded(by);
-        one.dev.held.receipt = (argv) =>
-            argv[1] === '-ec' ? { exit: 1, output: '' } : undefined;
+        one.dev.held.receipt = (argv) => (argv[1] === '-ec' ? { exit: 1, output: '' } : undefined);
 
         // When - its plugin is updated
         const [exit, output] = await one.dev.command(...updating(tool));

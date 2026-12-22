@@ -129,10 +129,13 @@ export async function prepareUpdate(
     const acts = refreshed(all.filter((act) => !rooted.has(act.plugin)));
     const notices = [
         ...left.map((one) => one.says),
-        ...saidLeft([...waiting(
+        ...saidLeft([
+            ...waiting(
                 moving,
                 moving.map((one) => one.plugin),
-            ), ...others.filter((one) => one.why !== 'unsure')]),
+            ),
+            ...others.filter((one) => one.why !== 'unsure'),
+        ]),
         ...[...rooted].map(
             (plugin) =>
                 `${plugin}: its update is an admin step, which the night never takes; ${needsYou}`,

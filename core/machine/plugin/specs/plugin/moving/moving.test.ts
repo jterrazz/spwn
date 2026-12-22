@@ -131,7 +131,10 @@ describe('moving', () => {
         const { dev, shelf, standing, update } = world('bare macos', ['@fleet/jq']);
         dev.held.add('brew');
         dev.held.add('formula:jq');
-        shelf.lay('@fleet/jq on dev', record('@fleet/jq', jq, { names: ['jq'], on: dev, way: 'brew' }));
+        shelf.lay(
+            '@fleet/jq on dev',
+            record('@fleet/jq', jq, { names: ['jq'], on: dev, way: 'brew' }),
+        );
 
         // When - its apps are listed, and the update is planned
         const listed = await standing();
@@ -305,7 +308,12 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         dev.held.add('apt:tool');
         dev.archive.set('tool', '1.1');
-        const kept = record('@fleet/tool', tool, { names: ['tool'], on: dev, version: '1.0', way: 'apt' });
+        const kept = record('@fleet/tool', tool, {
+            names: ['tool'],
+            on: dev,
+            version: '1.0',
+            way: 'apt',
+        });
         shelf.lay(
             '@fleet/jq on dev',
             record('@fleet/jq', jq, { names: ['jq'], on: dev, version: '0.9', way: 'brew' }),
@@ -334,7 +342,13 @@ describe('moving', () => {
         dev.held.add('formula:jq');
         shelf.lay(
             '@fleet/jq on dev',
-            record('@fleet/jq', jq, { begun: true, names: ['jq'], on: dev, version: '0.9', way: 'brew' }),
+            record('@fleet/jq', jq, {
+                begun: true,
+                names: ['jq'],
+                on: dev,
+                version: '0.9',
+                way: 'brew',
+            }),
         );
 
         // When - the update is planned

@@ -69,9 +69,7 @@ export async function claimed(
         return {};
     }
     const holder = await holderOf(context, at, record, exact);
-    return holder === undefined
-        ? { left: { name, plugin, way: record.way, why } }
-        : { holder };
+    return holder === undefined ? { left: { name, plugin, way: record.way, why } } : { holder };
 }
 
 // value: the acts of an update that take the place of a copy Spwn installed, and the copies it leaves.

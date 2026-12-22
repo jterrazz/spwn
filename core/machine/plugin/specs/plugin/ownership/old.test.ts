@@ -58,8 +58,7 @@ async function old() {
         withDocuments(context, new Map([['plugins', wanted]]), new Map());
     return {
         dev,
-        plan: async (context: Context) =>
-            await key?.prepare?.(filed(context), dev, wanted, []),
+        plan: async (context: Context) => await key?.prepare?.(filed(context), dev, wanted, []),
         rows: async () => {
             const rows = await dev.shelf.rows(background());
             return [...rows.values()].join('\n');
@@ -104,26 +103,29 @@ describe('old', () => {
     });
 
     // invariant: that yes never lets Spwn remove a copy, before an update of it or after: a person may have made it.
-    test.each([false, true])('a copy confirmed is never removed, updated since: %p', async (moved) => {
-        // Given - copies confirmed, and updated by a night when said
-        const { dev, plan, update, wrote } = await old();
-        const planned = await plan(background());
-        await planned?.carry?.(day, noRoot);
-        if (moved) {
-            const nightly = await update(night);
-            await nightly?.carry?.(night, noRoot);
-        }
-        const before = wrote().length;
+    test.each([false, true])(
+        'a copy confirmed is never removed, updated since: %p',
+        async (moved) => {
+            // Given - copies confirmed, and updated by a night when said
+            const { dev, plan, update, wrote } = await old();
+            const planned = await plan(background());
+            await planned?.carry?.(day, noRoot);
+            if (moved) {
+                const nightly = await update(night);
+                await nightly?.carry?.(night, noRoot);
+            }
+            const before = wrote().length;
 
-        // When - its plugin is removed
-        const [exit, output] = await dev.command(...removal(filter));
+            // When - its plugin is removed
+            const [exit, output] = await dev.command(...removal(filter));
 
-        // Then - it stays, with the command to remove it
-        expect([exit, before, wrote().length]).toStrictEqual([0, moved ? 1 : 0, before]);
-        expect(strict(output, changed).notices).toStrictEqual([
-            `${filter}: left jq, it was confirmed for updates only. To remove it yourself, run \`brew uninstall --formula jq\``,
-        ]);
-    });
+            // Then - it stays, with the command to remove it
+            expect([exit, before, wrote().length]).toStrictEqual([0, moved ? 1 : 0, before]);
+            expect(strict(output, changed).notices).toStrictEqual([
+                `${filter}: left jq, it was confirmed for updates only. To remove it yourself, run \`brew uninstall --formula jq\``,
+            ]);
+        },
+    );
 
     test('a night asks nothing, takes nothing, and says it once', async () => {
         // Given - the same machine

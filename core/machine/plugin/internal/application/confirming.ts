@@ -57,9 +57,15 @@ async function versionOf(
         return copy.split('\n')[0];
     }
     const kind = one.way === 'cask' ? '--cask' : '--formula';
-    const said = await listing(context, machine, 'brew', 'list', '--versions', kind, one.name).catch(
-        () => '',
-    );
+    const said = await listing(
+        context,
+        machine,
+        'brew',
+        'list',
+        '--versions',
+        kind,
+        one.name,
+    ).catch(() => '');
     const [name, ...versions] = said.trim().split(/\s+/u);
     return name === one.name && versions.length > 0 ? versions.join(' ') : undefined;
 }

@@ -190,7 +190,9 @@ export class Plugins {
         });
         const moved = await settled(context, at, carried);
         const says = gone.map((one) => one.says);
-        return says.length === 0 ? moved : { ...moved, notices: [...says, ...(moved.notices ?? [])] };
+        return says.length === 0
+            ? moved
+            : { ...moved, notices: [...says, ...(moved.notices ?? [])] };
     }
 
     async remove(context: Context, machine: Machine, input: PluginsInput): Promise<Changed> {
