@@ -11,12 +11,13 @@ import { owned } from '../__setup__/owned.ts';
 
 const context = background();
 const spwns = 'mark/1/10/1/20';
+const fails = async () => await Promise.reject(new Error('no answer'));
 const forgot = 'Its machine is already gone. Spwn forgot it.';
 
 // value: the record of dev, shown as Build Box, a throwaway unless it is said, whose guest is in no list; beside it the
 // guests handed.
-function ground(guests: readonly { identity: string; name: string }[], ephemeral = true) {
-    const technology = new Technology({ disk: 10, name: 'base' }, ...guests);
+function ground(there: readonly { identity: string; name: string }[], ephemeral = true) {
+    const technology = new Technology({ disk: 10, name: 'base' }, ...there);
     const shelf = inProcess();
     const made = '2026-11-30T09:00:00Z';
     const one = { ephemeral, guest: spwns, id: 'dev', image: 'base', made, name: 'Build Box' };
@@ -68,9 +69,8 @@ describe('gone', () => {
             [false, ['base', 'neighbor']],
             ['dev@20261130T090000Z'],
         ]);
-        expect(await ask(create.name, { from: '', image: 'base', name: 'Build Box' })).toMatchObject(
-            { name: 'Build Box' },
-        );
+        const made = await ask(create.name, { from: '', image: 'base', name: 'Build Box' });
+        expect(made).toMatchObject({ name: 'Build Box' });
     });
 
     test('one whose guest has another name now is kept, and that name is said', async () => {
@@ -94,7 +94,6 @@ describe('gone', () => {
         // Given - Tart that fails that reading
         const { ask, kept, technology } = ground([]);
         const { bearer, guests } = technology;
-        const fails = async () => await Promise.reject(new Error('no answer'));
         Object.assign(technology, what === 'the list' ? { guests: fails } : { bearer: fails });
 
         // When - it is deleted by its name
@@ -102,8 +101,9 @@ describe('gone', () => {
         Object.assign(technology, { bearer, guests });
 
         // Then - the host failed, and the record stands
+        const after = await kept();
         expect(said).toMatchObject({ code: 'machine.host-failed' });
-        expect(await kept()).toStrictEqual([true, ['base']]);
+        expect(after).toStrictEqual([true, ['base']]);
     });
 
     test('a kept machine whose guest is gone is forgotten by a delete, and never by a night', async () => {

@@ -17,7 +17,8 @@ import type {
 } from '../../internal/application/gateway/technology.ts';
 import type { Neighbour } from '../../internal/domain/fresh.ts';
 import { pinned } from '../../internal/domain/source.ts';
-import { bornBy, heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
+import { bornBy } from './born.ts';
+import { heldOf, hostKey, keeping, madeOf, moved, Neighbourhood, resized, shared } from './held.ts';
 import type { Held, Inside } from './held.ts';
 
 export { hostKey } from './held.ts';
@@ -293,8 +294,6 @@ export class Technology implements Port {
         );
     }
 
-    async interface(): Promise<string> {
-        return await Promise.resolve(this.#onto);
-    }
+    readonly interface: Port['interface'] = async () => await Promise.resolve(this.#onto);
     readonly wireless: Port['wireless'] = async (_, onto) => await this.near.wireless(onto);
 }

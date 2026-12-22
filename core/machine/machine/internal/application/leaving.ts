@@ -1,3 +1,4 @@
+import { recordTarget } from '../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { from } from '../../../../kernel/failure/mode.ts';
 import type { Deleted } from '../../contract/documents.ts';

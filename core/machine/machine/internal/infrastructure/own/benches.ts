@@ -53,6 +53,17 @@ async function goneFrom(opened: Hypervisor, context: Context, row: Entry): Promi
     return now === '';
 }
 
+// value: whether a record is still the one of that creation, its permission to delete withdrawn.
+function retired(kept: Record, one: Identity): boolean {
+    return (
+        kept.id === one.id &&
+        kept.made === one.made &&
+        kept.completed === undefined &&
+        kept.guest === undefined &&
+        kept.ephemeral === true
+    );
+}
+
 function byId(guests: readonly Guest[]) {
     const unique = new Map<string, Guest | undefined>();
     let ambiguous = false;
@@ -207,10 +218,11 @@ export class Benches {
     }
 
     // invariant: a record another make wrote since is left whole.
-    async #forgotten(context: Context, one: Identity): Promise<void> {
+    async #forgotten(context: Context, one: Identity, expected: Identity): Promise<void> {
+        context.signal.throwIfAborted();
         const { book, forget } = this.#host;
         const [kept] = await book.get(context, one.id);
-        if (kept?.made !== one.made || kept.guest !== one.guest) {
+        if (kept?.made !== expected.made || kept.guest !== one.guest) {
             throw new Error('The bench changed before it was forgotten.');
         }
         await book.delete(context, one.id);
@@ -222,8 +234,8 @@ export class Benches {
         const host = this.#host;
         const { opened, checked } = await this.#observed(context, claims);
         const one = checked.find((row) => row.id === expected.id);
-        if (one?.gone === true && one.made === expected.made && !context.signal.aborted) {
-            await this.#forgotten(context, one);
+        if (one?.gone === true) {
+            await this.#forgotten(context, one, expected);
             return;
         }
         if (one?.eligible !== true || !same(one, expected) || context.signal.aborted) {
@@ -232,14 +244,7 @@ export class Benches {
         await this.#retire(context, one);
         await opened.delete(context, one.id, one.guest);
         const [kept] = await host.book.get(context, one.id);
-        if (
-            !kept ||
-            kept.id !== one.id ||
-            kept.made !== one.made ||
-            kept.completed !== undefined ||
-            kept.guest !== undefined ||
-            kept.ephemeral !== true
-        ) {
+        if (!kept || !retired(kept, one)) {
             throw new Error('The bench record changed during deletion.');
         }
         await host.book.delete(context, one.id);

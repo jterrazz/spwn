@@ -1,7 +1,7 @@
 import { progressOf } from '../../../../kernel/call/progress.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { FailureError } from '../../../../kernel/failure/failure.ts';
-import { behind, identityOf } from '../../contract/hypervisor.ts';
+import { bearerOf, behind, identityOf } from '../../contract/hypervisor.ts';
 import type {
     Hypervisor as Contract,
     Expected,
@@ -56,13 +56,8 @@ export class Hypervisor implements Contract {
 
     readonly identity: NonNullable<Contract['identity']> = async (context, name, issue) =>
         await identityOf(this.technology, context, name, issue);
-    async bearer(context: Context, name: string, kept: string): Promise<string> {
-        if (this.technology.bearer === undefined) {
-            throw new Error('This hypervisor cannot tell where a guest went.');
-        }
-        return await this.technology.bearer(context, name, kept);
-    }
-
+    readonly bearer: NonNullable<Contract['bearer']> = async (context, name, kept) =>
+        await bearerOf(this.technology, { kept, name }, context);
     async stamp(context: Context, name: string): Promise<string | undefined> {
         return await this.technology.stamp?.(context, name);
     }
