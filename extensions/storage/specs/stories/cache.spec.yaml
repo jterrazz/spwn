@@ -13,7 +13,7 @@ runs:
       exit: 2
       stdout: ''
       stderr: |
-          nothing ran: the call waits for your yes to what it does: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache
+          nothing ran: the call waits for your yes to what it does: everything in Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache of the home, which its tools fetch or build again; every program of the user shares .cache; close what uses it first; Spwn cannot tell whether a program is using Library/Developer/Xcode/DerivedData, .npm/_cacache, .cache
             repair: read what it does, then run it again with --yes
     - command: storage free --yes --on dev
       exit: 1

@@ -325,6 +325,7 @@ unsafe extern "C" fn symlinkat(env: Env, info: Info) -> Value {
 verb!(linkat, call, call.nothing((|| verbs::linkat(call.descriptor(0)?, &call.text(1)?, &call.text(2)?))()));
 verb!(getpwuid, call, call.account(verbs::getpwuid()));
 verb!(keychain_find, call, call.buffer((|| keychain::find(&call.word(0)?, &call.word(1)?))()));
+verb!(keychain_holds, call, call.nothing((|| keychain::holds(&call.word(0)?, &call.word(1)?))()));
 verb!(keychain_keep, call, call.nothing((|| keychain::keep(&call.word(0)?, &call.word(1)?, call.bytes(2)?, false))()));
 verb!(keychain_add, call, call.nothing((|| keychain::add(&call.word(0)?, &call.word(1)?, call.bytes(2)?))()));
 verb!(keychain_delete, call, call.nothing((|| keychain::delete(&call.word(0)?, &call.word(1)?))()));
@@ -429,7 +430,7 @@ unsafe fn prompt(call: Call, field: bool) -> Value {
 }
 
 // value: every verb of the door, by the name the program calls it.
-const VERBS: [(&CStr, Verb); 27] = [
+const VERBS: [(&CStr, Verb); 28] = [
     (c"peercred", peercred),
     (c"openat", openat),
     (c"fstatat", fstatat),
@@ -449,6 +450,7 @@ const VERBS: [(&CStr, Verb); 27] = [
     (c"linkat", linkat),
     (c"getpwuid", getpwuid),
     (c"keychainFind", keychain_find),
+    (c"keychainHolds", keychain_holds),
     (c"keychainKeep", keychain_keep),
     (c"keychainAdd", keychain_add),
     (c"keychainDelete", keychain_delete),

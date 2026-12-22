@@ -146,7 +146,16 @@ export async function alone(given: Given): Promise<readonly Handler[]> {
     const life = new Life({
         foreign: async () => {
             const standing = await made.system.standing(state, given.home);
-            return standing !== undefined && 'refused' in standing ? standing.refused : '';
+            if (standing === undefined) {
+                return '';
+            }
+            const folder =
+                'refused' in standing ? standing.refused : await standing.local.held(state);
+            if (typeof folder === 'string') {
+                return folder;
+            }
+            await folder.close();
+            return '';
         },
         senses: {
             dial: given.kernel.dial,

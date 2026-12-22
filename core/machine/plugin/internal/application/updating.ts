@@ -3,15 +3,16 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { sourceChanged, stepFailed } from '../../contract/modes.ts';
 import { managersOf, way } from '../domain/method.ts';
+import { providerOf } from '../domain/providers/registry.ts';
 import { installs, names, updates } from '../domain/steps.ts';
 import { saidBeside } from './alongside.ts';
-import { reading } from './archive.ts';
+import { reading, refreshingAnew } from './archive.ts';
 import type { Lists } from './archive.ts';
 import { acted, exactly } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { lost } from './held.ts';
 import type { Act, Notice } from './planning.ts';
-import { read } from './reading.ts';
+import { errorOf, read } from './reading.ts';
 import type { Handed } from './reading.ts';
 import type { LeftCopy } from './receipts.ts';
 
@@ -108,6 +109,11 @@ async function updated(context: Context, at: At, record: Install): Promise<reado
     });
 }
 
+// value: whether a manager asks its index over the network, so one night it may not be heard.
+function distant(one: Install): boolean {
+    return providerOf(one.way)?.exact?.unheard !== undefined;
+}
+
 // value: what an update runs, what it leaves, and what it says of the copies its steps replace besides their own.
 type Updates = {
     readonly acts: readonly Act[];
@@ -115,21 +121,47 @@ type Updates = {
     readonly left: readonly LeftCopy[];
 };
 
+// value: the steps of each record. With `apart`, a plugin whose index is not heard is left, and said, and the others go on.
+async function each(
+    context: Context,
+    at: At & { readonly apart?: boolean },
+    records: readonly Install[],
+): Promise<readonly [readonly Act[], readonly Notice[]]> {
+    const all: Act[] = [];
+    const unheard: Notice[] = [];
+    for (const record of records) {
+        try {
+            all.push(...(await updated(context, at, record)));
+        } catch (error) {
+            if (at.apart !== true || !distant(record)) {
+                throw error;
+            }
+            const says = `${errorOf(error).message}; left as it is`;
+            unheard.push({ plugin: record.plugin, says });
+        }
+    }
+    return [all, unheard];
+}
+
 // invariant: the steps of an update of each record given, in their order, every apt name read from one archive of the
-// update's own (`reading`), removed once they are read. Those the update runs (`sifted`) are asked of the same archive
-// for what else they replace.
+// update's own (`reading`), a source found silent asked again: an update is where a person asks for what is new. The
+// archive is removed once they are read. Those the update runs (`sifted`) are asked of the same one for what else they
+// replace.
 export async function updatedAll(
     context: Context,
-    at: Pick<At, 'handed' | 'machine'>,
+    at: Pick<At, 'handed' | 'machine'> & { readonly apart?: boolean },
     records: readonly Install[],
     sifted: (acts: readonly Act[]) => Promise<Omit<Updates, 'besides'>>,
 ): Promise<Updates> {
-    return await reading(context, at.machine, async (lists) => {
-        const all: Act[] = [];
-        for (const record of records) {
-            all.push(...(await updated(context, { ...at, lists }, record)));
-        }
-        const { acts, left } = await sifted(all);
-        return { acts, besides: await saidBeside(context, { ...at, lists }, acts), left };
-    });
+    return await reading(
+        context,
+        at.machine,
+        async (lists) => {
+            const [all, unheard] = await each(context, { ...at, lists }, records);
+            const { acts, left } = await sifted(all);
+            const beside = await saidBeside(context, { ...at, lists }, acts);
+            return { acts, besides: [...unheard, ...beside], left };
+        },
+        refreshingAnew,
+    );
 }

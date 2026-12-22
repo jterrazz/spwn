@@ -1,6 +1,7 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
-import { openSwitches, Switches } from '../../../internal/application/switches.ts';
+import { openSwitches } from '../../../internal/application/rows.ts';
+import { Switches } from '../../../internal/application/switches.ts';
 
 describe('created', () => {
     test('a switch is kept under the creation of its machine, so a machine made again under its name finds none of it', async () => {

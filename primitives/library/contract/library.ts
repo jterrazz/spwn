@@ -1,4 +1,5 @@
 import type { Acts, Reads } from '@spwn/core/kernel/call/call';
+import type { Mode } from '@spwn/core/kernel/failure/mode';
 
 import { made, shown, tree, validated } from './documents.ts';
 import type { Made, Shown, Tree, Validated } from './documents.ts';
@@ -13,8 +14,13 @@ import {
     noFile,
     noSource,
     notYours,
+    unkept,
     unreadable,
 } from './modes.ts';
+
+// value: how a read of a source ends when what it holds cannot be told, whoever asked for it; a name no source holds is
+// no such failure.
+export const unread: readonly Mode[] = [cloneMoved, cloneForeign, unreadable, unkept];
 
 export const list: Reads<typeof listInput, Tree> = {
     answers: tree,

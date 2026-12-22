@@ -5,7 +5,7 @@ import { settled } from '@spwn/test/double';
 import { rebuilt } from '../../../contract/acts.ts';
 import { free } from '../../../contract/storage.ts';
 import { storage } from '../../../extension.ts';
-import { clearing } from '../../../internal/domain/clearing.ts';
+import { clearing, looking } from '../../../internal/domain/clearing.ts';
 import { caches } from '../../../internal/domain/disk.ts';
 import { mac } from '../__setup__/homes.ts';
 
@@ -92,7 +92,7 @@ describe('free', () => {
             said.push(told(await mine.command('storage', 'free', '--on', mac, ...words), mine));
         }
 
-        // Then - only the free whose folder was typed and confirmed ran, on that folder alone; the others say their need
+        // Then - only the free whose folder was typed and confirmed emptied it; the one with no yes looked at it alone, and the others ran nothing
         const freed = {
             answer: '{"machine":"This Mac","free":5120}\n',
             exit: 0,
@@ -102,7 +102,12 @@ describe('free', () => {
         const refused = { answer: '', exit: 2, ran: [], refused: 'storage.home-cache' };
         expect(said).toStrictEqual([
             refused,
-            { answer: '', exit: 2, ran: [], refused: 'confirmation.needed' },
+            {
+                answer: '',
+                exit: 2,
+                ran: ['printenv HOME', looking(home, '.cache').join(' ')],
+                refused: 'confirmation.needed',
+            },
             freed,
             refused,
         ]);
