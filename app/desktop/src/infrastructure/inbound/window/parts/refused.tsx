@@ -24,15 +24,18 @@ export function useRefused(place = ''): {
     return { refuse, refused: last?.place === place ? last : undefined };
 }
 
-// invariant: an act refused on an old list is asked again only once the list was read again.
+// invariant: an act refused on an old list is asked again only once the list was read again, and says so when it was not.
 export function onceRead(
     { begin, fleet }: Pick<PageContext, 'begin' | 'fleet'>,
     act: () => void,
+    refuse: (said: string) => void,
 ): () => void {
     return () => {
         begin(async () => {
             if ((await fleet.fresh?.()) !== false) {
                 act();
+            } else {
+                refuse('The machines could not be read again. Nothing was done.');
             }
         });
     };

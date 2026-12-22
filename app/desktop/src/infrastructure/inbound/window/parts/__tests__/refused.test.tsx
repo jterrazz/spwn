@@ -18,12 +18,12 @@ const yes: Ask = async () => {
 };
 
 // value: a fleet that refuses its first act, on an old list or for good, and does the next one.
-function refusing(ran: string[], old: boolean): Fleet {
+function refusing(ran: string[], old: boolean, fresh = true): Fleet {
     return {
         ...fixture('drawn'),
         fresh: async () => {
             ran.push('read again');
-            return await Promise.resolve(true);
+            return await Promise.resolve(fresh);
         },
         run: async (call) => {
             ran.push(call.name);
@@ -76,6 +76,26 @@ describe('refused', () => {
             expect(result.html.text).not.toContain('role="alert"');
         },
     );
+
+    test('a list that could not be read again is said, and the act is not asked', async () => {
+        // Given - a restart refused on an old list, and an engine that no longer answers
+        const ran: string[] = [];
+        await component.render(
+            drawn(post, '#/overview', refusing(ran, true, false)),
+            async (visitor) => {
+                await visitor.click(button('Restart…'));
+                await visitor.click(button('Try again'));
+                await visitor.see(
+                    content('The machines could not be read again. Nothing was done.', {
+                        exact: false,
+                    }),
+                );
+            },
+        );
+
+        // Then - one act, one read
+        expect(ran).toStrictEqual(['machines.restart', 'read again']);
+    });
 
     test('a refusal on a fresh list is said without a button that could not help', async () => {
         // Given - a restart the engine refuses for good

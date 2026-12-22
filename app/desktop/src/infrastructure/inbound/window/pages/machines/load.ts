@@ -1,7 +1,7 @@
 import type { Series } from '../../../../../application/fleet/model.ts';
 import type { Served } from '../../../../../application/fleet/read.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { gb, NB } from '../../../../../application/fleet/said.ts';
+import { gb } from '../../../../../application/fleet/said.ts';
 import { latest, sparkOf, strainOf } from '../../parts/activity.ts';
 import type { Bar, Strain } from '../../parts/activity.ts';
 
@@ -31,8 +31,6 @@ const DISK_HIGH = 0.85;
 const SPARK_BARS = 16;
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
-
-export const pct = (value: number): string => `${String(Math.round(value))}${NB}%`;
 
 export function gauge(
     used: number | undefined,

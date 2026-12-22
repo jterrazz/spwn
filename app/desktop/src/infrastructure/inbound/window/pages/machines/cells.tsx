@@ -1,9 +1,9 @@
 import { Dot, HealthCount } from '@spwn/components/graphite';
 import type { ReactElement } from 'react';
 
+import { percent } from '../../../../../application/fleet/said.ts';
 import { barStyle } from '../../parts/activity.ts';
 import { StateWord } from '../../parts/state.tsx';
-import { pct } from './load.ts';
 import type { Cpu, Gauge, Load } from './load.ts';
 import type { Checked, Row } from './rows.ts';
 
@@ -98,7 +98,7 @@ function Bare({
     return alone ? (
         <span className="bmv">
             <span aria-hidden="true" className="mono">
-                {pct(gauge.share * 100)}
+                {percent(gauge.share * 100)}
             </span>
             {meter}
         </span>
@@ -117,13 +117,13 @@ function CpuPart({ cpu }: { readonly cpu: Cpu | undefined }): ReactElement {
         );
     }
     return (
-        <span className="cpus" title={`CPU load ${pct(cpu.value)}`}>
+        <span className="cpus" title={`CPU load ${percent(cpu.value)}`}>
             <div aria-hidden="true" className="spark sm">
                 {cpu.bars.map((bar, at) => (
                     <i className={bar.tint} key={at} style={barStyle(bar)} />
                 ))}
             </div>
-            <span className="mono">{pct(cpu.value)}</span>
+            <span className="mono">{percent(cpu.value)}</span>
         </span>
     );
 }
@@ -176,7 +176,7 @@ function Phone({
     }
     return (
         <span className="pmt" title={`${label}: ${gauge.text}`}>
-            {named} {pct(gauge.share * 100)}
+            {named} {percent(gauge.share * 100)}
             <i>
                 <b
                     className={gauge.high ? 'hi' : undefined}
@@ -193,7 +193,7 @@ function cpuGauge(cpu: Cpu | undefined): Gauge | undefined {
         : {
               high: cpu.strain === 'Overloaded',
               share: cpu.value / 100,
-              text: pct(cpu.value),
+              text: percent(cpu.value),
           };
 }
 

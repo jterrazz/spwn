@@ -7,7 +7,7 @@ import type {
     Storage,
 } from '../../../../application/fleet/exposed.ts';
 import { UNSERVED } from '../../../../application/fleet/read.ts';
-import { hm, NB } from '../../../../application/fleet/said.ts';
+import { hm } from '../../../../application/fleet/said.ts';
 import { boolOf, everyOf, isObject, listOf, numberOf, textOf } from './asked.ts';
 
 // value: megabytes said in GB, to a tenth.
@@ -137,7 +137,7 @@ function powerOf(answer: unknown): string | undefined {
     if (!battery) {
         return 'Plugged in';
     }
-    return `${drawing ? 'On battery' : 'Plugged in'}, ${percent}${NB}%`;
+    return `${drawing ? 'On battery' : 'Plugged in'}, ${percent}%`;
 }
 
 // value: the end of a term, whose day is said when it is not the day it was read on.

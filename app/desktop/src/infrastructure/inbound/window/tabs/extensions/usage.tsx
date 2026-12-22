@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 
 import type { Metric, Series, Span } from '../../../../../application/fleet/model.ts';
-import { gb, NB } from '../../../../../application/fleet/said.ts';
+import { gb, NB, percent } from '../../../../../application/fleet/said.ts';
 import {
     historyOf,
     lastReadOf,
@@ -26,8 +26,6 @@ const SPANS: readonly (readonly [Span, string])[] = [
     ['1h', '1 h'],
     ['24h', '24 h'],
 ];
-
-const percent = (value: number): string => `${Math.round(value)}${NB}%`;
 
 function axisName(load: boolean, cpu: boolean): string {
     return load ? 'Load' : cpu ? 'CPU' : 'Memory';
@@ -65,7 +63,7 @@ function UsageChart({
     return load ? (
         <div className="load-history">
             {graph}
-            <span className="capacity-line">100%</span>
+            {served.cores === undefined ? null : <span className="capacity-line">100%</span>}
         </div>
     ) : (
         graph
@@ -208,7 +206,7 @@ function Charts({
             <Section
                 action={<Spans setSpan={setSpan} span={span} />}
                 description={
-                    load
+                    load && cpu.cores !== undefined
                         ? `Above 100% means more work than this machine can handle at once.${lasted}`
                         : undefined
                 }

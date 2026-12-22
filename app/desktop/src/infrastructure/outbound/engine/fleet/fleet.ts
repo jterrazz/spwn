@@ -18,7 +18,7 @@ import { gateOf } from './gate.ts';
 import { jobs } from './jobs.ts';
 import { leftoversOf } from './leftovers.ts';
 import { healthOf, rulesOf } from './observed.ts';
-import { placedOf, targetsOf } from './placed.ts';
+import { goneOf, placedOf, targetsOf } from './placed.ts';
 import type { Known, Placed } from './placed.ts';
 import { machinefileFollowed } from './planned.ts';
 import { jobsOf, journalOf } from './reports.ts';
@@ -213,6 +213,13 @@ export function engineFleet(source: Link): Fleet {
         run: async (call, answer, attempt, progress) => {
             if (gate.held(call)) {
                 return OLD;
+            }
+            const gone = goneOf(call, known);
+            if (gone !== undefined) {
+                return {
+                    kind: 'refused',
+                    said: `${gone} is no longer listed. It may have been renamed or deleted. Nothing was sent.`,
+                };
             }
             const sent = gate.built(call.name, call);
             const ran = await run(link, gate.acting(), call, { answer, attempt, progress });

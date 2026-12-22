@@ -48,6 +48,7 @@ describe('placed', () => {
         { inputs: { device: 'macbook-pro', for: '4h' }, name: 'awake.keep' },
         { inputs: { device: 'm1', for: '4h' }, name: 'awake.keep' },
         { inputs: { device: 'this-mac' }, name: 'awake.keep' },
+        { inputs: { device: 'this-mac', for: '23h' }, name: 'awake.keep' },
         { inputs: { device: 'm1' }, name: 'awake.off' },
         { inputs: { machine: 'far-machine' }, name: 'servers.enable' },
     ])('%o is not carried', (call) => {
@@ -80,5 +81,44 @@ describe('placed', () => {
         // Then - the page's own read is asked a second time
         expect(engine.of(read)).toHaveLength(2);
         stop();
+    });
+
+    test.each([
+        ['Mac mini', 'This Mac'],
+        ['mac mini', 'mac mini'],
+    ])('« %s » typed for this Mac is sent as « %s »', async (name, typed) => {
+        // Given - this Mac, shown as Mac mini
+        const { engine, fleet } = told();
+
+        // When - its name is typed under the question
+        void fleet.run(
+            { inputs: { machine: 'This Mac' }, name: 'servers.enable' },
+            { kind: 'typed', name },
+        );
+        await Promise.resolve();
+
+        // Then - the name shown stands for this Mac, and any other text is left for the engine to refuse
+        expect(engine.of('servers.enable').map(({ word }) => word)).toStrictEqual([
+            { target: 'This Mac', typed },
+        ]);
+    });
+
+    test('a machine renamed or deleted under an open question is said gone, and nothing is sent', async () => {
+        // Given - an engine whose fleet does not hold the machine any more
+        const { engine, fleet } = told();
+        const before = engine.asked.length;
+
+        // When - the owner answers the question asked before
+        const ran = await fleet.run(
+            { inputs: { name: 'old-name' }, name: 'machines.restart' },
+            { kind: 'yes' },
+        );
+
+        // Then - why, and no call
+        expect(ran).toStrictEqual({
+            kind: 'refused',
+            said: 'old-name is no longer listed. It may have been renamed or deleted. Nothing was sent.',
+        });
+        expect(engine.asked.slice(before)).toStrictEqual([]);
     });
 });

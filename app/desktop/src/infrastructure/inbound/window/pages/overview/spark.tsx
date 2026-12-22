@@ -65,7 +65,7 @@ export function Spark({
                 )}
             </b>
             <div aria-hidden="true" className="spark">
-                {scaled ? (
+                {scaled && series.cores !== undefined ? (
                     <span className="scale-line" style={{ bottom: `${10_000 / series.max}%` }}>
                         <span>100%</span>
                     </span>

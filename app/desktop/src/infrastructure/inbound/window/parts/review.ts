@@ -47,9 +47,19 @@ export function usePerform(
             const attempt = start(() => {
                 perform(call, confirmed);
             });
-            const again = onceRead({ begin, fleet }, () => {
-                perform(call, confirmed);
-            });
+            const again: () => void = onceRead(
+                { begin, fleet },
+                () => {
+                    perform(call, confirmed);
+                },
+                (said) => {
+                    if (refuse) {
+                        refuse(said, again);
+                    } else {
+                        announce(said);
+                    }
+                },
+            );
             const failed = (error: unknown) => {
                 if (!attempt.signal.aborted) {
                     (refuse ?? announce)(error instanceof Error ? error.message : String(error));

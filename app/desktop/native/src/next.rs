@@ -85,6 +85,74 @@ pub use acts::ACTS;
 // Machinefile applied, a machine created, and a need met by the call it carries. Each leaves only while `ACTS` still declares it.
 pub const WINDOW_ACTS: [&str; 6] = ["accounts.sign-in", "awake.keep", "awake.off", "machinefile.apply", "machines.create", "needs.fix"];
 
+// value: the terms the question « Keep awake » offers, and no other: the longest is a day, the one until an hour is
+// value: midnight. They are the `TERMS` of the window's `held.ts`, from which that question is worded.
+pub const TERMS: [&str; 4] = ["1h", "4h", "until 0:00", "24h"];
+
+// value: what the input of each act may hold, by the keys the window sends; what the act is made on goes with the word.
+// invariant: the door is as narrow as the question it stands behind: a key named here is one the owner was asked about.
+pub const HOLDS: [(&str, &[&str]); 27] = [
+    ("accounts.sign-in", &["service"]),
+    ("awake.keep", &["for"]),
+    ("awake.off", &[]),
+    ("checks.run", &["machine", "only"]),
+    ("devices.forget", &["device"]),
+    ("devices.link", &["name"]),
+    ("devices.reach", &["device"]),
+    ("images.update", &["image"]),
+    ("machinefile.apply", &["machine", "only", "remove", "seen"]),
+    ("machinefile.follow", &["machinefile"]),
+    ("machines.create", &["cpus", "disk", "from", "image", "memory", "name"]),
+    ("machines.delete", &["name"]),
+    ("machines.keep", &["machine"]),
+    ("machines.restart", &[]),
+    ("machines.start", &[]),
+    ("machines.stop", &[]),
+    ("needs.fix", &["id"]),
+    ("operations.cancel", &["id"]),
+    ("rules.choose", &["choice", "machine", "rule"]),
+    ("rules.disable", &["rule"]),
+    ("rules.enable", &["rule"]),
+    ("servers.enable", &["machine"]),
+    ("settings.refresh", &["name"]),
+    ("settings.set", &["all", "name", "seen", "value", "with-machines"]),
+    ("settings.unset", &["all", "name", "seen", "with-machines"]),
+    ("setup.init", &["name"]),
+    ("upkeep.set", &["at"]),
+];
+
+// value: a plain yes for this Mac itself.
+fn local(word: &Word) -> bool {
+    word.confirmed && word.typed.is_none() && word.target.as_deref() == Some("This Mac")
+}
+
+// invariant: an act leaves with the keys of its row alone, each a text, and with no machine but the one its word names;
+// an act with no row never leaves.
+fn unasked(call: &str, input: &Value, word: &Word) -> Option<String> {
+    let acts = LIFE.contains(&call)
+        || OWN.contains(&call)
+        || FLEET_ACTS.contains(&call)
+        || WINDOW_ACTS.contains(&call)
+        || matches!(call, "checks.run" | "devices.reach" | "operations.cancel");
+    if !acts {
+        return None;
+    }
+    let Some((_, keys)) = HOLDS.iter().find(|(name, _)| *name == call) else {
+        return Some(format!("{call} has no arguments named for this desktop"));
+    };
+    for (key, value) in input.as_object()? {
+        if !keys.contains(&key.as_str()) || !value.is_string() {
+            return Some(format!("{call} takes no such {key} from this desktop"));
+        }
+    }
+    if let (Some(machine), Some(target)) = (input["machine"].as_str(), word.target.as_deref()) {
+        if machine != target {
+            return Some(format!("{call} names two machines"));
+        }
+    }
+    None
+}
+
 // value: what a call that acts carries beside its input: the yes, what it is made on, and the name typed to give the
 // word, which the engine holds against it. A read carries none.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -182,6 +250,9 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
             return Some(String::from("Only Library sizes, images and built-in tool lists can be read"));
         }
     }
+    if let Some(refused) = unasked(call, input, word) {
+        return Some(refused);
+    }
     if call == "rules.enable" && matches!(input["rule"].as_str(), Some("old-benches" | "images")) {
         let local_yes = word.confirmed && word.typed.is_none() && word.target.is_none();
         return (!local_yes).then(|| format!("{call} requires the matching approval"));
@@ -199,6 +270,8 @@ pub fn refusal(call: &str, input: &Value, word: &Word) -> Option<String> {
     }
     let valid = match call {
         "devices.forget" => word.names(input, "device"),
+        "awake.keep" => local(word) && input["for"].as_str().is_some_and(|term| TERMS.contains(&term)),
+        "awake.off" => local(word),
         "machines.keep" => word.confirmed && word.typed.is_none() && word.target.as_deref().is_some_and(|target| {
             !target.trim().is_empty() && input.get("machine").is_none_or(|value| value.as_str() == Some(target))
         }),

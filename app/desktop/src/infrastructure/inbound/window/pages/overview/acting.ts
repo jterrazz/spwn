@@ -51,9 +51,15 @@ export function useAct(view: View): {
     const { refuse, refused } = useRefused();
     const act = useCallback(
         function perform(call: Call): void {
-            const again = onceRead({ begin, fleet }, () => {
-                perform(call);
-            });
+            const again: () => void = onceRead(
+                { begin, fleet },
+                () => {
+                    perform(call);
+                },
+                (said) => {
+                    refuse(said, again);
+                },
+            );
             begin(async () => {
                 const said = actOf(call, view, fleet.built);
                 const answer = await ask(said);

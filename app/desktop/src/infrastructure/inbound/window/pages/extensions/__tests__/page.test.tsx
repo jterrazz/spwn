@@ -63,6 +63,23 @@ describe('page', () => {
         listedCards,
     );
 
+    test('the card of a Mac holds what keeps it awake, with no second title or card in it', async () => {
+        // Given - the page of the extension
+        const route = { id: 'awake', page: 'extension' } as const;
+
+        // When - it is drawn
+        const result = await component.render(
+            drawn(<Page route={route} />, fixture(), heard(), route),
+            async (visitor) => {
+                await visitor.see(heading('Extensions'));
+            },
+        );
+
+        // Then - its figure, straight in the card
+        expect(result.html.text).toContain('class="kept"');
+        expect(result.html.text).not.toContain('<h2>Keep awake</h2>');
+    });
+
     test('an extensions list not read yet counts a dash, never zero installed', async () => {
         // Given - a fleet whose extensions never answer
         const got = heard();

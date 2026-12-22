@@ -128,7 +128,7 @@ describe('rows', () => {
             ...(row.load.disk?.high === true ? [`${row.id} disk`] : []),
         ]);
 
-        // Then - the Mac mini's disk alone, 86 % full, and a spark of 16 bars
+        // Then - the Mac mini's disk alone, 86% full, and a spark of 16 bars
         expect(high).toStrictEqual(['mac-mini disk']);
         expect(loadOf('mac-mini')?.cpu?.bars).toHaveLength(16);
     });

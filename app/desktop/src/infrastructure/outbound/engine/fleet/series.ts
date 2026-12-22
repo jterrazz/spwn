@@ -34,12 +34,19 @@ function sustained(values: readonly (number | undefined)[]) {
     return lasting;
 }
 
+// value: the share the engine calls an overload from, a full machine when it does not say.
+const lineOf = (answer: unknown): number => numberOf(answer, 'limit') ?? 100;
+
 // invariant: whether the present run is an overload is the engine's to say, when it says it.
 function lastingOf(answer: unknown, values: readonly (number | undefined)[]) {
     const lasting = sustained(values);
-    return boolOf(answer, 'overloaded') === false
-        ? lasting.fill(false, lasting.lastIndexOf(false) + 1)
-        : lasting;
+    const overloaded = boolOf(answer, 'overloaded');
+    if (overloaded === undefined) {
+        return lasting;
+    }
+    const line = overloaded ? lineOf(answer) : 100;
+    const quiet = values.findLastIndex((value) => value === undefined || value <= line);
+    return lasting.fill(overloaded, quiet + 1);
 }
 
 // value: the word of the engine on a lasting overload, when it serves it, or that none can be said, and the first sample of the present run.
@@ -47,16 +54,24 @@ function lastingOf(answer: unknown, values: readonly (number | undefined)[]) {
 function overloadOf(
     answer: unknown,
     samples: readonly unknown[],
-    { high, raw }: { readonly high: boolean; readonly raw: readonly (number | undefined)[] },
+    {
+        capacity,
+        high,
+        raw,
+    }: {
+        readonly capacity: boolean;
+        readonly high: boolean;
+        readonly raw: readonly (number | undefined)[];
+    },
 ) {
     const overloaded = boolOf(answer, 'overloaded');
-    const known = raw.length >= LASTING && !raw.slice(-LASTING).includes(undefined);
+    const known = capacity && raw.length >= LASTING && !raw.slice(-LASTING).includes(undefined);
     const word =
         overloaded === undefined ? (known ? {} : { unjudged: true as const }) : { overloaded };
     if (!(overloaded ?? high)) {
         return word;
     }
-    const line = overloaded === true ? (numberOf(answer, 'limit') ?? 100) : 100;
+    const line = overloaded === true ? lineOf(answer) : 100;
     const before = raw.findLastIndex((value) => value === undefined || value <= line);
     const since = Date.parse(textOf(samples[before + 1], 'at') ?? '');
     return before === -1 || raw.length - 1 - before < LASTING || !Number.isFinite(since)
@@ -128,10 +143,12 @@ function sampleOf(
     answer: unknown,
     samples: readonly unknown[],
     {
+        capacity,
         high,
         metric,
         raw,
     }: {
+        readonly capacity: boolean;
         readonly high: boolean;
         readonly metric: Metric;
         readonly raw: readonly (number | undefined)[];
@@ -148,7 +165,7 @@ function sampleOf(
         at,
         value,
         ...(high ? { high } : {}),
-        ...(metric === 'cpu' ? overloadOf(answer, samples, { high, raw }) : {}),
+        ...(metric === 'cpu' ? overloadOf(answer, samples, { capacity, high, raw }) : {}),
     };
 }
 
@@ -172,7 +189,12 @@ export function seriesOf(answer: unknown, metric: Metric): Series | undefined {
         .map((one: unknown) => numberOf(listOf(one, 'memory'), 'total'))
         .findLast((size) => size !== undefined && size > 0);
     const max = metric === 'cpu' ? 300 : (scale ?? 0) / BYTES;
-    const sample = sampleOf(answer, samples, { high: warnings.at(-1) === true, metric, raw });
+    const sample = sampleOf(answer, samples, {
+        capacity: cores.cores !== undefined,
+        high: warnings.at(-1) === true,
+        metric,
+        raw,
+    });
     return {
         ...cores,
         ...disk,

@@ -9,7 +9,7 @@ import { Composed } from '../../../shell/composed.tsx';
 import { fixture, NOW } from '../../journal/__tests__/hosted.tsx';
 import { module } from '../page.tsx';
 
-// value: a load of 12 % answered once at the clock, and no answer after it.
+// value: a load of 12% answered once at the clock, and no answer after it.
 const usage: Fleet['usage'] = (_, metric) => (heard) => {
     const samples = [60_000, 0].map((ago) => ({
         at: new Date(NOW - ago).toISOString(),

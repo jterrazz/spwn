@@ -447,6 +447,18 @@
 .answer .sx {
     min-width: 0;
 }
+.answer .blk {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+.answer .kept {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp2);
+}
 .open-place {
     display: flex;
     align-items: center;
@@ -485,8 +497,7 @@
     width: 100%;
     max-width: 820px;
 }
-.xtab > .sx > .blk:has(.fig),
-.answer .blk:has(.fig) {
+.xtab > .sx > .blk:has(.fig) {
     padding: 28px;
     background: var(--surface);
 }

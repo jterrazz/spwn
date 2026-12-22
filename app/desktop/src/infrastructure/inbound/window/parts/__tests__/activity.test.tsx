@@ -99,7 +99,7 @@ describe('activity', () => {
         // Then - current figures across screens and a neutral historical peak
         expect(command).toContain('Load Calm 12% 100% Memory 25%');
         expect(activity).toContain('Calm · 12%');
-        expect(activity).toContain('Peak 171 %');
+        expect(activity).toContain('Peak 171%');
         expect([chart.includes('class="hi"'), chart.includes('class="peak"')]).toStrictEqual([
             false,
             true,
@@ -123,7 +123,7 @@ describe('activity', () => {
                 activity.includes(`No reading Last read ${read}`),
                 command.includes('Free memory unknown'),
                 activity.includes(time),
-                activity.includes('Peak 171 %'),
+                activity.includes('Peak 171%'),
             ]).toStrictEqual([true, true, true, true, true]);
         },
     );
@@ -210,7 +210,7 @@ describe('activity', () => {
     });
 
     test('the tallest bar is never the quiet one: what stands over the line is tinted, what lasted is tinted whole', () => {
-        // Given - a lone peak of 243 %, then a run of three just over the line, two samples to a bar
+        // Given - a lone peak of 243%, then a run of three just over the line, two samples to a bar
         const series = run([40, 40, 243, 40, 104, 105, 106, 50]);
         if (series === undefined) {
             throw new Error('a series');
@@ -242,6 +242,8 @@ describe('activity', () => {
         [[12, 14], { limit: 90 }, 'No verdict yet'],
         [[12, undefined, 14], { limit: 90 }, 'No verdict yet'],
         [[12, 13, 14], {}, 'Calm'],
+        [[12, 13, 14], { cores: undefined }, 'No verdict yet'],
+        [[92, 93, 94], { limit: 90, overloaded: true }, 'Overloaded'],
         [[12, 14], { limit: 90, overloaded: false }, 'Calm'],
     ] as const)('%j read with %j is said %s', (values, words, said) => {
         // Given - samples of a small load, one of them perhaps never read
@@ -253,6 +255,14 @@ describe('activity', () => {
         // Then - calm only once somebody can judge it, and the figure is kept either way
         const load = cpuOf(seriesOf({ cores: 8, samples, ...words }, 'cpu'));
         expect([load?.strain, load?.value]).toStrictEqual([said, values.at(-1)]);
+    });
+
+    test('an overload the engine finds under 100% is drawn whole, as its legend says', () => {
+        // Given - three samples over a limit of 90, none over 100
+        const series = run([40, 92, 93, 94], { limit: 90, overloaded: true });
+
+        // Then - the run is marked, and what came before it is not
+        expect(series?.high).toStrictEqual([1, 2, 3]);
     });
 
     test('an overload says since when, unless it was there before the history', () => {

@@ -42,6 +42,6 @@ export function madeServer(call: Call, view: View): Said {
             title: `Make ${name} a server?`,
             verb: 'Make it a server',
         },
-        { typed: id },
+        { typed: name },
     );
 }

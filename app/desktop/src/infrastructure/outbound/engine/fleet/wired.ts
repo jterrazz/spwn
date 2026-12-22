@@ -1,3 +1,4 @@
+import { TERMS } from '../../../../application/fleet/held.ts';
 import type { Call } from '../../../../application/fleet/model.ts';
 import type { SettingLevel } from '../../../../application/fleet/scope.ts';
 import { list, text } from '../../../../application/fleet/viewed.ts';
@@ -168,7 +169,9 @@ const WIRED: Readonly<Record<string, (call: Call, mine: Mine) => readonly Asking
             : undefined,
     // value: extensions/awake/contract/awake.ts, `keep` and `off` (acts): {for}, on this Mac alone.
     'awake.keep': (call, mine) =>
-        given(call, ['device', 'for']) && mine(text(call, 'device'))
+        given(call, ['device', 'for']) &&
+        TERMS.some(([term]) => term === text(call, 'for')) &&
+        mine(text(call, 'device'))
             ? whole('This Mac stays awake', 'awake.keep', 'yes', { for: text(call, 'for') })
             : undefined,
     'awake.off': (call, mine) =>

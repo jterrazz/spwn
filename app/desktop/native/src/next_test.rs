@@ -6,11 +6,11 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::{
-    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, LIFE, OPERATIONS,
-    OWN, QUIT_PATIENCE, REACHED, TOLD, UNSAID, WINDOW_ACTS,
+    ask, quitting, quitting_within, refusal, unended, Heard, Quitted, Word, ACTS, ASKED, FLEET_ACTS, HOLDS, LIFE, OPERATIONS,
+    OWN, QUIT_PATIENCE, REACHED, TERMS, TOLD, UNSAID, WINDOW_ACTS,
 };
 
 fn folder(name: &str) -> PathBuf {
@@ -87,9 +87,10 @@ fn only_the_reads_of_the_gateway_and_the_acts_of_its_pages_are_asked() {
     assert_eq!(refusal("machines.stop", &json!({}), &yes), None);
     assert_eq!(refusal("machinefile.apply", &json!({ "seen": "6f5f" }), &yes), None);
     for act in WINDOW_ACTS {
-        let local = Word { confirmed: true, target: None, typed: None };
-        let word = if act == "machines.create" { &local } else { &yes };
-        assert_eq!(refusal(act, &json!({ "machine": "dev" }), word), None);
+        let bare = Word { confirmed: true, target: None, typed: None };
+        let mac = Word { target: Some(String::from("This Mac")), ..yes.clone() };
+        let word = if act == "machines.create" { &bare } else { &mac };
+        assert_eq!(refusal(act, &fitting(act), word), None, "{act}");
     }
     assert_eq!(refusal("permissions.ask", &json!({}), &yes), Some(String::from("permissions.ask is no call this desktop asks the engine")));
     assert_eq!(refusal("navigation.read", &json!({}), &yes), Some(String::from("navigation.read is a read, and a read carries no word")));
@@ -499,20 +500,69 @@ fn the_acts_of_the_window_are_explicit() {
     );
 }
 
+// value: the input the window sends with each act.
+fn fitting(act: &str) -> Value {
+    match act {
+        "accounts.sign-in" => json!({ "service": "github" }),
+        "awake.keep" => json!({ "for": "4h" }),
+        "machinefile.apply" => json!({ "seen": "6f5f" }),
+        "machinefile.follow" => json!({ "machinefile": "webdev" }),
+        "needs.fix" | "operations.cancel" => json!({ "id": "0f" }),
+        "rules.choose" => json!({ "rule": "security", "machine": "This Mac", "choice": "on" }),
+        "rules.disable" | "rules.enable" => json!({ "rule": "disk" }),
+        "settings.refresh" | "settings.unset" => json!({ "name": "timezone" }),
+        "settings.set" => json!({ "name": "timezone", "value": "off" }),
+        "upkeep.set" => json!({ "at": "03:00" }),
+        "devices.link" | "machines.create" => json!({ "name": "dev" }),
+        _ => json!({}),
+    }
+}
+
+// invariant: every act has its row, and no act takes a key outside it, whatever word comes with it: a keep-awake never
+// asks for the lid or the battery, and a server never brings a check the question did not say.
+#[test]
+fn each_act_takes_the_arguments_of_its_question_alone() {
+    let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None };
+    let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")) };
+    let words = [Word::default(), Word { target: None, ..yes.clone() }, yes.clone(), typed.clone()];
+    for act in LIFE.into_iter().chain(OWN).chain(FLEET_ACTS).chain(WINDOW_ACTS).chain(["checks.run", "devices.reach", "operations.cancel"]) {
+        assert!(HOLDS.iter().any(|(name, _)| *name == act), "{act} has no row");
+        for (key, value) in [("lid", json!("true")), ("battery", json!("true")), ("check", json!("http://a.example")), ("other", json!("x"))] {
+            let mut input = fitting(act);
+            input[key] = value;
+            for word in &words {
+                assert!(refusal(act, &input, word).is_some(), "{act} {key} {word:?}");
+            }
+        }
+    }
+    for term in TERMS {
+        assert_eq!(refusal("awake.keep", &json!({ "for": term }), &yes), None, "{term}");
+    }
+    for input in [json!({}), json!({ "for": "23h" }), json!({ "for": "until 7:00" }), json!({ "for": 4 }), json!({ "for": ["4h"] })] {
+        assert!(refusal("awake.keep", &input, &yes).is_some(), "{input}");
+    }
+    let guest = Word { target: Some(String::from("dev")), ..yes.clone() };
+    assert!(refusal("awake.keep", &json!({ "for": "4h" }), &guest).is_some());
+    assert!(refusal("awake.off", &json!({}), &guest).is_some());
+    assert_eq!(refusal("servers.enable", &json!({ "machine": "This Mac" }), &typed), None);
+    assert!(refusal("settings.set", &json!({ "name": "a", "value": "b", "machine": "dev" }), &yes).is_some());
+    assert!(refusal("machinefile.apply", &json!({ "seen": "6f5f", "machine": "dev" }), &yes).is_some());
+}
+
 // invariant: wordless acts refuse every word and the rest require a yes or a nonblank name.
 #[test]
 fn window_acts_enforce_their_word() {
-    let yes = Word { confirmed: true, target: Some(String::from("dev")), typed: None };
-    let typed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from("dev")) };
-    let aimed = Word { confirmed: false, target: Some(String::from("dev")), typed: None };
-    let unnamed = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::new()) };
-    let blank = Word { confirmed: false, target: Some(String::from("dev")), typed: Some(String::from(" \t")) };
+    let yes = Word { confirmed: true, target: Some(String::from("This Mac")), typed: None };
+    let typed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from("This Mac")) };
+    let aimed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: None };
+    let unnamed = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::new()) };
+    let blank = Word { confirmed: false, target: Some(String::from("This Mac")), typed: Some(String::from(" \t")) };
     let mixed = Word { confirmed: true, ..typed.clone() };
     let wrong = Word { typed: Some(String::from("other")), ..typed.clone() };
     let missing = Word { target: None, ..typed.clone() };
     let none = Word::default();
     for act in FLEET_ACTS.into_iter().chain(WINDOW_ACTS).chain(["machines.delete", "machines.stop", "operations.cancel"]) {
-        let input = json!({ "seen": "6f5f" });
+        let input = fitting(act);
         let wordless = matches!(act, "rules.enable" | "upkeep.set");
         let named = matches!(act, "devices.forget" | "machines.delete" | "servers.enable");
         assert_eq!(refusal(act, &input, &none).is_none(), wordless, "{act}");

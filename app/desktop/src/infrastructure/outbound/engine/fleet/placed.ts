@@ -1,6 +1,6 @@
 import type { Call, Device } from '../../../../application/fleet/model.ts';
 import { servedOf, UNSERVED } from '../../../../application/fleet/read.ts';
-import { text } from '../../../../application/fleet/viewed.ts';
+import { list, text } from '../../../../application/fleet/viewed.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
 export type Known = { devices: readonly Device[] | undefined };
@@ -37,6 +37,50 @@ export function placedOf(known: Known, place: string): Placed | undefined {
     return machine === undefined
         ? undefined
         : { machine: machine.id, names: [machine.id, machine.name] };
+}
+
+// value: the name a place of this device is shown by, for the id an act is made on.
+export function shownAs(known: Known, target: string): string | undefined {
+    const here = known.devices?.find((one) => one.local);
+    return target === 'This Mac' || target === here?.id
+        ? here?.name
+        : (servedOf(here?.machines) ?? []).find((one) => one.id === target)?.name;
+}
+
+// value: the input each act names its machine by.
+const SEATS: Readonly<Record<string, string>> = {
+    'accounts.sign-in': 'on',
+    'checks.run': 'machine',
+    'machinefile.apply': 'machines',
+    'machinefile.follow': 'machine',
+    'machines.delete': 'name',
+    'machines.keep': 'machine',
+    'machines.restart': 'name',
+    'machines.start': 'name',
+    'machines.stop': 'names',
+    'servers.enable': 'machine',
+    'rules.choose': 'machine',
+    'settings.refresh': 'machine',
+};
+
+// value: the machine an act names that no device holds any more, once the devices were read.
+export function goneOf(call: Call, { devices }: Known): string | undefined {
+    const key = SEATS[call.name];
+    const named =
+        key !== undefined
+            ? list(call, key)
+            : call.level?.kind === 'machine'
+              ? [call.level.machine]
+              : [];
+    if (devices === undefined) {
+        return undefined;
+    }
+    const held = new Set(
+        devices
+            .flatMap((device) => [device, ...(servedOf(device.machines) ?? [])])
+            .flatMap((one) => [one.id, one.name]),
+    );
+    return named.find((one) => !['', 'this-mac', 'This Mac'].includes(one) && !held.has(one));
 }
 
 // value: whether a name is a machine an act may be asked for.

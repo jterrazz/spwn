@@ -140,7 +140,7 @@ function Answers({
                         {unset ? (
                             <span className="t3">Not set here</span>
                         ) : Body ? (
-                            <Body here={{ held, spot, extension, resolved }} />
+                            <Body here={{ held, spot, extension, resolved, within: true }} />
                         ) : (
                             <p className="t2">{resolved?.value ?? 'No reading available.'}</p>
                         )}

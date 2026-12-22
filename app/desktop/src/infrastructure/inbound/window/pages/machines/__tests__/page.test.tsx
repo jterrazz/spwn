@@ -239,7 +239,7 @@ describe('page', () => {
         expect(result.html.text).toMatch(/<td class="stc">(?:(?!<\/td>).)*Overloaded/u);
         expect(result.content.text.match(/Overloaded/gu)).toHaveLength(1);
         expect(result.content.text.replaceAll(/\s+/gu, ' ')).toMatch(
-            /Load Memory Disk .*113 % 7\d % 56 %/u,
+            /Load Memory Disk .*113% 7\d% 56%/u,
         );
     });
 

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
 import { isUnserved } from '../../../../../application/fleet/read.ts';
-import { NB } from '../../../../../application/fleet/said.ts';
 import { heard, last, line, readNow, valueOf } from './bench.ts';
 import { told } from './told.ts';
 
@@ -241,7 +240,7 @@ describe('exposed', () => {
         const hour = `${String(until.getHours()).padStart(2, '0')}:00`;
         expect(valueOf(last(kept))).toStrictEqual({
             kept: { at: hour, kind: 'until' },
-            power: `Plugged in, 80${NB}%`,
+            power: 'Plugged in, 80%',
         });
         expect(valueOf(last(free))).toStrictEqual({
             kept: { kind: 'may-sleep' },
@@ -317,9 +316,10 @@ describe('exposed', () => {
         );
 
         // Then - never an hour that reads as the one just past
-        expect(valueOf(last(kept))).toMatchObject({
-            kept: { at: expect.stringMatching(/^tomorrow, \d\d:\d\d$/u), kind: 'until' },
-        });
+        const read = valueOf(last(kept));
+        expect(isUnserved(read) || read.kept.kind !== 'until' ? undefined : read.kept.at).toMatch(
+            /^tomorrow, \d\d:\d\d$/u,
+        );
     });
 
     test('an answer is as old as its reading, or as its hearing when the engine gives no time it can have been', () => {

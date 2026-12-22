@@ -11,6 +11,7 @@ import create from './create.generated.json' with { type: 'json' };
 import { operationOf } from './documents.ts';
 import { evidence } from './installed.ts';
 import { objection } from './leftovers.ts';
+import { shownAs } from './placed.ts';
 import type { Known } from './placed.ts';
 import refusals from './refusals.generated.json' with { type: 'json' };
 import { wiredOf } from './wired.ts';
@@ -18,12 +19,13 @@ import type { Asking } from './wired.ts';
 
 // invariant: a contract that names what it destroys takes that name typed, and the yes when the owner typed none, which
 // the engine then refuses; every other contract takes the yes, whichever way the owner gave his word.
-const wordOf = (answer: Answer, asking: Asking): Word =>
+// invariant: the owner types the name shown; the engine is told the id that name stands for, and any other text as typed.
+const wordOf = (answer: Answer, asking: Asking, shown: string | undefined): Word =>
     asking.word === 'none'
         ? {}
         : {
               ...(asking.word === 'typed' && answer.kind === 'typed'
-                  ? { typed: answer.name }
+                  ? { typed: answer.name === shown ? asking.target : answer.name }
                   : { confirmed: true as const }),
               ...(asking.target === '' ? {} : { target: asking.target }),
           };
@@ -89,7 +91,8 @@ export async function run(
             if (why !== undefined) {
                 return refused(why);
             }
-            const asked = { call: asking.call, input: asking.input, word: wordOf(answer, asking) };
+            const word = wordOf(answer, asking, shownAs(known, asking.target));
+            const asked = { call: asking.call, input: asking.input, word };
             const told = await once(link, asked, attempt, claims(asking, done.length, progress));
             if (told.kind !== 'answer') {
                 return failureOf(asking, told, done.length);

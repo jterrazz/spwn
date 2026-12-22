@@ -1,6 +1,6 @@
 import type { Series } from '../../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../../application/fleet/read.ts';
-import { gb, NB, stamp } from '../../../../../application/fleet/said.ts';
+import { gb, percent, stamp } from '../../../../../application/fleet/said.ts';
 import { idOf, isRunning } from '../../pages/machine/machine.ts';
 import type { Seat } from '../../pages/machine/machine.ts';
 import {
@@ -14,7 +14,6 @@ import {
 import type { Around, Body } from './body.ts';
 
 const num = (value: number): string => String(Number(value.toFixed(1)));
-const pct = (value: number): string => `${String(Math.round(value))}${NB}%`;
 
 export function lastSeen(around: Around): string | undefined {
     const seen = servedOf(around.seat.device.lastSeen);
@@ -101,7 +100,7 @@ export function memoryOf(around: Around): Body {
     };
 }
 
-// value: a disk is amber once 85 % of it is used; its line then gives way to the need that says it.
+// value: a disk is amber once 85% of it is used; its line then gives way to the need that says it.
 const FULL = 0.85;
 
 export function diskOf(around: Around): Body {
@@ -125,7 +124,7 @@ export function diskOf(around: Around): Body {
         bar: { warn, width: used * 100 },
         figure: num(free),
         kind: 'figure',
-        ...(warn && freeing ? {} : { line: `${pct(used * 100)} used` }),
+        ...(warn && freeing ? {} : { line: `${percent(used * 100)} used` }),
         unit: `GB free of ${gb(total)}`,
     };
 }

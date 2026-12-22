@@ -112,8 +112,8 @@ function Kept({
     const figure = figureOf(awake?.kept);
     const power = awake === undefined ? undefined : servedOf(awake.power);
     const rest = restOf(figure, awake?.kept, here.resolved?.value ?? '', power ?? '');
-    return (
-        <Section pad title="Keep awake">
+    const drawn = (
+        <>
             <span className="awake-mark">
                 <Icon name="sun" />
             </span>
@@ -126,6 +126,13 @@ function Kept({
             {rest === '' ? null : <div className="mt">{rest}</div>}
             {stamp === undefined ? null : <div className="mt mono">{stamp}</div>}
             {awake === undefined ? null : <Way here={here} kept={awake.kept.kind} />}
+        </>
+    );
+    return here.within === true ? (
+        <div className="kept">{drawn}</div>
+    ) : (
+        <Section pad title="Keep awake">
+            {drawn}
         </Section>
     );
 }

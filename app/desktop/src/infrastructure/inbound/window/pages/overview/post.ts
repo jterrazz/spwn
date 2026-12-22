@@ -12,11 +12,11 @@ import type {
 import { isUnserved, servedOf } from '../../../../../application/fleet/read.ts';
 import type { Read, Served } from '../../../../../application/fleet/read.ts';
 import { freeMemory, healthOf } from '../../../../../application/fleet/rules.ts';
-import { ago, day, gb, plural, stamp } from '../../../../../application/fleet/said.ts';
+import { ago, day, gb, percent, plural, stamp } from '../../../../../application/fleet/said.ts';
 import type { IconName } from '../../parts/icons.tsx';
 import { lastNight } from '../journal/lines.ts';
 import { identity } from '../library/title.ts';
-import { capitalised, jobName, pct } from './said.ts';
+import { capitalised, jobName } from './said.ts';
 
 // value: how much older than the checks a list is before its own time is said.
 const MINUTE = 60_000;
@@ -102,6 +102,11 @@ export function rulesTile(
         share: rules.rules.length === 0 ? 0 : on / rules.rules.length,
         value: on,
     };
+}
+
+// value: every computer of the fleet counted once: each device, and each machine it serves.
+export function everyOne(devices: readonly Device[]): number {
+    return devices.reduce((sum, device) => sum + 1 + (servedOf(device.machines)?.length ?? 0), 0);
 }
 
 // value: when the fleet's checks were last read: the latest instant any check was read at.
@@ -201,7 +206,7 @@ function vitalsOf(device: Device, operations: readonly Operation[]): string {
         (machine) => machine.power === 'running' || holds(machine, operations),
     ).length;
     return [
-        `CPU ${cpu === undefined ? '—' : pct(cpu)}`,
+        `CPU ${cpu === undefined ? '—' : percent(cpu)}`,
         `disk ${disk === undefined ? '—' : `${gb(disk)} free`}`,
         `${plural(running, 'machine')} running`,
     ].join(' · ');
