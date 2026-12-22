@@ -18,6 +18,7 @@ import {
     unreadWhy,
     unsaid,
 } from '../domain/signin.ts';
+import { unanswered } from './unanswered.ts';
 import type { Mark, State } from '../domain/signin.ts';
 
 async function providersOf(context: Context, machine: Machine) {
@@ -61,7 +62,7 @@ async function readOne(context: Context, machine: Machine, one: Provider): Promi
     try {
         ran = await machine.run(context, ...one.who);
     } catch (error) {
-        throw machineFailed.because(machine.name(), error);
+        throw unanswered(machine, error);
     }
     const inside = one['signed-in'];
     const [state, who] = unsaid(
@@ -117,7 +118,7 @@ async function run(
     try {
         ran = await machine.run(context, ...command);
     } catch (error) {
-        throw machineFailed.because(machine.name(), error);
+        throw unanswered(machine, error);
     }
     if (ran.exit !== 0) {
         throw machineFailed.of(
