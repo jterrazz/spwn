@@ -17,7 +17,7 @@ function Line({ command }: { readonly command: string }): ReactElement {
     const { begin } = usePage();
     const [copied, setCopied] = useState(false);
     const seen = useCallback((line: HTMLSpanElement | null): void => {
-        line?.scrollIntoView({ block: 'nearest' });
+        line?.closest('li')?.scrollIntoView({ block: 'nearest' });
     }, []);
     return (
         <>
