@@ -52,6 +52,8 @@ const boxed = (from: string): string =>
 
 // value: an address no plugin may name, with a password and a query.
 const refused = `https://me:${planted}@get.example/x?k=${planted}`;
+const refusedAt =
+    '"https://withheld@get.example/x?withheld" (what stands before the @ is a user part, not the host: the host is get.example)';
 
 describe('address', () => {
     afterEach(settled);
@@ -200,7 +202,7 @@ describe('address', () => {
         const [said = ''] = unreachedServers([{ name: 'hub', url: refused }]);
 
         // Then - the sentence says where alone
-        expect(said).toContain('"https://withheld@get.example/x?withheld"');
+        expect(said).toContain(refusedAt);
         expect(said).not.toContain(planted);
     });
 
@@ -260,7 +262,7 @@ describe('address', () => {
 
         // Then - the refusal says where, never the secret
         expect(told[0]).toBe(2);
-        expect(told[2]).toContain('"https://withheld@get.example/x?withheld"');
+        expect(told[2]).toContain(refusedAt);
         expect(told[2]).not.toContain(planted);
     });
 
@@ -319,6 +321,24 @@ describe('address', () => {
             true,
         ]);
         expect(JSON.stringify(told)).not.toContain(planted);
+    });
+
+    test('an update rewrites the record an older engine wrote with the whole address', async () => {
+        // Given - the row as it was written
+        const { dev, shelf } = serving('');
+        await dev.command(...installing('fetched'));
+        const [[key, row] = ['', '']] = [...(await shelf.rows(context))];
+        shelf.lay(
+            key,
+            row.replace(shown, () => whole),
+        );
+
+        // When - it is updated
+        const [exit] = await dev.command(...updating('fetched'));
+
+        // Then - the row is the one this engine writes, and holds the secret no more
+        expect(exit).toBe(0);
+        expect([...(await shelf.rows(context))]).toStrictEqual([[key, row]]);
     });
 
     test('a package of macOS that is not served says its address without what it hides', async () => {

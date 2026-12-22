@@ -1,3 +1,4 @@
+import { ordinary } from './ordinary.ts';
 import { kept } from './screen.ts';
 import { marker } from './value.ts';
 
@@ -32,6 +33,16 @@ export function shownAddress(address: string): string {
     ].join('');
 }
 
+// value: what is said beside an address that holds a user part: which host it reaches, so that a user that imitates a
+// host is seen for what it is and never repeated; nothing for any other address.
+export function userPart(address: string): string {
+    const { place, user } = partsOf(kept(address));
+    const [host = ''] = place.split('/');
+    return user === ''
+        ? ''
+        : ` (what stands before the @ is a user part, not the host: the host is ${host})`;
+}
+
 const inWords = /[a-z][a-z\d+.-]*:\/\/\S+/giu;
 
 // value: a sentence whose addresses are each shown as `shownAddress` shows them, the marks that end a sentence kept.
@@ -58,12 +69,23 @@ function decoded(text: string): string {
     }
 }
 
+// value: what a query or a fragment may hold of a secret: each value, whole and in its pieces, but an ordinary one; a
+// name only when it stands alone, with no value.
+function hiddenIn(part: string): readonly string[] {
+    return part.split(/[&;]/u).flatMap((pair) => {
+        const at = pair.indexOf('=');
+        const [name, value] = at === -1 ? ['', pair] : [pair.slice(0, at), pair.slice(at + 1)];
+        return [value, ...value.split(/[:=]/u)].filter((one) => !ordinary(name, decoded(one)));
+    });
+}
+
 // invariant: what a tool said of the address it was handed, with no hidden part of it: neither the whole address, nor a
-// part or a value of one said alone, as written or decoded.
+// part or a value of one said alone, as written or decoded. What cannot be a secret (`ordinary`) stays, so the tool's
+// own sentence is still read: « unsupported platform linux-arm64 ».
 export function withoutAddress(text: string, address: string): string {
     const { fragment, query, user } = partsOf(address);
-    const hidden = [user, query, fragment];
-    const pieces = [...hidden, ...hidden.flatMap((part) => part.split(/[&:;=]/u))]
+    const hidden = [user, ...user.split(':'), query, ...hiddenIn(query)];
+    const pieces = [...hidden, fragment, ...hiddenIn(fragment)]
         .flatMap((piece) => [piece, decoded(piece)])
         .filter((piece) => piece.length >= least)
         .toSorted((one, other) => other.length - one.length);

@@ -37,6 +37,15 @@ function elapsed(set: number[]): Clock {
 const refusing = async (): Promise<Ran> =>
     await Promise.resolve({ errors: 'sudo: a password is required\n', exit: 1, output: '' });
 
+// value: a guest whose run of a step answers only once it is ended.
+const endless = async (running: typeof context): Promise<Ran> => {
+    const { promise, resolve } = Promise.withResolvers<Ran>();
+    running.signal.addEventListener('abort', () => {
+        resolve({ errors: '', exit: 0, output: '' });
+    });
+    return await promise;
+};
+
 describe('guest', () => {
     test('a root step in a guest that runs past its bound is ended at the bound and refused in the words of its bound', async () => {
         // Given - a guest Spwn made, whose run of a step never ends until it is ended, and a clock past every bound
@@ -67,6 +76,25 @@ describe('guest', () => {
             [1_800_000],
             ['ended'],
         ]);
+    });
+
+    test('a step that runs past its bound names its address without what the address hides', async () => {
+        // Given - a step handed an address with a query, which never ends until it is ended
+        const secret = ['orchid', 'lantern', 'velvet'].join('-');
+        const words = ['fetch', `https://get.example/app.pkg?k=${secret}`] as const;
+        const authorized = await guest('dev', true, endless, elapsed([])).authorize(context, [
+            admin('fetch it', ...words),
+        ]);
+
+        // When - its step runs
+        const told = held(
+            await thrown(async () => await authorized.run(context, command(...words))),
+        );
+
+        // Then - the refusal names its place alone
+        expect(told?.message).toBe(
+            'system.too-long: dev: fetch https://get.example/app.pkg?withheld, past 30 minutes',
+        );
     });
 
     test('a refusal names the address a step is handed without what the address hides', async () => {

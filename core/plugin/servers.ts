@@ -1,5 +1,5 @@
 import { keys } from '../kernel/call/json.ts';
-import { shownAddress } from '../kernel/secret/address.ts';
+import { shownAddress, userPart } from '../kernel/secret/address.ts';
 import type { Mcp, Secret, Server } from './contents.ts';
 import { quoted } from './quote.ts';
 
@@ -162,7 +162,7 @@ function reached(name: string, entry: Keyed): Read {
         ...(address.test(at)
             ? []
             : [
-                  `its server ${name} is reached at ${quoted(shownAddress(at))}, which is no address of https`,
+                  `its server ${name} is reached at ${quoted(shownAddress(at))}${userPart(at)}, which is no address of https`,
               ]),
         ...unsent,
     ];
