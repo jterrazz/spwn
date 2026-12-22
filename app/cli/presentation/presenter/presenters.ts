@@ -15,6 +15,34 @@ import { isDocument } from './read.ts';
 import { listed } from './rules.ts';
 import { freed, stored } from './storage.ts';
 
+// value: what a person reads of a guest not proved to be the one Spwn made; of a proved one nothing is said.
+const guests: Readonly<Record<string, string>> = {
+    other: 'another one, not the one Spwn made',
+    unproved: 'Spwn cannot prove it made it',
+    unread: 'Spwn could not check that it made it',
+};
+
+function unmarked(document: unknown): unknown {
+    if (typeof document !== 'object' || document === null) {
+        return document;
+    }
+    const proof = 'proof' in document ? document.proof : undefined;
+    const guest = typeof proof === 'string' ? guests[proof] : undefined;
+    // value: said right after its state, before the tables.
+    return Object.fromEntries(
+        Object.entries(document)
+            .filter(([key]) => !['doubt', 'proof', 'seen'].includes(key))
+            .flatMap(([key, one]) =>
+                key === 'state' && guest !== undefined
+                    ? [
+                          [key, one],
+                          ['guest', guest],
+                      ]
+                    : [[key, one]],
+            ),
+    );
+}
+
 // value: the presenter of each call of the core whose document is no page and is drawn otherwise than as it is, by the
 // name of the call; a page is drawn by `blocks.ts`, and any other document by `document.ts`.
 const presenters: Readonly<Record<string, (document: unknown, program: string) => View>> = {
@@ -35,6 +63,7 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
     'machines.edit': machine,
     'machines.list': fleet,
     'machines.restart': machine,
+    'machines.show': (document) => drawn(unmarked(document)),
     'machines.start': machine,
     'machines.stop': machine,
     'machines.watch': fleet,
@@ -47,8 +76,10 @@ const presenters: Readonly<Record<string, (document: unknown, program: string) =
 
 // value: the keys of a call's document its text says in short, each with why: what a manager ran and wrote is the
 // machinery of a step, which a person reads by what the step does and its last line; a size in megabytes is said in
-// gigabytes to a tenth, as the Storage page says it; what turning an extension off would do is said of one asked alone; what decides each machine of a wide choice is said in its sentence; why a folder was not sized in words, never its code. `--json`
-// carries each whole.
+// gigabytes to a tenth, as the Storage page says it; what turning an extension off would do is said of one asked alone;
+// what decides each machine of a wide choice is said in its sentence; why a folder was not sized in words, never its
+// code; whose the guest of a machine is, in words; the mark of a machine as it was shown, which a window sends back and
+// no person types. `--json` carries each whole.
 const summarised: Readonly<Record<string, readonly string[]>> = {
     'extensions.off': ['from'],
     'extensions.on': ['from'],
@@ -59,6 +90,7 @@ const summarised: Readonly<Record<string, readonly string[]>> = {
     'machinefile.plan': ['run'],
     'machinefile.preview': ['run'],
     'machinefile.update': ['output'],
+    'machines.show': ['doubt', 'proof', 'seen'],
     'storage.free': ['free'],
     'storage.show': ['free', 'images', 'size', 'used', 'why'],
 };

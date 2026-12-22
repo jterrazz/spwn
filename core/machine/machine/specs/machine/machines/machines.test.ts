@@ -3,8 +3,10 @@ import type { Handler } from '../../../../../kernel/call/call.ts';
 import { Program } from '../../../../../kernel/command/command.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
+import { changed } from '../../../../../kernel/confirmation/known.ts';
 import { over } from '../../../composition.ts';
 import type { Page } from '../../../contract/documents.ts';
+import { strange, unproved as unidentified } from '../../../contract/guests.ts';
 import { copy } from '../../../contract/machines.ts';
 import {
     badMount,
@@ -61,7 +63,7 @@ const pages: readonly Page[] = [
 // value: the calls of the hosts the outcomes are asked of: one held in memory that the outcomes change in order, whose
 // watch ticks once more with nothing changed, which a watch tells nothing of (E2E-FIX-A #22), one unplugged, two macOS running beside a third, one whose machine made cannot follow its Machinefile, one whose
 // Machinefile is refused when read, a Mac whose start
-// is not read locked down, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
+// is not read locked down, machines whose delete is refused for their guest, and machines whose start fails unpinned, unreached, crowded or on a shared folder swapped,
 // and one whose make finds its record taken by another before its guest.
 function hosts() {
     const host = new Host({ name: 'dev', state: 'stopped' }, { name: 'lab', state: 'running' });
@@ -86,6 +88,9 @@ function hosts() {
         { name: 'swapped', state: 'stopped' },
         { name: 'halfway', state: 'stopped' },
         { name: 'unkeyed', state: 'stopped' },
+        { name: 'handmade', state: 'stopped' },
+        { name: 'doubted', state: 'stopped' },
+        { name: 'remade', state: 'stopped' },
     );
     unkept.fails = new Map([
         ['pinless', unpinned],
@@ -94,6 +99,9 @@ function hosts() {
         ['swapped', badMount],
         ['halfway', interrupted],
         ['unkeyed', noKey],
+        ['handmade', strange],
+        ['doubted', unidentified],
+        ['remade', changed],
     ]);
     const full = new Host({ name: 'dev', state: 'stopped' });
     full.create = async () => await Promise.reject(lowSpace.of('14% free'));
@@ -183,7 +191,7 @@ const lines = [
     'machines.delete | confirmation.needed | onHost | machines delete lab | 2 |  | confirmation.name-needed: the machine lab, its disk and everything on it',
     'machines.list | nothing was deleted without the word | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | the word --yes is no name | onHost | machines delete lab --yes | 2 |  | command.bad-usage: --yes is not an option here. Usage: spwn machines delete <name> [--plan] [--confirm <name>] [--json]',
-    'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev',
+    'machines.delete | another name typed | onHost | machines delete lab --confirm dev | 2 |  | confirmation.mismatch: dev, where the command acts on lab',
     'machines.list | nothing was deleted without the name | onHost | machines list | 0 | {"machines":[{"id":"dev","name":"dev","state":"stopped"},{"id":"lab","name":"lab","state":"running"}]} | ',
     'machines.delete | machine.running | onHost | machines delete lab --confirm lab | 2 |  | machine.running: lab',
     'machines.stop | confirmation.needed | onHost | machines stop lab | 2 |  | confirmation.needed: what runs on the machine lab and was not saved',
@@ -194,6 +202,9 @@ const lines = [
     'machines.delete | done | onHost | machines delete lab --confirm lab | 0 | {"id":"lab","name":"lab"} | ',
     'machines.delete | machine.no-machine | onHost | machines delete ghost --confirm ghost | 2 |  | machine.no-machine: ghost',
     `machines.delete | machine.bad-name | onHost | machines delete ${long} --confirm ${long} | 2 |  | machine.bad-name: ${long}`,
+    'machines.delete | machine.not-ours | onUnkept | machines delete handmade --confirm handmade | 2 |  | machine.not-ours: handmade',
+    'machines.delete | machine.unproved | onUnkept | machines delete doubted --confirm doubted | 2 |  | machine.unproved: doubted',
+    'machines.delete | confirmation.changed | onUnkept | machines delete remade --confirm remade | 2 |  | confirmation.changed: remade',
     'machines.delete | machine.host-failed | offHost | machines delete dev --confirm dev | 1 |  | machine.host-failed: dev: the host is unplugged',
     'machines.create | done | onHost | machines create new --image base | 0 | {"id":"new","name":"new","state":"stopped","disk":50} | ',
     'machines.create | machine.taken | onHost | machines create Dev --image base | 2 |  | machine.taken: Dev',

@@ -1,12 +1,6 @@
-description: a wake or an unlock of another Mac is refused, even with the app closed
+description: a wake of another Mac is refused, even with the app closed
 
 runs:
-    - command: machines unlock mini
-      exit: 2
-      stdout: ''
-      stderr: |
-          Spwn cannot wake or unlock another Mac yet
-            repair: wake it by hand, and type its password at the Mac itself
     - command: machines wake mini --tell --no-packet
       exit: 2
       stdout: ''

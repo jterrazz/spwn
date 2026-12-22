@@ -54,8 +54,8 @@ export type Found = {
     readonly name: string;
     readonly owner: Owner;
 } & (
-    | { readonly kind: 'server' }
     | { readonly folder: string; readonly former: boolean; readonly kind: 'skill' }
+    | { readonly kind: 'server' }
 );
 
 // invariant: a skill's name read back from a mark of the home is a name a manifest may give, a lowercase word of

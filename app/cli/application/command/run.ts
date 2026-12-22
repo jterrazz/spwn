@@ -161,10 +161,10 @@ export class Run {
                 : await asked(this, context, out, { args: sent, refusal: error });
         if (again !== undefined && engine !== undefined) {
             error = await attempted(async () => {
-                await engine.ask(context, again, answer);
+                await engine.ask(again.context, again.args, answer);
             });
         }
-        const last = again ?? sent;
+        const last = again ?? { args: sent, context };
         if (engine !== undefined) {
             error = await waited(
                 this,
@@ -172,7 +172,7 @@ export class Run {
                 error,
                 async () =>
                     await attempted(async () => {
-                        await engine.ask(context, last, answer);
+                        await engine.ask(last.context, last.args, answer);
                     }),
             );
         }
