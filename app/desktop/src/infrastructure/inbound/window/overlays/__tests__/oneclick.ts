@@ -1,11 +1,11 @@
 import { clock, holding, line } from '../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
 import { engineFleet } from '../../../../outbound/engine/fleet/fleet.ts';
-import refusals from '../../../../outbound/engine/fleet/refusals.generated.json' with { type: 'json' };
 import { actsOf } from '../../../../outbound/engine/watched.ts';
 import type { Transport } from '../../../../outbound/engine/watched.ts';
 import { foresees, stepsOf } from './foreseen.ts';
 import { later } from './later.ts';
+import { refusalOf } from './refusing.ts';
 
 const file = '@spwn/developer';
 export const digest = '0123456789abcdef';
@@ -227,19 +227,6 @@ function pairOf(fault: string) {
         return read !== undefined || call === 'machines.start';
     };
     return { answer, machines };
-}
-
-// value: the computers whose list of software came.
-export const listed = new Set<string>();
-
-// value: what an engine refuses: a plan whose list has not come, or an installation that stops.
-function refusalOf(fault: string, call: string, id: string): string | undefined {
-    if (fault.endsWith('coming') && call === 'machinefile.plan' && !listed.has(id)) {
-        return refusals.listDownloading;
-    }
-    return fault.endsWith('stopped') && call === 'machinefile.apply'
-        ? refusals.interrupted
-        : undefined;
 }
 
 // invariant: wired as the window is composed. Every answered act has the lists read again, and nothing answers at once.
