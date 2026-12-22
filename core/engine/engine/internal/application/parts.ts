@@ -22,6 +22,7 @@ import type { Sections } from './gateway/configuration.ts';
 import { later } from './later.ts';
 import type { Job, Machines } from './life.ts';
 import { listed, shownOf } from './lists.ts';
+import type { Looking } from './looked.ts';
 import { namedOf } from './named.ts';
 import { openers, reachedOf } from './opened.ts';
 import type { Opening, Settled } from './opened.ts';
@@ -49,7 +50,7 @@ import type { Declared } from './switches.ts';
 // engine opens.
 export type Parts = {
     readonly calls: readonly Handler[];
-    readonly looking?: ((context: Context) => Context) | undefined;
+    readonly looking?: Looking | undefined;
     readonly wake?: (() => void) | undefined;
     // value: the creation of the machine a word names (`Fleet.creation`).
     readonly creation: (context: Context, machine: string) => Promise<string>;

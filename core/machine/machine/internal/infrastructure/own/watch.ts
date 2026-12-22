@@ -12,16 +12,15 @@ class Lookup {
     machines?: Promise<readonly Machine[]>;
 }
 
-// invariant: a call that changes nothing shares one list, and so does the lookup that opens a handle; a command run on
-// a machine looks again (`afresh`).
-export function looking(context: Context): Context {
+// invariant: a call that changes nothing shares one list, and so does the lookup that opens a handle; what is not to
+// share it, an act, a watch or a command run on a machine, looks again though it is asked from inside one.
+export function looking(context: Context, shared = true): Context {
+    if (!shared) {
+        return withValue(context, lookup, undefined);
+    }
     return value(context, lookup) instanceof Lookup
         ? context
         : withValue(context, lookup, new Lookup());
-}
-
-export function afresh(context: Context): Context {
-    return withValue(context, lookup, undefined);
 }
 
 async function fleet(host: Host, context: Context): Promise<readonly Machine[]> {
