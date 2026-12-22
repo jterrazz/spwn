@@ -65,6 +65,8 @@ and why, and each one that is gone. It says no free space. A folder that
 stayed can have lost part of its content. If the folders went and the disk
 could not be read after, the answer is `storage.unreadable` and says so.
 
+### When is a folder left whole?
+
 The [walk to a folder](internal/domain/clearing.ts) starts at the home the
 machine names. A link at the folder or on its way is left, with everything
 it leads to. On Linux a folder with anything mounted in it is left whole, and
@@ -77,10 +79,14 @@ Spwn never empties a folder with something mounted in it, however often you
 ask. Empty it by hand, or lower `storage` in the Machinefile that asks for the
 space. An apply says it as `exit 4`.
 
+### Is a program using the cache?
+
 **Nothing checks whether a program is using a cache.** A download or a build
 that runs during the cleanup can fail, and some programs keep data in
 `.cache` that they cannot fetch again. Stop them first, and look inside
 `.cache` before you agree.
+
+### What does a Machinefile do?
 
 The Machinefile key `storage` plans the same cleanup when free space falls
 below the requested amount. The plan has one step for each folder, with its
