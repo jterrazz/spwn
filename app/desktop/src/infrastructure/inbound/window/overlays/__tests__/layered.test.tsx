@@ -53,7 +53,7 @@ describe('layered', () => {
     test('a guest of a batch offers no Continue before its turn', async () => {
         // Given - two computers made and the first still starting
         const { engine, header } = await spawn('batch', async (visitor) => {
-            globalThis.location.hash = '#/machine/lab-2/overview';
+            await visitor.click(button('Lab-2'));
             await visitor.see(content('Waiting for its turn'));
         });
 
