@@ -288,6 +288,8 @@ function aptSet(state: State, mark: string, name: string, version: string): void
     }
 }
 
+// value: what apt, its archive and dpkg answer. An install says each package it unpacks, and none it holds already at
+// that version; each unpacked copy is a new file of dpkg's, told by the run that wrote it (`apt-copy`).
 function apt(state: State, argv: readonly string[]): Ran | undefined {
     const [program, ...args] = argv;
     const line = argv.join(' ');
@@ -303,14 +305,32 @@ function apt(state: State, argv: readonly string[]): Ran | undefined {
         };
     }
     if (program === 'apt-get' && args[0] === 'install') {
+        const unpacked: string[] = [];
         for (const one of args.slice(1).filter((word) => !word.startsWith('-'))) {
             const [name = one, version = '1.0'] = one.split('=');
-            if (!state.held.includes(`apt:${name}`)) {
+            const before = state.held.includes(`apt:${name}`)
+                ? aptAt(state, 'apt-at', name)
+                : undefined;
+            if (before === version) {
+                continue;
+            }
+            if (before === undefined) {
                 state.held.push(`apt:${name}`);
             }
             aptSet(state, 'apt-at', name, version);
+            aptSet(state, 'apt-copy', name, String(state.ran.length));
+            unpacked.push(`Unpacking ${name} (${version})${before === undefined ? '' : ` over (${before})`} ...\n`);
         }
-        return done;
+        return { exit: 0, output: unpacked.join('') };
+    }
+    const [flag, body = '', , way, copied = ''] = args;
+    if (program === '/bin/sh' && flag === '-ec' && way === 'apt' && body.includes('dpkg-query -W')) {
+        return state.held.includes(`apt:${copied}`)
+            ? {
+                  exit: 0,
+                  output: `${aptAt(state, 'apt-at', copied)}\n${aptAt(state, 'apt-copy', copied).replace('.', '')}:1700000000.123456789\n`,
+              }
+            : { exit: 1, output: '' };
     }
     if (program === 'dpkg-query' && args[0] === '--show' && args[1] === format.replace('Version', 'Package}\\t${Status')) {
         const output = [...state.held]

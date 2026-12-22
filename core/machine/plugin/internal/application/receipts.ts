@@ -75,13 +75,13 @@ export async function copyOf(
 const commands = {
     apt: {
         repair: 'sudo apt-get remove',
-        update: 'sudo apt-get install --only-upgrade',
+        update: { says: 'sudo apt-get install --only-upgrade' },
     },
     brew: {
         repair: 'brew uninstall --formula',
-        update: 'brew upgrade --formula',
+        update: { says: 'brew upgrade --formula' },
     },
-    cask: { repair: 'brew uninstall --cask', update: 'brew upgrade --cask' },
+    cask: { repair: 'brew uninstall --cask', update: { says: 'brew upgrade --cask' } },
 };
 
 const unknown = 'no receipt, so Spwn does not know who installed it';
@@ -218,7 +218,7 @@ export function saidLeft(left: readonly LeftCopy[]): readonly string[] {
         const it = several ? 'them' : 'it';
         const act =
             why === 'first'
-                ? `To update ${it} yourself, run \`${by?.update ?? ''} ${names.join(' ')}\``
+                ? `To update ${it} yourself, run \`${by?.update.says ?? ''} ${names.join(' ')}\``
                 : `To give ${it} to Spwn, run \`${by?.repair ?? ''} ${names.join(' ')}\`, then apply`;
         const all = `${plugins}: left ${names.join(', ')}, ${reason}`;
         return by === undefined ? all : `${all}. ${act}`;
