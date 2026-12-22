@@ -1,0 +1,28 @@
+[
+  {
+    "argv": [
+      "tailscale",
+      "status"
+    ],
+    "exit": 0,
+    "output": "100.64.0.10 dev ada@ linux -\n"
+  },
+  {
+    "argv": [
+      "tailscale",
+      "serve",
+      "status",
+      "--json"
+    ],
+    "exit": 0,
+    "output": "{}\n"
+  },
+  {
+    "argv": [
+      "ss",
+      "-Hltn"
+    ],
+    "exit": 0,
+    "output": "LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*\nLISTEN 0 4096 0.0.0.0:3000 0.0.0.0:*\nLISTEN 0 4096 127.0.0.1:5432 0.0.0.0:*\n"
+  }
+]

@@ -3,11 +3,10 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
-import { managersOf, way } from '../domain/method.ts';
+import { managersOf } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
-import { asked, names } from '../domain/steps.ts';
 import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -16,16 +15,17 @@ import type { Exact, Later } from './exact.ts';
 import { bodyOf } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
-import { created, forbids, inventoryOf, lost } from './held.ts';
+import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf } from './later.ts';
 import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { heldBefore } from './receipts.ts';
-import type { Left } from './receipts.ts';
+import type { Left, LeftCopy } from './receipts.ts';
+import { requirements } from './requiring.ts';
 import type { Policies } from './resolving.ts';
-import { legacy, saidStays } from './saying.ts';
+import { saidStays } from './saying.ts';
+import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
 import type { Beside } from './whole.ts';
@@ -57,6 +57,8 @@ export type Planned = {
     readonly notices: readonly Notice[];
     // value: the notices of the copies of a person an install replaces.
     readonly besides?: readonly Notice[] | undefined;
+    // value: the tools already there that no record names, which the plan leaves.
+    readonly seen?: readonly LeftCopy[];
 };
 
 // value: a sentence of a plan, and the plugin it is about, empty when it is about the whole plan.
@@ -78,67 +80,6 @@ type Against = {
     readonly fetches: boolean;
     readonly marks?: boolean;
 };
-
-type Requirements = {
-    readonly record?: Install;
-    readonly method?: Method;
-    readonly fresh?: (name: string) => boolean;
-    readonly there?: (name: string) => boolean;
-    readonly left: readonly string[];
-};
-
-async function requirements(
-    context: Context,
-    machine: Machine,
-    one: Apped,
-    given: {
-        readonly at: Install | undefined;
-        readonly brought: ReadonlySet<string>;
-        readonly earlier: readonly Install[];
-        readonly plans: boolean;
-    },
-): Promise<Requirements> {
-    const { at, brought, earlier, plans } = given;
-    const { method } = one;
-    const by = way(method);
-    const required = names(method);
-    const base = { machine: machine.name(), plugin: one.name, source: one.source, way: by };
-    if (required.length === 0) {
-        if (!plans) {
-            return { left: [] };
-        }
-        if (by === 'script' && method.script) {
-            const record = { ...base, added: [], begun: true, names: [asked(method.script)] };
-            return { record, method, left: [] };
-        }
-        return { method, left: [] };
-    }
-    const record = { added: [], ...at, ...base, names: required };
-    const left = legacy(at);
-    const inventory =
-        by !== 'apt' && brought.has(by) ? undefined : await inventoryOf(context, machine, by);
-    const retry = at?.source === one.source;
-    const missing = required.filter((name) => inventory?.installed(name) !== true);
-    if (retry && missing.length === 0) {
-        return { record, left };
-    }
-    const planned = shared(record, earlier);
-    return {
-        method: retry ? { ...method, names: missing } : method,
-        record: {
-            ...record,
-            before: heldBefore(record, at, inventory),
-            begun: true,
-        },
-        ...(inventory
-            ? {
-                  fresh: (name: string) => !planned(name) && !inventory.known(name),
-                  there: inventory.installed,
-              }
-            : {}),
-        left,
-    };
-}
 
 // invariant: retry the missing requirements of the current method, even if an old row looks settled.
 // A deferred manager can first report inventory after its bootstrap.
@@ -208,8 +149,8 @@ export async function installs(
     return await reading(context, machine, async (archive) => {
         const acts: Act[] = [];
         const records: Install[] = [];
-        const needed: string[] = [];
         const notices: Notice[] = [];
+        const seen: LeftCopy[] = [];
         const brought = new Set<string>();
         const chosen = await read(context, handed, reads.machine, {
             requiring: true,
@@ -218,9 +159,10 @@ export async function installs(
         });
         const lists = foreseeing(reads, archive, { chosen, records: given.records });
         for (const one of chosen) {
-            needed.push(one.name);
             const { app } = one.manifest;
-            if (one.method !== undefined && app !== undefined) {
+            const there = await sightedOf(context, reads.machine, [one], { ...given, brought });
+            seen.push(...there);
+            if (one.method !== undefined && app !== undefined && there.length === 0) {
                 const [steps, record, said] = await plannedOne(
                     context,
                     reads.machine,
@@ -248,7 +190,8 @@ export async function installs(
         const stale = await archive.stale();
         notices.push(...stale.map((says) => ({ plugin: '', says })));
         noted(context, chosen, acts);
-        return { acts, besides, needed, notices, records };
+        const needed = chosen.map((one) => one.name);
+        return { acts, besides, needed, notices, records, seen };
     });
 }
 
@@ -272,11 +215,10 @@ export async function removals(
         ...given.records.filter((one) => !given.names.includes(one.plugin)),
         ...(given.incoming ?? []),
     ];
-    for (const name of given.names) {
-        const record = given.records.find((one) => one.plugin === name);
-        if (record === undefined) {
-            continue;
-        }
+    const leaving = given.names.flatMap(
+        (name) => given.records.find((one) => one.plugin === name) ?? [],
+    );
+    for (const record of leaving) {
         const needed = shared(record, others);
         const took = await takings(context, { handed, machine }, record, needed);
         left.push(...took.stays);

@@ -17,8 +17,9 @@ import {
 import { called, guestNamed } from './name.ts';
 import type { Networking } from './network.ts';
 
-// value: a machine's state; `not-made` is one whose make wrote its record and never its guest.
-export type State = 'not-made' | 'running' | 'stopped';
+// value: a machine's state; `not-made` is one whose make wrote its record and never its guest, `unread` one its record
+// names while what runs it cannot be asked.
+export type State = 'not-made' | 'running' | 'stopped' | 'unread';
 
 // value: a machine as a host holds it: its id, which every program knows it by, and its name, as the owner typed it;
 // its state, the system it runs, `macos` or `linux`, left out when it is not known here; the size of its disk in

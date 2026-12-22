@@ -40,7 +40,7 @@ import { is } from './said.ts';
 import { shares, still } from './shares.ts';
 import { edited, spelled } from './ssh.ts';
 import type { Home, SSH } from './ssh.ts';
-import { observing, sampled } from './watch.ts';
+import { observing, recorded, sampled } from './watch.ts';
 import { unseen, Window } from './window.ts';
 
 export type { Keys } from './lockdown.ts';
@@ -79,6 +79,7 @@ export class Host {
     readonly changes = observing(this);
     readonly watchSignal = this.changes.signal;
     readonly watch = this.changes.watch;
+    readonly recorded = async (context: Context) => await recorded(this, context);
     readonly pressure: ((context: Context, disk: number) => Promise<string>) | undefined;
 
     constructor(given: {

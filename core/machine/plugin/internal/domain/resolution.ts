@@ -18,11 +18,13 @@ export type Policy = {
 export const unruled: Policy = { deny: [], prefer: [] };
 
 // value: what the resolution reads of the machine: its system, the managers it holds, the ones the plan may install
-// because a file of it names their plugin, and the manager the item was recorded with, if any.
+// because a file of it names their plugin, the manager the item was recorded with, if any, and those that are there and
+// fail when asked.
 export type Facts = {
     readonly system: System;
     readonly named: readonly string[];
     readonly held?: string | undefined;
+    readonly failing?: ReadonlySet<string> | undefined;
 };
 
 // value: one candidate of a resolution and why it won or fell, as `explain` and a refusal say it.
@@ -176,7 +178,9 @@ function chosen(
     }
     const absent =
         'it is not on the machine, and no file names it under `managers.prefer` or `via:`';
-    fell.keep(ordered, () => false, absent);
+    const fails = (one: Method): boolean => facts.failing?.has(one.manager) === true;
+    const missing = fell.keep(ordered, (one) => !fails(one), 'it did not answer');
+    fell.keep(missing, () => false, absent);
     throw noManager.of(`${name} on ${system.os}: ${listed(fell.fell)}`);
 }
 

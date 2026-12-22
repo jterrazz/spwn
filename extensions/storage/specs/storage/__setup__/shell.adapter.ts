@@ -129,6 +129,15 @@ export function alone(): string {
     });
 }
 
+// value: the ways a look is cut short: an `id` that fails, and each of its two listings ended by a signal once it wrote.
+export function cut(): readonly string[] {
+    return [
+        { id: 'exit 1' },
+        { grep: '/usr/bin/grep "$@"\nkill -9 $$' },
+        { ls: '/bin/ls "$@"\nkill -9 $$' },
+    ].map((one) => tools(one));
+}
+
 // value: where a shell finds, before the ones of this computer, tools of a look that show nothing and end well.
 export function blinded(): string {
     return tools({ ls: '', perl: '' });

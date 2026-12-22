@@ -35,10 +35,11 @@ Free what a machine can rebuild, and answer what is free after.
 spwn-next storage free --on dev --yes
 ```
 
-Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--yes] [--json]`
+Usage: `spwn-next storage free [--on <machine>] [--folder <folder>] [--plan] [--yes] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `--folder`: the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--yes`: confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -57,10 +58,11 @@ Erase what one plugin keeps in the home of the machine, back to nothing, once it
 spwn-next storage erase npm --confirm npm
 ```
 
-Usage: `spwn-next storage erase <plugin> [--on <machine>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next storage erase <plugin> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose data is erased
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:
@@ -80,10 +82,11 @@ Move the folder a plugin left in the home of the machine to where its tool says 
 spwn-next storage move npm --confirm npm
 ```
 
-Usage: `spwn-next storage move <plugin> [--on <machine>] [--confirm <plugin>] [--json]`
+Usage: `spwn-next storage move <plugin> [--on <machine>] [--plan] [--confirm <plugin>] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<plugin>`: the plugin whose folder is moved
+- `--plan`: say the steps it would take and the files it would write; it installs and changes nothing, and may read over the network what is new.
 - `--confirm`: type `<plugin>` again to confirm what the call does. Without it the call says what it would do and stops: ask the person first.
 
 When it fails:

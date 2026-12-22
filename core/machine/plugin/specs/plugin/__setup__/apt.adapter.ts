@@ -54,7 +54,7 @@ export function aptAnswers(state: Apt, argv: readonly string[]): Ran | undefined
     const [program, ...args] = argv;
     // value: nothing it holds is replaced by an install: this machine's archive holds one version of each.
     if (/^apt-get (?:-o \S+ )*-s install /u.test(argv.join(' '))) {
-        return { exit: 0, output: '' };
+        return { exit: 0, output: '0 upgraded, 0 newly installed, 0 to remove.\n' };
     }
     if (program === 'apt-get') {
         return changed(state, args);
