@@ -1,6 +1,6 @@
 import { background, newMachine } from '@spwn/core/engine/extensiontest';
 import type { Machine } from '@spwn/core/engine/extensiontest';
-import type { Machine as Handle, Ran } from '@spwn/core/extension';
+import type { Context, Extension, Machine as Handle, Ran } from '@spwn/core/extension';
 
 import { declared } from '../../../internal/application/declaration.ts';
 import { Ports } from '../../../internal/application/ports.ts';
@@ -45,8 +45,8 @@ const funnels = new Set([443, 8443, 10_000]);
 
 // value: a Mac signed in to a tailnet, whose Tailscale is a fake that serves any target it is told, its own loopback or
 // the address of a guest, on a port nothing serves yet, and prints the link it is reached at; `served` is what it
-// serves, `listening` the ports a program of the Mac itself listens on, `ran` every command asked of it, and `signOut`
-// signs it out; `guests` is where its hypervisor says each guest runs, `dev` and `other` behind it until told.
+// serves, `listening` the ports a program of the Mac itself listens on, `ran` every command asked of it, `signOut`
+// signs it out and `uninstall` leaves it with no Tailscale; `guests` is where its hypervisor says each guest runs, `dev` and `other` behind it until told.
 export type Mac = {
     readonly guests: Map<string, string>;
     readonly handle: Handle;
@@ -54,6 +54,7 @@ export type Mac = {
     readonly ran: string[];
     readonly served: Map<number, Served>;
     readonly signOut: () => void;
+    readonly uninstall: () => void;
 };
 
 function said(output: string, exit = 0): Ran {
@@ -140,6 +141,7 @@ export function signedInMac(): Mac {
     ]);
     const ran: string[] = [];
     let out = false;
+    let bare = false;
     const run: Handle['run'] = async (_context, ...command) => {
         ran.push(command.join(' '));
         if (command[0] === 'ifconfig') {
@@ -148,7 +150,7 @@ export function signedInMac(): Mac {
         if (command[0] === 'lsof') {
             return await Promise.resolve(said(lsof(listening)));
         }
-        if (command[0] !== 'tailscale') {
+        if (command[0] !== 'tailscale' || bare) {
             return await Promise.resolve(said('', 127));
         }
         return await Promise.resolve(
@@ -183,6 +185,9 @@ export function signedInMac(): Mac {
         signOut: () => {
             out = true;
         },
+        uninstall: () => {
+            bare = true;
+        },
     };
 }
 
@@ -198,12 +203,24 @@ export function servedBy(mac: Mac): readonly string[] {
 }
 
 // value: a Linux guest of the Mac, where nothing listens, with no Tailscale of its own unless `own` says what its own
-// answers to `tailscale status`; where it runs is its Mac's to say.
-export function guestOf(name: string, own?: Ran): Machine {
-    const guest = newMachine(name, declared({ bound: unbounded, drawn }), 'linux')
-        .hosted()
-        .answer('', 0, 'ss', '-Hltn');
-    return own === undefined ? guest : guest.answer(own.output, own.exit, 'tailscale', 'status');
+// answers to `tailscale status`; where it runs is its Mac's to say. Its commands are the extension's, one of its own
+// opened on no Mac unless one is handed.
+export function guestOf(
+    name: string,
+    own?: Ran,
+    extension: Extension = declared({ bound: unbounded, drawn }),
+): Machine {
+    const guest = newMachine(name, extension, 'linux').hosted().answer('', 0, 'ss', '-Hltn');
+    if (own === undefined) {
+        return guest;
+    }
+    const { run } = guest;
+    return Object.assign(guest, {
+        run: async (context: Context, ...command: readonly string[]): Promise<Ran> => {
+            const ran = await run(context, ...command);
+            return command.join(' ') === 'tailscale status' ? own : ran;
+        },
+    });
 }
 
 // value: the ports of the engine opened on that Mac, as the engine opens them: before any call, on This Mac.

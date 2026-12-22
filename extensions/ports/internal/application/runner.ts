@@ -1,6 +1,6 @@
 import type { Context, Machine, Ran } from '@spwn/core/extension';
 
-import { noTailscale, refused, signedOut, unreadable } from '../../contract/ports.ts';
+import { noTailscale, refused, signedOut, unclear, unreadable } from '../../contract/ports.ts';
 import { bridgesOf } from '../domain/behind.ts';
 import type { Bridges } from '../domain/behind.ts';
 import { listeners, lists } from '../domain/listeners.ts';
@@ -9,7 +9,7 @@ import { link, unanswered } from '../domain/ports.ts';
 import type { Entry } from '../domain/ports.ts';
 import { read } from '../domain/tailnet.ts';
 import type { Tailnet } from '../domain/tailnet.ts';
-import { ended, firstLine, noProgram, off, served, set, status } from './tailscale.ts';
+import { ended, firstLine, noProgram, off, served, set, status, without } from './tailscale.ts';
 
 // value: the gateway of the bound a program the ports run is cut off at: a signal that ends at the bound, asked anew
 // for each run, and the bound as the refusal says it.
@@ -55,22 +55,22 @@ export class Runner {
         }
     }
 
-    // invariant: a machine whose Tailscale says it is logged out shares nothing beyond itself, and one with no
-    // Tailscale is refused as such.
-    async signedIn(context: Context, machine: Machine): Promise<void> {
-        const ran = await this.#reading(context, machine, status);
+    // invariant: a machine shares beyond itself only when its Tailscale says it is signed in; one with none, one signed
+    // out and one unclear are each refused as such, by the machine that would share, in the words said of it.
+    async signedIn(context: Context, machine: Machine, said: string): Promise<void> {
+        const ran = await this.#stated(context, machine, said);
         if (ran.exit === noProgram) {
-            throw noTailscale.of(machine.name());
+            throw noTailscale.of(said);
         }
         if (ran.exit !== 0) {
-            throw signedOut.of(machine.name());
+            throw signedOut.of(said);
         }
     }
 
-    // invariant: a machine has a Tailscale of its own only when its Tailscale says it is signed in; one with none, or
-    // signed out, has none.
+    // invariant: a machine has a Tailscale of its own when it says it is signed in, and none when it is absent or signed
+    // out by its own words.
     async own(context: Context, machine: Machine): Promise<boolean> {
-        const ran = await this.#reading(context, machine, status);
+        const ran = await this.#stated(context, machine, machine.name());
         return ran.exit === 0;
     }
 
@@ -138,6 +138,17 @@ export class Runner {
         } catch {
             return;
         }
+    }
+
+    // invariant: what a machine's Tailscale says of itself is signed in, signed out or absent; one that is there and
+    // says anything else, asleep or failing, is unclear, never taken for none.
+    async #stated(context: Context, machine: Machine, said: string): Promise<Ran> {
+        const ran = await this.#reading(context, machine, status);
+        if (ran.exit !== 0 && !without(ran)) {
+            const words = ran.output.trim() === '' ? (ran.errors ?? '') : ran.output;
+            throw unclear.of(`${said}: ${firstLine(words, ran.exit)}`);
+        }
+        return ran;
     }
 
     // value: a run that could not run is unreadable, in the machine's name.

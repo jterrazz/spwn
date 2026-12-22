@@ -26,9 +26,26 @@ Funnel over HTTPS and requires `--confirm public`. Turning HTTPS off affects
 private shares, which can then use plain HTTP.
 
 Sharing beyond the machine needs signed-in Tailscale with permission to serve.
-On Linux the user may need operator access. A guest can use its own connection
-or [its Mac's](internal/application/networks.ts) when the guest is reachable
-behind that Mac. A listener address alone does not establish who can reach it.
+On Linux the user may need operator access. A listener address alone does not
+establish who can reach it.
+
+## When does a Mac share for its guest?
+
+| `tailscale status` on the guest                                      | Who serves the share                                      |
+| -------------------------------------------------------------------- | --------------------------------------------------------- |
+| It is signed in                                                      | The guest                                                 |
+| There is no Tailscale, or it says `Logged out.`                      | [Its Mac](internal/application/networks.ts), if signed in |
+| Anything else, such as stopped, waiting for approval or out of reach | Nobody. The share is refused and the Mac is asked nothing |
+
+The Mac serves the guest's port from its own Tailscale, at its own link, and
+only for a guest reachable behind it. The answer, the list and the page then say
+`through This Mac`. A share with no such name is served by the machine itself.
+A public share says it when it asks for `--confirm public`, before anything
+changes. A private share asks nothing, so its answer is the first to say it.
+With `--confirm public` given at once, only the answer says it.
+
+Unsharing takes back the entry recorded for that guest from the Mac, even when
+the guest is stopped. The Mac's own beat takes back the entries of a deleted one.
 
 ## Which ports can I share?
 

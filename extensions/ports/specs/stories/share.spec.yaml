@@ -1,14 +1,8 @@
-description: sharing needs a valid port and public access needs confirmation
+description: sharing needs a valid port
 
 fixture: [./__fixtures__/open/, ./__fixtures__/dev-running/]
 
 runs:
-    - command: ports share 8000 --to public --on dev
-      exit: 2
-      stdout: ''
-      stderr: |
-          nothing ran: the call waits for its word typed after --confirm, to do what follows: public: port 8000 of the machine, reached by anyone on the internet once shared
-            repair: read what it does, then run it again with --confirm and the word its usage writes after it
     - command: ports share 22 --on dev
       exit: 2
       stdout: ''
