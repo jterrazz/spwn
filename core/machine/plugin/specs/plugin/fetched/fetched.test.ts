@@ -11,6 +11,7 @@ import {
     installing,
     recordOf,
     requiring,
+    scriptSum,
     serve,
     updating,
 } from '../__setup__/bench.ts';
@@ -109,7 +110,11 @@ describe('fetched', () => {
             machine.ran.some((line) => line.startsWith('/usr/bin/sandbox-exec')),
         ]).toStrictEqual([0, '', true, false]);
         expect([unconfined, bare.ran.some((line) => line.includes('install-it'))]).toStrictEqual([
-            [2, '', 'plugins.escalates: script: run the install script of script'],
+            [
+                2,
+                '',
+                `plugins.escalates: script: run the install script of script:\ninline command from plugin ${scriptSum}:\n+install-it`,
+            ],
             false,
         ]);
     });

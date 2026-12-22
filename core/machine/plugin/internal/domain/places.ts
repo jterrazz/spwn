@@ -134,7 +134,16 @@ function serversFile(manifest: Manifest): readonly string[] {
 }
 
 function scriptSaid(script: Scripted): readonly string[] {
-    const { run, shell, url } = script;
+    const { from, run, shell, url } = script;
+    if (from !== undefined) {
+        if (shell !== undefined) {
+            return ['a script from a plugin file runs with `/bin/sh` and cannot name a `shell`'];
+        }
+        const system = script.os ?? script.family;
+        if (from !== 'scripts/install.sh' && from !== `scripts/install-${system ?? ''}.sh`) {
+            return [`its installer ${quoted(from)} must match the declared os or family`];
+        }
+    }
     const said =
         url === undefined || fetchedSafely(url)
             ? []

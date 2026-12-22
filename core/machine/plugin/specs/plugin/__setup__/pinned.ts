@@ -1,6 +1,7 @@
 import { document } from '../../../../../plugin/manifest.ts';
+import { withInstallers } from '../../../internal/domain/installers.ts';
 import type { System } from '../../../internal/domain/method.ts';
-import { managerKeys } from '../../../internal/domain/method.ts';
+import { entries, managerKeys } from '../../../internal/domain/method.ts';
 import { resolve } from '../../../internal/domain/resolution.ts';
 import { installs } from '../../../internal/domain/steps.ts';
 
@@ -56,11 +57,27 @@ export function pinnedRun(text: string): string {
     return `no step asks the version a file pins: ${reasons.join('; ')}`;
 }
 
-// invariant: a plugin's one run on the fake systems: a document whose settings say they have an effect is run by the
-// run of its settings; any other, by the step its app's `install:` gives a version a file pins (`pinnedRun`).
+// invariant: a file installer must hand the fake plugin's exact bytes to the shell.
 export function pluginRun(settings: (text: string) => string): (text: string) => string {
     return (text) => {
-        const [read] = document.parse('manifest', text);
-        return (read?.settings ?? []).some((one) => one.effect) ? settings(text) : pinnedRun(text);
+        const [read, , refused] = document.parse('manifest', text);
+        if (read === undefined || refused.length > 0) {
+            return refused.error();
+        }
+        if ((read.app?.install?.script ?? []).some((entry) => entry.from !== undefined)) {
+            const body = 'install-tool\n';
+            const files = new Map([['scripts/install.sh', new TextEncoder().encode(body)]]);
+            const { app } = withInstallers('@case/app', read, files);
+            const steps = entries(app ?? {}).flatMap((method) =>
+                installs('@case/app', app ?? {}, method, { body: '', held: new Map(), source: '' }),
+            );
+            return steps.some((step) => {
+                const [shell, flag, run] = step.run();
+                return shell === '/bin/sh' && flag === '-c' && run === body;
+            })
+                ? ''
+                : 'no step runs the installer file';
+        }
+        return (read.settings ?? []).some((one) => one.effect) ? settings(text) : pinnedRun(text);
     };
 }
