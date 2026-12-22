@@ -174,6 +174,21 @@ describe('alone', () => {
         );
     });
 
+    test('a file its block would make too large fails alone in the plan, before a write is asked', async () => {
+        // Given - a door that takes files of ten bytes, and a key longer than that
+        const store = new Store({ name: 'timezone', values: [] });
+        const door = async () => ({ ...(await doorOf(seed({}))(context, dev)), most: 10 });
+        const part = over(store, store, door, [key]);
+        const dev = newMachine('dev', part);
+        const planned = await part.keys?.[0]?.prepare?.(context, dev, '{"key":"a"}', []);
+
+        // Then - the plan says it cannot, and that every line of the file keeps working
+        const does = planned?.steps.map((step) => step.does()) ?? [];
+        expect(does).toHaveLength(1);
+        expect(does[0]).toContain('.ssh/authorized_keys is too large for Spwn');
+        expect(does[0]).toContain('every line in it keeps working as it is');
+    });
+
     test('a machine with no home fails its block alone; a wrong value still refuses the whole file', async () => {
         // Given - no home handed for the machine
         const store = new Store({ name: 'timezone', values: ['utc'] });

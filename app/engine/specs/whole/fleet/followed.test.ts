@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { endedWithin, unmade } from '../__setup__/homes.ts';
+import { endedWithin, inTree, unmade } from '../__setup__/homes.ts';
 import { openedOver, said, started } from './__setup__/fleet.ts';
 import { applied, publicKey, realHome, sharing } from './__setup__/homed.ts';
 
@@ -24,9 +24,10 @@ const states: readonly (readonly [name: string, made: string, added?: string])[]
     ['a file shut to its user', `chmod 000 ${file}`],
 ];
 
+// value: a command run from the home, as a person types it there.
 function ran(home: string, command: string): number {
     const env = { HOME: home, PATH: '/usr/bin:/bin' };
-    return Bun.spawnSync(['/bin/sh', '-c', command], { cwd: home, env }).exitCode;
+    return inTree(['/bin/sh', '-c', `cd "$HOME" || exit 9; ${command}`], env).exit;
 }
 
 // value: what a refusal tells a person to do, as a command: the one it names, or the marker line it says is missing
