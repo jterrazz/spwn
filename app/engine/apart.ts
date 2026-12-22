@@ -26,7 +26,10 @@ export async function identifierOf(
     if (reader.silent) {
         return undefined;
     }
-    const { kernel: { clock }, signatures } = reader;
+    const {
+        kernel: { clock },
+        signatures,
+    } = reader;
     const [reading, end] = withCancel(context);
     const waited = new AbortController();
     const late = async (): Promise<undefined> => {
