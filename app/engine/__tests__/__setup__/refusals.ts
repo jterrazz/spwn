@@ -1,8 +1,10 @@
+import { readTimeout } from '@spwn/core/engine/engine/contract';
 import { needed } from '@spwn/core/kernel/confirmation/confirmation';
+import { badMachinefile } from '@spwn/core/machine/machine/contract/modes';
 import { unseen } from '@spwn/core/machine/machinefile/contract/modes';
 import { fileURLToPath } from 'node:url';
 
-// value: the two failures whose subjects the desktop can show for approval.
+// value: the codes behind desktop confirmations, slow reads and the legacy Journal.
 export const refusalsFile = fileURLToPath(
     new URL(
         '../../../desktop/src/infrastructure/outbound/engine/fleet/refusals.generated.json',
@@ -11,5 +13,11 @@ export const refusalsFile = fileURLToPath(
 );
 
 export function emitRefusals(): string {
-    return `${JSON.stringify({ needed: needed.code, unseen: unseen.code }, null, 4)}\n`;
+    const codes = {
+        badMachinefile: badMachinefile.code,
+        needed: needed.code,
+        readTimeout: readTimeout.code,
+        unseen: unseen.code,
+    };
+    return `${JSON.stringify(codes, null, 4)}\n`;
 }

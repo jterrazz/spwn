@@ -1,5 +1,6 @@
 import type { Call, Device } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
+import { text } from '../../../../application/fleet/viewed.ts';
 
 // value: the devices last read through this fleet, by which a place is found.
 export type Known = { devices: readonly Device[] | undefined };
@@ -56,4 +57,19 @@ export function targetsOf(known: Known) {
         return ['machinefile.follow', 'machines.keep'].includes(call.name) ? follower : guest;
     };
     return { local, forCall };
+}
+
+// invariant: an unlink or reach check needs a currently listed peer.
+export function verified(call: Call, known: Known): boolean {
+    if (call.name !== 'devices.forget' && call.name !== 'devices.reach') {
+        return true;
+    }
+    return (
+        known.devices?.some(
+            (one) =>
+                !one.local &&
+                one.name === text(call, 'device') &&
+                (call.windowDevice === undefined || one.id === call.windowDevice),
+        ) === true
+    );
 }

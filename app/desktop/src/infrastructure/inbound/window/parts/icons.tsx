@@ -8,6 +8,13 @@ const DRAWN = {
             <path d="M6 13.5h4M8 11v2.5" />
         </>
     ),
+    sun: (
+        <>
+            <circle cx="8" cy="8" r="3" />
+            <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1m8 8 1 1M3 13l1-1m8-8 1-1" />
+        </>
+    ),
+    arrows: <path d="M2 5h12m-3-3 3 3-3 3M14 11H2l3-3m-3 3 3 3" />,
     disk: (
         <>
             <ellipse cx="8" cy="4.5" rx="5.5" ry="2" />
@@ -232,3 +239,22 @@ export function Icon({ name }: { readonly name: IconName }): ReactElement {
         </svg>
     );
 }
+
+const EXTENSION_ICONS: Readonly<Record<string, IconName>> = {
+    sun: 'sun',
+    arrows: 'arrows',
+    database: 'disk',
+    layers: 'stack',
+    cube: 'cube',
+    disk: 'disk',
+    key: 'key',
+    lock: 'lock',
+    moon: 'moon',
+    net: 'net',
+    pulse: 'pulse',
+    save: 'save',
+    server: 'server',
+};
+
+export const extensionIcon = (name: string | undefined): IconName | undefined =>
+    name === undefined ? undefined : EXTENSION_ICONS[name];

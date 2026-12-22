@@ -2,16 +2,27 @@ import { button, component, content, focused, heading } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import {
+    clock,
     heard,
     last,
     line,
     valueOf,
 } from '../../../../../outbound/engine/fleet/__tests__/bench.ts';
 import { told } from '../../../../../outbound/engine/fleet/__tests__/told.ts';
+import { engineFleet } from '../../../../../outbound/engine/fleet/fleet.ts';
+import { description } from '../../../parts/recorded.tsx';
+import { Composed } from '../../../shell/composed.tsx';
+import { module as machine } from '../../machine/page.tsx';
 import { rulesTile } from '../../overview/post.ts';
 import { grouped, matching } from '../lines.ts';
 import { module } from '../page.tsx';
 import { fixture, flat, hosted, NOW } from './hosted.tsx';
+
+const sentences = () =>
+    Array.from(
+        document.querySelectorAll('main .recorded summary span:first-of-type'),
+        (one) => one.textContent,
+    );
 
 function historyOf() {
     const { engine, fleet } = told();
@@ -34,7 +45,14 @@ function historyOf() {
                         outcome: 'failed',
                         failure: 'plugin.failed',
                     },
-                    { at: '2026-12-13T08:00:00Z', actor: 'upkeep', call: 'day', outcome: 'done' },
+                    {
+                        at: '2026-12-13T08:00:00Z',
+                        actor: 'upkeep',
+                        call: 'day',
+                        target: 'tmp-x',
+                        sentence: 'The file is missing.',
+                        outcome: 'done',
+                    },
                 ],
             },
         }),
@@ -48,12 +66,16 @@ function historyOf() {
 
 function bounded() {
     const entries = historyOf();
+    expect(entries.find((one) => one.who === 'day')).toMatchObject({
+        where: 'tmp-x',
+        sentence: 'The file is missing.',
+    });
     expect(
         grouped(entries, NOW).map((group) => [group.title, group.lines.map((row) => row.who)]),
     ).toStrictEqual([
-        ['Since last night', ['day']],
-        ['Last night', ['new']],
-        ['Earlier', ['old', 'legacy']],
+        ['Today', ['day', 'new']],
+        ['Yesterday', ['old']],
+        ['Dec 11, 2026', ['legacy']],
     ]);
     expect(entries.filter(matching({ night: '1' }, NOW)).map((row) => row.who)).toStrictEqual([
         'new',
@@ -85,10 +107,82 @@ async function filtered({ result, words }: { result: string; words: string[] }) 
     expect(page.html.text).toContain('Result: Failed');
     expect(page.html.text).toContain('Result: Refused');
     expect(page.html.text).not.toContain('Result: Retried');
-    expect(page.content.text).toContain(words[0]);
+    expect(page.html.text).toContain(words[0]);
 }
 
 describe('page', () => {
+    test('a guest opens by ID and finds its recorded actions by name in both views', async () => {
+        // Given - the engine records the name Dev for the guest at dev
+        const machines = [{ id: 'dev', name: 'Dev', state: 'running' }];
+        const lines = [
+            'machines.create',
+            'machinefile.apply',
+            'plugins.remove',
+            'machines.stop',
+        ].map((call, i) => ({
+            at: new Date(NOW - i * 1000).toISOString(),
+            call,
+            outcome: 'done',
+            ...(i === 3 ? {} : { target: 'Dev' }),
+        }));
+        const fleet = engineFleet({
+            timer: clock(),
+            transport: (call, _, tell) => {
+                if (call === 'machines.watch') {
+                    tell(line({ each: { machines } }));
+                }
+                if (call === 'journal.show') {
+                    tell(line({ answer: { lines } }));
+                }
+                return () => undefined;
+            },
+        });
+        globalThis.history.replaceState(null, '', '#/machine/dev/overview');
+        const views: (null | string)[][] = [];
+        const result = await component.render(
+            <Composed
+                clock={() => NOW}
+                find={() => undefined}
+                fleet={fleet}
+                pages={[machine, module]}
+                tabs={[]}
+            />,
+            async (visitor) => {
+                await visitor.see(button('All in Journal'));
+                views.push(sentences());
+                await visitor.click(button('All in Journal'));
+                await visitor.see(heading('Journal'));
+                views.push(sentences());
+                await visitor.click(button('Clear'));
+                await visitor.see(content('Stopped a machine'));
+            },
+        );
+        // Then - matching sentences in both views, with the older line available after clearing
+        const actions = [
+            'Created Dev',
+            'Applied a Machinefile on Dev',
+            'Removed a plugin from Dev',
+        ];
+        expect(views).toStrictEqual([actions, actions]);
+        expect(result.errors.text).toBe('');
+    });
+
+    test('a refused call can be invalid without a permission problem', () => {
+        // Given - the engine records an invalid file as refused
+        const entry = historyOf().find((one) => one.result === 'refused');
+        if (entry === undefined) {
+            throw new Error('No refusal');
+        }
+        // Then - keep the reason without guessing at permissions
+        expect(
+            description({
+                ...entry,
+                who: 'machines.create',
+                sentence: 'Its Machinefile is not valid.',
+            }),
+        ).toBe('Could not create a machine. Its Machinefile is not valid.');
+    });
+
     test('only the last night in retained history groups, filters and counts', bounded);
 
     test.each([
@@ -97,7 +191,7 @@ describe('page', () => {
         { result: 'refused', words: ['not.allowed'] },
     ])('filters $result independently of failure and actor', filtered);
 
-    test('says the last action, then the lines in their three groups with the machine a link', async () => {
+    test('says the last action, then the lines in calendar days with the machine a link', async () => {
         // Given - the Journal of the demo
         const result = await component.render(hosted(module, '#/journal'), async (visitor) => {
             await visitor.see(focused(heading('Journal')));
@@ -106,7 +200,7 @@ describe('page', () => {
         // Then - the head says how long ago, the groups come in order, a line says who did what and how long
         const text = flat(result.content.text);
         expect(text).toContain('Last action 6 min ago');
-        expect(text).toMatch(/Since last night[\s\S]*Last night[\s\S]*Earlier[\s\S]*Restarted/u);
+        expect(text).toMatch(/Today[\s\S]*Yesterday[\s\S]*Restarted/u);
         expect(text).toContain('6 min ago You Opened a terminal · development-linux 0.9 s');
         expect(result.html.text).toContain('title="09:54"');
         expect(result.errors.text).toBe('');

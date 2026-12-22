@@ -10,16 +10,24 @@ import { ago, dur, stamp } from '../../../../../application/fleet/said.ts';
 import type { Query, Route } from '../../../../../application/routes/route.ts';
 import { EmptyState } from '../../parts/empty.tsx';
 import { Icon } from '../../parts/icons.tsx';
+import { Recorded } from '../../parts/recorded.tsx';
 import { usePage, useRead } from '../../shell/context.tsx';
 import type { PageModule } from '../../shell/modules.ts';
-import { ENGINE_RESULTS, grouped, knownOf, matching, RESULTS, rulesOf, without } from './lines.ts';
+import {
+    ENGINE_RESULTS,
+    grouped,
+    knownOf,
+    matching,
+    RESULTS,
+    rulesOf,
+    targetsOf,
+    without,
+} from './lines.ts';
 import { ReadNote } from './note.tsx';
 
 import sheet from './journal.css?inline';
 
 const KEYS = ['machine', 'rule', 'result', 'night'] as const;
-
-const DOCS = 'The docs open in your browser';
 
 type Option = readonly [value: string, label: string];
 
@@ -68,6 +76,9 @@ function Line({
     readonly now: number;
 }): ReactElement {
     const { open } = usePage();
+    if (entry.call !== undefined) {
+        return <Recorded entry={entry} now={now} />;
+    }
     return (
         <div className="hl">
             <time dateTime={new Date(entry.at).toISOString()} title={stamp(entry.at, now)}>
@@ -123,12 +134,10 @@ function Bar({
 }): ReactElement {
     const { filter, fleet } = usePage();
     const rules = useRead(fleet.rules);
-    const machines = new Set(
-        entries.map((one) => one.where).filter((one) => known.has(one) || one.startsWith('tmp-')),
-    );
+    const machines = targetsOf(entries, known, fleet.source === 'engine');
     return (
         <div className="fbar">
-            {fleet.source === 'fixture' ? (
+            {machines.size > 0 ? (
                 <Filter
                     label="Machine"
                     name="machine"
@@ -188,7 +197,7 @@ function Lines({
             <EmptyState
                 command={`${program} journal`}
                 docs={() => {
-                    announce(DOCS);
+                    announce('The docs open in your browser');
                 }}
                 sentence="No action matches these filters."
                 verb={
@@ -237,12 +246,10 @@ function Unserved({
                     <EmptyState
                         command={`${program} journal`}
                         docs={() => {
-                            announce(DOCS);
+                            announce('The docs open in your browser');
                         }}
                         sentence={
-                            read.kind === 'unread'
-                                ? read.said
-                                : 'The journal is not read from the engine yet.'
+                            read.kind === 'unread' ? read.said : 'The Journal is unavailable.'
                         }
                     />
                 </div>
@@ -255,8 +262,7 @@ function Page({ route }: { readonly route: Route }): ReactElement {
     const { clock, fleet } = usePage();
     const journal = useRead(fleet.journal);
     const devices = useRead(fleet.devices);
-    const filters = route.page === 'journal' ? route.query : {};
-    const query = fleet.source === 'engine' ? without(filters, 'machine') : filters;
+    const query = route.page === 'journal' ? route.query : {};
     const now = clock();
     const entries =
         journal.kind === 'read' && !isUnserved(journal.value) ? journal.value : undefined;

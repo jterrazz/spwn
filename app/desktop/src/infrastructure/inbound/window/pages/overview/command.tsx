@@ -12,7 +12,8 @@ import { useAct, useView } from './acting.ts';
 import { Rooms, Spawn, Summary } from './blocks.tsx';
 import { GoneLine, Later, NeedLine, useGone } from './needs.tsx';
 import type { Around } from './needs.tsx';
-import { everyOne, lastCheck, lastChecked, served, valueOf } from './post.ts';
+import { everyOne, lastCheck, lastChecked, rulesTile, served, valueOf } from './post.ts';
+import { Unchecked } from './untracked.tsx';
 
 function namesOf(devices: readonly Device[]): Readonly<Record<string, string>> {
     const named: Record<string, string> = {};
@@ -42,12 +43,14 @@ function Needs({
     all,
     around,
     checked,
+    verified,
     needs,
     now,
 }: {
     readonly all: number;
     readonly around: Around;
     readonly checked: string;
+    readonly verified: boolean;
     readonly needs: Read<readonly Need[]>;
     readonly now: number;
 }): ReactElement {
@@ -68,8 +71,8 @@ function Needs({
         return (
             <section aria-label="Needs you" className="sx calm">
                 <div className="calmart">
-                    <Ghost pose="sleep" size={120} />
-                    <p className="verdict">{inOrder(all)}</p>
+                    {verified ? <Ghost pose="sleep" size={120} /> : null}
+                    <p className="verdict">{verified ? inOrder(all) : 'Review checks'}</p>
                     <span className="t3">{checked}</span>
                 </div>
                 {needs.value.some((one) => one.band !== 'now') ? (
@@ -107,27 +110,52 @@ export function CommandPost(): ReactElement {
     const view = useView();
     const act = useAct(view);
     const needs = useRead(fleet.needs);
-    const health = valueOf(useRead(fleet.health));
+    const results = useRead(fleet.health);
+    const health = valueOf(results);
     const rules = valueOf(useRead(fleet.rules));
     const journal = served(useRead(fleet.journal));
     const now = clock();
     const all = everyOne(view.devices);
+    const rows = isUnserved(health) ? undefined : health;
+    const none = rows?.every((row) => row.checks.length === 0) === true;
+    const verified = (): boolean =>
+        all > 0 &&
+        results.kind === 'read' &&
+        !results.kept &&
+        rows?.length === all &&
+        Object.keys(namesOf(view.devices)).every((id) => rows.some((row) => row.machine === id)) &&
+        rows.every(
+            (row) => row.checks.length > 0 && row.checks.every((check) => check.state === 'pass'),
+        ) &&
+        needs.kind === 'read' &&
+        !needs.kept &&
+        needs.value.length === 0;
+    const bare = none && needs.kind === 'read' && needs.value.length === 0 && rows !== undefined;
     const around: Around = { act, names: namesOf(view.devices), open, operations: view.operations };
     return (
         <>
             <PageHead title="Command post" />
-            <Needs
-                all={all}
-                around={around}
-                checked={
-                    isUnserved(health) ? 'Checks unavailable' : lastChecked(lastCheck(health), now)
-                }
-                needs={needs}
-                now={now}
-            />
-            <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
+            {bare ? (
+                <Unchecked health={rows} rules={rulesTile(rules, journal, now)} />
+            ) : (
+                <Needs
+                    all={all}
+                    around={around}
+                    checked={
+                        isUnserved(health)
+                            ? 'Checks unavailable'
+                            : lastChecked(lastCheck(health), now)
+                    }
+                    needs={needs}
+                    now={now}
+                    verified={verified()}
+                />
+            )}
+            {bare ? null : (
+                <Summary health={health} journal={journal} now={now} open={open} rules={rules} />
+            )}
             <Rooms all={all} devices={view.devices} open={open} operations={view.operations} />
-            <Spawn library={view.library} open={open} />
+            {bare ? null : <Spawn library={view.library} open={open} />}
         </>
     );
 }
