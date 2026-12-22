@@ -108,8 +108,8 @@ function asked(name: string, disk: number): string {
     return `${name}: the guest there may not be the one Spwn made. It would go for good with its disk${size}`;
 }
 
-// invariant: only a stopped guest can be deleted. Its record stays until the guest is gone, and goes alone when the guest
-// of a throwaway already is.
+// invariant: only a stopped guest can be deleted. Its record stays until the guest is gone, and goes alone when the
+// guest already is.
 export async function deleted(host: Deleting, context: Context, name: string): Promise<void> {
     const fleet = await host.machines(context);
     const machine = guestNamed(fleet, name) ?? (await goneOf(host, context, name));

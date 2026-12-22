@@ -12,10 +12,10 @@ type Kept = {
     readonly open: (context: Context) => Promise<Hypervisor>;
 };
 
-// value: a finished throwaway by its name or its id whose guest is gone: the list of the hypervisor answered, no guest
+// value: a finished machine, kept or a throwaway, by its name or its id whose guest is gone: the list of the hypervisor answered, no guest
 // has its id, and no folder holds the mark kept of it. A record of which no mark was kept is told by the list and its
 // folder alone.
-// invariant: nothing is changed, and what cannot be read is a failure, never a guest that is gone.
+// invariant: only a person's delete asks it of a kept machine: a night judges throwaways alone. Nothing is changed, and what cannot be read is a failure, never a guest that is gone.
 export async function goneOf(
     host: Kept,
     context: Context,
@@ -26,7 +26,7 @@ export async function goneOf(
         rows.map((row) => row.document),
         name,
     );
-    if (one?.ephemeral !== true || building(one) || one.system === unread) {
+    if (one === undefined || building(one) || one.system === unread) {
         return undefined;
     }
     const opened = await host.open(context);

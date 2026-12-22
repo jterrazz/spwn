@@ -42,7 +42,7 @@ function ground(guests: readonly { identity: string; name: string }[], ephemeral
         const guests = await technology.guests();
         return [record !== undefined, guests.map((guest) => guest.name)];
     };
-    return { ask, forgotten, kept, technology };
+    return { ask, forgotten, host, kept, technology };
 }
 
 // invariant: a record is forgotten only once its guest is known to be gone; no guest is ever touched for it.
@@ -106,15 +106,25 @@ describe('gone', () => {
         expect(await kept()).toStrictEqual([true, ['base']]);
     });
 
-    test('a machine that was kept is no throwaway, and stays as it was', async () => {
+    test('a kept machine whose guest is gone is forgotten by a delete, and never by a night', async () => {
         // Given - the record of a kept machine whose guest is gone
-        const { ask, kept } = ground([], false);
+        const { ask, host, kept } = ground([], false);
 
-        // When - it is deleted by its name
+        // When - a night looks at it, then a person deletes it by its name
+        const [seen] = await host.benches.inspect(context, async () => await Promise.resolve(new Set()));
+        const after = await kept();
         const said = await ask(remove.name, { name: 'Build Box' });
 
-        // Then - there is no such machine, and its record stands
-        expect(said).toMatchObject({ code: 'machine.no-machine' });
-        expect(await kept()).toStrictEqual([true, ['base']]);
+        // Then - the night left it with nothing to say, and the delete forgot it
+        expect([seen?.gone, seen?.manual, seen?.eligible, after]).toStrictEqual([
+            false,
+            false,
+            false,
+            [true, ['base']],
+        ]);
+        expect([said, await kept()]).toStrictEqual([
+            { id: 'dev', name: 'Build Box', note: forgot },
+            [false, ['base']],
+        ]);
     });
 });
