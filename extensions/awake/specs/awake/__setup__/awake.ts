@@ -82,6 +82,7 @@ export function watching(
         home: held.home,
         installed: held.installed,
         name: held.name,
+        now: held.now,
         ran: held.ran,
         read: held.read,
         remember: held.remember,

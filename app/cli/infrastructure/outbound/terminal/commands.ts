@@ -1,4 +1,5 @@
 import type { Extension } from '@spwn/core/extension';
+import { told } from '@spwn/core/kernel/call/call';
 import type { Program } from '@spwn/core/kernel/command/command';
 import { written } from '@spwn/core/kernel/command/usage';
 
@@ -70,7 +71,9 @@ function flagsOf(program: Program, name: string): readonly string[] {
     if (meta === undefined) {
         return [];
     }
-    const flags = meta.inputs.filter((one) => one.on || !one.argument).map((one) => written(one));
+    const flags = told(meta.inputs)
+        .filter((one) => one.on || !one.argument)
+        .map((one) => written(one));
     if (meta.plans) {
         flags.push('--plan');
     }

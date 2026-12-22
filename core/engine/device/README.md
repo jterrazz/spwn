@@ -83,11 +83,14 @@ duplicate trusted names or fingerprints. It requires no code from the peer.
 `devices link`, `pair`, `forget` and `key` take `--plan`. It names the host, the key
 and channels, or which of a route and an admission would go. It is refused
 where the act would be. It connects to nothing, asks nobody and writes nothing.
-A plan and a read look for this Mac's key and never make it: a Mac that holds
-none yet says so as a step of the pairing. `devices key` makes it, since its
-owner asks for the key to give it, and answers whether it was `made` now. Its
-plan says so before. Opening the engine on a Mac makes it too, to write its
-public line for ssh.
+A plan and a read look for this Mac's key and never make it. On a Mac that
+holds none, the plan of a pairing says so as a step. `devices key` makes it,
+since its owner asks for the key to give it, and answers whether it was `made`
+now. Its plan says so before. Of several askings at once, one alone makes it.
+
+Opening the engine on a Mac makes the key too, to write its public line for
+ssh. So the first `--plan` on a Mac usually finds a key: the opening made it,
+not the plan.
 
 A plan and its act say the same for the same state. The act reads again: a list
 or a `device-target` changed since the plan is not compared with what the plan

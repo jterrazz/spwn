@@ -250,16 +250,12 @@ export class Devices {
         return await this.#trust.own(context);
     }
 
-    // invariant: this Mac's device key is answered by its public line alone, which the key's door hands and the trust
-    // reads whole, and the fingerprint of that line; nothing is signed, and the private half is never asked. It is made
-    // when this Mac holds none, and the answer says so.
+    // invariant: the public line of this Mac's key and its fingerprint alone, made when there is none. It waits for no
+    // other change, a pairing's word among them: the store of the key makes it once, whoever asks.
     async key(context: Context): Promise<Keyed> {
-        return await this.#alone(async () => {
-            const held = await this.#trust.kept(context);
-            const line = held ?? (await this.#trust.own(context));
-            const fingerprint = publicOf(this.#given.crypto, line)?.fingerprint ?? '';
-            return { fingerprint, key: line, made: held === undefined };
-        });
+        const [line, made] = await this.#trust.made(context);
+        const fingerprint = publicOf(this.#given.crypto, line)?.fingerprint ?? '';
+        return { fingerprint, key: line, made };
     }
 
     async keyPlan(context: Context): Promise<Plan> {

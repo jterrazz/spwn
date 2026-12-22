@@ -33,6 +33,10 @@ export const operations = 'operations';
 // value: each tell: the one key of the act that writes it, so a tell never waits for the turn of a long act.
 export const heard = 'heard';
 
+// value: this Mac's device key and the file that wraps it: shared by every act that makes it, since its own store makes
+// it once, whoever asks, so a person who asks for the key never waits for the turn of a long act nor for a pairing's word.
+export const deviceKey = 'device-key';
+
 // value: a guest of the hypervisor, machine or image alike, since both live in its one list of names.
 export function guest(name: string): string {
     return `guest:${name}`;
@@ -122,7 +126,9 @@ export function staged(named: Named): Staged {
 // writes, with the key it takes for it (specs/architecture/locks/resources.txt).
 function rowsOf(named: Named): Readonly<Record<string, Hold>> {
     return {
-        'engine.uninstall': () => [alone, exclusive(images), registered],
+        'devices.key': () => [shared(deviceKey)],
+        'devices.pair': () => [alone, shared(deviceKey)],
+        'engine.uninstall': () => [alone, exclusive(images), registered, exclusive(deviceKey)],
         'images.build': () => [alone, exclusive(images)],
         'images.delete': (input) => {
             const image = word(input, 'image');
@@ -150,9 +156,7 @@ export const turned: readonly string[] = [
     'awake.keep',
     'awake.off',
     'devices.forget',
-    'devices.key',
     'devices.link',
-    'devices.pair',
     'engine.beat',
     'engine.open',
     'engine.quit',

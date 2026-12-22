@@ -174,14 +174,14 @@ const guidance = new Map(
         'system.two-names':
             'A second hard link could lead outside the folder. The operation refuses the file.',
         'vault.already-granted':
-            'The vault already records a grant for this machine id. That does not establish that the machine received a value.',
-        'vault.no-field': 'No input field was available. The shipped engine supplies none.',
+            'The vault already records your approval for this machine. No build of Spwn hands the value to a machine yet.',
+        'vault.no-field':
+            'No input field could be shown. It needs macOS and the account at the console of this Mac.',
         'vault.no-keychain':
-            'The keychain could not store or return the value. Check the saved state.',
-        'vault.no-sign-in':
-            'Spwn could not read the sign-in. The shipped engine supplies no sign-in reader for the vault.',
+            'The keychain refused or the operation was cut. Check the name in the listing before retrying.',
+        'vault.no-sign-in': 'No build of Spwn reads a sign-in for the vault yet.',
         'vault.not-granted':
-            'No grant matches this secret and machine id. After a rename use the original id shown by `vault list`.',
+            'No grant matches this secret and this creation of the machine. After a rename use the original id shown by `vault list`.',
         'vault.unknown-machine':
             'Spwn could not find a matching local machine. After a rename use its stable id for revocation.',
     }),

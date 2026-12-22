@@ -29,6 +29,8 @@ The [scheduled job](extension.ts) declares a 20-second limit. A later
 the request. A failed meter read can leave a gap with a reason if saving
 that sample succeeds.
 
+### When is a machine overloaded?
+
 An [unreadable history](internal/application/work.ts) can itself raise a finding.
 It is different from an overload. [Busy](internal/domain/reading.ts) is load divided by processor count, expressed
 as a percentage. It can exceed 100%. New readings include the logical
@@ -38,7 +40,10 @@ already account for that count. Dividing again understates load.
 
 The [overload check](internal/domain/history.ts)
 requires three consecutive samples strictly above the configured threshold
-(90% by default). A gap breaks that run. Read
+(90% by default). A gap breaks that run. `activity.show` answers the same
+verdict in `overloaded` and the threshold in `limit`, whatever the span.
+Without three samples read in a row at the end, it leaves `overloaded` out:
+nobody knows, and that is no `false`. Read
 [history specs](specs/activity/history/) for retention and
 [count specs](specs/activity/counts/) for gaps in the series.
 

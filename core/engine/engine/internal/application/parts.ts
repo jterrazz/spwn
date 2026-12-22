@@ -50,6 +50,8 @@ import type { Declared } from './switches.ts';
 export type Parts = {
     readonly calls: readonly Handler[];
     readonly wake?: (() => void) | undefined;
+    // value: the creation of the machine a word names (`Fleet.creation`).
+    readonly creation: (context: Context, machine: string) => Promise<string>;
     // value: every check a part gave, each read on a machine through the handle of who gave it, for the needs.
     readonly checks: readonly Check[];
     readonly configuration: Resolved;
@@ -205,11 +207,7 @@ export function composeParts(given: Holding): Parts {
         shelf: later(given.shelf),
         ...readsOf(() => settled, known),
     };
-    const parts = [...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held];
-    const wrong = validate(...parts);
-    if (wrong !== undefined) {
-        throw wrong;
-    }
+    const parts = judged([...hold(...(given.spaces?.parts?.(keys) ?? [])), ...held]);
     const configuration = configured(parts, given.spaces ?? {}, given.faces, given.file);
     settle(settled, given, keys, { configuration, parts });
     return {
@@ -236,6 +234,7 @@ export function composeParts(given: Holding): Parts {
             linesCheck(async (context, machine) => await switches.declared(context, machine)),
         ],
         configuration,
+        creation: keys.creation,
         ends: endsOf(parts),
         jobs: jobsOf(parts, opened, gateOf(known, switches), given.releasing),
         ...namedOf(() => settled.fleet),
@@ -248,6 +247,15 @@ export function composeParts(given: Holding): Parts {
         ...readsOf(() => settled, known),
         ...ledOf(settled.fleet),
     };
+}
+
+// value: the parts as they are handed, once none of them is wrong.
+function judged(parts: readonly Extension[]): readonly Extension[] {
+    const wrong = validate(...parts);
+    if (wrong !== undefined) {
+        throw wrong;
+    }
+    return parts;
 }
 
 function ledOf({ settle: act, unled }: Settled['fleet']): Pick<Parts, 'settle' | 'unled'> {

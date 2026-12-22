@@ -45,6 +45,7 @@ function flaky(machine: Machine): Flaky {
         home: machine.home,
         installed: machine.installed,
         name: machine.name,
+        now: machine.now,
         read: machine.read,
         remember: machine.remember,
         remove: machine.remove,

@@ -143,8 +143,8 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Remove this secret?',
     },
     'vault.revoke': {
-        detail: 'What was allowed to read the secret no longer is.',
-        loses: 'The access, until it is given again.',
-        title: 'Revoke this access?',
+        detail: 'The machine is no longer approved for this secret.',
+        loses: 'Your approval, until you give it again.',
+        title: 'Take back this approval?',
     },
 };

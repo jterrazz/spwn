@@ -1,7 +1,7 @@
 import type { Plan } from '../../../../../kernel/call/call.ts';
 import { planning } from '../../../../../kernel/call/meta.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
-import { compose } from '../../../composition.ts';
+import { accepted, compose } from '../../../composition.ts';
 import { clock } from '../__setup__/fake.ts';
 import { device } from '../__setup__/lines.ts';
 import { ask, asked, code, newMac, paired, restarted, written } from '../__setup__/mac.ts';
@@ -106,6 +106,41 @@ describe('planned', () => {
         expect([before.out, unmade]).toMatchObject([{ writes: ["this Mac's key"] }, false]);
         expect([first.out, second.out]).toMatchObject([{ made: true }, { made: false }]);
         expect(after.out).toMatchObject({ writes: [] });
+    });
+
+    test("this Mac's key is answered while a pairing waits for its owner's word", async () => {
+        // Given - a pairing whose sheet is open, and nobody has answered it
+        const shown = Promise.withResolvers<undefined>();
+        const answered = Promise.withResolvers<undefined>();
+        const mac = newMac();
+        const brick = compose({
+            ...mac,
+            clock,
+            families: () => ['devices'],
+            presence: {
+                ask: async () => {
+                    shown.resolve(undefined);
+                    await answered.promise;
+                    return accepted;
+                },
+            },
+        });
+        const asking = { ...mac, brick };
+        const pairing = asked(asking, 'devices.pair', {
+            channels: '',
+            key: device(),
+            name: 'phone',
+        });
+        await shown.promise;
+
+        // When - the key is asked, for no longer than a moment
+        const key = await Promise.race([asked(asking, 'devices.key', {}), Bun.sleep(500)]);
+        answered.resolve(undefined);
+        const { error } = await pairing;
+
+        // Then - it was answered while the sheet was open, and the pairing then landed
+        expect(key).toMatchObject({ error: undefined, out: { made: false } });
+        expect(code(error)).toBe('');
     });
 
     test('a pairing over a list changed outside Spwn says first who is let go, in its plan and on its sheet', async () => {

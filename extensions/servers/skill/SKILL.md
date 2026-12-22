@@ -1,11 +1,11 @@
 ---
 name: servers
-description: Make a machine a server: one that is kept, reached from outside and brought back when it stops.
+description: Mark a machine as a server, and check that it answers each time its servers are listed.
 ---
 
 # servers
 
-Make a machine a server: one that is kept, reached from outside and brought back when it stops.
+Mark a machine as a server, and check that it answers each time its servers are listed.
 
 Use `--json` for ordinary Spwn answers. For a refusal, check the exit status and read `error.code` and `error.repair`. Session output can pass through unchanged.
 

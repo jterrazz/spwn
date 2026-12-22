@@ -3,8 +3,9 @@ import type { Handler } from '../../kernel/call/call.ts';
 import type { Context } from '../../kernel/confirmation/context.ts';
 import type { Shelf } from '../../kernel/record/record.ts';
 import type { Value } from '../../kernel/secret/value.ts';
-import type { KeychainDoor, Runner } from '../system/contract/local.ts';
+import type { FieldDoor, KeychainDoor, Runner } from '../system/contract/local.ts';
 import { add, grant, list, remove, revoke } from './contract/vault.ts';
+import type { Machines } from './internal/application/access.ts';
 import type {
     Clock,
     Field,
@@ -20,12 +21,14 @@ import {
     presence as noPresence,
     signIns as noSignIns,
 } from './internal/infrastructure/absent/absent.ts';
+import { hidden } from './internal/infrastructure/entry/entry.ts';
 import { File } from './internal/infrastructure/keychain/keychain.ts';
 import { sheetOf } from './internal/infrastructure/presence/presence.ts';
 
 // value: the doors of the vault to this Mac, as whoever composes it hands them: the keychain that keeps each value,
 // the field a value is typed in, this Mac's own sign-in to each service, and the sheet that asks its owner.
 export type {
+    Added,
     Answer,
     Clock,
     Field,
@@ -34,15 +37,19 @@ export type {
     SignIns,
 } from './internal/application/gateway/gateway.ts';
 
-export { githubSignIn, hidden } from './internal/infrastructure/entry/entry.ts';
-export type { FieldDoor, Handoff } from './internal/infrastructure/entry/entry.ts';
-
-export { absent, accepted, declined } from './internal/application/gateway/gateway.ts';
+export {
+    absent,
+    accepted,
+    declined,
+    different,
+    kept,
+    taken,
+} from './internal/application/gateway/gateway.ts';
 
 // value: the store of the book, which the engine hands the memory with every store a brick declares.
 export { store } from './internal/application/store.ts';
 
-// value: what a machine renamed takes of the book: every grant it held, under its new name.
+// value: what a change of a machine's id moves of the book: no grant of a creation.
 export { carried } from './internal/application/carried.ts';
 
 // value: what a machine deleted takes of the book: every grant it held.
@@ -55,20 +62,23 @@ export function keychainFile(door: KeychainDoor, path: string): Keychain {
     return new File(door, path);
 }
 
+// value: the field of this Mac a value is typed in, hidden as it is typed, shown through the door it is handed.
+export function typedIn(door: FieldDoor): Field {
+    return hidden(door);
+}
+
 // value: the sheet of this Mac that asks its owner, Touch ID or the account's password, run through the programs it
 // is handed.
 export function sheet(programs: Runner): Presence {
     return sheetOf(programs);
 }
 
-// value: what the engine hands the vault: the shelf of its memory, its clock, the names of the machines of this Mac,
-// and the doors to this Mac; a door left out is the one of a Mac that reaches none.
-export type Given = {
-    readonly denied?: ((context: Context, machine: string) => Promise<boolean>) | undefined;
+// value: what the engine hands the vault: the shelf of its memory, its clock, the machines of this Mac, and the doors
+// to this Mac; a door left out is the one of a Mac that reaches none.
+export type Given = Machines & {
     readonly clock: Clock;
     readonly field?: Field;
     readonly keychain?: Keychain;
-    readonly machines?: (context: Context) => Promise<readonly string[]>;
     readonly presence?: Presence;
     readonly shelf: Shelf;
     readonly signIns?: SignIns;
@@ -91,6 +101,7 @@ export function compose(given: Given): Vault {
     const vault = new Secrets({
         book: openBook(given.shelf),
         clock: given.clock,
+        creation: given.creation,
         field: given.field ?? noField,
         keychain: given.keychain ?? noKeychain,
         denied: given.denied,

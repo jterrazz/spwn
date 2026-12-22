@@ -18,4 +18,5 @@ runs:
           none
           rates
           none
+          limit	90
       stderr: ''

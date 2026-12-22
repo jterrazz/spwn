@@ -81,6 +81,20 @@ export class Work {
     }
 }
 
+// invariant: the one verdict of a machine at work: the page, the call and the need read it here, so none of them uses
+// another limit or another word.
+function judged(
+    machine: Machine,
+    history: readonly Sample[],
+): { readonly limit: number; readonly overloaded?: boolean } {
+    const limit = configurationOf(configuration, machine).overloaded;
+    const verdict = overloadedBy(
+        history.map((each) => each.busy),
+        limit,
+    );
+    return { ...(verdict === undefined ? {} : { overloaded: verdict }), limit };
+}
+
 // value: what was kept of the machine over the span, never a reading of it now: a page is drawn without waiting on a
 // far machine.
 export async function read(context: Context, machine: Machine, shown: Shown): Promise<Activity> {
@@ -90,14 +104,16 @@ export async function read(context: Context, machine: Machine, shown: Shown): Pr
     }
     try {
         const history = await historyOf(sampleOf, context, machine, samples);
-        return activityOf(machine.name(), span, inside(history, seconds[span] ?? 0));
+        return {
+            ...activityOf(machine.name(), span, inside(history, seconds[span] ?? 0)),
+            ...judged(machine, history),
+        };
     } catch (error) {
         throw unreadable.because(machine.name(), error);
     }
 }
 
 export async function overloaded(context: Context, machine: Machine): Promise<readonly Finding[]> {
-    const limit = configurationOf(configuration, machine).overloaded;
     let history: readonly Sample[];
     try {
         history = await historyOf(sampleOf, context, machine, samples);
@@ -109,12 +125,8 @@ export async function overloaded(context: Context, machine: Machine): Promise<re
             },
         ];
     }
-    if (
-        !overloadedBy(
-            history.map((each) => each.busy),
-            limit,
-        )
-    ) {
+    const { limit, overloaded: over } = judged(machine, history);
+    if (over !== true) {
         return [];
     }
     return [
