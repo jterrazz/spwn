@@ -57,7 +57,7 @@ describe('servers', () => {
         const cases = [
             [
                 ['servers', 'enable', '--on', 'web'],
-                'confirmation.name-needed: the machine becomes a server',
+                'confirmation.name-needed: the machine is marked as a server',
             ],
             [['servers', 'enable', '--on', 'web', '--yes'], 'command.bad-usage'],
             [['servers', 'enable', '--on', 'web', '--confirm', 'db'], 'confirmation.mismatch: db'],
