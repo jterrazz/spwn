@@ -355,6 +355,21 @@ function created(state: State, argv: readonly string[]): Ran | undefined {
     return reads ? { exit: 1, output: '' } : undefined;
 }
 
+// value: what the shell answers when asked to print a word for a program it does not find: that word, unless the guest
+// holds the program or ships it.
+function sought(state: State, argv: readonly string[]): Ran | undefined {
+    const [program, flag, line, , name = ''] = argv;
+    if (
+        (program !== 'sh' && program !== '/bin/sh') ||
+        flag !== '-c' ||
+        line !== 'command -v "$1" >/dev/null 2>&1 || echo absent'
+    ) {
+        return undefined;
+    }
+    const there = state.held.includes(name) || shipped[state.system].has(`/opt/homebrew/bin/${name}`);
+    return { exit: 0, output: there ? '' : 'absent\n' };
+}
+
 
 // value: the prefix of each path of the home that Spwn placed something in, among what the guest holds.
 const homeKept = 'home:';
@@ -488,7 +503,8 @@ function answered(state: State, where: Where, argv: readonly string[]): Ran | un
         git(where, argv) ??
         fileHome(state.held, argv) ??
         agentHome(state.held, argv) ??
-        created(state, argv);
+        created(state, argv) ??
+        sought(state, argv);
     if (told !== undefined) {
         return told;
     }
