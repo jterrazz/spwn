@@ -38,7 +38,7 @@ async function checkResult(): Promise<void> {
     const current = await values.get('dev', 'timezone');
     const result3 = await mac.command('settings', 'levels');
     expect([exit, keptFirst, missing, result2[0], current]).toStrictEqual([
-        0,
+        1,
         [true, true],
         ['', false],
         0,
@@ -127,14 +127,16 @@ async function shadowed(): Promise<void> {
     const still = await values.get('dev', 'timezone');
     await dev.command('settings', 'refresh', 'timezone', '--on', 'dev');
     const refreshed = await values.get('dev', 'timezone');
-    expect([before, after, still, refreshed]).toStrictEqual([
+    expect([result[0], repeat[0], before, after, still, refreshed]).toStrictEqual([
+        0,
+        1,
         ['', false],
         ['', false],
         ['', false],
         ['paris', true],
     ]);
     expect(result[1]).toContain('"machine":"dev","status":"unchanged"');
-    expect(repeat[1]).toContain('"machine":"dev","status":"unchanged"');
+    expect(repeat[1]).toContain('"machine":"dev","status":"failed"');
     expect(pending[1]).toContain('"pending":true');
     expect(pending[1]).not.toContain('"unknown":true');
 }

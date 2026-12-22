@@ -195,12 +195,13 @@ export class Foreseeing {
             stepsOf(keys, witness),
             this.#seer.unchosen,
         );
+        const usual = pressed.length === 0 ? witness.usual(strange.length === 0) : none;
         const changes = [
             ...pressed,
             ...elsewhere(seen, file, facts),
             ...moved(seen.sources, witness.sources()),
             ...strange,
-            ...unsaid(seen, plan.notices ?? [], pressed.length === 0 ? witness.copies() : none),
+            ...unsaid(seen, plan.notices ?? [], usual),
         ];
         return { ...told(changes), machine: machine.name(), preview, absent, plan };
     }

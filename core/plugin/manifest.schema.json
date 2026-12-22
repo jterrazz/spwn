@@ -297,6 +297,12 @@
                         "type": "array",
                         "x-spwn-role": "effect"
                     },
+                    "sign-in": {
+                        "description": "The service a person signs in to when it reads `signed-out`, by the name `spwn accounts list` gives it, never a command. The check answers `signed-in` and `signed-out`.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "type": "string",
+                        "x-spwn-role": "label"
+                    },
                     "summary": {
                         "description": "One sentence, which says what is read.",
                         "minLength": 1,
@@ -319,7 +325,7 @@
                 },
                 "required": ["name", "summary", "fix"],
                 "type": "object",
-                "x-spwn-rules": ["read-with-values", "read-is-a-program"]
+                "x-spwn-rules": ["sign-in-is-read", "read-with-values", "read-is-a-program"]
             },
             "type": "array",
             "x-spwn-role": "effect"

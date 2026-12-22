@@ -27,10 +27,22 @@ does not use release signing.
     [a new word alone](../../store/machinefiles/README.md#when-a-sentence-may-change)
     from installing a plugin again.
 
-3. Commit the sums, and approve and tag that second commit.
+3. Commit the sums. Check that commit before you approve and tag it:
+
+    ```sh
+    pnpm --filter @spwn/store recorded <commit to tag>
+    ```
+
+    It fails when that commit holds another store or another version than the one
+    recorded, and names each file. The [workflow](../../.github/workflows/publish.yaml)
+    runs it on every `v*` tag before it builds, so such a tag publishes nothing.
 
 The [store's proof](../../store/specs/plugins/worded/worded.test.ts) stays red from
 the first step to the third, and names the command to run.
+
+It also names each file the last release shipped that the store no longer has.
+Say in its list, `gone`, what becomes of a machine that installed from that file.
+Empty the list when you record a release.
 
 ## How do I rehearse a release?
 
