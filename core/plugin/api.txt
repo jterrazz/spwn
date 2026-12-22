@@ -410,6 +410,7 @@ export type Manifest = {
     readonly mcp?: Mcp;
     readonly servers?: readonly Server[];
     readonly service?: Service;
+    readonly title?: string;
     readonly summary: string;
     readonly internal: boolean;
 };

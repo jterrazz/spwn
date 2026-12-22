@@ -1,4 +1,5 @@
 import type { Extension } from '@spwn/core/extension';
+import { told } from '@spwn/core/kernel/call/call';
 import type { Meta } from '@spwn/core/kernel/call/call';
 import type { Program } from '@spwn/core/kernel/command/command';
 import { written } from '@spwn/core/kernel/command/usage';
@@ -67,7 +68,9 @@ export function commands(
 // value: the flags a call reads, as its usage writes them: its inputs but its arguments, the machine it acts on
 // among them, then `--plan` for a call that plans, and `--confirm` or `--yes` for one that asks its word or a yes.
 function flagsOf(meta: Meta): readonly string[] {
-    const flags = meta.inputs.filter((one) => one.on || !one.argument).map((one) => written(one));
+    const flags = told(meta.inputs)
+        .filter((one) => one.on || !one.argument)
+        .map((one) => written(one));
     if (meta.plans) {
         flags.push('--plan');
     }

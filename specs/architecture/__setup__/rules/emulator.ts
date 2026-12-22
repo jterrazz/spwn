@@ -209,22 +209,22 @@ function lawless(file: string, node: ts.Node): string | undefined {
 function builds(file: string, source: ts.SourceFile): readonly string[] {
     const names = handed(source);
     return nodesOf(source).flatMap((node) => {
-        const at = `${file}: line ${String(lineOf(node))}`;
+        const at = (): string => `${file}: line ${String(lineOf(node))}`;
         if (isText(node) && node.text === dataFolder) {
-            return [`${at} names ${dataFolder}: ${one}`];
+            return [`${at()} names ${dataFolder}: ${one}`];
         }
         if (ts.isCallExpression(node) && joined(node, file)) {
-            return [`${at} joins ${dataFolder}: ${one}`];
+            return [`${at()} joins ${dataFolder}: ${one}`];
         }
         const naming = lawless(file, node);
         if (naming !== undefined) {
-            return [`${at} names ${naming}: ${one}`];
+            return [`${at()} names ${naming}: ${one}`];
         }
         if (
             (ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) &&
             loaded(node.expression, names)
         ) {
-            return [`${at} spreads the package's data: ${one}`];
+            return [`${at()} spreads the package's data: ${one}`];
         }
         return [];
     });

@@ -1,3 +1,4 @@
+title: Data analyst
 tags: [Research, Data, Python, Notebooks]
 icon: chart
 system: linux
@@ -5,3 +6,6 @@ proof: preview
 accounts:
     claude: 'vault:claude-token'
     warehouse: 'vault:warehouse-readonly'
+start:
+    waits: [claude]
+    sample: 'Turns a small sales file into a table and a chart.'
