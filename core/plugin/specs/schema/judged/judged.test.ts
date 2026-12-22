@@ -13,7 +13,6 @@ import {
 import { strengthened } from '../../../../kernel/generator/__tests__/__setup__/stricter.ts';
 import type { Drift } from '../../../../kernel/generator/__tests__/__setup__/stricter.ts';
 import { document } from '../../../manifest.ts';
-import { silent } from './__setup__/silent.ts';
 
 const file = fileURLToPath(new URL('../../../manifest.schema.json', import.meta.url));
 const schema: unknown = JSON.parse(readFileSync(file, 'utf8'));
@@ -21,6 +20,31 @@ const schema: unknown = JSON.parse(readFileSync(file, 'utf8'));
 // value: the places of a manifest as the committed schema says them, and as the program's description does.
 const shipped = ofSchema(schema);
 const described = ofShape(document.describe(), document.named());
+
+// value: why no manifest can show each.
+const listed = 'every word listed beside it is a text, so the list refuses what is no text';
+const one =
+    'it writes one key of three: a value with no keys passes all three arms, where one alone may';
+const names = 'a name of a map is a text whatever the document says';
+
+// value: the places of the committed schema that could say one thing less with no manifest to show it, each with why.
+const silent: Readonly<Record<string, string>> = {
+    '/properties/app/properties/install/properties/script/items/properties/family/type': listed,
+    '/properties/app/properties/install/properties/script/items/properties/installed-if/type': one,
+    '/properties/app/properties/install/properties/script/items/properties/os/type': listed,
+    '/properties/app/properties/install/properties/script/items/properties/shell/type': listed,
+    '/properties/app/properties/install/properties/script/items/type': one,
+    '/properties/app/properties/installed-if/type': one,
+    '/properties/app/properties/updates/type': listed,
+    '/properties/checks/items/properties/values/propertyNames/type': names,
+    '/properties/defaults/items/properties/restarts/type': listed,
+    '/properties/defaults/items/properties/type/type': listed,
+    '/properties/files/items/type': one,
+    '/properties/manager/properties/keys/items/type': listed,
+    '/properties/mcp/properties/accounts/propertyNames/type': names,
+    '/properties/permissions/items/type': listed,
+    '/type': 'a manifest is a map of keys before anything reads it: only those are drawn',
+};
 
 type Manifest = Readonly<Record<string, unknown>>;
 
@@ -44,7 +68,7 @@ const manifests = [
 // value: whether some manifest shows a schema to judge otherwise than the reading. A change below one key shows on
 // the manifests that write it alone.
 function shows([where, drifted]: Drift): boolean {
-    const [, key] = /^\/properties\/([^/]+)\//u.exec(where) ?? [];
+    const key = /^\/properties\/(?<key>[^/]+)\//u.exec(where)?.groups?.key;
     return manifests.some(
         ({ read, value }) =>
             (key === undefined || Object.hasOwn(value, key)) && accepts(drifted, value) !== read,
@@ -63,6 +87,7 @@ function unseen(drifts: readonly Drift[]): readonly string[] {
 // which the schema names and does not say.
 describe('judged', () => {
     test('the committed schema says of each place what the program describes, its words, its limits and its rules', () => {
+        // Given - the committed schema and the description, each read into places
         // Then - every closed list, pattern, limit and rule is the same on both sides
         expect(shipped).toStrictEqual(described);
     });
@@ -83,6 +108,7 @@ describe('judged', () => {
     });
 
     test('both say the same of every manifest one change away', () => {
+        // Given - the manifests drawn, and what each side says of them
         // Then - some are refused, and none by one side alone
         const apart = manifests.filter(({ read, value }) => accepts(schema, value) !== read);
         expect(manifests.some((one) => !one.read)).toBe(true);

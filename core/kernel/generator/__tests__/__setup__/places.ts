@@ -82,8 +82,8 @@ export function ofSchema(written: unknown): Place {
                   };
         }
         case 'string': {
-            const [least, pattern] = [Number(schema.minLength ?? 0), String(schema.pattern ?? '')];
-            return { form: 'text', least, pattern };
+            const [least, pattern] = [Number(schema.minLength ?? 0), schema.pattern];
+            return { form: 'text', least, pattern: typeof pattern === 'string' ? pattern : '' };
         }
         default: {
             throw new TypeError(`${JSON.stringify(written)} is of no type a document has`);

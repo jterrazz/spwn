@@ -147,9 +147,7 @@ function inside(place: Place): readonly Drawn[] {
     }
 }
 
-// value: the documents of a place: every word of every closed list and every key it takes, each written in the
-// smallest document that holds it, and beside each one a change away; each change is made once, at its own place, so
-// they grow with the places and not with their product.
+// value: the documents of a place, every key and word written, each with those one change away at its own place.
 export function drawn(place: Place): readonly Drawn[] {
     return [...others, ...inside(place)];
 }
