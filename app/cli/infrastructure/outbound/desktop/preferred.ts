@@ -65,8 +65,8 @@ async function ownIn({ home, kernel, uid }: Own, name: string): Promise<Uint8Arr
 }
 
 // invariant: a program Spwn starts for the owner is named by preferences of their own under their home, kept there or
-// linked from there, and nowhere else. Preferences that are not there, cannot be read or hold no text for it name none, so the file that is broken can
-// still be opened and corrected.
+// linked from there, and nowhere else. Preferences that are not there, cannot be read or hold no text for it
+// name none, so the file that is broken can still be opened and corrected.
 export async function preferred(own: Own, key: string): Promise<string> {
     if (own.home === '') {
         return '';

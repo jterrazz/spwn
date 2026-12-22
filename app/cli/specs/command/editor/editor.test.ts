@@ -100,7 +100,7 @@ describe('editor', () => {
 
         // Then - none is it, and nothing is kept
         expect(told).toBe(
-            `${noEditor.when}: code is in none of the folders this terminal searches`,
+            `${noEditor.code}: code is in none of the folders this terminal searches`,
         );
         expect(existsSync(join(home, '.local/state/spwn-next/editor'))).toBe(false);
     });
@@ -115,7 +115,7 @@ describe('editor', () => {
 
         // Then - it is refused as a name found nowhere
         expect(told).toBe(
-            `${noEditor.when}: code is in none of the folders this terminal searches`,
+            `${noEditor.code}: code is in none of the folders this terminal searches`,
         );
     });
 
