@@ -1,3 +1,4 @@
+import { Witness, witnessed } from '../../../../engine/host/told.ts';
 import {
     tooLong,
     rootUnsupervised as unsupervisedBySystem,
@@ -63,6 +64,7 @@ class Carrying {
     readonly done: Done[] = [];
     readonly failed: string[] = [];
     readonly left: Notice[] = [];
+    readonly started = new Set<string>();
     readonly stopped = new Set<string>();
     readonly on = new Map<string, string>();
     readonly waited = new Map<string, number>();
@@ -86,7 +88,7 @@ class Carrying {
         return notices.length === 0 ? {} : { notices };
     }
 
-    // invariant: a refusal is all a person reads, so it repeats what the keys that ran a step said of copies (`copies`).
+    // invariant: a refusal is all a person reads, so it repeats what the keys that started a step said of copies (`copies`).
     told(keys: readonly Keyed[], copies: ReadonlySet<string>): string {
         let said = this.failed.join('; ');
         const waited = new Map(this.waited);
@@ -102,9 +104,8 @@ class Carrying {
                     : `; ${key}: ${String(count)} step(s) not run, waiting on ${on}`;
             waited.delete(key);
         }
-        const ran = new Set(this.done.map((one) => one.key));
         const replaced = (noticesOf(keys).notices ?? []).filter(
-            (one) => ran.has(one.key) && copies.has(one.says),
+            (one) => this.started.has(one.key) && copies.has(one.says),
         );
         said += [...replaced, ...this.left].map((one) => `; ${one.says}`).join('');
         return this.done.length > 0
@@ -152,7 +153,8 @@ async function carried(context: Context, given: Given, k: Keyed): Promise<void> 
         carrying.waited.set(k.key, count);
         return;
     }
-    const [did, error, left = []] = await own(context, rights(authorized, k));
+    const witness = new Witness(() => carrying.started.add(k.key));
+    const [did, error, left = []] = await own(witnessed(context, witness), rights(authorized, k));
     carrying.done.push(
         ...did.map((one) => ({ key: k.key, does: one.does, output: one.output.trim() })),
     );
@@ -185,6 +187,7 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
         return;
     }
     let ran: Ran;
+    carrying.started.add(p.key);
     try {
         ran = await ranOf(context, given.machine, given.authorized, p);
     } catch (error) {

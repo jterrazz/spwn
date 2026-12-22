@@ -123,6 +123,23 @@ describe('replaced', () => {
         expect(told.split(says)).toHaveLength(2);
     });
 
+    test.each([
+        ['install was stopped says what it may have replaced', 'apt-get install', 2],
+        ['refresh of the lists was refused says nothing of it', 'apt-get update', 1],
+    ])('an apply whose %s', async (_what, fails, parts) => {
+        // Given - a machine whose apt would replace a package of its image, and refuses that command
+        const { guest, on, said } = await pressed(0, replaces);
+        guest.fails = fails;
+
+        // When - the plan is applied by its own digest
+        const apply = ['machinefile', 'apply', '--on', 'dev', '--seen', said.plan.digest, '--yes'];
+        const [exit, , told] = await on.run(...apply);
+
+        // Then - it is refused, and names the package only when the install had started
+        expect([exit, told.split(':')[0]]).toStrictEqual([1, 'machinefile.step-failed']);
+        expect(told.split(named)).toHaveLength(parts);
+    });
+
     test('on a machine no preview made, the replaced package is said and is a difference', async () => {
         // Given - a machine made with no preview, whose apt would replace a package it holds
         const { guest, on } = await pressing();

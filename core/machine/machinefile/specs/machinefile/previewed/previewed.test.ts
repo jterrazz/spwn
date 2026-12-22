@@ -1,11 +1,12 @@
 import { settled } from '@spwn/test/double';
 
 import { remember } from '../../../../../extension/bind.ts';
+import { Key } from '../../../../../extension/key.ts';
 import type { Traits } from '../../../../../extension/machine.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../../kernel/failure/failure.ts';
 import { compose } from '../../../composition.ts';
-import { applies, follows } from '../../../contract/documents.ts';
+import { applies, follows, nights } from '../../../contract/documents.ts';
 import { Foreseeing } from '../../../internal/application/foreseeing.ts';
 import { Presses } from '../../../internal/application/presses.ts';
 import type { Press } from '../../../internal/application/presses.ts';
@@ -25,16 +26,26 @@ function seen(kind: string): Foreseen {
 }
 
 // value: the differences of a plan with its preview, on a machine whose press a proof changes after the fact, as no call
-// of the brick can: each guard is then alone to see it.
+// of the brick can: each guard is then alone to see it. `meanwhile` is the file it follows once its plan is being read.
 async function differing(
     change: Partial<Press>,
-    already: readonly object[] = [],
+    already: readonly (readonly [history: string, one: object])[] = [],
+    meanwhile?: string,
 ): Promise<readonly string[]> {
     const project = await projectOf({ Machinefile: 'words: [hi]\n' });
     const dev = machineOf('dev', compose(project.files, [words], undefined));
     let facts: Traits = dev.facts();
+    let reading = false;
+    const planned = new Key(words, {
+        plan: async (...asked) => {
+            if (reading && meanwhile !== undefined) {
+                await remember(background(), dev, follows, { file: meanwhile });
+            }
+            return (await words.plan?.(...asked)) ?? [];
+        },
+    });
     const presses = new Presses();
-    const foreseen = new Foreseeing(sourced(doorOf(project.files), undefined), [words], {
+    const foreseen = new Foreseeing(sourced(doorOf(project.files), undefined), [planned], {
         blank: (asked) => {
             facts = asked;
             return { machine: dev, unanswered: () => [] };
@@ -48,11 +59,12 @@ async function differing(
     const input = { arch: '', machinefile: 'Machinefile', release: '', system: 'ubuntu' };
     const { digest: preview } = await foreseen.preview(background(), input);
     await remember(background(), dev, follows, { file: 'Machinefile' });
-    for (const one of already) {
-        await remember(background(), dev, applies, one);
+    for (const [history, one] of already) {
+        await remember(background(), dev, history, one);
     }
     const press = { creation: 'one', file: 'Machinefile', made: 0, preview, word: 'mine' };
     presses.press('dev', { ...press, ...change });
+    reading = true;
     const said = await foreseen.covered(background(), dev, { press: 'mine', preview });
     return said.differences;
 }
@@ -158,7 +170,13 @@ describe('previewed', () => {
         [
             'had something applied',
             {},
-            [{ file: 'Machinefile', keys: {} }],
+            [[applies, { file: 'Machinefile', keys: {} }] as const],
+            'something was already applied to dev',
+        ],
+        [
+            'had a night',
+            {},
+            [[nights, { at: '2026-12-02T03:00', hour: '03:00' }] as const],
             'something was already applied to dev',
         ],
     ])(
@@ -171,6 +189,16 @@ describe('previewed', () => {
             expect(differences).toStrictEqual([says]);
         },
     );
+
+    test('a machine that follows another file while its plan is read is outside its preview', async () => {
+        // Given - a press of the file previewed, on a machine that follows it
+
+        // When - it follows another one between the plan and the press
+        const differences = await differing({}, [], 'other.yaml');
+
+        // Then - the file is the one difference
+        expect(differences).toStrictEqual([expect.stringContaining('was created to follow')]);
+    });
 
     test('a guest fills a version only with the words of one', () => {
         // Given - a step whose version was left to the guest
