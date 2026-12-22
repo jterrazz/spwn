@@ -1,0 +1,89 @@
+import { settled } from '@spwn/test/double';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { writer } from '../../../internal/domain/copy.ts';
+import { cleaned, fresh, names, text } from '../__setup__/copying.ts';
+
+const root = '22 1 0:21 / / rw - ext4 /dev/sda1 rw\n';
+
+const swapped = 'mv -- "$t/new" "$p" || back';
+
+// value: a home that holds a folder, and a write of a file over it, with the list of mounts given in place of the
+// system's and the words of the script changed by the pair given.
+async function over(
+    list: (site: string) => string,
+    change: readonly [string, string] = ['', ''],
+): Promise<{ readonly at: string; readonly exit: number; readonly said: string }> {
+    const [, at] = await fresh();
+    const site = join(at, 'site');
+    mkdirSync(join(site, 'mnt'), { recursive: true });
+    writeFileSync(join(site, 'mnt', 'theirs'), 'theirs');
+    const lines = join(at, 'mounts');
+    writeFileSync(lines, list(site));
+    const [from, to] = change;
+    const script = writer
+        .replaceAll('/proc/self/mountinfo', () => lines)
+        .replace(from, () => to.replaceAll('LIST', lines));
+    const done = Bun.spawnSync(['sh', '-c', script, 'sh', at, 'site', 'replace', 'file'], {
+        env: { HOME: at, PATH: '/usr/bin:/bin' },
+        stderr: 'pipe',
+        stdin: new TextEncoder().encode('new'),
+        stdout: 'pipe',
+    });
+    return { at, exit: done.exitCode, said: done.stderr.toString() };
+}
+
+function mountedAt(path: string): string {
+    return `30 22 0:21 /mine ${path} rw - ext4 /dev/sda1 rw\n`;
+}
+
+function aside(at: string): readonly string[] {
+    return readdirSync(at).filter((name) => name.startsWith('.spwn-copy.'));
+}
+
+describe('mounted', () => {
+    afterEach(settled);
+
+    afterAll(cleaned);
+
+    test('a copy never replaces a folder with something mounted in it, whenever it was mounted', async () => {
+        // Given - a mount in the folder before the copy, and one made once the folder is renamed aside
+        const before = await over((site) => root + mountedAt(join(site, 'mnt')));
+        const during = await over(() => root, [
+            swapped,
+            `${swapped}; echo "${mountedAt('$t/old/mnt').trim()}" >> 'LIST'`,
+        ]);
+
+        // Then - both are refused and say why, with the folder whole at its name and nothing aside
+        for (const { at, exit, said } of [before, during]) {
+            expect([exit, text(join(at, 'site/mnt/theirs')), aside(at)]).toStrictEqual([
+                1,
+                'theirs',
+                [],
+            ]);
+            expect(said).toContain('something is mounted in ');
+        }
+    });
+
+    test('a folder that could not be put back is kept and said, never taken away', async () => {
+        // Given - a rename of what came that fails, and one of the old folder back that fails too
+        const { at, exit, said } = await over(() => root, [swapped, 'chmod 500 "$d"; false || back']);
+
+        // When - the folder of the machine is read again
+        Bun.spawnSync(['/bin/chmod', '700', at]);
+        const [left = ''] = aside(at);
+
+        // Then - the old one is there whole, under the name it says
+        expect([exit, names(join(at, left, 'old'))]).toStrictEqual([1, ['mnt']]);
+        expect(said).toContain(`is now ${join(at, left, 'old')}`);
+    });
+
+    test('a folder with nothing mounted in it is replaced', async () => {
+        // Given - a mount beside the folder alone
+        const { at, exit } = await over((site) => root + mountedAt(`${site}s`));
+
+        // Then - what came is at its name
+        expect([exit, text(join(at, 'site')), aside(at)]).toStrictEqual([0, 'new', []]);
+    });
+});
