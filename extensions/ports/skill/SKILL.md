@@ -20,7 +20,7 @@ spwn-next ports list --on build
 Usage: `spwn-next ports list [--on <machine>] [--all] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
-- `--all`: also list the ports that listen on their machine only
+- `--all`: also list the ports that listen on their machine only; it reads one machine, not every machine
 
 When it fails:
 

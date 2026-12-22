@@ -13,6 +13,27 @@ const promises = {
     'video-editor': 'Turn pictures and clips into short videos with captions.',
 };
 
+// value: the skills each job shows a person.
+const cando = {
+    bookkeeper: ['reconciliation', 'journal-entry-prep', 'close-management', 'xlsx', 'pdf'],
+    'customer-support': ['ticket-triage', 'draft-response', 'kb-article', 'customer-escalation'],
+    'data-analyst': [
+        'explore-data',
+        'write-query',
+        'statistical-analysis',
+        'data-visualization',
+        'validate-data',
+    ],
+    developer: [
+        'test-driven-development',
+        'systematic-debugging',
+        'verification-before-completion',
+        'code-review',
+        'testing-strategy',
+    ],
+    'video-editor': ['hyperframes', 'hyperframes-cli', 'hyperframes-registry'],
+};
+
 const jobs = [
     [
         'bookkeeper',
@@ -69,6 +90,45 @@ describe('jobs', () => {
                                 },
                             ],
                         },
+                    ],
+                },
+            });
+        } finally {
+            await engine.stdin.end();
+            await endedWithin(engine);
+        }
+    }, 30_000);
+
+    test('each built-in job says on the wire what it can do, in the order it installs it', async () => {
+        // Given - the program with its embedded store and no project
+        const { engine, place } = await openedOver('linux');
+        try {
+            // When - each job is shown
+            const shown = await Promise.all(
+                Object.keys(cando).map(async (name) => {
+                    const answer: unknown = JSON.parse(
+                        await call(
+                            place,
+                            `{"call":"library.show","input":{"name":"@spwn/${name}"}}`,
+                        ),
+                    );
+                    return answer;
+                }),
+            );
+
+            // Then - the skills of its card, and nothing it does not install
+            expect(shown).toMatchObject(
+                Object.values(cando).map((skills) => ({
+                    answer: { skills: skills.map((name) => ({ name })) },
+                })),
+            );
+            expect(shown[1]).toMatchObject({
+                answer: {
+                    skills: [
+                        { summary: 'Sort a ticket by urgency, topic and who owns it.' },
+                        { summary: 'Draft a reply for you to check and send.' },
+                        { summary: 'Turn a solved ticket into a knowledge-base article.' },
+                        { summary: 'Hand a ticket to a person with what they need to act.' },
                     ],
                 },
             });

@@ -1,6 +1,6 @@
 import { defineConfiguration, failed, Mode, notFound, refused, wire } from '@spwn/core/extension';
 
-import { listed, moving } from './acts.ts';
+import { cacheFolder, emptied, listed, moving } from './acts.ts';
 
 // value: one folder of a machine's home its tool rebuilds that was not sized, by its path from the home, and why.
 export const unread = wire.document('', { folder: wire.text(), why: wire.text() });
@@ -55,7 +55,7 @@ export const configuration = defineConfiguration({
     fields: {
         images: {
             default: '.spwn/images',
-            help: 'the folder of this host that keeps the images of its machines',
+            help: 'the one folder of this host storage measures as images, everything in it counted; an image kept elsewhere, as the disks of Tart are, is not counted',
             json: 'images',
             kind: 'text',
         },
@@ -113,9 +113,9 @@ export const linked = new Mode({
 
 export const homeless = new Mode({
     code: 'storage.no-home',
-    repair: 'run it for This Mac',
+    repair: 'check that the machine is running, then run it again',
     type: refused,
-    when: 'the files of a home are erased and moved on This Mac alone',
+    when: 'the home of the machine could not be opened, so nothing changed',
 });
 
 export const notErased = new Mode({
@@ -134,9 +134,9 @@ export const unreadable = new Mode({
 
 export const notFreed = new Mode({
     code: 'storage.not-freed',
-    repair: 'check what holds them on the machine, then run it again',
+    repair: 'check each folder it names on the machine, then run it again',
     type: failed,
-    when: 'the machine did not let its caches go',
+    when: 'a cache folder was not cleared whole, so no space is said freed',
 });
 
 export type Unread = { readonly folder: string; readonly why: string };
@@ -191,23 +191,20 @@ export const usageOf = {
     mark: 'reads',
     name: 'storage.show',
     summary:
-        "Read what a machine's disk holds and has free, what its tools can rebuild, and what the host keeps of its images.",
+        "Read what a machine's disk holds and has free, what its tools can rebuild, and what the images folder of this host holds.",
 } as const;
 
 export const homeCache = new Mode({
     code: 'storage.home-cache',
-    repair: 'run it again with --folder .cache and --yes to empty it whole',
+    repair: 'run it again with --folder .cache and --yes to empty .cache whole. On another machine, leave --folder out to empty every folder the question names',
     type: refused,
-    when: "on This Mac a free empties the home's .cache only when the owner types --folder .cache, never on a yes alone",
+    when: '--folder takes .cache alone, and on This Mac a free empties nothing until its owner types it, never on a yes alone',
 });
-
-// value: the folder of the home a free empties, the word the owner types on This Mac to name it.
-export const cacheFolder = '.cache';
 
 // value: what a free takes: the folder of the home it empties, typed by the owner on This Mac.
 export const folderInput = {
     folder: {
-        help: 'the folder of the home a free empties, `.cache`: typed on This Mac, whose .cache holds every program of the owner',
+        help: 'the one folder of the home to empty, `.cache`, which every program of the user shares: This Mac empties nothing until it is typed',
         how: 'flag',
     },
 } as const;
@@ -216,8 +213,8 @@ export const folderInput = {
 // command makes far, is refused it before it runs: it never empties a folder of This Mac.
 export const free = {
     answers: freed,
-    confirm: () => ({
-        consequence: 'the caches of the machine, which its tools rebuild at their next run',
+    confirm: (input: FolderInput) => ({
+        consequence: `everything in ${emptied(input.folder).join(', ')} of the home, which its tools fetch or build again${emptied(input.folder).includes(cacheFolder) ? '; every program of the user shares .cache' : ''}`,
     }),
     errors: [unreadable, notFreed, homeCache],
     example: 'storage free --on dev --yes',
@@ -240,7 +237,7 @@ export const erase = {
     name: 'storage.erase',
     names: 'plugin',
     summary:
-        'Erase what one plugin keeps in the home of This Mac, back to nothing, once its name is typed again.',
+        'Erase what one plugin keeps in the home of the machine, back to nothing, once its name is typed again.',
 } as const;
 
 export const move = {
@@ -255,5 +252,5 @@ export const move = {
     name: 'storage.move',
     names: 'plugin',
     summary:
-        'Move the folder a plugin left in the home of This Mac to where its tool says it keeps it now, once its name is typed again.',
+        'Move the folder a plugin left in the home of the machine to where its tool says it keeps it now, once its name is typed again.',
 } as const;
