@@ -1,4 +1,4 @@
-import { shownAddress, shownAddresses, shownWords, userPart, withoutAddress } from '../address.ts';
+import { failedWords, shownAddress, shownAddresses, shownWords, userPart, withoutAddress } from '../address.ts';
 
 // value: a secret of no shape the screen knows, so only what hides a whole part of an address hides it.
 const planted = ['orchid', 'lantern', 'velvet'].join('-');
@@ -58,6 +58,29 @@ describe('address', () => {
             'fetch "https://x.example/?a=b" now',
             `https://${place}?withheld`,
         ]);
+    });
+
+    test('the words of a command that failed hide what every address in them hides', () => {
+        // Given - addresses given as an option, as a variable, in a script and to another protocol
+        const words = [
+            'env',
+            `https_proxy=http://bot:${planted}@${place}`,
+            'fetch',
+            `--url=https://bot:${planted}@${place}`,
+            `ftp://${place}?k=${planted}`,
+            '-H',
+            `Authorization: Bearer ${planted}`,
+            '/bin/sh',
+            '-c',
+            `get "https://${place}?k=${planted}" now`,
+        ];
+
+        // Then - each place is said, and nothing hidden is
+        const said = failedWords(words);
+        expect(said).not.toContain(planted);
+        expect(said).toBe(
+            `env https_proxy=http://withheld@${place} fetch --url=https://withheld@${place} ftp://${place}?withheld -H Authorization: Bearer withheld /bin/sh -c get "https://${place}?withheld" now`,
+        );
     });
 
     test('what a tool says of an address holds no hidden part of it, whole, alone or decoded', () => {

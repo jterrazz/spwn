@@ -241,6 +241,7 @@ async function runOf(): Promise<Run> {
         ...(sitting ? { importing: announceImport } : {}),
         waiting: { on: listDownloading, says: waitingLine },
         needsTerminal: said['needs-terminal'],
+        noRecovery: said['no-recovery'],
         notOpen: said['not-open'],
         notOpened: said['not-opened'],
         on: (words) => program.on(words),

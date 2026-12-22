@@ -58,3 +58,8 @@ export async function handed(calls: readonly Handler[], args: readonly string[])
     const quoted = codes.map((code) => JSON.stringify(code)).join(' ');
     return `${String(exit)} ${JSON.stringify(answered)} ${JSON.stringify(refusal)} [${quoted}]`;
 }
+
+// value: a usage refused, with what is wrong said before it.
+export function wrong(refused: string, why: string): string {
+    return refused.replace('command.bad-usage: ', () => `command.bad-usage: ${why}. Usage: `);
+}

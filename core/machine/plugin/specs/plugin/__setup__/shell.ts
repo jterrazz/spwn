@@ -35,6 +35,9 @@ function agentOf(command: string): Agent {
 export const claude = agentOf('claude');
 export const codex = agentOf('codex');
 
+// value: the skill `lore` where Claude Code reads it, as a step takes it back.
+export const loreOfClaude = { command: 'claude', name: 'lore', place: '.claude/skills/lore' };
+
 // value: words run in this computer's own `/bin/sh` world from `/`, with the home given: the exit.
 export function ran(home: string, words: readonly string[]): number {
     const done = Bun.spawnSync([...words], {

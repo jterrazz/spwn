@@ -24,4 +24,15 @@ describe('bounded', () => {
         );
         expect(unbounded).toStrictEqual([]);
     });
+
+    // invariant: git has no limit of its own, and reads the whole configuration of the person unless told not to.
+    test.each(scripts)('each clone of %s stops when it stalls, with no git configuration', (file) => {
+        // Given - the script, and its lines that clone
+        const script = readFileSync(join(plugins, file), 'utf8');
+        const clones = script.split('\n').filter((line) => /^\s*git\s.*\bclone\s/u.test(line));
+
+        // Then - none goes without its limits, nor with a configuration
+        expect(clones.filter((line) => !line.includes(' http.lowSpeedTime='))).toStrictEqual([]);
+        expect(clones.length === 0 || script.includes('GIT_CONFIG_GLOBAL=/dev/null')).toBe(true);
+    });
 });

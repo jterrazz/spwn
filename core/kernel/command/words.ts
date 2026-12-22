@@ -2,7 +2,7 @@ import type { Input, Meta } from '../call/call.ts';
 import { marshal, marshalMap } from '../call/json.ts';
 import type { FailureError } from '../failure/failure.ts';
 import { badUsage } from './modes.ts';
-import { on, usage, written } from './usage.ts';
+import { on, usage, written, wrongOption } from './usage.ts';
 
 // value: the flags given, by name, each with every value typed for it in its order.
 export type Flags = Map<string, string[]>;
@@ -31,11 +31,12 @@ function parts(flag: string, switches: ReadonlySet<string>): readonly [string, s
 // `-<letter>`, and takes the next word unless it is the letter of a switch. `--json` is the face's, which takes it
 // out first. A flag given again adds its value after the ones before. A lone `--` ends the flags: every word after it
 // is a word, one that opens with a dash included. Only a bare --yes can give consent. A value, even an empty
-// one, refuses the whole command, including a bare --yes before or after it.
+// one, refuses the whole command, including a bare --yes before or after it. The option that ends the words with no value
+// is told apart (`bare`), so the refusal names it once the command is known.
 export function parse(
     args: readonly string[],
     switches: ReadonlySet<string>,
-): readonly [words: string[], flags: Flags, refusal: string | undefined] {
+): readonly [words: string[], flags: Flags, refusal: string | undefined, bare?: string] {
     const words: string[] = [];
     const flags: Flags = new Map();
     let refusal: string | undefined;
@@ -57,8 +58,9 @@ export function parse(
         let value = inline;
         if (value === undefined) {
             if (at + 1 === args.length) {
-                refusal ??= args.join(' ');
-                continue;
+                return refusal === undefined
+                    ? [words, flags, args.join(' '), word]
+                    : [words, flags, refusal];
             }
             at += 1;
             value = args[at] ?? '';
@@ -121,7 +123,7 @@ function argued(one: Input, left: string[], refused: () => FailureError): Held |
     return left.shift();
 }
 
-function flagged(one: Input, flags: Flags, refused: () => FailureError): Held | undefined {
+function flagged(one: Input, flags: Flags, refused: (why?: string) => FailureError): Held | undefined {
     const letter = one.short === '' ? undefined : flags.get(`-${one.short}`);
     let values = flags.get(one.name);
     if (letter !== undefined) {
@@ -137,7 +139,7 @@ function flagged(one: Input, flags: Flags, refused: () => FailureError): Held | 
     flags.delete(one.name);
     if (one.switch) {
         if (values.some((value) => value !== '')) {
-            throw refused();
+            throw refused(`${written(one)} takes no value`);
         }
         return 'true';
     }
@@ -157,17 +159,15 @@ export function input(
 ): readonly [raw: string, document: ReadonlyMap<string, Held>] {
     const document = new Map<string, Held>();
     const left = [...words];
-    const refused = (): FailureError => badUsage.of(usage(said.program, meta, said.typed));
+    const form = usage(said.program, meta, said.typed);
+    const refused = (why?: string): FailureError =>
+        badUsage.of(why === undefined ? form : `${why}. Usage: ${form}`);
     for (const one of meta.inputs) {
         let held: Held | undefined;
         if (one.on) {
             held = machine(flags);
         } else if (one.argument) {
-            held = argued(one, left, () =>
-                badUsage.of(
-                    `missing ${written(one)}. Usage: ${usage(said.program, meta, said.typed)}`,
-                ),
-            );
+            held = argued(one, left, () => refused(`missing ${written(one)}`));
         } else {
             held = flagged(one, flags, refused);
         }
@@ -175,7 +175,11 @@ export function input(
             document.set(one.name, held);
         }
     }
-    if (left.length > 0 || flags.size > 0) {
+    const [unread] = flags.keys();
+    if (unread !== undefined) {
+        throw badUsage.of(wrongOption(unread.startsWith('-') ? unread : `--${unread}`, form));
+    }
+    if (left.length > 0) {
         throw refused();
     }
     return [marshalMap([...document].map(([key, held]) => [key, marshal(held)])), document];

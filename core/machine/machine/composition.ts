@@ -92,7 +92,6 @@ export function reaches(): readonly Meta[] {
     return [
         bind(ssh, unreached).meta(),
         bind(exec, unreached).meta(),
-        bind(unlocking, unreached).meta(),
     ];
 }
 

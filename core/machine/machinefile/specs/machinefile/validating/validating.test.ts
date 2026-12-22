@@ -1,8 +1,12 @@
 import { settled } from '@spwn/test/double';
 
 import { defineKey } from '../../../../../extension/key.ts';
+import { held, refused } from '../../../../../kernel/failure/failure.ts';
+import { Mode } from '../../../../../kernel/failure/mode.ts';
 import { wire } from '../../../../../kernel/schema/schema.ts';
 import { compose } from '../../../composition.ts';
+import { invalid, keyRefused } from '../../../contract/modes.ts';
+import { validation } from '../../../internal/application/validating.ts';
 import { machineOf, projectOf, words } from '../__setup__/proofs.ts';
 
 // value: a key of the proof whose document reads as any text, and whose owner refuses, as it plans, a plugin no
@@ -19,8 +23,53 @@ const sourced = defineKey({
     },
 });
 
+// value: a source that moved, as the Library says it.
+const moved = new Mode({
+    code: 'proof.moved',
+    repair: 'run `sources update team` to read it',
+    type: refused,
+    when: 'the source moved',
+});
+
+// value: where a file of the proof is refused, and by what.
+type Wrong = { readonly key?: string; readonly plan?: Error; readonly read?: Error };
+
 describe('validating', () => {
     afterEach(settled);
+
+    // invariant: a validation refused says what to do about its cause, and to write the keys right only when a key is
+    // what is wrong.
+    test.each([
+        ['its plan finds a source that moved', { plan: moved.of('team') }, moved.repair],
+        ['it cannot be read', { read: moved.of('team') }, moved.repair],
+        ['its owner refuses its value', { plan: new Error('no such word') }, invalid.repair],
+        ['nothing owns its key', { key: 'wrods' }, invalid.repair],
+    ])('a file refused since %s says the repair of that', async (_why, wrong, repair) => {
+        // Given - a file of one key, refused at one place
+        const { key = 'words', plan, read }: Wrong = wrong;
+
+        // When - it is validated
+        const error = await validation(
+            ['team.yaml'],
+            { owned: ['words'], owner: (name) => (name === 'words' ? words : undefined) },
+            {
+                plan: async () =>
+                    await (plan === undefined
+                        ? Promise.resolve()
+                        : Promise.reject(keyRefused.because(key, plan))),
+                read: async () =>
+                    await (read === undefined
+                        ? Promise.resolve(new Map([[key, '["hello"]']]))
+                        : Promise.reject(read)),
+            },
+        ).then(
+            () => undefined,
+            (thrown: unknown) => held(thrown),
+        );
+
+        // Then - the code is the same, and the repair is the one of what is wrong
+        expect([error?.mode.code, error?.repair]).toStrictEqual([invalid.code, repair]);
+    });
 
     // invariant: a file a validation passes is one a plan passes: a key its owner refuses as it plans is said by the
     // validation, which then refuses with `machinefile.invalid` (E2E-FIX-A #10); a file every owner plans is valid.

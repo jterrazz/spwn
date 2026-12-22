@@ -2,7 +2,7 @@ import { byBytes } from '../../../../kernel/call/json.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
 import { nearest } from '../../../../kernel/schema/wording.ts';
 import type { Refusal, Validated, Validation } from '../../contract/documents.ts';
-import { badFile, invalid, keyRefused, unknownKey } from '../../contract/modes.ts';
+import { badFile, invalid, InvalidFor, keyRefused, unknownKey } from '../../contract/modes.ts';
 import type { Declared } from '../domain/machinefile.ts';
 import { errorOf } from './planning.ts';
 import type { Owners } from './planning.ts';
@@ -76,8 +76,19 @@ async function planRefused(plan: () => Promise<unknown>): Promise<readonly Refus
         }
         const cause = failure.unwrap();
         const says = cause === undefined ? failure.subject : worded(cause);
-        return [{ place: failure.subject, says, write: keyRefused.repair }];
+        const write = held(cause)?.mode.repair ?? keyRefused.repair;
+        return [{ place: failure.subject, says, write }];
     }
+}
+
+// value: what to do about a validation refused: what each cause says of itself, once, and to write the keys right only
+// when a key is what is wrong.
+function repairOf(files: readonly Validated[]): string {
+    const all = new Set(files.flatMap((one) => one.refused.map((no) => no.write)));
+    const causes = [...all].filter((one) => one !== unknownKey.repair && one !== keyRefused.repair);
+    return causes.length === all.size
+        ? causes.join('; ')
+        : [...causes, invalid.repair].join('; ');
 }
 
 // invariant: a validation reads each file the words name where its word says, the project or the Library; a file every
@@ -102,7 +113,7 @@ export async function validation(
         one.refused.map((no) => `${one.file}${no.place === '' ? '' : `: ${no.place}`}: ${no.says}`),
     );
     if (said.length > 0) {
-        throw invalid.of(said.join('; '));
+        throw new InvalidFor(repairOf(files)).of(said.join('; '));
     }
     return { valid: true, files };
 }

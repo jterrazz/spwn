@@ -86,6 +86,13 @@ export function usage(program: string, meta: Meta, typed = typedOf(meta)): strin
     return `${program} ${typed}${positional}${flags}${plan}${confirming(meta)} [--json]`;
 }
 
+// value: what is wrong with an option typed, said first, then the usage: one the usage names lacks its value, and any
+// other is none the command reads.
+export function wrongOption(option: string, form: string): string {
+    const known = form.split(/[\s[\]|]+/u).includes(option);
+    return `${option} ${known ? 'needs a value' : 'is not an option here'}. Usage: ${form}`;
+}
+
 function inputHelp(input: Input): string {
     const machine = input.on ? ` <${input.name}>` : '';
     const letter = input.short === '' ? '' : `, -${input.short}`;

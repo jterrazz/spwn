@@ -1,0 +1,21 @@
+description: a wake or an unlock of another Mac is refused in one sentence, Spwn closed and its help asked alike, exit 2
+
+runs:
+    - command: machines unlock mini
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn cannot wake or unlock another Mac yet
+            repair: wake it by hand, and type its password at the Mac itself
+    - command: machines wake mini --tell --no-packet
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn cannot wake or unlock another Mac yet
+            repair: wake it by hand, and type its password at the Mac itself
+    - command: machines wake --help
+      exit: 2
+      stdout: ''
+      stderr: |
+          Spwn cannot wake or unlock another Mac yet
+            repair: wake it by hand, and type its password at the Mac itself

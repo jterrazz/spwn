@@ -160,17 +160,25 @@ whole() {
     for name in $names; do test -x "$1/bin/$name" || return 1; done
 }
 mkdir -p "$share" "$HOME/.local/bin"
-for name in $names; do
-    link="$HOME/.local/bin/$name"
+ours() {
+    link="$HOME/.local/bin/$1"
     if [ -L "$link" ]; then
         case "$(readlink "$link")" in
-            "$share/$family-"[0-9]*"/bin/$name") ;;
-            *) stop "~/.local/bin/$name leads somewhere else. Move it, then apply the job again." ;;
+            "$share/$family-"[0-9]*"/bin/$1") ;;
+            *) stop "~/.local/bin/$1 leads somewhere else. Move it, then apply the job again." ;;
         esac
     elif [ -e "$link" ]; then
-        stop "~/.local/bin/$name is not from this job. Move it, then apply the job again."
+        stop "~/.local/bin/$1 is not from this job. Move it, then apply the job again."
     fi
-done
+}
+# invariant: a move lands at the name given and never inside a folder there, on Linux and on a Mac alike.
+place() {
+    if [ -e "$2" ] || [ -L "$2" ]; then
+        stop "$2 appeared while the job was installing. Move it, then apply the job again."
+    fi
+    mv "$1" "$2"
+}
+for name in $names; do ours "$name"; done
 if [ -L "$share/$root" ] || { [ -e "$share/$root" ] && [ ! -f "$share/$root/.whole" ]; }; then
     stop "~/.local/share/$root is not from this job. Move it, then apply the job again."
 fi
@@ -191,14 +199,14 @@ if ! whole "$share/$root"; then
     if [ -e "$share/$root" ]; then
         n=1
         while [ -e "$share/$root.aside-$n" ]; do n=$((n + 1)); done
-        mv -T "$share/$root" "$share/$root.aside-$n"
+        place "$share/$root" "$share/$root.aside-$n"
     fi
-    mv -T tools "$share/$root"
+    place tools "$share/$root"
     cd "$HOME"
 fi
 for name in $names; do
-    link="$HOME/.local/bin/$name"
+    ours "$name"
     if [ "$(readlink "$link" || true)" != "$share/$root/bin/$name" ]; then
-        ln -sfnT "$share/$root/bin/$name" "$link"
+        ln -sfn "$share/$root/bin/$name" "$link"
     fi
 done

@@ -90,6 +90,7 @@ app/cli/specs/stories/machines/identity-linux.spec.yaml
 app/cli/specs/stories/machines/interrupted-linux.spec.yaml
 app/cli/specs/stories/machines/limits-linux.spec.yaml
 app/cli/specs/stories/machines/missing-guest-linux.spec.yaml
+app/cli/specs/stories/machines/no-recovery.spec.yaml
 app/cli/specs/stories/machines/plans-linux.spec.yaml
 app/cli/specs/stories/machines/rebuild-unavailable.spec.yaml
 app/cli/specs/stories/machines/rename-running-linux.spec.yaml
@@ -97,7 +98,6 @@ app/cli/specs/stories/machines/requests-linux.spec.yaml
 app/cli/specs/stories/machines/running-linux.spec.yaml
 app/cli/specs/stories/machines/ssh-needs-terminal.spec.yaml
 app/cli/specs/stories/machines/unanswered-linux.spec.yaml
-app/cli/specs/stories/machines/unlock-needs-terminal.spec.yaml
 app/cli/specs/stories/needs/cleared-linux.spec.yaml
 app/cli/specs/stories/needs/closed-permissions.spec.yaml
 app/cli/specs/stories/needs/manual-repair-linux.spec.yaml

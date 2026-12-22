@@ -26,6 +26,7 @@ import {
     codex,
     jqText,
     local,
+    loreOfClaude,
     owner,
     place,
     programs,
@@ -191,9 +192,9 @@ describe('scripts', () => {
         const over = ran(at.home, local(placesSkill(twin, claude, one.skill, one.from), at.url));
 
         // When - @fleet/lore's take-back runs after, then @fleet/twin's
-        const taken = ran(at.home, unplacesSkill(owner.plugin, claude, 'lore').run());
+        const taken = ran(at.home, unplacesSkill(owner.plugin, loreOfClaude).run());
         const kept = text(join(dest, '.spwn-skill'));
-        const theirs = ran(at.home, unplacesSkill(twin.plugin, claude, 'lore').run());
+        const theirs = ran(at.home, unplacesSkill(twin.plugin, loreOfClaude).run());
 
         // Then - @fleet/twin's skill stays with its mark through @fleet/lore's take-back, and goes by its own
         expect([[first, over, taken, theirs], kept, existsSync(dest)]).toStrictEqual([

@@ -40,8 +40,18 @@ export const invalid = new Mode({
     code: 'machinefile.invalid',
     repair: 'write each key named as its owner reads it, then validate again',
     type: refused,
-    when: 'a file names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused',
+    when: 'a file cannot be read, names a key nothing owns, or declares under a key what its owner refuses, so a plan of it would be refused',
 });
+
+// value: the same refusal with the repair of what caused it, when that is something else than how a key is written.
+export class InvalidFor extends Mode {
+    override readonly repair: string;
+
+    constructor(repair: string) {
+        super(invalid);
+        this.repair = repair;
+    }
+}
 
 export const stepFailed = new Mode({
     code: 'machinefile.step-failed',

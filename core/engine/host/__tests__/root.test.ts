@@ -134,6 +134,22 @@ describe('root', () => {
         ]);
     });
 
+    test('a step that failed says no more of an address inside its words than its place', async () => {
+        // Given - a plan whose step is handed an address in an option, and a port where it fails
+        const secret = ['orchid', 'lantern', 'velvet'].join('-');
+        const fetching = {
+            does: [writes('fetch it', ['fetch', `--url=https://bot:${secret}@get.example/a`]).asRoot()],
+            name: 'fetch',
+        };
+        const found = plan(declaring(fetching), 'fetch');
+        const rooted = await root(background(), portOf([], { failing: ['fetch'] }), found ?? held());
+
+        // Then - its place alone is said
+        expect(await failureOf(rooted.run(background()))).toBe(
+            '`fetch --url=https://withheld@get.example/a` answered exit 3',
+        );
+    });
+
     test('an end asked while the steps run waits for them, so nothing is taken back before it was set', async () => {
         // Given - a port whose steps wait on a gate, and a plan authorized on it
         const log: string[] = [];

@@ -61,6 +61,13 @@ export function shownWords(words: readonly string[]): readonly string[] {
     return words.map((word) => (/^https?:\/\/\S+$/iu.test(word) ? shownAddress(word) : word));
 }
 
+// value: the words of a command as the sentence that says it failed says them: every address in them, whole words or not,
+// as an address is shown, and any other secret whose shape is known withheld. A script a person is to approve is shown
+// as it runs (`shownWords`); one that failed is only named.
+export function failedWords(words: readonly string[]): string {
+    return kept(shownAddresses(words.join(' ')));
+}
+
 // value: the shortest piece of a hidden part looked for by itself: a shorter one may be any word of a sentence.
 const least = 8;
 

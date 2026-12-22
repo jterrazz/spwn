@@ -151,6 +151,8 @@ describe('guest', () => {
         ['sudo: unable to resolve host dev: Name or service not known\n', '', false],
         ['E: Unable to locate package git\n', '', false],
         ['sudo: a password is required\n', 'done', false],
+        ['sudo: env: command not found\n', '', false],
+        ['sudo: unable to resolve host dev\nsudo: env: command not found\n', '', false],
     ])(
         'a step that ends with %j and %j is refused by sudo: %s',
         async (errors, output, refused) => {

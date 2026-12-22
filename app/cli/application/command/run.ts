@@ -26,7 +26,8 @@ import { chosenAt, followed, opened, use } from './use.ts';
 // whether they give `--on`, `header` what is said first of a command `use` redirected, and `now` the clock a choice is
 // dated by; `shells` the scripts of `completion`, `seat` the person at this terminal, `editor` and `preferences` the
 // editor that opens and the owner's preferences file, empty with no home, `prepare` the making of its folder,
-// `needsTerminal` what is said when a command needs a person and none is here, `questions` the refusals a question
+// `needsTerminal` what is said when a command needs a person and none is here, `noRecovery` what a wake or an unlock
+// of a paired Mac is refused by, `questions` the refusals a question
 // answers and `inputs` the inputs each call declares; `waiting` the refusal a person waits past, and its line; `ssh` the
 // system's own ssh, none to run none, and `reaches` the declarations of the calls answered by running it; `saved` the
 // text of the preferences file, none when it cannot be read, and `strayed` whether the folder the command is typed in
@@ -45,6 +46,7 @@ export type Composed = {
     readonly name?: string;
     readonly named?: (words: readonly string[]) => readonly [call: string, found: boolean];
     readonly needsTerminal?: Message | undefined;
+    readonly noRecovery?: Message | undefined;
     readonly notOpen?: Message | undefined;
     readonly notOpened?: Message | undefined;
     readonly now?: () => Date;
