@@ -4,6 +4,7 @@ import type { App } from '../../../../plugin/manifest.ts';
 import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
+import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { shared } from '../domain/record.ts';
 import { asked, names } from '../domain/steps.ts';
 import { inventoryOf } from './held.ts';
@@ -27,6 +28,28 @@ type Requirements = {
     readonly left: readonly string[];
 };
 
+// value: what a way that installs no package by its name asks: its step, and the record of a script.
+function nameless(
+    method: Method,
+    base: Pick<Install, 'machine' | 'plugin' | 'source' | 'way'>,
+): Requirements {
+    return base.way === 'script' && method.script
+        ? {
+              record: { ...base, added: [], begun: true, names: [asked(method.script)] },
+              method,
+              left: [],
+          }
+        : { method, left: [] };
+}
+
+// value: whether a tool there, of a manager that lists its own globals, has no receipt on the plugin's own record: it is
+// another plugin's, so the plugin asks nothing of the manager and shares it.
+function sharing(by: string, at: Install | undefined, required: readonly string[]): boolean {
+    const own =
+        at?.receipts?.some((one) => required.some((name) => sameName(by, one.name, name))) === true;
+    return providerOf(by)?.globals !== undefined && !own;
+}
+
 export async function requirements(
     context: Context,
     machine: Machine,
@@ -44,14 +67,7 @@ export async function requirements(
     const required = names(method);
     const base = { machine: machine.name(), plugin: one.name, source: one.source, way: by };
     if (required.length === 0) {
-        if (!plans) {
-            return { left: [] };
-        }
-        if (by === 'script' && method.script) {
-            const record = { ...base, added: [], begun: true, names: [asked(method.script)] };
-            return { record, method, left: [] };
-        }
-        return { method, left: [] };
+        return plans ? nameless(method, base) : { left: [] };
     }
     const record = { added: [], ...at, ...base, names: required };
     const left = legacy(at);
@@ -62,10 +78,14 @@ export async function requirements(
     if (retry && missing.length === 0) {
         return { record, left };
     }
+    const before = heldBefore(record, at, inventory);
+    if (missing.length === 0 && sharing(by, at, required)) {
+        return { record: { ...record, before, begun: true }, left };
+    }
     const planned = shared(record, earlier);
     return {
         method: retry ? { ...method, names: missing } : method,
-        record: { ...record, before: heldBefore(record, at, inventory), begun: true },
+        record: { ...record, before, begun: true },
         ...(inventory
             ? {
                   fresh: (name: string) => !planned(name) && !inventory.known(name),

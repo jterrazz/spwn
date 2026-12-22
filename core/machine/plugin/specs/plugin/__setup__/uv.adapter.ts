@@ -7,9 +7,10 @@ export function versionOf(held: ReadonlySet<string>, argv: readonly string[]): R
         ['bun', '1.4.5\n'],
         ['uv', 'uv 0.9.0\n'],
     ]).get(program);
-    return verb === '--version' && said !== undefined && held.has(program)
-        ? { exit: 0, output: said }
-        : undefined;
+    if (verb !== '--version' || said === undefined || !held.has(program)) {
+        return undefined;
+    }
+    return held.has(`${program}-failing`) ? { exit: 3, output: '' } : { exit: 0, output: said };
 }
 
 // value: what the Python index answers of a project, asked by curl as the user: the one project of that very name at
@@ -52,7 +53,10 @@ function changing(held: Set<string>, verb: string, name: string): Ran {
         return { exit: held.delete(`uv:${name}`) ? 0 : 2, output: '' };
     }
     if (verb !== 'install' || name === '' || held.has(`command:${name}`)) {
-        return { exit: 2, output: 'error: Executable already exists\n' };
+        return {
+            exit: 2,
+            output: `error: Executable already exists: ${name} (use \`--force\` to overwrite)\n`,
+        };
     }
     const behind = held.delete(`uv-behind:${name}`);
     if (behind || !held.has(`uv:${name}`)) {
@@ -69,9 +73,18 @@ export function uvAnswers(held: Set<string>, argv: readonly string[]): Ran | und
     if (program !== 'uv' && !folders) {
         return undefined;
     }
+    return down(held) ?? answered(held, argv, folders);
+}
+
+// value: what a machine without uv answers, or one whose uv fails (`uv-failing`).
+function down(held: ReadonlySet<string>): Ran | undefined {
     if (!held.has('uv')) {
         return { exit: 127, output: 'uv: command not found\n' };
     }
+    return held.has('uv-failing') ? { exit: 3, output: '' } : undefined;
+}
+
+function answered(held: Set<string>, argv: readonly string[], folders: boolean): Ran {
     const line = argv.join(' ');
     if (folders || line === 'uv tool list') {
         return listing(held, folders);

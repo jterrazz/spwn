@@ -7,7 +7,6 @@ import { managersOf, way } from '../domain/method.ts';
 import type { Method } from '../domain/method.ts';
 import { shared, withReceipts } from '../domain/record.ts';
 import type { Requirement } from '../domain/record.ts';
-import { asked, names } from '../domain/steps.ts';
 import { standing } from './already.ts';
 import { reading } from './archive.ts';
 import type { Lists } from './archive.ts';
@@ -15,17 +14,16 @@ import type { Exact, Later } from './exact.ts';
 import { fetched } from './fetching.ts';
 import { foreseeing, readsOf } from './foreseeing.ts';
 import { agentActs, agentTakings } from './giving.ts';
-import { created, forbids, inventoryOf, lost } from './held.ts';
+import { created, forbids, lost } from './held.ts';
 import { fetchable, judged } from './judged.ts';
 import { actsOf, outranked } from './later.ts';
 import { noted } from './noting.ts';
 import { read } from './reading.ts';
 import type { Handed } from './reading.ts';
-import { heldBefore } from './receipts.ts';
 import type { Left, LeftCopy } from './receipts.ts';
 import { requirements } from './requiring.ts';
 import type { Policies } from './resolving.ts';
-import { legacy, saidStays } from './saying.ts';
+import { saidStays } from './saying.ts';
 import { sightedOf } from './sighted.ts';
 import { takings } from './taking.ts';
 import { wholeOf } from './whole.ts';
@@ -93,6 +91,30 @@ async function bodyFor(
     return against.fetches ? await fetched(context, machine, one.name, script?.url ?? '') : '';
 }
 
+// invariant: a tool the owner's own file pins, which plans no step and is said, is not Spwn's to record.
+function recorded(
+    { at, record }: Readonly<Record<'at' | 'record', Install | undefined>>,
+    acts: readonly Act[],
+    notices: readonly string[],
+): Install | undefined {
+    const his = at === undefined && acts.length === 0 && notices.length > 0;
+    return his ? undefined : record;
+}
+
+// value: the steps of a plugin with the words of what is there, as the inventory says it.
+function worded(
+    one: Apped,
+    acts: readonly Act[],
+    of: Pick<Parameters<typeof standing>[2], 'already' | 'fresh'> & { readonly changed?: string },
+): readonly Act[] {
+    const { already, changed, fresh } = of;
+    return acts.map((act) => ({
+        ...act,
+        ...(changed === undefined ? {} : { changed }),
+        ...(act.exact ? standing(act.step, act.exact, { already, fresh, plugin: one.name }) : {}),
+    }));
+}
+
 // invariant: retry the missing requirements of the current method, even if an old row looks settled.
 // A deferred manager can first report inventory after its bootstrap.
 async function plannedOne(
@@ -136,17 +158,8 @@ async function plannedOne(
     const { acts, notices } = await actsOf(context, machine, { ...one, method }, given);
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
-    return [
-        acts.map((act) => ({
-            ...act,
-            ...marked,
-            ...(act.exact
-                ? standing(act.step, act.exact, { already, fresh, plugin: one.name })
-                : {}),
-        })),
-        at === undefined && acts.length === 0 && notices.length > 0 ? undefined : record,
-        [...notices, ...left],
-    ];
+    const steps = worded(one, acts, { ...marked, already, fresh });
+    return [steps, recorded({ at, record }, acts, notices), [...notices, ...left]];
 }
 
 export async function installs(

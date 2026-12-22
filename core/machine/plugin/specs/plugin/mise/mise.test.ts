@@ -158,7 +158,7 @@ describe('mise', () => {
     // holds plans nothing again, and where the owner's own file pins the same tool, his wins, so the plan installs
     // nothing and says so, whether Spwn installed its version before or not, every time it is read (R1).
     test.each([
-        ["Spwn's own file alone", ['mise:node@22.24.0'], []],
+        ["Spwn's own file alone", ['mise:node@22.24.0'], [expect.stringContaining('left node@22')]],
         [
             "the owner's own file alone",
             ['mise-his:node@24.22.2'],

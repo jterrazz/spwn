@@ -108,7 +108,8 @@ export async function before(
     const { way } = act.exact;
     const now = await inventoryOf(context, machine, way);
     await takesNone(context, machine, act.plugin, act.exact);
-    return ({ exact, fresh }) => exact?.way === way && fresh !== false && !now.known(exact.name, exact.version);
+    return ({ exact, fresh }) =>
+        exact?.way === way && fresh !== false && !now.known(exact.name, exact.version);
 }
 
 // invariant: take the identity at the end of the successful command. Never adopt a later sighting at settlement.
@@ -118,7 +119,8 @@ export async function after(
     record: Install,
     { exact, capture }: { readonly exact: Exact; readonly capture: boolean },
 ): Promise<Install> {
-    const { name, version } = exact;
+    const { version } = exact;
+    const name = record.names.find((one) => sameName(record.way, one, exact.name)) ?? exact.name;
     const versions = new Map([
         ...(record.versions ?? [])
             .filter((one) => !sameName(record.way, one.name, name))

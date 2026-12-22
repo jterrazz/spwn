@@ -30,7 +30,7 @@ function listed(output: string): readonly Dumped[] {
 const holding = [
     'PATH="$PATH:$HOME/.local/bin"',
     'uv tool list || exit 1',
-    'root=$(uv tool dir) || exit 1',
+    'root=$(uv tool dir) && [ -n "$root" ] || exit 1',
     'for one in "$root"/*/; do',
     '    [ ! -d "$one" ] || echo "folder/$(basename "$one")"',
     'done',
@@ -65,6 +65,10 @@ function indexOf(name: string): string {
 // version the plan named (`<name>==<version>`); the version is read from the Python index uv installs from, asked as
 // the user over https.
 export const uv: Provider = {
+    taken: (said) =>
+        /^error: Executables? already exists?: (?<names>[^(\n]+)/mu
+            .exec(said)
+            ?.groups?.names?.trim(),
     can: { batch: false, behind: true, root: 'never', versions: 'names' },
     detect: ['uv', '--version'],
     dump: { asks: ['uv', 'tool', 'list'], holds: listed },

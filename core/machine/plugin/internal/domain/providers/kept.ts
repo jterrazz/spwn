@@ -39,6 +39,18 @@ function askedIn(file: string): readonly string[] | undefined {
           );
 }
 
+// value: Bun's global folder, as the head of its list names it.
+function folderOf(list: string): string {
+    return /^(?<root>.+) node_modules \(/mu.exec(list)?.groups?.root ?? 'its global folder';
+}
+
+function differing(one: readonly string[], other: readonly string[]): readonly string[] {
+    return [
+        ...one.filter((name) => !other.includes(name)),
+        ...other.filter((name) => !one.includes(name)),
+    ];
+}
+
 // invariant: Bun's list ends 0 whatever its files are, and its next command makes the folder agree with them: with no
 // `package.json` it removes every other package, with no lock it may move them (Bun 1.5.0). So nothing is asked of a Bun
 // whose list, file and lock do not say the same.
@@ -48,30 +60,31 @@ export function refuses(output: string): string | undefined {
         return 'its list of global packages is not one Spwn can read';
     }
     const names = globals(list);
+    const folder = folderOf(list);
     const asked = file === undefined ? [] : askedIn(file);
     if (asked === undefined || (file === undefined && list.includes('==kept=='))) {
         return 'the package.json of its global packages is missing or cannot be read, so a command of Bun could remove them';
     }
-    const apart = [
-        ...names.filter((name) => !asked.includes(name)),
-        ...asked.filter((name) => !names.includes(name)),
-    ];
-    if (apart.length > 0) {
-        return `its list and the package.json of its global packages disagree about ${apart.join(', ')}`;
+    if (list.includes('==kept==') && !list.includes('==lock==')) {
+        return `the lock file of its global packages is missing, so a command of Bun could move them to another version. \`bun install\` run in ${folder} writes it again, and can move them itself`;
     }
-    return names.length > 0 && !list.includes('==lock==')
-        ? 'the lock file of its global packages is missing, so a command of Bun could move the others to another version'
-        : undefined;
+    const apart = differing(names, asked);
+    if (apart.length > 0) {
+        return `its list and the package.json of its global packages disagree about ${apart.join(', ')}. \`bun install\` run in ${folder} puts back what that file asks for`;
+    }
+    return undefined;
 }
 
-// value: which of the commands named are in Bun's folder as something else than the package: a file, or a link that
-// leads elsewhere. A link to the package whose folder is gone is still its own.
+// value: whether Bun can write its folder of commands (`closed/`), without which it installs a package, links none of its
+// commands and fails (Bun 1.5.0); then which of the commands named are there as something else than the package: a file,
+// or a link that leads elsewhere. A link to the package whose folder is gone is still its own.
 export const there = [
     usual,
     'bin=$(bun pm bin -g) || exit 1',
     'list=$(bun pm ls -g) || exit 1',
     root,
     '[ -n "$bin" ] && [ -n "$root" ] || exit 1',
+    '[ ! -d "$bin" ] || [ -w "$bin" ] || echo "closed/$bin"',
     'name=$1; shift',
     'own=$(cd "$root/node_modules/$name" 2>/dev/null && pwd -P) || own=',
     'for one; do',
@@ -90,6 +103,10 @@ export const there = [
     '    echo "taken/$one"',
     'done',
 ].join('\n');
+
+export function closed(output: string): string | undefined {
+    return /^closed\/(?<folder>.+)$/mu.exec(output)?.groups?.folder;
+}
 
 export function taken(output: string): readonly string[] {
     return output.split('\n').flatMap((line) => (line.startsWith('taken/') ? [line.slice(6)] : []));

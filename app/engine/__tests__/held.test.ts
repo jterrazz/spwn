@@ -132,6 +132,43 @@ describe('held', () => {
         ]);
     });
 
+    test.each(['machines.cp', 'devices.pair'])(
+        "this Mac's key asked while %s holds the turn is answered at once, beside it",
+        async (long) => {
+            // Given - an act that holds the turn until let go
+            const letGo = Promise.withResolvers<undefined>();
+            const ran: string[] = [];
+            const [lasting, key] = guarded(new One(), background(), {
+                calls: [
+                    holding(long, letGo.promise, ran),
+                    holding('devices.key', Promise.resolve(), ran),
+                ],
+                keyed,
+                log: kept(),
+                now: () => 0,
+                turn: {
+                    grace: 50,
+                    wait: async (ms) => {
+                        await Bun.sleep(ms);
+                    },
+                },
+            });
+            const running = asked(lasting, '{}');
+            await Bun.sleep(20);
+
+            // When - the key is asked, then the act is let go
+            const told = await asked(key, '{}');
+            letGo.resolve(undefined);
+
+            // Then - the key was answered while the act still held, and the act ended
+            expect([told, ran, await running]).toStrictEqual([
+                'devices.key',
+                [long, 'devices.key'],
+                long,
+            ]);
+        },
+    );
+
     test('a beat is skipped while a delete waits for the turn behind the beat of another machine, and the delete then runs', async () => {
         // Given - a beat of b that holds, and a delete of dev that waits for the turn behind it
         const one = new One();

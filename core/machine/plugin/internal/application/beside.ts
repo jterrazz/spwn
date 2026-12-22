@@ -35,7 +35,7 @@ export async function whyBeside(
 }
 
 // value: why a package cannot be said to take no command that is there as something else; none when it takes none.
-type Crowd = { readonly says: string; readonly why: 'crowded' | 'unclear' };
+type Crowd = { readonly says: string; readonly why: 'closed' | 'crowded' | 'unclear' };
 
 async function crowded(
     context: Context,
@@ -58,6 +58,10 @@ async function crowded(
     const there = brought.length === 0 ? '' : await read(commands.there(name, brought));
     if (there === undefined) {
         return { says: `${way} does not say which commands are there`, why: 'unclear' };
+    }
+    const folder = commands.closed(there);
+    if (folder !== undefined) {
+        return { says: `${way} cannot write its folder of commands, ${folder}`, why: 'closed' };
     }
     const taken = commands.taken(there);
     if (taken.length === 0) {

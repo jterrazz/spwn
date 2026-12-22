@@ -2,26 +2,53 @@ import type { Machine } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { way } from '../domain/method.ts';
-import { providerOf } from '../domain/providers/registry.ts';
+import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { names } from '../domain/steps.ts';
 import { heldUnlessAbsent, inventoryOf } from './held.ts';
 import { outranked } from './later.ts';
 import { read } from './reading.ts';
 import type { Chosen, Handed } from './reading.ts';
+import { whyLeft } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
+import { holderAmong } from './sharing.ts';
 
 type At = { readonly handed: Handed; readonly machine: Machine };
 
-// invariant: a tool its manager already holds, of a plugin no record names, is nobody's that Spwn knows: it plans no
-// step, no record is written for it, and it is said. apt and Homebrew are asked to install what they hold, and say so.
+type Known = { readonly brought?: ReadonlySet<string>; readonly records: readonly Install[] };
+
+// value: why a tool that is there is not Spwn's: no record names it, or its receipt no longer says so. None when it is
+// Spwn's, by the receipt of its own plugin or of any other, and when only a person can say.
+async function strange(
+    context: Context,
+    machine: Machine,
+    records: readonly Install[],
+    { name, plugin, way: by }: Omit<LeftCopy, 'why'>,
+): Promise<LeftCopy['why'] | undefined> {
+    const at = records.find((one) => one.plugin === plugin && one.way === by);
+    const own = at?.names.find((one) => sameName(by, one, name));
+    const why =
+        at === undefined || own === undefined ? 'seen' : await whyLeft(context, machine, at, own);
+    if (why === undefined || why === 'unsure') {
+        return undefined;
+    }
+    const holder = await holderAmong(context, machine, records, { name, plugin, way: by });
+    return holder === undefined ? why : undefined;
+}
+
+// invariant: a tool its manager already holds is planned only when Spwn installed it, for this plugin or for any other:
+// every other one plans no step, no record is written for it, and it is said. A record that holds this very plugin as it
+// stands is not asked again: its plan installs only what is missing. apt and Homebrew are asked to install what they
+// hold, and say so.
 async function sightedOne(
     context: Context,
     machine: Machine,
-    { method, name }: Pick<Chosen, 'method' | 'name'>,
+    { method, name, source }: Pick<Chosen, 'method' | 'name' | 'source'>,
+    records: readonly Install[],
 ): Promise<readonly LeftCopy[]> {
     const by = method === undefined ? '' : way(method);
     const asked = method === undefined ? [] : names(method);
-    if (asked.length === 0 || providerOf(by)?.globals === undefined) {
+    const settled = records.some((one) => one.plugin === name && one.source === source);
+    if (settled || asked.length === 0 || providerOf(by)?.globals === undefined) {
         return [];
     }
     const holds = await heldUnlessAbsent(context, machine, by, async () => {
@@ -29,13 +56,16 @@ async function sightedOne(
         const his = method === undefined ? [] : await outranked(context, machine, { method, name });
         return his.length === 0 && asked.every(installed);
     });
-    return holds ? asked.map((one) => ({ name: one, plugin: name, way: by, why: 'seen' })) : [];
+    const seen: LeftCopy[] = [];
+    for (const tool of holds ? asked : []) {
+        const copy = { name: tool, plugin: name, way: by };
+        const why = await strange(context, machine, records, copy);
+        seen.push(...(why === undefined ? [] : [{ ...copy, why }]));
+    }
+    return seen;
 }
 
-type Known = { readonly brought?: ReadonlySet<string>; readonly records: readonly Install[] };
-
-// value: the tools seen of the plugins read, those a record names left out, and those of a manager an earlier
-// step of the same plan brings.
+// value: the tools seen of the plugins read, but those of a manager an earlier step of the same plan brings.
 export async function sightedOf(
     context: Context,
     machine: Machine,
@@ -44,9 +74,8 @@ export async function sightedOf(
 ): Promise<readonly LeftCopy[]> {
     const seen: LeftCopy[] = [];
     for (const one of chosen) {
-        const comes = one.method !== undefined && brought?.has(way(one.method)) === true;
-        if (!comes && !records.some((record) => record.plugin === one.name)) {
-            seen.push(...(await sightedOne(context, machine, one)));
+        if (one.method === undefined || brought?.has(way(one.method)) !== true) {
+            seen.push(...(await sightedOne(context, machine, one, records)));
         }
     }
     return seen;

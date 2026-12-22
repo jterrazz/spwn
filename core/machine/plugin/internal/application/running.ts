@@ -138,7 +138,7 @@ async function execute(context: Context, given: Execution, act: Act): Promise<Ra
     if (done.exit !== 0) {
         throw (
             signedOutStep(given.machine, act, done.output) ??
-            (await inTheWay(context, given.machine, act)) ??
+            (await inTheWay(context, given.machine, act, done)) ??
             stepFailed.of(`${act.plugin}: ${titleOf(act.step)} (exit ${String(done.exit)})`)
         );
     }

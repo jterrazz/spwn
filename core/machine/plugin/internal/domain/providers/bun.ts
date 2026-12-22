@@ -1,7 +1,7 @@
 import type { Ran } from '../../../../../extension/machine.ts';
 import { writes } from '../../../../../kernel/step/step.ts';
 import type { Provider } from '../../../contract/provider.ts';
-import { brings, globals, holding, packages, refuses, taken, there } from './kept.ts';
+import { brings, closed, globals, holding, packages, refuses, taken, there } from './kept.ts';
 import { exactly, printed, text } from './read.ts';
 
 const written = ['.bun'];
@@ -34,6 +34,7 @@ export const bun: Provider = {
     commands: {
         asks: (name, version) => ['bun', 'pm', 'view', `${name}@${version}`, '--json'],
         brings,
+        closed,
         taken,
         there: (name, commands) => ['/bin/sh', '-c', there, 'bun', name, ...commands],
     },

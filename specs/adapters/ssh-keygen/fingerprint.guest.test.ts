@@ -79,6 +79,7 @@ function mac(): ReturnType<typeof compose> {
         families: () => ['machines'],
         key: {
             kept: async () => await Promise.resolve(line),
+            make: async () => await Promise.resolve(false),
             public: async () => await Promise.resolve(line),
             sign: async (_context, message) =>
                 await Promise.resolve(

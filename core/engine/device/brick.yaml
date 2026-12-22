@@ -19,6 +19,7 @@ publishes:
         - devices.forget
     plans:
         - devices.link
+        - devices.key
         - devices.pair
         - devices.forget
     names:

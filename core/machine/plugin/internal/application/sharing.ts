@@ -1,7 +1,7 @@
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
-import { providerOf } from '../domain/providers/registry.ts';
+import { providerOf, sameName } from '../domain/providers/registry.ts';
 import { renewedBeside } from './alongside.ts';
 import type { Beside } from './alongside.ts';
 import { besideOf, whyBeside } from './beside.ts';
@@ -13,6 +13,22 @@ import type { Handed } from './reading.ts';
 import { whyLeft } from './receipts.ts';
 import type { LeftCopy } from './receipts.ts';
 
+// value: the record of another plugin whose receipt is the one of the copy there now, none when no receipt matches it.
+export async function holderAmong(
+    context: Context,
+    machine: Machine,
+    records: readonly Install[],
+    { name, plugin, way }: { readonly name: string; readonly plugin: string; readonly way: string },
+): Promise<Install | undefined> {
+    const holds = (one: Install) =>
+        one.receipts?.find((receipt) => sameName(way, receipt.name, name))?.copy;
+    const rows = records.filter(
+        (one) => one.plugin !== plugin && one.way === way && holds(one) !== undefined,
+    );
+    const now = rows.length === 0 ? undefined : await copyOf(context, machine, way, name);
+    return rows.find((one) => holds(one) === now);
+}
+
 // invariant: a package several plugins name has one receipt, on the record of the plugin that brought it. An update
 // asked by another of them renews that receipt where it is, and only while it still matches the copy being updated.
 async function holderOf(
@@ -21,16 +37,11 @@ async function holderOf(
     record: Install,
     { name, way }: Pick<Exact, 'name' | 'way'>,
 ): Promise<Install | undefined> {
-    const holds = (one: Install) => one.receipts?.find((receipt) => receipt.name === name)?.copy;
-    if (holds(record) !== undefined) {
+    if (record.receipts?.some((receipt) => sameName(way, receipt.name, name)) === true) {
         return undefined;
     }
     const all = await recordsOf(context, at.handed, at.machine);
-    const rows = all.filter(
-        (one) => one.plugin !== record.plugin && one.way === way && holds(one) !== undefined,
-    );
-    const now = rows.length === 0 ? undefined : await copyOf(context, at.machine, way, name);
-    return rows.find((one) => holds(one) === now);
+    return await holderAmong(context, at.machine, all, { name, plugin: record.plugin, way });
 }
 
 // value: the receipts of the copies a command just brought besides those of its own record, each renewed on the record

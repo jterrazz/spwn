@@ -5,6 +5,7 @@ import { strict } from '../../../../../extension/strict.ts';
 import { withheld } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
 import { changed, planned } from '../../../contract/documents.ts';
+import { copyOf } from '../../../internal/application/identity.ts';
 import { installing, removal, updating } from '../__setup__/asked.ts';
 import { following, inWorld, planOf } from '../__setup__/store.ts';
 import type { World } from '../__setup__/world.adapter.ts';
@@ -85,8 +86,12 @@ describe('mise', () => {
         // Then - one command, no word, and the owner's version is there
         expect([exit, removed, noticesOf(said)]).toStrictEqual([0, 0, undefined]);
         expect([...rows.values()].join('')).toContain('"receipts":[{');
-        expect([acts(dev), nodes(dev)]).toStrictEqual([['unuse node'], ['mise-other:node@20.11.0']]);
-        expect(await dev.shelf.rows(background())).toStrictEqual(new Map());
+        expect([acts(dev), nodes(dev)]).toStrictEqual([
+            ['unuse node'],
+            ['mise-other:node@20.11.0'],
+        ]);
+        const kept = await dev.shelf.rows(background());
+        expect(kept).toStrictEqual(new Map());
     });
 
     // invariant: an update stays within the version the file pins, and the version it replaces goes with it.
@@ -108,6 +113,33 @@ describe('mise', () => {
             ['use node 22.24.0'],
         ]);
         expect([next?.steps, next?.notices]).toStrictEqual([[], undefined]);
+    });
+
+    // invariant: the version an update replaces goes with it, unless another file of mise asks for it.
+    test.each([
+        { asks: [], left: ['mise:node@22.24.0'], state: 'no other file asks for' },
+        {
+            asks: ['mise-asks:node@22.1.0'],
+            left: ['mise-other:node@22.1.0', 'mise:node@22.24.0'],
+            state: 'a project asks for',
+        },
+    ])('an update of a version $state', async ({ asks, left }) => {
+        // Given - an older version of Node, which Spwn installed
+        const { dev, rows } = await installed();
+        dev.held.delete('mise:node@22.24.0');
+        for (const one of ['mise:node@22.1.0', ...asks]) {
+            dev.held.add(one);
+        }
+        const copy = JSON.stringify(await copyOf(background(), dev, 'mise', 'node@22'));
+        const [[key, row] = ['', '']] = rows;
+        const older = row.replace(/"copy":"[^"]*"/u, `"copy":${copy}`);
+        dev.shelf.lay(key, older.replace('"version":"22.24.0"', '"version":"22.1.0"'));
+
+        // When - it is updated
+        const [exit, said] = await dev.command(...updating(plugin));
+
+        // Then - the newer one is there, and the older one only where it is asked for
+        expect([exit, noticesOf(said), nodes(dev)]).toStrictEqual([0, undefined, left]);
     });
 
     // invariant: mise keeps a version another of its files asks for, with exit 0: the removal says that it stays.
@@ -173,7 +205,8 @@ describe('mise', () => {
         const { notices, steps } = strict(output, planned);
         expect([exit, second, steps, acts(dev)]).toStrictEqual([0, 0, [], []]);
         expect(notices).toStrictEqual([expect.stringContaining('his file wins')]);
-        expect(await dev.shelf.rows(background())).toStrictEqual(new Map());
+        const kept = await dev.shelf.rows(background());
+        expect(kept).toStrictEqual(new Map());
     });
 
     test("a tool Spwn's file pins with no record is left, and said by the plan and the night", async () => {
@@ -222,8 +255,42 @@ describe('mise', () => {
         const why = `${plugin}: mise could not read the versions of node`;
         expect([updated === 0, plan?.steps, acts(dev)]).toStrictEqual([false, [], []]);
         expect(error).toContain(why);
-        expect(plan?.notices).toStrictEqual([
-            expect.stringContaining(`${why}; left as it is`),
+        expect(plan?.notices).toStrictEqual([expect.stringContaining(`${why}; left as it is`)]);
+    });
+
+    // invariant: `node` and `node@22` are one tool of mise, so two plugins that write it apart share it all the same.
+    test('two plugins that name one tool otherwise share it, one installed after the other', async () => {
+        // Given - Node pinned for one plugin, and named with no version by the other
+        const files = new Map([plugin, other].map((name) => [name, manifest] as const));
+        const pins = JSON.stringify([{ name: plugin, version: '22', via: 'mise' }, other]);
+        const dev = inWorld(
+            'linux',
+            { beside: files, store: true },
+            new Map(),
+            following({ plugins: pins }),
+        );
+        dev.held.add('mise');
+        await dev.command(...installing(plugin));
+
+        // When - the other is installed, then each is removed
+        const [exit, said] = await dev.command(...installing(other));
+        const [, first] = await dev.command(...removal(plugin));
+        const between = nodes(dev);
+        const [, second] = await dev.command(...removal(other));
+
+        // Then - one install, and the tool goes with the last plugin
+        expect([exit, noticesOf(said), between]).toStrictEqual([
+            0,
+            undefined,
+            ['mise:node@22.24.0'],
+        ]);
+        expect(noticesOf(first)).toStrictEqual([
+            `${plugin}: left node@22, another plugin needs it`,
+        ]);
+        expect([noticesOf(second), nodes(dev), acts(dev)]).toStrictEqual([
+            undefined,
+            [],
+            ['use node@22.24.0', 'unuse node'],
         ]);
     });
 });
