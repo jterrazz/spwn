@@ -1,4 +1,4 @@
-import type { Fleet, Guest, Job, Preview, Ran } from './gateway.ts';
+import type { Fleet, Guest, Job, Preview, Ran, SignIn } from './gateway.ts';
 import type { Operation } from './model.ts';
 import { reviewedPlans } from './reviewed.ts';
 import { surprises } from './surprise.ts';
@@ -14,25 +14,44 @@ export type Setup = {
     readonly installed?: readonly string[];
     readonly check?: true;
     readonly review?: true;
+    readonly waits?: readonly SignIn[];
+    readonly old?: true;
+    readonly left?: true;
+    readonly differs?: readonly string[];
 };
 
 export const awaiting = 'Running · Review the installation plan';
 
-// invariant: the one place that says what Spwn cannot list before a creation. A job that holds any stops for a review.
-export const unlisted = (job: Job): readonly string[] => job.packs;
+// invariant: the one place that says what Spwn cannot list before a creation: the packs, on an engine with no preview.
+export const unlisted = (job: Job): readonly string[] =>
+    job.foreseen === undefined ? job.packs : [];
+
+// invariant: a job stops for a review once its computer runs when a part of it could not be read before the press.
+export const asksAgain = (job: Job): boolean =>
+    job.foreseen === undefined ? unlisted(job).length > 0 : !job.foreseen.coverable;
+
+// invariant: an image the owner typed is not the one previewed, so the preview says nothing of that computer.
+export const imaged = (job: Job, image: unknown): Job =>
+    image === undefined ? job : { ...job, foreseen: undefined };
 
 // value: where a setup stands on its one line: created, then started, installed and checked.
 export const STAGES = { create: 0, start: 1, install: 2, check: 3 } as const;
+
+// value: all a setup asks of the fleet.
+export type Engine = Pick<Fleet, 'built' | 'covered' | 'fresh' | 'preview' | 'run' | 'verify'>;
 
 type Approval = {
     readonly job: Job;
     readonly claim: Operation;
     readonly guest: Guest;
     readonly name: string;
+    readonly press?: string | undefined;
     readonly before: View;
     readonly alive: () => boolean;
     readonly tell: (step: Setup) => void;
 };
+
+type Compared = { readonly plan?: Preview; readonly pause?: Setup };
 
 function matches(plan: Preview, job: Job, id: string): boolean {
     const { installation } = plan;
@@ -57,6 +76,7 @@ export function checkedSetup(result: Ran, id: string, tools: readonly string[] =
             label: 'Ready',
             ready: true,
             installed: [...new Set([...tools, ...result.checks.installed])],
+            waits: result.checks.waits ?? [],
         };
     }
     const label =
@@ -71,10 +91,13 @@ const review = {
     label: 'Paused · Spwn could not confirm the file and computer are still the ones you approved',
 };
 
-const unread = { label: 'Paused · Spwn could not read the list of computers again' };
+const unread: Setup = {
+    label: 'Paused · Spwn could not read the list of computers again',
+    old: true,
+};
 
 // invariant: an act makes the list of computers old. Nothing is asked of a guest before it is read again.
-export async function unreadAgain(fleet: Fleet): Promise<Setup | undefined> {
+export async function unreadAgain(fleet: Engine): Promise<Setup | undefined> {
     return (await fleet.fresh?.()) === false ? unread : undefined;
 }
 
@@ -87,39 +110,68 @@ function beyond(plan: Preview, job: Job): Setup {
     return plan.holds?.file === job.file ? { label: awaiting, review: true } : review;
 }
 
-function confirmed(applied: Extract<Ran, { kind: 'done' }>['applied'], plan: Preview): boolean {
+function confirmed(
+    applied: Extract<Ran, { kind: 'done' }>['applied'],
+    plan: Preview,
+    { guest, job }: Approval,
+): boolean {
     return (
         applied?.digest === plan.digest &&
-        applied.machine === plan.installation?.machine &&
-        applied.file === plan.installation.file &&
+        applied.machine === guest.id &&
+        applied.file === job.file &&
         applied.steps.length === plan.steps.length &&
         applied.steps.every((one, index) => one === plan.steps[index])
     );
 }
 
+// invariant: with a preview the engine alone holds the real plan to what was shown. Without one, the window lets
+// invariant: through only the installs it can name itself.
+async function compared(fleet: Engine, { guest, job, press }: Approval): Promise<Compared> {
+    const { foreseen } = job;
+    if (foreseen !== undefined && press !== undefined && fleet.covered !== undefined) {
+        const answer = await fleet.covered(guest.id, { digest: foreseen.digest, press });
+        const { covered, differences, plan } = answer;
+        const pause = { label: 'Paused · The plan is not the one you saw', review: true } as const;
+        const fits = covered && plan.holds?.file === job.file;
+        return fits ? { plan } : { plan, pause: { ...pause, differs: differences } };
+    }
+    const plan = await fleet.preview?.(guest.id, undefined, false);
+    if (plan === undefined) {
+        return { pause: review };
+    }
+    return matches(plan, job, guest.id) ? { plan } : { plan, pause: beyond(plan, job) };
+}
+
+function installing(job: Job, count: number): Setup {
+    const tools = job.foreseen?.plugins.length ?? count;
+    return {
+        label: `Installing ${String(tools)} ${tools === 1 ? 'tool' : 'tools'}`,
+        busy: true,
+        at: STAGES.install,
+    };
+}
+
 async function install(
-    fleet: Fleet,
+    fleet: Engine,
     approval: Approval,
     plan: Preview,
 ): Promise<Setup | undefined> {
     const { guest, tell, before, alive, job } = approval;
     const { id } = guest;
-    if (!matches(plan, job, id)) {
-        return beyond(plan, job);
-    }
     if (!plan.steps.length) {
         return;
+    }
+    // invariant: a list may get old after the last look. It is waited for, never taken for a change.
+    const old = await unreadAgain(fleet);
+    if (old) {
+        return old;
     }
     const act = reviewedPlans(new Map([[id, plan]]), before, fleet);
     if (!alive() || !act || 'waits' in act.command) {
         return review;
     }
     const count = plan.steps.length;
-    tell({
-        label: `Installing ${String(count)} ${count === 1 ? 'tool' : 'tools'}`,
-        busy: true,
-        at: STAGES.install,
-    });
+    tell(installing(job, count));
     const applied = await fleet.run(act.call, { kind: 'yes' }, undefined, (operation) => {
         if (operation.target === id && operation.steps.length === count && operation.step < count) {
             tell({
@@ -133,16 +185,16 @@ async function install(
     if (applied.kind === 'refused') {
         return { label: applied.said };
     }
-    return confirmed(applied.applied, plan) ? undefined : review;
+    return confirmed(applied.applied, plan, approval) ? undefined : review;
 }
 
-async function valid(fleet: Fleet, approval: Approval, target: Guest): Promise<boolean> {
+async function valid(fleet: Engine, approval: Approval, target: Guest): Promise<boolean> {
     const { alive, job, claim } = approval;
     return alive() && (await fleet.verify?.(job, target, claim)) === true && alive();
 }
 
 async function objection(
-    fleet: Fleet,
+    fleet: Engine,
     approval: Approval,
     target: Guest,
 ): Promise<Setup | undefined> {
@@ -162,13 +214,13 @@ function fresh({ before, guest, name }: Approval): boolean {
     return !placed(before, guest.id).device && guest.name === name && guest.state === 'stopped';
 }
 
-async function begun(fleet: Fleet, approval: Approval): Promise<Guest | Setup> {
+async function begun(fleet: Engine, approval: Approval): Promise<Guest | Setup> {
     const { guest, tell, alive, job } = approval;
+    tell({ label: 'Starting', busy: true, at: STAGES.start });
     const why = fresh(approval) ? await objection(fleet, approval, guest) : review;
     if (why) {
         return why;
     }
-    tell({ label: 'Starting', busy: true, at: STAGES.start });
     const start = await fleet.run(
         { name: 'machines.start', inputs: { name: guest.id } },
         { kind: 'yes' },
@@ -182,13 +234,30 @@ async function begun(fleet: Fleet, approval: Approval): Promise<Guest | Setup> {
     if (!running || !alive()) {
         return review;
     }
-    return unlisted(job).length > 0 ? { label: awaiting, review: true } : running;
+    return asksAgain(job) ? { label: awaiting, review: true } : running;
+}
+
+// invariant: the file and the computer are held to the approval before the plan is, and again once it is installed.
+async function settled(
+    fleet: Engine,
+    approval: Approval,
+    running: Guest,
+    { pause, plan }: Compared,
+): Promise<Setup | undefined> {
+    const changed = (await objection(fleet, approval, running)) ?? pause;
+    if (changed !== undefined || plan === undefined) {
+        return changed ?? review;
+    }
+    const stopped = await install(fleet, approval, plan);
+    return (
+        stopped ?? (plan.steps.length > 0 ? await objection(fleet, approval, running) : undefined)
+    );
 }
 
 // invariant: the only path here is a live creation answer paired with its own operation.
 // invariant: a stopped chain hands back a status, never an approval or a stored plan.
-export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Setup> {
-    const { tell } = approval;
+export async function finishSetup(fleet: Engine, approval: Approval): Promise<Setup> {
+    const { job, tell } = approval;
     const { id } = approval.guest;
     if (!fleet.preview) {
         return review;
@@ -202,11 +271,8 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     if (old) {
         return old;
     }
-    const plan = await fleet.preview(id, undefined, false);
-    const pause =
-        (await objection(fleet, approval, running)) ??
-        (await install(fleet, approval, plan)) ??
-        (plan.steps.length > 0 ? await objection(fleet, approval, running) : undefined);
+    const seen = await compared(fleet, approval);
+    const pause = await settled(fleet, approval, running, seen);
     if (pause) {
         return pause;
     }
@@ -220,6 +286,8 @@ export async function finishSetup(fleet: Fleet, approval: Approval): Promise<Set
     return checkedSetup(
         checks,
         id,
-        plan.installation?.tools.map((tool) => tool.name.slice(6)),
+        (job.foreseen?.plugins ?? seen.plan?.installation?.tools)?.map((one) =>
+            one.name.replace('@spwn/', ''),
+        ),
     );
 }

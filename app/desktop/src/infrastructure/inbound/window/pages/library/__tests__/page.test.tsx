@@ -249,8 +249,8 @@ describe('page', () => {
         // Then - no plan, no check, no spec drawn from the fixture
         expect(result.content.text).not.toContain('Creates a Linux machine');
         expect(result.content.text).not.toContain('Disk encryption');
-        expect(result.content.text).toContain('Source');
-        expect(result.content.text).toContain('machinefile');
+        expect(result.html.text).toContain('<dt>Source</dt>');
+        expect(result.html.text).toContain('<dd>machinefile</dd>');
         expect(result.content.text).not.toContain('What the agent gets');
     });
 

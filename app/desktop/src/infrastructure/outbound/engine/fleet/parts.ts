@@ -1,4 +1,4 @@
-import type { Part } from '../../../../application/fleet/gateway.ts';
+import type { Part } from '../../../../application/fleet/plan.ts';
 import { isObject, textOf } from './asked.ts';
 
 // value: the engine's sentences that install one plugin: by a manager, by a script, or by placing its files. A script
@@ -17,20 +17,32 @@ function headOf(does: string): string {
     return head.length > LONGEST ? `${head.slice(0, LONGEST)}…` : head;
 }
 
+const rootOf = (step: unknown): Pick<Part, 'root'> =>
+    isObject(step) && step.root === true ? { root: true } : {};
+
+function named(plugin: string, does: string): Omit<Part, 'says'> {
+    const version = VERSION.exec(does)?.groups?.version;
+    return {
+        plugin,
+        ...(does.startsWith('run the install script of ') ? { script: true } : {}),
+        ...(version === undefined ? {} : { version }),
+    };
+}
+
 function partOf(step: unknown): Part {
     const does = textOf(step, 'does') ?? 'a step without a sentence';
     const says = headOf(does);
+    const root = rootOf(step);
     if (!isObject(step) || step.key !== 'plugins' || step.removes === true) {
-        return { says };
+        return { says, ...root };
     }
     const plugin = INSTALLS.map((one) => one.exec(does)?.groups?.plugin).find(
         (one) => one !== undefined,
     );
-    const version = VERSION.exec(does)?.groups?.version;
     return {
         says,
-        ...(plugin === undefined ? {} : { plugin }),
-        ...(plugin === undefined || version === undefined ? {} : { version }),
+        ...root,
+        ...(plugin === undefined ? {} : named(plugin, does)),
     };
 }
 
