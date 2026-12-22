@@ -1,11 +1,13 @@
 import { example } from '@spwn/extensions/example';
 import { settled } from '@spwn/test/double';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { background } from '../../../kernel/confirmation/context.ts';
 import type { Row } from '../../../kernel/record/record.ts';
 import { fleet, released } from '../__setup__/machines.ts';
 import type { Fleet } from '../__setup__/machines.ts';
+import { choosing } from '../__setup__/uses.ts';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -95,6 +97,22 @@ describe('rename', () => {
             ],
             1,
             [],
+        ]);
+    });
+
+    test('the machine a terminal chose with use follows its rename, so its next command reaches the same machine', async () => {
+        // Given - a terminal of this home that chose dev
+        const { home, kept } = await choosing();
+        const on = await fleet([{ name: 'dev', running: false }], { world: { home } });
+
+        // When - dev is named Build Box
+        const [exit, , refused] = await on.run('machines', 'edit', 'dev', '--name', 'Build Box');
+
+        // Then - the terminal's choice names it by its new name, chosen when it was
+        expect([exit, refused, readFileSync(kept, 'utf8')]).toStrictEqual([
+            0,
+            '',
+            '{"machine":"Build Box","since":"2026-11-30T14:02:00Z"}\n',
         ]);
     });
 

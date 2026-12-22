@@ -1,4 +1,5 @@
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { held } from '../../../../../kernel/failure/failure.ts';
 import { inProcess } from '../../../../../kernel/record/process.ts';
 import type { Guest } from '../../../../hypervisor/contract/hypervisor.ts';
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
@@ -93,14 +94,16 @@ describe('recovery', () => {
             plant(shelf, { fetched: '', name, source: older });
 
             // When - it is asked for, deleted as the refusal says, then asked for again
-            const refused = await code(ask(name));
-            const deleted = await images.delete(context, { image: name });
+            const refused = await ask(name).then(() => undefined, held);
+            const deleted = await images.delete(context, { image: name, unproved: name });
             const again = await code(ask(name));
 
             // Then - the way out the refusal gives works
             expect([
-                refused,
-                occupied.repair.includes('spwn images delete'),
+                refused?.mode.code,
+                refused?.repair.includes(
+                    `spwn images delete ${name} --confirm ${name} --unproved ${name}`,
+                ),
                 deleted,
                 again,
             ]).toStrictEqual([occupied.code, true, { name }, '']);
@@ -121,7 +124,7 @@ describe('recovery', () => {
         }
 
         // When - it is deleted, then asked for again
-        const deleted = await images.delete(context, { image: name });
+        const deleted = await images.delete(context, { image: name, unproved: name });
         const left = [await shelf.all(context), await technology.guests()];
         const again = await code(ask(name));
 
@@ -130,7 +133,7 @@ describe('recovery', () => {
     });
 
     test.each(['MACOS', 'macos'])(
-        'the fixed name macos is freed of a guest %s no record holds',
+        'a guest %s no record holds is never deleted for the fixed name macos',
         async (guest) => {
             // Given - a guest made by hand under a name only Spwn's own image can have
             const { ask, images, technology } = ground({ disk: 80, name: guest });
@@ -138,14 +141,19 @@ describe('recovery', () => {
             // When - the image is asked for, deleted as the refusal says, then asked for again
             const refused = await code(ask('macos'));
             const kept = await listedIn(technology);
-            const deleted = await images.delete(context, { image: 'macos' });
+            const deleted = await code(
+                images.delete(context, { image: 'macos', unproved: 'macos' }),
+            );
+            const stands = await listedIn(technology);
+            await technology.delete(context, guest);
             const again = await code(ask('macos'));
 
-            // Then - only the delete the owner typed removed it
-            expect([refused, kept, deleted, again]).toStrictEqual([
+            // Then - it stands whatever is typed, and the name serves again once its owner removed it
+            expect([refused, kept, deleted, stands, again]).toStrictEqual([
                 occupied.code,
                 [guest],
-                { name: 'macos' },
+                occupied.code,
+                [guest],
                 '',
             ]);
         },
@@ -208,7 +216,7 @@ describe('recovery', () => {
     });
 
     test.each([true, false])(
-        'a build guest nothing proves, running %p, is freed by images delete',
+        'a build guest nothing proves, running %p, is freed by its own delete',
         async (runs) => {
             // Given - the guest and the machine record a crash left in the middle of a build
             const { ask, built, images, technology } = ground({
@@ -220,14 +228,14 @@ describe('recovery', () => {
 
             // When - it is built, deleted as the refusal says, then built again
             const refused = await code(ask('dev'));
-            const deleted = await images.delete(context, { image: 'dev' });
+            const deleted = await images.delete(context, { image: devGuest, unproved: devGuest });
             const left = [await listedIn(technology), [...built.made.keys()]];
             const again = await code(ask('dev'));
 
             // Then - the leftover is gone with its record
             expect([refused, deleted, left, again]).toStrictEqual([
                 buildLeft.code,
-                { name: 'dev' },
+                { name: devGuest },
                 [[], []],
                 '',
             ]);
@@ -235,8 +243,9 @@ describe('recovery', () => {
     );
 
     test('an image that runs is stopped by its owner, never by a delete', async () => {
-        // Given - macos running, with no record of its fetch
-        const { images, technology } = ground({ disk: 80, name: 'macos', running: true });
+        // Given - macos running, with the record of its fetch
+        const { images, shelf, technology } = ground({ disk: 80, name: 'macos', running: true });
+        plant(shelf, { fetched, name: 'macos', source: older });
 
         // When - it is deleted
         const deleted = await code(images.delete(context, { image: 'macos' }));

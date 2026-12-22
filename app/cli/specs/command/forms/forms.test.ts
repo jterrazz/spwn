@@ -48,6 +48,14 @@ const documents: Readonly<Record<string, unknown>> = {
     },
     'machinefile.covered': {
         absent: ['plugins: install fonts'],
+        changes: [
+            {
+                about: 'kit',
+                key: '',
+                kind: 'source',
+                says: 'the pack kit changed since the preview',
+            },
+        ],
         covered: false,
         differences: ['the pack kit changed since the preview'],
         machine: 'dev',
@@ -313,6 +321,19 @@ describe('forms', () => {
         // Then - every presenter has its document here, and no form leaves out what another says
         expect(unproved).toStrictEqual([]);
         expect(every.flatMap(([call, document]) => leftOut(call, document))).toStrictEqual([]);
+    });
+
+    test('a preview that covers no plan ends with a create tied to none', () => {
+        // Given - a preview left with a step only the machine can say
+        const seen = { coverable: false, digest: '5e1f0c3a', file: '@spwn/developer' };
+
+        // When - it is shown
+        const view = present('machinefile.preview', seen);
+
+        // Then - its line creates the machine with no preview
+        expect(view === undefined ? '' : cells(view).at(-1)).toBe(
+            'create it: `spwn machines create <name> --from @spwn/developer`',
+        );
     });
 
     test('a preview ends with the line that creates its machine, and a plan outside it says each difference first', () => {

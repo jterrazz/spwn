@@ -7,7 +7,8 @@ import type { Hypervisor, System } from '../../../../hypervisor/contract/hypervi
 import { fake } from '../../../../hypervisor/specs/__setup__/fake.ts';
 import type { Technology } from '../../../../hypervisor/specs/__setup__/technology.adapter.ts';
 import type { Builds } from '../../../composition.ts';
-import { digest, Images } from '../../../internal/application/images.ts';
+import { digest } from '../../../internal/application/digest.ts';
+import { Images } from '../../../internal/application/images.ts';
 import { fetched as known } from '../../../internal/domain/image.ts';
 import { underway } from '../../../internal/infrastructure/own/interrupted.ts';
 import { document, store, written } from '../../../internal/infrastructure/own/record.ts';

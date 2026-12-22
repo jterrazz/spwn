@@ -1,10 +1,11 @@
 import type { Context } from '../../../../../kernel/confirmation/context.ts';
-import { buildLeft, nameHeld, running } from '../../../contract/modes.ts';
+import { nameHeld, running } from '../../../contract/modes.ts';
 import { fetched, nextGuestOf } from '../../domain/image.ts';
 import { foundAt, removed, sight } from './found.ts';
 import type { Claims, Naming } from './found.ts';
 import type { ImageRecord } from './record.ts';
 import { attempt } from './undo.ts';
+import { allowed, blocked, judged } from './verdict.ts';
 
 // value: the record of the copy made beside an image, kept under the copy's own guest; none when that name is another's.
 export async function nextOf(
@@ -17,21 +18,14 @@ export async function nextOf(
 }
 
 // value: the refusal of a guest under the name of a copy that is not proved to be that copy.
-export async function unproved(
-    context: Context,
-    at: Naming,
-    name: string,
-    known: boolean,
-): Promise<Error> {
+export async function unproved(context: Context, at: Naming, name: string): Promise<Error> {
     const copy = nextGuestOf(name);
     if ((await at.holds?.(context, copy)) === 'machine') {
         return nameHeld.of(`${name} is updated in ${copy}, which is a machine`);
     }
-    return buildLeft.of(
-        known
-            ? `${name} is updated in ${copy}, and the guest there now is not the copy Spwn made`
-            : `${name} is updated in ${copy}, and Spwn could not prove that the guest there is its copy; ask again before deleting it`,
-    );
+    const { record, recorded } = await foundAt(context, at, copy);
+    const one = await judged(context, at.opened, copy, { record, recorded });
+    return blocked(`${name} is updated in ${copy}`, copy, one);
 }
 
 // invariant: a copy goes with its image only when its identity proves it. A guest that is not proved is left whole, and
@@ -72,22 +66,28 @@ export async function copies(context: Context, at: Claims, name: string): Promis
     return images.some((image) => nextGuestOf(image.name) === name);
 }
 
-// invariant: a copy asked by its own name goes alone, proved or not, since the owner typed that name; one that runs is
-// refused, never stopped for it. It answers whether there was anything to delete.
-export async function copyRemoved(context: Context, at: Naming, name: string): Promise<boolean> {
+// invariant: a copy asked by its own name goes alone, judged as any guest is; one that runs is refused, never stopped
+// for it. It answers whether there was anything to delete.
+export async function copyRemoved(
+    context: Context,
+    at: Naming,
+    name: string,
+    typed: boolean,
+): Promise<boolean> {
     if (!(await copies(context, at, name))) {
         return false;
     }
-    const { guests, recorded } = await foundAt(context, at, name);
-    const there = guests.filter((guest) => guest.name === name);
-    if (there.some((guest) => guest.running)) {
-        throw running.of(name);
-    }
-    for (const guest of there) {
-        await removed(context, at, guest.name);
+    const { record, recorded } = await foundAt(context, at, name);
+    const one = await judged(context, at.opened, name, { record, recorded });
+    allowed(name, one, typed);
+    if (one.is === 'ours' || one.is === 'doubtful') {
+        if (one.guest.running) {
+            throw running.of(name);
+        }
+        await removed(context, at, name, one.identity);
     }
     if (recorded) {
         await at.book.delete(context, name);
     }
-    return recorded || there.length > 0;
+    return recorded;
 }
