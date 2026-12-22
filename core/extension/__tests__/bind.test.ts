@@ -302,9 +302,9 @@ describe('bind', () => {
         } as const;
         // @ts-expect-error -- a call marked as planned is defined with its plan
         const bare = defineCall({ declaration: { ...declaration, mark: 'plans' }, run: word });
+        // @ts-expect-error -- a plan is given to a call marked as planned, never to a read
         const read = defineCall({
             declaration: { ...declaration, mark: 'reads' },
-            // @ts-expect-error -- a plan is given to a call marked as planned, never to a read
             plan: nothing,
             run: word,
         });
