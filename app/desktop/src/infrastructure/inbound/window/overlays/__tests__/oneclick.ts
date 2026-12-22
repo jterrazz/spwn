@@ -60,7 +60,7 @@ function explanation(key: string, fault: string, changed: boolean) {
         size: { cpus: 2, memory: '4G', disk: '64G' },
         image: '@spwn/ubuntu',
         plugins: changed ? ['@spwn/other'] : ['@spwn/ruff'],
-        packs: /^(?:packs|foreseen)/u.test(fault) ? ['@spwn/agent-base'] : [],
+        packs: /^packs|foreseen/u.test(fault) ? ['@spwn/agent-base'] : [],
     };
     return { machine: 'This Mac', file, values: [{ key, from: file, value: keys[key] }] };
 }

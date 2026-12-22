@@ -5,13 +5,9 @@ import type { Ran } from '../../../../application/fleet/gateway.ts';
 import type { Call, Machine } from '../../../../application/fleet/model.ts';
 import type { Attempt } from '../../../../application/fleet/read.ts';
 import { reviewed } from '../../../../application/fleet/reviewed.ts';
-import {
-    awaiting,
-    checkedSetup,
-    STAGES,
-    unreadAgain,
-} from '../../../../application/fleet/setup.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
+import { unreadAgain } from '../../../../application/fleet/setup.ts';
+import { awaiting, checkedSetup, failedSetup, STAGES } from '../../../../application/fleet/stage.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 import type { View } from '../../../../application/fleet/viewed.ts';
 import { useAttempt } from '../parts/review.ts';
 import { usePage } from '../shell/context.tsx';
@@ -36,7 +32,7 @@ const doing: Readonly<Record<string, Setup>> = {
 
 function after(ran: Ran, call: Call, id: string): Setup {
     if (ran.kind === 'refused') {
-        return { label: ran.said };
+        return failedSetup(call.name, ran);
     }
     if (call.name === 'checks.run') {
         return checkedSetup(ran, id);

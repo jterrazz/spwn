@@ -20,35 +20,36 @@ type Notice = {
 
 // invariant: a plan that waits for the list of software is asked again by itself, one try at a time, until it passes,
 // invariant: fails for another reason, takes too long, or its reader leaves.
-export function triesOf(link: Link, notice: Notice, ready: () => boolean) {
+export function triesOf(link: Link, notice: Notice, ready: (() => boolean) | undefined) {
     const now = (): number => link.timer.now?.().getTime() ?? Date.now();
     let first: number | undefined;
     let last = 0;
+    let wake: Stop | undefined;
     function begin(): void {
         last = now();
         first ??= last;
     }
-    function again(told: Told, start: Stop, resting: (stop: Stop) => void): boolean {
+    function heard(told: Told, start: Stop, answer: (told: Told) => void): void {
         const comes = told.kind === 'failure' && told.failure.code === refusals.listDownloading;
         if (!comes || notice.act || now() - (first ?? last) >= LONGEST) {
-            return false;
+            answer(told);
+            return;
         }
-        if (!ready()) {
-            return true;
+        if (ready?.() === false) {
+            return;
         }
         notice.hold();
         notice.show(COMING);
         const rest = last + APART - now();
-        if (rest <= 0) {
+        if (rest > 0) {
+            wake = link.timer.after(rest, start);
+        } else {
             start();
-            return true;
         }
-        const wake = link.timer.after(rest, start);
-        resting(() => {
-            wake();
-            notice.show();
-        });
-        return true;
     }
-    return { again, begin };
+    function leave(): void {
+        wake?.();
+        notice.show();
+    }
+    return { begin, heard, leave };
 }

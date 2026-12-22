@@ -124,7 +124,7 @@ export function request<const Call extends string>(
 ): Stop {
     const notice = notices(link, asked, options);
     let stop: Stop = nothing;
-    const tries = triesOf(link, notice, () => options.ready?.() !== false);
+    const tries = triesOf(link, notice, options.ready);
     function start(): void {
         if (options.ready?.() === false) {
             return;
@@ -169,17 +169,12 @@ export function request<const Call extends string>(
             if (options.stream !== true || told.kind !== 'answer') {
                 stop();
             }
-            const rested = tries.again(told, start, (rest) => {
-                stop = rest;
-            });
-            if (rested) {
-                return;
-            }
-            answer(told);
+            tries.heard(told, start, answer);
         }, expire);
     }
     start();
     return () => {
+        tries.leave();
         stop();
     };
 }

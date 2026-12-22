@@ -1,4 +1,4 @@
-import { button, content, dialog, within } from '@jterrazz/test';
+import { button, content, dialog, field, within } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { textOf } from '../../../../outbound/engine/fleet/asked.ts';
@@ -78,12 +78,59 @@ describe('foretold', () => {
         expect(new Set(words).size).toBe(2);
     });
 
+    test('a preview that moved between the sheet and the press makes nothing', async () => {
+        // Given - the same file, whose preview has another digest when it is read at the press
+        let made = 0;
+        const { engine } = await spawn('foreseen later', async (visitor, simulated) => {
+            await visitor.see(told);
+            made = simulated.engine.of('machines.create').length;
+            await visitor.click(button('Spawn it', { exact: false }));
+            await visitor.see(button('Open terminal'));
+        });
+
+        // Then - only the list read again is pressed
+        expect(made).toBe(0);
+        expect(engine.of('machines.create').map((one) => textOf(one.input, 'preview'))).toStrictEqual(
+            ['sha256:later'],
+        );
+    });
+
+    test('an image the owner types is created with no preview, and reviewed', async () => {
+        // Given - an image typed over the one the preview was read for
+        const { engine } = await spawn('foreseen image');
+        const [made] = engine.of('machines.create');
+
+        // Then - the computer is tied to nothing it was not shown
+        expect(made?.input).toMatchObject({ image: 'debian' });
+        expect(made?.input).not.toHaveProperty('preview');
+        expect(made?.input).not.toHaveProperty('press');
+        expect(engine.of('machinefile.apply')).toHaveLength(0);
+    });
+
+    test('two computers of one press have a word each', async () => {
+        // Given - a job previewed once and spawned twice
+        const { engine } = await spawn('batch foreseen', async (visitor) => {
+            await visitor.see(content('Starting'));
+        });
+        const words = engine.of('machines.create').map((one) => textOf(one.input, 'press') ?? '');
+
+        // Then - no word presses twice
+        expect(words).toHaveLength(2);
+        expect(new Set(words).size).toBe(2);
+        expect(words.filter((one) => /^[a-f0-9]{32}$/u.test(one))).toHaveLength(2);
+    });
+
     test('a script nobody could read before the press waits for a review', async () => {
         // Given - a preview that leaves a script unread
-        const { engine, sheet } = await spawn('foreseen open');
+        let page = '';
+        const { engine, sheet } = await spawn('foreseen open', async (visitor) => {
+            await visitor.see(button('Review the plan…'));
+            page = document.querySelector('main')?.textContent ?? '';
+        });
 
         // Then - the sheet says so, and the press ties and installs nothing
         expect(sheet).toMatch(/You then review the rest:.*Install 2 tools.*serves/u);
+        expect(page).toContain('could be read only once the computer was running');
         expect(engine.of('machines.create')[0]?.input).not.toHaveProperty('preview');
         expect(engine.of('machinefile.covered')).toHaveLength(0);
         expect(engine.of('machinefile.apply')).toHaveLength(0);

@@ -1,0 +1,81 @@
+import type { Change } from './changed.ts';
+import type { Preview, Ran, SignIn } from './gateway.ts';
+import type { Operation } from './model.ts';
+
+// value: the act that stopped a setup, and the sentence of the engine, word for word.
+export type Failed = { readonly act: string; readonly said: string };
+
+// value: where a setup is, in words. `unseen`, a part of the job could be read only once its computer ran; `doing`, the
+// value: plugin or the step an installation is at; `differs`, how the plan parts from the one shown; `failed`, why it stopped.
+export type Setup = {
+    readonly label: string;
+    readonly busy?: true;
+    readonly at?: number;
+    readonly part?: number;
+    readonly ready?: true;
+    readonly installed?: readonly string[];
+    readonly check?: true;
+    readonly review?: true;
+    readonly waits?: readonly SignIn[];
+    readonly old?: true;
+    readonly left?: true;
+    readonly differs?: readonly Change[];
+    readonly unseen?: true;
+    readonly doing?: string;
+    readonly failed?: Failed;
+};
+
+export const awaiting = 'Running · Review the installation plan';
+
+// value: where a setup stands on its one line: created, then started, installed and checked.
+export const STAGES = { create: 0, start: 1, install: 2, check: 3 } as const;
+
+const STOPPED: Readonly<Record<string, string>> = {
+    'machines.start': 'The computer did not start',
+    'machinefile.apply': 'The installation stopped before its end',
+    'checks.run': 'The checks did not end',
+};
+
+// value: a setup an act stopped. An act never sent, on an old list, failed at nothing.
+export function failedSetup(
+    act: string,
+    { old, said }: Extract<Ran, { kind: 'refused' }>,
+): Setup {
+    const label = STOPPED[act];
+    const check = act === 'checks.run' ? { check: true as const } : {};
+    return old === true || label === undefined
+        ? { label: said, ...check }
+        : { label, failed: { act, said }, ...check };
+}
+
+// value: what an installation is at, for the step its operation runs.
+export function installingAt(plan: Preview, { step }: Operation): Setup {
+    const part = plan.holds?.parts[step];
+    const count = plan.steps.length;
+    return {
+        label: `Installing ${String(step + 1)} of ${String(count)}`,
+        busy: true,
+        at: STAGES.install,
+        part: step / count,
+        ...(part ? { doing: part.plugin ?? part.says } : {}),
+    };
+}
+
+export function checkedSetup(result: Ran, id: string, tools: readonly string[] = []): Setup {
+    if (result.kind === 'refused') {
+        return failedSetup('checks.run', result);
+    }
+    if ( result.checks?.machine === id && result.checks.ready) {
+        return {
+            label: 'Ready',
+            ready: true,
+            installed: [...new Set([...tools, ...result.checks.installed])],
+            waits: result.checks.waits ?? [],
+        };
+    }
+    const label =
+        result.checks?.machine === id && !result.said.endsWith('In order')
+            ? result.said
+            : 'The checks could not be verified.';
+    return { label, check: true };
+}

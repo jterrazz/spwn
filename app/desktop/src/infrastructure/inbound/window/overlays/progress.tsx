@@ -1,15 +1,11 @@
 import { Button } from '@spwn/components/graphite';
 import type { ReactNode } from 'react';
 
-import { changesSaid } from '../../../../application/fleet/changed.ts';
-import type { Change } from '../../../../application/fleet/changed.ts';
 import type { LibraryEntry, Machine } from '../../../../application/fleet/model.ts';
 import { servedOf } from '../../../../application/fleet/read.ts';
-import { awaiting } from '../../../../application/fleet/setup.ts';
-import type { Setup } from '../../../../application/fleet/setup.ts';
-import { Ahead } from '../pages/library/offer.tsx';
+import { awaiting } from '../../../../application/fleet/stage.ts';
+import type { Setup } from '../../../../application/fleet/stage.ts';
 import { Sign } from '../pages/library/sign.tsx';
-import { identity } from '../pages/library/title.ts';
 import { useOpeners } from '../pages/machine/openers.tsx';
 import { Computer } from '../parts/computer.tsx';
 import { Icon } from '../parts/icons.tsx';
@@ -19,6 +15,7 @@ import { matching } from './next.ts';
 import { runningOn } from './read.ts';
 import { useResume } from './resume.ts';
 import type { Resumed as Props } from './resume.ts';
+import { Under } from './under.tsx';
 
 type Status = {
     readonly label: string;
@@ -153,68 +150,6 @@ function Going({
             says={<span role="status">{status.label}</span>}
             title={props.machine.name}
         />
-    );
-}
-
-// value: the most things said by name before the rest is counted.
-const MOST = 3;
-
-const countOf = (count: number): string =>
-    `${count === 1 ? '1 thing is' : `${String(count)} things are`} not as you were shown.`;
-
-// invariant: what changed is said in plain words. The engine's own sentences stay whole, one press away.
-function Differs({
-    changes,
-    library,
-}: {
-    readonly changes: readonly Change[];
-    readonly library: readonly LibraryEntry[];
-}): ReactNode {
-    const named = (about: string): string => {
-        const entry = library.find(({ name }) => name === about);
-        return entry ? identity(entry).title : about.replace('@spwn/', '');
-    };
-    const said = changesSaid(changes, named);
-    const more = said.length - MOST;
-    return (
-        <section className="differs">
-            <h2>Something changed</h2>
-            {said.slice(0, MOST).map((line) => (
-                <p key={line}>{line}</p>
-            ))}
-            {more > 0 ? <p>And {more} more.</p> : null}
-            <p>{said.length === 0 ? countOf(changes.length) : null} Nothing was installed.</p>
-            <details className="exact">
-                <summary className="lnk">What changed, word for word</summary>
-                <ul>
-                    {changes.map(({ says }) => (
-                        <li key={says}>{says}</li>
-                    ))}
-                </ul>
-            </details>
-        </section>
-    );
-}
-
-// value: what is there to read under a computer on its way: what parts its plan from the one shown, then what it will do.
-function Under({
-    file,
-    library,
-    setup,
-}: {
-    readonly file: string | undefined;
-    readonly library: readonly LibraryEntry[];
-    readonly setup: Setup | undefined;
-}): ReactNode {
-    if (setup === undefined) {
-        return null;
-    }
-    const changes = setup.differs ?? [];
-    return (
-        <>
-            {changes.length === 0 ? null : <Differs changes={changes} library={library} />}
-            <Ahead file={file} library={library} />
-        </>
     );
 }
 

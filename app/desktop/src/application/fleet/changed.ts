@@ -6,7 +6,7 @@ type Named = (about: string) => string;
 
 // invariant: one edit is one thing to a person, however many rows it gives; the first of these kinds says it best.
 const SAID: readonly (readonly [string, (name: string) => string])[] = [
-    ['press', () => 'This is not the computer you asked for.'],
+    ['press', () => 'Spwn can no longer tie this computer to what you approved.'],
     ['target', () => 'The computer is not the system you were shown.'],
     ['added', (name) => `${name} was not on the list.`],
     ['source', (name) => `${name} was edited since.`],
