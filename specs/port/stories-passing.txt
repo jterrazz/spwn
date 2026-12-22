@@ -155,6 +155,7 @@ extensions/ports/specs/stories/asleep-linux.spec.yaml
 extensions/ports/specs/stories/full-linux.spec.yaml
 extensions/ports/specs/stories/missing-linux.spec.yaml
 extensions/ports/specs/stories/offline-linux.spec.yaml
+extensions/ports/specs/stories/plans-linux.spec.yaml
 extensions/ports/specs/stories/public-linux.spec.yaml
 extensions/ports/specs/stories/retained-linux.spec.yaml
 extensions/ports/specs/stories/routes.spec.yaml

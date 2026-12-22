@@ -12,12 +12,10 @@ import type { Tailnet } from '../domain/tailnet.ts';
 import type { Runner } from './runner.ts';
 import { save, tableOf } from './table.ts';
 import { off, placed, throughMac } from './tailscale.ts';
+import type { Sharing } from './tailscale.ts';
 
 // value: an entry a network now serves, and the link it printed.
 type Placed = { readonly entry: Entry; readonly said: string };
-
-// value: what a share asks of a network: the table of the machine, its port and its audience.
-type Sharing = { readonly shared: number; readonly table: Table; readonly to: string };
 
 // invariant: an entry is aimed at a guest only while it proxies to where its Mac runs the guest, behind the Mac.
 function aimed(entry: Entry, address: string, bridges: Bridges): boolean {
@@ -130,27 +128,37 @@ export class Networks {
         return { ...entry, target: reaching(address, entry.port) };
     }
 
-    // invariant: a share is placed on the network of the machine that serves it, read before a port is taken: on its
-    // own, at its own loopback; on its Mac's, proxied to the address the Mac's hypervisor says the guest runs at, never
-    // one the guest says, and carried for that guest.
     async place(
         context: Context,
         machine: Machine,
         server: Machine,
         sharing: Sharing,
     ): Promise<Placed> {
-        const net = await this.#runner.tailnet(context, server);
-        const asked = { ...sharing, name: machine.name(), net };
-        const entry =
-            server === machine
-                ? placed(asked)
-                : throughMac({
-                      ...asked,
-                      address: await this.#address(context, machine, server),
-                      busy: await this.#busy(context, server),
-                      mac: server.name(),
-                  });
+        const entry = await this.chosen(context, machine, server, sharing);
         return { entry, said: await this.serve(context, machine, server, entry) };
+    }
+
+    // invariant: a share takes its entry of the network of the machine that serves it, which is only read: on its
+    // own, at its own loopback; on its Mac's, proxied to the address the Mac's hypervisor says the guest runs at, never
+    // one the guest says, and carried for that guest.
+    async chosen(
+        context: Context,
+        machine: Machine,
+        server: Machine,
+        sharing: Sharing,
+    ): Promise<Entry> {
+        const { leaving } = sharing;
+        const read = await this.#runner.tailnet(context, server);
+        const net = leaving === undefined ? read : read.without(leaving);
+        const asked = { ...sharing, name: machine.name(), net };
+        return server === machine
+            ? placed(asked)
+            : throughMac({
+                  ...asked,
+                  address: await this.#address(context, machine, server),
+                  busy: await this.#busy(context, server),
+                  mac: server.name(),
+              });
     }
 
     // invariant: the address a guest is reached at from its Mac is the one the Mac's hypervisor says, and is carried to

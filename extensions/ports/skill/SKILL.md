@@ -36,11 +36,12 @@ Reserve a machine's port and share it, with the private network unless another a
 spwn-next ports share 3000 --on build --to public --confirm public
 ```
 
-Usage: `spwn-next ports share <port> [--on <machine>] [--to <to>] [--confirm public] [--json]`
+Usage: `spwn-next ports share <port> [--on <machine>] [--to <to>] [--plan] [--confirm public] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
 - `--to`: who may reach it: local, private or public; private when not said
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 - `--confirm`: with `--to public`, type `public` again to confirm what it opens. Without it the call lists what it opens and stops: ask the person first.
 
 When it fails:
@@ -67,10 +68,11 @@ Stop sharing a port, and do not share it again until asked.
 spwn-next ports unshare 3000 --on build
 ```
 
-Usage: `spwn-next ports unshare <port> [--on <machine>] [--json]`
+Usage: `spwn-next ports unshare <port> [--on <machine>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<port>`: a port number
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
@@ -134,15 +136,17 @@ Make a machine's private links https:// with a certificate, or plain http://; a 
 spwn-next ports https off --on mini
 ```
 
-Usage: `spwn-next ports https <state> [--on <machine>] [--json]`
+Usage: `spwn-next ports https <state> [--on <machine>] [--plan] [--json]`
 
 - `--on`: the machine it acts on; This Mac, or the one spwn use chose, when it is left out
 - `<state>`: on or off
+- `--plan`: say the steps it would take and the files it would write, and change nothing.
 
 When it fails:
 
 - `ports.unknown-scheme` (refused, exit 2): the word is neither on nor off. Repair: say on for https:// links, or off for plain http://.
 - `ports.no-tailscale` (refused, exit 2): sharing beyond the machine goes through Tailscale, which the machine does not have. Repair: add the plugin tailscale to the machine, sign it in, then share the port again.
+- `ports.taken` (refused, exit 2): the private network already serves something on that port, which Spwn never takes from it, so nothing was shared. Repair: read `tailscale serve status` on the machine, take that entry back if it is yours, then share the port again.
 - `ports.still-shared` (failed, exit 1): the private network did not take back the entry that serves the port, so it is still reached as it was: Spwn asks it again at every beat, and gives the port to no other share until it goes. Repair: check that Tailscale runs on the machine; `ports list --on <machine>` says when the entry is gone.
 - `ports.refused` (failed, exit 1): Tailscale refused to serve the port, in the words that follow, so nothing was shared. Repair: do what Tailscale's words ask, such as making the machine's user its operator on Linux, then share the port again.
 - `ports.unreadable` (failed, exit 1): what the machine serves or listens on, or what Spwn keeps of its ports, could not be read, so nothing was changed. Repair: check that the machine is running, then run it again.

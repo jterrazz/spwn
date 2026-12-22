@@ -100,6 +100,7 @@ const httpsCommand = {
     refuses: [
         'ports.unknown-scheme',
         'ports.no-tailscale',
+        'ports.taken',
         'ports.still-shared',
         'ports.refused',
         'ports.unreadable',
@@ -125,12 +126,16 @@ function calls(used: Ports): readonly Call[] {
             defineCall({
                 command: shareCommand,
                 declaration: share,
+                plan: async (context, machine, input) =>
+                await used.plans.share(context, machine, input),
                 run: async (context, machine, input) => await used.share(context, machine, input),
             }),
         ),
         defineCall({
             command: unshareCommand,
             declaration: unshare,
+            plan: async (context, machine, input) =>
+                await used.plans.unshare(context, machine, input),
             run: async (context, machine, input) => await used.unshare(context, machine, input),
         }),
         defineCall({
@@ -146,6 +151,8 @@ function calls(used: Ports): readonly Call[] {
         defineCall({
             command: httpsCommand,
             declaration: https,
+            plan: async (context, machine, input) =>
+                await used.plans.https(context, machine, input),
             run: async (context, machine, input) => await used.https(context, machine, input),
         }),
     ];
