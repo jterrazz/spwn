@@ -89,7 +89,7 @@ export function stoppedBy(
 ): (documents: ReadonlyMap<string, string>) => string | undefined {
     return (documents) =>
         entriesOf(documents.get(switchesKey) ?? '', names).said.get(name) === false
-            ? `not applied: \`${name}\` is off under \`${switchesKey}:\` in the same file`
+            ? `kept, not applied while ${name} is off under \`${switchesKey}:\` in the same file`
             : undefined;
 }
 
