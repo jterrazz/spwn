@@ -26,11 +26,11 @@ import {
 } from './boot.ts';
 import { created, marked } from './create.ts';
 import { deleted, proofOf, renamed } from './deleting.ts';
-import { goneOf } from './gone.ts';
 import { checked, previewCreate, previewStart } from './draft.ts';
 import { stopped } from './ending.ts';
 import { creationHeld, forgettable, retain } from './forget.ts';
 import type { Forgetting } from './forget.ts';
+import { goneOf } from './gone.ts';
 import { leftover } from './leftover.ts';
 import { fingerprint, lockedFor, pinnedIn } from './lockdown.ts';
 import type { Keys, Reach } from './lockdown.ts';

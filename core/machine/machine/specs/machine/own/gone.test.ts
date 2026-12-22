@@ -94,29 +94,35 @@ describe('gone', () => {
         ]);
     });
 
-    test.each(['the list', 'the folders'])('nothing is forgotten when %s cannot be read', async (what) => {
-        // Given - Tart that fails that reading
-        const { ask, kept, technology } = ground([]);
-        const part = what === 'the list' ? 'guests' : 'bearer';
-        const was: unknown = Reflect.get(technology, part);
-        Object.assign(technology, { [part]: fails });
+    test.each(['the list', 'the folders'])(
+        'nothing is forgotten when %s cannot be read',
+        async (what) => {
+            // Given - Tart that fails that reading
+            const { ask, kept, technology } = ground([]);
+            const part = what === 'the list' ? 'guests' : 'bearer';
+            const was: unknown = Reflect.get(technology, part);
+            Object.assign(technology, { [part]: fails });
 
-        // When - it is deleted by its name
-        const said = await ask(remove.name, { name: 'Build Box' });
-        Object.assign(technology, { [part]: was });
+            // When - it is deleted by its name
+            const said = await ask(remove.name, { name: 'Build Box' });
+            Object.assign(technology, { [part]: was });
 
-        // Then - the host failed, and the record stands
-        const after = await kept();
-        expect(said).toMatchObject({ code: 'machine.host-failed' });
-        expect(after).toStrictEqual([true, ['base']]);
-    });
+            // Then - the host failed, and the record stands
+            const after = await kept();
+            expect(said).toMatchObject({ code: 'machine.host-failed' });
+            expect(after).toStrictEqual([true, ['base']]);
+        },
+    );
 
     test('a kept machine whose guest is gone is forgotten by a delete, and never by a night', async () => {
         // Given - the record of a kept machine whose guest is gone
         const { ask, host, kept } = ground([], false);
 
         // When - a night looks at it, then a person deletes it by its name
-        const [seen] = await host.benches.inspect(context, async () => await Promise.resolve(new Set()));
+        const [seen] = await host.benches.inspect(
+            context,
+            async () => await Promise.resolve(new Set()),
+        );
         const after = await kept();
         const said = await ask(remove.name, { name: 'Build Box' });
 

@@ -39,7 +39,9 @@ async function linked() {
 }
 
 // value: what is said of a guest gone from `dev` whose mark was read while it stood there, over what is laid since.
-async function gone(change: (place: Awaited<ReturnType<typeof disk>>, mark: Uint8Array) => unknown) {
+async function gone(
+    change: (place: Awaited<ReturnType<typeof disk>>, mark: Uint8Array) => unknown,
+) {
     const place = await disk();
     const { files } = place.lay(image, 'one', 0o600);
     const kept = await identity(context, files, 'dev', true);

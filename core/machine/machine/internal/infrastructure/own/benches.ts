@@ -203,7 +203,8 @@ export class Benches {
             if (proof !== 'same' && row.ephemeral) {
                 await this.#retire(context, row, false);
             }
-            const gone = guest === undefined && !ambiguous && (await goneFrom(opened, context, row));
+            const gone =
+                guest === undefined && !ambiguous && (await goneFrom(opened, context, row));
             checked.push(this.#judged(row, { gone, guest, proof }));
         }
         if (ambiguous) {

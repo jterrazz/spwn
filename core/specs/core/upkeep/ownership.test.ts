@@ -291,7 +291,11 @@ async function departed() {
     expect([renamed, unread, gone]).toStrictEqual([
         [{ gone: false, manual: true }, false, [['another'], made, undefined, []]],
         [{ gone: false, manual: true }, false, [[], made, undefined, []]],
-        [{ gone: true, manual: false }, true, [[], undefined, undefined, [`${id}@20261201T040000Z`]]],
+        [
+            { gone: true, manual: false },
+            true,
+            [[], undefined, undefined, [`${id}@20261201T040000Z`]],
+        ],
     ]);
 }
 
