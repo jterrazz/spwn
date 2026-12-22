@@ -67,8 +67,7 @@ function listed(tools: Tools): string {
 }
 
 // value: how Spwn finds mise's folder of configuration, first in each of its shells that read or write its own file.
-const found =
-    String.raw`command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }; d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}'); [ -z "$w" ] || w=": $w"; echo "mise could not read its configuration$w" >&2; exit 1; }`;
+const found = String.raw`d=$(mise -C / doctor --json 2>/dev/null | /usr/bin/sed -n 's/^ *"config": "\([^"]*\)".*/\1/p'); [ -n "$d" ] || { command -v mise >/dev/null 2>&1 || { echo "the shell finds no mise on the machine" >&2; exit 127; }; w=$(mise -C / doctor --json 2>&1 >/dev/null | /usr/bin/sed -n '/\.toml/{s/^[^~/]*//;s/]$//;p;q;}'); [ -z "$w" ] || w=": $w"; echo "mise could not read its configuration$w" >&2; exit 1; }`;
 
 // value: the words of Spwn's step that asks mise to install a tool into its own file.
 const using = `${found}; exec mise -C / --yes use --path "$d/conf.d/spwn.toml" "$1"`;

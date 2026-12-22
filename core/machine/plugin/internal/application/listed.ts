@@ -25,7 +25,7 @@ export async function listing(
         const shell = first === '/bin/sh';
         const why = shell ? (ran.errors ?? '').split('\n')[0]?.trim().slice(0, mostWords) : '';
         const says = `cannot read package inventory with ${shell ? named : first}`;
-        throw stepFailed.of(why ? `${says}: ${why}` : says);
+        throw stepFailed.of((why ?? '') === '' ? says : `${says}: ${why ?? ''}`);
     }
     return ran.output;
 }

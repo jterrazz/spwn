@@ -118,12 +118,13 @@ function worded(
 }
 
 // value: a sentence for each version of a person the steps of a first install take into use.
-function his(
+function takenUp(
     one: Apped,
+    at: Install | undefined,
     acts: readonly Act[],
     loose: ((name: string, version: string) => boolean) | undefined,
 ): readonly string[] {
-    return acts.flatMap(({ exact }) =>
+    return (at === undefined ? acts : []).flatMap(({ exact }) =>
         exact !== undefined && loose?.(exact.name, exact.version) === true
             ? [alreadyHis(one.name, exact)]
             : [],
@@ -163,11 +164,16 @@ async function plannedOne(
     if (at === undefined && one.method.manager === 'apt') {
         await against.lists.options(context, one.name);
     }
-    const { record, method, fresh, left, loose, there } = await requirements(context, machine, one, {
-        ...against,
-        at,
-        plans,
-    });
+    const { record, method, fresh, left, loose, there } = await requirements(
+        context,
+        machine,
+        one,
+        {
+            ...against,
+            at,
+            plans,
+        },
+    );
     if (method === undefined) {
         return [[], record, [...(await outranked(context, machine, one)), ...left], []];
     }
@@ -181,7 +187,7 @@ async function plannedOne(
     forbids(one, acts.length > 0);
     const already = at === undefined && against.marks !== true ? there : undefined;
     const steps = worded(one, acts, { ...marked, already, fresh });
-    const besides = at === undefined ? his(one, acts, loose) : [];
+    const besides = takenUp(one, at, acts, loose);
     return [steps, recorded({ at, record }, acts, notices), [...notices, ...left], besides];
 }
 
