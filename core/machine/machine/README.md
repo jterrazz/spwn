@@ -337,12 +337,12 @@ something it was asked to remove is still there.
 
 `machines show --json` says beforehand what a delete will do, in `proof`:
 
-| `proof`    | What it means                                   | What the delete does          |
-| ---------- | ----------------------------------------------- | ----------------------------- |
-| `proved`   | The guest is the one Spwn made                  | Goes on its usual word        |
-| `unproved` | Nothing kept can tell, as for an older machine  | Asks a person its name        |
-| `unread`   | An identity is kept but could not be read now   | Asks a person its name        |
-| `other`    | The guest is known to be another                | Is refused, whatever is typed |
+| `proof`    | What it means                                  | What the delete does          |
+| ---------- | ---------------------------------------------- | ----------------------------- |
+| `proved`   | The guest is the one Spwn made                 | Goes on its usual word        |
+| `unproved` | Nothing kept can tell, as for an older machine | Asks a person its name        |
+| `unread`   | An identity is kept but could not be read now  | Asks a person its name        |
+| `other`    | The guest is known to be another               | Is refused, whatever is typed |
 
 For `unproved` and `unread`, `doubt` holds the mark of that very guest. Sent
 back as `seen` with the name typed, it deletes that guest alone.
