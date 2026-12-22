@@ -40,8 +40,14 @@ export type Typed = { readonly flags: readonly string[]; readonly words: string 
 // value: the scripts `completion` prints, by the name of their shell; none for a shell with no script.
 export type Shells = { readonly script: (shell: string) => string | undefined };
 
-// value: a refusal a question answers: the call, the way it refused, and the input whose answer is asked.
-export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
+// value: a refusal a question answers: the call, the way it refused, and the input whose answer is
+// asked, and the name to type, read from what the refusal is about, where that input is a name typed again.
+export type Question = {
+    readonly call: string;
+    readonly input: string;
+    readonly names?: (subject: string) => string;
+    readonly refused: Mode;
+};
 
 // value: what is said before the answer of a command `use` redirected: the machine it runs on, and the hour it was
 // chosen; that the machine it chose was renamed; that the one it chooses could not be checked; that it has no name to

@@ -72,7 +72,7 @@ v0.1.0 has no identity at all.
 
 **It asks, and only a person answers.** A delete, an update or a build that
 would remove such a guest gives `image.unproved` and says how much disk
-would go for good. At a terminal the command then asks for the name again.
+would go for good. At a terminal the command says so and asks for the name, once.
 Anywhere else nothing happens until that name is given for this doubt, such
 as `spwn images delete macos --confirm macos --unproved macos`. The nightly
 clean-up never does it. To keep the guest, rename it with Tart first.

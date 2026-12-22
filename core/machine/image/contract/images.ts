@@ -129,9 +129,11 @@ export const remove: Confirms<typeof deleteInput, Deleted> = {
     summary: 'Delete an image from this Mac; the machines made from it keep their own disks.',
 };
 
-// value: the refusals a face with a person asks the name of the image for, then calls again with it.
+// value: the refusals a face with a person asks the name of the image for, then calls again with it: the name each
+// refusal opens with.
 export const asking = [update, build, remove].map(({ name }) => ({
     call: name,
     input: 'unproved',
+    names: (subject: string) => subject.split(': ', 1)[0] ?? '',
     refused: unproved,
 }));

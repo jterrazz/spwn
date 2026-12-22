@@ -100,7 +100,7 @@ export type Grounds = {
 };
 
 // value: a refusal a face answers by asking the person one input of the call that refused, then the call again with it.
-export type Question = { readonly call: string; readonly input: string; readonly refused: Mode };
+export type Question = typeof naming & { readonly names?: (subject: string) => string };
 
 export const questions: readonly Question[] = [naming, ...asking];
 

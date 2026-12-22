@@ -58,7 +58,7 @@ export const questions: Readonly<Record<string, Question>> = {
         title: 'Delete this machine?',
     },
     'machines.rebuild': {
-        detail: 'It needs identity-bound hypervisor ports.',
+        detail: 'Make a new machine from the same Machinefile instead.',
         loses: 'Nothing changes.',
         title: 'Rebuild is not available yet',
     },
