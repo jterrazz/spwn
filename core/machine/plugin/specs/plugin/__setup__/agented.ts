@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 
-import { withDocuments } from '../../../../../../extension/filed.ts';
-import type { Prepared } from '../../../../../../extension/key.ts';
-import { background } from '../../../../../../kernel/confirmation/context.ts';
-import { source } from '../../../../internal/application/source.ts';
-import { inWorld } from '../../__setup__/store.ts';
+import { withDocuments } from '../../../../../extension/filed.ts';
+import type { Prepared } from '../../../../../extension/key.ts';
+import { background } from '../../../../../kernel/confirmation/context.ts';
+import { source } from '../../../internal/application/source.ts';
+import { inWorld } from './store.ts';
 
 export const context = background();
 
