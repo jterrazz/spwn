@@ -125,6 +125,7 @@ app/cli/specs/stories/sources/closed-source-management.spec.yaml
 app/cli/specs/stories/sources/folder-linux.spec.yaml
 app/cli/specs/stories/sources/remove-unknown-linux.spec.yaml
 app/cli/specs/stories/status/engine-lost.spec.yaml
+app/cli/specs/stories/status/not-open.spec.yaml
 app/cli/specs/stories/uninstall/confirmation.spec.yaml
 app/cli/specs/stories/uninstall/open.spec.yaml
 app/cli/specs/stories/unknown/closed.spec.yaml
