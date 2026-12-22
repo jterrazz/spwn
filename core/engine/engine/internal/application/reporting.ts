@@ -3,9 +3,12 @@ import { list } from '../../../findings/contract/findings.ts';
 import type { Link } from '../../../link/composition.ts';
 import type { Parts } from './parts.ts';
 
-// value: what the needs read on the machines: every check, the machines there, and whether one is stopped.
-export function readOn(held: Parts): Pick<Parts, 'checks' | 'machines' | 'stopped'> {
-    return { checks: held.checks, machines: held.machines, stopped: held.stopped };
+// value: what the needs read: every check, the machines there, whether one is stopped, and the clock that dates it.
+export function readOn(
+    held: Parts,
+    clock: { readonly now: () => Date },
+): Pick<Parts, 'checks' | 'machines' | 'stopped'> & { readonly clock: typeof clock } {
+    return { checks: held.checks, clock, machines: held.machines, stopped: held.stopped };
 }
 
 // invariant: the Macs that report their needs here are the far Macs the link dialed whose verdict lets the needs

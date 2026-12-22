@@ -181,7 +181,7 @@ describe('fetched', () => {
             reads,
             navigated.startsWith('{"answer":'),
             held,
-            needs,
+            needs.replace(/"at":"20[^"]+Z"/u, '"at":"now"'),
             /"id":"dev","name":"dev","state":"not-made"/u.test(during),
             /"id":"lab","name":"lab","state":"not-made"/u.test(during),
             answered,
@@ -199,7 +199,7 @@ describe('fetched', () => {
             ],
             true,
             true,
-            '{"answer":{"needs":[],"counts":[]}}',
+            '{"answer":{"needs":[],"counts":[],"at":"now"}}',
             true,
             true,
             [
