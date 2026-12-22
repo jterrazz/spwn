@@ -119,10 +119,11 @@ export function edited(clone: string, plugin: string, added: string): void {
 
 // value: an engine of the proof opened as the app opens it, in the root of the computer, in a home of its own, its
 // `tart` holding the image `base` of the system given and every program of a guest emulated; the place, the file of
-// the guest's state, and the engine, its stdin held.
+// the guest's state, the one of every run of `tart` with its words, and the engine, its stdin held.
 export async function openedOver(system: 'linux' | 'macos'): Promise<{
     readonly engine: ReturnType<typeof opened>;
     readonly place: Place;
+    readonly runs: string;
     readonly state: string;
 }> {
     const place = placed();
@@ -143,7 +144,7 @@ export async function openedOver(system: 'linux' | 'macos'): Promise<{
             { mode: 0o700 },
         );
     }
-    return { engine: await reopened(place), place, state };
+    return { engine: await reopened(place), place, runs, state };
 }
 
 // value: the engine of the proof opened in the place given, once it answers, its clock in the time zone given.

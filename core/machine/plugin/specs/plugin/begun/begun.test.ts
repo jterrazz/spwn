@@ -2,6 +2,7 @@ import { settled } from '@spwn/test/double';
 
 import { given } from '../../../../../kernel/confirmation/confirmation.ts';
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { command } from '../../../internal/application/authorizing.ts';
 import { bench, installing, laid, recordOf, removal, simulates } from '../__setup__/bench.ts';
 import type { Bench } from '../__setup__/bench.ts';
 
@@ -26,8 +27,7 @@ async function carriedByKey(benched: Bench, wanted: string): Promise<Error | und
     const prepared = await part.keys?.[0]?.prepare?.(context, dev, wanted, []);
     const authorized = await root.authorize(context, []);
     const carried = await prepared?.carry?.(given(context), async (ran, step) => {
-        const [program = '', ...args] = step.run();
-        const done = await authorized.run(ran, { args, program });
+        const done = await authorized.run(ran, command(step));
         return { exit: done.exit, output: done.output };
     });
     return carried?.[1];

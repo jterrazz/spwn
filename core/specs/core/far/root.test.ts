@@ -194,9 +194,9 @@ describe('root', () => {
                 plugins: async () => await Promise.resolve([...held.keys()]),
             }),
             guests: {
-                answers: (_name, command) => {
+                answers: (_name, command, input) => {
                     const line = command.join(' ');
-                    ran.push(line);
+                    ran.push(`${line} ${input}`);
                     return macAnswer(line);
                 },
                 boots: true,
@@ -232,7 +232,7 @@ describe('root', () => {
         expect([
             plain[0],
             ran
-                .filter((line) => line.endsWith('make install'))
+                .filter((line) => line.includes('make install'))
                 .map((line) => line.startsWith('/usr/bin/sandbox-exec -p ')),
         ]).toStrictEqual([0, [true]]);
     });

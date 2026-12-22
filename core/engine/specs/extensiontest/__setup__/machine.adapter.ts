@@ -13,7 +13,7 @@ import { doorOf, heldAt, laid, mark, roleOnly } from './home.ts';
 import type { Laid } from './home.ts';
 import { admitting, reaching } from './root.ts';
 import { servedLine } from './served.ts';
-import { spoken } from './spoken.ts';
+import { spoken, writtenDown } from './spoken.ts';
 
 // value: what a run of a system's machine answers: its exit status and what it printed on its two streams.
 export interface Answered {
@@ -220,7 +220,7 @@ export class Machine implements Handle {
     };
     readonly mark = mark;
     readonly runGiven: Handle['runGiven'] = async (context, input, ...given) =>
-        await this.run(context, ...given, '<', new TextDecoder().decode(input.reveal()).trim());
+        await this.run(context, ...writtenDown(given, input));
 
     readonly entries = async (context: Context, kind: string): Promise<readonly Entry[]> => {
         const declared = (this.#of.kinds ?? []).find((one) => one.name === kind);

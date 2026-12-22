@@ -159,10 +159,12 @@ A confirmed install can [download](internal/application/fetching.ts) the
 body while recomputing the plan, before checking `--seen` or asking for
 admin rights. Only HTTPS addresses without credentials, whitespace or
 control characters are accepted. Curl disables URL globbing and restricts
-redirects to HTTPS. The target runs curl as the user. The returned text
-travels as one `-c` argument to `/bin/sh`, or `/bin/bash` if specified for
-a download. There is no intervening script file or pipe. The reader
-rejects more than 128 KiB. System argument limits can be smaller.
+redirects to HTTPS. The target runs curl as the user. The text of a
+script, fetched or written in its plugin, is [read on the standard
+input](internal/domain/handed.ts) of `/bin/sh`, or of `/bin/bash` if the
+plugin says so. The shell runs it once it came whole, and not at all
+otherwise. It is written in no file. A script that reads its own input
+finds it at its end. The reader rejects more than 128 KiB.
 
 Every fetch has [a time limit and a size limit](internal/domain/bounded.ts),
 and the refusal names the address with any secret in it withheld.
@@ -179,15 +181,18 @@ What a publisher's script or a package manager downloads follows its own limits.
 
 A [Machinefile plan](internal/application/key.ts) can download a script
 even during inspection. Its [digest](../machinefile/internal/application/planning.ts)
-includes the argument list, including any body present. The schedule can
-approve a fresh plan itself. Keep secrets out of URLs and scripts. They
-can appear in plans, process arguments and records.
+includes the text of a script. The schedule can approve a fresh plan
+itself. The text of a script, a placed file, a block, a merge and an MCP
+server travels on the input of its step, so no process list holds it.
+Keep secrets out of them all the same: a plan shows what it writes. What
+a script passes to its own programs is its own.
 
 ### What does the guard cover?
 
 The [user-step check](internal/application/guarding.ts) in direct runs
-looks for known privilege tools in the command words. It skips a final
-data argument such as a file's text or a downloaded script body. It
+looks for known privilege tools in the command words and in the text of
+an inline script. It skips data: a placed file's text or a downloaded
+script body. It
 can refuse a known tool such as `sudo`, `su` or `osascript` before
 execution. It cannot determine what arbitrary code will do.
 

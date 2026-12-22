@@ -2,6 +2,7 @@ import { writes } from '../../../../kernel/step/step.ts';
 import type { Step } from '../../../../kernel/step/step.ts';
 import { markersOf, markLine, opens } from './filed.ts';
 import type { Whole } from './filed.ts';
+import { fed, heard, whole } from './handed.ts';
 import { changeOf } from './lined.ts';
 
 const sh = '/bin/sh';
@@ -25,7 +26,8 @@ export const prelude = [
 const placing = [
     'act=file-place',
     ...prelude,
-    'f="$HOME/$1" m="$HOME/$2" was=$3 mode=$4 line=$5 content=$6',
+    'f="$HOME/$1" m="$HOME/$2" mode=$3',
+    'IFS= read -r was; IFS= read -r line',
     'into "$1"; into "$2"',
     '[ ! -L "$f" ] || fail "~/$1 is a link: nothing is written through it"',
     'if [ -z "$was" ]; then',
@@ -35,7 +37,8 @@ const placing = [
     'fi',
     't=$(mktemp "$f.XXXXXX")',
     `trap 'rm -f "$t"' EXIT`,
-    `printf '%s' "$content" > "$t"`,
+    'cat > "$t"',
+    '[ "$(sum < "$t")" = "$(printf %s "$line" | cut -d" " -f3)" ] || fail "the text of ~/$1 did not come whole"',
     'chmod "$mode" "$t"',
     'mv -f "$t" "$f"',
     `printf '%s\\n' "$line" > "$m"`,
@@ -77,8 +80,10 @@ const paired =
 const blocking = [
     'act=file-block',
     ...prelude,
-    'f="$HOME/$1" b=$2 e=$3 body=$4 was=$5 at=$6 m="$HOME/$7" p=$8 s=$9',
-    'into "$1"; into "$7"',
+    'f="$HOME/$1" b=$2 e=$3 at=$4 m="$HOME/$5" p=$6 s=$7',
+    heard,
+    'IFS= read -r was; heard; body=$heard',
+    'into "$1"; into "$5"',
     '[ ! -L "$f" ] || fail "~/$1 is a link: nothing is written through it"',
     '{ [ ! -e "$f" ] || [ -f "$f" ]; } || fail "~/$1 is no file"',
     'src=$f; [ -e "$f" ] || src=/dev/null',
@@ -162,7 +167,7 @@ function lineCount(text: string): number {
 // path, the mode, the whole sha256 of the bytes that land, and every line that comes or goes: all of them where
 // nothing is, and against the text Spwn placed before (`before`, whose sha256 the step holds the file to when it runs)
 // where it writes over its own. The lines it draws are the plugin's and Spwn's, never a byte of the owner's. The text
-// rides as the last word of the step, which is data: no guard reads it as words.
+// is the step's input (`fed`).
 export function placesFile(
     owner: { readonly plugin: string; readonly sum: string },
     file: Whole,
@@ -179,21 +184,10 @@ export function placesFile(
     const change = changeOf(before?.text ?? '', file.text);
     return writes(
         [change.length === 0 ? head : `${head}:`, ...change].join('\n'),
-        [
-            sh,
-            '-c',
-            placing,
-            'sh',
-            file.rel,
-            file.mark,
-            before?.holds ?? '',
-            file.mode,
-            line,
-            file.text,
-        ],
+        [sh, '-c', placing, 'sh', file.rel, file.mark, file.mode],
         `~/${file.rel}`,
         `~/${file.mark}`,
-    );
+    ).given(fed([before?.holds ?? '', line], file.text));
 }
 
 export function unplacesFile(plugin: string, rel: string, mark: string): Step {
@@ -228,8 +222,6 @@ export function blocksFile(
             rel,
             begin,
             end,
-            given.body.join('\n'),
-            given.was,
             opens(given.into) ? 'top' : 'end',
             given.mark,
             owner.plugin,
@@ -237,7 +229,7 @@ export function blocksFile(
         ],
         given.into,
         `~/${given.mark}`,
-    );
+    ).given(whole([given.was], given.body.join('\n')));
 }
 
 export function unblocksFile(plugin: string, into: string, mark: string): Step {

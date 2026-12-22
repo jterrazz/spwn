@@ -65,7 +65,8 @@ export function withholds(given: Effect, ...values: readonly string[]): Error | 
         words.push(...blocks.flatMap((block) => [block.file, block.lines.join('\n')]));
     }
     for (const step of steps) {
-        words.push(step.does(), step.run().join(' '), step.files().join(' '));
+        const input = new TextDecoder().decode(step.input()?.reveal());
+        words.push(step.does(), step.run().join(' '), input, step.files().join(' '));
     }
     const said = words.join('\n');
     if (screen(said)[1] || issued(said)) {

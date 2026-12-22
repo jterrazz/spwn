@@ -105,7 +105,7 @@ async function packaged({ machine, text }: Input): Promise<void> {
     const { admin, steps } = await install();
     equal(steps.length, 1);
     deepStrictEqual(admin, steps);
-    deepStrictEqual(admin[0]?.slice(3), ['sh', pkg, 'admin']);
+    deepStrictEqual(admin[0]?.slice(3), ['sh', pkg, 'admin', '<', `url = "${pkg}"`]);
     match(admin[0]?.[2] ?? '', /HOMEBREW_PKG_USER -string "\$2"/u);
     deepStrictEqual([...dev.held], [`pkg:${pkg}`, 'brew']);
 }

@@ -21,9 +21,17 @@ type Guest = {
     readonly words: string[];
 };
 
+function handed(agent: 'cuts' | 'hands', given: undefined | Value): null | Uint8Array {
+    const bytes = given?.reveal();
+    if (bytes === undefined) {
+        return null;
+    }
+    return agent === 'cuts' ? bytes.subarray(bytes.indexOf(0x0a) + 1) : bytes;
+}
+
 // value: a guest held by this computer's own shell, whose agent hands a command its input, or drops it as an agent
-// that knows none does; every word it is handed is written down.
-function laid(agent: 'drops' | 'hands'): Guest {
+// that knows none does, or hands it without its first line; every word it is handed is written down.
+function laid(agent: 'cuts' | 'drops' | 'hands'): Guest {
     const words: string[] = [];
     const run = async (
         _context: unknown,
@@ -35,7 +43,7 @@ function laid(agent: 'drops' | 'hands'): Guest {
         const done = Bun.spawnSync([...command], {
             env: { HOME: '/nowhere', PATH: '/usr/bin:/bin' },
             stderr: 'pipe',
-            stdin: agent === 'hands' ? (given?.reveal() ?? null) : null,
+            stdin: agent === 'drops' ? null : handed(agent, given),
             stdout: 'pipe',
         });
         const [errors, output] = [done.stderr.toString(), done.stdout.toString()];
@@ -101,6 +109,16 @@ describe('given', () => {
         expect(without.output).toBe('ran\n');
     });
 
+    test('a guest that hands an input without the line that opens it is refused, and the command never runs', async () => {
+        // Given - a guest whose agent loses the first line
+        const { reached } = laid('cuts');
+
+        // Then - refused by its cause, never run on what is left
+        expect(await refusal(async () => await reached.run(context, 'dev', ['cat'], input))).toBe(
+            `${noInput.code}: dev`,
+        );
+    });
+
     test('an exit of the command itself is its own answer, even the one of a guest that took no input', async () => {
         // Given - a command that ends 125 once it is fed
         const { reached } = laid('hands');
@@ -121,7 +139,9 @@ describe('given', () => {
             const told = await refusal(async () => await reached.run(context, name, ['cat'], long));
 
             // Then - refused, and nothing was asked of the machine
-            expect(told).toBe(`${noInput.code}: ${name}: past the 65536 bytes a command is handed`);
+            expect(told).toBe(
+                `${noInput.code}: ${name}: past the 262144 bytes a command is handed`,
+            );
             expect(words).toStrictEqual([]);
         },
     );

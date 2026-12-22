@@ -15,6 +15,7 @@ import type { homeOf } from '../../../internal/application/agentry.ts';
 import { ownerLine, placesSkill } from '../../../internal/domain/agented.ts';
 import { agents } from '../../../internal/domain/agents.ts';
 import type { Agent } from '../../../internal/domain/agents.ts';
+import { stdinOf, wordsOf } from './stdin.ts';
 
 const path = '/usr/bin:/bin';
 
@@ -36,8 +37,9 @@ export const claude = agentOf('claude');
 export const codex = agentOf('codex');
 
 // value: words run in this computer's own `/bin/sh` world from `/`, with the home given: the exit.
-export function ran(home: string, words: readonly string[]): number {
-    const done = Bun.spawnSync([...words], {
+export function ran(home: string, step: readonly string[] | Step): number {
+    const done = Bun.spawnSync(wordsOf(step), {
+        ...stdinOf(step),
         cwd: '/',
         env: { HOME: home, PATH: path },
         stderr: 'pipe',

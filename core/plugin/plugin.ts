@@ -6,7 +6,8 @@ import type { Block } from './block.ts';
 export const api = 14;
 
 // value: one thing to do on a machine, as a document: the words a person approves, the command the core runs, and the
-// files it may change. It is built by `writes` alone: a step of an effect always says its writes.
+// files it may change. It is built by `writes` alone: a step of an effect always says its writes. A text
+// it writes is handed on its input (`Step.handed`), never in its words, which any program of the machine reads.
 export type { Step } from '../kernel/step/step.ts';
 
 // value: a step that changes the files named, each a path from the home of the user it runs as, or from the root when

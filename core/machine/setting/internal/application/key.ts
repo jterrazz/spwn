@@ -171,7 +171,12 @@ async function looked(
     }
     try {
         const home = await settings.home(context, machine, name);
-        const [block, changes] = await managed({ context, home }, given, last, value);
+        const [block, changes] = await managed(
+            { context, home, mark: machine.mark },
+            given,
+            last,
+            value,
+        );
         return { block, changes, nothing };
     } catch (error) {
         if (nothing) {

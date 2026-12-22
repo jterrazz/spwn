@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { background } from '../../../../../kernel/confirmation/context.ts';
+import { scriptOf } from '../../../internal/domain/handed.ts';
 import { installing, recordOf, removal, updating } from '../__setup__/bench.ts';
 import { folder, inWorld } from '../__setup__/store.ts';
 
@@ -73,7 +74,7 @@ describe('store', () => {
             const body = readFileSync(join(folder, plugin, 'scripts/install.sh'), 'utf8');
             const key = dev.part.keys?.find((one) => one.name === 'plugins');
             const plan = await key?.prepare?.(context, dev, JSON.stringify([name]), []);
-            const step = plan?.steps.find((one) => one.run().at(-1) === body);
+            const step = plan?.steps.find((one) => scriptOf(one) === body);
 
             // When - installed twice, updated and removed
             const first = await dev.command(...installing(name));
@@ -83,8 +84,8 @@ describe('store', () => {
             const removed = await dev.command(...removal(name));
 
             // Then - every installer warns about unknown writes and owns no file
-            expect([step?.run(), step?.files(), step?.unknown()]).toStrictEqual([
-                ['/bin/sh', '-c', body],
+            expect([step?.run()[0], step?.files(), step?.unknown()]).toStrictEqual([
+                '/bin/sh',
                 [],
                 ['it runs a script, whose writes are not declared', true],
             ]);
