@@ -17,7 +17,7 @@ import { followedPolicies } from './followed.ts';
 import { keysOf, methodTo, movable, updatable } from './managed.ts';
 import { missingPlugin, recordNamed, sourcedNames } from './naming.ts';
 import { installs, removals } from './planning.ts';
-import { errorOf, read, recordsOf } from './reading.ts';
+import { read, recordsOf } from './reading.ts';
 import type { Handed } from './reading.ts';
 import { refreshed } from './refreshed.ts';
 import { asked, doneOf, run } from './running.ts';
@@ -49,12 +49,9 @@ export class Plugins {
 
     async list(context: Context, machine: Machine, _input: ListInput): Promise<Carries> {
         const records = await recordsOf(context, this.#handed, machine);
-        const notices = await sightedHere(context, { handed: this.#handed, machine }, records).then(
-            async (seen) => await saidLeft(context, machine, seen),
-            (error: unknown) => [
-                `The tools Spwn did not install could not be read: ${errorOf(error).message}`,
-            ],
-        );
+        const at = { handed: this.#handed, machine };
+        const { seen, unread } = await sightedHere(context, at, records);
+        const notices = [...(await saidLeft(context, machine, seen)), ...unread];
         return {
             machine: machine.name(),
             plugins: records.map((record) => ({
@@ -181,10 +178,13 @@ export class Plugins {
         const records = await recordsOf(context, this.#handed, machine);
         const at = { handed: this.#handed, machine };
         const typed = words(input.plugin ?? '');
-        const { named: only, seen } =
-            typed.length === 0
-                ? { named: [], seen: await sightedHere(context, at, records) }
-                : await typedOf(context, at, records, typed);
+        const {
+            named: only,
+            seen,
+            unread,
+        } = typed.length === 0
+            ? { named: [], ...(await sightedHere(context, at, records)) }
+            : await typedOf(context, at, records, typed);
         const keys = await keysOf(context, this.#handed.library, input.manager);
         const chosen = records.filter(
             (record) =>
@@ -213,6 +213,7 @@ export class Plugins {
         const says = [
             ...[...gone, ...besides].map((one) => one.says),
             ...(await saidLeft(context, machine, there)),
+            ...(keys.length === 0 ? unread : []),
         ];
         return says.length === 0
             ? moved

@@ -3,26 +3,78 @@ import type { Context } from '../../../../kernel/confirmation/context.ts';
 import type { Install } from '../../contract/documents.ts';
 import { followedPolicies } from './followed.ts';
 import { recorded, recordNamed, sourcedNames } from './naming.ts';
-import { read } from './reading.ts';
-import type { Handed } from './reading.ts';
+import { errorOf, read } from './reading.ts';
+import type { Chosen, Handed } from './reading.ts';
+import { readsOf } from './reads.ts';
 import type { LeftCopy } from './receipts.ts';
+import type { Policies } from './resolving.ts';
 import { sightedOf } from './sighted.ts';
 
 type At = { readonly handed: Handed; readonly machine: Machine };
 
-// value: the tools seen of the plugins the file the machine follows names, none for a machine that follows no file.
-export async function sightedHere(
+// value: the tools seen of the plugins the file names, and a sentence for each plugin that could not be read.
+type Sighted = { readonly seen: readonly LeftCopy[]; readonly unread: readonly string[] };
+
+// value: the plugins a file names, read together; one that cannot be read is set apart, by its name, and the others are
+// read without it.
+async function apart(
     context: Context,
     { handed, machine }: At,
-    records: readonly Install[],
-): Promise<readonly LeftCopy[]> {
-    const policies = await followedPolicies(context, handed, machine);
-    const wanted = (await policies?.files?.()) ?? [];
-    if (wanted.length === 0) {
-        return [];
+    asked: { readonly policies: Policies | undefined; readonly wanted: readonly string[] },
+): Promise<readonly [readonly Chosen[], readonly string[]]> {
+    const { policies, wanted } = asked;
+    const reads = async (names: readonly string[]) =>
+        await read(context, handed, machine, { policies, requiring: true, wanted: names });
+    const all = await reads(wanted).catch(() => undefined);
+    if (all !== undefined) {
+        return [all, []];
     }
-    const chosen = await read(context, handed, machine, { policies, requiring: true, wanted });
-    return await sightedOf(context, machine, chosen, { records });
+    const chosen = new Map<string, Chosen>();
+    const unread: string[] = [];
+    for (const name of wanted) {
+        try {
+            for (const one of await reads([name])) {
+                chosen.set(one.name, one);
+            }
+        } catch (error) {
+            unread.push(unreadOf(name, error));
+        }
+    }
+    return [[...chosen.values()], unread];
+}
+
+function unreadOf(name: string, error: unknown): string {
+    return `${name}: its tools could not be read, so nothing is done with them: ${errorOf(error).message}`;
+}
+
+// invariant: what one plugin of the file cannot say never hides what the others do, and never stops who asks. The plugins
+// share their reads, so each manager is asked its list once. None for a machine that follows no file.
+export async function sightedHere(
+    context: Context,
+    { handed, machine: asked }: At,
+    records: readonly Install[],
+): Promise<Sighted> {
+    try {
+        const { machine } = readsOf(context, asked);
+        const at = { handed, machine };
+        const policies = await followedPolicies(context, handed, machine);
+        const wanted = (await policies?.files?.()) ?? [];
+        const [chosen, failed] =
+            wanted.length === 0 ? [[], []] : await apart(context, at, { policies, wanted });
+        const seen: LeftCopy[] = [];
+        const unread = [...failed];
+        for (const one of chosen) {
+            try {
+                seen.push(...(await sightedOf(context, machine, [one], { records })));
+            } catch (error) {
+                unread.push(unreadOf(one.name, error));
+            }
+        }
+        return { seen, unread };
+    } catch (error) {
+        const says = `The tools Spwn did not install could not be read: ${errorOf(error).message}`;
+        return { seen: [], unread: [says] };
+    }
 }
 
 // invariant: a name a person typed is a recorded plugin, or one whose tool is seen on the machine, which is left. Any
@@ -32,11 +84,11 @@ export async function typedOf(
     { handed, machine }: At,
     records: readonly Install[],
     typed: readonly string[],
-): Promise<{ readonly named: readonly string[]; readonly seen: readonly LeftCopy[] }> {
+): Promise<Sighted & { readonly named: readonly string[] }> {
     const named = recordNamed(records, typed);
     const others = named.filter((name) => !records.some((record) => record.plugin === name));
     if (others.length === 0) {
-        return { named, seen: [] };
+        return { named, seen: [], unread: [] };
     }
     const wanted = await sourcedNames(context, handed.library, others.join(' '));
     const policies = await followedPolicies(context, handed, machine);
@@ -55,5 +107,5 @@ export async function typedOf(
                 : name;
         }),
     );
-    return { named: named.filter((name) => !others.includes(name)), seen };
+    return { named: named.filter((name) => !others.includes(name)), seen, unread: [] };
 }

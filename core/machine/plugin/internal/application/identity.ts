@@ -29,13 +29,13 @@ const homebrew = [
 ].join('\n');
 
 // invariant: uv writes its own receipt on every install of a tool, and the package's list of files only when it writes
-// the package again: a `--with` moves the first alone, a `uv pip install` inside the tool the second alone, so a copy is
-// both. The package's folder is found by its name, compared as the index compares names, and there is exactly one.
+// the package again: a `--with` moves the first alone, a `uv pip install` inside the tool the second alone, and one more package
+// neither, so a copy is both with the sum of the names of its packages. The package's folder is found by its name, compared as the index compares names, and there is exactly one.
 const uv = [
     'PATH="$PATH:$HOME/.local/bin"',
     'plain() { printf %s "$1" | tr "[:upper:]" "[:lower:]" | sed -E "s/[-_.]+/-/g"; }',
     'name=$(plain "$2")',
-    'root=$(uv tool dir)',
+    'root=$(uv tool dir) && [ -n "$root" ] || exit 1',
     'file="$root/$name/uv-receipt.toml"',
     'found=',
     'for one in "$root/$name"/lib/python*/site-packages/*.dist-info; do',
@@ -43,6 +43,7 @@ const uv = [
     `    [ "$(plain "${dollar}{base%-*}")" = "$name" ] || continue`,
     '    [ -z "$found" ] || exit 1',
     '    found="$one/RECORD"',
+    '    packages=$(cd "$(dirname "$one")" && LC_ALL=C ls -d ./*.dist-info | cksum)',
     `    version="${dollar}{base##*-}"`,
     'done',
     'test -n "$found" || exit 1',
@@ -53,6 +54,7 @@ const uv = [
     'else',
     '    stat -c "%i:%.9Z" -- "$file" "$found"',
     'fi',
+    'echo "$packages"',
 ].join('\n');
 
 const one = /^[\w.+~:-]+\n\d+:\d+\.\d{9}$/u;
@@ -80,7 +82,7 @@ const managers = {
     },
     uv: {
         evident: true,
-        id: /^[\w.+!]+(?:\n\d+:\d+\.\d{9}){2}$/u,
+        id: /^[\w.+!]+(?:\n\d+:\d+\.\d{9}){2}\n\d+ \d+$/u,
         repair: 'uv tool uninstall',
         script: uv,
         update: { each: '@latest', says: 'uv tool install' },
