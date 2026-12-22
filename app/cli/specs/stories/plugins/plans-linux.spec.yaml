@@ -1,4 +1,4 @@
-description: each command that changes the plugins of a machine says its steps and what it writes, and changes nothing
+description: each command that changes the plugins of a machine says its steps, and changes nothing
 
 fixture: [../__fixtures__/open/, ../__fixtures__/dev-running/, ./__fixtures__/planned/]
 
