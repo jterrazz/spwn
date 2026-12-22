@@ -19,12 +19,15 @@ type CallDefinition<I extends Inputs, Out> = {
     readonly declaration: Unplanned<I, Out>;
     readonly run: (context: Context, machine: Machine, input: InputOf<I>) => Promise<Out>;
     readonly command?: Omit<Command, 'call'>;
+    // value: what the call sees of the machine as it asks for the word it waits for, said after what it is about to
+    // do; it changes nothing, and nothing is said for an empty sentence.
+    readonly sees?: (context: Context, machine: Machine, input: InputOf<I>) => Promise<string>;
 };
 
 // invariant: a handler reads a document and the machine it is called for, and answers a document.
 export function defineCall<const I extends Inputs, Out>(definition: CallDefinition<I, Out>): Call {
-    closed('defineCall', 'a call', definition, ['command', 'declaration', 'run']);
-    const { command, declaration, run } = definition;
+    closed('defineCall', 'a call', definition, ['command', 'declaration', 'run', 'sees']);
+    const { command, declaration, run, sees } = definition;
     if (command !== undefined) {
         closedCommand(
             'defineCall',
@@ -33,7 +36,11 @@ export function defineCall<const I extends Inputs, Out>(definition: CallDefiniti
         );
     }
     const bound = (machine: Machine): Handler =>
-        bindCall(declaration, async (context, input) => await run(context, machine, input));
+        bindCall(
+            declaration,
+            async (context, input) => await run(context, machine, input),
+            sees && (async (context, input) => await sees(context, machine, input)),
+        );
     return command === undefined
         ? bound
         : Object.assign(bound, { command: { ...command, call: declaration.name } });

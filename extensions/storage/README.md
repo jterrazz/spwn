@@ -70,10 +70,24 @@ machine names. A link at the folder or on its way is left, with everything
 it leads to. On Linux a folder with anything mounted in it is left whole. On
 a Mac the mounted disk is left, and the folder counts as one that stayed.
 
-**Nothing checks whether a program is using a cache.** A download or a build
-that runs during the cleanup can fail, and some programs keep data in
-`.cache` that they cannot fetch again. Stop them first, and look inside
-`.cache` before you agree.
+## Is a program using the folder?
+
+Spwn looks once for each folder, at the files the programs of that user hold
+open. Some programs keep data in `.cache` that they cannot fetch again.
+
+| Who is there                        | A program is using the folder                         | Spwn cannot tell                      |
+| ----------------------------------- | ----------------------------------------------------- | ------------------------------------- |
+| You, with `storage free`            | The question names the program. Your yes still decides | The question says that it is not known |
+| You, with a Machinefile             | The plan says it beside the steps, outside its digest | The plan says that it is not known    |
+| Nobody, in a scheduled apply        | The folder is left whole, and the night says so       | The folder is left whole too          |
+
+A folder left by the night does not fail it. `spwn machinefile list` shows
+what the night left. The next night looks again.
+
+**A file that is closed is not seen.** A program can use a cache without
+holding it open at that moment, as a browser between two pages. A program
+that starts just after the look is not seen either. A program of another
+user is not looked for. If you are not sure, look inside `.cache` first.
 
 The Machinefile key `storage` plans the same cleanup when free space falls
 below the requested amount. The plan has one step for each folder, with its

@@ -6,7 +6,7 @@ import type { Admin, Authorized } from '../../../../engine/system/contract/root.
 import type { Machine, Ran } from '../../../../extension/machine.ts';
 import type { Context } from '../../../../kernel/confirmation/context.ts';
 import { held } from '../../../../kernel/failure/failure.ts';
-import type { Applied, Done } from '../../contract/documents.ts';
+import type { Applied, Done, Notice } from '../../contract/documents.ts';
 import { rootKept, rootRefused, rootUnsupervised, stepFailed } from '../../contract/modes.ts';
 import type { Root } from './gateway/root.ts';
 import { errorOf, flat, noticesOf } from './planning.ts';
@@ -62,6 +62,7 @@ function unsupervised(error: unknown): boolean {
 class Carrying {
     readonly done: Done[] = [];
     readonly failed: string[] = [];
+    readonly left: Notice[] = [];
     readonly stopped = new Set<string>();
     readonly on = new Map<string, string>();
     readonly waited = new Map<string, number>();
@@ -81,7 +82,7 @@ class Carrying {
     }
 
     told(planned: readonly Planned[]): string {
-        let said = this.failed.join('; ');
+        let said = [...this.failed, ...this.left.map((one) => `${one.key}: ${one.says}`)].join('; ');
         const waited = new Map(this.waited);
         for (const { key } of planned) {
             const count = waited.get(key) ?? 0;
@@ -189,6 +190,10 @@ async function stepped(context: Context, given: Given, p: Planned): Promise<void
         return;
     }
     carrying.done.push({ key: p.key, does: p.step.does(), output: ran.output.trim() });
+    const says = given.keys.find((k) => k.key === p.key)?.left?.(ran.output);
+    if (says !== undefined) {
+        carrying.left.push({ key: p.key, says });
+    }
 }
 
 // invariant: the steps of the keys run in their order, each through the handle or, an admin step, through the one
@@ -232,12 +237,13 @@ async function ranAll(
     if (carrying.failed.length > 0) {
         throw stepFailed.of(carrying.told(flat(keys)));
     }
+    const notices = [...(noticesOf(keys).notices ?? []), ...carrying.left];
     return {
         machine: machine.name(),
         file: head.file,
         steps: carrying.done,
         digest: head.digest,
-        ...noticesOf(keys),
+        ...(notices.length === 0 ? {} : { notices }),
     };
 }
 

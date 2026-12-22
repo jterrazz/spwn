@@ -1,4 +1,4 @@
-import { configurationOf, thisMac, writesUnknown } from '@spwn/core/extension';
+import { configurationOf, isWithheld, thisMac, writesUnknown } from '@spwn/core/extension';
 import type { Context, Finding, Machine, Step } from '@spwn/core/extension';
 
 import { cacheFolder, emptied } from '../../contract/acts.ts';
@@ -18,7 +18,7 @@ import type {
     Usage,
     Wanted,
 } from '../../contract/storage.ts';
-import { clearing, emptiedOn, leftBy, within } from '../domain/clearing.ts';
+import { clearing, clearingUnused, emptiedOn, leftBy, within } from '../domain/clearing.ts';
 import {
     absent,
     caches,
@@ -218,7 +218,8 @@ export async function free(context: Context, machine: Machine, input: FolderInpu
 
 // value: the key `storage` of a Machinefile: when the machine has less free than the file declares, one step for each
 // folder a free empties there, named by its whole path, so the plan reviewed is the list removed and a folder left
-// stops the steps after it by name. It says what the home's `.cache` is shared by, and that an apply repeats it.
+// stops the steps after it by name. It says what the home's `.cache` is shared by, and that an apply repeats it. With
+// nobody there, each step leaves a folder a program is using, and is said by `leftWhole`.
 export async function plan(
     context: Context,
     machine: Machine,
@@ -229,12 +230,13 @@ export async function plan(
         return [];
     }
     const home = await asked(context, machine);
-    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free`;
+    const again = `every apply, a scheduled one too, does it again while under ${String(wanted.free)} MB is free, but a scheduled one leaves a folder a program is using`;
+    const command = isWithheld(context) ? clearingUnused : clearing;
     return emptiedOn(machine.name() === thisMac).map((folder) => {
         const shared = folder === cacheFolder ? ', which every program of the user shares' : '';
         return writesUnknown(
             `empty ${within(home, folder)}${shared}; ${again}`,
-            clearing(home, folder),
+            command(home, folder),
             'everything in the folder goes, whatever it holds then',
         );
     });

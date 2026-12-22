@@ -47,7 +47,7 @@ export type Nights = {
     readonly word: (file: string) => Promise<Word>;
     readonly allow: (file: string) => Promise<void>;
     readonly plan: (file: string) => Promise<Plan>;
-    readonly apply: (file: string, same: Same, seen: string) => Promise<void>;
+    readonly apply: (file: string, same: Same, seen: string) => Promise<readonly Notice[]>;
     readonly tell: Tell;
 };
 
@@ -156,7 +156,7 @@ async function applied(
         left.push(...admin.map(adminLeft));
         throw nightRefused.of(`${plan.file} on ${machine.name()}`);
     }
-    await nightsOf.apply(file, same, plan.digest);
+    left.push(...(await nightsOf.apply(file, same, plan.digest)));
     return undefined;
 }
 

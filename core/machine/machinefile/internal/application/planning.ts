@@ -8,6 +8,7 @@ import type { Notice, Step as Shown } from '../../contract/documents.ts';
 import { keyRefused } from '../../contract/modes.ts';
 import { gone, inPhase, ordered, waiting } from '../domain/machinefile.ts';
 import type { Declared, Sum } from '../domain/machinefile.ts';
+import { remarked } from './remarks.ts';
 
 // value: one step of a plan, with the key that asked for it, and whether it takes back what the key installed.
 export type Planned = { readonly key: string; readonly removes: boolean; readonly step: Step };
@@ -23,6 +24,7 @@ export type Keyed = {
     readonly removes: readonly Step[];
     readonly notices?: readonly string[];
     readonly carry?: Prepared['carry'];
+    readonly left?: Key['left'];
     readonly recorded?: string;
 };
 
@@ -195,7 +197,13 @@ async function keyedOf(ask: Ask, k: Keyed, recorded: string | undefined): Promis
             recorded !== undefined && owner.remove !== undefined
                 ? await removes(ask, recorded, k.wanted)
                 : [];
-        return { ...k, removes: [...taken], steps: [...steps] };
+        return {
+            ...k,
+            left: owner.left,
+            removes: [...taken],
+            steps: [...steps],
+            ...(steps.length === 0 ? {} : await remarked(ask, k.wanted)),
+        };
     } catch (error) {
         throw keyRefused.because(k.key, error);
     }

@@ -17,7 +17,7 @@ import {
     shellOf,
     unlocked,
     xcodeFolder,
-} from './__setup__/shell.adapter.ts';
+} from '../__setup__/shell.adapter.ts';
 
 function on(home: string, name = 'dev', disk?: string): Machine {
     return newMachine(name, storage(), 'linux').on(shellOf(home, disk));

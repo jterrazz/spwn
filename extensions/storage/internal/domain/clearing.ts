@@ -1,4 +1,5 @@
 import { cacheFolder, rebuilt } from '../../contract/acts.ts';
+import { leave, look, tell } from './using.ts';
 
 // value: how a clearing ends when a link stands at the folder or on its way: nothing was removed.
 export const throughLink = 3;
@@ -11,7 +12,7 @@ export const mountedIn = 4;
 // reached; a folder with a mount in it is left whole where the system lists its mounts, since one of the same disk looks
 // like any folder to `find`, and elsewhere `-xdev` keeps to the disk of the folder; a folder not there is cleared; and it
 // ends well only once the folder is gone, whatever the tool that removed it answered.
-const walk = [
+const reach = [
     'cd -- "$1" || exit 1',
     'at=$2',
     `while [ "$at" != "\${at#*/}" ]; do one=\${at%%/*}; at=\${at#*/}; [ ! -L "$one" ] || exit 3; [ -e "$one" ] || exit 0; cd -- "./$one" || exit 1; done`,
@@ -20,13 +21,27 @@ const walk = [
     'here=$(pwd -P) || exit 1',
     `here="\${here%/}/$at"`,
     'if [ -r /proc/self/mountinfo ]; then while read -r a b c d on e; do case "$on" in "$here"|"$here"/*) exit 4;; esac; done < /proc/self/mountinfo; fi',
-    'find "$at" -xdev -delete',
-    '[ ! -e "$at" ] && [ ! -L "$at" ]',
-].join('; ');
+];
+const empty = ['find "$at" -xdev -delete', '[ ! -e "$at" ] && [ ! -L "$at" ]'];
+
+function run(lines: readonly string[], home: string, folder: string): readonly string[] {
+    return ['sh', '-c', lines.join('; '), 'sh', home, folder];
+}
 
 // value: the command that clears one folder of a home, the same for a free and for a step of a Machinefile.
 export function clearing(home: string, folder: string): readonly string[] {
-    return ['sh', '-c', walk, 'sh', home, folder];
+    return run([...reach, ...empty], home, folder);
+}
+
+// value: the same with nobody there to say yes: it looks right before it removes anything, and a folder a program holds
+// something open in, or that it cannot tell of, is left whole, said, and ends well.
+export function clearingUnused(home: string, folder: string): readonly string[] {
+    return run([...reach, ...look, leave, ...empty], home, folder);
+}
+
+// value: the look alone, which removes nothing.
+export function looking(home: string, folder: string): readonly string[] {
+    return run([...reach, ...look, tell], home, folder);
 }
 
 // value: the whole path of a folder below a home.

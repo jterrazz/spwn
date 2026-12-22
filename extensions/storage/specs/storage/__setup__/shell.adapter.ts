@@ -2,7 +2,7 @@ import type { System } from '@spwn/core/engine/extensiontest';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { cleared, laid } from '../../__setup__/homes.ts';
+import { cleared, laid } from './homes.ts';
 
 export const xcodeFolder = 'Library/Developer/Xcode/DerivedData';
 export const npmFolder = '.npm/_cacache';
@@ -50,7 +50,7 @@ export function unlocked(): void {
 
 // value: a system whose every command is run by this computer's own shell with that home, from the root of its disk;
 // its disk alone is told, by the answer given, half full when none is.
-export function shellOf(home: string, disk = half): System {
+export function shellOf(home: string, disk = half, path = '/usr/bin:/bin'): System {
     return {
         boot: () => ({
             run: (argv) => {
@@ -59,7 +59,7 @@ export function shellOf(home: string, disk = half): System {
                 }
                 const done = Bun.spawnSync([...argv], {
                     cwd: '/',
-                    env: { HOME: home, PATH: '/usr/bin:/bin' },
+                    env: { HOME: home, PATH: path },
                     stderr: 'pipe',
                     stdout: 'pipe',
                 });

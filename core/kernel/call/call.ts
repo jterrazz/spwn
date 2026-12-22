@@ -1,7 +1,7 @@
-import { isGiven, isNamed, nameNeeded, needed, wordNeeded } from '../confirmation/confirmation.ts';
 import type { Action } from '../confirmation/confirmation.ts';
 import type { Context } from '../confirmation/context.ts';
 import { held as heldFailure } from '../failure/failure.ts';
+import { awaited, decoded } from './awaited.ts';
 import type { Declaration, Plans, Unplanned } from './declaration.ts';
 import { decode, inputsOf } from './inputs.ts';
 import type { InputOf, Inputs } from './inputs.ts';
@@ -10,6 +10,7 @@ import { badInput, field, isPlanning, metaOf, undeclared, unknown, worded } from
 import type { Handler, Meta, Plan } from './meta.ts';
 import { isPanic } from './panic.ts';
 
+export { asksFor } from './awaited.ts';
 export type { Acts, Confirms, Declaration, Plans, Reads } from './declaration.ts';
 export type { How, Input, InputOf, Inputs } from './inputs.ts';
 export type { Handler, Meta, Plan } from './meta.ts';
@@ -41,6 +42,7 @@ type Bound = {
         input: Document,
         each: (document: unknown) => void,
     ) => Promise<unknown>;
+    readonly sees?: ((context: Context, input: Document) => Promise<string>) | undefined;
 };
 
 // invariant: decode fills every declared input and nothing else, each with its declared kind.
@@ -71,51 +73,21 @@ function declared(meta: Meta, thrown: unknown): unknown {
     return undeclared.because(meta.name, thrown);
 }
 
-// invariant: a call erases when its input gives its switch, read as the call reads it; a yes alone never confirms it.
-function erases(meta: Meta, raw: string): boolean {
-    return meta.erases !== '' && field(raw, meta.erases) === 'true';
-}
-
-// invariant: a conditional yes follows the one argument as the call itself reads it. The call already holds
-// the decoded document. Observers given only the wire input use the same decoder for a conditional yes.
-export function asksFor(meta: Meta, source: Document | string): boolean {
-    if (meta.yesFor === undefined) {
-        return true;
-    }
-    const document = typeof source === 'string' ? decoded(meta, source) : source;
-    const positional = meta.inputs.find((one) => one.argument);
-    const argument = positional === undefined ? undefined : document[positional.name];
-    return typeof argument !== 'string' || meta.yesFor.includes(argument);
-}
-
-// invariant: a call asks the word its input requires before it runs. A preview runs nothing.
-function asked(bound: Bound, context: Context, raw: string, document: Document): void {
-    const { confirm, meta } = bound;
-    const word = worded(meta, raw);
-    if (confirm === undefined || (meta.when !== '' && !word) || !asksFor(meta, document)) {
+// invariant: a call asks the word its input requires before it runs, with what it sees at that moment, which it reads
+// only to ask: a word given runs the call whatever it would have seen.
+async function asked(
+    bound: Bound,
+    context: Context,
+    raw: string,
+    document: Document,
+): Promise<void> {
+    const waits = awaited(bound, context, raw, document);
+    if (waits === undefined) {
         return;
     }
-    const action = confirm(document);
-    if (action.shows === true) {
-        return;
-    }
-    if (word && !isNamed(context)) {
-        throw wordNeeded.of(`${meta.word}: ${action.consequence}`);
-    }
-    if ((meta.names !== '' || erases(meta, raw)) && !isNamed(context)) {
-        throw nameNeeded.of(action.consequence);
-    }
-    if (!isGiven(context)) {
-        throw needed.of(action.consequence);
-    }
-}
-
-function decoded(meta: Meta, raw: string): Document {
-    try {
-        return decode(meta.inputs, meta.declared, raw);
-    } catch (error) {
-        throw badInput.because(meta.name, error);
-    }
+    const [mode, consequence] = waits;
+    const now = (await bound.sees?.(context, document)) ?? '';
+    throw mode.of(now === '' ? consequence : `${consequence}; ${now}`);
 }
 
 async function invoked(
@@ -134,7 +106,7 @@ async function invoked(
             throw declared(meta, error);
         });
     }
-    asked(bound, context, raw, document);
+    await asked(bound, context, raw, document);
     return await bound.run(context, document, each ?? (() => undefined)).catch((error: unknown) => {
         throw declared(meta, error);
     });
@@ -148,7 +120,12 @@ function handler(bound: Bound): Handler {
 }
 
 // value: how a declaration is bound: whether it plans, whether it watches, and whether it follows.
-type How = { readonly follows: boolean; readonly plans: boolean; readonly watch: boolean };
+type How = {
+    readonly follows: boolean;
+    readonly plans: boolean;
+    readonly sees?: Bound['sees'];
+    readonly watch: boolean;
+};
 
 function hereOf<I extends Inputs>(
     d: Declaration<I, unknown>,
@@ -190,7 +167,17 @@ function composed<I extends Inputs>(
         },
         plan,
         run,
+        sees: how.sees,
     });
+}
+
+function seeing<I extends Inputs>(
+    d: Declaration<I, unknown>,
+    sees: ((context: Context, input: InputOf<I>) => Promise<string>) | undefined,
+): Bound['sees'] {
+    return sees === undefined
+        ? undefined
+        : async (context, document) => await sees(context, input(d, document));
 }
 
 const once: How = { follows: false, plans: false, watch: false };
@@ -198,8 +185,13 @@ const once: How = { follows: false, plans: false, watch: false };
 export function bind<const I extends Inputs, Out>(
     d: Unplanned<I, Out>,
     run: (context: Context, input: InputOf<I>) => Promise<Out>,
+    sees?: (context: Context, input: InputOf<I>) => Promise<string>,
 ): Handler {
-    return composed(d, once, async (context, document) => await run(context, input(d, document)));
+    return composed(
+        d,
+        { ...once, sees: seeing(d, sees) },
+        async (context, document) => await run(context, input(d, document)),
+    );
 }
 
 // invariant: a call that plans answers, in a context that plans, what plan says it would do, before any word is asked

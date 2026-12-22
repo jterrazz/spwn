@@ -62,11 +62,16 @@ type Prepares = (
     gone: readonly string[],
 ) => Promise<Prepared>;
 
+// value: what a key says beside its steps, on a machine it plans something on.
+type Notes = (context: Context, machine: Machine, wanted: string) => Promise<readonly string[]>;
+
 // value: a key as it is declared: its name, and each concept of it it gives.
 type Keyed = {
     readonly accepts?: ((wanted: string) => Error | undefined) | undefined;
     readonly items?: ((document: string) => readonly string[]) | undefined;
+    readonly left?: ((output: string) => string | undefined) | undefined;
     readonly name: string;
+    readonly notices?: Notes | undefined;
     readonly phase?: Phase | undefined;
     readonly plan?: Planned | undefined;
     readonly prepare?: Prepares | undefined;
@@ -106,6 +111,12 @@ export class Key {
     // engine refuses an extension's key that does. None for a key whose steps the core runs one by one.
     readonly prepare: Prepares | undefined;
 
+    // value: what is true of the machine as its steps are shown to a person, beside them and never digested, so it can
+    // change until they run; a run nobody watches does not ask it.
+    readonly notices: Notes | undefined;
+    // value: what a step that ended well says it left undone, read from its answer; none when it left nothing.
+    readonly left: Keyed['left'];
+
     // value: a key as declared, or a key that is another with some of its concepts changed.
     constructor(given: Keyed, changed: Partial<Keyed> = {}) {
         const key: Keyed = { ...given, ...changed };
@@ -118,6 +129,8 @@ export class Key {
         this.accepts = key.accepts;
         this.update = key.update;
         this.prepare = key.prepare;
+        this.notices = key.notices;
+        this.left = key.left;
     }
 }
 
@@ -135,6 +148,12 @@ type KeyBase<Wanted> = {
 type PlannedKey<Wanted> = KeyBase<Wanted> & {
     readonly plan: (context: Context, machine: Machine, wanted: Wanted) => Promise<readonly Step[]>;
     readonly items?: (document: Wanted) => readonly string[];
+    readonly notices?: (
+        context: Context,
+        machine: Machine,
+        wanted: Wanted,
+    ) => Promise<readonly string[]>;
+    readonly left?: (output: string) => string | undefined;
     readonly remove?: (
         context: Context,
         machine: Machine,
@@ -158,7 +177,18 @@ type PreparedKey<Wanted> = KeyBase<Wanted> & {
     readonly remove?: never;
 };
 
-const keyFields = ['after', 'items', 'name', 'phase', 'plan', 'prepare', 'remove', 'wanted'];
+const keyFields = [
+    'after',
+    'items',
+    'left',
+    'name',
+    'notices',
+    'phase',
+    'plan',
+    'prepare',
+    'remove',
+    'wanted',
+];
 
 function prepared<Wanted>(definition: PreparedKey<Wanted>): Key {
     const { after = [], items, name, phase, prepare, wanted } = definition;
@@ -199,14 +229,18 @@ export function defineKey<Wanted>(definition: PlannedKey<Wanted> | PreparedKey<W
         }
         return prepared(definition);
     }
-    const { after = [], items, name, phase, plan, remove, wanted } = definition;
+    const { after = [], items, left, name, notices, phase, plan, remove, wanted } = definition;
     if ((items === undefined) !== (remove === undefined)) {
         throw new TypeError('defineKey: `items` and `remove` are given together, or neither is');
     }
     return new Key({
         accepts: (raw) => refusal(() => strict(raw, wanted)),
         items: items === undefined ? undefined : (raw) => items(strict(raw, wanted)),
+        left,
         name,
+        notices:
+            notices &&
+            (async (context, machine, raw) => await notices(context, machine, strict(raw, wanted))),
         phase,
         plan: async (context, machine, raw) => await plan(context, machine, strict(raw, wanted)),
         remove,

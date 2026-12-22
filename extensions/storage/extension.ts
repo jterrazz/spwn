@@ -19,6 +19,8 @@ import { configuration, erase, free, move, usageOf, wanted } from './contract/st
 import { erase as erasing, move as moving } from './internal/application/acts.ts';
 import { Disk, free as freed, nearlyFull, plan } from './internal/application/disk.ts';
 import { storage as drawn } from './internal/application/page.ts';
+import { InUse } from './internal/application/use.ts';
+import { leftWhole } from './internal/domain/using.ts';
 import { Host } from './internal/infrastructure/local/folder.ts';
 import { sizing, within } from './internal/infrastructure/timer/bound.ts';
 
@@ -82,7 +84,7 @@ const movingLeft: Commanded = {
     ],
 };
 
-function calls(disk: Disk): readonly Call[] {
+function calls(disk: Disk, use: InUse): readonly Call[] {
     return [
         defineCall({
             command: shown,
@@ -93,6 +95,7 @@ function calls(disk: Disk): readonly Call[] {
             command: freeing,
             declaration: free,
             run: freed,
+            sees: use.asking,
         }),
         defineCall({ command: erasingData, declaration: erase, run: erasing }),
         defineCall({ command: movingLeft, declaration: move, run: moving }),
@@ -103,12 +106,15 @@ function calls(disk: Disk): readonly Call[] {
 // the home of This Mac keeps, ported from `extensions/storage/extension.go`.
 export function storage(): Extension {
     const disk = new Disk({ bound: within(sizing), images: new Host() });
+    const use = new InUse(within(sizing));
     return defineExtension({
-        calls: calls(disk),
+        calls: calls(disk, use),
         checks: [{ name: 'nearly-full', read: nearlyFull }],
         configuration,
         grants: [runOnMachine, hostFiles],
-        keys: [defineKey({ name: 'storage', plan, wanted })],
+        keys: [
+            defineKey({ left: leftWhole, name: 'storage', notices: use.planned, plan, wanted }),
+        ],
         name: 'storage',
         pages: [
             {
