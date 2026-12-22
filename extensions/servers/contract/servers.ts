@@ -72,7 +72,7 @@ export const enable = {
             how: 'flag',
         },
     },
-    mark: 'confirm',
+    mark: 'plans',
     name: 'servers.enable',
     summary:
         'Mark a machine as a server, with the check asked each time its servers are listed. Spwn does not bring it back when it stops.',

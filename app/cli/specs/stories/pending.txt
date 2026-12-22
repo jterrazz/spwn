@@ -7,7 +7,6 @@ option library copy --plan
 refusal library edit needs-terminal
 option sources add --plan
 option sources remove --plan
-option sources update --plan
 option machines list --watch
 option machines list --local
 option machines create --ephemeral
