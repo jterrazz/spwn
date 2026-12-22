@@ -88,10 +88,13 @@ local state can establish.
   this channel, and its folder and contents belong to this account.
   `/Applications` belongs to the system, so an app there is kept: move it
   to the Trash in Finder. An app kept stays with its command link, listed
-  under `left`. A signature not read within 30 seconds proves nothing.
-- A copy in both folders refuses the uninstall and its plan. An
-  app moved elsewhere or renamed can remain even when state and caches
-  are removed. A command link pointing elsewhere stays in place. Machine
+  under `left`. A signature not read within 30 seconds proves nothing. A
+  process waits for that once: later reads count as unanswered.
+- An app run from any other folder, such as Downloads or another disk, is
+  kept too. The question, the plan and the answer say so with its path.
+- A second copy in `/Applications` or `~/Applications` refuses the uninstall
+  and its plan. A renamed app is not recognised: it can remain even when
+  state and caches are removed. A command link pointing elsewhere stays in place. Machine
   disks and preferences are kept. Inspect both `removed` and `left` and
   check the paths themselves. Keychain items and SSH configuration can
   remain. Cleanup can fail partway.

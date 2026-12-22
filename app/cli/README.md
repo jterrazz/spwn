@@ -130,6 +130,7 @@ command or another program found first. The CLI sends its own `PATH` unless
 you supply `--path`. An empty path skips that check.
 
 With the engine open, a failure to list machines can flag the hypervisor.
+While Spwn still prepares Tart, a `note` says so and it is no finding.
 With it closed, doctor can report a stale socket and the closed app. It
 skips the hypervisor check. A successful exit can still carry findings.
 Doctor does not verify permissions, outstanding needs or paired links.
@@ -223,7 +224,8 @@ starts an engine for each command and waits for it to stop. Without that
 marker it normally runs closed.
 
 Cover commands, options, refusals, messages, exits and findings. Keep the
-[pending list](specs/stories/pending.txt) shrinking. Assert the actual answer.
+[pending list](specs/stories/pending.txt) shrinking. A command spec may retire a line
+when a story would prove nothing more. Assert the actual answer.
 A status alone, or only a closed-app refusal, leaves a gap in
 [command coverage](../../specs/__setup__/told.ts). Check the
 [forms](specs/command/forms/forms.test.ts) against the document, including

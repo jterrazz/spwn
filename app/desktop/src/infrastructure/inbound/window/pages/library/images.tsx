@@ -8,33 +8,14 @@ import { servedOf } from '../../../../../application/fleet/read.ts';
 import type { Follow, Read } from '../../../../../application/fleet/read.ts';
 import { gb } from '../../../../../application/fleet/said.ts';
 import type { Route } from '../../../../../application/routes/route.ts';
-import { agedOf, useNow } from '../../parts/aged.ts';
+import { lastReadAt, useNow } from '../../parts/aged.ts';
 import { fresh } from '../../parts/fresh.ts';
 import { Refusal } from '../../parts/refused.tsx';
+import type { Refused } from '../../parts/refused.tsx';
 import { Head } from './head.tsx';
 import { stateOf } from './state.ts';
 import { Stated } from './stated.tsx';
-
-const SYSTEMS: Readonly<Record<string, string>> = { darwin: 'macOS', linux: 'Linux' };
-
-// value: the image that something left was meant for, by the name of what was left.
-const meant = (name: string): string => name.replace(/^(?:build|next)-/u, '');
-
-// value: even a local image can lack a declared system. What an interrupted build or update left has its image's, or
-// value: none to say.
-export function systemOf(
-    image: Image,
-    images: readonly Image[] = [],
-): { readonly known: boolean; readonly said: string } {
-    const left = image.state === 'interrupted';
-    const system =
-        image.system === '' && left
-            ? (images.find((one) => one.name === meant(image.name))?.system ?? '')
-            : image.system;
-    return system === ''
-        ? { known: false, said: left ? '' : 'Unknown' }
-        : { known: true, said: SYSTEMS[system] ?? system };
-}
+import { systemOf } from './systems.ts';
 
 // value: what a row acts through: the act it asks, the list read once more, and the page's own list asked again.
 type Acting = {
@@ -44,7 +25,7 @@ type Acting = {
 };
 
 // value: a row also says on the page why its press asked nothing.
-type Pressed = Acting & { readonly say: (said?: string) => void };
+type Pressed = Acting & { readonly say: (refused?: Refused) => void };
 
 type WayOut = { readonly call: Call; readonly verb: string; readonly words?: string };
 
@@ -101,20 +82,37 @@ function Under({
     return said.length === 0 ? null : (
         <tr>
             <td className="t3 way" colSpan={6}>
-                {said.join(' ')}
-                {command === undefined ? null : (
-                    <details>
-                        <summary>Details</summary>
-                        <span className="mono">{command}</span>
-                    </details>
-                )}
+                <div className="note">
+                    {said.join(' ')}
+                    {command === undefined ? null : (
+                        <details>
+                            <summary>Details</summary>
+                            <span className="mono">{command}</span>
+                        </details>
+                    )}
+                </div>
             </td>
         </tr>
     );
 }
 
+const UNREAD = 'The images could not be read again. Nothing was deleted.';
+
+// value: why the press asked nothing: the row is gone, or is not what it was; and what is left to do.
+const becameOf = ({ name }: Image, now: Image | undefined): Refused =>
+    now === undefined
+        ? {
+              again: undefined,
+              idle: true,
+              said: `${leftName(name)} is already gone. Nothing was deleted, and nothing is left to do.`,
+          }
+        : {
+              again: undefined,
+              said: `${leftName(name)} changed since it was listed. Nothing was deleted. Its row now shows what it is.`,
+          };
+
 // invariant: a row that offers a deletion is read again at the press, for a copy can be whole since: the question opens
-// invariant: only on the row as it was drawn, and otherwise the list shows what it became.
+// invariant: only on the row as it was drawn. The page draws the list just read, and one that could not be read as old.
 function useDeletion(
     { act, follow, renew, say }: Pressed,
     image: Image,
@@ -143,15 +141,16 @@ function useDeletion(
                     act(call);
                     return;
                 }
-                say(
-                    read.kind === 'read'
-                        ? `${leftName(image.name)} changed since it was listed.`
-                        : 'The images could not be read again. Nothing was deleted.',
-                );
-                renew();
+                say(read.kind === 'read' ? becameOf(image, now) : { again: renew, said: UNREAD });
             });
         },
     ];
+}
+
+// value: the machines made from an image, or none when there is none to name.
+function usedOf({ usedBy }: Image): string | undefined {
+    const used = servedOf(usedBy) ?? [];
+    return used.length === 0 ? undefined : used.join(', ');
 }
 
 function ImageRow({
@@ -166,29 +165,31 @@ function ImageRow({
     const [checking, press] = useDeletion(acting, image);
     const [tone, word] = stateOf(image);
     const size = servedOf(image.size);
-    const used = servedOf(image.usedBy);
+    const used = usedOf(image);
     const system = systemOf(image, images);
     const way = wayOutOf(image);
     return (
         <>
             <tr>
                 {image.state === 'interrupted' && image.name !== leftName(image.name) ? (
-                    <td className="way">{leftName(image.name)}</td>
+                    <td className="way name">{leftName(image.name)}</td>
                 ) : (
-                    <td className="mono">{image.name}</td>
+                    <td className="mono name">{image.name}</td>
                 )}
-                <td>{system.known ? system.said : <span className="t3">{system.said}</span>}</td>
+                <td data-none={system.said === '' || undefined}>
+                    {system.known ? system.said : <span className="t3">{system.said}</span>}
+                </td>
                 <td>
                     <span className="st">
                         <Dot tone={tone} />
                         {word}
                     </span>
                 </td>
-                <td className="num">
+                <td className="num" data-none={size === undefined || undefined}>
                     {size === undefined ? <span className="nil t3">—</span> : gb(size)}
                 </td>
-                <td>{used === undefined || used.length === 0 ? '—' : used.join(', ')}</td>
-                <td className="n1">
+                <td data-none={used === undefined || undefined}>{used ?? '—'}</td>
+                <td className="n1 act">
                     {way === undefined ? null : (
                         <button
                             aria-busy={checking}
@@ -211,15 +212,22 @@ function ImageRow({
 
 function Listed({
     acting,
+    dated,
     images,
+    kept,
 }: {
     readonly acting: Pressed;
+    readonly dated: string | undefined;
     readonly images: readonly Image[];
+    readonly kept: boolean;
 }): ReactElement {
     return (
-        <Section title="System images">
-            <div className="tscroll">
-                <table className="tbl">
+        <Section
+            action={dated === undefined ? undefined : <span className="mono t3">{dated}</span>}
+            title="System images"
+        >
+            <div className={kept ? 'tscroll noted kept' : 'tscroll noted'}>
+                <table className="tbl imgs">
                     <thead>
                         <tr>
                             <th>Image</th>
@@ -258,24 +266,35 @@ export function Images({
     readonly open: (route: Route) => void;
 }): ReactElement {
     const live = useNow();
-    const [told, say] = useState<string>();
+    const [told, say] = useState<Refused>();
     const acting: Pressed = {
         ...reads,
+        renew: () => {
+            say(undefined);
+            reads.renew();
+        },
         act: (call) => {
             say(undefined);
             act(call);
         },
         say,
     };
-    const aged = images.kind === 'read' && !images.kept ? agedOf(images, live) : undefined;
     return (
         <>
             <Head open={open} tab="images" />
-            <Refusal refused={told === undefined ? undefined : { again: undefined, said: told }} />
-            <Stated label="Reading the System images" now={now} read={images}>
-                {(listed) => <Listed acting={acting} images={listed} />}
-            </Stated>
-            {aged === undefined ? null : <p className="mono t3 aged">{aged}</p>}
+            <Refusal refused={told} />
+            {images.kind === 'read' ? (
+                <Listed
+                    acting={acting}
+                    dated={lastReadAt(images, live)}
+                    images={images.value}
+                    kept={images.kept}
+                />
+            ) : (
+                <Stated label="Reading the System images" now={now} read={images}>
+                    {() => null}
+                </Stated>
+            )}
         </>
     );
 }

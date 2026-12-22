@@ -105,7 +105,7 @@ export class Answering {
         const session = begun({ challenge, device, there, verdict });
         this.#heard.set(keyOf(line), session);
         if (!verdict.open()) {
-            return { hello, refused: refused.of(this.#said(line, session)) };
+            return { hello, refused: refused.of(this.#said(session)) };
         }
         return { hello };
     }
@@ -130,7 +130,7 @@ export class Answering {
                 return this.#describe(session.device.name, frame.input);
             }
             if (!session.verdict.open()) {
-                return refusal(refused.of(this.#said(line, session)));
+                return refusal(refused.of(this.#said(session)));
             }
             return await this.#invoked(act?.context ?? context, line, session, frame);
         } finally {
@@ -154,7 +154,7 @@ export class Answering {
             return refusal(unknownCall.of(frame.call));
         }
         if (!session.verdict.open()) {
-            return refusal(refused.of(this.#said(line, session)));
+            return refusal(refused.of(this.#said(session)));
         }
         try {
             return stoppedOn(session, frame.input);
@@ -176,7 +176,7 @@ export class Answering {
             return refusal(unopened.of(device.name));
         }
         if (!readable(session.verdict)) {
-            return refusal(refused.of(this.#said(line, session)));
+            return refusal(refused.of(this.#said(session)));
         }
         let frame: Frame;
         try {
@@ -211,7 +211,7 @@ export class Answering {
             return refusal(local.of(meta.name));
         }
         if (!session.verdict.on(brick(meta))) {
-            return refusal(off.of(this.#said(line, session)));
+            return refusal(off.of(this.#said(session)));
         }
         if (meta.here?.(frame.input) === true) {
             return refusal(
@@ -233,8 +233,8 @@ export class Answering {
         return encoder.encode(new Answer({ document }).written());
     }
 
-    #said(line: string, session: Session): string {
-        return said(this.#composed, session.device.name, session, this.#peers.theirs(line));
+    #said(session: Session): string {
+        return said(this.#composed, session.device.name, session);
     }
 
     // invariant: a device is said to have tried what is not its own only when a frame it sent, read whole, names a call

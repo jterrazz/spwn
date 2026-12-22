@@ -64,7 +64,8 @@ describe('darwin', () => {
         ]);
         expect(programs.map(({ next }) => next)).toStrictEqual(
             programs.map(
-                ({ program }) => `bun specs/shipped/__setup__/check.ts ${program} ${program}.json`,
+                ({ program }) =>
+                    `bun specs/shipped/__setup__/check.ts ${program} ${program}.json .artifacts/bun/darwin-arm64/runtime`,
             ),
         );
     });
@@ -129,10 +130,10 @@ describe('darwin', () => {
         const folder = '.artifacts/bun/darwin-arm64';
         expect(lines).toStrictEqual([
             `bun specs/shipped/__setup__/strike.ts bun-darwin-arm64 ${folder}/runtime`,
-            `bun build --compile ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/engine.json --outfile=${folder}/engine app/engine/engine.bin.ts`,
-            `bun build --compile ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/spwn.json --outfile=${folder}/spwn app/cli/spwn.bin.ts`,
+            `bun build --compile --bytecode --format=esm --bytecode-depth=1 ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/engine.json --outfile=${folder}/engine app/engine/engine.bin.ts`,
+            `bun build --compile --bytecode --format=esm --bytecode-depth=1 ${sealed} --compile-executable-path=${folder}/runtime --target=bun-darwin-arm64 --metafile=${folder}/spwn.json --outfile=${folder}/spwn app/cli/spwn.bin.ts`,
             'bun specs/shipped/__setup__/strike.ts host .artifacts/port/runtime',
-            `bun build --compile ${sealed} --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts`,
+            `bun build --compile --bytecode --format=esm --bytecode-depth=1 ${sealed} --compile-executable-path=.artifacts/port/runtime --outfile=.artifacts/port/engine app/engine/engine.bin.ts`,
         ]);
     });
 });

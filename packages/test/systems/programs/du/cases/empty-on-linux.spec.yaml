@@ -1,0 +1,9 @@
+description: a file with no byte takes no block
+fixture: ./__fixtures__/empty/
+env:
+    - HOME=$WORKDIR
+runs:
+    - command: -skPx blob
+      exit: 0
+      stdout: |
+          0	blob
