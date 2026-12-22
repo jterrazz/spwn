@@ -228,3 +228,13 @@ export async function covered(
     }
     return read;
 }
+
+// value: a create tied to a preview, its answer, and the machines there once it answered.
+export async function tried(
+    on: Fleet,
+    ...asked: readonly string[]
+): Promise<readonly [exit: number, code: string | undefined, made: boolean]> {
+    const [exit, , told] = await on.run('machines', 'create', 'dev', '--from', file, ...asked);
+    const [, listed] = await on.run('machines', 'list');
+    return [exit, told.split(':')[0], listed.includes('"id":"dev"')];
+}

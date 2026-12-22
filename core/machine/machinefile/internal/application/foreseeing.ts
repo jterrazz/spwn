@@ -98,15 +98,22 @@ export class Foreseeing {
         return read;
     }
 
-    // invariant: whether a create may be tied to a preview: this engine showed it, of that file, and read again now it
-    // is the same to the byte. Reading it again shows nothing, so no digest nobody read is ever one that was shown.
-    async stands(context: Context, file: string, digest: string): Promise<boolean> {
+    // invariant: why a create may not be tied to a preview: this engine did not show it, of that file, or read again now
+    // it is another; or it covers no plan. Reading it again shows nothing, so no digest nobody read is one that was shown.
+    async untied(
+        context: Context,
+        file: string,
+        digest: string,
+    ): Promise<'uncoverable' | 'unread' | undefined> {
         const kept = this.#seer.presses.shown(digest);
         if (kept?.file !== file) {
-            return false;
+            return 'unread';
         }
         const [read] = await this.#read(context, kept.input);
-        return read.digest === digest;
+        if (read.digest !== digest) {
+            return 'unread';
+        }
+        return read.coverable ? undefined : 'uncoverable';
     }
 
     async #read(

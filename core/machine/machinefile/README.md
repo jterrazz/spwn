@@ -116,7 +116,8 @@ unread, and the plan of such a preview is never covered.
 
 `machines create --from <file> --preview <digest> --press <word>` ties the
 preview to the machine it makes, in this engine's memory. It makes nothing
-when the file no longer reads as that preview, or when the word is missing
+when the file no longer reads as that preview, when that preview is not
+`coverable`, or when the word is missing
 or was given before. `machinefile covered <digest> --press <word>` then reads the machine's plan. It is covered only when every
 source has the bytes the preview read, every step is one it showed,
 in its order, to the letter but for the version left to the manager,
