@@ -20,14 +20,14 @@ the pinned images, completed local builds and [Library images](../../../store/im
 whose names have not already been taken. `spwn images show <name>`
 reads one. A Library entry can appear before it has ever been built.
 
-| Command after `spwn`                  | Effect                                                                                                       |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                   |
+| Command after `spwn`                  | Effect                                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `images update macos`                 | Fetch the pinned image. One held at another digest is replaced once the new copy is whole.                                                     |
 | `images update`                       | Do the same for each pinned image this Mac already holds. One that is refused holds back no other, and each one not updated is named with why. |
-| `images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                   |
-| `images build @spwn/ubuntu-24.04`     | Build from the named Library file, and replace the image of that name.                                       |
-| `images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                    |
-| `images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks. |
+| `images update ubuntu-24.04`          | Build the Library image if it is missing, or replace the one built from an earlier recipe.                                                     |
+| `images build @spwn/ubuntu-24.04`     | Build from the named Library file, and replace the image of that name.                                                                         |
+| `images build machines/dev.yaml`      | Build `dev` from the current project, and replace the image of that name.                                                                      |
+| `images delete macos --confirm macos` | Remove this Mac's image and what an interrupted fetch or build left. Machines made from it keep their disks.                                   |
 
 ### How is an image replaced?
 
